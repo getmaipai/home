@@ -47,6 +47,7 @@ import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { beginTurnTrace, noteTurnStage, noteTurnWords } from "@/lib/robotTurnTrace";
 import { peopleGateOn } from "@/lib/peopleGate";
 import { homeSpeakerEvidence, lookedRecently, summarizeEvidence } from "@/lib/robotSourceEvidence";
+import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import type { AddressedJudge } from "@/lib/robotAddressed";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
@@ -241,10 +242,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   }
 
   /** OVERHEARD-01: who said a kept clip, as far as the hub's own voice matching knows. Nobody matched is strict, like a child. */
-  const overheardFor = (turn: { secondsBeforeLook: number }, speakerId: string | null): { secondsBeforeLook: number; speakerKnown: boolean; speakerAdult: boolean; speakerId: string | null } =>
-    ({ secondsBeforeLook: turn.secondsBeforeLook, speakerKnown: speakerId !== null, speakerAdult: speakerId !== null && isAdultVoice(speakerId), speakerId });
+  const overheardFor = (turn: { secondsBeforeLook: number; woke?: "soft_word" }, speakerId: string | null): { secondsBeforeLook: number; speakerKnown: boolean; speakerAdult: boolean; speakerId: string | null; woke?: "soft_word" } =>
+    ({ secondsBeforeLook: turn.secondsBeforeLook, ...(turn.woke ? { woke: turn.woke } : {}), speakerKnown: speakerId !== null, speakerAdult: speakerId !== null && isAdultVoice(speakerId), speakerId });
 
-  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number } }): GateResult {
+  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" } }): GateResult {
     if (!robotDeviceId) return "allow";
     const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
     if (decision.calibration) {
@@ -288,7 +289,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     whoByLine.set(key, { who: whoByLine.has(key) ? UNKNOWN_WHO : mine.who, at: now });
     return out;
   }
-  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number } }, out: { who: Who | null }): Promise<GateResult> {
+  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" } }, out: { who: Who | null }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
@@ -568,8 +569,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     onSpeech: noteVoiceActivity,
     ...(addressed ? { woke: () => addressed.woke() } : {}),
     // OVERHEARD-01: a clip the robot kept before a look starts a turn only with the switch on, inside the window, and an addressed judgement to read it.
-    ...(robotDeviceId && addressed ? { overheard: { accept: (clip: { startedMsAgo: number; endedMsAgo: number }) => {
-      if (getDeviceSettingValue(robotDeviceId, OVERHEARD_ENABLED_KEY) === false || !addressed.on()) return false;
+    ...(robotDeviceId && addressed ? { overheard: { accept: (clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word") => {
+      // SOFT-WORD-01: a clip that woke the robot for its name needs robot.wake.soft_word on, not the look-wake switch.
+      if (woke === "soft_word" ? !softWordOn(robotDeviceId) || !addressed.on() : getDeviceSettingValue(robotDeviceId, OVERHEARD_ENABLED_KEY) === false || !addressed.on()) return false;
       const window = Number(getDeviceSettingValue(robotDeviceId, OVERHEARD_WINDOW_KEY));
       return clip.endedMsAgo <= (Number.isFinite(window) ? Math.min(10, Math.max(1, window)) : OVERHEARD_DEFAULT_WINDOW_S) * 1000;
     } } } : {}),

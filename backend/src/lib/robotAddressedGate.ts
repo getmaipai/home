@@ -7,6 +7,7 @@ import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, ov
 import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type OverheardInfo, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
+import { decideSoftWord, softWordLevel, softWordOn } from "@/lib/robotSoftWord";
 import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
 import { labelRecordedDecision, recordDecision, tunedOffsetMs } from "@/lib/robotAddressedLog";
 import { tunedFollowUpMs } from "@/lib/robotAddressedTuner";
@@ -124,11 +125,26 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     let blocked: ReturnType<typeof overheardSilenceReason> = null;
     try { blocked = overheardSilenceReason(options.deviceId, input.overheard?.speakerId ?? null, now()); } catch { blocked = null; }
     if (blocked !== null) return { verdict: "ignore", reason: "overheard_blocked" };
+    if (addressedInput.overheard?.woke === "soft_word") return decideSoftWordClip(addressedInput);
     if (nameUse(addressedInput.text, addressedInput.names) !== "none" || addressedInput.loudspeakerSuspected === true || !judge) return decideOverheard(addressedInput, null);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const raced = await Promise.race([
       judge(judgeContextFor(addressedInput)).then((reading) => decideOverheard(addressedInput, reading), () => decideOverheard(addressedInput, null)),
       new Promise<AddressedDecision>((resolve) => { timer = setTimeout(() => resolve(decideOverheard(addressedInput, null)), timeoutMs); }),
+    ]);
+    if (timer !== undefined) clearTimeout(timer);
+    return raced;
+  };
+
+  /** SOFT-WORD-01: the setting off is a drop; a name the rules cannot place goes to the judge, bounded like any other. */
+  const decideSoftWordClip = async (addressedInput: AddressedInput): Promise<AddressedDecision> => {
+    if (!softWordOn(options.deviceId)) return { verdict: "ignore", reason: "overheard_drop" };
+    const level = softWordLevel(options.deviceId);
+    if (nameUse(addressedInput.text, addressedInput.names) !== "unsure" || !judge) return decideSoftWord(addressedInput, null, level);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const raced = await Promise.race([
+      judge(judgeContextFor(addressedInput)).then((reading) => decideSoftWord(addressedInput, reading, level), () => decideSoftWord(addressedInput, null, level)),
+      new Promise<AddressedDecision>((resolve) => { timer = setTimeout(() => resolve(decideSoftWord(addressedInput, null, level)), timeoutMs); }),
     ]);
     if (timer !== undefined) clearTimeout(timer);
     return raced;
@@ -150,7 +166,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       followUpMs: followUpFor(),
     };
     if (typeof input.directionRad === "number") built.directionRad = input.directionRad;
-    if (input.overheard) built.overheard = { secondsBeforeLook: input.overheard.secondsBeforeLook, speakerKnown: input.overheard.speakerKnown, speakerAdult: input.overheard.speakerAdult };
+    if (input.overheard) built.overheard = { secondsBeforeLook: input.overheard.secondsBeforeLook, speakerKnown: input.overheard.speakerKnown, speakerAdult: input.overheard.speakerAdult, ...(input.overheard.woke ? { woke: input.overheard.woke } : {}) };
     if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;
     if (input.evidence !== undefined && input.evidence.samples > 0) {
       empty.note(input.directionRad, input.evidence);
@@ -241,7 +257,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       const startedMs = Date.now();
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
-      if (input.overheard) return finish(input, addressedInput, decideOverheard(addressedInput, null), startedMs);
+      if (input.overheard) return finish(input, addressedInput, input.overheard.woke === "soft_word" ? (softWordOn(options.deviceId) ? decideSoftWord(addressedInput, null, softWordLevel(options.deviceId)) : { verdict: "ignore", reason: "overheard_drop" }) : decideOverheard(addressedInput, null), startedMs);
       return finish(input, addressedInput, decideWoke(addressedInput) ?? decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
     },
     prefetch(text: string, directionRad?: number): void {

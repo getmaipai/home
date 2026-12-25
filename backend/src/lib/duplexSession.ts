@@ -6,7 +6,7 @@ import type { SpeechFrames } from "@/lib/duplexSpeech";
 import { ROBOT_STAGES } from "@/lib/robotTraceStages";
 import type { StageExtra, TraceStage } from "@/lib/robotTurnTrace";
 import { nameVariants } from "@/lib/robotAddressed";
-import type { RobotCueMessage } from "@/lib/robotAddressedCue";
+import { robotCue, type RobotCueMessage } from "@/lib/robotAddressedCue";
 import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
 
 const SAMPLE_RATE = 16000;
@@ -271,7 +271,7 @@ export type DuplexDeps = {
   utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn }): GateResult;
   safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; /** Seconds since Home received each evidence sample. */ evidenceAgeS?: number[]; traceId?: string | null; overheard?: OverheardTurn }): Promise<GateResult>;
   /** OVERHEARD-01: whether this robot may start a turn from a clip it kept before a look (switch on, window not passed, a judge to read it). */
-  overheard?: { accept(clip: { startedMsAgo: number; endedMsAgo: number }): boolean };
+  overheard?: { accept(clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word"): boolean };
   /** True when the hub wants the robot's evidence samples: the session asks for them once, at its start. */
   wantEvidence?(): boolean;
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
@@ -279,7 +279,8 @@ export type DuplexDeps = {
 };
 
 /** OVERHEARD-01: the first utterance of a turn is a clip the robot kept in memory; whole seconds between its end and the look. */
-export type OverheardTurn = { secondsBeforeLook: number };
+/** `woke` is set when the robot woke for its name in a sentence (SOFT-WORD-01): a drop then tells it to relax and sleep again. */
+export type OverheardTurn = { secondsBeforeLook: number; woke?: "soft_word" };
 /** Longest the first words of a clip may take to come back after its last sample, counted in live audio. */
 const OVERHEARD_GRACE_S = 2.5;
 /** Silence fed after a clip, so the transcriber ends the utterance as it would after a person stopped talking. */
@@ -289,7 +290,7 @@ export type DuplexSession = {
   /** One 20 ms mic frame. */
   audio(pcm: Int16Array): void;
   /** OVERHEARD-01: the next `(started - ended)` ms of audio frames are a clip kept before the look, not live sound. */
-  overheard(clip: { startedMsAgo: number; endedMsAgo: number }): void;
+  overheard(clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word"): void;
   direction(rad: number): void;
   /** ONE-WIRE-04: the robot answered the line it just heard itself (a phrase it handles locally). Home drops its own reply for that line and, given a line, says it. */
   handled(line?: string): void;
@@ -804,11 +805,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
 
   /** Sends the gate's body cues and says whether the line is dropped and which text is answered. */
-  function applyGate(result: GateResult | undefined, text: string): { drop: boolean; text: string } {
+  function applyGate(result: GateResult | undefined, text: string): { drop: boolean; text: string; cued?: boolean } {
     if (result === undefined || result === "allow") return { drop: false, text };
     if (result === "drop" || result === "calibrated") return { drop: true, text };
     for (const cue of result.cues ?? []) send(cue);
-    return { drop: result.action === "drop", text: result.text ?? text };
+    return { drop: result.action === "drop", text: result.text ?? text, cued: (result.cues?.length ?? 0) > 0 };
   }
 
   /**
@@ -835,6 +836,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         if (heardTrace) tellRobot(heardTrace);
         if (applied.drop) {
           dropped("gate");
+          if (overheard?.woke && !applied.cued) send(robotCue("relax"));
           if (!overheard) send({ type: "transcript", role: "user", text, final: true }); // a dropped clip leaves nothing on the robot's screen
           lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
         } else handleFinal(applied.text, ignored, true, overheard);
@@ -845,6 +847,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const applied = applyGate(gateResult, text);
     if (applied.drop) {
       dropped("gate");
+      if (overheard?.woke && !applied.cued) send(robotCue("relax"));
       if (!overheard) send({ type: "transcript", role: "user", text, final: true });
       lastFinalAt = null;
       lastFinalText = null;
@@ -970,16 +973,17 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     frame(pcm);
   }
 
-  function overheard(clip: { startedMsAgo: number; endedMsAgo: number }) {
+  function overheard(clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word") {
     if (closed) return;
     const samples = Math.round(((clip.startedMsAgo - clip.endedMsAgo) * SAMPLE_RATE) / 1000);
     if (!(samples > 0) || clipSkip > 0) return;
     let accepted = false;
-    try { accepted = !replyActive() && !voiced && deps.overheard?.accept(clip) === true; } catch { accepted = false; }
+    try { accepted = !replyActive() && !voiced && deps.overheard?.accept(clip, woke) === true; } catch { accepted = false; }
     clipSkip = samples;
     clipTaken = accepted;
     clipGraceSamples = 0;
-    clipTurn = accepted ? { secondsBeforeLook: Math.max(0, Math.round(clip.endedMsAgo / 1000)) } : null;
+    clipTurn = accepted ? { secondsBeforeLook: Math.max(0, Math.round(clip.endedMsAgo / 1000)), ...(woke ? { woke } : {}) } : null;
+    if (!accepted && woke) send(robotCue("relax")); // SOFT-WORD-01: not taken up, so the robot goes back to sleep at once
   }
 
   function frame(pcm: Int16Array) {
@@ -1039,6 +1043,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           break;
         }
         case "unheard": {
+          if (clipTurn?.woke) send(robotCue("relax"));
           clipTurn = null;
           note(hearTrace, "not_heard");
           hearTrace = null;

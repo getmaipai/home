@@ -18,6 +18,8 @@ export interface OverheardInfo {
   speakerKnown: boolean;
   /** That person is an adult. A child, or a voice nobody matched, faces the strict test: seen facing the robot at the voice. */
   speakerAdult: boolean;
+  /** SOFT-WORD-01: the robot woke for its name in a sentence (hello `woke: "soft_word"`), so the clip must use the name as address. */
+  woke?: "soft_word";
 }
 export interface AddressedInput {
   /** Set only for an overheard clip; the gate then decides answer, ask or drop, and never uses the wake or the follow-up window. */

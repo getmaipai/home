@@ -1,0 +1,45 @@
+// SOFT-WORD-01: the soft wake word on Home's side. A sleeping robot heard its name in a sentence, woke quietly (hello `woke: "soft_word"`) and
+// sent the last seconds as an `overheard` clip. Home answers only when the words use the name as address (not a mention), reusing the
+// addressed rules and judge. Anything else is a drop: the robot is sent `relax` and sleeps again with no sound. Who is speaking is Home's own
+// computation (the gate's `speakerKnown` and `speakerAdult`); nothing the robot says about the speaker is read.
+import type { AddressedDecision, AddressedInput, JudgeReading } from "@/lib/robotAddressed";
+import { nameUse } from "@/lib/robotAddressed";
+import { getDeviceSettingValue } from "@/lib/settings";
+
+export const SOFT_WORD_KEY = "robot.wake.soft_word";
+export const SOFT_WORD_SENSITIVITY_KEY = "robot.wake.soft_word_sensitivity";
+export const SOFT_WORD_WOKE = "soft_word";
+export type SoftWordLevel = "low" | "medium" | "high";
+
+export const softWordOn = (deviceId: string): boolean => getDeviceSettingValue(deviceId, SOFT_WORD_KEY) === true;
+export function softWordLevel(deviceId: string): SoftWordLevel {
+  const value = getDeviceSettingValue(deviceId, SOFT_WORD_SENSITIVITY_KEY);
+  return value === "low" || value === "high" ? value : "medium";
+}
+
+/** What the judge must say, for a name the rules cannot place, at each sensitivity. All three need the name used to the robot, in a conversation. */
+function judgeAccepts(reading: JudgeReading | null, level: SoftWordLevel): boolean {
+  if (reading === null || reading.name_use !== "to" || reading.style !== "conversation") return false;
+  if (level === "low") return reading.could_be_for_me === "yes";
+  if (level === "medium") return reading.could_be_for_me !== "no";
+  return true;
+}
+
+const drop: AddressedDecision = { verdict: "ignore", reason: "overheard_drop" };
+
+/**
+ * The name must be in the words and used as address. `address` by the rules answers; `about` and no name drop; `unsure` goes to the judge.
+ * A speaker Home does not know to be an adult, with nobody seen at the voice, is only asked (the strict test a look wake faces).
+ */
+export function decideSoftWord(input: AddressedInput, reading: JudgeReading | null, level: SoftWordLevel): AddressedDecision {
+  const overheard = input.overheard;
+  if (!overheard || input.loudspeakerSuspected === true) return drop;
+  const use = nameUse(input.text, input.names);
+  if (use === "none" || use === "about") return drop;
+  const judged = use === "unsure";
+  if (judged && !judgeAccepts(reading, level)) return { ...drop, judged: true };
+  const strict = !(overheard.speakerKnown === true && overheard.speakerAdult === true);
+  return strict && input.faceAtVoice !== true
+    ? { verdict: "offer", reason: "overheard_ask", judged }
+    : { verdict: "answer", reason: "overheard_answer", judged };
+}

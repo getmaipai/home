@@ -59,6 +59,8 @@ export function createDuplexSocket(
     return session;
   };
 
+  let softWoke = false;
+
   /** Log the failure, drop this session, and close only this socket. */
   const failSession = (error: unknown): void => {
     console.warn(`[duplex] session error: ${describeError(error)}`);
@@ -95,6 +97,8 @@ export function createDuplexSocket(
         if (parsed === null || typeof parsed !== "object") return;
         const record = parsed as Record<string, unknown>;
         if (record.type === "hello") {
+          // SOFT-WORD-01: a robot that woke for its name in a sentence says so; it is not a wake word, the overheard clip that follows is judged.
+          softWoke = record.woke === "soft_word";
           // endpoint is any string; device may be absent. `woke` is optional: how a person just woke this robot.
           if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
           else if (record.woke === "stare") deps.stareWoke?.(); // the setting decides
@@ -116,7 +120,7 @@ export function createDuplexSocket(
           const ended = record.ended_ms_ago;
           if (typeof started !== "number" || typeof ended !== "number" || !Number.isFinite(started) || !Number.isFinite(ended)) return;
           if (ended < 0 || started <= ended || started > OVERHEARD_MAX_CLIP_MS) return;
-          ensureSession().overheard({ startedMsAgo: started, endedMsAgo: ended });
+          ensureSession().overheard({ startedMsAgo: started, endedMsAgo: ended }, softWoke || record.woke === "soft_word" ? "soft_word" : undefined);
           return;
         }
         if (record.type === "trace") {

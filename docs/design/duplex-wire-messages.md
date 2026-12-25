@@ -9,9 +9,9 @@ Every JSON message a robot may send Home on `/api/voice/duplex`. `tests/robotOve
 
 | Message | Meaning |
 |---|---|
-| `hello` | Opens the call: endpoint, device, and optional `woke` (`wake_word`, `antenna`, `stare`) |
+| `hello` | Opens the call: endpoint, device, and optional `woke` (`wake_word`, `antenna`, `stare`, `soft_word`). `soft_word` is not a wake word: the robot woke quietly for its name in a sentence and the `overheard` clip that follows is judged (SOFT-WORD-01) |
 | `woke` | The robot saw a held look during the call (`woke: "stare"`) |
-| `overheard` | `{type, started_ms_ago, ended_ms_ago}`: the next `(started - ended)` ms of microphone frames are a clip kept in the robot's memory before it was looked at; Home treats it as the first utterance (OVERHEARD-01) |
+| `overheard` | `{type, started_ms_ago, ended_ms_ago}`: the next `(started - ended)` ms of microphone frames are a clip kept in the robot's memory before it was looked at; Home treats it as the first utterance (OVERHEARD-01). After a `soft_word` hello, Home answers only when the words use the robot's name as address (a mention drops), reads `robot.wake.soft_word` (off drops) and `robot.wake.soft_word_sensitivity` (how sure the judge must be for a name the rules cannot place), applies quiet hours and the people gate as for a look wake, and computes the speaker itself (nothing the robot says about who spoke is read). A drop, or a clip that is never taken, is answered with a `cue` `relax` so the robot sleeps again with no sound; an unsure speaker gets `cue` `offer` |
 | `trace` | A stage the robot reports for a trace id Home gave it |
 | `played` | How many milliseconds of a reply generation the robot played |
 | `direction` | Bearing of the voice in radians |
