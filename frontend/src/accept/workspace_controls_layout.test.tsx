@@ -61,6 +61,45 @@ describe("workspace controls in the pane header", () => {
   });
 });
 
+describe("the title in the pane header", () => {
+  const longTitle = "A very long garden planner workspace title that would otherwise run into the mode menu";
+  test("a long displayed title truncates inside a shrinkable slot", async () => {
+    codeApi.view = mock(async () => ({ session: { ...session, title: longTitle }, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
+    const { view } = mount();
+    const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
+    const button = await within(header).findByRole("button", { name: "Rename workspace" });
+    expect(button.firstElementChild!.className).toContain("truncate");
+    expect(button.parentElement!.className).toContain("overflow-hidden");
+    expect(button.parentElement!.className).toContain("w-full");
+  });
+  test("the inline edit field takes the free width of the title slot", async () => {
+    const { view } = mount();
+    const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
+    fireEvent.click(await within(header).findByRole("button", { name: "Rename workspace" }));
+    const field = await within(header).findByRole("textbox", { name: "Workspace title" });
+    expect(field.parentElement!.className).toContain("w-full");
+    expect(field.parentElement!.className).toContain("min-w-24");
+  });
+});
+
+describe("the title in the phone drawer", () => {
+  test("a 60 character title truncates inside a full-width shrinkable slot", async () => {
+    const longTitle = "Garden planner workspace with a very long descriptive title!";
+    expect(longTitle.length).toBe(60);
+    codeApi.view = mock(async () => ({ session: { ...session, title: longTitle }, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { ChatWorkspaceControls } = await import("@/shell/ChatWorkspaceControls");
+    const view = render(<QueryClientProvider client={client}><div style={{ width: 375 }}><div className="flex flex-wrap items-center gap-2"><ChatWorkspaceControls /></div></div></QueryClientProvider>);
+    const button = await view.findByRole("button", { name: "Rename workspace" });
+    expect(button.firstElementChild!.className).toContain("truncate");
+    expect(button.firstElementChild!.className).toContain("max-w-[100cqw]");
+    const slot = button.parentElement!;
+    expect(slot.className).toContain("w-full");
+    expect(slot.className).toContain("min-w-0");
+    expect(slot.className).toContain("overflow-hidden");
+  });
+});
+
 describe("the shell mounts no loose controls", () => {
   test("Routes never renders the controls beside the page routes", async () => {
     const source = await Bun.file(new URL("../shell/Routes.tsx", import.meta.url)).text();

@@ -42,7 +42,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const inPane = part === "title";
   const compact = part === "actions";
   const tierControl = (tiers.data?.tiers.length ?? 0) > 1 ? <TierSegment value={session.tier ?? "standard"} onValueChange={(next) => void changeTier(next)} tiers={tierOptions(tiers.data!.tiers)} presentation="segment" density="compact" label={i18n._({ id: "Level", message: "Level" })} /> : <TierChip tier={session.tier ?? "standard"} />;
-  const titleField = renaming ? <Input ref={(el) => { el?.focus(); }} aria-label={i18n._({ id: "Workspace title", message: "Workspace title" })} value={title} maxLength={120} onChange={(event) => setTitle(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === "Enter") void rename(); if (event.key === "Escape") { event.stopPropagation(); setRenaming(false); } }} onBlur={() => void rename()} /> : <Button variant="ghost" size={inPane ? "xs" : "sm"} onClick={() => { setTitle(session.title); setRenaming(true); }} aria-label={i18n._({ id: "Rename workspace", message: "Rename workspace" })} title={session.title}>{session.title}</Button>;
+  const titleField = renaming ? <Input ref={(el) => { el?.focus(); }} aria-label={i18n._({ id: "Workspace title", message: "Workspace title" })} value={title} maxLength={120} onChange={(event) => setTitle(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === "Enter") void rename(); if (event.key === "Escape") { event.stopPropagation(); setRenaming(false); } }} onBlur={() => void rename()} /> : <Button variant="ghost" size={inPane ? "xs" : "sm"} onClick={() => { setTitle(session.title); setRenaming(true); }} aria-label={i18n._({ id: "Rename workspace", message: "Rename workspace" })} title={session.title}><span className={inPane ? "block max-w-[70cqw] truncate" : "block max-w-[100cqw] truncate"}>{session.title}</span></Button>;
   const modeMenu = <DropdownMenu>
     <DropdownMenuTrigger render={<Button variant="ghost" size={compact ? "xs" : "sm"} aria-label={i18n._({ id: "Mode", message: "Mode" })} />}>{modeName(session.mode)}<ChevronDownIcon aria-hidden /></DropdownMenuTrigger>
     <DropdownMenuContent align="end">
@@ -61,10 +61,10 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const maxChip = maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null;
   const state = <span className={inPane && !isBusy(session.state) ? "sr-only" : undefined}>{stateWord(session.state)}</span>;
   const tail = <>{confirm.dialog}<span className="sr-only">{tierWord(session.tier ?? "standard")}</span></>;
-  if (inPane) return <span className="flex min-w-0 items-center">{titleField}{state}</span>;
+  if (inPane) return <span className="flex w-full min-w-24 items-center overflow-hidden @container">{titleField}{state}</span>;
   if (part === "actions") return <>{stop}{maxChip}{modeMenu}{confirm.dialog}</>;
   return <>
-    {titleField}
+    <span className="flex w-full min-w-0 items-center overflow-hidden @container">{titleField}</span>
     {state}
     {stop}
     {compact ? null : tierControl}
