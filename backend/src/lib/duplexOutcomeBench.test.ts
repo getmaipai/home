@@ -55,6 +55,8 @@ describe("outcome distribution over spoken turns", () => {
     const text = rows.join("\n");
     console.log(text);
     if (process.env.CORE_ANSWERING_REPORT) { mkdirSync(dirname(process.env.CORE_ANSWERING_REPORT), { recursive: true }); writeFileSync(process.env.CORE_ANSWERING_REPORT, text + "\n"); }
-    expect(text.length).toBeGreaterThan(0);
+    const nameTo = results.filter((r) => r.group === "name-to");
+    expect(nameTo.filter((r) => r.record!.outcome === "answered").length / nameTo.length).toBeGreaterThanOrEqual(0.85); // 24 of 40 before NAME-TO, 35 of 40 after
+    expect(wrong.length).toBe(0); // nothing about the robot or to someone else is answered
   });
 });
