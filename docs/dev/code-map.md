@@ -1579,12 +1579,15 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/chatUpload.ts` | answerUpload |
 | `backend/src/lib/perception/chatVideo.ts` | MAX_FRAMES, answerVideo |
 | `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor, pictureInterestsNote |
+| `backend/src/lib/perception/faceInView.ts` | noteUnnamedInView, unnamedInView, forgetFacesInView |
+| `backend/src/lib/perception/factCorrection.ts` | parseCorrection, correctHeardFact |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/frigateMqtt.ts` | deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings, __setRecentFrigateRecognitionsForTests, recentFrigateRecognitions |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
 | `backend/src/lib/perception/greetOnArrival.ts` | greetArrivals |
 | `backend/src/lib/perception/greetingLine.ts` | greetingLine |
 | `backend/src/lib/perception/heardFact.ts` | saysSomethingLasting, noteHeardFact |
+| `backend/src/lib/perception/inferredLikes.ts` | INFER_LIKES_KEY, LIKE_TTL_MS, ASK_EVERY_MS, expireLikes, noteSeenLike, listLikesFor |
 | `backend/src/lib/perception/intake.ts` | takeIn, robotSource, CHAT_UPLOAD_SOURCE |
 | `backend/src/lib/perception/interactive.ts` | REMARK_LIMITS, newRemarkState, noteRemark, mayRemark |
 | `backend/src/lib/perception/investigate.ts` | investigate |
@@ -1595,8 +1598,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
 | `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, sweepMediaWords, keepMediaWords, mediaWords, dropMediaWords |
-| `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, metVoiceStore, hearForMeeting |
+| `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, createGuest, householdNames, metVoiceStore, hearForMeeting |
 | `backend/src/lib/perception/metAtHome.ts` | MET_EXPIRY_MS, createMetAtHome |
+| `backend/src/lib/perception/nameFromSpeech.ts` | hearIntroduction |
 | `backend/src/lib/perception/naming.ts` | parseNaming, createNaming |
 | `backend/src/lib/perception/narrate.ts` | narrate |
 | `backend/src/lib/perception/noticeOffer.ts` | NOTICE_OFFER_PROVENANCE, noticeOffer |
@@ -1610,6 +1614,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
 | `backend/src/lib/perception/reactionListening.ts` | MAX_REACTION_CLIP_BYTES, __setReactionClassifierForTests, __setReactionTranscriberForTests, reactionFollowingOn, takeReactionClip |
 | `backend/src/lib/perception/recognize.ts` | SAME_PICTURE_MS, __clearRecognizeCacheForTests, readLookObjects, recognize |
+| `backend/src/lib/perception/relationRecall.ts` | relationPhrases |
+| `backend/src/lib/perception/relations.ts` | recordSpokenRelation |
 | `backend/src/lib/perception/robotRemarks.ts` | ROBOT_JOB_KEY, remarkOnScene, __resetRemarksForTests |
 | `backend/src/lib/perception/robotVoiceName.ts` | VOICE_NAME_MIN_SCORE, VOICE_NAME_MARGIN, voicePrintAllowed, nameVoice, scoreVoice |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |
