@@ -29034,6 +29034,11 @@ msgid "setting.engines.stack.remote.allow_tailnet.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2503
+msgid "setting.urgent.enabled.label"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:234
 msgid "Read {n} files"
 msgstr ""
@@ -33994,6 +33999,11 @@ msgstr ""
 #: src/apps/reminders/SmartListView.tsx:17
 #: src/apps/reminders/TaskSchedulesView.tsx:48
 msgid "SMART LIST"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2504
+msgid "setting.urgent.enabled.help"
 msgstr ""
 
 #. js-lingui-explicit-id

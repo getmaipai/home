@@ -29047,6 +29047,11 @@ msgid "setting.engines.stack.remote.allow_tailnet.label"
 msgstr "Reach the engine computer when away from home"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2503
+msgid "setting.urgent.enabled.label"
+msgstr "React at once to urgent events"
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:234
 msgid "Read {n} files"
 msgstr "Read {n} files"
@@ -34008,6 +34013,11 @@ msgstr "Smart home actions"
 #: src/apps/reminders/TaskSchedulesView.tsx:48
 msgid "SMART LIST"
 msgstr "SMART LIST"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2504
+msgid "setting.urgent.enabled.help"
+msgstr "Smoke, a child with something dangerous, a fall nobody answers, a crying child, a stranger at the door, self-harm or injury. Home speaks calmly and tells the adults; it states the kind and who, never what was said or seen."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53
