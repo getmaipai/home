@@ -2,7 +2,7 @@
 title: "Use the host wire as the one robot voice wire"
 type: decision
 audience: developer
-status: proposed
+status: superseded by one-voice-wire-duplex-2026-12-24
 date: 2026-12-20
 ---
 The host wire is the end state for both robots. Before D1 retires the duplex wire and Reachy kit, every duplex-only behavior below must be ported to the host wire or deliberately dropped; nothing is deleted first.
