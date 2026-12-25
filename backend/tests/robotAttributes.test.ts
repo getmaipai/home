@@ -27,12 +27,15 @@ const seam: FaceModelSeam = {
   async embed() { return null; },
 };
 
-async function robot(on: boolean): Promise<{ deviceId: string }> {
+async function robot(on: boolean | "default", role: "adult" | "child" = "adult"): Promise<{ deviceId: string }> {
   const owner = new TestClient();
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   const row = db.select().from(people).where(eq(people.displayName, "Sage")).get()! as PersonRow;
-  const { deviceId } = issueDeviceToken(row.id, "robot", "Robot");
-  if (on) expect((await setValue(row, `device:${deviceId}`, "robot.perception.attributes", true)).ok).toBe(true);
+  let ownerId = row.id;
+  if (role === "child") ownerId = ((await (await owner.post("/api/people", { displayName: "Rin", role: "child" })).json()) as { id: string }).id;
+  const { deviceId } = issueDeviceToken(ownerId, "robot", "Robot");
+  if (on === false) expect((await setValue(row, `device:${deviceId}`, "robot.perception.attributes", false)).ok).toBe(true);
+  if (on === true) expect((await setValue(row, `device:${deviceId}`, "robot.perception.attributes", true)).ok).toBe(true);
   return { deviceId };
 }
 
@@ -61,12 +64,26 @@ afterEach(() => {
 });
 
 describe("HUM-54 appearance guesses in the robot's view", () => {
-  test("off by default: no call to the Stack and no guess", async () => {
+  test("stored off: no call to the Stack and no guess", async () => {
     const { deviceId } = await robot(false);
     const now = Date.now();
     await look(deviceId, now);
     expect(calls).toBe(0);
     expect(sceneContextLine(deviceId, now, true)).not.toContain("Guesses from appearance");
+  });
+
+  test("D1: a child's robot keeps it off by default, with no call to the Stack", async () => {
+    const { deviceId } = await robot("default", "child");
+    const now = Date.now();
+    await look(deviceId, now);
+    expect(calls).toBe(0);
+    expect(sceneContextLine(deviceId, now, true)).not.toContain("Guesses from appearance");
+  });
+
+  test("D1: an adult's robot reads it on by default and asks the Stack", async () => {
+    const { deviceId } = await robot("default");
+    await look(deviceId, Date.now());
+    expect(calls).toBeGreaterThan(0);
   });
 
   test("a guess reaches only a line built for a person who asked", async () => {
