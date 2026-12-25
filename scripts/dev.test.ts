@@ -163,3 +163,12 @@ describe("scripts/dev.sh shared workbench default (DEV-BUDGET-01)", () => {
 });
 
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+describe("RELIABILITY-PREVENT-05: dev hubs may use the live Stack on purpose", () => {
+  test("the hub dev.sh starts carries MAIPAI_ALLOW_LIVE_STACK=1 beside its data directory", () => {
+    const src = require("node:fs").readFileSync(scriptSource, "utf8") as string;
+    const launch = src.split("\n").filter((l) => l.includes('MAIPAI_DATA_DIR="$hub"'));
+    expect(launch.length).toBeGreaterThan(0);
+    for (const line of launch) expect(line).toContain("MAIPAI_ALLOW_LIVE_STACK=1");
+  });
+});

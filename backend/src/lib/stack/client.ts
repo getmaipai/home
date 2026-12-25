@@ -15,7 +15,8 @@ import type { StackPartList } from "@maipai/spec/stack/ts/stack-part-list.js";
 import type { StackJobsCatalogRead } from "./jobsCatalogShape";
 import { hostLabel, type EngineIdentity } from "../engineIdentity";
 import { StackError, type StackErrorKind } from "./errors";
-import { defaultStackBaseUrl } from "../ports";
+import { assertStackUrlAllowed, defaultStackBaseUrl } from "../ports";
+import { dataDir } from "../paths";
 import { STACK_REQUEST_TIMEOUT_MS, CONVERTED_SPEECH_TIMEOUT_MS, STACK_CODING_TIMEOUT_MS, STACK_JOB_TIMEOUT_MS, SEGMENT_SOURCE_TIMEOUT_MS } from "../timeouts";
 export { CONVERTED_SPEECH_TIMEOUT_MS } from "../timeouts";
 import { StackVoiceSchema, type StackSelfHeal } from "./types";
@@ -395,6 +396,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
   if (!isLoopback(baseUrl)) {
     throw new StackError("unexpected", `Stack baseUrl ${baseUrl} is not loopback; the Stack speaks only on this machine`);
   }
+  assertStackUrlAllowed(baseUrl, dataDir);
   const base = baseUrl.replace(/\/$/, "");
 
   function timeoutError(): Error {

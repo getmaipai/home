@@ -384,7 +384,7 @@ case "$action" in
     (
       cd "$root/backend"
       MAIPAI_WORKBENCH="$workbench" MAIPAI_TEST_ALLOW_MULTIPLE_HUBS=1 MAIPAI_MDNS=off MAIPAI_LAN_EXPOSURE=loopback PORT="$backend_port" \
-        MAIPAI_DATA_DIR="$hub" MAIPAI_BACKUP_DIR="$hub/backups" MAIPAI_KEYSTORE_BACKEND=file \
+        MAIPAI_DATA_DIR="$hub" MAIPAI_ALLOW_LIVE_STACK=1 MAIPAI_BACKUP_DIR="$hub/backups" MAIPAI_KEYSTORE_BACKEND=file \
         MAIPAI_TTS_DISABLE_SPAWN=1 MAIPAI_WYOMING_PORT=0 MAIPAI_BACKGROUND_URL=http://127.0.0.1:1 \
         MAIPAI_LLAMA_SERVER_URL= MAIPAI_EMBED_URL= MAIPAI_HUB_LOCK_PATH="$hub.lock" \
         nohup ${job_prefix_words[@]+"${job_prefix_words[@]}"} bun run --hot src/index.ts </dev/null >"$backend_log" 2>&1 &

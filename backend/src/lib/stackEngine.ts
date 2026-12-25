@@ -16,6 +16,8 @@ import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { hostLabel, type EngineIdentity } from "@/lib/engineIdentity";
 import { getChatEngineIdentity } from "@/lib/llmSupervisor";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
+import { assertStackUrlAllowed } from "@/lib/ports";
+import { dataDir } from "@/lib/paths";
 
 const ISSUE_SOURCE = "stack";
 
@@ -46,7 +48,24 @@ export function getStackUrl(): string | null {
   // hostLabel() itself never throws (a parse failure reads as
   // "external"), so a plain non-URL string like a stress-test's
   // "stress-test-value" reads as not-loopback here, same as it would.
-  return hostLabel(trimmed) === "local" ? trimmed : null;
+  if (hostLabel(trimmed) !== "local") return null;
+  // RELIABILITY-PREVENT-05: every caller reads the URL here, so a dev or test Home never reaches the live Stack by accident.
+  assertStackUrlAllowed(trimmed, dataDir);
+  return trimmed;
+}
+
+/** A Home on a non-live data directory whose engines.stack.url is the live Stack throws with the variable named. */
+export function assertStackUrlConfigAllowed(): void {
+  getStackUrl();
+}
+
+/** The boot-time call: a wrong detection must never stop a hub from starting, so it only warns; getStackUrl() and createStackClient() keep refusing. */
+export function checkStackUrlAtBoot(warn: (message: string) => void = (m) => console.warn(m)): void {
+  try {
+    assertStackUrlConfigAllowed();
+  } catch (err) {
+    warn(`Stack address check: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** Whether the selected engine is remote, independent of link readiness. */

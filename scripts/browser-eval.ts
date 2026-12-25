@@ -43,7 +43,7 @@ const model = models.data.find((m) => m.id === "chat")?.id ?? models.data[0]?.id
 const dataDir = resolve(mkdtempSync(resolve(tmpdir(), "browser-eval-")), "data");
 const child = Bun.spawn(["bun", "run", resolve(import.meta.dir, "../backend/scripts/bench/browser-eval-live.ts")], {
   cwd: resolve(import.meta.dir, "../backend"),
-  env: { ...process.env, MAIPAI_DATA_DIR: dataDir, MAIPAI_BENCH_PASS: "route", MAIPAI_STACK_URL: stackUrl, BROWSER_EVAL_OUT: outDir, BROWSER_EVAL_MODEL: model },
+  env: { ...process.env, MAIPAI_DATA_DIR: dataDir, MAIPAI_ALLOW_LIVE_STACK: "1", MAIPAI_BENCH_PASS: "route", MAIPAI_STACK_URL: stackUrl, BROWSER_EVAL_OUT: outDir, BROWSER_EVAL_MODEL: model },
   stdout: "inherit", stderr: "inherit",
 });
 process.exit(await child.exited);

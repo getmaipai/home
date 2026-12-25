@@ -121,6 +121,8 @@ let defaultScriptedStack: StackFixture;
 // runs) has its own throwaway data directory and port, and must never
 // take, or be refused by, the machine-wide hub lock. Only tests set this.
 process.env.MAIPAI_TEST_ALLOW_MULTIPLE_HUBS = "1";
+// RELIABILITY-PREVENT-05: tests use fixture clients and never reach a Stack; liveStackRefusal.test.ts unsets this to prove the guard.
+process.env.MAIPAI_ALLOW_LIVE_STACK = "1";
 process.env.MAIPAI_HUB_LOCK_PATH = join(mkdtempSync(join(tmpdir(), "maipai-home-test-lock-")), "hub.lock");
 // DATA-LOCATION-01a: no test reads or writes this account's real location record.
 process.env.MAIPAI_DATA_LOCATION_PATH = join(mkdtempSync(join(tmpdir(), "maipai-home-test-record-")), "data-location.json");

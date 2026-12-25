@@ -7,6 +7,7 @@ import { startStorageWatch } from "@/lib/storageWatch";
 import { registerHomeMoveUsers } from "@/lib/moveUsersHome";
 import { MOVE_EXIT_CODE, proveMoveAtBoot, reportMoveOutcome } from "@/lib/moveControl";
 import { bootLocations } from "@/lib/paths";
+import { checkStackUrlAtBoot } from "@/lib/stackEngine";
 import { startInboundLoop } from "@/lib/inbound/service";
 import { resumeMusicJobs } from "@/lib/music/jobs";
 import { createProactiveScheduler } from "@/lib/accounts/proactiveScheduler";
@@ -570,6 +571,7 @@ void import("@/lib/loras/legacyDropRun").then((m) => m.startLegacyLoraDrop()); /
 const initialTls = hasHouseholdLeaf() ? getHouseholdLeafForServer() : null;
 const networkExposure = configuredLanExposure();
 
+checkStackUrlAtBoot(); // RELIABILITY-PREVENT-05: warns (never stops the hub) when a dev Home points at the live Stack
 let listeners = startHomeListeners({
   port: configuredPort,
   fetch: app.fetch,
