@@ -132,6 +132,8 @@ describe("MOOD-01: the care mood rows", () => {
   });
 });
 
+const ownerRole = "owner";
+
 describe("the robot's own Access tab carries the SSH password step", () => {
   function renderAccess(capabilities: string[], rotated: boolean, ipAddress?: string) {
     const robot = { id: "device-gw", kind: "robot", name: "Reachy", ipAddress, area: null, lastSeenAt: null, createdAt: "2026-10-20T00:00:00.000Z", capabilities };
@@ -144,7 +146,7 @@ describe("the robot's own Access tab carries the SSH password step", () => {
       return Response.json([]);
     }) as typeof fetch;
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/"]}><Routes><Route path="/" element={<HouseholdRobotsSection detailId="device-gw" tab="access" role="owner" />} /></Routes></MemoryRouter></QueryClientProvider>);
+    return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/"]}><Routes><Route path="/" element={<HouseholdRobotsSection detailId="device-gw" tab="access" role={ownerRole} />} /></Routes></MemoryRouter></QueryClientProvider>);
   }
 
   test("a gateway robot (no_vendor_login) whose password is not set shows the rotate form on Access", async () => {
