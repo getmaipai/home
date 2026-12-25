@@ -45,7 +45,8 @@ import { currentCompanionId } from "@/lib/companionsApp";
 import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { beginTurnTrace, noteTurnStage, noteTurnWords } from "@/lib/robotTurnTrace";
-import { summarizeEvidence } from "@/lib/robotSourceEvidence";
+import { peopleGateOn } from "@/lib/peopleGate";
+import { homeSpeakerEvidence, summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import type { AddressedJudge } from "@/lib/robotAddressed";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
@@ -262,14 +263,21 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return gateOutcome(verdict);
   }
 
+  /** ONE-WIRE-02: what Home worked out about the last utterance's speaker; handed to runTurn, never taken from the bot. */
+  let turnWho: ReturnType<typeof homeSpeakerEvidence> | null = null;
   async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number } }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
+    turnWho = null;
     if (!robotDeviceId) return "allow";
     if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
+    const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
+    turnWho = homeSpeakerEvidence({ voice, faces, actorId: actor.id });
+    // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
+    if (peopleGateOn(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     const decision = await automaticTvDirectionDropForTurn({ speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) });
     if (decision.calibration) {
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
@@ -392,14 +400,15 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     })().catch(() => { if (held === run) discardHeld("aborted"); return null; });
   }
   /** The held run's result when the final words are exactly its words; otherwise it is discarded and null comes back. */
-  async function takeHeld(text: string, offerId: string | undefined): Promise<TurnResult | null> {
+  async function takeHeld(text: string, offerId: string | undefined, needsEvidence = false): Promise<TurnResult | null> {
     const run = held;
     if (!run) return null;
     const finalSpeakerId = robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null;
     // A speculative answer is reusable only when its prompt was built with the same confirmed
     // speaker. In particular, an unknown early speaker cannot inherit a later identity: that
     // would expose the speaker's memories and could run with a less restrictive age band.
-    if (offerId !== undefined || !same(run.text, text) || (robotDeviceId && run.speakerId !== finalSpeakerId)) { discardHeld(); return null; }
+    // ONE-WIRE-02: a held run began on the edge partial, before Home had the clip to name the speaker, so it carries no evidence.
+    if (offerId !== undefined || needsEvidence || !same(run.text, text) || (robotDeviceId && run.speakerId !== finalSpeakerId)) { discardHeld(); return null; }
     const result = await run.result;
     if (result === null || held !== run) return null;
     held = null;
@@ -437,8 +446,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return pending;
     }
     try {
-      const heldResult = await takeHeld(text, options?.offerId);
-      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
+      const heldResult = await takeHeld(text, options?.offerId, turnWho?.speakerEvidence.level === "confirmed");
+      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(turnWho ? { speakerEvidence: turnWho.speakerEvidence, present: turnWho.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
         started = true;

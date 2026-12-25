@@ -91,3 +91,15 @@ export function makeEmptyDirections(): EmptyDirections {
     },
   };
 }
+
+/**
+ * ONE-WIRE-02: who spoke and who is present on the two-way socket, computed here and never taken from the bot (rules 9 and 12).
+ * Only a matching voiceprint names the speaker; a face alone names nobody, because Home has no face identity on this wire.
+ * The speaker counts as alone only when the voice matched, a live face sat at the voice, and no other face showed.
+ */
+export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null; faces: EvidenceSummary | undefined; actorId: string }): { speakerEvidence: { person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }; present: Array<{ person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }> } {
+  if (input.voice !== "agree") return { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
+  const withFace = input.faces?.faceAtVoice === true;
+  const speaker = { person: input.actorId, basis: withFace ? "voice_and_face" as const : "voice" as const, level: "confirmed" as const };
+  return { speakerEvidence: speaker, present: withFace && !input.faces?.faceElsewhere ? [speaker] : [] };
+}
