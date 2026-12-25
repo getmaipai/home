@@ -7,6 +7,9 @@ import { nextHlc } from "@/lib/hlc";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { encryptSecret } from "@/lib/secrets";
 import { endEncounter } from "./fastLoop";
+import { isMarker } from "./markers";
+import { retractCascade } from "./retraction";
+import { tombstone } from "./rowStore";
 import { learnedRows, recordEvidence } from "./evidenceWriter";
 import { blockUntil } from "./promotion";
 import type { BeliefStatus, Evidence } from "./types";
@@ -27,11 +30,12 @@ export function sourcePhrase(origin: string | null, evidence: Evidence[]): strin
 }
 
 function view(r: ReturnType<typeof learnedRows>[number]): FactView {
-  const dates = r.evidence.map((e) => e.observed_at).sort();
+  const shown = r.evidence.filter((e) => !isMarker(e));
+  const dates = shown.map((e) => e.observed_at).sort();
   return {
-    id: r.row.id, text: r.text, status: r.row.beliefStatus as BeliefStatus | null, origin: r.row.origin, evidence_count: r.evidence.length,
-    groups: new Set(r.evidence.map((e) => `${e.observed_at.slice(0, 10)}|${e.encounter_id ?? ""}|${e.modality ?? e.kind}`)).size,
-    first_at: dates[0] ?? null, last_at: dates.at(-1) ?? null, source: sourcePhrase(r.row.origin, r.evidence), guess: r.row.beliefStatus === "seen_once" || r.row.beliefStatus === "candidate",
+    id: r.row.id, text: r.text, status: r.row.beliefStatus as BeliefStatus | null, origin: r.row.origin, evidence_count: shown.length,
+    groups: new Set(shown.map((e) => `${e.observed_at.slice(0, 10)}|${e.encounter_id ?? ""}|${e.modality ?? e.kind}`)).size,
+    first_at: dates[0] ?? null, last_at: dates.at(-1) ?? null, source: sourcePhrase(r.row.origin, shown), guess: r.row.beliefStatus === "seen_once" || r.row.beliefStatus === "candidate",
   };
 }
 
@@ -80,23 +84,8 @@ export function markWrong(viewer: Viewer, id: string, now: string): Result<{ blo
   return { ok: true, value: { blocked_until: until } };
 }
 
-/** A fact listing a retracted one in `derived_from` is recomputed without the evidence that premise gave it; with nothing left it is forgotten.
- * Runs in the same call that retracts the premise, so the next reply already reads the recomputed standing (T15). */
-function retractDerived(personId: string, parentId: string, now: string): void {
-  for (const r of learnedRows(personId)) {
-    const parents: string[] = r.row.derivedFrom ? JSON.parse(r.row.derivedFrom) : [];
-    if (!parents.includes(parentId)) continue;
-    const rest = r.evidence.filter((e) => !(e.kind === "inference" && e.source_ref === parentId));
-    const left = parents.filter((p) => p !== parentId);
-    if (!rest.length) { tombstone(r.row.id, now); continue; }
-    recordEvidenceReplace(r.row.id, r.row.factType as never, r.text, rest, now);
-    db.update(memoryRecords).set({ derivedFrom: left.length ? JSON.stringify(left) : null }).where(eq(memoryRecords.id, r.row.id)).run();
-  }
-}
-
-function tombstone(id: string, now: string): void {
-  db.update(memoryRecords).set({ text: "", status: "archived", archivedReason: "forgotten", confidenceEvidence: "[]", factConfidence: null, deletedAt: now, hlc: nextHlc() }).where(eq(memoryRecords.id, id)).run();
-}
+/** A fact listing a retracted one in `derived_from` is recomputed without it; with nothing left it is forgotten (see retraction.ts). */
+const retractDerived = (personId: string, parentId: string, now: string): number => retractCascade(personId, parentId, now);
 
 /** Forget one fact: gone with its evidence. The person themself, or an owner or admin acting for them (delete only; nobody else reads it). */
 export function forgetFact(viewer: Viewer, id: string, now: string): Result<{ id: string }> {

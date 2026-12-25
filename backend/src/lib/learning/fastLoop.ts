@@ -3,6 +3,7 @@
 //
 // Reversibility rule: a cheap, reversible act (switch language, look, ask) needs a working belief of 0.5. A statement of fact to the person
 // needs 0.8 or the durable fact at `confirmed`. Telling a third person needs `confirmed`.
+import { markBusy } from "./consolidation";
 import { learningOn, recordEvidence } from "./evidenceWriter";
 import type { IdentityLevel } from "./types";
 
@@ -82,6 +83,8 @@ export function hearLine(line: HeardLine): HeardResult {
     if (!learningOn()) return { ignored: "learning is off" };
     if (!line.live) return { ignored: "not a live person" };
     const nowMs = Date.parse(line.now);
+    // An addressed turn outranks upkeep: a running consolidation yields, and this person is due a pass once things go quiet.
+    markBusy(nowMs, line.personId);
     // A name the bound speaker gave: told by them, so the durable fact is confirmed at once and the next sentence can use it.
     const given = parseSelfName(line.text);
     if (given) {

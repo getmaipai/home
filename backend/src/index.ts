@@ -50,6 +50,7 @@ import { startRobotOfflineWatch } from "@/lib/robotOfflineWatch";
 import { startRobotStatusSweep } from "@/lib/robotStatusHistory";
 import { startTurnTraceSweep } from "@/lib/robotTurnTrace";
 import { startCareNotices } from "@/lib/careNotices";
+import { consolidationTick } from "@/lib/learning/consolidation";
 import { startHomeKeeperSync } from "@/lib/homeKeeper";
 import { startKiwixSidecar } from "@/lib/kiwixSidecar";
 import { resumeReferenceJobsOnBoot } from "@/lib/referencePresetEngine";
@@ -196,6 +197,8 @@ setInterval(() => { try { sweepAbandonedDrafts(); } catch { /* maintenance sweep
 // CL-URGENT: a fall unanswered for 15 s, a crying child with no adult for 30 s and the child-danger follow-ups are due on a clock. Off (and free) until urgent.enabled.
 setInterval(() => { void tickUrgent().catch(() => console.error("[urgent] the follow-up check could not run")); }, 1000).unref();
 setInterval(() => { try { sweepNowPlaying(); } catch { /* expiry maintenance is disposable */ } }, 30_000).unref();
+// CL-CONSOLIDATION: idle-time upkeep of what Home learned. Free until learning.consolidation.enabled; never blocks a turn.
+setInterval(() => { try { consolidationTick(Date.now()); } catch { /* upkeep is disposable; the next tick retries */ } }, 60_000).unref();
 function sweepDownloads(): void {
   try {
     const { removed, bytes } = sweepStaleDownloads();

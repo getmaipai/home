@@ -170,6 +170,18 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.integrations",
     honoured_by: ["home"],
   }),
+  // CL-CONSOLIDATION (continual-learning design phase 6): idle-time upkeep of what Home learned. Off until an admin turns it on.
+  SettingsKey.parse({
+    key: "learning.consolidation.enabled",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Tidy what Home learned while it is idle",
+    help: "When nobody is talking to Home, it re-checks what it learned: facts nobody has seen lately fade, guesses that never repeated are deleted, and a question is queued to ask whether an old fact is still true. It never decides anything new. Needs learning to be on.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
   SettingsKey.parse({
     key: "learning.lookups",
     scope: "household",
@@ -177,6 +189,18 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     default: true,
     label: "Look up a game or show by its title",
     help: "Home may search the web for the title of a game or show it read on a screen, at most 6 times a day, using the title and nothing else: no name, no speech, no picture. Never for a child's activity. Only matters while Work out what people are doing is on.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
+  // CL-KINDS (phase 7): device brands, tastes and routines. Off until an admin turns it on.
+  SettingsKey.parse({
+    key: "learning.kinds.enabled",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Learn device brands, tastes and routines",
+    help: "Home may keep a guess about a device brand it read, something an adult likes, or a daily pattern, with the same care as other guesses: never said as a fact until confirmed, and never a routine told to anyone else. Never for children or guests.",
     level: "advanced",
     lives_in: "household.integrations",
     honoured_by: ["home"],

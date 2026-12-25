@@ -18,6 +18,12 @@ import type { BeliefStatus, Cardinality, Evidence, FactType, Origin } from "./ty
 
 export const LEARNING_KEY = "learning.enabled";
 export const learningOn = (): boolean => getHouseholdSettingValue(LEARNING_KEY) === true;
+/** Phase 7 fact types (device brand, taste, routine) are written only while this is on (and learning is). */
+export const KINDS_KEY = "learning.kinds.enabled";
+export const KINDS_TYPES: readonly FactType[] = ["device_brand", "taste", "routine"];
+export const kindsOn = (): boolean => learningOn() && getHouseholdSettingValue(KINDS_KEY) === true;
+/** Phase 6: while on, observation alone does not promote a candidate that no consolidation pass has tried to contradict. */
+const exposureRequired = (): boolean => getHouseholdSettingValue("learning.consolidation.enabled") === true;
 
 const ENC = "enc1:";
 const CARDINALITY: Record<FactType, Cardinality> = { name: "one", language: "many", relationship: "one", residency: "one", device_brand: "many", activity_event: "many", hobby: "many", taste: "many", routine: "many" };
@@ -66,6 +72,7 @@ export function learnedRows(personId: string, factType?: FactType) {
 
 export function recordEvidence(input: EvidenceInput): EvidenceResult {
   if (!learningOn()) return none("learning is off");
+  if (KINDS_TYPES.includes(input.factType) && !kindsOn()) return none("device brands, tastes and routines are off");
   const person = db.select().from(people).where(and(eq(people.id, input.personId), isNull(people.deletedAt))).get();
   if (!person) return none("no such person");
   const told = input.evidence.told ?? null;
@@ -86,7 +93,7 @@ export function recordEvidence(input: EvidenceInput): EvidenceResult {
   // A person saying a contradicted fact again lifts the contradiction: the evidence restarts from what they just said.
   const prior = found && found.row.beliefStatus !== "contradicted" ? found.evidence : [];
   const evidence = [...prior, entry];
-  const verdict = evaluate({ fact_type: input.factType, belief_status: found && found.row.beliefStatus !== "contradicted" ? (found.row.beliefStatus as BeliefStatus | null) : null, blocked_until: null, evidence }, input.now);
+  const verdict = evaluate({ fact_type: input.factType, belief_status: found && found.row.beliefStatus !== "contradicted" ? (found.row.beliefStatus as BeliefStatus | null) : null, blocked_until: null, evidence, require_exposure: exposureRequired() }, input.now);
   const sealed = verdict.status === "seen_once";
   const text = sealed ? ENC + encryptSecret(value) : value;
   const evidenceJson = JSON.stringify(sealed ? [{ enc: encryptSecret(JSON.stringify(evidence)) }] : evidence);

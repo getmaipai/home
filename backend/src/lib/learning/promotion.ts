@@ -14,10 +14,42 @@ export interface FactState {
   contradicted?: boolean;
   /** "prefers X with the robot" is its own claim with its own prior and rule. */
   variant?: "speaks" | "prefers";
-  /** For a `taste` or `hobby` the groups that must span days: all inputs are evidence entries, nothing else. */
+  /** Set while consolidation is on: a candidate may not be confirmed by observation until a pass has looked for the opposite. */
+  require_exposure?: boolean;
 }
 
-export interface Verdict { status: BeliefStatus; confidence: number; origin: Origin; groups: number; reason: string }
+export interface Verdict { status: BeliefStatus; confidence: number; origin: Origin; groups: number; reason: string; /** A guess that may only prompt a question to the person it is about. */ prompt_question?: boolean; /** Held at candidate until a consolidation pass looks for the opposite. */ held_for_exposure?: boolean }
+
+/** Confirmation floor per type. 0.9 unless the type's own rule is the real gate: two independent logo reads can reach at most 0.82. */
+export const CONFIRM_MIN: Partial<Record<FactType, number>> = { device_brand: 0.8 };
+export const confirmMin = (t: FactType): number => CONFIRM_MIN[t] ?? 0.9;
+
+/** Evidence the person's clothing or a gift supplied for a taste: it can only prompt a question, never count toward a group. */
+export const CUE_PREFIX = "cue:";
+/** A logo shown inside a program or an ad says nothing about the device. */
+export const IN_PROGRAM_PREFIX = "in_program:";
+export const isCue = (e: Evidence) => !!e.source_ref?.startsWith(CUE_PREFIX);
+const isInProgram = (e: Evidence) => !!e.source_ref?.startsWith(IN_PROGRAM_PREFIX);
+/** The evidence that counts toward groups for this type. Cues and in-program logos stay stored but are ignored. */
+export function countedEvidence(type: FactType, ev: Evidence[]): Evidence[] {
+  if (type === "taste") return ev.filter((e) => !isCue(e));
+  if (type === "device_brand") return ev.filter((e) => !isInProgram(e));
+  return ev;
+}
+/** A marker entry (consolidation's own bookkeeping) carries no weight and is never evidence. */
+export const isMarkerEntry = (e: Evidence) => e.source_id.startsWith("consolidation-");
+
+/** May the robot say this aloud as a fact to the person it is about? Only a confirmed fact. */
+export const maySayAloud = (status: BeliefStatus | null): boolean => status === "confirmed";
+/** May it tell a third person? Confirmed only, and a routine is never said to anyone else. */
+export const mayTellOthers = (type: FactType, status: BeliefStatus | null): boolean => status === "confirmed" && type !== "routine";
+
+/** Some window of `windowDays` calendar days holds at least `min` of the given distinct days. */
+function denseWindow(days: string[], min: number, windowDays: number): boolean {
+  const ts = [...new Set(days)].sort().map((d) => Date.parse(d));
+  for (let i = 0; i + min - 1 < ts.length; i++) if ((ts[i + min - 1]! - ts[i]!) / 86_400_000 <= windowDays - 1) return true;
+  return false;
+}
 
 const told = (e: Evidence) => !!e.told;
 const supporting = (g: Group) => g.capped > 0;
@@ -54,7 +86,8 @@ function typeRule(f: FactState, groups: Group[], conf: number): boolean {
       if (f.variant === "prefers") return distinctDays(obs, (g) => g.entries.some((e) => e.modality === "speech_language")) >= 3;
       return distinctDays(obs, (g) => secondsIn(g) >= 20) >= 2;
     case "device_brand": {
-      const looks = ev.filter((e) => e.kind === "observation" && e.modality === "vision_object" && (e.score ?? 0) >= 0.8).length;
+      // Separate looks: distinct sources, and two groups carry the confidence (one capped group alone never reaches the floor).
+      const looks = new Set(ev.filter((e) => e.kind === "observation" && e.modality === "vision_object" && (e.score ?? 0) >= 0.8).map((e) => e.source_id)).size;
       const lookup = ev.some((e) => e.kind === "lookup");
       return looks >= 2 || (looks >= 1 && lookup);
     }
@@ -79,13 +112,26 @@ function typeRule(f: FactState, groups: Group[], conf: number): boolean {
       const toldDays = new Set(groups.filter((g) => g.told).map((g) => g.day));
       return (obs.length >= 3 && spanDays(days) >= 14) || toldDays.size >= 2 || (toldDays.size >= 1 && obs.length >= 1);
     }
-    case "routine": return distinctDays(obs) >= 5;
+    case "routine": return denseWindow(obs.map((g) => g.day), 5, 14);
   }
 }
 
 /** Evaluate a fact's standing from its evidence. A sensitive-kind inference never reaches here (see `mayInfer`). */
 export function evaluate(f: FactState, now: string): Verdict {
+  const stored = f.evidence;
+  const cues = f.fact_type === "taste" && stored.some(isCue);
+  f = { ...f, evidence: countedEvidence(f.fact_type, stored).filter((e) => !isMarkerEntry(e)) };
   const ev = f.evidence;
+  const v = evaluateCounted(f, ev, now);
+  const out: Verdict = cues && v.status === "seen_once" ? { ...v, prompt_question: true } : v;
+  // The hold: observation alone does not promote a candidate that no pass has tried to contradict. Told evidence is exempt.
+  if (f.require_exposure && out.status === "confirmed" && !ev.some((e) => e.told) && !stored.some((e) => e.source_id === "consolidation-opposite")) {
+    return { ...out, status: "candidate", held_for_exposure: true, reason: "not yet looked at for the opposite" };
+  }
+  return out;
+}
+
+function evaluateCounted(f: FactState, ev: Evidence[], now: string): Verdict {
   const groups = liveGroups(ev);
   const conf = factConfidence(f.fact_type, ev, { now, halfLifeDays: f.variant === "prefers" ? 90 : undefined });
   const origin = originOf(ev);
@@ -97,7 +143,7 @@ export function evaluate(f: FactState, now: string): Verdict {
   if (toldEv.length) {
     const sincere = toldEv.filter((e) => !e.doubtful);
     if (f.fact_type === "taste") {
-      if (typeRule(f, groups, conf) && !hasContrary(ev) && conf >= 0.9) return { ...base, status: "confirmed", reason: "taste told twice or told and seen" };
+      if (typeRule(f, groups, conf) && !hasContrary(ev) && conf >= confirmMin("taste")) return { ...base, status: "confirmed", reason: "taste told twice or told and seen" };
     } else if (sincere.length && !hasContrary(ev)) {
       return { ...base, status: "confirmed", reason: "told by the person or a confirmed adult" };
     }
@@ -105,7 +151,7 @@ export function evaluate(f: FactState, now: string): Verdict {
   if (f.fact_type === "name") return { ...base, status: groups.length ? "seen_once" : "seen_once", reason: "a name is told only" };
   const rule = typeRule(f, groups, conf);
   const hasPrediction = groups.some((g) => g.family === "prediction");
-  if (conf >= 0.9 && rule && !hasContrary(ev)) return { ...base, status: "confirmed", reason: "the type's rule and 0.9 confidence" };
+  if (conf >= confirmMin(f.fact_type) && rule && !hasContrary(ev)) return { ...base, status: "confirmed", reason: "the type's rule and its confidence floor" };
   if (conf >= 0.5 && (groups.length >= 2 || (groups.length >= 1 && hasPrediction))) return { ...base, status: "candidate", reason: "two groups or one plus a passed prediction" };
   return { ...base, status: "seen_once", reason: "one evidence group" };
 }

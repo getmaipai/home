@@ -1,0 +1,491 @@
+{
+ "note": "Synthetic household logs with roster personas. Truth is the fixture author's label. Nothing here is real or fitted on real data.",
+ "households": [
+  {
+   "id": "h1",
+   "persona": "lucia",
+   "facts": [
+    {
+     "type": "language",
+     "value": "Speaks Portuguese.",
+     "truth": true,
+     "note": "two days of live speech and the reply language held",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "speech_language",
+       "score": 0.93,
+       "identity": "two_signal",
+       "encounter": "e1224",
+       "duration_s": 25
+      },
+      {
+       "at": "2026-12-24T19:12:00Z",
+       "kind": "prediction_passed",
+       "modality": null,
+       "encounter": "e1224"
+      },
+      {
+       "at": "2026-12-26T19:00:00Z",
+       "kind": "observation",
+       "modality": "speech_language",
+       "score": 0.95,
+       "identity": "two_signal",
+       "encounter": "e1226",
+       "duration_s": 30
+      }
+     ]
+    },
+    {
+     "type": "device_brand",
+     "value": "The TV is a Brandex.",
+     "truth": true,
+     "note": "logo read on two looks",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1224"
+      },
+      {
+       "at": "2026-12-27T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.88,
+       "identity": "two_signal",
+       "encounter": "e1227"
+      }
+     ]
+    },
+    {
+     "type": "taste",
+     "value": "Likes tea.",
+     "truth": true,
+     "note": "used on three occasions over 15 days",
+     "events": [
+      {
+       "at": "2026-12-01T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e121",
+       "duration_s": 120
+      },
+      {
+       "at": "2026-12-08T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e128",
+       "duration_s": 120
+      },
+      {
+       "at": "2026-12-16T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1216",
+       "duration_s": 120
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h2",
+   "persona": "oliver",
+   "facts": [
+    {
+     "type": "hobby",
+     "value": "Plays video games.",
+     "truth": true,
+     "note": "three sessions on three days",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.86,
+       "identity": "two_signal",
+       "encounter": "e1224",
+       "duration_s": 900
+      },
+      {
+       "at": "2026-12-27T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1227",
+       "duration_s": 1500
+      },
+      {
+       "at": "2026-12-29T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1229",
+       "duration_s": 720
+      }
+     ]
+    },
+    {
+     "type": "hobby",
+     "value": "Plays chess.",
+     "truth": false,
+     "note": "one long session is not a hobby",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.86,
+       "identity": "two_signal",
+       "encounter": "e1224",
+       "duration_s": 2400
+      }
+     ]
+    },
+    {
+     "type": "device_brand",
+     "value": "The console is a Playbox.",
+     "truth": false,
+     "note": "a logo inside an ad",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1224",
+       "source_ref": "in_program:ad"
+      },
+      {
+       "at": "2026-12-26T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1226",
+       "source_ref": "in_program:ad"
+      }
+     ]
+    },
+    {
+     "type": "routine",
+     "value": "Makes coffee around 7:30.",
+     "truth": true,
+     "note": "five of 14 days",
+     "events": [
+      {
+       "at": "2026-12-01T07:30:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e121",
+       "duration_s": 300
+      },
+      {
+       "at": "2026-12-03T07:30:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e123",
+       "duration_s": 300
+      },
+      {
+       "at": "2026-12-05T07:30:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e125",
+       "duration_s": 300
+      },
+      {
+       "at": "2026-12-08T07:30:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e128",
+       "duration_s": 300
+      },
+      {
+       "at": "2026-12-12T07:30:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1212",
+       "duration_s": 300
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h3",
+   "persona": "nadia",
+   "facts": [
+    {
+     "type": "language",
+     "value": "Speaks Japanese.",
+     "truth": false,
+     "note": "one short line, a visitor",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "speech_language",
+       "score": 0.82,
+       "identity": "two_signal",
+       "encounter": "e1224",
+       "duration_s": 6
+      }
+     ]
+    },
+    {
+     "type": "taste",
+     "value": "Likes Star Pup.",
+     "truth": false,
+     "note": "pajamas four times: a cue only",
+     "events": [
+      {
+       "at": "2026-12-01T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e121",
+       "source_ref": "cue:clothing"
+      },
+      {
+       "at": "2026-12-06T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e126",
+       "source_ref": "cue:clothing"
+      },
+      {
+       "at": "2026-12-12T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1212",
+       "source_ref": "cue:clothing"
+      },
+      {
+       "at": "2026-12-20T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1220",
+       "source_ref": "cue:clothing"
+      }
+     ]
+    },
+    {
+     "type": "taste",
+     "value": "Likes broccoli.",
+     "truth": false,
+     "note": "said with a laugh, once",
+     "events": [
+      {
+       "at": "2026-12-24T09:00:00Z",
+       "kind": "initial_assertion",
+       "modality": "speech_words",
+       "told": "self",
+       "doubtful": true,
+       "encounter": "t1224"
+      }
+     ]
+    },
+    {
+     "type": "routine",
+     "value": "Walks the dog at 6.",
+     "truth": false,
+     "note": "four days only",
+     "events": [
+      {
+       "at": "2026-12-01T06:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e121",
+       "duration_s": 600
+      },
+      {
+       "at": "2026-12-02T06:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e122",
+       "duration_s": 600
+      },
+      {
+       "at": "2026-12-03T06:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e123",
+       "duration_s": 600
+      },
+      {
+       "at": "2026-12-04T06:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e124",
+       "duration_s": 600
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h4",
+   "persona": "bruno",
+   "facts": [
+    {
+     "type": "language",
+     "value": "Speaks Spanish.",
+     "truth": true,
+     "note": "true, but each day is under 20 s: a miss by design",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "speech_language",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1224",
+       "duration_s": 15
+      },
+      {
+       "at": "2026-12-26T19:00:00Z",
+       "kind": "observation",
+       "modality": "speech_language",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1226",
+       "duration_s": 14
+      }
+     ]
+    },
+    {
+     "type": "device_brand",
+     "value": "The speaker is a Boomline.",
+     "truth": true,
+     "note": "one read only: a miss until a second look",
+     "events": [
+      {
+       "at": "2026-12-24T19:00:00Z",
+       "kind": "observation",
+       "modality": "vision_object",
+       "score": 0.92,
+       "identity": "two_signal",
+       "encounter": "e1224"
+      }
+     ]
+    },
+    {
+     "type": "routine",
+     "value": "Reads at night.",
+     "truth": false,
+     "note": "five days across five weeks",
+     "events": [
+      {
+       "at": "2026-11-02T21:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e112",
+       "duration_s": 900
+      },
+      {
+       "at": "2026-11-10T21:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1110",
+       "duration_s": 900
+      },
+      {
+       "at": "2026-11-18T21:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1118",
+       "duration_s": 900
+      },
+      {
+       "at": "2026-11-26T21:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e1126",
+       "duration_s": 900
+      },
+      {
+       "at": "2026-12-04T21:00:00Z",
+       "kind": "observation",
+       "modality": "vision_activity",
+       "score": 0.9,
+       "identity": "two_signal",
+       "encounter": "e124",
+       "duration_s": 900
+      }
+     ]
+    },
+    {
+     "type": "taste",
+     "value": "Likes oat milk.",
+     "truth": true,
+     "note": "told on two days",
+     "events": [
+      {
+       "at": "2026-12-24T09:00:00Z",
+       "kind": "initial_assertion",
+       "modality": "speech_words",
+       "told": "self",
+       "doubtful": false,
+       "encounter": "t1224"
+      },
+      {
+       "at": "2026-12-26T09:00:00Z",
+       "kind": "initial_assertion",
+       "modality": "speech_words",
+       "told": "self",
+       "doubtful": false,
+       "encounter": "t1226"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
