@@ -54,6 +54,26 @@ function storageCap(): number {
   return (typeof stored === "number" && stored > 0 ? stored : 20) * 1024 * 1024 * 1024;
 }
 
+/** Bytes already held by this person's other session workspaces (`<root>/<person>/<session>/work`). Links are not followed and a missing folder counts zero. */
+async function heldBytes(personId: string, exceptWorkspace: string): Promise<number> {
+  const base = path.join(codingWorkspaceRoot(), personId);
+  const sessions = await fs.readdir(base, { withFileTypes: true }).catch(() => []);
+  let total = 0;
+  const walk = async (dir: string): Promise<void> => {
+    for (const entry of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.isFile()) total += (await fs.lstat(full).catch(() => null))?.size ?? 0;
+    }
+  };
+  for (const s of sessions) {
+    if (!s.isDirectory() || s.name.startsWith(".")) continue;
+    const work = path.join(base, s.name, "work");
+    if (work !== exceptWorkspace) await walk(work);
+  }
+  return total;
+}
+
 const kb = (bytes: number): string => (bytes >= 1024 * 1024 ? `${Math.round((bytes / 1024 / 1024) * 10) / 10} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 // Rule 11: the names never copied. Whole names and extensions only, never substrings, so tokenizer.py survives while .env and cert.pem do not.
@@ -207,6 +227,9 @@ export async function seedWorkspace(input: { personId: string; sessionId: string
   const workspace = codingWorkspace(input.personId, input.sessionId);
   const counts = await copyFolder(input.source, workspace);
   try {
+  // The cap is the person's total across sessions, not one copy (rule 12).
+  const held = await heldBytes(input.personId, workspace);
+  if (held + counts.bytes > storageCap()) throw new ImportRefusal("storage_cap", `Your coding sessions already hold ${kb(held)} and this copy needs ${kb(counts.bytes)}, which is over your storage cap of ${kb(storageCap())}. Delete a session you no longer need, or raise the cap under Settings, Storage, then try again.`);
   const findings: SecretFinding[] = [];
   for (const entry of counts.manifest) findings.push(...credentialsIn(entry.relative, await fs.readFile(path.join(workspace, entry.relative))));
   await initBaseline(workspace, { baseBranch, workBranch });

@@ -165,6 +165,26 @@ describe("the copy step", () => {
     expect(existsSync(join(root, "storage-capped"))).toBe(false);
   });
 
+  test("storage_cap_counts_what_the_person_already_holds", async () => {
+    const mk = (id: string): string => db.insert(people).values({ id, displayName: "Sage", role: "adult", avatarSeed: id, source: "hub", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), hlc: "1:0:aaaaa1" }).returning().get().id;
+    const sage = mk("person-cap0000001"); const other = mk("person-cap0000002");
+    const row = (id: string) => db.select().from(people).where(eq(people.id, id)).get()!;
+    const repo = { kind: "hub_folder" as const, path: "projects/app", base_branch: "main", work_branch: "code/fix" };
+    const a = createCodingSession(row(sage), { title: "A", repo, environment_id: "cenv-abcdef12" });
+    const b = createCodingSession(row(sage), { title: "B", repo, environment_id: "cenv-abcdef12" });
+    const c = createCodingSession(row(other), { title: "C", repo, environment_id: "cenv-abcdef12" });
+    const src = join(root, "src"); mkdirSync(src, { recursive: true }); writeFileSync(join(src, "f.txt"), "x".repeat(3000));
+    setStorageCapBytes(5000); // one 3 KB copy fits, a second 3 KB copy for the same person does not
+    await seedWorkspace({ personId: sage, sessionId: a.id, source: src, baseBranch: "main", workBranch: "code/fix" });
+    const second = await seedWorkspace({ personId: sage, sessionId: b.id, source: src, baseBranch: "main", workBranch: "code/fix" }).catch((e: Error) => e);
+    expect(String((second as Error).message).toLowerCase()).toContain("storage");
+    expect(existsSync(codingWorkspace(sage, b.id))).toBe(false);
+    // another person's own cap is untouched, and the first person's copy is still there
+    const third = await seedWorkspace({ personId: other, sessionId: c.id, source: src, baseBranch: "main", workBranch: "code/fix" });
+    expect(third.scan).toBe("clean");
+    expect(existsSync(join(codingWorkspace(sage, a.id), "f.txt"))).toBe(true);
+  });
+
   test("scan_blocks_secret", async () => {
     const person = (id: string): string => db.insert(people).values({ id, displayName: "Sage", role: "adult", avatarSeed: id, source: "hub", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), hlc: `1:0:${id.slice(-6)}` }).returning().get().id;
     const first = person("person-scan000001"); const second = person("person-scan000002");
