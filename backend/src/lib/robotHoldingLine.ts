@@ -3,12 +3,23 @@
 // If the small model is slow or refuses, a fixed line is used, so the robot is never silent for that reason. It is not part of the
 // logged reply and the big model's answer follows it normally.
 import { completeBackground } from "@/lib/llm";
+import type { SpeechFlavor } from "@/lib/companionVoice";
 
 /** How long the big model may take for its first words before the robot says a holding line. Normal first words arrive in 0.3 to 3.5 s. */
 export const HOLDING_LINE_MS = 4000;
 /** How long the small model may take to write the line. */
 export const HOLDING_LINE_MODEL_MS = 1200;
-export const FIXED_HOLDING_LINES: readonly string[] = ["One moment.", "Let me think about that.", "Give me a second."];
+/** COMPANION-PROMPT-01: the fallback lines, said the way a person says them out loud, by speech flavor. Never the old assistant lines. */
+export const HOLDING_LINE_POOLS: Record<SpeechFlavor, readonly string[]> = {
+  plain: ["Hang on.", "Hm, let me see.", "Okay, one sec.", "Let me look."],
+  warm: ["Hang on, friend.", "Hm, let me see.", "Okay, one sec.", "Right, let me look."],
+  playful: ["Ooh, hang on.", "Hm, let me see.", "Okay, okay, one sec.", "Hold your horses."],
+  dry: ["Hang on.", "Hm, let me see.", "Give it a sec.", "Working on it."],
+  gentle: ["Take a breath, one sec.", "Hm, let me see.", "Just a sec.", "Let me look."],
+  upbeat: ["Ooh, hang on.", "Okay, one sec.", "Let me see.", "Right on it."],
+  calm: ["Hang on.", "Let me see.", "Just a sec.", "Okay, looking."],
+  formal: ["One moment, please.", "Let me check.", "Allow me a moment.", "A moment, please."],
+};
 
 const SYSTEM = [
   "You are a small home robot. A person just spoke to you and your answer is taking a moment.",
@@ -18,16 +29,26 @@ const SYSTEM = [
 ].join("\n");
 
 /** VOICE-CARD-01: what the small model needs to say the holding line in the companion's voice: up to three traits and two example lines. */
-export interface HoldingVoice { id?: string; behavior?: readonly string[]; examples?: readonly string[] }
+export interface HoldingVoice { id?: string; behavior?: readonly string[]; examples?: readonly string[]; speech_flavor?: SpeechFlavor }
 export function holdingSystemPrompt(voice?: HoldingVoice): string {
   const traits = (voice?.behavior ?? []).slice(0, 3), lines = (voice?.examples ?? []).slice(0, 2);
-  if (traits.length === 0 && lines.length === 0) return SYSTEM;
-  const card = [traits.length ? `You speak like this: ${traits.join(" ")}` : "", lines.length ? `Example lines: ${lines.join(" / ")}` : "", "Say the sentence in that voice, but use a pet name or signature phrase only about one reply in three, not every line."].filter(Boolean).join(" ");
+  if (traits.length === 0 && lines.length === 0) return `${SYSTEM}\n${NO_ASSISTANT_LINES}`;
+  const card = [traits.length ? `You speak like this: ${traits.join(" ")}` : "", lines.length ? `Example lines: ${lines.join(" / ")}` : "", "Say the sentence in that voice, but use a pet name or signature phrase only about one reply in three, not every line.", NO_ASSISTANT_LINES].filter(Boolean).join(" ");
   return `${SYSTEM}\n${card}`;
 }
 
-let rotation = 0;
-export const fixedHoldingLine = (): string => FIXED_HOLDING_LINES[rotation++ % FIXED_HOLDING_LINES.length] as string;
+const NO_ASSISTANT_LINES = 'Never write "one moment", "let me think about that", "give me a second" or "hold on a moment"; vary the wording each time.';
+
+const lastLine = new Map<string, string>();
+/** A fallback line from the flavor's pool (plain when unknown), never the same line twice in a row for one flavor. */
+export function fixedHoldingLine(flavor?: SpeechFlavor): string {
+  const key = flavor && Object.hasOwn(HOLDING_LINE_POOLS, flavor) ? flavor : "plain";
+  const pool = HOLDING_LINE_POOLS[key as SpeechFlavor];
+  const options = pool.filter((l) => l !== lastLine.get(key));
+  const line = options[Math.floor(Math.random() * options.length)] as string;
+  lastLine.set(key, line);
+  return line;
+}
 
 /** A model line is used only when it is short, plain and a statement or a closing remark, never a question or an answer-shaped line. */
 export function acceptableHoldingLine(raw: string): string | null {
@@ -50,7 +71,7 @@ export async function holdingLineFor(text: string, ask: AskHoldingLine = askSmal
     // The speaker's age gate outranks the closed shape: a line the child text check refuses falls back to a fixed line.
     if (ok && allow(ok)) return ok;
   } catch { /* the fixed line below */ }
-  return fixedHoldingLine();
+  return fixedHoldingLine(voice?.speech_flavor);
 }
 
 async function askSmallModel(text: string, voice?: HoldingVoice): Promise<string | null> {

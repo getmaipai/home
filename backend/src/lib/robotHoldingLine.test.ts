@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { FIXED_HOLDING_LINES, acceptableHoldingLine, armHoldingLine, holdingLineFor } from "@/lib/robotHoldingLine";
+import { HOLDING_LINE_POOLS, acceptableHoldingLine, armHoldingLine, holdingLineFor } from "@/lib/robotHoldingLine";
 
+const ALL_POOL_LINES: readonly string[] = Object.values(HOLDING_LINE_POOLS).flat();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("robot holding line", () => {
@@ -16,9 +17,9 @@ describe("robot holding line", () => {
   });
 
   test("a slow, failing or refused small model falls back to a fixed line, never silence and never a throw", async () => {
-    expect(FIXED_HOLDING_LINES).toContain(await holdingLineFor("what time is it", async () => null));
-    expect(FIXED_HOLDING_LINES).toContain(await holdingLineFor("what time is it", async () => { throw new Error("engine down"); }));
-    expect(FIXED_HOLDING_LINES).toContain(await holdingLineFor("what time is it", async () => "It is 3 pm."));
+    expect(ALL_POOL_LINES).toContain(await holdingLineFor("what time is it", async () => null));
+    expect(ALL_POOL_LINES).toContain(await holdingLineFor("what time is it", async () => { throw new Error("engine down"); }));
+    expect(ALL_POOL_LINES).toContain(await holdingLineFor("what time is it", async () => "It is 3 pm."));
     expect(await holdingLineFor("hi", async () => "Hold on a moment.")).toBe("Hold on a moment.");
   });
 
@@ -54,7 +55,7 @@ describe("robot holding line", () => {
 
 test("a line the speaker's age check refuses falls back to a fixed line", async () => {
   expect(await holdingLineFor("hi", async () => "Hold on a moment.", () => false)).not.toBe("Hold on a moment.");
-  expect(FIXED_HOLDING_LINES).toContain(await holdingLineFor("hi", async () => "Hold on a moment.", () => false));
+  expect(ALL_POOL_LINES).toContain(await holdingLineFor("hi", async () => "Hold on a moment.", () => false));
   expect(await holdingLineFor("hi", async () => "Hold on a moment.", () => true)).toBe("Hold on a moment.");
 });
 
@@ -63,7 +64,7 @@ test("armHoldingLine passes the age check through to the line", async () => {
   armHoldingLine({ text: "hi", afterMs: 5, silent: () => true, onLine: (l) => lines.push(l), ask: async () => "Hold on a moment.", allow: () => false });
   await new Promise((r) => setTimeout(r, 40));
   expect(lines.length).toBe(1);
-  expect(FIXED_HOLDING_LINES).toContain(lines[0]!);
+  expect(ALL_POOL_LINES).toContain(lines[0]!);
 });
 
 describe("VOICE-CARD-01: the holding line sounds like the companion", () => {
