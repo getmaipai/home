@@ -24,13 +24,17 @@ export function greetArrivals(deviceId: string, names: Array<{ personId: string;
   const people = new Map(listActivePeople().map((person) => [person.id, person]));
 
   for (const arrival of arrivals) {
+    // One log line per held arrival: the gate that stopped it, never a name or a word.
+    const hold = (gate: string): void => console.info(`[greeting] arrival held ${gate}`);
     const person = people.get(arrival.personId);
-    if (!person || !personMayBeAddressed(person, new Date(now))) continue;
-    if (quietHours(person, new Date(now)).active) continue;
-    if (getHouseholdSettingValue("robot.initiative.enabled") !== true) continue;
-    if (getDeviceSettingValue(deviceId, "robot.initiative.allowed_here") !== true) continue;
-    if (callInProgress(deviceId) || mediaPlaying(deviceId, now)) continue;
-    if (unpromptedSpent(person.id, now)) continue;
+    if (!person) { hold("not_active"); continue; }
+    if (!personMayBeAddressed(person, new Date(now))) { hold("may_address"); continue; }
+    if (quietHours(person, new Date(now)).active) { hold("quiet_hours"); continue; }
+    if (getHouseholdSettingValue("robot.initiative.enabled") !== true) { hold("initiative_off"); continue; }
+    if (getDeviceSettingValue(deviceId, "robot.initiative.allowed_here") !== true) { hold("not_allowed_here"); continue; }
+    if (callInProgress(deviceId)) { hold("call"); continue; }
+    if (mediaPlaying(deviceId, now)) { hold("media"); continue; }
+    if (unpromptedSpent(person.id, now)) { hold("budget_spent"); continue; }
 
     if (!greeted) {
       const useName = getPersonSettingValue(person, "person.robot.greet_by_name") === true;
