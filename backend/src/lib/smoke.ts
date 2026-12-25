@@ -39,6 +39,7 @@ import { packageStatus } from "@/db/schema";
 import { listPackageIds, loadManifestOnly, loadPackage, loadProjectPackage } from "@/lib/plugins";
 import { loadSkill } from "@/lib/skills";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
+import { denoMissingNotice } from "@/lib/denoNotice";
 import { invalidatePass } from "@/lib/filter/passCache";
 import { isValidPackageId } from "@/lib/paths";
 import { resolvePackageDir } from "@/lib/packageResolve";
@@ -192,6 +193,15 @@ export function setDenoLookupForTest(fn: (() => string | null) | null): void {
 }
 let denoMissingLogged = false;
 
+/** DENO-NOTICE-01: the apps that stay off without Deno reach Repairs as one plain line, resolved when Deno is found. */
+async function raiseDenoMissingIssue(): Promise<void> {
+  try {
+    await raiseIssue({ source: "deno", key: "missing", severity: "warning",
+      title: denoMissingNotice(["Music", "News", "Sports", "Almanac"])!,
+      detail: "Everything else keeps working. After the installer finishes, restart the hub and these apps come back." });
+  } catch { /* Repairs is a courtesy; the package status still says why. */ }
+}
+
 async function recordSkipped(id: string, message: string): Promise<SmokeResult> {
   invalidatePass();
   // Off, but not broken: no Repairs item, just a disabled status with the reason.
@@ -294,12 +304,14 @@ export async function runSmoke(id: string): Promise<SmokeResult> {
 
   if (smoke.kind === "deno_test") {
     if (!denoLookup()) {
+      await raiseDenoMissingIssue();
       if (!denoMissingLogged) {
         denoMissingLogged = true;
         console.warn("[smoke] Deno is not installed, so the built-in data packages (music, news, sports, almanac) stay off. Run the installer again to fetch Deno, then restart the hub to turn them on.");
       }
       return recordSkipped(id, "Deno is not installed; this package stays off until it is. Run the installer again to fetch Deno, then restart.");
     }
+    resolveIssue("deno", "missing");
     return recordResult(id, await runDenoTestSmoke(resolvePackageDir(id)));
   }
 

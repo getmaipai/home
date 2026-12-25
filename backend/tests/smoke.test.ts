@@ -185,4 +185,16 @@ describe("Deno is optional", () => {
     expect(listIssues().some((i) => i.key === "audio")).toBe(false);
     await expect(runAllSmokeTests()).resolves.toBeDefined();
   });
+
+  test("deno missing: Repairs carries one plain line, and it goes when Deno is back (DENO-NOTICE-01)", async () => {
+    setDenoLookupForTest(() => null);
+    await runSmoke("news");
+    await runSmoke("sports");
+    const open = listIssues().filter((i) => i.source === "deno");
+    expect(open).toHaveLength(1);
+    expect(open[0]!.title).toBe("Music, News, Sports and Almanac are off until Deno is installed. Run the installer again; it installs Deno.");
+    setDenoLookupForTest(() => "/usr/bin/deno");
+    await runSmoke("news");
+    expect(listIssues().filter((i) => i.source === "deno")).toHaveLength(0);
+  }, 60_000);
 });
