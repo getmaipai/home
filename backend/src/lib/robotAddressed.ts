@@ -116,6 +116,14 @@ export function nameVariants(names: string[]): string[] {
   return out;
 }
 
+/** "<name> <auxiliary> you ..." (or I, we, there) is a question put to the robot; so is "is/does/will/can/could/would it ...". "Rivet is so cute" and "Rivet did it again" are not. */
+const QUESTION_SUBJECTS = new Set(["you", "i", "we", "there"]); // rule: closed vocabulary, NAME-TO
+const QUESTION_IT_AUX = new Set(["is", "does", "will", "can", "could", "would"]); // rule: closed vocabulary, NAME-TO
+function invertedQuestion(aux: string, after: string | undefined): boolean {
+  if (after === undefined || aux.endsWith("n't")) return false;
+  return QUESTION_SUBJECTS.has(after) || (after === "it" && QUESTION_IT_AUX.has(aux));
+}
+
 export function nameUse(text: string, names: string[]): "address" | "about" | "unsure" | "none" {
   const variants = new Set(nameVariants(names));
   const tokens = tokenize(text);
@@ -140,7 +148,7 @@ export function nameUse(text: string, names: string[]): "address" | "about" | "u
   // Rule 2: name at the start, every token before it is an opener (zero counts).
   if (tokens.slice(0, index).every((t) => OPENERS.has(t.word))) {
     if (tok.punctAfter) return "address";
-    if (next !== undefined && UNSURE_AFTER.has(next)) return "unsure";
+    if (next !== undefined && UNSURE_AFTER.has(next)) return invertedQuestion(next, tokens[index + 2]?.word) ? "address" : "unsure"; // "Rivet can you ..." asks the robot
     if (next !== undefined && ABOUT_AFTER.has(next)) return "about";
     return "address";
   }

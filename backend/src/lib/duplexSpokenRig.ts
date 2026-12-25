@@ -1,0 +1,70 @@
+// A test rig for the robot's spoken path: the real duplex session and the real addressed gate on a robot device, with fake speech-to-text, a fake
+// model turn and a fake voice. `say(line)` feeds one spoken line and returns how its turn ended (the one TURN-LINE-01 record). Test files only.
+import { spyOn } from "bun:test";
+import { db } from "@/db";
+import { devices, people } from "@/db/schema";
+import { makeDuplexDeps } from "@/lib/duplexDeps";
+import { createDuplexSession, type DuplexDeps, type DuplexMessage } from "@/lib/duplexSession";
+import type { TurnRecord } from "@/lib/duplexTurnLine";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import * as stack from "@/lib/stackEngine";
+import type { PersonRow } from "@/types";
+
+let rigs = 0; // the addressed gate keeps its follow-up window per device, so every rig gets a robot of its own
+export const RIG_NAME = "Rivet";
+const owner = { id: "person-marlow", role: "owner", displayName: "Marlow" } as PersonRow;
+const SAMPLE_RATE = 16000;
+const frame = (): Int16Array => new Int16Array(320).fill(4000);
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+export type SttEvent = { type: "speechStart" } | { type: "speechEnd" } | { type: "partial"; text: string } | { type: "final"; text: string } | { type: "unheard" };
+
+let ready = false;
+function prepareRig(): string {
+  const now = new Date().toISOString();
+  const device = `device-rig-${rigs += 1}`;
+  if (!ready) db.insert(people).values({ id: owner.id, displayName: "Marlow", role: "owner", avatarSeed: owner.id, source: "test", createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+  db.insert(devices).values({ id: device, kind: "robot", name: RIG_NAME, area: null, capabilities: "[]", personId: owner.id, offlineScope: "[]", watermarks: "{}", lastSeenAt: now, offlineNotifiedAt: null, createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+  setValue(owner, `device:${device}`, "robot.controls", "adult");
+  if (!ready) { spyOn(stack, "getStackClient").mockReturnValue({ speakerEmbedding: async () => ({ data: { embedding: [1, 0, 0] } }) } as never); setHouseholdSettingValue("voice.duplex", true); }
+  ready = true;
+  return device;
+}
+
+export interface Rig {
+  say(line: string, opts?: { events?: SttEvent[][]; gapS?: number }): Promise<TurnRecord | null>;
+  sent: DuplexMessage[];
+  records: TurnRecord[];
+  close(): void;
+  advance(seconds: number): void;
+}
+
+/** `reply` is what the model says (default one sentence); `judge` stands for the small model's addressed judgement (default: unavailable). */
+export function makeRig(opts: { reply?: string | (() => Promise<never>); judge?: Parameters<typeof makeDuplexDeps>[4] extends infer O ? (O extends { judge?: infer J } ? J : never) : never } = {}): Rig {
+  const device = prepareRig();
+  let clock = 1_000;
+  const records: TurnRecord[] = [];
+  const sent: DuplexMessage[] = [];
+  const queue: SttEvent[][] = [];
+  const runTurn = (() => typeof opts.reply === "function" ? opts.reply() : Promise.resolve({ ok: true, kind: "immediate", value: { conversation_id: "c1", reply: { text: opts.reply ?? "The tallest tree is a redwood." } } })) as never;
+  const made = makeDuplexDeps(owner, runTurn, device, undefined, { judge: opts.judge ?? (async () => null) });
+  const deps = {
+    ...made,
+    transcribe: { push: () => queue.shift() ?? [] },
+    synthesize: () => ({ async *[Symbol.asyncIterator]() { yield new Int16Array(SAMPLE_RATE / 2); } }),
+    now: () => clock,
+    onTurn: (r: TurnRecord) => records.push(r),
+  } as unknown as DuplexDeps;
+  const session = createDuplexSession(deps, (m) => sent.push(m));
+  return {
+    sent, records,
+    close: () => session.close(),
+    advance: (s) => { clock += s; },
+    async say(line, o = {}) {
+      clock += o.gapS ?? 4;
+      const before = records.length;
+      queue.push(...(o.events ?? [[{ type: "speechStart" }], [{ type: "partial", text: line }], [{ type: "speechEnd" }, { type: "final", text: line }]]));
+      for (let i = 0; i < 60; i += 1) { clock += 0.02; session.audio(frame()); session.tick(); await settle(); }
+      return records.length > before ? records[records.length - 1]! : null;
+    },
+  };
+}
