@@ -10,6 +10,8 @@ import { MailError } from "@/lib/accounts/mailSession";
 import { CalendarError } from "@/lib/accounts/calendarSession";
 import { trigger } from "@/lib/notifications";
 import { isAdultRole } from "@/lib/audience";
+import { wallClockParts } from "@/lib/wallClock";
+import { getSettingValueForPerson } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 
 export type PersonalWatchInput = { source: "mail" | "calendar"; about: string; from: string | null; title?: string; whatToCheck?: string; everyHours?: number; dailyCap?: number; companionId?: string | null };
@@ -20,7 +22,18 @@ export type PersonalWatchReadDeps = {
   notify?: typeof trigger;
 };
 const HOUR = 60 * 60_000;
-const isDaytime = (date: Date) => date.getHours() >= 8 && date.getHours() < 21;
+/** Daytime on the person's own clock (their time zone setting, else the host's). */
+function isDaytime(date: Date, personId: string): boolean {
+  const { hour } = wallClockParts(date, getSettingValueForPerson(personId, "time.time_zone") as string);
+  return hour >= 8 && hour < 21;
+}
+const NOTICES_MAX = 200;
+const NOTICES_MAX_AGE_MS = 90 * 24 * HOUR;
+/** The notices that still matter: nothing older than 90 days, at most the newest 200. */
+export function pruneNotices(notices: readonly { finding: string; at: string }[], now: Date): { finding: string; at: string }[] {
+  return notices.filter((n) => now.getTime() - Date.parse(n.at) < NOTICES_MAX_AGE_MS).slice(-NOTICES_MAX);
+}
+const COULD_NOT_CHECK = "could not check";
 
 export function addPersonalWatch(personId: string, input: PersonalWatchInput): string | null {
   const person = db.select().from(people).where(eq(people.id, personId)).get();
@@ -57,11 +70,11 @@ export function updatePersonalWatch(personId: string, id: string, edit: Personal
 export const lastNoticeAt = (watch: { notices: readonly { at: string }[] }): string | null => watch.notices.reduce<string | null>((latest, entry) => (latest === null || entry.at > latest ? entry.at : latest), null);
 
 export async function checkDuePersonalWatches(deps: PersonalWatchReadDeps = {}): Promise<void> {
-  const now = (deps.now ?? (() => new Date()))(); if (!isDaytime(now)) return;
+  const now = (deps.now ?? (() => new Date()))();
   const due = db.select().from(personalWatches).where(and(eq(personalWatches.status, "active"), lte(personalWatches.nextCheckAt, now.toISOString()))).all();
   for (const watch of due) {
     const person = db.select().from(people).where(eq(people.id, watch.personId)).get();
-    if (!person || !isAdultRole(person.role)) continue;
+    if (!person || !isAdultRole(person.role) || !isDaytime(now, person.id)) continue;
     // "the school" is how a person says it; a sender line rarely has the article.
     const from = watch.from?.replace(/^(?:the|my|our) /i, "") ?? null;
     let findings: string[] = [];
@@ -82,7 +95,7 @@ export async function checkDuePersonalWatches(deps: PersonalWatchReadDeps = {}):
         watch.notices.push({ finding, at: now.toISOString() });
         break;
       }
-      db.update(personalWatches).set({ notices: watch.notices, lastCheckedAt: now.toISOString(), nextCheckAt: new Date(now.getTime() + watch.everyHours * HOUR).toISOString() }).where(eq(personalWatches.id, watch.id)).run();
+      db.update(personalWatches).set({ notices: pruneNotices(watch.notices, now), lastCheckedAt: now.toISOString(), nextCheckAt: new Date(now.getTime() + watch.everyHours * HOUR).toISOString() }).where(eq(personalWatches.id, watch.id)).run();
     } catch (error) {
       const auth = watch.source === "mail" ? error instanceof MailError && error.kind === "not_connected" : error instanceof CalendarError && error.kind === "not_connected";
       if (auth) {
@@ -90,6 +103,9 @@ export async function checkDuePersonalWatches(deps: PersonalWatchReadDeps = {}):
         if (watch.authNoticeSentAt === null) await (deps.notify ?? trigger)("personal_watch.auth", {}, { personId: person.id, repeatKey: `${watch.id}:auth`, senderCompanionId: watch.companionId });
       } else {
         db.update(personalWatches).set({ nextCheckAt: new Date(now.getTime() + watch.everyHours * HOUR).toISOString() }).where(eq(personalWatches.id, watch.id)).run();
+        // Not silent: the person hears once a day that this watch could not check, and what to do.
+        const day = now.toISOString().slice(0, 10);
+        await (deps.notify ?? trigger)("personal_watch.error", { next: "Check that the account still works in Settings, then it tries again on its own." }, { personId: person.id, repeatKey: `${watch.id}:${COULD_NOT_CHECK}:${day}`, senderCompanionId: watch.companionId }).catch(() => undefined);
       }
     }
   }
