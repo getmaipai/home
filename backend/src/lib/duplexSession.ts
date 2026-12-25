@@ -291,6 +291,8 @@ export type DuplexSession = {
   /** OVERHEARD-01: the next `(started - ended)` ms of audio frames are a clip kept before the look, not live sound. */
   overheard(clip: { startedMsAgo: number; endedMsAgo: number }): void;
   direction(rad: number): void;
+  /** ONE-WIRE-04: the robot answered the line it just heard itself (a phrase it handles locally). Home drops its own reply for that line and, given a line, says it. */
+  handled(line?: string): void;
   /** One "what I see" sample from the robot, carried to the gate with the line being spoken. */
   evidence(sample: unknown): void;
   /** Client reports how many milliseconds of the given generation were played. */
@@ -578,6 +580,28 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   /** The offer the next reply answers: set when the person speaks after the robot said an offer's line. */
   let nextReplyOffer: string | undefined;
   let pendingOffer: string | undefined;
+  /** The longest line Home will say for the robot: one sentence-sized confirmation, never a speech. */
+  const HANDLED_LINE_MAX = 300;
+  function handled(line?: string) {
+    if (closed) return;
+    if (replyActive()) {
+      note(replyTrace, "cut", { reason: "handled_by_robot" });
+      sleepGeneration = null;
+      lastCutAt = deps.now();
+      if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
+      send({ type: "flush", generation, fade_ms: 120 });
+      commitCut();
+      stream = new Uint8Array(0);
+      streamMs = 0;
+      sentBytes = 0;
+      anchor = null;
+      paused = false;
+      endReply();
+    }
+    const say = typeof line === "string" ? line.trim().slice(0, HANDLED_LINE_MAX) : "";
+    if (say) startReply("", false, say);
+    else setState("listening");
+  }
   function sayUnheard() {
     const line = deps.unheardLine?.();
     if (line) startReply("", false, line);
@@ -1171,7 +1195,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // A failing setting read must not break the session.
   }
 
-  return { audio, overheard, direction, evidence, played, robotTrace, tick, close };
+  return { audio, overheard, direction, evidence, handled, played, robotTrace, tick, close };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */

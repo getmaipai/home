@@ -120,7 +120,7 @@ describe("every message the robot may send is on the record", () => {
   test("voiceDuplex.ts handles only message types the wire decision names", () => {
     const root = resolve(import.meta.dir, "../..");
     const route = readFileSync(resolve(root, "backend/src/routes/voiceDuplex.ts"), "utf8");
-    const doc = readFileSync(resolve(root, "docs/design/one-voice-wire-2026-12-20.md"), "utf8");
+    const doc = readFileSync(resolve(root, "docs/design/duplex-wire-messages.md"), "utf8");
     const types = [...route.matchAll(/record\.type === "([^"]+)"/g)].map((match) => match[1]);
     expect(types).toContain("overheard");
     for (const type of new Set(types)) expect(doc, `wire decision must name the robot message \`${type}\``).toContain("`" + type + "`");

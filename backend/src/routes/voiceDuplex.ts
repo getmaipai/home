@@ -100,6 +100,11 @@ export function createDuplexSocket(
           else if (record.woke === "stare") deps.stareWoke?.(); // the setting decides
           return;
         }
+        if (record.type === "handled") {
+          // ONE-WIRE-04: the robot answered the last line itself (a local phrase). Home drops its reply and says the robot's line, if it sent one.
+          ensureSession().handled(typeof record.say === "string" ? record.say : undefined);
+          return;
+        }
         if (record.type === "woke") {
           // Look to wake: the robot saw somebody hold a look at it during this conversation. The setting decides.
           if (record.woke === "stare") deps.stareWoke?.();
