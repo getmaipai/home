@@ -18,6 +18,10 @@ while [[ $# -gt 0 ]]; do
   esac; shift
 done
 [[ "$APPROVED" == 1 ]] || { echo "Releasing Home restarts the live hub; the owner must say yes first. Re-run with --owner-approved only after they did." >&2; exit 2; }
+# SHIP-HOLD-01: while the hub is held (bash scripts/ship.sh hold), nothing here installs. Only the owner lifts it: bash scripts/ship.sh release.
+_common="$(git rev-parse --git-common-dir)"; [[ "$_common" = /* ]] || _common="$(cd "$_common" && pwd -P)"
+_hold="$(cd "$(dirname "$_common")" && pwd -P)/data-scratch/ship/HOLD"
+if [[ -f "$_hold" ]]; then echo "release-home: the hub is held: $(tr '\n' ' ' < "$_hold"). Only the owner lifts it, with: bash scripts/ship.sh release" >&2; exit 3; fi
 version_key() { printf '%s' "${1#v}" | awk -F. '{ printf "%05d%05d%05d", $1, $2, $3 }'; }
 if ! mkdir "$LOCK" 2>/dev/null; then
   echo "Another release is running ($LOCK, started by pid $(cat "$LOCK/pid" 2>/dev/null || echo unknown)). Wait for it to finish; never delete the lock unless that process is gone." >&2; exit 1

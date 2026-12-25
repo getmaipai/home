@@ -4,7 +4,7 @@
 # --tag labels a shipped commit afterwards;
 # the live .installed-tag remains sha-<first 7> so update checks do not treat it as a release.
 set -euo pipefail
-usage() { echo "usage: bash scripts/ship.sh status | bash scripts/ship.sh [<sha>|main] [--before-green] [--tag] [--dry-run] [--adopt-empty-live] [--allow-big-copy] [--reinstall] [--retry]" >&2; }
+usage() { echo "usage: bash scripts/ship.sh status | hold \"<reason>\" | release | bash scripts/ship.sh [<sha>|main] [--before-green] [--tag] [--dry-run] [--adopt-empty-live] [--allow-big-copy] [--reinstall] [--retry]" >&2; }
 die() { echo "ship.sh: $1" >&2; exit "${2:-1}"; }
 common="$(git rev-parse --git-common-dir 2>/dev/null)" || die "run this inside a Home checkout."
 [[ "$common" = /* ]] || common="$(cd "$(dirname "$common")" && pwd -P)/$(basename "$common")"
@@ -54,6 +54,20 @@ migrations_cmd="${MAIPAI_SHIP_MIGRATIONS_CMD:-hub_fact migrations}"
 refused_cmd="${MAIPAI_SHIP_REFUSED_CMD:-hub_fact apps_refused}"
 publish_cmd="${MAIPAI_PUBLISH_CMD:-bash scripts/publish-release.sh TAG --latest NOTES}"
 health_timeout="${MAIPAI_SHIP_HEALTH_TIMEOUT:-90}"
+# SHIP-HOLD-01 (2026-12-25): a hold is the file $data/HOLD (the same folder as shipped.jsonl, so every worktree sees it). While it exists a real
+# ship refuses before it fetches or builds anything. Only `ship.sh release` lifts it; there is no override flag. Free text: who, when, why.
+hold_file="$data/HOLD"
+hold_words() { tr '\n' ' ' < "$hold_file" 2>/dev/null | sed 's/ *$//'; }
+case "${1:-}" in
+  hold)
+    shift; reason="${*:-}"; [[ -n "$reason" ]] || die "say why: bash scripts/ship.sh hold \"<reason>\"" 2
+    mkdir -p "$(dirname "$hold_file")" || die "could not create $(dirname "$hold_file")."
+    printf 'held by %s on %s at %s: %s\n' "${USER:-unknown}" "$(hostname -s)" "$(date '+%Y-%m-%d %H:%M')" "$reason" > "$hold_file"
+    echo "ship.sh: the hub is held. $(hold_words)"; echo "Lift it with: bash scripts/ship.sh release"; exit 0 ;;
+  release)
+    if [[ -f "$hold_file" ]]; then echo "ship.sh: lifted the hold ($(hold_words))."; rm -f "$hold_file"; else echo "ship.sh: no hold was set."; fi
+    exit 0 ;;
+esac
 # `ship.sh status` answers "is a release deploying right now?" in one line, for people and sessions to run before they say the hub is up or down
 # (2026-10-30: a session reported the hub down without knowing a ship was installing; the lock below was there, nothing read it).
 if [[ "${1:-}" == status ]]; then
@@ -63,18 +77,27 @@ if [[ "${1:-}" == status ]]; then
   if [[ -n "$health_cmd" ]]; then if eval "$health_cmd" >/dev/null 2>&1; then status_hub=yes; else status_hub=no; fi
   elif curl -fsS -m 5 -o /dev/null "${web_url%/}/healthz" 2>/dev/null; then status_hub=yes; else status_hub=no; fi
   status_pid="$(cat "$status_lock/pid" 2>/dev/null || true)"
+  status_hold=""; [[ ! -f "$hold_file" ]] || status_hold="HOLD: $(hold_words) (only the owner lifts it: bash scripts/ship.sh release); "
   if [[ "$status_pid" =~ ^[0-9]+$ ]] && kill -0 "$status_pid" 2>/dev/null; then
-    echo "deploy: IN PROGRESS ($(cat "$status_lock/what" 2>/dev/null || echo unknown), running $(ps -o etime= -p "$status_pid" 2>/dev/null | tr -d ' ')); live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}. The hub can be down for a few minutes while it installs: wait for it, do not restart or ship anything."
+    echo "${status_hold}deploy: IN PROGRESS ($(cat "$status_lock/what" 2>/dev/null || echo unknown), running $(ps -o etime= -p "$status_pid" 2>/dev/null | tr -d ' ')); live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}. The hub can be down for a few minutes while it installs: wait for it, do not restart or ship anything."
   elif pgrep -f "$promote" >/dev/null 2>&1; then
-    echo "deploy: IN PROGRESS (an install is running outside ship.sh); live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}. Wait for it to finish."
+    echo "${status_hold}deploy: IN PROGRESS (an install is running outside ship.sh); live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}. Wait for it to finish."
   else
-    echo "deploy: none running; live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}."
+    echo "${status_hold}deploy: none running; live tag $status_tag; hub answering: $status_hub; pending safety tests: ${pending_t2_count:-0}."
     [[ "$status_hub" != yes ]] || port_note
   fi
   exit 0
 fi
 before_green=0; tag_after=0; dry=0; adopt_empty_live=0; allow_big_copy=0; reinstall=0; retry=0; target=main
 while (($#)); do case "$1" in --before-green) before_green=1;; --tag) tag_after=1;; --dry-run) dry=1;; --adopt-empty-live) adopt_empty_live=1;; --allow-big-copy) allow_big_copy=1;; --reinstall) reinstall=1;; --retry) retry=1;; main) target=main;; --*) usage; exit 2;; *) target="$1";; esac; shift; done
+if [[ -f "$hold_file" ]]; then
+  hold_msg="the hub is held: $(hold_words). Only the owner lifts it, with: bash scripts/ship.sh release"
+  if (( dry )); then echo "ship.sh: $hold_msg. A real ship would be refused; this dry run goes on." >&2
+  else
+    mkdir -p "$data" 2>/dev/null && printf '{"ts":%s,"sha":"%s","label":"","before_tag":"","result":"refused_hold","before_green":%s,"seconds":0}\n' "$(date +%s)" "$(git rev-parse --verify -q "${target/main/origin/main}^{commit}" 2>/dev/null || echo "$target")" "$([[ $before_green == 1 ]] && echo true || echo false)" >> "$data/shipped.jsonl" || true
+    die "$hold_msg" 3
+  fi
+fi
 # HOST-GUARD-09: a ship restarts the hub and the Stack and copies the install, the heaviest file and memory load there is. It does not
 # start while the Mac is under memory pressure or the host guard paused heavy work (2026-11-12: 18 ships in a night under pressure 2).
 # Nothing has been stopped yet; exit 75 means "try again later". MAIPAI_MEMORY_GATE=off is the owner's override.

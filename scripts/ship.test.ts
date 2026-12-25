@@ -336,5 +336,37 @@ describe("ship pipeline", () => {
       expect(out.status).toBe(0); expect(out.stderr).toContain("waiting for 2 running engine job(s)"); expect(out.stderr).toContain("installing anyway"); expect(out.stdout).toContain("shipped:");
     }, 60_000);
   });
+  test("SHIP-HOLD-01: a held hub refuses a real ship at the start, records it, and runs no helper", () => {
+    const calls = join(scratch, "promote.calls"); const before = existsSync(calls) ? readFileSync(calls, "utf8") : "";
+    const rows = () => (existsSync(join(data, "shipped.jsonl")) ? readFileSync(join(data, "shipped.jsonl"), "utf8") : "");
+    const rowsBefore = rows();
+    expect(run(["hold", "owner has not said yes"]).status).toBe(0);
+    try {
+      for (const args of [[sha, "--before-green"], [sha, "--tag"], ["main"]]) {
+        const out = run(args);
+        expect(out.status).toBe(3); expect(out.stderr).toContain("the hub is held"); expect(out.stderr).toContain("owner has not said yes"); expect(out.stderr).toContain("bash scripts/ship.sh release");
+      }
+      expect(existsSync(calls) ? readFileSync(calls, "utf8") : "").toBe(before);
+      expect(rows().slice(rowsBefore.length).trim().split("\n").filter((l) => l.includes('"result":"refused_hold"')).length).toBe(3);
+    } finally { run(["release"]); }
+  }, 60_000);
+  test("SHIP-HOLD-01: a held hub still runs a dry run, which says a real ship would be refused", () => {
+    run(["hold", "dry run check"]);
+    try {
+      const out = run([sha, "--before-green", "--dry-run"]);
+      expect(out.status).toBe(0); expect(out.stdout).toContain("plan: sha="); expect(out.stderr).toContain("A real ship would be refused");
+    } finally { run(["release"]); }
+  }, 60_000);
+  test("SHIP-HOLD-01: hold, status and release round trip; a ship works again after release", () => {
+    expect(existsSync(join(data, "HOLD"))).toBe(false);
+    expect(run(["hold"]).status).toBe(2);
+    const set = run(["hold", "wait for the owner"]); expect(set.status).toBe(0); expect(existsSync(join(data, "HOLD"))).toBe(true);
+    const held = run(["status"], { MAIPAI_SHIP_HEALTH_CMD: "true", MAIPAI_SHIP_LOCK: join(scratch, "no-such-lock") });
+    expect(held.stdout.split("\n").filter(Boolean)).toHaveLength(1); expect(held.stdout).toContain("HOLD:"); expect(held.stdout).toContain("wait for the owner");
+    const rel = run(["release"]); expect(rel.status).toBe(0); expect(existsSync(join(data, "HOLD"))).toBe(false);
+    const free = run(["status"], { MAIPAI_SHIP_HEALTH_CMD: "true", MAIPAI_SHIP_LOCK: join(scratch, "no-such-lock") });
+    expect(free.stdout).not.toContain("HOLD"); expect(free.stdout).toContain("deploy: none running");
+    const out = run([sha, "--before-green"]); expect(out.status).toBe(0); expect(out.stdout).toContain("shipped:");
+  }, 60_000);
 });
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
