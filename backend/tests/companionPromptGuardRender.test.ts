@@ -13,8 +13,11 @@ describe("every companion renders as itself (guard 5)", () => {
   test("spoken places carry the companion's own behavior and example lines in full", () => {
     for (const persona of PERSONAS) for (const place of ["bot", "voice"] as const) {
       const text = composeCompanionPrompt({ persona, place }).find((p) => p.id === "character")!.text;
-      for (const line of (persona.behavior ?? []).slice(0, 5)) expect(text, `${persona.id} behavior`).toContain(line);
-      for (const line of (persona.examples ?? []).slice(0, 3)) expect(text, `${persona.id} example`).toContain(line);
+      // The generated prompt leaves out a behavior line that tells the companion to ask, and an example that ends in a question or praises (it teaches a question back); everything else is carried in full.
+      const keptBehavior = (persona.behavior ?? []).filter((b) => !/\bask\b/i.test(b));
+      const keptExamples = (persona.examples ?? []).filter((e) => !/\?["')\s]*$/.test(e.trim()) && !/\b(?:good|great|fair|excellent) (?:question|point)\b|right track|well done/i.test(e));
+      for (const line of keptBehavior.slice(0, 5)) expect(text, `${persona.id} behavior`).toContain(line);
+      for (const line of keptExamples.slice(0, 3)) expect(text, `${persona.id} example`).toContain(line);
     }
   });
   test("written chat carries no character prose (rule 14)", () => {
