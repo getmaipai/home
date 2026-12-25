@@ -12,12 +12,12 @@ export const HOLDING_LINE_MODEL_MS = 1200;
 /** COMPANION-PROMPT-01: the fallback lines, said the way a person says them out loud, by speech flavor. Never the old assistant lines. */
 export const HOLDING_LINE_POOLS: Record<SpeechFlavor, readonly string[]> = {
   plain: ["Hmm, hang on.", "Uh, one sec.", "Mm, let me think.", "Okay, so...", "Huh, hold on.", "Hm, okay."],
-  warm: ["Mm, hang on.", "Hmm, okay.", "Mmm, one sec.", "Oh, hm.", "Okay, mm.", "Hm, hold on a sec."],
-  playful: ["Ooh, hm.", "Hmmm, hang on.", "Okay, okay.", "Ooh, one sec.", "Ha, hold on.", "Hmm, hmm."],
+  warm: ["Mm, hang on.", "Hmm, okay.", "Okay, mm.", "Oh, hm.", "Uh, hang on.", "Hm, hold on a sec."],
+  playful: ["Ha, one sec.", "Hmmm, hang on.", "Okay, okay.", "Ooh, one sec.", "Ha, hold on.", "Hmm, hmm."],
   dry: ["Uh, hang on.", "Right, hm.", "Well, hm.", "Hold on.", "Mm, hold on.", "Huh."],
   gentle: ["Mm, okay.", "Mm, one sec.", "Hmm, okay.", "Mm, hold on.", "Mm, hang on.", "Hmm, mm."],
-  upbeat: ["Ooh, one sec.", "Okay, hm.", "Hm, hang on.", "Okay, so...", "Ooh, hold on.", "Uh, one sec."],
-  calm: ["Hm, one sec.", "Okay, hm.", "Hmm, mm.", "Mm, let me think.", "Hmm, hold on.", "Hm, okay."],
+  upbeat: ["Ooh, one sec.", "Mm, okay.", "Hm, hang on.", "Okay, so...", "Ooh, hold on.", "Uh, one sec."],
+  calm: ["Hm, one sec.", "Mm, hold on.", "Hmm, mm.", "Mm, let me think.", "Hmm, hold on.", "Hm, okay."],
   formal: ["Hm, well.", "Mm, let me think.", "Ah, hm.", "Hmm, well.", "Well, hm.", "Mm, hold on."],
 };
 
