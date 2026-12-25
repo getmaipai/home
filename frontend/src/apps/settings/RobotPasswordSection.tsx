@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Section } from "@maipai/ui/src/primitives/Section";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
@@ -30,10 +30,13 @@ import { robotPasswordShownDialog } from "./RobotPasswordShown";
 export function RobotPasswordRow({
   device,
   defaultOpen = false,
+  openWhenNotSet = false,
   onRotated,
 }: {
   device: DeviceInfo;
   defaultOpen?: boolean;
+  /** Open the form on its own once the status says this robot's password is not set (the robot's Access tab). */
+  openWhenNotSet?: boolean;
   onRotated?: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -43,6 +46,8 @@ export function RobotPasswordRow({
   });
 
   const [open, setOpen] = useState(defaultOpen);
+  const notSetNow = statusQuery.data?.rotated === false;
+  useEffect(() => { if (openWhenNotSet && notSetNow) setOpen(true); }, [openWhenNotSet, notSetNow]);
   const [host, setHost] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +86,7 @@ export function RobotPasswordRow({
         ) : null}
       </div>
 
+      {!open ? <div><Button variant="outline" onClick={() => setOpen(true)}>{i18n._({ id: "Rotate password", message: "Rotate password" })}</Button></div> : null}
       {open ? (
         <div className="flex max-w-sm flex-col gap-2">
           <Input

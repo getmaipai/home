@@ -131,3 +131,32 @@ describe("MOOD-01: the care mood rows", () => {
     expect(view.queryByText("Sad face after")).toBeNull();
   });
 });
+
+describe("the robot's own Access tab carries the SSH password step", () => {
+  function renderAccess(capabilities: string[], rotated: boolean) {
+    const robot = { id: "device-gw", kind: "robot", name: "Reachy", area: null, lastSeenAt: null, createdAt: "2026-10-20T00:00:00.000Z", capabilities };
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/devices/robots")) return Response.json([robot]);
+      if (url.includes("/robot-password-status")) return Response.json({ rotated });
+      if (url.includes("/install-status")) return Response.json({ error: "no" }, { status: 404 });
+      if (url.includes("/api/voice/voices")) return Response.json({ voices: [] });
+      return Response.json([]);
+    }) as typeof fetch;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/"]}><Routes><Route path="/" element={<HouseholdRobotsSection detailId="device-gw" tab="access" role="owner" />} /></Routes></MemoryRouter></QueryClientProvider>);
+  }
+
+  test("a gateway robot (no_vendor_login) whose password is not set shows the rotate form on Access", async () => {
+    const view = renderAccess(["no_vendor_login", "mic", "speaker"], false);
+    await waitFor(() => expect(view.getByPlaceholderText("Robot's LAN address")).toBeTruthy());
+    expect(view.getByRole("button", { name: "Rotate" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Show saved robot password" })).toBeTruthy();
+  });
+
+  test("a robot whose password is already set offers a Rotate password button instead of an open form", async () => {
+    const view = renderAccess([], true);
+    await waitFor(() => expect(view.getByRole("button", { name: "Rotate password" })).toBeTruthy());
+    expect(view.queryByPlaceholderText("Robot's LAN address")).toBeNull();
+  });
+});
