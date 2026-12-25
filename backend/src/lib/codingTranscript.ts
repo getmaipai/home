@@ -1,6 +1,6 @@
 // CODE-AGENT-01: a Code session's transcript, stored like a conversation's message list in part form. Every part is credential-redacted on the way in
 // (lib/codingRedact.ts); what is stored is what the page shows, so a leaked token is never recoverable from disk.
-import { and, asc, desc, eq, gt, lt, max, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { codingMessages } from "@/db/schema";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
@@ -9,6 +9,7 @@ import { nextHlc } from "@/lib/hlc";
 import { redactDeep } from "@/lib/codingRedact";
 import { notifyCodingChange } from "@/lib/codingStream";
 import { writeThroughCodingMessage } from "@/lib/codingTurnPartsWriteThrough";
+import { appendPartsFirst, nextCodingSeq, partsFirstOn, replacePartsFirst } from "@/lib/codingPartsFirst";
 
 /** The part shapes the agent bridge writes. `tool` covers a command or a file change; `approval` is a held host request; `stopped` is the stopped-run card. */
 export type CodingPart =
@@ -38,8 +39,13 @@ const MAX_PARTS_TEXT = 200_000;
 
 export function appendCodingMessage(input: { sessionId: string; personId: string; role: CodingMessageWire["role"]; parts: CodingPart[] }): { id: string; seq: number; redacted: number } {
   const clean = redactDeep(input.parts.map((p) => (p.type === "text" && p.text.length > MAX_PARTS_TEXT ? { ...p, text: p.text.slice(0, MAX_PARTS_TEXT) } : p)));
-  const seq = (db.select({ top: max(codingMessages.seq) }).from(codingMessages).where(eq(codingMessages.sessionId, input.sessionId)).get()?.top ?? 0) + 1;
   const id = newCodingMessageId();
+  // CODE-08 step C: with coding.write_parts_first ON both tables are written in one transaction, copy first. A message that cannot be placed falls through to the old order below.
+  if (partsFirstOn()) {
+    const stored = appendPartsFirst({ sessionId: input.sessionId, personId: input.personId, role: input.role, parts: clean.value, id });
+    if (stored) { notifyCodingChange(input.sessionId); return { id, seq: stored.seq, redacted: clean.found }; }
+  }
+  const seq = nextCodingSeq(input.sessionId);
   bumpTranscriptGeneration();
   db.insert(codingMessages).values({ id, sessionId: input.sessionId, personId: input.personId, seq, role: input.role, parts: clean.value as unknown as Record<string, unknown>[], createdAt: new Date().toISOString(), hlc: nextHlc() }).run();
   writeThroughCodingMessage(id);
@@ -51,6 +57,7 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
 export function replaceCodingMessageParts(personId: string, messageId: string, parts: CodingPart[]): void {
   const clean = redactDeep(parts);
   const row = db.select({ sessionId: codingMessages.sessionId }).from(codingMessages).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).get();
+  if (row && partsFirstOn() && replacePartsFirst(personId, messageId, row.sessionId, clean.value)) { notifyCodingChange(row.sessionId); return; }
   bumpTranscriptGeneration();
   db.update(codingMessages).set({ parts: clean.value as unknown as Record<string, unknown>[], hlc: nextHlc() }).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).run();
   if (row) { writeThroughCodingMessage(messageId); notifyCodingChange(row.sessionId); }

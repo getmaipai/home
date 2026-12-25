@@ -15,6 +15,7 @@
   "coding.person.terminal",
   "coding.read_from_parts",
   "coding.transcript_shadow",
+  "coding.write_parts_first",
   "companions.preview_shells",
   "integrations.reply_guard_unlinked",
   "integrations.undo_retention_days",

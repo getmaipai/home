@@ -28,3 +28,13 @@ export const CODING_DELETION_SETTINGS_KEYS = [SettingsKey.parse({
   help: "When you delete a chat that holds a coding workspace, the workspace goes to the trash with it. Deleting the workspace hides its chat. Both come back together.",
   level: "advanced", lives_in: "household.coding", honoured_by: ["home"],
 })];
+
+// CODE-08 step C: the write order. Off (the default) a coding message is written to the old table first and copied after, best effort. On, the copy and the old
+// table are written in one transaction, copy first: both rows or neither. Only an owner or admin can change it; a failed read of it counts as off.
+export const CODING_PARTS_FIRST_KEY = "coding.write_parts_first";
+
+export const CODING_PARTS_FIRST_SETTINGS_KEYS = [SettingsKey.parse({
+  key: CODING_PARTS_FIRST_KEY, scope: "household", selector: "boolean", default: false, label: "Save coding messages to the chat copy first",
+  help: "Saves each coding message to its chat copy and the original together, so both always match. Off keeps the older order. An owner or admin can change it.",
+  level: "advanced", lives_in: "household.coding", honoured_by: ["home"],
+})];

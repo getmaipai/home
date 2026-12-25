@@ -828,6 +828,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
 | `backend/src/lib/codingNetworkAllowlist.ts` | NETWORK_ALLOWLIST_KEY, MAX_ALLOWED_HOSTS, DEFAULT_MODE_WARNING, parseNetworkAllowlist, householdAllowedHosts, allowedHostsForPerson |
 | `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, OPENCODE_CONFIG_HOME, OPENCODE_TOOL_DIR, ASK_PERSON_TOOL |
+| `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, SANDBOX_PROMPT, CODE_AGENT_MANIFEST, mapPiEvent, APP_TOOLS |
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
@@ -855,6 +856,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTurnPartsShadow.ts` | compareTurnParts |
 | `backend/src/lib/codingTurnPartsSweep.ts` | PARTS_SWEEP_ISSUE_SOURCE, SWEEP_SESSION_CAP, SWEEP_MESSAGE_CAP, __setPartsSweepBeforeRepairForTests, __setPartsSweepFaultForTests, __resetPartsSweepForTests |
 | `backend/src/lib/codingTurnPartsWriteThrough.ts` | codingTurnPartsWriteCounts, __setTurnPartsFaultForTests, __resetTurnPartsWriteCountsForTests, writeThroughCodingMessage |
+| `backend/src/lib/codingTurnRows.ts` | upsertTurnRow, turnMessages, turnDraftOf |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
 | `backend/src/lib/codingUnattended.ts` | nextAction, branchNameFor, commitMessageFor, isPushCommand |
 | `backend/src/lib/codingUpload.ts` | UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES, uploadToWorkspace |

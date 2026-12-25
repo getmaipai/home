@@ -30,7 +30,7 @@ export const RETENTION_POINTS: readonly RetentionPoint[] = [
   // Code transcript copy and move: a Code session is an owner-initiated coding conversation of an admitted ADULT (workspace chats are created
   // only for adults, and the importer refuses any non-adult owner and any temporary conversation), so no minor band or temporary chat can
   // reach these writers. The move's audit row is the admin's counts-only record, never message content.
-  { id: "code_transcript", class: "transcript", guard: "lib/codingTranscriptImport.ts", writers: ["lib/codingTranscriptImport.ts"] },
+  { id: "code_transcript", class: "transcript", guard: "lib/codingTranscriptImport.ts", writers: ["lib/codingTranscriptImport.ts", "lib/codingTurnRows.ts"] },
   { id: "code_transcript_audit", class: "tool_audit", guard: "lib/codingTranscriptMove.ts", writers: ["lib/codingTranscriptMove.ts"] },
 ];
 

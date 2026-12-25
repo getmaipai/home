@@ -1,12 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { db } from "@/db";
-import { codingSessions, conversationTurns, conversations } from "@/db/schema";
+import { codingSessions, conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { mapTranscriptToTurns } from "@/lib/codingTranscriptTurns";
+import { upsertTurnRow } from "@/lib/codingTurnRows";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
-import { nextHlc } from "@/lib/hlc";
 import { audienceBand } from "@/lib/audience";
 import { mayRetain } from "@/lib/gate/retention";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -16,8 +16,6 @@ import { CODING_TRANSCRIPT_SHADOW_KEY } from "@/settings/codingTranscriptKeys";
 let shadowOverride: boolean | null = null;
 export function codeTranscriptShadow(): boolean { return shadowOverride ?? getHouseholdSettingValue(CODING_TRANSCRIPT_SHADOW_KEY) === true; }
 export function setCodeTranscriptShadowForTest(value: boolean | null): void { shadowOverride = value; }
-
-function stableTurnId(key: string): string { return key; }
 
 export function importCodingTranscript(actor: PersonRow, sessionId: string): { imported: number; updated: number; skipped: number } {
   bumpTranscriptGeneration();
@@ -34,22 +32,8 @@ export function importCodingTranscript(actor: PersonRow, sessionId: string): { i
   let updated = 0;
   let skipped = 0;
   for (const draft of drafts) {
-    const id = stableTurnId(draft.key);
-    const exists = db.select().from(conversationTurns).where(eq(conversationTurns.id, id)).get();
-    if (exists) {
-      if (!id.startsWith("coding:")) { skipped++; continue; }
-      if (exists.userText === draft.userText && exists.replyText === draft.replyText) { skipped++; continue; }
-      db.update(conversationTurns).set({ userText: draft.userText, replyText: draft.replyText, hlc: nextHlc() }).where(eq(conversationTurns.id, id)).run();
-      updated++;
-      continue;
-    }
-    db.insert(conversationTurns).values({
-      id, personId: actor.id, surface: "chat", conversationId: conversation.id,
-      userText: draft.userText, replyText: draft.replyText, answeredBy: null,
-      source: "model", safetyFlagged: false, safetyAction: "allow", bare: false,
-      minorSpeaker: false, createdAt: draft.createdAt, judgeStatus: "done", status: "done", hlc: nextHlc(),
-    }).run();
-    imported++;
+    const result = upsertTurnRow(conversation.id, actor.id, draft);
+    if (result === "inserted") imported++; else if (result === "updated") updated++; else skipped++;
   }
   return { imported, updated, skipped };
 }
