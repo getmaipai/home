@@ -20,6 +20,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { explainPlan } from "./openStatements";
 
+// A one-shot time must be ahead of the clock or scheduleJob refuses it. A fixed date (2026-12-25) went past and
+// turned three tests red, so the time is always one day ahead of the run.
+const ONE_SHOT_AT = new Date(Date.now() + 86_400_000).toISOString();
+
 beforeEach(() => {
   resetDb();
   const quietStart = (new Date().getHours() + 2) % 24;
@@ -82,7 +86,7 @@ describe("scheduleJob / listJobs / cancelJob", () => {
     const other = (await created.json()) as { id: string };
     const otherRow = db.select().from(people).where(eq(people.id, other.id)).get()!;
 
-    const scheduled = scheduleJob(ownerRow, "remember", "remember", "2026-12-25T00:00:00.000Z", { fact: "x" });
+    const scheduled = scheduleJob(ownerRow, "remember", "remember", ONE_SHOT_AT, { fact: "x" });
     expect(scheduled.ok).toBe(true);
 
     expect(listJobs(ownerRow).length).toBe(1); // owner sees everything
@@ -97,7 +101,7 @@ describe("scheduleJob / listJobs / cancelJob", () => {
 
   test("only the owner or an admin can cancel someone else's job", async () => {
     const { row: ownerRow } = await owner();
-    const scheduled = scheduleJob(ownerRow, "remember", "remember", "2026-12-25T00:00:00.000Z", {});
+    const scheduled = scheduleJob(ownerRow, "remember", "remember", ONE_SHOT_AT, {});
     if (!scheduled.ok) throw new Error("setup failed");
     const cancelled = cancelJob(ownerRow, scheduled.value.id);
     expect(cancelled.ok).toBe(true);
@@ -587,7 +591,7 @@ describe("HTTP: GET/POST /api/scheduler", () => {
     // packageHost unit level (tests/packageHost.test.ts). Here: confirm
     // the HTTP surface round-trips a job scheduleJob() itself created.
     const { client, row } = await owner();
-    const scheduled = scheduleJob(row, "remember", "remember", "2026-12-25T00:00:00.000Z", {});
+    const scheduled = scheduleJob(row, "remember", "remember", ONE_SHOT_AT, {});
     if (!scheduled.ok) throw new Error("setup failed");
 
     const res = await client.get("/api/scheduler/jobs");

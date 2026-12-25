@@ -16,13 +16,13 @@ const deps: ErrandDeps = {
   runPlanStep: async () => ({ result: "Seal gaps first.", search: "attic air sealing" }),
 };
 
-async function run(goal: string) {
+async function run(goal: string, use: ErrandDeps = deps) {
   const client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const person = db.select().from(people).get()!;
   const made = await createErrand(person.id, goal);
   if (typeof made === "string") throw new Error(made);
-  for (let tick = 0; tick < 4; tick += 1) await runDueErrands(deps);
+  for (let tick = 0; tick < 4; tick += 1) await runDueErrands(use);
   return { person, row: listErrands(person.id)[0]! };
 }
 
@@ -34,8 +34,17 @@ test("a research goal ends as a report with its sources, listed under Made for y
   expect(listMadeForYou(person).map((item) => item.id)).toContain(row.id);
 });
 
-test("another free-form goal keeps its plain answer", async () => {
+// The report follows what happened, not how the goal is worded (778de32dc removed the goal-prefix wordlist and isResearchGoal).
+test("a free-form goal that found pages also comes back as a report with its sources", async () => {
   const { row } = await run("Work out how warm the attic gets");
   expect(row.status).toBe("done");
+  expect(row.result).toStartWith("# Work out how warm the attic gets\n\n");
+  expect(row.result).toContain("## Sources\n\n- [Guide](https://example.com/guide)");
+});
+
+test("a goal that found no pages keeps its plain answer", async () => {
+  const { row } = await run("Work out how warm the attic gets", { ...deps, runPlanStep: async () => ({ result: "About 50 C in summer." }) });
+  expect(row.status).toBe("done");
   expect(row.result).not.toContain("## Sources");
+  expect(row.result).not.toStartWith("# ");
 });

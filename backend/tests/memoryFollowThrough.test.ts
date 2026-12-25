@@ -41,6 +41,9 @@ const runFollowThroughSweep = (now: Date) => { setSystemTime(now); return runFol
 afterEach(() => { setSystemTime(); });
 
 beforeEach(() => {
+  // Notice rows are stamped with the real clock, and "already today", the 7 day repeat and quiet hours all read those stamps.
+  // Without a pinned clock these tests passed only on the day NOON names (2026-12-23).
+  setSystemTime(NOON);
   resetDb();
   db.delete(people).run();
   setHouseholdSettingValue("household.quiet_hours.from", "21:00");
