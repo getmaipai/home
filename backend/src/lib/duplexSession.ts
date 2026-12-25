@@ -920,7 +920,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       void deps.safetyFirstGate(input).then((result) => {
         if (closed) return;
         const applied = applyGate(result, text);
-        if (heardTrace) tellRobot(heardTrace);
+        if (heardTrace) tellRobot(heardTrace, overheard && applied.drop ? false : undefined); // a dropped clip never asks the robot to keep its words
         if (applied.drop) {
           dropped("gate", applied.reason);
           if (overheard?.woke && !applied.cued) send(robotCue("relax"));
@@ -1134,13 +1134,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     let stop = false;
     for (const event of events) {
       switch (event.type) {
-        case "speechStart":
-          unheardSince = null;
+        case "speechStart": {
+          const clipSpeech = clip !== null && clip.feeding;
           voiced = true;
           boundary = true;
-          speechStartedAt = deps.now();
-          speechEndedAt = null;
-          const clipSpeech = clip !== null && clip.feeding;
+          if (!clipSpeech) { unheardSince = null; speechStartedAt = deps.now(); speechEndedAt = null; } // a kept clip is not someone speaking now
           if (!clipSpeech) deps.onSpeech?.(); // a kept clip is not someone speaking now
           // A fresh utterance starts a fresh clip for the gate. What the robot saw and heard just before a look is kept for the clip's line.
           { const owner = clip && clip.feeding ? clip : null; utterances.push({ owner, at: audioT }); if (owner) owner.open += 1; if (owner === null) { clipChunks = []; clipSamples = 0; utteranceDirections = []; utteranceEvidence = []; utteranceEvidenceAt = []; } }
@@ -1149,14 +1147,17 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           // Prime the prompt cache mid-speech so the first token is cheap.
           if (!clipSpeech) deps.warm?.();
           break;
-        case "speechEnd":
-          if (deps.askForPicture?.()) send({ type: "look" });
+        }
+        case "speechEnd": {
+          // A kept clip's end is not the end of someone speaking now: no look request, no speech stamps.
+          const clipEnd = currentOwner() !== null;
+          if (!clipEnd && deps.askForPicture?.()) send({ type: "look" });
           voiced = false;
           boundary = true;
-          speechEndedAt = deps.now();
-          lastSpeechEndAt = speechEndedAt;
-          if (currentOwner() === null) { note(hearTrace, "speech_ended"); if (hearStamps && hearStamps.speechEnd === undefined) hearStamps.speechEnd = speechEndedAt; }
+          if (!clipEnd) { speechEndedAt = deps.now(); lastSpeechEndAt = speechEndedAt; }
+          if (!clipEnd) { note(hearTrace, "speech_ended"); if (hearStamps && hearStamps.speechEnd === undefined) hearStamps.speechEnd = speechEndedAt; }
           break;
+        }
         case "partial": {
           if (currentOwner() === null) lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0); // a clip's words stay with the clip
           boundary = true;

@@ -91,15 +91,18 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   let lastReading: JudgeReading | null = null;
   // Duplex speed: one judge call started on the edge partial. It is used only when decide() builds the identical judge context.
   let prefetched: { key: string; reading: Promise<JudgeReading | null> } | null = null;
-  const judge: AddressedJudge | undefined = options.judge
+  // A live line's judge keeps its reading in `lastReading` for the line's record. A kept clip's judge keeps it in the clip's own holder and touches
+  // neither the prefetch nor `lastReading`, so a live line finishing while the clip waits can never record the clip's reading.
+  const judgeInto = (holder: { reading: JudgeReading | null } | null): AddressedJudge | undefined => options.judge
     ? async (ctx) => {
-      const hit = prefetched !== null && prefetched.key === JSON.stringify(ctx) ? prefetched.reading : null;
-      prefetched = null;
+      const hit = holder === null && prefetched !== null && prefetched.key === JSON.stringify(ctx) ? prefetched.reading : null;
+      if (holder === null) prefetched = null;
       const reading = await (hit ?? options.judge!(ctx));
-      lastReading = reading;
+      if (holder === null) lastReading = reading; else holder.reading = reading;
       return reading;
     }
     : undefined;
+  const judge = judgeInto(null);
 
   const pushRecent = (line: RecentLine): void => {
     recent.push(line);
@@ -137,11 +140,11 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   };
 
   /** The same silence gates a normal wake faces (quiet hours, media, a call, may-address), then the judge, bounded like any other. */
-  const decideClip = async (input: AddressedGateInput, addressedInput: AddressedInput): Promise<AddressedDecision> => {
+  const decideClip = async (input: AddressedGateInput, addressedInput: AddressedInput, judge: AddressedJudge | undefined): Promise<AddressedDecision> => {
     let blocked: ReturnType<typeof overheardSilenceReason> = null;
     try { blocked = overheardSilenceReason(options.deviceId, input.overheard?.speakerId ?? null, now()); } catch { blocked = null; }
     if (blocked !== null) return { verdict: "ignore", reason: "overheard_blocked" };
-    if (addressedInput.overheard?.woke === "soft_word") return decideSoftWordClip(addressedInput);
+    if (addressedInput.overheard?.woke === "soft_word") return decideSoftWordClip(addressedInput, judge);
     if (nameUse(addressedInput.text, addressedInput.names) !== "none" || addressedInput.loudspeakerSuspected === true || !judge) return decideOverheard(addressedInput, null);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const raced = await Promise.race([
@@ -153,7 +156,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   };
 
   /** SOFT-WORD-01: the setting off is a drop; a name the rules cannot place goes to the judge, bounded like any other. */
-  const decideSoftWordClip = async (addressedInput: AddressedInput): Promise<AddressedDecision> => {
+  const decideSoftWordClip = async (addressedInput: AddressedInput, judge: AddressedJudge | undefined): Promise<AddressedDecision> => {
     if (!softWordOn(options.deviceId)) return { verdict: "ignore", reason: "overheard_drop" };
     const level = softWordLevel(options.deviceId);
     if (nameUse(addressedInput.text, addressedInput.names) !== "unsure" || !judge) return decideSoftWord(addressedInput, null, level);
@@ -282,11 +285,11 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
         const deferred: Array<() => void> = [];
         const addressedClip = inputFor(input, deferred);
         const pendingAtJudge = pending; // the decision this clip may label, and no other
-        const readingBefore = lastReading;
-        const decision = await decideClip(input, addressedClip);
-        const readingOfClip = lastReading;
-        lastReading = readingBefore; // judging leaves no reading behind
-        if (decision.verdict === "ignore") return finish(input, addressedClip, decision, startedMs);
+        const holder: { reading: JudgeReading | null } = { reading: null };
+        const decision = await decideClip(input, addressedClip, judgeInto(holder));
+        // finish() records the line's reading from `lastReading`: lend it the clip's own for the moment of the call, then give back the live line's.
+        const withClipReading = <T,>(run: () => T): T => { const live = lastReading; lastReading = holder.reading; try { return run(); } finally { lastReading = live; } };
+        if (decision.verdict === "ignore") return withClipReading(() => finish(input, addressedClip, decision, startedMs));
         let done: GateDecision | null = null;
         return { ...decision, commit: () => {
           if (done) return done; // a clip is committed once
@@ -298,11 +301,9 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
           }
           const liveOpen = pending !== pendingAtJudge; // a live line was decided while this clip waited
           if (decision.verdict === "answer") { if (!liveOpen) labelPrevious(input.text); for (const apply of deferred) apply(); }
-          lastReading = readingOfClip;
           const live = pending;
-          done = finish(input, addressedClip, decision, startedMs);
+          done = withClipReading(() => finish(input, addressedClip, decision, startedMs));
           if (liveOpen) pending = live; // the clip never replaces the live line's pending label
-          lastReading = readingBefore;
           return done;
         } };
       }
