@@ -9,7 +9,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
-import { __restartRobotStatusForTests } from "@/lib/robotStatusHistory";
+import { __restartRobotStatusForTests, noteRobotProgramExit, robotHistory, robotStatus } from "@/lib/robotStatusHistory";
 import { TestClient } from "../../tests/client";
 import { resetDb } from "../../tests/reset-db";
 import type { PersonRow } from "@/types";
@@ -151,4 +151,25 @@ test("a last gasp answers the offline question with the robot's own reason, in s
   expect(history.entries.map((entry) => [entry.kind, entry.reason])).toEqual([["online", null], ["offline", "critical_battery"]]);
   expect(history.days).toEqual([]);
   expect(await (await client.get(`/api/devices/${robot.deviceId}/history`)).json()).not.toHaveProperty("days");
+});
+
+test("a robot program exit is an offline row with its reason, and every reason has its own plain hint", async () => {
+  const { person } = await owner();
+  const robot = await robotSession(person.id);
+  expect((await robot.client.request("/api/devices/me/state", { method: "PUT", body: lowFrame })).status).toBe(204);
+  const hints = new Set<string>();
+  let at = Date.now();
+  for (const reason of ["exit_code:3", "signal:SIGKILL", "health_check", "home_stopping", "robots_off", "forgotten", "start_failed", "stopped", "exited_while_adopted"]) {
+    at += 1_000;
+    noteRobotProgramExit(robot.deviceId, reason, at);
+    const newest = robotHistory(robot.deviceId).at(-1)!;
+    expect([newest.kind, newest.reason]).toEqual(["offline", reason]);
+    const status = robotStatus(robot.deviceId, "Rivet", at);
+    expect(status.offline_reason).toBe(reason);
+    expect(status.reason_hint).not.toContain("battery");
+    expect(status.reason_hint).not.toContain("nothing to go on");
+    hints.add(status.reason_hint!);
+  }
+  expect(hints.size).toBe(9);
+  expect(robotStatus(robot.deviceId, "Rivet", at).reason_hint).toContain("exit code is not known");
 });

@@ -14,6 +14,7 @@ import { getSidecar, getSidecarCommand, registerSidecar, startSidecar, stopSidec
 import { robotsEnabled } from "@/lib/robots";
 import { homePort } from "@/lib/ports";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
+import { noteRobotProgramExit } from "@/lib/robotStatusHistory";
 import type { StatusApp } from "@/lib/statusApps";
 import { makeDir } from "@/lib/classFolders";
 import { ROBOT_CAPABILITY_ROLES, ROBOT_PORT_MIN, ROBOT_PORT_MAX } from "@maipai/spec/records/robot.js";
@@ -324,6 +325,8 @@ function register(host: HostRecord, releaseDir: string): void {
       return true;
     },
     onHealthy: () => resolveIssue(sidecarId(host.deviceId), "port-in-use"),
+    // ROBOT-EXIT-REASON-01: every exit of the program is an offline row in the robot's history that says why.
+    onDown: (down) => noteRobotProgramExit(host.deviceId, down.cause === "exit_code" ? `exit_code:${down.code}` : down.cause === "signal" ? `signal:${down.signal}` : down.cause === "stopped" ? down.why : down.cause),
   });
 }
 
@@ -410,7 +413,7 @@ export async function startRobotHosts(): Promise<void> {
 export async function stopRobotHosts(): Promise<void> {
   // All at once: each stop can wait several seconds for its own Bot app to exit.
   await Promise.all([...configs].map(async ([id, host]) => {
-    await stopSidecar(sidecarId(id));
+    await stopSidecar(sidecarId(id), "robots_off");
     await waitForOwnPortsToClear(host, 3000);
     for (const port of Object.values(host.ports)) await releasePort(port);
     rmSync(pidFile(id), { force: true });
@@ -423,7 +426,7 @@ export async function forgetRobotHost(deviceId: string): Promise<void> {
   if (!validId(deviceId)) throw new Error("That is not a robot device id.");
   const id = sidecarId(deviceId);
   const host = configs.get(deviceId);
-  await stopSidecar(id);
+  await stopSidecar(id, "forgotten");
   if (host) await waitForOwnPortsToClear(host, 3000);
   unregisterSidecar(id);
   for (const port of Object.values(host?.ports ?? {})) await releasePort(port);

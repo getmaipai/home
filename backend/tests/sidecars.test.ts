@@ -15,6 +15,8 @@ import {
   engineHealthKind,
   __failEngineForTests,
   registerGracefulExit,
+  __homeExitForTests,
+  type SidecarDown,
   __resetSidecarsForTests,
   __blockPortForTests,
   __setSidecarTimingForTestsOnly,
@@ -423,6 +425,34 @@ describe("a sidecar that crashed once and then stayed up", () => {
       require("node:fs").rmSync(starts, { force: true });
     }
   }, 15_000);
+});
+
+describe("onDown tells the owner why a sidecar went down", () => {
+  const serve = (port: number, extra = "") => ["bun", "-e", `Bun.serve({ port: ${port}, fetch: () => new Response("ok") }); ${extra}`];
+  test("an exit code, a deliberate stop with its reason, and Home stopping", async () => {
+    __setSidecarTimingForTestsOnly({ healthPollMs: 50, backoffMs: [60_000] });
+    const downs: SidecarDown[] = [];
+    const a = reserveFreePort();
+    registerSidecar({ id: "exits-3", command: serve(a, "setTimeout(() => process.exit(3), 700);"), port: a, healthUrl: `http://127.0.0.1:${a}`, onDown: (down) => downs.push(down) });
+    await startSidecar("exits-3");
+    await waitUntil(() => downs.length === 1, 5_000);
+    expect(downs[0]).toEqual({ cause: "exit_code", code: 3 });
+    await stopSidecar("exits-3");
+    expect(downs).toHaveLength(1);
+
+    const b = reserveFreePort();
+    registerSidecar({ id: "stopped-on-purpose", command: serve(b), port: b, healthUrl: `http://127.0.0.1:${b}`, onDown: (down) => downs.push(down) });
+    await startSidecar("stopped-on-purpose");
+    await stopSidecar("stopped-on-purpose", "robots_off");
+    expect(downs[1]).toEqual({ cause: "stopped", why: "robots_off" });
+
+    const c = reserveFreePort();
+    registerSidecar({ id: "home-stops", command: serve(c), port: c, healthUrl: `http://127.0.0.1:${c}`, onDown: (down) => downs.push(down) });
+    await startSidecar("home-stops");
+    __homeExitForTests();
+    expect(downs[2]).toEqual({ cause: "home_stopping" });
+    await waitUntil(async () => !(await fetch(`http://127.0.0.1:${c}`, { signal: AbortSignal.timeout(300) }).then(() => true, () => false)), 5_000);
+  }, 20_000);
 });
 
 describe("registerGracefulExit", () => {

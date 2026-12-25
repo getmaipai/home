@@ -17,6 +17,7 @@ import { needStates } from "@/lib/statusApps";
 import { __resetFixHandlersForTests, listIssues, fixIssue } from "@/lib/issues";
 import { createRobotHost, forgetRobotHost, startRobotHosts, stopRobotHosts, listRobotHostStatusApps, __resetRobotHostsForTests, __setRobotHostReleaseForTests } from "@/lib/robotHost";
 import { matchHostedRobotSecret } from "@/lib/robotHost";
+import { robotHistory } from "@/lib/robotStatusHistory";
 import { addManagedEndpoint } from "@/lib/hubEndpoints";
 
 const roots = join(dataDir, "robots");
@@ -315,6 +316,33 @@ describe("ports and failures", () => {
     expect(item.title).toBe("Robot brain for Rivet stopped");
     await waitUntil(() => getSidecar(`robot-host:${deviceId}`)?.status === "running" && listIssues().every((i) => i.resolved_at || !i.source.includes("robot-host:")));
   }, 30000);
+});
+
+describe("every exit of the robot program is recorded with its reason", () => {
+  const reasons = (deviceId: string) => robotHistory(deviceId).filter((row) => row.kind === "offline").map((row) => row.reason);
+  test("a program that exits by itself leaves an offline row with its exit code", async () => {
+    const { id } = await owner();
+    const { deviceId } = await createRobotHost({ label: "Rivet", personId: id });
+    await stopRobotHosts();
+    __resetSidecarsForTests();
+    __resetRobotHostsForTests();
+    __setSidecarTimingForTestsOnly({ healthPollMs: 100, backoffMs: [100] });
+    writeFileSync(join(roots, deviceId, "crash-once"), "");
+    await startRobotHosts();
+    await waitUntil(() => reasons(deviceId).includes("exit_code:1"), 20_000, "an offline row with reason exit_code:1");
+    await waitUntil(() => getSidecar(`robot-host:${deviceId}`)?.status === "running");
+  }, 40_000);
+
+  test("Robots off is recorded as robots_off, a program killed from outside as its signal", async () => {
+    const { client, id } = await owner();
+    const { deviceId } = await createRobotHost({ label: "Rivet", personId: id });
+    const pid = Number(readFileSync(join(roots, deviceId, "host.pid"), "utf8"));
+    process.kill(pid, "SIGKILL");
+    await waitUntil(() => reasons(deviceId).includes("signal:SIGKILL"), 20_000, "an offline row with reason signal:SIGKILL");
+    await waitUntil(() => getSidecar(`robot-host:${deviceId}`)?.status === "running", 20_000, "the program to come back");
+    expect((await client.put("/api/settings", { scope: "household", key: "home.robots.enabled", value: false })).status).toBe(200);
+    await waitUntil(() => reasons(deviceId).includes("robots_off"), 60_000, "an offline row with reason robots_off");
+  }, 120_000);
 });
 
 describe("Robots switch and Forget", () => {

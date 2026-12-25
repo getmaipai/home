@@ -333,6 +333,8 @@ export interface SidecarConfig {
   /** Called with the failure text before the generic crash item is raised; return true when the owner raised its own
    * Repairs item (so there is exactly one). */
   onFailure?: (reason: string) => Promise<boolean> | boolean;
+  /** Called once each time a process of this sidecar goes down or cannot start, with why (see SidecarDown). Must not throw. */
+  onDown?: (down: SidecarDown) => void;
   /** Called whenever the sidecar is seen healthy (start or recovery). */
   onHealthy?: () => void;
   /** Runs at the top of every start (first start, crash restart, Repairs Restart). Throwing fails that start like a spawn failure. */
@@ -354,6 +356,20 @@ export interface SidecarConfig {
    * even when backupMode is "include" (its own re-downloadable model
    * cache, say, alongside state genuinely worth saving). */
   excludePatterns?: string[];
+}
+
+/** Why a sidecar's process went down: it exited by itself (code), was killed from outside (signal), stopped answering its
+ * health check and was killed by Home, was stopped on purpose (why says by what), was stopped because Home is exiting, or
+ * never came up. */
+export type SidecarDown =
+  | { cause: "exit_code"; code: number }
+  | { cause: "signal"; signal: string }
+  | { cause: "health_check" }
+  | { cause: "stopped"; why: string }
+  | { cause: "home_stopping" }
+  | { cause: "start_failed" };
+function tellDown(entry: SidecarEntry, down: SidecarDown): void {
+  try { entry.config.onDown?.(down); } catch { /* an owner's bookkeeping must never break supervision */ }
 }
 
 export type SidecarStatus =
@@ -1377,6 +1393,8 @@ export async function startSidecar(id: string): Promise<void> {
     }
     entry.status = "crashed";
     log(entry, `failed to start: ${message}`);
+    const early = /exited early \(code (-?\d+)\)/.exec(message);
+    tellDown(entry, early ? { cause: "exit_code", code: Number(early[1]) } : { cause: "start_failed" });
     await raiseCrashIssue(id, message);
   }
 }
@@ -1392,8 +1410,11 @@ function startHealthLoop(entry: SidecarEntry): void {
 
 async function pollHealth(entry: SidecarEntry): Promise<void> {
   if (entry.stopping || !entry.proc) return;
-  if (entry.proc.exitCode !== null) {
-    await handleDown(entry, `process exited (code ${entry.proc.exitCode})`);
+  // A process killed by a signal has no exit code, only the signal's name.
+  if (entry.proc.exitCode !== null || entry.proc.signalCode) {
+    const signal = entry.proc.signalCode;
+    await handleDown(entry, signal ? `process was killed (${signal})` : `process exited (code ${entry.proc.exitCode})`,
+      signal ? { cause: "signal", signal } : { cause: "exit_code", code: entry.proc.exitCode! });
     return;
   }
   const healthy = entry.config.healthCheck ? await entry.config.healthCheck() : await checkHealthUrl(entry.config.healthUrl!);
@@ -1415,14 +1436,16 @@ async function pollHealth(entry: SidecarEntry): Promise<void> {
     await handleDown(
       entry,
       `health check failed ${entry.consecutiveFailures} times in a row`,
+      { cause: "health_check" },
     );
   } else {
     entry.status = "unhealthy";
   }
 }
 
-async function handleDown(entry: SidecarEntry, reason: string): Promise<void> {
+async function handleDown(entry: SidecarEntry, reason: string, down: SidecarDown): Promise<void> {
   if (entry.stopping) return;
+  tellDown(entry, down);
   if (entry.healthTimer) clearInterval(entry.healthTimer);
   entry.healthTimer = null;
   entry.proc?.kill();
@@ -1444,9 +1467,10 @@ async function handleDown(entry: SidecarEntry, reason: string): Promise<void> {
   }, delay);
 }
 
-export async function stopSidecar(id: string): Promise<void> {
+export async function stopSidecar(id: string, why = "stopped"): Promise<void> {
   const entry = registry.get(id);
   if (!entry) return;
+  if (entry.proc && !entry.stopping) tellDown(entry, { cause: "stopped", why });
   entry.stopping = true;
   if (entry.healthTimer) clearInterval(entry.healthTimer);
   entry.healthTimer = null;
@@ -1489,16 +1513,20 @@ let gracefulExitRegistered = false;
  * rather than prevented). Idempotent and called once from index.ts at
  * boot; safe to call more than once (a second call is a no-op) since
  * nothing guarantees a caller only invokes it a single time. */
+function killAll(): void {
+  for (const entry of registry.values()) {
+    // Told once: the handlers below can run this twice (a signal, then "exit").
+    if (entry.proc && !entry.stopping) tellDown(entry, { cause: "home_stopping" });
+    entry.stopping = true;
+    if (entry.healthTimer) clearInterval(entry.healthTimer);
+    entry.proc?.kill();
+  }
+}
+/** Test-only: what Home's exit handler does to the sidecars, without exiting the test process. */
+export function __homeExitForTests(): void { killAll(); }
 export function registerGracefulExit(): void {
   if (gracefulExitRegistered) return;
   gracefulExitRegistered = true;
-  const killAll = (): void => {
-    for (const entry of registry.values()) {
-      entry.stopping = true;
-      if (entry.healthTimer) clearInterval(entry.healthTimer);
-      entry.proc?.kill();
-    }
-  };
   // "exit" handlers must be synchronous - killAll() is (Bun.Subprocess.kill()
   // sends the signal and returns immediately, it doesn't await the exit).
   process.on("exit", killAll);

@@ -281,6 +281,16 @@ function writeOffline(deviceId: string, last: Reading, seen: number, now: number
   live.set(deviceId, { reading, seenAt: seen, rowId, rowAt: now, seenWrittenAt: now, signature: signatureOf(reading), frameAt: held?.frameAt ?? 0, checkinAt: held?.checkinAt ?? 0 });
 }
 
+/** The program Home runs for this robot stopped (ROBOT-EXIT-REASON-01). The offline row is written now with why, from a fixed set
+ * of tokens: exit_code:N, signal:NAME, health_check, home_stopping, robots_off, forgotten, start_failed, stopped,
+ * exited_while_adopted. Never a command line, an environment or a path. */
+export function noteRobotProgramExit(deviceId: string, reason: string, now = Date.now()): void {
+  try {
+    const before = previous(deviceId);
+    writeOffline(deviceId, before.reading, lastSeen(deviceId, before.row) ?? now, now, reason);
+  } catch { /* the robot was deleted, or Home is closing its database: there is no row to keep */ }
+}
+
 /** When this robot last reported, by this process's memory or the newest stored row. */
 function lastSeen(deviceId: string, row: Row | null): number | null {
   const held = live.get(deviceId);
@@ -332,6 +342,18 @@ export function reasonHint(reading: Reading, reportedOffline: boolean, reason: s
   if (reason === "updating") return "It said it was installing an update. It should come back by itself in a few minutes. If it does not, restart it.";
   if (reason === "battery_flat") return `Its battery ran flat: the last reading was a critical battery${numbers ? ` (${numbers})` : ""}. Plug it in and switch it on.`;
   if (reason === "lost_wifi") return "It most likely lost Wi-Fi: its signal was weak when it was last seen and its battery was not critical. Move it closer to the Wi-Fi, or put it back on its dock.";
+  // Why the program Home runs for it stopped (noteRobotProgramExit).
+  const code = /^exit_code:(-?\d+)$/.exec(reason ?? "");
+  if (code) return `Its program on the Home computer stopped by itself (exit code ${code[1]}). Home starts it again. If it keeps stopping, open Repairs.`;
+  const signal = /^signal:([A-Z0-9]+)$/.exec(reason ?? "");
+  if (signal) return `Its program on the Home computer was stopped from outside Home (${signal[1]}). Home starts it again.`;
+  if (reason === "health_check") return "Its program on the Home computer stopped answering, so Home stopped it and starts it again.";
+  if (reason === "home_stopping") return "Home itself was restarting or updating and stopped the robot's program. It comes back when Home is running again.";
+  if (reason === "robots_off") return "Robots was turned off in Settings, so Home stopped its program. Turn Robots on to bring it back.";
+  if (reason === "forgotten") return "This robot was removed from Home, so Home stopped its program. Add the robot again to bring it back.";
+  if (reason === "start_failed") return "Its program on the Home computer could not start. Open Repairs to see why and to try again.";
+  if (reason === "stopped") return "Its program on the Home computer was stopped on purpose. Open Repairs and choose Restart to bring it back.";
+  if (reason === "exited_while_adopted") return "Its program on the Home computer stopped while Home was not its starter, so the exit code is not known. Home starts it again.";
   if (reportedOffline) return "Its program is still reporting, but says the robot itself is not connected. Check that the robot is switched on and on the same network.";
   if (reading.powerLow || reading.powerState === "low") return `The last reading was low battery${numbers ? ` (${numbers})` : ""}, so it most likely ran out of power. Plug it in and switch it on.`;
   if (reading.powerState === "battery") return `It was on battery${numbers ? ` (${numbers})` : ""} and not low when it was last seen. It may have been switched off, or lost its network.`;
