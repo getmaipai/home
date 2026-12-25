@@ -12,7 +12,7 @@ import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { privacyConnections } from "@/lib/privacy";
 import { getHubInstanceId } from "@/lib/hubIdentity";
 import { addManagedEndpoint } from "@/lib/hubEndpoints";
-import { getDeviceById } from "@/lib/devices";
+import { getDeviceById, reportedCapabilitiesOf } from "@/lib/devices";
 import { DEFAULT_PERSONA } from "@/lib/persona";
 import { buildStablePrefix } from "@/lib/turnShared";
 import { loadManifestOnly } from "@/lib/plugins";
@@ -212,6 +212,20 @@ describe("PUT /api/devices/me/state", () => {
     const state = (await client.get("/api/devices").then((r) => r.json()) as Array<{ id: string; state: { motion: string | null; put_down_count?: number } }>).find((d) => d.id === deviceId)?.state;
     expect(state?.motion).toBe("held");
     expect(state?.put_down_count).toBe(3);
+  });
+
+  test("a state frame's capabilities merge into the device and mark them reported (COMPANION-PROMPT-01)", async () => {
+    const { personId } = await owner();
+    const { deviceId, token } = issueDeviceToken(personId, "robot", "Reachy");
+    storeRobotCredential(deviceId, "test-host", "pollen", "rotated-test-password");
+    const robot = new TestClient();
+    await robot.post("/api/auth/devices/redeem", { token });
+    expect(reportedCapabilitiesOf(deviceId)).toBeNull();
+    const response = await robot.put("/api/devices/me/state", { activity: "idle", muted: false, tracking: true, capabilities: ["camera", "motion"] });
+    expect(response.status).toBe(204);
+    expect(reportedCapabilitiesOf(deviceId)).toEqual(expect.arrayContaining(["camera", "motion"]));
+    await robot.put("/api/devices/me/state", { activity: "idle", muted: false, tracking: true, capabilities: ["camera"] });
+    expect(reportedCapabilitiesOf(deviceId)).toContain("motion");
   });
 
   test("stores and returns motor and thermal health (spec-v0.1.147)", async () => {
