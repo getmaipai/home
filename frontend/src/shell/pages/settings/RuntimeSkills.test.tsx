@@ -99,6 +99,36 @@ describe("RuntimeSkillsSection", () => {
     await press("Edit Bedtime story");
     expect(await screen.findByText(/No earlier versions yet/)).toBeTruthy();
   });
+  test("two saves in the same minute read differently (seconds shown) in the history", async () => {
+    api.runtimeSkills = async () => ({ skills: [row()], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });
+    api.runtimeSkill = async () => detail() as never;
+    api.runtimeSkillVersions = async () => ({ versions: [
+      { id: "sv-2", saved_at: "2026-12-25T10:01:45Z", by_name: "Sage", name: "Bedtime story" },
+      { id: "sv-1", saved_at: "2026-12-25T10:01:12Z", by_name: "Sage", name: "Bedtime story" },
+    ], kept: 20 });
+    const view = renderWithQueryClient(<RuntimeSkillsSection person={person("adult")} />);
+    await view.findByText("Bedtime story");
+    await press("Edit Bedtime story");
+    await waitFor(() => expect(document.querySelectorAll("[data-slot=dialog-body] ul li").length).toBe(2));
+    const lines = [...document.querySelectorAll("[data-slot=dialog-body] ul li p.font-medium")].map((p) => p.textContent ?? "");
+    expect(lines[0]).not.toBe(lines[1]);
+    for (const line of lines) expect(line).toMatch(/:\d\d:\d\d/);
+  });
+  test("the Edit skill dialog is capped at the window height, keeps title and buttons pinned and scrolls only its body", async () => {
+    api.runtimeSkills = async () => ({ skills: [row()], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });
+    api.runtimeSkill = async () => detail() as never;
+    api.runtimeSkillVersions = async () => ({ versions: [], kept: 20 });
+    const view = renderWithQueryClient(<RuntimeSkillsSection person={person("adult")} />);
+    await view.findByText("Bedtime story");
+    await press("Edit Bedtime story");
+    const content = await waitFor(() => { const el = document.querySelector("[data-slot=dialog-content]"); expect(el).toBeTruthy(); return el!; });
+    expect(content.className).toContain("max-h-[calc(100dvh-2rem)]");
+    expect(content.className).toContain("overflow-hidden");
+    expect(content.className.split(/\s+/)).not.toContain("overflow-y-auto");
+    expect(content.querySelector(":scope > [data-slot=dialog-body]")).toBeTruthy();
+    const box = screen.getByLabelText("Instructions") as HTMLTextAreaElement;
+    expect(box.style.getPropertyValue("--textarea-min-rows")).toBe("8");
+  });
   test("a household skill someone else wrote has no Edit button", async () => {
     api.runtimeSkills = async () => ({ skills: [rowAs({ scope: "household", can_edit: false })], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });
     const view = renderWithQueryClient(<RuntimeSkillsSection person={person("adult")} />);

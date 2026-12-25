@@ -33,7 +33,7 @@ export function RuntimeSkillHistory({ skillId, onRestored }: { skillId: string; 
         {versions.map((version) => <li key={version.id} className="flex flex-col gap-2 rounded-xl border p-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-body font-medium">{version.saved_at ? formatDateTime(version.saved_at) : i18n._({ id: "Earlier", message: "Earlier" })}{version.by_name ? ` · ${version.by_name}` : ""}</p>
+              <p className="text-body font-medium">{version.saved_at ? formatDateTime(version.saved_at, { second: "2-digit" }) : i18n._({ id: "Earlier", message: "Earlier" })}{version.by_name ? ` · ${version.by_name}` : ""}</p>
               <p className="truncate text-caption text-muted-foreground">{version.name}</p>
             </div>
             <Button variant="outline" shape="pill" aria-expanded={openId === version.id} onClick={() => setOpenId(openId === version.id ? null : version.id)}>{openId === version.id ? i18n._({ id: "Hide", message: "Hide" }) : i18n._({ id: "Preview version", message: "Preview version" })}</Button>

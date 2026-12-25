@@ -54,7 +54,7 @@ function SkillDialog({ skillId, person, limits, onClose }: { skillId: string | n
   return (
     <>
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose(); }}>
-      <DialogContent>
+      <DialogContent scroll="body">
         <DialogHeader>
           <DialogTitle>{skillId ? i18n._({ id: "Edit skill", message: "Edit skill" }) : i18n._({ id: "New skill", message: "New skill" })}</DialogTitle>
           <DialogDescription>{i18n._({ id: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting.", message: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting." })}</DialogDescription>
@@ -63,7 +63,7 @@ function SkillDialog({ skillId, person, limits, onClose }: { skillId: string | n
           <DialogSection title={i18n._({ id: "The skill", message: "The skill" })}>
             <Input aria-label={i18n._({ id: "Name", message: "Name" })} placeholder={i18n._({ id: "Name, for example Bedtime story", message: "Name, for example Bedtime story" })} maxLength={limits.name_max} value={form.name} onChange={(event) => set("name", event.target.value)} />
             <Input aria-label={i18n._({ id: "When to use it", message: "When to use it" })} placeholder={i18n._({ id: "When to use it, in one line", message: "When to use it, in one line" })} maxLength={limits.when_max} value={form.when_to_use} onChange={(event) => set("when_to_use", event.target.value.replace(/[\r\n]+/g, " "))} />
-            <Textarea aria-label={i18n._({ id: "Instructions", message: "Instructions" })} shape="rounded" rows={8} maxLength={limits.instructions_max} value={form.instructions} onChange={(event) => set("instructions", event.target.value)} placeholder={i18n._({ id: "What the assistant should do. For example: keep it under two minutes, use a calm voice and end with a gentle line.", message: "What the assistant should do. For example: keep it under two minutes, use a calm voice and end with a gentle line." })} />
+            <Textarea aria-label={i18n._({ id: "Instructions", message: "Instructions" })} shape="rounded" rows={8} minRows={8} maxLength={limits.instructions_max} value={form.instructions} onChange={(event) => set("instructions", event.target.value)} placeholder={i18n._({ id: "What the assistant should do. For example: keep it under two minutes, use a calm voice and end with a gentle line.", message: "What the assistant should do. For example: keep it under two minutes, use a calm voice and end with a gentle line." })} />
             <p className="text-caption text-muted-foreground">{i18n._({ id: "{used} of {max}", message: "{used} of {max}", values: { used: formatNumber(form.instructions.length), max: formatNumber(limits.instructions_max) } })}</p>
           </DialogSection>
           <DialogSection title={i18n._({ id: "Who can use it", message: "Who can use it" })}>
