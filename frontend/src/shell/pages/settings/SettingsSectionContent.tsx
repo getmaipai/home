@@ -6,6 +6,7 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { settingReason } from "@/lib/settingCopy";
 import { easeRowExtras, type EaseValue } from "@/shell/easeRows";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -90,6 +91,17 @@ function EaseCardRenderer({ viewingSelf, ...rest }: { viewingSelf: boolean } & O
   return <SettingsRenderer {...rest} rowExtras={easeRowExtras((values.data ?? []) as EaseValue[], viewingSelf, resetKeys)} />;
 }
 
+/** The Coding tab's terminal row: the kit renderer plus the hold the hub reports. A child or teen's switch is a guardian's to set, so the hub marks the row
+ * held for them (`locked`); the kit row then draws it disabled with who sets it, or why it reads off. An adult's own switch carries no hold. */
+function CodingTerminalRenderer(rest: Omit<ComponentProps<typeof SettingsRenderer>, "rowExtras">) {
+  const values = useQuery({ queryKey: ["settings-values", rest.scopeValue], queryFn: () => api.settingsValues(rest.scopeValue) });
+  const row = ((values.data ?? []) as Array<{ key: string; locked?: boolean; reason?: string }>).find((value) => value.key === "coding.person.terminal");
+  const held = row?.locked === true
+    ? { "coding.person.terminal": { lockedReason: row.reason ? settingReason(row.reason) : i18n._({ id: "Set by a guardian", message: "Set by a guardian" }) } }
+    : undefined;
+  return <SettingsRenderer {...rest} rowExtras={held} />;
+}
+
 function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps, returnPath: string, places: Record<"household" | "person", PlaceAdapter>) {
   const group = card.group!;
   const scope = card.scope!;
@@ -101,7 +113,8 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
     scopeValue: scopeValueFor(scope, props.person.id),
     honouredBy: "home",
     only: [group],
-    includeKeys: ownsWebSearch ? props.registry.filter((k) => k.lives_in === group && !WEB_SEARCH_BLOCK_KEYS.includes(k.key)).map((k) => k.key) : allowed ? [...allowed, ...(props.packageKeys ?? [])] : undefined,
+    // The person.coding group also holds the limits an admin sets for a person (sessions, tokens, hosts, keys); this card draws the terminal switch only.
+    includeKeys: group === "person.coding" ? ["coding.person.terminal"] : ownsWebSearch ? props.registry.filter((k) => k.lives_in === group && !WEB_SEARCH_BLOCK_KEYS.includes(k.key)).map((k) => k.key) : allowed ? [...allowed, ...(props.packageKeys ?? [])] : undefined,
     places: scope === "device" ? undefined : places[scope],
     titleOverrides: { [group]: ownsWebSearch ? i18n._({ id: "Web search rules", message: "Web search rules" }) : title },
     beforeChange: beforeSettingChange,
@@ -109,7 +122,7 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
     matrix: card.matrix,
     includeExpert: props.section.id === "advanced" && (props.tab === "network" || props.tab === "developer"),
   };
-  const renderer = group === "profile.ease" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : props.section.id === "clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
+  const renderer = group === "person.coding" ? <CodingTerminalRenderer {...rendererProps} /> : group === "profile.ease" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : props.section.id === "clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
   if (props.section.id === "advanced" && props.tab === "network") return <>{renderer}{group === "household.network" && (viewer.role === "owner" || viewer.role === "admin") ? <Button asChild variant="outline"><Link to="/setup/away" state={{ from: returnPath }}>{i18n._({ id: "Set up away access", message: "Set up away access" })}</Link></Button> : null}</>;
   if (!card.collapsed) return renderer;
   const focused = props.focusKey !== undefined && props.registry.some((k) => k.key === props.focusKey && k.lives_in === group && k.scope === scope);

@@ -480,7 +480,8 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
   const parsed = parseScope(scope);
   if (!parsed) return { ok: false, status: 400, error: `invalid scope: ${scope}` };
   const companionsOnly = onlyKey === COMPANIONS_ALLOWED_KEY;
-  if (onlyKey && !companionsOnly && !PLAIN_KEY_FILTERS.has(onlyKey)) return { ok: false, status: 400, error: `unsupported settings key filter: ${onlyKey}` };
+  const terminalOnly = onlyKey === "coding.person.terminal";
+  if (onlyKey && !companionsOnly && !terminalOnly && !PLAIN_KEY_FILTERS.has(onlyKey)) return { ok: false, status: 400, error: `unsupported settings key filter: ${onlyKey}` };
   const adultWakewordRead = parsed.kind === "device" && actor.role === "adult"
     && getRegistry().some((keyDef) => keyDef.key === WAKEWORD_SETTING_KEY);
   const auth = companionsOnly
@@ -489,6 +490,9 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
       : { ok: false as const, status: 403 as const, error: COMPANIONS_PERMISSION_ERROR })
     : adultWakewordRead
     ? assertCanAccessWakewordDeviceSetting(actor)
+    // The terminal switch of a child or teen is the guardian's to set, so the one switch (and nothing else of a teen's private scope) is readable by an owner or admin, for the access page.
+    : terminalOnly && parsed.kind === "person" && isOwnerOrAdmin(actor) && ["child", "teen"].includes(db.select({ role: people.role }).from(people).where(and(eq(people.id, parsed.id!), isNull(people.deletedAt))).get()?.role ?? "")
+    ? { ok: true as const, value: true as const }
     : assertCanAccessScope(actor, parsed, "read");
   if (!auth.ok) return auth;
 

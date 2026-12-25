@@ -9,7 +9,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { PersonFeatures } from "@/apps/settings/FeatureAccess";
-import { PersonCompanions, PersonMore } from "@/apps/settings/PersonMore";
+import { PersonCodingTerminal, PersonCompanions, PersonMore } from "@/apps/settings/PersonMore";
 import { PersonContentSection } from "@/shell/pages/PersonContentSection";
 import { PersonRestSection } from "@/shell/pages/PersonRestSection";
 import { api, isOwnerOrAdminRole, type PersonRosterEntry, type Role, type Roster } from "@/lib/api";
@@ -64,6 +64,7 @@ export function PersonAccessEditor({ viewer, target, onBack }: { viewer: Pick<Ro
       <h3 id="person-access-use" className="text-section">{i18n._({ id: "What {name} can use", message: "What {name} can use", values: { name: target.display_name } })}</h3>
       <p className="text-supporting text-muted-foreground">{i18n._({ id: "Choose what each person can use. A feature someone cannot use is simply absent for them.", message: "Choose what each person can use. A feature someone cannot use is simply absent for them." })}</p>
       <PersonFeatures person={target} onSaved={markSaved} />
+      <PersonCodingTerminal target={target} />
     </section>
     <section className="flex flex-col gap-3" aria-labelledby="person-access-see" key={`see-${version}`}>
       <h3 id="person-access-see" className="text-section">{i18n._({ id: "What {name} can see", message: "What {name} can see", values: { name: target.display_name } })}</h3>

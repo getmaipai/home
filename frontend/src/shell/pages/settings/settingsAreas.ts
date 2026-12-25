@@ -24,7 +24,7 @@ export const SETTINGS_AREAS = [...(areasFile.areas as unknown as SettingsAreaDef
     })) } : {}),
     // ASSIST-SETTINGS-01: the do, ask or never rules sit where a person looks for limits, not only among the Stack's AI settings.
     // COMP-07: the household's companion-tone switch, for owners and admins, beside the person's own companion choices.
-    ...(section.id === "chat" ? { cards: [...(section.cards ?? []), { label: "Companion tone", group: "household.chat", scope: "household" as const, min_role: "admin" as const, tab: "personalization" }] } : {}),
+    ...(section.id === "chat" ? { cards: [...(section.cards ?? []), { label: "Companion tone", group: "household.chat", scope: "household" as const, min_role: "admin" as const, tab: "personalization" }, { label: "Terminal", group: "person.coding", scope: "person" as const, tab: "coding", needs: ["coding.allowed_for_me"] }] } : {}),
     ...(section.id === "privacy" ? { cards: [...(section.cards ?? []), { label: "What it may do without asking", view: "home.without_asking", tab: "privacy", min_role: "adult" as const }] } : {}),
   })),
 }));

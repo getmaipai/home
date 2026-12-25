@@ -49,6 +49,8 @@ export const CHILD_VISIBLE_SETTING_KEYS: readonly string[] = [
   "ui.enrollment_sounds",
   ...EASE_SETTING_KEYS,
   ...ALARM_SETTING_KEYS,
+  // The terminal switch is a guardian's to set; a child or teen with the Coding grant sees it read-only (the hub marks it held, and refuses their write).
+  "coding.person.terminal",
 ];
 
 /** A teen saw everything a child did, plus the chat photo switch (a child's

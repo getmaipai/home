@@ -2696,6 +2696,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "Synths": () => i18n._({ id: "area.Synths", message: "Synths" }),
   "Teens": () => i18n._({ id: "area.Teens", message: "Teens" }),
   "Telegram": () => i18n._({ id: "area.Telegram", message: "Telegram" }),
+  "Terminal": () => i18n._({ id: "area.Terminal", message: "Terminal" }),
   "The home": () => i18n._({ id: "area.The home", message: "The home" }),
   "This device": () => i18n._({ id: "area.This device", message: "This device" }),
   "Tools": () => i18n._({ id: "area.Tools", message: "Tools" }),

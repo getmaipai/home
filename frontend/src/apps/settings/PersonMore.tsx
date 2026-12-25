@@ -18,6 +18,13 @@ export function PersonCompanions({ target }: { target: PersonRosterEntry }) {
   </section>;
 }
 
+/** The terminal switch for one child or teen, set by an owner or admin (a guardian). An adult's terminal is their own switch on Chat > Coding, so an adult target draws nothing.
+ * The hub opens a minor's terminal only on a guardian's own yes, so this row is the one place a minor's switch can be turned on. */
+export function PersonCodingTerminal({ target }: { target: PersonRosterEntry }) {
+  if (target.age_band === "adult") return null;
+  return <SettingsRenderer scope="person" scopeValue={`person:${target.id}`} settingKey="coding.person.terminal" only={["person.coding"]} includeKeys={["coding.person.terminal"]} plainRows labelOverrides={{ "coding.person.terminal": i18n._({ id: "Terminal for {name}", message: "Terminal for {name}", values: { name: target.display_name } }) }} />;
+}
+
 /** The quiet "More" section at the bottom of a person's page: change their name, require a PIN lock, remove them.
  * Moved from the Users list's row icons; the permission checks, the confirmation and the files note are unchanged.
  * Removing someone is the most destructive thing here: it names them and says what goes before anything is deleted. */

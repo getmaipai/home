@@ -275,17 +275,17 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:128
+#: src/apps/settings/PersonMore.tsx:135
 msgid "{count, plural, one {# file only {name} could see will be deleted too. Download it first if you want to keep it.} other {# files only {name} could see will be deleted too. Download them first if you want to keep them.}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:129
+#: src/apps/settings/PersonMore.tsx:136
 msgid "{count, plural, one {# file only {name} could see will be deleted too. Only {name} can download their own files, so ask them to save anything they want to keep before you remove them.} other {# files only {name} could see will be deleted too. Only {name} can download their own files, so ask them to save anything they want to keep before you remove them.}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:132
+#: src/apps/settings/PersonMore.tsx:139
 msgid "{count, plural, one {# file other people can still see will stay, kept by the household.} other {# files other people can still see will stay, kept by the household.}}"
 msgstr ""
 
@@ -1258,7 +1258,7 @@ msgid "{name} will be closed when a big job needs room."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:145
+#: src/apps/settings/PersonAccessEditor.tsx:146
 msgid "{name} will get fewer protections: more subjects answered plainly and replies checked as they arrive instead of sentence by sentence. You can put stricter controls back any time."
 msgstr ""
 
@@ -3566,8 +3566,8 @@ msgid "setting.mail.reply_delivery.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:172
-#: src/shell/pages/settings/SettingsSectionContent.tsx:172
+#: src/shell/pages/settings/SettingsSectionContent.tsx:185
+#: src/shell/pages/settings/SettingsSectionContent.tsx:185
 msgid "Alert me when MaiPai is closed"
 msgstr ""
 
@@ -5688,7 +5688,7 @@ msgid "Browser permission was denied. Allow notifications for this site in brows
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:46
+#: src/shell/pages/settings/SettingsSectionContent.tsx:47
 msgid "Browser permission was not granted, so alerts are off."
 msgstr ""
 
@@ -5950,7 +5950,7 @@ msgstr ""
 #: src/apps/settings/ComputersAdmin.tsx:154
 #: src/apps/settings/ConnectedAccounts.tsx:196
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:123
-#: src/apps/settings/PersonMore.tsx:87
+#: src/apps/settings/PersonMore.tsx:94
 #: src/apps/settings/PlacesSection.tsx:105
 #: src/apps/settings/ReferenceLibrarySettings.tsx:242
 #: src/apps/settings/RobotPasswordSection.tsx:114
@@ -8677,7 +8677,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:113
 #: src/apps/people/NewPersonForm.tsx:114
-#: src/apps/settings/PersonAccessEditor.tsx:124
+#: src/apps/settings/PersonAccessEditor.tsx:125
 #: src/apps/settings/RobotCompanionChoices.tsx:61
 #: src/apps/settings/RobotCompanionChoices.tsx:62
 msgid "Controls"
@@ -8966,12 +8966,12 @@ msgid "Could not cancel the task."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:107
+#: src/apps/settings/PersonAccessEditor.tsx:108
 msgid "Could not change {name}'s controls. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:106
+#: src/apps/settings/PersonAccessEditor.tsx:107
 msgid "Could not change {name}'s role. Check your connection and try again."
 msgstr ""
 
@@ -9051,7 +9051,7 @@ msgid "Could not change who may hear that memory. Check your connection and try 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:99
+#: src/apps/settings/PersonMore.tsx:106
 msgid "Could not check {name}'s files. Their files will be deleted with them unless someone else can see them."
 msgstr ""
 
@@ -9957,7 +9957,7 @@ msgid "Could not remove it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:67
+#: src/apps/settings/PersonMore.tsx:74
 msgid "Could not remove that person. Check your connection and try again."
 msgstr ""
 
@@ -10296,7 +10296,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/ProfileForm.tsx:156
-#: src/apps/settings/PersonMore.tsx:54
+#: src/apps/settings/PersonMore.tsx:61
 msgid "Could not save those changes. Check your connection and try again."
 msgstr ""
 
@@ -11765,7 +11765,7 @@ msgid "setting.network.lan_exposure.option.lan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:55
+#: src/shell/pages/settings/SettingsSectionContent.tsx:56
 msgid "Devices on your home network will be able to reach Home."
 msgstr ""
 
@@ -12155,7 +12155,7 @@ msgid "Download {label}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:136
+#: src/apps/settings/PersonMore.tsx:143
 msgid "Download {name}'s files"
 msgstr ""
 
@@ -12569,7 +12569,7 @@ msgid "Edit memory"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:91
+#: src/apps/settings/PersonMore.tsx:98
 msgid "Edit name and PIN lock"
 msgstr ""
 
@@ -13187,7 +13187,7 @@ msgid "Everything looks ready."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:96
+#: src/apps/settings/PersonMore.tsx:103
 msgid "Everything MaiPai remembers about {display_name}, every conversation they had, their settings and any voice they recorded will be deleted. This cannot be undone."
 msgstr ""
 
@@ -15014,12 +15014,12 @@ msgid "GitHub"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:149
+#: src/apps/settings/PersonAccessEditor.tsx:150
 msgid "Give {level} controls"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:144
+#: src/apps/settings/PersonAccessEditor.tsx:145
 msgid "Give {name} {level} controls?"
 msgstr ""
 
@@ -16581,12 +16581,12 @@ msgid "Home will not show this again on this screen. You can show it later from 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:56
+#: src/shell/pages/settings/SettingsSectionContent.tsx:57
 msgid "Home will restart after this is saved. {reach} Continue?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:50
+#: src/shell/pages/settings/SettingsSectionContent.tsx:51
 msgid "Home will restart after this is saved. Devices will use maipai.local:{port}. Continue?"
 msgstr ""
 
@@ -17745,7 +17745,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:171
+#: src/shell/pages/settings/SettingsSectionContent.tsx:184
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr ""
 
@@ -18323,7 +18323,7 @@ msgid "Keep {media}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:136
+#: src/apps/settings/PersonAccessEditor.tsx:137
 msgid "Keep {role}"
 msgstr ""
 
@@ -18343,7 +18343,7 @@ msgid "Keep asking"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:148
+#: src/apps/settings/PersonAccessEditor.tsx:149
 msgid "Keep current controls"
 msgstr ""
 
@@ -18506,7 +18506,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:458
 #: src/apps/memory/PersonMemories.tsx:479
-#: src/apps/settings/PersonMore.tsx:106
+#: src/apps/settings/PersonMore.tsx:113
 #: src/apps/settings/PlacesSection.tsx:160
 #: src/apps/settings/UsersSection.tsx:242
 #: src/shell/library/LibraryTrash.tsx:28
@@ -21246,7 +21246,7 @@ msgid "Make"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:132
+#: src/apps/settings/PersonAccessEditor.tsx:133
 msgid "Make {name} {role}?"
 msgstr ""
 
@@ -21256,7 +21256,7 @@ msgid "Make {name}'s notes read-only?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:137
+#: src/apps/settings/PersonAccessEditor.tsx:138
 msgid "Make {role}"
 msgstr ""
 
@@ -22244,7 +22244,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatMemoryUsed.ts:38
-#: src/shell/pages/settings/SettingsSectionContent.tsx:175
+#: src/shell/pages/settings/SettingsSectionContent.tsx:188
 #: src/shell/pages/status/StatusComponents.tsx:29
 #: src/shell/pages/status/StatusComponents.tsx:146
 msgid "Memory"
@@ -22648,7 +22648,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:107
 #: src/apps/clock/TimersTab.tsx:161
-#: src/apps/settings/PersonMore.tsx:72
+#: src/apps/settings/PersonMore.tsx:79
 #: src/shell/AlarmRinger.tsx:64
 #: src/shell/phoneMenuLinks.tsx:26
 msgid "More"
@@ -23119,7 +23119,7 @@ msgid "Name (optional)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:76
+#: src/apps/settings/PersonMore.tsx:83
 msgid "Name for {name}"
 msgstr ""
 
@@ -23981,8 +23981,8 @@ msgid "No cap set"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:52
-#: src/shell/pages/settings/SettingsSectionContent.tsx:58
+#: src/shell/pages/settings/SettingsSectionContent.tsx:53
+#: src/shell/pages/settings/SettingsSectionContent.tsx:59
 msgid "No change was made."
 msgstr ""
 
@@ -25848,7 +25848,7 @@ msgid "Older backups can keep their data for up to three months. Restoring a who
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:97
+#: src/apps/settings/PersonMore.tsx:104
 #: src/apps/settings/UsersSection.tsx:235
 msgid "Older backups still hold their data for up to three months, until those backups age out. Restoring a whole older backup would bring them back. The hub's logs still mention them, without anything they said, for 7 days."
 msgstr ""
@@ -26295,7 +26295,7 @@ msgid "Only the name changes. The recording stays the same, and everyone and eve
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:121
+#: src/apps/settings/PersonAccessEditor.tsx:122
 msgid "Only the owner can change a role."
 msgstr ""
 
@@ -26326,7 +26326,7 @@ msgid "setting.network.lan_exposure.option.loopback"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:55
+#: src/shell/pages/settings/SettingsSectionContent.tsx:56
 msgid "Only this computer will be able to reach Home."
 msgstr ""
 
@@ -28882,7 +28882,7 @@ msgid "setting.person.chat_quiet.enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:73
+#: src/apps/settings/PersonAccessEditor.tsx:74
 msgid "Quiet time and study"
 msgstr ""
 
@@ -29601,7 +29601,7 @@ msgid "Remove {count} books?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:95
+#: src/apps/settings/PersonMore.tsx:102
 msgid "Remove {display_name} from your household?"
 msgstr ""
 
@@ -29609,7 +29609,7 @@ msgstr ""
 #: src/apps/clock/WorldClocksTab.tsx:154
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:148
-#: src/apps/settings/PersonMore.tsx:110
+#: src/apps/settings/PersonMore.tsx:117
 #: src/apps/settings/VoiceLibraryBrowser.tsx:207
 #: src/shell/pages/MakeSongPage.tsx:150
 #: src/shell/pages/MusicComposer.tsx:278
@@ -29800,7 +29800,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HuggingFaceTokenSection.tsx:112
-#: src/apps/settings/PersonMore.tsx:104
+#: src/apps/settings/PersonMore.tsx:111
 #: src/apps/settings/UsersSection.tsx:239
 #: src/shell/pages/WikipediaPage.tsx:100
 msgid "Removing…"
@@ -30062,7 +30062,7 @@ msgid "setting.coding.requests_per_minute_per_key.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:80
+#: src/apps/settings/PersonMore.tsx:87
 msgid "Require PIN lock"
 msgstr ""
 
@@ -30072,7 +30072,7 @@ msgid "setting.security.session_lock_required.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:79
+#: src/apps/settings/PersonMore.tsx:86
 msgid "Require session lock for {name}"
 msgstr ""
 
@@ -30865,7 +30865,7 @@ msgid "Role and access"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:118
+#: src/apps/settings/PersonAccessEditor.tsx:119
 msgid "Role for {name}"
 msgstr ""
 
@@ -31227,7 +31227,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:145
 #: src/apps/settings/ComputersAdmin.tsx:155
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
-#: src/apps/settings/PersonMore.tsx:86
+#: src/apps/settings/PersonMore.tsx:93
 #: src/apps/settings/PlacesSection.tsx:104
 #: src/apps/settings/VoiceLibraryBrowser.tsx:252
 #: src/shell/pages/MusicSongDetails.tsx:143
@@ -32390,7 +32390,7 @@ msgid "Sending…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:172
+#: src/shell/pages/settings/SettingsSectionContent.tsx:185
 msgid "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 msgstr ""
 
@@ -32455,7 +32455,7 @@ msgid "setting.security.session_lock_timeout_minutes.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:83
+#: src/apps/settings/PersonMore.tsx:90
 msgid "Session lock timeout, minutes, for {name}"
 msgstr ""
 
@@ -32519,6 +32519,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:287
+#: src/shell/pages/settings/SettingsSectionContent.tsx:100
 msgid "Set by a guardian"
 msgstr ""
 
@@ -32594,7 +32595,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
-#: src/shell/pages/settings/SettingsSectionContent.tsx:113
+#: src/shell/pages/settings/SettingsSectionContent.tsx:126
 msgid "Set up away access"
 msgstr ""
 
@@ -32649,7 +32650,7 @@ msgid "settings.attention.search.setup"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:74
+#: src/apps/settings/PersonAccessEditor.tsx:75
 msgid "Set when chat is closed for {name} and when only learning tools are on. Safety and emergency help always work."
 msgstr ""
 
@@ -36023,7 +36024,7 @@ msgid "Teens and adults"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:35
+#: src/shell/pages/settings/SettingsSectionContent.tsx:36
 msgid "Teens and children"
 msgstr ""
 
@@ -36248,6 +36249,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:233
 msgid "setting.coding.person.terminal.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2699
+msgid "area.Terminal"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PersonMore.tsx:25
+msgid "Terminal for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -36505,9 +36516,9 @@ msgstr ""
 #: src/apps/settings/HuggingFaceTokenSection.tsx:104
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:88
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:121
-#: src/apps/settings/PersonAccessEditor.tsx:128
-#: src/apps/settings/PersonMore.tsx:73
-#: src/apps/settings/PersonMore.tsx:99
+#: src/apps/settings/PersonAccessEditor.tsx:129
+#: src/apps/settings/PersonMore.tsx:80
+#: src/apps/settings/PersonMore.tsx:106
 #: src/apps/settings/PlacesSection.tsx:89
 #: src/apps/settings/PronunciationsEditor.tsx:63
 #: src/apps/settings/PronunciationsEditor.tsx:64
@@ -37455,7 +37466,7 @@ msgid "The helper works only when Home runs on a Mac, so Close apps stays Off on
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2699
+#: src/lib/settingCopy.generated.ts:2700
 msgid "area.The home"
 msgstr ""
 
@@ -38738,7 +38749,7 @@ msgid "This browser cannot run the Equalizer because Web Audio is unavailable. U
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:45
+#: src/shell/pages/settings/SettingsSectionContent.tsx:46
 msgid "This browser cannot show system alerts."
 msgstr ""
 
@@ -38855,7 +38866,7 @@ msgid "This conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2700
+#: src/lib/settingCopy.generated.ts:2701
 msgid "area.This device"
 msgstr ""
 
@@ -39543,7 +39554,7 @@ msgid "Tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2701
+#: src/lib/settingCopy.generated.ts:2702
 msgid "area.Tools"
 msgstr ""
 
@@ -40751,12 +40762,12 @@ msgid "Updates"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2702
+#: src/lib/settingCopy.generated.ts:2703
 msgid "area.Updates"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2703
+#: src/lib/settingCopy.generated.ts:2704
 msgid "area.Updates and repairs"
 msgstr ""
 
@@ -40855,7 +40866,7 @@ msgid "Use"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2704
+#: src/lib/settingCopy.generated.ts:2705
 msgid "area.Use"
 msgstr ""
 
@@ -41153,7 +41164,7 @@ msgid "Users"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2705
+#: src/lib/settingCopy.generated.ts:2706
 msgid "area.Users"
 msgstr ""
 
@@ -41381,7 +41392,7 @@ msgid "setting.access.tier.max.option_label.video"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2706
+#: src/lib/settingCopy.generated.ts:2707
 msgid "area.Videos"
 msgstr ""
 
@@ -41511,12 +41522,12 @@ msgid "setting.robot.voice.id.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2707
+#: src/lib/settingCopy.generated.ts:2708
 msgid "area.Voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2708
+#: src/lib/settingCopy.generated.ts:2709
 msgid "area.Voice and robot"
 msgstr ""
 
@@ -41597,7 +41608,7 @@ msgid "setting.person.voice_print.enrollment.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2709
+#: src/lib/settingCopy.generated.ts:2710
 msgid "area.Voice print enrollment"
 msgstr ""
 
@@ -41642,7 +41653,7 @@ msgid "Voices"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2710
+#: src/lib/settingCopy.generated.ts:2711
 msgid "area.Voices"
 msgstr ""
 
@@ -41853,7 +41864,7 @@ msgid "setting.robot.wake.voice_word.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2711
+#: src/lib/settingCopy.generated.ts:2712
 msgid "area.Wake word"
 msgstr ""
 
@@ -41975,12 +41986,12 @@ msgid "Web search"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2712
+#: src/lib/settingCopy.generated.ts:2713
 msgid "area.Web search"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2713
+#: src/lib/settingCopy.generated.ts:2714
 msgid "area.Web search and memory settings"
 msgstr ""
 
@@ -42000,7 +42011,7 @@ msgid "settings.attention.search.ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:106
+#: src/shell/pages/settings/SettingsSectionContent.tsx:119
 msgid "Web search rules"
 msgstr ""
 
@@ -42107,7 +42118,7 @@ msgid "What"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:69
+#: src/apps/settings/PersonAccessEditor.tsx:70
 #: src/shell/pages/PersonProfilePage.tsx:127
 msgid "What {name} can see"
 msgstr ""
@@ -42119,7 +42130,7 @@ msgid "What {name} can use"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonAccessEditor.tsx:133
+#: src/apps/settings/PersonAccessEditor.tsx:134
 msgid "What {name} can use and see follows the new role from now on. You can change it back any time."
 msgstr ""
 
@@ -42139,7 +42150,7 @@ msgid "What column {number} holds"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2714
+#: src/lib/settingCopy.generated.ts:2715
 msgid "area.What connects to the internet"
 msgstr ""
 
@@ -42175,7 +42186,7 @@ msgid "What is being made, what finished and what needs a look."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2715
+#: src/lib/settingCopy.generated.ts:2716
 msgid "area.What is doing the work behind the scenes?"
 msgstr ""
 
@@ -42185,12 +42196,12 @@ msgid "What is done so far is lost."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2716
+#: src/lib/settingCopy.generated.ts:2717
 msgid "area.What is downloading, and can I pause or stop it?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2717
+#: src/lib/settingCopy.generated.ts:2718
 msgid "area.What is it doing right now?"
 msgstr ""
 
@@ -42205,12 +42216,12 @@ msgid "What is on stage"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2718
+#: src/lib/settingCopy.generated.ts:2719
 msgid "area.What is the hosted browser doing, and do you want to take over?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2719
+#: src/lib/settingCopy.generated.ts:2720
 msgid "area.What is using my disks?"
 msgstr ""
 
@@ -42225,7 +42236,7 @@ msgid "What it did without asking"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2720
+#: src/lib/settingCopy.generated.ts:2721
 msgid "area.What it may do without asking"
 msgstr ""
 
@@ -42665,7 +42676,7 @@ msgid "Where the engine runs"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2721
+#: src/lib/settingCopy.generated.ts:2722
 msgid "area.Where the Stack keeps its files, and how full each drive is."
 msgstr ""
 
@@ -42755,12 +42766,12 @@ msgid "setting.person.chat_quiet.days.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2723
+#: src/lib/settingCopy.generated.ts:2724
 msgid "area.Which features are on, and which model does each one use?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2722
+#: src/lib/settingCopy.generated.ts:2723
 msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 msgstr ""
 
@@ -42805,7 +42816,7 @@ msgid "setting.generation.picture_quick_model.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2724
+#: src/lib/settingCopy.generated.ts:2725
 msgid "area.Which model terms have been accepted?"
 msgstr ""
 
@@ -42875,7 +42886,7 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2725
+#: src/lib/settingCopy.generated.ts:2726
 msgid "area.Who can code"
 msgstr ""
 
@@ -43534,7 +43545,7 @@ msgid "Yes, forget it"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PersonMore.tsx:104
+#: src/apps/settings/PersonMore.tsx:111
 msgid "Yes, remove"
 msgstr ""
 
@@ -44069,7 +44080,7 @@ msgid "Your current text stays in history."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2726
+#: src/lib/settingCopy.generated.ts:2727
 msgid "area.Your data"
 msgstr ""
 
@@ -44536,7 +44547,7 @@ msgid "Your written rules"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2727
+#: src/lib/settingCopy.generated.ts:2728
 msgid "area.Yours"
 msgstr ""
 
