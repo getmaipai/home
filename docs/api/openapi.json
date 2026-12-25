@@ -81510,6 +81510,80 @@
         }
       }
     },
+    "/api/house/task-devices": {
+      "get": {
+        "tags": [
+          "House"
+        ],
+        "summary": "Lights and switches you can let a task turn on or off",
+        "responses": {
+          "200": {
+            "description": "The devices a task may act on, and the sentence to show for anything else.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "devices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "room": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "room"
+                        ]
+                      }
+                    },
+                    "refusal": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "not_configured",
+                        "unreachable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "devices",
+                    "refusal"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only an adult can let a task act on the house",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/house/act": {
       "post": {
         "tags": [

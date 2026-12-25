@@ -18,6 +18,8 @@ import type { HouseEntity } from "@/lib/house/registry";
 import type { PersonRow } from "@/types";
 import { apiError } from "@/lib/apiErrorCopy";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { isAdultRole } from "@/lib/audience";
+import { taskDevices, TASK_DEVICE_REFUSAL, type TaskDevice } from "@/lib/errands/houseDevices";
 
 export type HouseRoomsDeps = {
   loadRegistry: () => Promise<HouseRegistryResult>;
@@ -141,6 +143,35 @@ houseRoutes.openapi(roomsRoute, async (c) => {
   }
   return c.json({ rooms: [...roomMap.values()].filter((room) => room.entities.length) }, 200);
 });
+
+// HOME-03 screen: the devices this adult may let a task turn on or off (one list, the same rule the task step applies).
+const taskDevicesRoute = createRoute({
+  method: "get", path: "/task-devices", tags: ["House"], summary: "Lights and switches you can let a task turn on or off",
+  middleware: [requireAuth] as const,
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ devices: z.array(z.object({ name: z.string(), room: z.string() })), refusal: z.string(), status: z.enum(["not_configured", "unreachable"]).optional() }) } }, description: "The devices a task may act on, and the sentence to show for anything else." },
+    ...errorResponses({ 401: "Sign in", 403: "Only an adult can let a task act on the house" }),
+  },
+});
+houseRoutes.openapi(taskDevicesRoute, async (c) => {
+  const person = c.get("person");
+  if (!isAdultRole(person.role)) return c.json(apiError("house_rooms_unavailable"), 403);
+  const found = await taskDevicesFor(person);
+  return c.json({ devices: found.devices, refusal: TASK_DEVICE_REFUSAL, ...(found.status ? { status: found.status } : {}) }, 200);
+});
+/** The devices a person may allow for a task, or why there are none. Used by the list route and by the grant check. */
+export async function taskDevicesFor(person: PersonRow): Promise<{ devices: TaskDevice[]; status?: "not_configured" | "unreachable" }> {
+  const d = deps();
+  const connection = d.connection();
+  if (!connection.ok && connection.reason === "not_set") return { devices: [], status: "not_configured" };
+  const registry = await d.loadRegistry();
+  if (!registry.ok) return { devices: [], status: "unreachable" };
+  const visible = visibleHouseEntities({ actor: actorOf(person), permissions: d.permissionsOf(person.id), entities: registry.entities });
+  // The rule runs on the whole registry, as the task step does, so a name shared with a lock this person cannot see is not offered.
+  const seen = new Set(visible.map((item) => item.name.trim().toLocaleLowerCase()));
+  const devices = taskDevices(registry.entities, registry.areas).filter((device) => seen.has(device.name.trim().toLocaleLowerCase()));
+  return { devices };
+}
 
 const allowedActions = ["turn_on", "turn_off", "set_brightness", "activate", "lock", "unlock", "open", "close"] as const;
 const actRoute = createRoute({

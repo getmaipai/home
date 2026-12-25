@@ -52,6 +52,11 @@ export function createErrandGrant(input: { person: { id: string; role: string };
   return { ok: true, grant: viewOf(row, now) };
 }
 
+/** True when the errand is this person's own and live (the grant routes check it before anything else). */
+export function ownsErrand(personId: string, errandId: string): boolean {
+  return db.select({ id: errands.id }).from(errands).where(and(eq(errands.id, errandId), eq(errands.personId, personId), isNull(errands.deletedAt))).get() !== undefined;
+}
+
 export function listErrandGrants(personId: string, errandId: string, now: Date = new Date()): ErrandGrantView[] {
   return db.select().from(errandGrants).where(and(eq(errandGrants.personId, personId), eq(errandGrants.errandId, errandId))).orderBy(desc(errandGrants.createdAt)).all().map((row) => viewOf(row, now));
 }

@@ -4,6 +4,7 @@
 import { HouseActionSchema, NOT_ON_ITS_OWN_LINE, ADULT_ONLY_LINE } from "@/lib/errands/houseAction";
 import { audienceBand } from "@/lib/audience";
 import { claimGrant } from "@/lib/taskGrants";
+import { nameIsTaskDevice } from "@/lib/errands/houseDevices";
 import { claimErrandGrant } from "@/lib/errandGrants";
 import { HOUSE_TOOL_ID, defaultLoadRegistry, runHouseTool, type HouseToolDeps } from "@/lib/house/tool";
 import type { PersonRow } from "@/types";
@@ -30,9 +31,7 @@ export async function runHouseStep({ person, taskId, args, deps = {} }: { person
       // and every match must qualify, so a name shared with a lock, fan, climate or media device is left for the person. Checked before
       // the grant is claimed, so a refusal costs no use.
       const registry = await (deps.house?.loadRegistry ?? defaultLoadRegistry)().catch(() => null);
-      const wanted = typed.data.name.trim().toLocaleLowerCase();
-      const found = registry && registry.ok ? registry.entities.filter((item) => item.name.trim().toLocaleLowerCase() === wanted) : [];
-      if (found.length === 0 || !found.every((item) => (item.kind === "light" || item.kind === "switch") && !item.sensitive)) return needsYou(NEEDS_CARD_LINE);
+      if (!registry || !registry.ok || !nameIsTaskDevice(registry.entities, typed.data.name)) return needsYou(NEEDS_CARD_LINE);
       device = typed.data.name; args = { action: typed.data.action, targets: [{ name: typed.data.name }] }; }
     else if (typed.data.kind !== "scene") return needsYou(NOT_ON_ITS_OWN_LINE);
     else args = { action: "activate", targets: [{ name: typed.data.name, kind: "scene" }] };

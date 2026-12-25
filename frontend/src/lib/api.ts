@@ -63,6 +63,8 @@ export type ErrandHouseGrant = { id: string; kind: "house_actions"; label: strin
 export type PriceWatch = { id: string; url: string; label: string | null; below: number; currency: string | null; status: "confirming" | "watching" | "reached" | "stuck"; paused: boolean; price: number | null; checked_at: string | null; error: string | null; companion_id?: string | null };
 export type RoutineEntry = { title: string; message: string; days: string[]; time: string; person?: string; kind: "reminder" | "turn"; date?: string; check_date?: boolean };
 export type RoutineDraft = { entries: RoutineEntry[]; warnings: string[] };
+/** HOME-03: the lights and switches a task may be allowed to turn on or off, and the server's sentence for anything else. */
+export type TaskDeviceList = { devices: { name: string; room: string }[]; refusal: string; status?: "not_configured" | "unreachable" };
 export type TaskGrantInput = { kind: string; uses?: number; expires_days?: number; scope_note?: string };
 export type TaskGrantKinds = { kinds: { kind: string; label: string; undoable: boolean }[]; default_uses: number; default_days: number };
 export type TaskGrant = { id: string; kind: string; label: string; uses_left: number; uses_max: number; expires_at: string; scope_note: string; state: "live" | "used_up" | "expired" | "revoked" };
@@ -1406,6 +1408,7 @@ export const api = {
   errand: (id: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}`),
   createErrand: (goal: string, household?: "adults" | "family") => request<Errand>("/api/errands", { method: "POST", body: JSON.stringify(household ? { goal, household } : { goal }) }),
   grantErrandHouse: (id: string, scenes: string[]) => request<ErrandHouseGrant>(`/api/errands/${encodeURIComponent(id)}/house-grants`, { method: "POST", body: JSON.stringify({ scenes }) }),
+  errandHouseDevices: () => request<TaskDeviceList>("/api/house/task-devices"),
   revokeErrandHouseGrant: (grantId: string) => request<{ ok: true }>(`/api/errands/house-grants/${encodeURIComponent(grantId)}/revoke`, { method: "POST" }),
   answerErrand: (id: string, choice: number) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ choice }) }),
   answerTask: (id: string, answer: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ answer }) }),

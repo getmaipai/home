@@ -3,7 +3,9 @@ import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isAdultRole } from "@/lib/audience";
 import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, canControlErrand, listErrands, pauseErrand, readableErrand, recordCallOutcome, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
-import { createErrandGrant, listErrandGrants, revokeErrandGrant } from "@/lib/errandGrants";
+import { ownsErrand, createErrandGrant, listErrandGrants, revokeErrandGrant } from "@/lib/errandGrants";
+import { taskDevicesFor } from "@/routes/house";
+import { deviceNamesIn, TASK_DEVICE_DOWN, TASK_DEVICE_NOT_SET, TASK_DEVICE_REFUSAL } from "@/lib/errands/houseDevices";
 import { LIVE_PERSONA_IDS } from "@/lib/personaIds";
 
 export const errandRoutes = apiRouter();
@@ -114,10 +116,18 @@ errandRoutes.openapi(createRoute({
   method: "post", path: "/{id}/house-grants", tags: ["Errands"], summary: "Let a task run named home scenes, or turn named lights and switches on or off, without asking (write a device as \"device: Porch light\"; a plug you name is acted on whatever it powers)", middleware: [requireAuth] as const,
   request: { params: idParamSchema("id", "errand-abc123"), body: { content: { "application/json": { schema: z.object({ scenes: z.array(z.string()).min(1).max(10), uses: z.number().int().optional(), expires_days: z.number().int().optional() }) } } } },
   responses: { 201: json(grantSchema, "The grant."), ...errorResponses({ 400: "Not a usable grant", 404: "No such errand" }), ...refusals },
-}), (context) => {
+}), async (context) => {
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
   const body = context.req.valid("json");
+  if (!ownsErrand(person.id, context.req.valid("param").id)) return context.json({ error: "There is no task like that. Refresh the list and try again." }, 404);
+  const wanted = deviceNamesIn(body.scenes);
+  if (wanted.length > 0) {
+    const listed = await taskDevicesFor(person);
+    if (listed.status) return context.json({ error: listed.status === "not_configured" ? TASK_DEVICE_NOT_SET : TASK_DEVICE_DOWN }, 400);
+    const refused = wanted.find((name) => !listed.devices.some((device) => device.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase()));
+    if (refused) return context.json({ error: `${refused}: ${TASK_DEVICE_REFUSAL} Pick a light or switch from the list, or ask me in Chat to do that one with you.` }, 400);
+  }
   const made = createErrandGrant({ person, errandId: context.req.valid("param").id, scope: body.scenes, ...(body.uses !== undefined ? { uses: body.uses } : {}), ...(body.expires_days !== undefined ? { expires_days: body.expires_days } : {}) });
   if (made.ok) return context.json(made.grant, 201);
   return context.json({ error: made.text }, made.reason === "no_errand" ? 404 : made.reason === "not_allowed" ? 403 : 400);

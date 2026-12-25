@@ -237,6 +237,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/DeviceSchedulesView.tsx` | DeviceSchedulesView |
 | `frontend/src/apps/reminders/ErrandTaskPage.tsx` | ErrandTaskPage |
 | `frontend/src/apps/reminders/ErrandsView.tsx` | ERRANDS_QUERY_KEY, ErrandsView |
+| `frontend/src/apps/reminders/HouseDevicePicker.tsx` | HouseDevicePicker |
 | `frontend/src/apps/reminders/HouseScenePicker.tsx` | useCanGrantHouse, HouseScenePicker |
 | `frontend/src/apps/reminders/ListColumn.tsx` | ListColumn |
 | `frontend/src/apps/reminders/ListMain.tsx` | ListMain |
@@ -1009,9 +1010,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/engineStructuredState.ts` | structuredProof, setStructuredProof, structuredAllowed, __resetStructuredProofForTests |
 | `backend/src/lib/entities.ts` | toEntity, listEntities, getEntity, createEntity, confirmTransition, updateEntity |
 | `backend/src/lib/episodes.ts` | replyIsAnAnswer, recordEpisodes, embedPendingEpisodes, deleteEpisodesForTurns, deleteEpisodesForPerson, listEpisodes |
-| `backend/src/lib/errandGrants.ts` | ERRAND_GRANT_KIND, ERRAND_GRANT_LABEL, createErrandGrant, listErrandGrants, revokeErrandGrant, claimErrandGrant |
+| `backend/src/lib/errandGrants.ts` | ERRAND_GRANT_KIND, ERRAND_GRANT_LABEL, createErrandGrant, ownsErrand, listErrandGrants, revokeErrandGrant |
 | `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, cleanPhone, realDeps, __setPlanStepModelForTests, parsePlanStepReply, listErrands |
 | `backend/src/lib/errands/houseAction.ts` | HouseActionSchema, NOT_ON_ITS_OWN_LINE, ADULT_ONLY_LINE |
+| `backend/src/lib/errands/houseDevices.ts` | TASK_DEVICE_REFUSAL, TASK_DEVICE_DOWN, TASK_DEVICE_NOT_SET, nameIsTaskDevice, taskDevices, deviceNamesIn |
 | `backend/src/lib/errands/houseStep.ts` | NEXT_STEP_LINE, NEEDS_CARD_LINE, runHouseStep |
 | `backend/src/lib/errands/pageReads.ts` | TASK_READ_VERBS, MAX_PAGE_READS, MAX_PAGE_BYTES, displayWhere, namedAddresses, readTotals |
 | `backend/src/lib/faceModelPins.ts` | SFACE_MODEL_ID, SFACE_SHA256, SFACE_DIM |

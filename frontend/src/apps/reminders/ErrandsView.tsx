@@ -10,6 +10,7 @@ import { api, type Errand } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { notify } from "@/lib/notify";
 import { HouseScenePicker } from "@/apps/reminders/HouseScenePicker";
+import { HouseDevicePicker } from "@/apps/reminders/HouseDevicePicker";
 
 export const ERRANDS_QUERY_KEY = ["errands"];
 
@@ -28,6 +29,7 @@ export function ErrandsView() {
   const [goal, setGoal] = useState("");
   const done = () => void query.refetch();
   const [scenes, setScenes] = useState<string[]>([]);
+  const [devices, setDevices] = useState<string[]>([]);
   const create = useHubMutation({ verb: "start that errand", mutationFn: async () => {
     const made = await api.createErrand(goal.trim());
     if (scenes.length > 0 && made?.id) {
@@ -35,8 +37,15 @@ export function ErrandsView() {
       if (granted) notify.success(i18n._({ id: "Can run: {scenes}.", message: "Can run: {scenes}.", values: { scenes: granted.scope.join(", ") } }));
       else notify.warning(i18n._({ id: "The task started, but I could not let it run those scenes. Open the task and try again.", message: "The task started, but I could not let it run those scenes. Open the task and try again." }));
     }
+    // One grant per device, so each can be taken back on its own from the task page.
+    for (const name of devices) {
+      if (!made?.id) break;
+      const granted = await api.grantErrandHouse(made.id, [`device: ${name}`]).catch((error: unknown) => (error instanceof Error ? error : null));
+      if (granted && !(granted instanceof Error)) notify.success(i18n._({ id: "This can turn on or off: {devices}.", message: "This can turn on or off: {devices}.", values: { devices: name } }));
+      else notify.warning(granted instanceof Error && granted.message ? granted.message : i18n._({ id: "The task started, but I could not let it use {device}. Open the task and try again.", message: "The task started, but I could not let it use {device}. Open the task and try again.", values: { device: name } }));
+    }
     return made;
-  }, onSuccess: () => { setGoal(""); setScenes([]); done(); } });
+  }, onSuccess: () => { setGoal(""); setScenes([]); setDevices([]); done(); } });
   const answer = useHubMutation({ verb: "send your choice", mutationFn: (input: { id: string; choice: number }) => api.answerErrand(input.id, input.choice), onSuccess: done });
   const act = useHubMutation({ verb: "change that errand", mutationFn: (input: { id: string; action: "pause" | "resume" | "cancel" }) => api.errandAction(input.id, input.action), onSuccess: done });
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
@@ -47,10 +56,13 @@ export function ErrandsView() {
       <p className="m-0 text-supporting tracking-wider text-muted-foreground">{i18n._({ id: "SMART LIST", message: "SMART LIST" })}</p>
       <h1 className="m-0 text-title">{i18n._({ id: "Errands", message: "Errands" })}</h1>
     </header>
-    <form className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); if (goal.trim().length >= 3) void create.run(undefined); }}>
-      <label className="grid min-w-0 gap-1 sm:flex-1"><span>{i18n._({ id: "What should Home find out?", message: "What should Home find out?" })}</span><Input value={goal} maxLength={500} onChange={(event) => setGoal(event.target.value)} /></label>
+    <form className="flex flex-col gap-4 border-b p-4" onSubmit={(event) => { event.preventDefault(); if (goal.trim().length >= 3) void create.run(undefined); }}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <label className="grid min-w-0 gap-1 sm:flex-1"><span>{i18n._({ id: "What should Home find out?", message: "What should Home find out?" })}</span><Input value={goal} maxLength={500} onChange={(event) => setGoal(event.target.value)} /></label>
+        <Button type="submit" disabled={create.busy || goal.trim().length < 3}>{i18n._({ id: "Start errand", message: "Start errand" })}</Button>
+      </div>
       <HouseScenePicker selected={scenes} onChange={setScenes} />
-      <Button type="submit" disabled={create.busy || goal.trim().length < 3}>{i18n._({ id: "Start errand", message: "Start errand" })}</Button>
+      <HouseDevicePicker selected={devices} onChange={setDevices} />
     </form>
     <ul className="m-0 list-none p-4">
       {query.data && rows.length === 0 ? <li className="py-3 text-muted-foreground">{i18n._({ id: "No errands yet. Home looks things up, asks you which, and never buys.", message: "No errands yet. Home looks things up, asks you which, and never buys." })}</li> : null}
