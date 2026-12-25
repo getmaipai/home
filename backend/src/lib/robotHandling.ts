@@ -12,6 +12,8 @@ import { robotCompanionOf } from "@/lib/robotCompanion";
 import { clipTextPassesFloor } from "@/lib/robotLineFloor";
 import { makeDir } from "@/lib/classFolders";
 import { topicBlockFor, withTopicBlock } from "@/lib/topicPrompt";
+import { maySayUnheard } from "@/lib/robotReplyExpected";
+import { clearPlacement } from "@/lib/robotPlacement";
 
 export const HANDLING_EVENTS = ["carry", "held", "tipped", "down"] as const;
 export type HandlingEvent = (typeof HANDLING_EVENTS)[number];
@@ -24,8 +26,11 @@ const RATE_GAP_MS = 8_000;
 const RECENT_LIMIT = 50;
 const ROOT = join(dataDir, "robot-clips");
 
-/** A handled robot is usually not listening, so a line must not ask anything: nobody would hear the answer. */
-const sayable = (text: string): boolean => !text.includes("?") && clipTextPassesFloor(text);
+/** A handled robot is usually not listening, so a line must not ask anything: nobody would hear the answer (REPLY-EXPECTED-01). */
+const sayable = (text: string): boolean => maySayUnheard(text) && clipTextPassesFloor(text);
+
+/** PLACEMENT-01: a robot does not know what it was put on, or what it can see from there, unless it measured it. */
+const NO_PLACE_CLAIM = "It does not know what kind of surface it is on, how high up it is, or what it can see from there: say nothing about the floor, a table, the height or anything in view.";
 
 /** The hand-written lines a robot falls back to when no model has written a pool yet. */
 const FALLBACK: Record<HandlingEvent, readonly string[]> = {
@@ -33,8 +38,8 @@ const FALLBACK: Record<HandlingEvent, readonly string[]> = {
     "Oh, hello. Up we go.",
     "Careful hands, I like it here.",
     "Being carried again. Nice.",
-    "Hello there. My feet left the floor.",
-    "Up so high. I can see the whole room.",
+    "Hello there. Off we go.",
+    "Up I go. Thank you for the lift.",
     "A lift with no buttons. Clever.",
     "Gently does it. I am off to explore.",
     "Picked up. Ready when you are.",
@@ -65,17 +70,18 @@ const FALLBACK: Record<HandlingEvent, readonly string[]> = {
     "Gentle angle, gentle robot.",
     "Steady now, I am watching the world spin.",
   ],
+  // PLACEMENT-01: none of these says what the robot stands on or what it can see; it does not know when it is put down.
   down: [
-    "Feet on the floor again.",
     "Down we go. Thank you.",
-    "Solid ground at last.",
-    "Landed safely. Ready to roll.",
-    "Back on the ground where I belong.",
-    "Set down. Off I trot.",
+    "Landed safely.",
+    "Set down gently. Thank you.",
     "Thanks for the ride over here.",
-    "Standing tall on the floor.",
     "Placed down nicely. No bumps.",
     "Here is a good place to be.",
+    "Steady again. That was a nice trip.",
+    "And we have arrived.",
+    "Settled. Thank you for carrying me.",
+    "That was a smooth landing.",
   ],
 };
 
@@ -153,7 +159,9 @@ async function askForLines(event: HandlingEvent, voicePrompt: string, previous: 
       content: [
         `The robot was just ${EVENT_PAST[event]}. Write exactly ${POOL_SIZE} short lines it could say in that moment.`,
         "One line per line of your answer, nothing else. Each line under twelve words, warm and family friendly.",
-        "The listener may be a child. Never ask a question: the robot cannot hear the answer. Do not repeat these lines already in the pool:",
+        "The listener may be a child. Never ask a question: the robot cannot hear the answer.",
+        NO_PLACE_CLAIM,
+        "Do not repeat these lines already in the pool:",
         ...(previous.length ? previous.map((text) => `- ${text}`) : ["- none yet"]),
       ].join("\n"),
     },
@@ -166,7 +174,7 @@ const EVENT_PAST: Record<HandlingEvent, string> = {
   carry: "picked up and lifted into someone's hands",
   held: "still being carried somewhere",
   tipped: "tilted or gently shaken while someone holds it",
-  down: "just set back down on the floor",
+  down: "just set down again after being carried",
 };
 
 export async function refreshHandlingPool(deviceId: string, deps: { complete?: typeof complete; now?: number } = {}): Promise<boolean> {
@@ -200,6 +208,9 @@ export async function liveHandlingLine(
   deps: { complete?: typeof complete; now?: number; budgetMs?: number; voice?: string; synthesize?: typeof synthesizeRecordedSpeech } = {},
 ): Promise<{ text: string; bytes: Uint8Array; contentType: string; voice?: string } | null> {
   const now = deps.now ?? Date.now();
+  // PLACEMENT-01: in someone's hands the robot stands nowhere. What it had worked out about its place is over, so a line written
+  // when it is set down again has nothing to claim until it has looked around from the new spot.
+  clearPlacement(deviceId);
   const remembered = recentLines.get(deviceId) ?? { texts: [], at: null };
   if (inFlight.has(deviceId) || (remembered.at !== null && now - remembered.at < RATE_GAP_MS)) return null;
   inFlight.add(deviceId);
@@ -218,6 +229,7 @@ export async function liveHandlingLine(
         content: [
           `The robot was just ${EVENT_PAST[event]}. Say one short line about it, at most sixteen words.`,
           "The listener may be a child. One line only, nothing else. Never ask a question.",
+          event === "down" ? NO_PLACE_CLAIM : `${NO_PLACE_CLAIM} It is in someone's hands.`,
         ].join("\n"),
       },
     ]), { max_tokens: 120, thinking: false, signal: abort.signal });

@@ -1,3 +1,4 @@
+import { listenMessage, replyExpected } from "@/lib/robotReplyExpected";
 import { HTTPException } from "hono/http-exception";
 import { REPLY_MOOD_CAPABILITY } from "@/lib/robotAddressedCue";
 import { upgradeWebSocket } from "hono/bun";
@@ -62,6 +63,13 @@ export function createDuplexSocket(
 
   let softWoke = false;
 
+  /** REPLY-EXPECTED-01: a line the robot said by itself. The gate hears of it; when it asks a question the robot is told to keep listening. */
+  const robotSaid = (said: string): void => {
+    const text = said.trim().slice(0, 400);
+    try { deps.robotSaid?.(text); } catch { /* the gate keeps what it had */ }
+    if (replyExpected(text)) sendJson(listenMessage());
+  };
+
   /** Log the failure, drop this session, and close only this socket. */
   const failSession = (error: unknown): void => {
     console.warn(`[duplex] session error: ${describeError(error)}`);
@@ -103,6 +111,9 @@ export function createDuplexSocket(
           // A bot declares what it implements: `reply_mood` asks for the mood of each reply (additive; absent means none is sent).
           if (Array.isArray(record.capabilities) && record.capabilities.includes(REPLY_MOOD_CAPABILITY)) ensureSession().setReplyMood(true);
           // endpoint is any string; device may be absent. `woke` is optional: how a person just woke this robot.
+          // REPLY-EXPECTED-01: a line the robot said by itself just before this session (an announce). The gate then knows what the
+          // person may be answering; a question gets the reply window like any other spoken question.
+          if (typeof record.said === "string" && record.said.trim()) robotSaid(record.said);
           if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
           else if (record.woke === "stare") deps.stareWoke?.(); // the setting decides
           return;
@@ -110,6 +121,10 @@ export function createDuplexSocket(
         if (record.type === "handled") {
           // ONE-WIRE-04: the robot answered the last line itself (a local phrase). Home drops its reply and says the robot's line, if it sent one.
           ensureSession().handled(typeof record.say === "string" ? record.say : undefined, record.retry === true);
+          return;
+        }
+        if (record.type === "said") {
+          if (typeof record.text === "string" && record.text.trim()) robotSaid(record.text);
           return;
         }
         if (record.type === "woke") {

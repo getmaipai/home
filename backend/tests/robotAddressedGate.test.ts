@@ -217,3 +217,64 @@ describe("the judge started on the edge partial (duplex speed, 2026-12-20)", () 
     expect(judged).toHaveLength(2);
   });
 });
+
+// REPLY-EXPECTED-01 (owner report 2026-12-25: the robot asked a question and did not listen for the answer).
+describe("the robot asked a question", () => {
+  const down: AddressedJudge = async () => null as never;      // the small judge model is unavailable: only the rule can answer
+  const LONG = "well I think the blue one with the stripes would look much nicer on that shelf honestly";
+
+  test("an opening line it said by itself: the first line after it is the answer, name or no name, however long", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate(down);
+    g.robotReplying();
+    g.robotReplied("A package came for you. Do you want me to read the note?");
+    now += 9_000;                                               // past the 8 s follow-up window, inside the 15 s reply window
+    const decision = await g.decide({ text: LONG, directionRad: A });
+    expect(decision?.verdict).toBe("answer");
+    expect(decision?.reason).toBe("reply_expected");
+  });
+
+  test("the same line after a statement is not taken as an answer", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate(down);
+    g.robotReplying();
+    g.robotReplied("A package came for you. It is by the door.");
+    now += 9_000;
+    expect((await g.decide({ text: LONG, directionRad: A }))?.verdict).not.toBe("answer");
+  });
+
+  test("the window starts when the robot reports the audio ended, not at the guessed end", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const late = gate(down);
+    late.robotReplying();
+    late.robotReplied("Do you want the long story?");
+    now += 20_000;                                              // the voice was slow: the guessed end is long past
+    late.robotPlayed();
+    expect(attentionStateFor(DEVICE).lastSpokeAt).toBe(now);
+    now += 12_000;
+    expect((await late.decide({ text: LONG, directionRad: A }))?.reason).toBe("reply_expected");
+
+    clearAttentionStates();
+    const unheard = gate(down);
+    unheard.robotReplying();
+    unheard.robotReplied("Do you want the long story?");
+    now += 32_000;                                              // no playback report: the window ran out on the guess
+    expect((await unheard.decide({ text: LONG, directionRad: A }))?.verdict).not.toBe("answer");
+  });
+
+  test("a dismissal ends it, and a second line is no longer the answer", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate(down);
+    g.robotReplying();
+    g.robotReplied("Shall I go on?");
+    now += 2_000;
+    expect((await g.decide({ text: "never mind", directionRad: A }))?.verdict).toBe("ignore");
+    const again = gate(down);
+    again.robotReplying();
+    again.robotReplied("Shall I go on?");
+    now += 2_000;
+    expect((await again.decide({ text: LONG, directionRad: A }))?.verdict).toBe("answer");
+    now += 2_000;
+    expect((await again.decide({ text: "and then the green one could go by the window over there maybe", directionRad: A }))?.reason).not.toBe("reply_expected");
+  });
+});

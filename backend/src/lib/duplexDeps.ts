@@ -686,7 +686,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return { offerId: row.id, line: row.nonPersonalLine };
   } : undefined;
   /** A notice Home sent this robot as plain text: said once, first, when the notify command woke it. */
-  const openingNotice = robotDeviceId ? () => takeRobotNotice(robotDeviceId) : undefined;
+  const openingNotice = robotDeviceId ? () => {
+    const notice = takeRobotNotice(robotDeviceId);
+    // Like the offer: the notice is the robot speaking, so what the person says next is an answer to it and the addressed gate must know.
+    if (notice && addressed) { addressed.robotReplying(); addressed.robotReplied(notice.text); }
+    return notice;
+  } : undefined;
   const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
     ...(robotDeviceId ? { trace: { begin: beginTurnTrace, note: noteTurnStage, keepWords, reply: (id: string, sentence: string) => { if (keepWords(id)) noteTurnWords(id, "reply", sentence); } } } : {}),
@@ -694,6 +699,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     ...(ambient ? { ambient } : {}),
     ...(openingOffer ? { openingOffer } : {}),
     ...(openingNotice ? { openingNotice } : {}),
+    ...(addressed ? { replyPlayed: () => addressed.robotPlayed() } : {}),
+    // The line is already said when the robot reports it, so the window after it starts now.
+    ...(addressed ? { robotSaid: (text: string) => { addressed.robotReplying(); addressed.robotReplied(text); addressed.robotPlayed(); } } : {}),
     transcribe: speech,
     reply,
     synthesize,

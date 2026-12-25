@@ -35,6 +35,8 @@ export interface Rig {
   records: TurnRecord[];
   close(): void;
   advance(seconds: number): void;
+  /** The robot reports a line it said by itself (an announce), as routes/voiceDuplex.ts hands it to the deps. */
+  robotSaid(text: string): void;
 }
 
 /** `reply` is what the model says (default one sentence); `judge` stands for the small model's addressed judgement (default: unavailable). */
@@ -59,6 +61,7 @@ export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?:
     sent, records,
     close: () => session.close(),
     advance: (s) => { clock += s; },
+    robotSaid: (text) => { made.robotSaid?.(text); },
     async say(line, o = {}) {
       clock += o.gapS ?? 4;
       const before = records.length;

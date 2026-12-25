@@ -1,5 +1,6 @@
 /** Duplex voice session: mic frames in, paced assistant audio out, graded talk-over policy applied. */
 
+import { listenMessage, replyExpected } from "@/lib/robotReplyExpected";
 import { reportTurn, type TurnOutcome, type TurnRecord, type TurnStamps, turnRecord } from "@/lib/duplexTurnLine";
 import { initialState, step } from "@/lib/duplexPolicy";
 import type { Action, Evidence, State } from "@/lib/duplexPolicy";
@@ -120,6 +121,7 @@ export type DuplexMessage =
   | Uint8Array
   | { type: "look" }
   | { type: "audio"; generation: number }
+  | { type: "listen"; reason: "reply_expected"; seconds: number }
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
@@ -242,6 +244,10 @@ export type DuplexDeps = {
   stareWoke?(): void;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
   unheardLine?(): string | null;
+  /** REPLY-EXPECTED-01: the robot reported the reply's audio played to its end. */
+  replyPlayed?(): void;
+  /** REPLY-EXPECTED-01: the robot said this line by itself (an announce), outside any reply of this session. */
+  robotSaid?(text: string): void;
   /** A person started to speak: the hub counts it as family use so development work holds back at once. */
   onSpeech?(): void;
   /** TURN-LINE-01: called with each finished turn's record (the same facts as its log line). For a bench or a test; no words. */
@@ -441,6 +447,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let spans: SentenceSpan[] = [];
   let openSpan: SentenceSpan | null = null;
   let playedMs = 0;
+  /** REPLY-EXPECTED-01: the last sentence handed to the voice in the running reply, and whether its end was already reported played. */
+  let lastSpokenSentence = "";
+  let playedOutTold = false;
   let paused = false;
   let streamingDone = false;
   let replyEnded = false;
@@ -685,6 +694,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     spans = [];
     openSpan = null;
     playedMs = 0;
+    lastSpokenSentence = "";
+    playedOutTold = false;
     paused = false;
     streamingDone = false;
     replyEnded = false;
@@ -705,6 +716,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       /** Synthesize one sentence and append every frame it hands back. */
       async function speak(sentence: string) {
         if (sayLog) { sayLog.push(sentence); lastModelSaid = sayLog.join(" "); }
+        if (sentence.trim()) lastSpokenSentence = sentence;
         if (!closed && generation === gen && !replyEnded) send({ type: "transcript", role: "assistant", text: sentence, final: true }); // the robot shows these words and keeps them for "say that again"
         const source = deps.synthesize(sentence);
         const frames = await toFrameIterator(source);
@@ -765,6 +777,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       } finally {
         if (!closed && generation === gen) {
           streamingDone = true;
+          // REPLY-EXPECTED-01: the line ends as a question, so the robot is told to keep listening for the answer. A reply the
+          // person cut off asked nothing they heard to the end.
+          if (!replyEnded && stampsOfReply.firstAudio !== undefined && replyExpected(lastSpokenSentence)) send(listenMessage());
           // The model finished with nothing to say, or only a tag that left no words: no audio will ever follow.
           const noVoice = !replyEnded && stampsOfReply.firstAudio === undefined;
           if (noVoice) finishTurn(stampsOfReply, "error", stampsOfReply.firstText === undefined ? "empty_reply" : "voice_no_audio");
@@ -1254,7 +1269,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (closed || gen !== generation) return;
     playedMs = Math.max(playedMs, Math.min(streamMs, Math.max(0, ms)));
     if (playedMs > 0) note(replyTrace, "robot_play_started");
-    if (streamingDone && sentBytes >= stream.length && streamMs > 0 && playedMs >= streamMs - 1) note(replyTrace, "robot_play_finished");
+    if (streamingDone && sentBytes >= stream.length && streamMs > 0 && playedMs >= streamMs - 1) {
+      note(replyTrace, "robot_play_finished");
+      if (!playedOutTold) { playedOutTold = true; try { deps.replyPlayed?.(); } catch { /* the window keeps its guessed start */ } }
+    }
     if (sleepGeneration === gen && streamingDone && sentBytes >= stream.length && playedMs >= streamMs && streamMs > 0) {
       sleepGeneration = null;
       send({ type: "command", name: "sleep" });

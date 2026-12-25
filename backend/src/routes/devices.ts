@@ -39,6 +39,7 @@ import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, ge
 import { ensureRobotAssets, isRobotAssetAvailable, readVerifiedRobotAsset, robotAssetById, ROBOT_ASSETS } from "@/lib/robotAssets";
 import { ensureBoardClips, readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists, adultVoice } from "@/lib/robotClips";
 import { HANDLING_EVENTS, liveHandlingLine } from "@/lib/robotHandling";
+import { notePlacement } from "@/lib/robotPlacement";
 import { noteRobotActivity } from "@/lib/robotDemoMode";
 import { closeDeviceCommandChannel, deviceCommandWebSocket, issueDeviceCommand, sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
 import { listHubEndpoints } from "@/lib/hubEndpoints";
@@ -841,6 +842,9 @@ const visionFrameRoute = createRoute({
       bearing_deg: z.coerce.number().optional(),
       people: z.coerce.number().int().min(0).max(20).optional(),
       light: z.enum(["dark", "dim", "bright"]).optional(),
+      // PLACEMENT-01: the robot's own guess of where it stands (commons bot-host presence/placement.py); absent when it cannot tell.
+      placement: z.enum(["low", "raised"]).optional(),
+      placement_confidence: z.coerce.number().gt(0).max(1).optional(),
     }),
   },
   responses: {
@@ -857,6 +861,7 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   const mode = robotVisionMode(deviceId);
   // HUM-85: with the camera off nothing about what was looked at is kept, so it goes at once.
   if (mode === "none") clearSharedLook(deviceId);
+  if (query.placement && query.placement_confidence !== undefined) notePlacement(deviceId, query.placement, query.placement_confidence);
   let purpose: "scene" | "ask" | "speaking" | "shared_look" = query.purpose;
   // HUM-85: a shared look carries the head angle of where the person was looking. The picture is then described exactly like a scene
   // picture, and only the direction and the commonest thing that is not a person are kept in this process's memory for a minute.

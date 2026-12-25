@@ -1,9 +1,10 @@
 // Talk timing, step 1: the robot answers a heard line only on positive evidence that it was meant for the robot. Step 2 adds what the robot saw.
+import { REPLY_WINDOW_MS, replyExpected } from "@/lib/robotReplyExpected";
 import { SCRIPT as STEP_ONE_SCRIPT, type Line } from "../../tests/fixtures/robotAddressedScript";
 
 export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
-  | "name_address" | "name_about" | "follow_up" | "dismissal" | "name_no_face" | "face_could_be"
+  | "name_address" | "name_about" | "follow_up" | "reply_expected" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
   | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "judge_name_unheard" | "woke"
   | "overheard_answer" | "overheard_ask" | "overheard_drop" | "overheard_blocked";
@@ -256,8 +257,19 @@ function nothingAgainst(input: AddressedInput): boolean {
   return !(input.broadcastNearby ?? broadcastNearbyFor(input));
 }
 
+/** REPLY-EXPECTED-01: the last thing in the room's record is the robot's own line, and it ended as a question. */
+export function robotAskedLast(input: AddressedInput): boolean {
+  const last = input.recent.at(-1);
+  return last?.role === "robot" && replyExpected(last.text);
+}
+
+/** The window after the robot spoke: the follow-up window, or the longer reply window when it asked a question. */
+export function windowMsFor(input: AddressedInput): number {
+  return robotAskedLast(input) ? Math.max(input.followUpMs, REPLY_WINDOW_MS) : input.followUpMs;
+}
+
 export function decideByRules(input: AddressedInput): AddressedDecision | null {
-  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
   const fromSameSource = sameSource(input);
   if (inWindow && fromSameSource && isDismissal(input.text, input.names)) {
     return { verdict: "ignore", reason: "dismissal", closeWindow: true };
@@ -270,6 +282,12 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
   if (use === "about") return { verdict: "notice", reason: "name_about" };
   // Inside the window a short line is a rule answer when it is the first one after the robot's reply and nothing says it came from elsewhere
   // (owner report 2026-12-20: a follow-up got no answer), or with positive evidence of the same talker. Otherwise the judge decides (step 4b).
+  // REPLY-EXPECTED-01: the robot asked, so the first line after it is the answer, however long, unless something says it came from
+  // elsewhere (an empty place, a loudspeaker, speech the robot is not part of). It needs no earlier line from the person: an opening
+  // line the robot said by itself counts too.
+  if (use === "none" && inWindow && robotAskedLast(input) && !isDismissal(input.text, input.names) && nothingAgainst(input)) {
+    return { verdict: "answer", reason: "reply_expected" };
+  }
   const wordCount = input.text.trim().split(/\s+/).filter(Boolean).length;
   if (use === "none" && inWindow && wordCount <= FOLLOW_UP_MAX_WORDS && !isDismissal(input.text, input.names) && (sameTalkerEvidence(input) || (firstAfterAnswer(input) && nothingAgainst(input)))) {
     return { verdict: "answer", reason: "follow_up" };
@@ -287,7 +305,7 @@ export function judgeContextFor(input: AddressedInput): JudgeContext {
     })
     .map((line) => ({ role: line.role, text: line.text, secondsAgo: Math.round((input.nowMs - line.atMs) / 1000) }))
     .slice(-12);
-  const inFollowUp = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  const inFollowUp = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
   return { ...(inFollowUp ? { inFollowUp } : {}), ...(input.overheard ? { overheard: { secondsBeforeLook: input.overheard.secondsBeforeLook } } : {}), text: input.text, names: nameVariants(input.names), nameHeard: nameUse(input.text, input.names) !== "none", lines };
 }
 
@@ -317,7 +335,7 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
   if (nameHeard && normalized.name_use === "about") return { verdict: "notice", reason: "judge_about", judged: true };
   if (normalized.style === "broadcast" && input.faceAtVoice !== true) return { verdict: "ignore", reason: "judge_broadcast", judged: true };
   if (normalized.could_be_for_me === "no") return { verdict: "ignore", reason: "judge_not_for_me", judged: true };
-  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
   if (inWindow && !nameHeard && normalized.style === "conversation" && normalized.continues_exchange === "yes" && input.loudspeakerSuspected !== true) {
     return { verdict: "answer", reason: "follow_up_judge", judged: true };
   }
@@ -366,7 +384,7 @@ export function cuesFor(input: AddressedInput): string[] {
   if (use === "address") cues.push("name_address");
   else if (use === "about") cues.push("name_about");
   else if (use === "unsure") cues.push("name_unsure");
-  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
   if (inWindow && sameSource(input)) cues.push("follow_up_window");
   if (inWindow && (input.broadcastNearby ?? broadcastNearbyFor(input))) cues.push("broadcast_nearby");
   if (input.faceAtVoice === true) cues.push("face_at_voice");

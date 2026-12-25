@@ -143,3 +143,43 @@ test("a line that asks a question is never stored or made live", async () => {
   const onlyAsks = async () => ({ ok: true as const, value: { text: "Where are we going?" } });
   expect(await liveHandlingLine("question-robot", "held", { complete: onlyAsks as never, now: 100_000 })).toBeNull();
 });
+
+// Owner report (2026-12-25): wherever the robot was put down it said it could see everyone's feet. The prompt told the model it was "on
+// the floor" every time and the hand-written lines said so too. A robot does not know what it stands on when it is put down.
+describe("a line for being set down claims nothing about where the robot stands", () => {
+  const CLAIMS = /floor|ground|feet|table|shelf|see the|can see/i;
+
+  test("the hand-written lines never name a surface or a view", async () => {
+    const { deviceId } = await robot();
+    const { poolClips } = await lib();
+    const lines = poolClips(deviceId).filter((clip) => clip.id.startsWith("move-down-") || clip.id.startsWith("move-carry-")).map((clip) => clip.text);
+    expect(lines.length).toBe(20);
+    expect(lines.filter((text) => CLAIMS.test(text))).toEqual([]);
+  });
+
+  test("the model is told the robot does not know its surface, and never that it is on the floor", async () => {
+    const { deviceId } = await robot();
+    const { liveHandlingLine, refreshHandlingPool } = await lib();
+    const asked: string[] = [];
+    const record = async (_role: string, messages: Array<{ role: string; content: string }>) => { asked.push(messages.map((m) => m.content).join("\n")); return { ok: true as const, value: { text: "Thank you for the ride.", model: "m", finish_reason: "stop" } }; };
+    await liveHandlingLine(deviceId, "down", { complete: record as never, now: 1_000 });
+    await refreshHandlingPool(deviceId, { complete: record as never, now: 5_000 });
+    const down = asked.filter((prompt) => prompt.includes("set down"));
+    expect(down.length).toBe(2);
+    for (const prompt of down) {
+      expect(prompt).not.toContain("on the floor");
+      expect(prompt).toContain("It does not know what kind of surface it is on");
+    }
+  });
+
+  test("being handled forgets where the robot stood", async () => {
+    const { deviceId } = await robot();
+    const { liveHandlingLine } = await lib();
+    const placement = await import("@/lib/robotPlacement");
+    placement.notePlacement(deviceId, "low", 0.8);
+    expect(placement.placementFact(deviceId)).toContain("something low");
+    await liveHandlingLine(deviceId, "carry", { complete: says("Up we go."), now: 1_000 });
+    expect(placement.placementFact(deviceId)).toBeNull();
+    expect(placement.placementSceneLine(deviceId)).toBeNull();
+  });
+});

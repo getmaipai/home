@@ -72,6 +72,8 @@ export interface AddressedGate {
   wokePending(): boolean;
   robotReplying(): void;
   robotReplied(text: string): void;
+  /** The robot reported that the reply's audio played to its end: the window after it starts now, not at the guessed end. */
+  robotPlayed(): void;
   /** Everything this gate holds between lines, for tests and diagnostics. */
   snapshot(): { recent: RecentLine[]; pending: unknown; answeredDirectionRad: number | undefined; empty: Array<{ direction: number; count: number }>; wokeAt: number | null; lastReading: JudgeReading | null };
 }
@@ -354,6 +356,15 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       noteRobotSpoke(options.deviceId, options.personId ?? null, at);
       replyStartedAt = null;
       if (text.trim() !== "") pushRecent({ role: "robot", text, atMs: at });
+    },
+    robotPlayed(): void {
+      if (!on()) return;
+      const last = recent.at(-1);
+      // Only while the robot's line is still the last thing in the room: a person who already answered must not be pushed back.
+      if (last?.role !== "robot" || replyStartedAt !== null) return;
+      const at = now();
+      last.atMs = at;
+      noteRobotSpoke(options.deviceId, options.personId ?? null, at);
     },
   };
 }
