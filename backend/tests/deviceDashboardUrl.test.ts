@@ -81,5 +81,10 @@ describe("a device's dashboard address", () => {
     expect(getDeviceById(deviceId)?.dashboardUrl).toBe("http://192.0.2.10:8650/");
     expect((await bot.put("/api/devices/me/checkin", { ...base, dashboard_url: "javascript:alert(1)" })).status).toBe(204);
     expect(getDeviceById(deviceId)?.dashboardUrl).toBe("http://192.0.2.10:8650/");
+    // an absent report keeps it; an empty one (the robot's dashboard was stopped) clears it
+    expect((await bot.put("/api/devices/me/checkin", base)).status).toBe(204);
+    expect(getDeviceById(deviceId)?.dashboardUrl).toBe("http://192.0.2.10:8650/");
+    expect((await bot.put("/api/devices/me/checkin", { ...base, dashboard_url: "" })).status).toBe(204);
+    expect(getDeviceById(deviceId)?.dashboardUrl ?? null).toBeNull();
   });
 });

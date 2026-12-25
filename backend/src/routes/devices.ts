@@ -357,8 +357,11 @@ devicesRoutes.openapi(robotCheckinRoute, (c) => {
   recordRobotCheckin(device.id, body, device.personId);
   noteRobotCheckinStatus(device.id, body);
   // A robot may report where its own server dashboard is; only a valid http or https address is kept.
-  const reportedDashboard = parseDashboardUrl((c.req.valid("json") as Record<string, unknown>).dashboard_url);
+  // An empty report means the robot's dashboard is stopped, so the link is cleared; an absent or invalid one changes nothing.
+  const rawDashboard = (c.req.valid("json") as Record<string, unknown>).dashboard_url;
+  const reportedDashboard = parseDashboardUrl(rawDashboard);
   if (reportedDashboard && reportedDashboard !== device.dashboardUrl) updateDevice(device.id, { dashboardUrl: reportedDashboard });
+  else if (typeof rawDashboard === "string" && rawDashboard.trim() === "" && device.dashboardUrl) updateDevice(device.id, { dashboardUrl: null });
   // MOOD-01: a body that reports through its check-in sends its care mood here; reporting one is how it says it has one.
   if (recordRobotMood(device.id, (c.req.valid("json") as Record<string, unknown>).mood)) addDeviceCapability(device.id, "care_mood");
   ensureBoardClips(device.id);
