@@ -68,6 +68,7 @@ export const HLC_BEARING_TABLES = [
   "tracker_rows",
   "goals",
   "goal_reviews",
+  "inferred_likes",
   "status_events",
   "status_notes",
   "maintenance_windows",
