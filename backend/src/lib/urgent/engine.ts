@@ -26,6 +26,7 @@ export const CEILING = 0.8;
 export const REPEAT_MS = 10 * 60_000;
 const FOLLOW_UP = { repeatLineMs: 20_000, renotifyMs: 60_000 } as const;
 const FALSE_ALARMS_PER_STEP = 3;
+const EXPIRE_MS = 60 * 60_000;
 
 /** What a sender may put in a cue: a kind, a score and where it came from. Nothing else is read, and nothing else is stored. */
 export const CueSchema = z.object({
@@ -74,6 +75,10 @@ type Evidence = {
   repeated_line: boolean;
   renotified: boolean;
   answer: string | null;
+  /** Home's own clock at the first and the latest cue; deadlines and expiry never use the sender's clock. */
+  seen_at_ms: number;
+  last_seen_ms: number;
+  due_armed: boolean;
 };
 
 const personOf = (id: string | null | undefined): PersonRow | undefined =>
@@ -156,15 +161,16 @@ export async function handleUrgentCue(raw: unknown, _ctx: { deviceId?: string | 
     ev = {
       kind, cue: { score: parsed.score, source_type: parsed.source.type, source_id: parsed.source.id, at: t },
       look: parsed.look ?? null, threshold,
-      present_roles: [scene.adult_in_room ? "adult" : null, scene.alone ? null : null].filter((r): r is string => r !== null),
+      present_roles: [subject ? band : null, scene.adult_in_room ? "adult" : null].filter((r): r is string => r !== null),
       scene: { adult_facing: scene.adult_facing === true, adult_in_room: scene.adult_in_room === true, alone, home_empty: scene.home_empty === true },
-      actions: [], recipients: [], interrupted, cues: 1, due_at_ms: null, adult_near: scene.adult_in_room === true, repeated_line: false, renotified: false, answer: null,
+      actions: [], recipients: [], interrupted, cues: 1, due_at_ms: null, adult_near: scene.adult_in_room === true, repeated_line: false, renotified: false, answer: null, seen_at_ms: now, last_seen_ms: now, due_armed: false,
     };
     row = { id: `urgent-${crypto.randomUUID()}`, kind, state: "awaiting_look", subjectPersonId: parsed.subject_person_id ?? null, deviceId: _ctx.deviceId ?? null, area: parsed.area ?? "",
       contextKey: key, evidence: JSON.stringify(ev), notifyCount: 0, lastNotifyAtMs: null, firstCueAtMs: t, lastCueAtMs: t, falseAlarmAt: null, createdAt: stamp, updatedAt: stamp };
     db.insert(urgentEvents).values(row).run();
   } else {
     ev = JSON.parse(row.evidence) as Evidence;
+    ev.last_seen_ms = now;
     ev.cues += 1; ev.cue.score = Math.max(ev.cue.score, parsed.score); ev.threshold = threshold;
     if (parsed.look) ev.look = parsed.look;
     row.lastCueAtMs = Math.max(row.lastCueAtMs, t);
@@ -190,13 +196,14 @@ export async function handleUrgentCue(raw: unknown, _ctx: { deviceId?: string | 
     actions.push({ do: "speak", at: now, line: rule.line(subject?.displayName ?? null) });
   }
   if (rule.notify === "now") {
-    const coolingDown = row.lastNotifyAtMs !== null && t - row.lastNotifyAtMs < REPEAT_MS;
+    const coolingDown = row.lastNotifyAtMs !== null && now - row.lastNotifyAtMs < REPEAT_MS;
     if (scoreNow >= threshold.notify && !coolingDown) {
       const tag = `n${row.notifyCount}`;
-      actions.push(await notify(row, ev, t, tag));
+      actions.push(await notify(row, ev, now, tag));
     }
-  } else if (ev.due_at_ms === null && scoreNow >= threshold.notify) {
-    ev.due_at_ms = t + rule.notify.afterMs;
+  } else if (!ev.due_armed && scoreNow >= threshold.notify) {
+    ev.due_armed = true;
+    ev.due_at_ms = now + rule.notify.afterMs;
   }
   return finish("active");
 }
@@ -210,32 +217,39 @@ export async function tickUrgent(now: number = clock()): Promise<{ event_id: str
     const ev = JSON.parse(row.evidence) as Evidence;
     const kind = row.kind as UrgentKind;
     const actions: UrgentAction[] = [];
+    // An event nobody has cued for an hour is over.
+    if (now - ev.last_seen_ms > EXPIRE_MS) { save(row, ev, "resolved"); continue; }
     if (ev.due_at_ms !== null && now >= ev.due_at_ms) {
       ev.due_at_ms = null;
       if (kind === "crying" && ev.adult_near) { save(row, ev, "resolved"); continue; }
-      actions.push(await notify(row, ev, now, "due"));
+      if (row.lastNotifyAtMs === null || now - row.lastNotifyAtMs >= REPEAT_MS) actions.push(await notify(row, ev, now, "due"));
+      else save(row, ev);
     }
     if (kind === "child_danger" && !ev.adult_near && !ev.scene.adult_facing) {
-      if (!ev.repeated_line && now - row.firstCueAtMs >= FOLLOW_UP.repeatLineMs) {
+      if (!ev.repeated_line && now - ev.seen_at_ms >= FOLLOW_UP.repeatLineMs) {
         ev.repeated_line = true;
         const who = personOf(row.subjectPersonId)?.displayName ?? null;
         actions.push({ do: "speak", at: now, line: KIND_RULES.child_danger.line!(who) });
       }
-      if (!ev.renotified && now - row.firstCueAtMs >= FOLLOW_UP.renotifyMs) {
+      if (!ev.renotified && now - ev.seen_at_ms >= FOLLOW_UP.renotifyMs) {
         ev.renotified = true;
         actions.push(await notify(row, ev, now, "followup"));
       }
     }
     if (actions.length > 0) { ev.actions.push(...actions.filter((a) => !ev.actions.includes(a))); save(row, ev); out.push({ event_id: row.id, actions }); }
-    else if (ev.due_at_ms !== null || kind === "child_danger") save(row, ev);
   }
   return out;
 }
 
 /** A fall's answer: "yes" ends it, "no" notifies at once, silence changes nothing (the 15 s timer does the rest). */
-export async function answerUrgent(eventId: string, answer: "yes" | "no" | "none"): Promise<UrgentOutcome | null> {
+/** Who is touching an event: an adult may, and so may the device that sent the cue. Any other device may not clear someone else's alert. */
+export interface Toucher { deviceId: string | null; adult: boolean }
+const mayTouch = (row: { deviceId: string | null }, by?: Toucher) => !by || by.adult || (by.deviceId !== null && by.deviceId === row.deviceId);
+
+export async function answerUrgent(eventId: string, answer: "yes" | "no" | "none", by?: Toucher): Promise<UrgentOutcome | null | "refused"> {
   const row = db.select().from(urgentEvents).where(eq(urgentEvents.id, eventId)).get();
   if (!row) return null;
+  if (!mayTouch(row, by)) return "refused";
   const ev = JSON.parse(row.evidence) as Evidence;
   ev.answer = answer;
   const actions: UrgentAction[] = [];
@@ -246,9 +260,10 @@ export async function answerUrgent(eventId: string, answer: "yes" | "no" | "none
 }
 
 /** An adult arrived: a crying child no longer needs a notice, and a child with something dangerous is no longer alone with it. */
-export function adultArrived(eventId: string): boolean {
+export function adultArrived(eventId: string, by?: Toucher): boolean | "refused" {
   const row = db.select().from(urgentEvents).where(eq(urgentEvents.id, eventId)).get();
   if (!row) return false;
+  if (!mayTouch(row, by)) return "refused";
   const ev = JSON.parse(row.evidence) as Evidence;
   ev.adult_near = true;
   if (row.kind === "crying") ev.due_at_ms = null;

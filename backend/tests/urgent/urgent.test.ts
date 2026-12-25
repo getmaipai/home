@@ -440,3 +440,43 @@ describe("the other kinds", () => {
     expect(db.select().from(memoryRecords).all()).toHaveLength(0);
   });
 });
+
+describe("review fixes", () => {
+  test("R1 a fall deadline follows Home's clock, not a sender clock a day ahead", async () => {
+    const w = await world();
+    await w.bot.post("/api/urgent/cues", cue({ kind: "fall", subject_person_id: w.clover.id, at: T0 + 86_400_000, look: { confirmed: true, method: "still_check" } }));
+    clock = T0 + 16_000;
+    await tickUrgent(clock);
+    expect(urgentNotices(w.owner)).toHaveLength(1);
+  });
+
+  test("R2 another device cannot answer yes for an event it did not send", async () => {
+    const w = await world();
+    const body = await (await w.bot.post("/api/urgent/cues", cue({ kind: "fall", subject_person_id: w.clover.id, look: { confirmed: true, method: "still_check" } }))).json() as any;
+    const { token } = issueDeviceToken(w.sprout.id, "phone", "Kid phone");
+    const kid = new TestClient();
+    expect((await kid.post("/api/auth/devices/redeem", { token })).status).toBe(200);
+    expect((await kid.post(`/api/urgent/events/${body.event_id}/answer`, { answer: "yes" })).status).toBe(403);
+    clock = T0 + 16_000;
+    await tickUrgent(clock);
+    expect(urgentNotices(w.owner)).toHaveLength(1);
+  });
+
+  test("R3 a second fall cue after the notice does not notify again inside 10 minutes", async () => {
+    const w = await world();
+    const fall = (at: number) => cue({ kind: "fall", subject_person_id: w.clover.id, at, look: { confirmed: true, method: "still_check" } });
+    await w.bot.post("/api/urgent/cues", fall(T0));
+    clock = T0 + 15_000; await tickUrgent(clock);
+    clock = T0 + 40_000; await w.bot.post("/api/urgent/cues", fall(clock));
+    clock = T0 + 70_000; await tickUrgent(clock);
+    expect(urgentNotices(w.owner)).toHaveLength(1);
+  });
+
+  test("R4 an event nobody cues for an hour resolves", async () => {
+    const w = await world();
+    await w.bot.post("/api/urgent/cues", knife(w.sprout));
+    clock = T0 + 61 * 60_000;
+    await tickUrgent(clock);
+    expect(events()[0]!.state).toBe("resolved");
+  });
+});

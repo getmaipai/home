@@ -47,7 +47,8 @@ urgentRoutes.openapi(createRoute({
 }), async (c) => {
   const sender = senderOf(c);
   if ("refuse" in sender) return c.json({ error: sender.refuse }, 403);
-  const out = await answerUrgent(c.req.valid("param").id, c.req.valid("json").answer);
+  const out = await answerUrgent(c.req.valid("param").id, c.req.valid("json").answer, { deviceId: sender.deviceId, adult: isAdultPerson(c.get("person")) });
+  if (out === "refused") return c.json({ error: "Only the device that sent this cue, or an adult, can answer it. Ask an adult to answer from their own login." }, 403);
   return out ? c.json(out as unknown as Record<string, unknown>, 200) : c.json({ error: "That urgent event is not on record. Check the event id from the cue's answer." }, 404);
 });
 
@@ -59,7 +60,9 @@ urgentRoutes.openapi(createRoute({
 }), (c) => {
   const sender = senderOf(c);
   if ("refuse" in sender) return c.json({ error: sender.refuse }, 403);
-  return adultArrived(c.req.valid("param").id) ? c.json({ ok: true }, 200) : c.json({ error: "That urgent event is not on record. Check the event id from the cue's answer." }, 404);
+  const done = adultArrived(c.req.valid("param").id, { deviceId: sender.deviceId, adult: isAdultPerson(c.get("person")) });
+  if (done === "refused") return c.json({ error: "Only the device that sent this cue, or an adult, can say an adult arrived. Ask an adult to do it from their own login." }, 403);
+  return done ? c.json({ ok: true }, 200) : c.json({ error: "That urgent event is not on record. Check the event id from the cue's answer." }, 404);
 });
 
 urgentRoutes.openapi(createRoute({
