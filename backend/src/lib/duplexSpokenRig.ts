@@ -18,15 +18,14 @@ const frame = (): Int16Array => new Int16Array(320).fill(4000);
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 export type SttEvent = { type: "speechStart" } | { type: "speechEnd" } | { type: "partial"; text: string } | { type: "final"; text: string } | { type: "unheard" };
 
-let ready = false;
 function prepareRig(): string {
   const now = new Date().toISOString();
   const device = `device-rig-${rigs += 1}`;
-  if (!ready) db.insert(people).values({ id: owner.id, displayName: "Marlow", role: "owner", avatarSeed: owner.id, source: "test", createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+  db.insert(people).values({ id: owner.id, displayName: "Marlow", role: "owner", avatarSeed: owner.id, source: "test", createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
   db.insert(devices).values({ id: device, kind: "robot", name: RIG_NAME, area: null, capabilities: "[]", personId: owner.id, offlineScope: "[]", watermarks: "{}", lastSeenAt: now, offlineNotifiedAt: null, createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
   setValue(owner, `device:${device}`, "robot.controls", "adult");
-  if (!ready) { spyOn(stack, "getStackClient").mockReturnValue({ speakerEmbedding: async () => ({ data: { embedding: [1, 0, 0] } }) } as never); setHouseholdSettingValue("voice.duplex", true); }
-  ready = true;
+  spyOn(stack, "getStackClient").mockReturnValue({ speakerEmbedding: async () => ({ data: { embedding: [1, 0, 0] } }) } as never);
+  setHouseholdSettingValue("voice.duplex", true);
   return device;
 }
 

@@ -116,12 +116,33 @@ export function nameVariants(names: string[]): string[] {
   return out;
 }
 
-/** "<name> <auxiliary> you ..." (or I, we, there) is a question put to the robot; so is "is/does/will/can/could/would it ...". "Rivet is so cute" and "Rivet did it again" are not. */
-const QUESTION_SUBJECTS = new Set(["you", "i", "we", "there"]); // rule: closed vocabulary, NAME-TO
-const QUESTION_IT_AUX = new Set(["is", "does", "will", "can", "could", "would"]); // rule: closed vocabulary, NAME-TO
-function invertedQuestion(aux: string, after: string | undefined): boolean {
-  if (after === undefined || aux.endsWith("n't")) return false;
-  return QUESTION_SUBJECTS.has(after) || (after === "it" && QUESTION_IT_AUX.has(aux));
+/**
+ * NAME-RULE: the name at the start of a line, then words that form a question on their own, is someone calling the robot ("Rivet can you", "Rivet is
+ * the door locked"). The name cannot be the subject of an inverted question, so the line is for the robot. A statement about the robot ("Rivet is
+ * broken", "Rivet can dance", "Rivet is the best robot ever", "Rivet told me ...") is not. The rule reads the shape (an auxiliary then a subject then
+ * more words), never a list of whole sentences; anything it does not recognize stays "unsure" and the judge decides.
+ */
+const PRONOUN_SUBJECTS = new Set(["you", "i", "we", "they", "he", "she", "there"]); // rule: closed vocabulary, NAME-RULE
+const MODALS = new Set(["can", "could", "will", "would", "should", "may", "might", "shall", "must"]); // rule: closed vocabulary, NAME-RULE
+const DO_SUPPORT = new Set(["do", "does", "did"]); // rule: closed vocabulary, NAME-RULE
+const BE_HAVE = new Set(["is", "are", "was", "were", "has", "have", "had"]); // rule: closed vocabulary, NAME-RULE
+const NOUN_PHRASE_START = new Set(["the", "my", "your", "our", "his", "her", "their", "this", "that", "these", "those"]); // rule: closed vocabulary, NAME-RULE
+/** A word that makes "is the ..." a statement about the robot ("the best robot", "the only one", "the reason"). */
+const STATEMENT_MARKER = /^(best|worst|favorite|favourite|only|first|last|same|one|kind|type|reason|name|robot|companion|friend|problem|cutest|smartest)$|est$/u; // rule: closed vocabulary, NAME-RULE
+const PAST_VERBS = new Set(["told", "said", "gave", "got", "went", "saw", "made", "took", "ran", "came", "knew", "thought", "heard", "found", "kept", "left", "felt", "bought", "brought", "began", "sang", "wrote", "ate", "broke", "lost", "met", "sat", "stood"]); // rule: closed vocabulary, NAME-RULE
+function invertedQuestion(aux: string, rest: string[]): boolean {
+  const next = rest[0];
+  if (next === undefined || aux.endsWith("n't")) return false;
+  if (PRONOUN_SUBJECTS.has(next)) return true; // "Rivet can you", "Rivet is there", "Rivet should I"
+  if (DO_SUPPORT.has(aux)) return next === "it" && aux === "does";
+  if (MODALS.has(aux)) return next === "it" || NOUN_PHRASE_START.has(next); // "Rivet will it rain", "Rivet can the cat come in"; "Rivet can dance" is not one
+  if (BE_HAVE.has(aux)) {
+    if (next === "it") return aux === "is";
+    if ((next === "that" || next === "this") && (rest[1] === "a" || rest[1] === "an")) return true; // "Rivet was that a good song"
+    // "Rivet is the sky blue": a subject noun phrase and something said about it, with nothing that makes it a statement about the robot.
+    return NOUN_PHRASE_START.has(next) && rest.length >= 3 && !rest.some((word) => STATEMENT_MARKER.test(word)) && !["we", "i", "you", "who", "which"].includes(rest[2] ?? "");
+  }
+  return false;
 }
 
 export function nameUse(text: string, names: string[]): "address" | "about" | "unsure" | "none" {
@@ -148,13 +169,15 @@ export function nameUse(text: string, names: string[]): "address" | "about" | "u
   // Rule 2: name at the start, every token before it is an opener (zero counts).
   if (tokens.slice(0, index).every((t) => OPENERS.has(t.word))) {
     if (tok.punctAfter) return "address";
-    if (next !== undefined && UNSURE_AFTER.has(next)) return invertedQuestion(next, tokens[index + 2]?.word) ? "address" : "unsure"; // "Rivet can you ..." asks the robot
+    if (next !== undefined && UNSURE_AFTER.has(next)) return invertedQuestion(next, tokens.slice(index + 2).map((t) => t.word)) ? "address" : "unsure"; // "Rivet can you ..." asks the robot
+    if (next !== undefined && PAST_VERBS.has(next)) return "about"; // "so Rivet told me it likes jazz": the robot is talked about
     if (next !== undefined && ABOUT_AFTER.has(next)) return "about";
     return "address";
   }
   // Rule 3: name is the last token.
   if (index === n - 1) {
     if (tok.punctBefore) return "address";
+    if ((prev === "think" || prev === "say") && tokens[index - 2]?.word === "you") return "address"; // "what do you think Rivet"
     if (prev !== undefined && ABOUT_BEFORE.has(prev)) return "about";
     return "address";
   }
