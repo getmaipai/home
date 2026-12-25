@@ -73,7 +73,8 @@ describe("NOTICE-01 telling", () => {
     await Promise.all([dispatchRobotNotices(NOON), dispatchRobotNotices(NOON)]);
     await settle();
     await settle();
-    expect(sent.map((e) => e.payload)).toEqual([{ text: line, urgent: true }]);
+    // The words and the urgency are the notice; the wake and look hints are the governor's (wake-first, look at the person).
+    expect(sent.map((e) => e.payload)).toEqual([{ text: line, urgent: true, wake: "none", look_at: "person" }]);
     expect(states()).toEqual(["said"]);
     raiseNotice(input());
     await settle();

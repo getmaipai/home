@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { deviceCommands, notificationDeliveries, people, robotOffers } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
-import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import { getDeviceSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { answerRobotOffer, createRobotOffer, dispatchRobotOffers, sweepRobotOffers, snoozeRobotOffer, OFFER_SNOOZE_MS } from "@/lib/robotOffers";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { TestClient } from "./client";
@@ -82,6 +82,8 @@ describe("INITIATIVE-01 gates", () => {
   test("quiet hours, a room that is not allowed, and the household switch each hold the offer", async () => {
     const { adult, adultRobot } = await household();
     const offer = offerFor(adult.id);
+    // D1: an adult's robot ships with the room allowed, so the hold needs an explicit "off" stored for it.
+    expect(setValue(adult, `device:${adultRobot}`, "robot.initiative.allowed_here", false).ok).toBe(true);
     expect(dispatchRobotOffers(NOON).held).toEqual([{ id: offer.id, hold: "not_allowed_here" }]);
     allowHere(adultRobot);
     const night = new Date(2026, 9, 16, 23, 0, 0);
@@ -90,6 +92,16 @@ describe("INITIATIVE-01 gates", () => {
     setHouseholdSettingValue("robot.initiative.enabled", false);
     expect(dispatchRobotOffers(NOON).held.every((h) => h.hold === "disabled")).toBe(true);
     expect(commandsFor(adultRobot)).toHaveLength(0);
+  });
+
+  test("D1 default for the room: allowed on an adult's robot, off on a child's, a teen's and a guest's", async () => {
+    const { client, adultRobot, childRobot } = await household();
+    expect(getDeviceSettingValue(adultRobot, "robot.initiative.allowed_here")).toBe(true);
+    expect(getDeviceSettingValue(childRobot, "robot.initiative.allowed_here")).toBe(false);
+    for (const role of ["teen", "guest"]) {
+      const id = (await (await client.post("/api/people", { displayName: `X${role}`, role })).json() as { id: string }).id;
+      expect(getDeviceSettingValue(issueDeviceToken(id, "robot", "Reachy Mini").deviceId, "robot.initiative.allowed_here")).toBe(false);
+    }
   });
 
   test("the per-robot hourly limit holds the next offer", async () => {
