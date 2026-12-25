@@ -1,4 +1,4 @@
-// TASK-11: a regression check of the shipped governor against labelled situations (no user-visible gate, no model score). `shouldInterrupt` maps a typed situation (no text, no model) onto the product's one decision point,
+// TASK-11 (test support, not shipped code): a regression check of the shipped governor against labelled situations (no user-visible gate, no model score). `shouldInterrupt` maps a typed situation (no text, no model) onto the product's one decision point,
 // `decide` in governor.ts, and folds its six actions into three answers. `scoreInterruptDecider` takes any decider, so a model-based one can be scored too.
 import { decide, type Action, type Band, type Item, type SceneInput, type SettingsInput, type SpeakMode } from "@/lib/proactive/governor";
 import { insideWindow, minutesOf } from "@/lib/childRest";

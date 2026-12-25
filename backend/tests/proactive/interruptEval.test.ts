@@ -3,7 +3,7 @@
 // the labels and the bar were written together, so it guards the governor against drifting, it does not prove the governor is good.
 import { describe, expect, test } from "bun:test";
 import fixtures from "../fixtures/interruptSituations.json";
-import { DECISIONS, scoreInterruptDecider, shouldInterrupt, type Situation } from "@/lib/proactive/interruptEval";
+import { DECISIONS, scoreInterruptDecider, shouldInterrupt, type Situation } from "./interruptEvalSupport";
 import { tierOf } from "@/lib/proactive/governor";
 
 const rows = fixtures as unknown as Situation[];
