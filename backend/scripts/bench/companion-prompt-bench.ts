@@ -24,7 +24,7 @@ for (const persona of personas) for (const [label, dir] of Object.entries(trees)
   const out = join(scratch, `${label}-${persona}`);
   const env = { ...process.env, MAIPAI_BENCH_SEARCH: "down", MAIPAI_AB_IGNORE_GATES: "1", MAIPAI_DATA_DIR: mkdtempSync(join(tmpdir(), "cp-data-")), MAIPAI_LLAMA_SERVER_URL: "http://127.0.0.1:8770", MAIPAI_EMBED_URL: "http://127.0.0.1:8770", MAIPAI_AB_EMBED: "off", MAIPAI_AB_OUT: out, MAIPAI_AB_SPOKEN_PROMPTS: itemsFile, MAIPAI_AB_PERSONA: persona, ...(label === "new" ? { MAIPAI_AB_COMPANION_PROMPT: "1" } : {}) };
   console.log(`[cp-bench] ${label} ${persona}`);
-  const run = spawnSync("bun", ["run", "scripts/bench/chat-ab-01.ts", "--group", "spoken", "--runs", "1"], { cwd: dir, env, encoding: "utf8", timeout: 1_800_000 });
+  const run = spawnSync("bun", ["run", "scripts/bench/chat-ab-01.ts", "--group", "spoken", "--runs", process.env.CP_BENCH_RUNS ?? "1"], { cwd: dir, env, encoding: "utf8", timeout: 1_800_000 });
   if (run.status !== 0) { rows.push(`| ${label} | ${persona} | failed: ${(run.stderr || run.stdout).slice(-200).replace(/\s+/g, " ")} |`); continue; }
   const results = JSON.parse(readFileSync(join(out, "results.json"), "utf8")) as { runs: { item: string; prompt: string; reply: string }[] };
   const items = results.runs.filter((r) => r.reply.trim().length > 0).map((r) => ({ said: r.prompt, reply: r.reply }));
