@@ -11,9 +11,15 @@ import { notifyCodingChange } from "@/lib/codingStream";
 import { writeThroughCodingMessage } from "@/lib/codingTurnPartsWriteThrough";
 import { appendPartsFirst, nextCodingSeq, partsFirstOn, replacePartsFirst } from "@/lib/codingPartsFirst";
 
+/** Who wrote a part when it was not the coding agent. Only a companion so far. */
+export type CodingPartAuthor = { kind: "companion"; id: string };
+
 /** The part shapes the agent bridge writes. `tool` covers a command or a file change; `approval` is a held host request; `stopped` is the stopped-run card. */
 export type CodingPart =
-  | { type: "text"; text: string }
+  /** `author` marks a line that is not the coding agent's: a companion's side answer (its own message between agent messages). Absent means the agent. */
+  | { type: "text"; text: string; author?: CodingPartAuthor }
+  /** A picture a companion shared into the thread. `src` is a site path of an existing asset; `action` names the button the screen may offer under it. */
+  | { type: "image"; src: string; alt: string; author?: CodingPartAuthor; action?: "add_to_project" }
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
   | { type: "search"; pattern: string; matches: number }

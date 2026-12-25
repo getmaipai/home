@@ -44,6 +44,7 @@ const ROUTES: Record<string, Route> = {
   "GET /api/code/sessions": own("lists"),
   "GET /api/code/sessions/tiers": own("the caller's own levels"),
   "GET /api/code/sessions/modes": own("a fixed list of mode names, no person's records"),
+  "GET /api/code/storage": own("the caller's own storage figure; an adult who may use Code, nobody else's"),
   "GET /api/code/transcript-move": own("owner or admin; counts and checksums only, never message text"),
   "POST /api/code/transcript-move": own("owner or admin; runs one bounded batch, never returns message text"),
   "GET /api/code/sessions/environments": own("lists"),

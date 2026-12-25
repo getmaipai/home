@@ -1,0 +1,84 @@
+// P1-DEMO-01 and P1-DEMO-02: a replay agent that plays scripted events with no engine, and the demo Code sessions the dev workbench seeds for Sage.
+import { afterEach, describe, expect, test } from "bun:test";
+import { sqlite } from "@/db";
+import { codingSessionRefusal, createCodingSession, listCodingSessions } from "@/lib/codingSessions";
+import { setCodingRuntime, submitTurn, turnFinished, __resetCodingTurnsForTests } from "@/lib/codingTurns";
+import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
+import { listCodingMessages } from "@/lib/codingTranscript";
+import { createReplayAgent } from "@/lib/codingReplay";
+import { seedCodeDemoSessions } from "../../scripts/seedCodeDemo";
+import { fakeSandbox } from "./codingFakes";
+import { input, owner, person, settled, startRig } from "./codingRig";
+
+let rig: ReturnType<typeof startRig>;
+afterEach(() => { rig?.restore(); delete process.env.MAIPAI_DEV_SEED; });
+
+describe("the replay coding agent", () => {
+  test("plays prose, a search, commands, a file change, a plan and a question, then holds on the approval until it is answered", async () => {
+    rig = startRig();
+    setCodingRuntime({ agent: createReplayAgent(), sandbox: fakeSandbox().sandbox });
+    const a = owner(); const s = createCodingSession(a, input({ mode: "ask" }));
+    const sent = submitTurn(a, s.id, "tidy the notes page"); await settled();
+    const pending = pendingRequestsFor(a.id, s.id);
+    expect(pending.length).toBe(1);
+    answerHostRequest(a, s.id, pending[0]!.request_id, "allow");
+    await turnFinished(sent.turn_id);
+    const parts = listCodingMessages(a.id, s.id).flatMap((m) => m.parts);
+    const types = new Set(parts.map((p) => p.type));
+    for (const t of ["text", "plan", "search", "tool", "approval", "question"]) expect(types.has(t as never)).toBe(true);
+    expect(parts.filter((p) => p.type === "tool").length).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify(parts)).not.toMatch(/\/Users\/|\/home\/[a-z]/);
+  });
+  test("the same script plays the same parts every time", async () => {
+    const run = async () => {
+      rig = startRig(); setCodingRuntime({ agent: createReplayAgent(), sandbox: fakeSandbox().sandbox });
+      const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
+      const sent = submitTurn(a, s.id, "go"); await settled(); await turnFinished(sent.turn_id);
+      const out = listCodingMessages(a.id, s.id).filter((m) => m.role === "agent").flatMap((m) => m.parts).map((p) => p.type);
+      rig.restore(); return out;
+    };
+    expect(await run()).toEqual(await run());
+  });
+});
+
+describe("the demo Code sessions", () => {
+  test("seed nothing without the dev seed flag; with it, an active, a done and a failed session for Sage, in two projects on one computer", () => {
+    rig = startRig(); const sage = owner();
+    delete process.env.MAIPAI_DEV_SEED;
+    seedCodeDemoSessions(sqlite, sage.id);
+    expect(listCodingSessions(sage)).toEqual([]);
+    process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id); seedCodeDemoSessions(sqlite, sage.id);
+    const sessions = listCodingSessions(sage);
+    expect(sessions.length).toBeGreaterThanOrEqual(6);
+    const states = sessions.map((x) => x.state);
+    expect(states).toContain("needs_you"); expect(states).toContain("done"); expect(states).toContain("failed");
+    const rows = sqlite.query("SELECT environment_id AS env, computer_folder AS folder FROM coding_sessions WHERE person_id = ?").all(sage.id) as { env: string; folder: string }[];
+    expect(new Set(rows.map((r) => r.env)).size).toBe(1);
+    expect(new Set(rows.map((r) => r.folder)).size).toBe(2);
+    const active = sessions.find((x) => x.state === "needs_you")!;
+    const parts = listCodingMessages(sage.id, active.id).flatMap((m) => m.parts);
+    const types = new Set(parts.map((p) => p.type));
+    for (const t of ["text", "tool", "approval", "question", "plan", "changes"]) expect(types.has(t as never)).toBe(true);
+    expect(parts.some((p) => p.type === "text" && p.author?.kind === "companion")).toBe(true);
+    expect(parts.some((p) => p.type === "image" && p.author?.kind === "companion" && p.action === "add_to_project" && p.src.startsWith("/chat-art/"))).toBe(true);
+    expect(parts.some((p) => p.type === "tool" && p.tool === "file_write" && /^[-+@]/m.test(p.output ?? ""))).toBe(true);
+    const chat = sqlite.query("SELECT id, title FROM conversations WHERE coding_session_id = ?").get("csess-demohandoff") as { id: string; title: string } | null;
+    expect(chat?.id).toBe("conv-demohandoff");
+    expect((sqlite.query("SELECT count(*) AS n FROM conversation_turns WHERE conversation_id = ?").get(chat!.id) as { n: number }).n).toBe(2);
+    expect(JSON.stringify(listCodingMessages(sage.id, "csess-demohandoff"))).toContain("handed this to a coding agent");
+    const failed = sessions.find((x) => x.state === "failed")!;
+    expect(listCodingMessages(sage.id, failed.id).flatMap((m) => m.parts).some((p) => p.type === "stopped")).toBe(true);
+    expect(JSON.stringify([sessions, parts])).not.toMatch(/\/Users\/|\/home\/[a-z]/);
+  });
+});
+
+describe("who sees coding in the demo", () => {
+  test("only an adult has Code; a teen and a child are refused, and the demo writes nothing for them", () => {
+    rig = startRig(); const sage = owner(); const teen = person("teen"); const kid = person("child");
+    process.env.MAIPAI_DEV_SEED = "1"; seedCodeDemoSessions(sqlite, sage.id);
+    expect(codingSessionRefusal(sage)).toBeNull();
+    expect(codingSessionRefusal(teen)).not.toBeNull(); expect(codingSessionRefusal(kid)).not.toBeNull();
+    expect(listCodingSessions(teen)).toEqual([]); expect(listCodingSessions(kid)).toEqual([]);
+  });
+});

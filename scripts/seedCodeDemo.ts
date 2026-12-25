@@ -1,0 +1,106 @@
+// Intent: demo Code sessions for Sage in the dev workbench, so the Code screens can be previewed with a full sidebar and transcripts.
+// One paired computer ("Indigo Studio"), two projects on it, five sessions: active (needs you), done, failed, and two quiet ones.
+// Rows are written straight into the hub database like seedComp18Errands; runs only under MAIPAI_DEV_SEED=1 and twice is the same as once.
+import type { Database } from "bun:sqlite";
+
+const COMPUTER = "pcdemoindigo01";
+const ENV = `cenv-${COMPUTER}`;
+const FOLDERS = ["bramble-notes", "clover-site"];
+
+type Part = Record<string, unknown>;
+interface Demo { id: string; title: string; folder: string; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
+
+const DIFF = ["@@ -12,7 +12,7 @@ export function sortNotes(notes: Note[]): Note[] {", "   return [...notes]", "-    .sort((a, b) => a.createdAt - b.createdAt);", "+    .sort((a, b) => b.createdAt - a.createdAt);", " }"].join("\n");
+
+const DEMOS: Demo[] = [
+  { id: "csess-demoactive", title: "Sort the notes newest first", folder: "bramble-notes", state: "needs_you", mode: "ask", minutesAgo: 3, changes: { files: 2, additions: 14, deletions: 3 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "The notes page lists the oldest note first. Can you make it newest first and keep the tests green?" }] },
+    { role: "agent", parts: [
+      { type: "text", text: "I will find where the notes are sorted, change the comparison, and run the tests." },
+      { type: "plan", items: [{ text: "Find where the notes are sorted", done: true }, { text: "Sort newest first", done: true }, { text: "Run the notes tests", done: false }, { text: "Check the pinned notes", done: false }] },
+      { type: "search", pattern: "sortNotes", matches: 3 },
+      { type: "tool", tool: "read", status: "done", summary: "src/notes/sortNotes.ts" },
+      { type: "tool", tool: "read", status: "done", summary: "src/notes/NotesPage.tsx" },
+      { type: "tool", tool: "read", status: "done", summary: "src/notes/sortNotes.test.ts" },
+      { type: "tool", tool: "command", status: "done", summary: "git status --short", exit_code: 0, output: "" },
+      { type: "tool", tool: "command", status: "failed", summary: "bun test notes", exit_code: 1, output: "notes sort > newest first\n  expected: [3, 2, 1]\n  received: [1, 2, 3]\n\n 0 pass\n 1 fail" },
+      { type: "text", text: "The test confirms it: the list comes back oldest first. I changed the comparison in sortNotes.ts." },
+      { type: "tool", tool: "file_write", status: "done", summary: "src/notes/sortNotes.ts", output: DIFF },
+      { type: "tool", tool: "command", status: "running", summary: "bun test notes" },
+      { type: "approval", request_id: "creq-demoapproval", effect: "command", status: "pending", detail: "bun add date-fns", session_scope: true },
+      { type: "question", request_id: "creq-demoquestion", question: "Should pinned notes always stay above the newest ones?", options: ["Yes, pinned first", "No, sort everything by date"], suggested: 1 },
+      { type: "changes", files: [{ path: "src/notes/sortNotes.ts", additions: 9, deletions: 3 }, { path: "src/notes/sortNotes.test.ts", additions: 5, deletions: 0 }], total: 2 },
+    ] },
+    { role: "agent", parts: [{ type: "text", text: "Side note from me: pinned notes are usually kept on top in apps like this, so your answer to the question matters for the sort.", author: { kind: "companion", id: "clover" } }] },
+    { role: "agent", parts: [{ type: "image", src: "/chat-art/music.webp", alt: "A sketch of how the sorted notes list could look", author: { kind: "companion", id: "clover" }, action: "add_to_project" }] },
+  ] },
+  { id: "csess-demodone", title: "Add a dark theme to the site header", folder: "clover-site", state: "done", mode: "auto_edit", minutesAgo: 190, changes: { files: 3, additions: 41, deletions: 8 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Add a dark theme to the header and keep the logo readable." }] },
+    { role: "agent", parts: [
+      { type: "text", text: "Done. The header now follows the system theme and the logo swaps to the light version in dark mode." },
+      { type: "tool", tool: "command", status: "done", summary: "bun test header", exit_code: 0, output: " 6 pass\n 0 fail" },
+      { type: "changes", files: [{ path: "src/header/Header.tsx", additions: 22, deletions: 5 }, { path: "src/header/header.css", additions: 17, deletions: 3 }, { path: "src/header/Header.test.tsx", additions: 2, deletions: 0 }], total: 3 },
+    ] },
+  ] },
+  { id: "csess-demofailed", title: "Move the contact form to the new mail host", folder: "clover-site", state: "failed", mode: "ask", minutesAgo: 75, changes: { files: 0, additions: 0, deletions: 0 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Point the contact form at the new mail host, mail.example.com." }] },
+    { role: "agent", parts: [
+      { type: "text", text: "I will check how the form sends its mail." },
+      { type: "tool", tool: "command", status: "failed", summary: "bun run send-test", exit_code: 1, output: "connect ECONNREFUSED 192.0.2.25:587" },
+      { type: "stopped", reason: "error", code: "agent_exit" },
+    ] },
+  ] },
+  { id: "csess-demoidlea", title: "Rename the tags screen", folder: "bramble-notes", state: "idle", mode: "ask", minutesAgo: 1500, changes: { files: 1, additions: 4, deletions: 4 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Rename the Tags screen to Labels everywhere." }] },
+    { role: "agent", parts: [{ type: "text", text: "Renamed in the menu, the page title and the tests." }] },
+  ] },
+  { id: "csess-demoidleb", title: "Speed up the gallery images", folder: "clover-site", state: "done", mode: "plan", minutesAgo: 4300, changes: { files: 0, additions: 0, deletions: 0 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Why are the gallery images slow to load?" }] },
+    { role: "agent", parts: [{ type: "text", text: "They are full size. A plan: resize them to 1200 pixels on upload and serve the small copy in the grid." }, { type: "plan", items: [{ text: "Resize on upload", done: false }, { text: "Serve the small copy in the grid", done: false }] }] },
+  ] },
+  { id: "csess-demohandoff", title: "Fix the broken footer links", folder: "clover-site", state: "idle", mode: "ask", minutesAgo: 20, changes: { files: 1, additions: 3, deletions: 3 }, messages: [
+    { role: "system", parts: [{ type: "notice", text: "Your companion handed this to a coding agent for the clover-site project." }] },
+    { role: "user", parts: [{ type: "text", text: "The footer links on the site point to the old pages. Please fix them." }] },
+    { role: "agent", parts: [
+      { type: "text", text: "Found three footer links that still use the old /about-us paths. I updated them." },
+      { type: "tool", tool: "file_write", status: "done", summary: "src/footer/Footer.tsx", output: ["@@ -8,3 +8,3 @@", "-  <a href=\"/about-us\">About</a>", "+  <a href=\"/about\">About</a>"].join("\n") },
+      { type: "changes", files: [{ path: "src/footer/Footer.tsx", additions: 3, deletions: 3 }], total: 1 },
+    ] },
+  ] },
+];
+
+/** The demo chat that starts as plain talk and turns into the coding session above, in the same thread. */
+const HANDOFF_CHAT = { id: "conv-demohandoff", title: "The website footer", sessionId: "csess-demohandoff", turns: [
+  { user: "The links at the bottom of the clover site feel out of date. What would you check?", reply: "I would look at where each link points first, then at the labels. Old page names are the usual cause." },
+  { user: "Can you just fix them?", reply: "That is a job for a coding agent. I will hand it over now." },
+] };
+
+export function seedCodeDemoSessions(db: Database, personId: string): void {
+  if (process.env.MAIPAI_DEV_SEED !== "1") return;
+  const now = Date.now(); const iso = (ms: number) => new Date(ms).toISOString(); const at = iso(now);
+  db.query("INSERT OR IGNORE INTO coding_computers (id, paired_by_person_id, key_id, name, platform, ceiling, offered_folders, hub_host, created_at, last_seen_at, provenance, hlc, updated_at) VALUES ($id, $p, $key, $name, 'macos', 'folders', $folders, 0, $at, $at, 'dev-seed', $hlc, $at)")
+    .run({ $id: COMPUTER, $p: personId, $key: "key-demo-indigo", $name: "Indigo Studio", $folders: JSON.stringify(FOLDERS), $at: at, $hlc: `${now}:0:codedemo` });
+  db.query("INSERT OR IGNORE INTO computer_access (id, person_id, computer_id, level, folders, approval, hub_data, granted_by_person_id, valid_from, provenance, hlc, updated_at) VALUES ($id, $p, $c, 'folders', $folders, 'ask_each', 0, $p, $at, 'dev-seed', $hlc, $at)")
+    .run({ $id: "cacc-demo-indigo", $p: personId, $c: COMPUTER, $folders: JSON.stringify(FOLDERS), $at: at, $hlc: `${now}:0:codedemo` });
+  for (const d of DEMOS) {
+    const last = iso(now - d.minutesAgo * 60_000);
+    const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
+      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [] }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(d.changes), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
+    if (made.changes === 0) continue;
+    if (d.id === HANDOFF_CHAT.sessionId) seedHandoffChat(db, personId, now);
+    d.messages.forEach((m, i) => {
+      db.query("INSERT OR IGNORE INTO coding_messages (id, session_id, person_id, seq, role, parts, created_at, hlc) VALUES ($id, $s, $p, $seq, $role, $parts, $at, $hlc)")
+        .run({ $id: `cmsg-${d.id.slice(6)}${i}`, $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (d.minutesAgo + 5 - i) * 60_000), $hlc: `${now}:${i}:codedemo` });
+    });
+  }
+}
+
+function seedHandoffChat(db: Database, personId: string, now: number): void {
+  const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
+  db.query("INSERT OR IGNORE INTO conversations (id, person_id, surface, placement, mode, coding_session_id, title, title_source, status, source, hlc, created_at, updated_at) VALUES ($id, $p, 'chat', 'chat', 'chat', $s, $title, 'user', 'open', 'hub', $hlc, $at, $at)")
+    .run({ $id: HANDOFF_CHAT.id, $p: personId, $s: HANDOFF_CHAT.sessionId, $title: HANDOFF_CHAT.title, $hlc: `${now}:0:codedemo`, $at: at(30) });
+  HANDOFF_CHAT.turns.forEach((t, i) => {
+    db.query("INSERT OR IGNORE INTO conversation_turns (id, person_id, surface, conversation_id, user_text, reply_text, source, safety_action, created_at, hlc, judge_status, branch_chosen) VALUES ($id, $p, 'chat', $c, $u, $r, 'model', 'allow', $at, $hlc, 'done', 1)")
+      .run({ $id: `turn-demohandoff${i}`, $p: personId, $c: HANDOFF_CHAT.id, $u: t.user, $r: t.reply, $at: at(28 - i * 2), $hlc: `${now}:${i}:codedemo` });
+  });
+}

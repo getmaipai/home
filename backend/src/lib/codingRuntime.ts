@@ -1,6 +1,7 @@
 // CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the OpenCode driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
+import { createReplayAgent } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
@@ -30,6 +31,13 @@ export function startCodingRuntime(): void {
   const sweep = (): void => { try { notifyExpiringWorkspaces(); } catch { /* a courtesy sweep never stops startup */ } };
   sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
+  // The dev workbench (MAIPAI_WORKBENCH=1) has no engine: a replay agent plays a fixed script so the Code screens can be previewed.
+  if (process.env.MAIPAI_WORKBENCH === "1") {
+    const replay = createReplayAgent();
+    setCodingRuntime({ agent: replay, computerAgent: replay, sandbox: { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined } });
+    watchCodingKillSwitch();
+    return;
+  }
   const sandbox = createStackSandbox(() => getStackClient());
   const agent = createPiAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
   const computerAgent = createComputerCodingAgent(async (who) => mintSessionKeyFor(who));

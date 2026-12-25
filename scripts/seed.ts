@@ -2,6 +2,7 @@
 // Intent: seed the demo household (Sage, Marlow, Nova) into a data folder for dev and screenshots.
 import { Database } from "bun:sqlite";
 import { join, resolve } from "node:path";
+import { seedCodeDemoSessions } from "./seedCodeDemo";
 import { seedToursDisabledForCapture } from "./screenshotTourSeed";
 import { DEMO_ALBUMS, writeDemoMusic } from "./seedMusic";
 
@@ -57,6 +58,8 @@ export async function seedDemoHousehold(options: SeedOptions): Promise<SeedResul
   const settings: [string, unknown][] = [];
   if (options.stackUrl) settings.push(["engines.stack.url", options.stackUrl]);
   if (options.searxngUrl) settings.push(["search.searxng_url", options.searxngUrl]);
+  // The dev seed turns Coding on for the household; only adults get it by default (teens and children need an explicit grant, which the demo never gives).
+  if (process.env.MAIPAI_DEV_SEED === "1") settings.push(["coding.enabled", true], ["coding.adults_by_default", true]);
   for (const [key, value] of settings) {
     await requireOk(await request(options.baseUrl, "/api/settings", {
       method: "PUT", cookie, body: JSON.stringify({ scope: "household", key, value }),
@@ -118,6 +121,7 @@ export async function seedDemoHousehold(options: SeedOptions): Promise<SeedResul
     seedToursDisabledForCapture(db, Object.values(people));
     seedPodcastSkipPreview(db, people.sage);
     if (process.env.MAIPAI_DEV_SEED === "1") seedComp18Errands(db, people.sage, companionList.default_id);
+    seedCodeDemoSessions(db, people.sage);
   } finally {
     db.close();
   }
