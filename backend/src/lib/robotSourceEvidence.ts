@@ -1,4 +1,5 @@
 // Talk timing step 2: what the robot saw while one line was spoken, added up on the hub. Facts from the robot, thresholds here, no picture and no name.
+import { isAdultRole } from "@/lib/audience";
 import { GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema } from "@/lib/peopleGate";
 
 /** The face reading and the direction reading may be this far apart in time on the duplex path (the robot polls five times a second). */
@@ -95,11 +96,13 @@ export function makeEmptyDirections(): EmptyDirections {
 /**
  * ONE-WIRE-02: who spoke and who is present on the two-way socket, computed here and never taken from the bot (rules 9 and 12).
  * Only a matching voiceprint names the speaker; a face alone names nobody, because Home has no face identity on this wire.
- * The speaker counts as alone only when the voice matched, a live face sat at the voice, and no other face showed.
+ * The speaker counts as alone only when the voice matched, the camera was recently looking, a live face sat at the voice, and no other
+ * face showed. What stays inherent to a face-based "alone" (R5): a person out of the camera's view reads as absent.
  */
-export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null; faces: EvidenceSummary | undefined; actorId: string }): { speakerEvidence: { person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }; present: Array<{ person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }> } {
-  if (input.voice !== "agree") return { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
+export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null; faces: EvidenceSummary | undefined; actorId: string; actorRole: string }): { speakerEvidence: { person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }; present: Array<{ person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }> } {
+  // R5: a speaker is named only for an adult. A child's or teen's voice never opens memory, whatever the voice check said.
+  if (input.voice !== "agree" || !isAdultRole(input.actorRole)) return { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
   const withFace = input.faces?.faceAtVoice === true;
   const speaker = { person: input.actorId, basis: withFace ? "voice_and_face" as const : "voice" as const, level: "confirmed" as const };
-  return { speakerEvidence: speaker, present: withFace && !input.faces?.faceElsewhere ? [speaker] : [] };
+  return { speakerEvidence: speaker, present: withFace && input.faces?.looked === true && !input.faces?.faceElsewhere ? [speaker] : [] };
 }

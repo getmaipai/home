@@ -263,9 +263,21 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return gateOutcome(verdict);
   }
 
-  /** ONE-WIRE-02: what Home worked out about the last utterance's speaker; handed to runTurn, never taken from the bot. */
+  /** ONE-WIRE-02: what Home worked out about each utterance's speaker, by the line's own words; handed to runTurn by value and consumed
+   *  once, never taken from the bot, never shared between two utterances, and never left behind by a line the gate dropped. */
+  const whoByLine = new Map<string, ReturnType<typeof homeSpeakerEvidence>>();
   let turnWho: ReturnType<typeof homeSpeakerEvidence> | null = null;
-  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number } }): Promise<GateResult> {
+  async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
+    const key = input.text.trim();
+    whoByLine.delete(key);
+    turnWho = null;
+    const out = await safetyFirstGateInner(input);
+    const allowed = out === "allow" || (typeof out === "object" && out.action === "allow");
+    if (allowed && turnWho) whoByLine.set(key, turnWho);
+    else whoByLine.delete(key);
+    return out;
+  }
+  async function safetyFirstGateInner(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number } }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
@@ -275,7 +287,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
-    turnWho = homeSpeakerEvidence({ voice, faces, actorId: actor.id });
+    turnWho = homeSpeakerEvidence({ voice, faces, actorId: actor.id, actorRole: actor.role });
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
     if (peopleGateOn(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     const decision = await automaticTvDirectionDropForTurn({ speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) });
@@ -446,8 +458,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return pending;
     }
     try {
-      const heldResult = await takeHeld(text, options?.offerId, turnWho?.speakerEvidence.level === "confirmed");
-      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(turnWho ? { speakerEvidence: turnWho.speakerEvidence, present: turnWho.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
+      const who = whoByLine.get(text.trim());
+      whoByLine.delete(text.trim());
+      const heldResult = await takeHeld(text, options?.offerId, who?.speakerEvidence.level === "confirmed");
+      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
         started = true;
