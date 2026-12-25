@@ -199,8 +199,9 @@ describe("ROBOT-FACE-NAMING: who may be named", () => {
     expect(quiet.scene.faces?.unknown).toBe(1);
   });
 
-  test("with no enrolled print no model is loaded at all", async () => {
-    const { deviceId } = await household();
+  test("with no enrolled print and appearance guesses off for this robot, no model is loaded at all", async () => {
+    const { ownerRow, deviceId } = await household();
+    expect(setValue(ownerRow, `device:${deviceId}`, "robot.perception.attributes", false).ok).toBe(true);
     const seam = seamWith([Float32Array.from(SAGE_PRINT)]);
     __setFaceModelForTests(seam);
 
@@ -209,6 +210,16 @@ describe("ROBOT-FACE-NAMING: who may be named", () => {
     if (!outcome.ok) return;
     expect(seam.calls.detect).toBe(0);
     expect(outcome.scene.faces).toBeUndefined();
+  });
+
+  test("on an adult's robot, where appearance guesses ship on (D1), faces are found even with no enrolled print", async () => {
+    const { deviceId } = await household();
+    const seam = seamWith([Float32Array.from(SAGE_PRINT)]);
+    __setFaceModelForTests(seam);
+
+    const outcome = await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: 1_000_000 });
+    expect(outcome.ok).toBe(true);
+    expect(seam.calls.detect).toBe(1);
   });
 
   test("recognition waits for a changed picture or a result older than 30 s", async () => {
