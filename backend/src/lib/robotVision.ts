@@ -145,6 +145,8 @@ export interface SceneLook {
 const scenes = new Map<string, RobotScene>();
 const lastFrameAt = new Map<string, number>();
 const lastSceneFrameAt = new Map<string, number>();
+/** HUM-86: a shared look is paced on its own clock, so it is not refused for the scene picture sent a moment before (and does not delay the next one). */
+const lastSharedLookAt = new Map<string, number>();
 /** What the last description of this robot said, when it was made, and what the picture behind it held. */
 interface LastDescription {
   text: string;
@@ -392,6 +394,7 @@ const sweeper = setInterval(() => {
   for (const [id, entries] of history) if (now - (entries.at(-1)?.at ?? 0) >= HISTORY_MS || robotVisionMode(id) === "none") history.delete(id);
   for (const [id, at] of lastFrameAt) if (now - at > 10 * 60_000) lastFrameAt.delete(id);
   for (const [id, at] of lastSceneFrameAt) if (now - at > 10 * 60_000) lastSceneFrameAt.delete(id);
+  for (const [id, at] of lastSharedLookAt) if (now - at > 10 * 60_000) lastSharedLookAt.delete(id);
 }, 30_000);
 (sweeper as { unref?: () => void }).unref?.();
 
@@ -399,6 +402,7 @@ export function __resetRobotVisionForTests(): void {
   scenes.clear();
   lastFrameAt.clear();
   lastSceneFrameAt.clear();
+  lastSharedLookAt.clear();
   lastDescription.clear();
   lastRecognition.clear();
   forgottenAt.clear();
@@ -684,17 +688,20 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     for (const tap of taps) tap(new Uint8Array(input.bytes));
   }
   const scene = input.purpose === "scene";
-  const last = (scene ? lastSceneFrameAt : lastFrameAt).get(input.deviceId);
+  const clock = input.sharedLook ? lastSharedLookAt : scene ? lastSceneFrameAt : lastFrameAt;
+  const last = clock.get(input.deviceId);
   const floor = input.sharedLook ? MIN_FRAME_INTERVAL_MS : scene ? SCENE_FRAME_INTERVAL_MS : MIN_FRAME_INTERVAL_MS;
   if (last !== undefined && now - last < floor) return { ok: false, status: 429, code: "too_fast", error: "Pictures are coming too fast. Wait a few seconds between pictures." };
   // ROBOT-VISION-BUSY-01: a look never competes with real work. A background look waits for any running
   // chat turn; and only one picture is described at a time per robot (dropped, never stacked). Nothing touches the model before these.
   // An asked picture joins the look already in flight instead of being refused: the person gets the answer from the picture that is
   // being described now. A background look is still dropped rather than queued.
-  if (!scene && captioning.has(input.deviceId)) await waitForLook(input.deviceId);
-  const busy = (scene && activeTurnCount() > 0 && !wantsPicture(input.deviceId, now)) || captioning.has(input.deviceId);
+  // HUM-86: a shared look is taken while a turn runs (people point at things while they talk, and the Look names objects without a language model),
+  // and waits for the picture in flight like an asked one; the robot's log showed it dropped as busy every time someone was talking.
+  if ((!scene || input.sharedLook) && captioning.has(input.deviceId)) await waitForLook(input.deviceId);
+  const busy = (scene && !input.sharedLook && activeTurnCount() > 0 && !wantsPicture(input.deviceId, now)) || captioning.has(input.deviceId);
   if (busy) return { ok: false, status: 503, code: "busy", error: "Home is busy with something else right now, so the robot skipped this look. It will try again later." };
-  (scene ? lastSceneFrameAt : lastFrameAt).set(input.deviceId, now);
+  clock.set(input.deviceId, now);
   captioning.add(input.deviceId);
   let settleLook: () => void = () => {};
   looksInFlight.set(input.deviceId, new Promise<void>((resolve) => { settleLook = resolve; }));
