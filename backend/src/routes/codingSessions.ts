@@ -2,7 +2,7 @@ import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNe
 import { sandboxNetworkReply } from "@/lib/codingSandbox";
 import { sandboxRuntimeCached } from "@/lib/codeReady";
 import { driverOf } from "@/lib/codingAgentWindow";
-import { getPersonSettingValue } from "@/lib/settings";
+import { guardianTerminalOn } from "@/lib/settings";
 import { audienceBand } from "@/lib/audience";
 // CODE-AGENT-01 (slice two): the Code app's session routes, /api/code/sessions. Thin: every rule (access, admission copy, tier clamp, queue, brake, redaction)
 // lives in lib/codingSessions.ts, lib/codingTurns.ts, lib/codingBridge.ts and lib/codingShare.ts. Every route needs a signed-in person and reads only that
@@ -73,7 +73,7 @@ async function view(person: PersonRow, id: string) {
   const computer = computerOfEnvironment(session.environment_id);
   const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
   const row = getSessionRow(person.id, id)!;
-  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
+  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed.extend({ ledger: z.object({ entries: z.array(z.object({ n: z.number(), verb: z.enum(["measure", "fix", "verify", "note"]), text: z.string(), evidence: z.string().optional(), fixes: z.array(z.number()).optional() })) }), not_verified: z.array(z.object({ n: z.number(), text: z.string(), reason: z.string() })),

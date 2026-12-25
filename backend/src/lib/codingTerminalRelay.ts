@@ -1,8 +1,10 @@
 // W3-F T2a: the rules of the terminal relay between a person's page and the Stack's sandbox terminal socket. Kept apart from the socket glue so each is tested alone.
+import { guardianTerminalOn } from "@/lib/settings";
 import { sameHostOrigin } from "@/lib/browserRelay";
 import { codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import type { PersonRow } from "@/types";
 
+export { guardianTerminalOn };
 export const MAX_INPUT_BYTES = 65_536; // one frame from the page over this size is dropped as too_big
 
 /** The Stack's terminal address for a session from its base address (`http` becomes `ws`), like upstreamAddress in lib/browserRelay.ts. */

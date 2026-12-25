@@ -415,6 +415,13 @@ export function resolveForResponse(
   const blocklistBand = (Object.keys(BLOCKLIST_KEYS) as AgeBand[]).find((band) => BLOCKLIST_KEYS[band] === keyDef.key);
   if (blocklistBand) description.state = blocklistStatusNote(blocklistBand);
   const base = { key: keyDef.key, source, label: keyDef.label, help: keyDef.help, level: keyDef.level, secret: keyDef.secret, ...description };
+  // A minor sees the terminal switch as held by a guardian: shown, not changeable (the write is refused for them anyway).
+  // Everyone sees what the gate sees: a minor's switch is on only by a guardian's own write. A stored ON nobody guardian wrote reads off, with the reason.
+  if (keyDef.key === "coding.person.terminal" && subject && band !== "adult") {
+    const effective = value === true && guardianTerminalOn(subject.id);
+    const stale = value === true && !effective;
+    return { ...base, value: effective, ...(stale ? { reason: "Off until a guardian turns it on." } : {}), ...(viewer && !isOwnerOrAdmin(viewer) ? { locked: true } : {}) };
+  }
   if (!keyDef.secret) return { ...base, value };
   return { ...base, value: null, isSet: source !== "default" };
 }
@@ -991,7 +998,8 @@ function setValueGated(
     }
   }
 
-  const written = writeValue(scope, keyDef, value, responseContext(actor, responseSubject(actor, parsed), parsed.kind));
+  // The terminal switch remembers who wrote it, so a minor's terminal opens only on a guardian's yes (lib/codingTerminalRelay.ts guardianTerminalOn).
+  const written = writeValue(scope, keyDef, value, { ...responseContext(actor, responseSubject(actor, parsed), parsed.kind), ...(key === "coding.person.terminal" ? { setBy: actor.id } : {}) });
   return written;
 }
 
@@ -1033,6 +1041,16 @@ export function getHouseholdSettingValue(key: string): unknown {
 export function getHouseholdSettingSource(key: string): string | undefined {
   return db.select({ source: settingsValues.source }).from(settingsValues)
     .where(and(eq(settingsValues.scope, "household"), eq(settingsValues.key, key))).get()?.source;
+}
+
+/** Whether a minor's terminal switch is on by a guardian's own write. A stored ON with no stamp (written before the switch was guardian-held, so possibly by the minor) or stamped by anyone but a live owner or admin counts as off. */
+export function guardianTerminalOn(personId: string): boolean {
+  const row = db.select({ value: settingsValues.value, setBy: settingsValues.setBy }).from(settingsValues)
+    .where(and(eq(settingsValues.scope, `person:${personId}`), eq(settingsValues.key, "coding.person.terminal"))).get();
+  if (!row || row.value !== "true" || !row.setBy) return false;
+  // The stamping person must exist, be undeleted and be an owner or admin now (a demoted, removed or erased guardian's yes no longer counts).
+  const guardian = db.select({ role: people.role }).from(people).where(and(eq(people.id, row.setBy), isNull(people.deletedAt))).get();
+  return !!guardian && isOwnerOrAdmin(guardian);
 }
 
 /** The signed-in actor's OWN person-scope setting, resolved with no

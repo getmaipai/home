@@ -9,10 +9,9 @@ import { apiRouter } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { sessionKeyOf } from "@/lib/adultLock";
 import { audienceBand } from "@/lib/audience";
-import { getPersonSettingValue } from "@/lib/settings";
 import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
-import { inputKind, stackErrorReason, terminalRefusal, TerminalRelays, terminalUpstream } from "@/lib/codingTerminalRelay";
+import { guardianTerminalOn, inputKind, stackErrorReason, terminalRefusal, TerminalRelays, terminalUpstream } from "@/lib/codingTerminalRelay";
 import { warmCodingSession } from "@/lib/codingTurns";
 import { closeAgentWindow, openAgentWindow } from "@/lib/codingAgentWindow";
 import type { PersonRow } from "@/types";
@@ -23,7 +22,7 @@ export const terminalRelays = new TerminalRelays();
 export const RECHECK_MS = 5_000;
 
 const refusalFor = (person: PersonRow, sessionId: string, origin: string | undefined, host: string | undefined, isDeviceToken: boolean) =>
-  terminalRefusal({ person, sessionId, origin, host, isDeviceToken, minor: audienceBand(person) !== "adult", terminalOn: getPersonSettingValue(person, "coding.person.terminal") === true });
+  terminalRefusal({ person, sessionId, origin, host, isDeviceToken, minor: audienceBand(person) !== "adult", terminalOn: guardianTerminalOn(person.id) });
 
 codingTerminalRoutes.get("/:id/terminal",
   requireAuth,

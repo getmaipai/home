@@ -114,3 +114,32 @@ test("talk preference uses a 600 character textarea and saves through the settin
   fireEvent.blur(textarea);
   await waitFor(() => expect(onChange).toHaveBeenCalledWith("Please be warm and explain unfamiliar terms."));
 });
+
+test("a guardian-held switch is shown read-only to the minor with who sets it, and an adult can still toggle it", async () => {
+  const def = SettingsKey.parse({ key: "coding.person.terminal", scope: "person", selector: "boolean", default: false, label: "Terminal", level: "basic", lives_in: "person.coding", honoured_by: ["home"] });
+  const resolved = { key: def.key, value: false, source: "default", label: "Terminal", level: "basic", secret: false };
+  const onChange = mock(async () => true);
+  const teen = render(<SettingField setting={{ def, resolved: { ...resolved, locked: true } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  const held = teen.getByRole("switch", { name: "Terminal" });
+  expect(held.hasAttribute("disabled")).toBe(true);
+  expect(teen.getByText("Set by a guardian")).toBeTruthy();
+  fireEvent.click(held);
+  expect(onChange).not.toHaveBeenCalled();
+  teen.unmount();
+  const adult = render(<SettingField setting={{ def, resolved } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  expect(adult.queryByText("Set by a guardian")).toBeNull();
+  fireEvent.click(adult.getByRole("switch", { name: "Terminal" }));
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith(true));
+});
+
+test("an owner or admin looking at a minor's switch can turn it on, and a stale ON reads off with its reason", async () => {
+  const def = SettingsKey.parse({ key: "coding.person.terminal", scope: "person", selector: "boolean", default: false, label: "Terminal", level: "basic", lives_in: "person.coding", honoured_by: ["home"] });
+  const onChange = mock(async () => true);
+  const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: false, source: "user", label: "Terminal", level: "basic", secret: false, reason: "Off until a guardian turns it on." } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  expect(view.getByText("Off until a guardian turns it on.")).toBeTruthy();
+  expect(view.queryByText("Set by a guardian")).toBeNull();
+  const toggle = view.getByRole("switch", { name: "Terminal" });
+  expect(toggle.hasAttribute("disabled")).toBe(false);
+  fireEvent.click(toggle);
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith(true));
+});

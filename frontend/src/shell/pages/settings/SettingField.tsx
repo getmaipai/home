@@ -70,9 +70,12 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
     control.setAttribute("aria-describedby", before ? `${before} ${errorId}` : errorId);
     return () => { if (before) control.setAttribute("aria-describedby", before); else control.removeAttribute("aria-describedby"); };
   }, [error, errorId]);
-  const resolved = setting.resolved as MergedSetting["resolved"] & Pick<ResolvedSetting, "does" | "state" | "reason">;
+  const resolved = setting.resolved as MergedSetting["resolved"] & Pick<ResolvedSetting, "does" | "state" | "reason"> & { locked?: boolean };
   const [draft, setDraft] = useState<string>(String(resolved.value ?? ""));
-  const canReset = resolved.source === "user";
+  // A guardian holds this switch for a minor: the minor sees it, with who sets it, and cannot change it.
+  const held = resolved.locked === true && def.key === "coding.person.terminal";
+  if (held) disabled = true;
+  const canReset = resolved.source === "user" && !held;
 
   const [secretEditing, setSecretEditing] = useState(false);
   const [secretDraft, setSecretDraft] = useState("");
@@ -281,6 +284,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
         {resolved.does ? <ItemDescription clamp={false}>{settingDoes(def, resolved.does)}</ItemDescription> : null}
         {resolved.state ? <ItemDescription clamp={false}>{settingState(resolved.state)}</ItemDescription> : null}
         {resolved.reason ? <ItemDescription clamp={false}>{settingReason(resolved.reason)}</ItemDescription> : null}
+        {held ? <ItemDescription clamp={false}>{i18n._({ id: "Set by a guardian", message: "Set by a guardian" })}</ItemDescription> : null}
         {canReset ? (
           <Button type="button" variant="link" onClick={onReset} disabled={disabled}>
             {i18n._({ id: "Reset to default", message: "Reset to default" })}
