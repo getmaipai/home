@@ -19,3 +19,7 @@ Every JSON message a robot may send Home on `/api/voice/duplex`. `tests/robotOve
 | `handled` | `{type, say?, retry?}`: the robot answered the last line itself (brightness, alarm, head, game, repeat). Home cuts its own reply and speaks `say` (at most 300 characters) in the companion's voice (ONE-WIRE-04). With `retry: true` and no `say`, Home instead answers the same words again, for a robot that just did something that changes the answer, such as taking a picture |
 
 The one wire and why: [the decision](one-voice-wire-duplex-2026-12-24.md).
+
+## Messages Home sends the robot
+
+One `transcript` message with `role: "assistant"` precedes each sentence's audio, so a robot can show and keep the words it is about to play. Moods are not sent yet; see [the mood note](two-way-reply-mood-2026-12-25.md).

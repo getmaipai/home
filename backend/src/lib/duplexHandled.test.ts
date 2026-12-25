@@ -75,4 +75,13 @@ describe("handled: the robot answered the line itself", () => {
     expect(types(sent, "audio")).toHaveLength(2); // a second reply to the same words
     session.close();
   });
+  test("each sentence Home speaks is sent first as an assistant transcript, so the robot can show and keep its words", async () => {
+    const { sent, session, step } = rig();
+    for (let i = 0; i < 4; i += 1) await step();
+    await new Promise((r) => setTimeout(r, 150));
+    await step();
+    const said = sent.filter((m) => m.type === "transcript" && (m as { role?: string }).role === "assistant").map((m) => (m as { text?: string }).text);
+    expect(said).toContain("Sure, I can do that. ");
+    session.close();
+  });
 });

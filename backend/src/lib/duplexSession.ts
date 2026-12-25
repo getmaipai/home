@@ -642,6 +642,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     replyTask = (async () => {
       /** Synthesize one sentence and append every frame it hands back. */
       async function speak(sentence: string) {
+        if (!closed && generation === gen && !replyEnded) send({ type: "transcript", role: "assistant", text: sentence, final: true }); // the robot shows these words and keeps them for "say that again"
         const source = deps.synthesize(sentence);
         const frames = await toFrameIterator(source);
         speechIterator = frames;
