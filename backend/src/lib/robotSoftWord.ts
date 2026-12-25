@@ -29,7 +29,7 @@ const drop: AddressedDecision = { verdict: "ignore", reason: "overheard_drop" };
 
 /**
  * The name must be in the words and used as address. `address` by the rules answers; `about` and no name drop; `unsure` goes to the judge.
- * A speaker Home does not know to be an adult, with nobody seen at the voice, is only asked (the strict test a look wake faces).
+ * A speaker Home does not know to be an adult, with nobody seen at the voice, is dropped: no answer and no spoken question.
  */
 export function decideSoftWord(input: AddressedInput, reading: JudgeReading | null, level: SoftWordLevel): AddressedDecision {
   const overheard = input.overheard;
@@ -39,7 +39,8 @@ export function decideSoftWord(input: AddressedInput, reading: JudgeReading | nu
   const judged = use === "unsure";
   if (judged && !judgeAccepts(reading, level)) return { ...drop, judged: true };
   const strict = !(overheard.speakerKnown === true && overheard.speakerAdult === true);
-  return strict && input.faceAtVoice !== true
-    ? { verdict: "offer", reason: "overheard_ask", judged }
-    : { verdict: "answer", reason: "overheard_answer", judged };
+  // Owner rule: ignore any loudspeaker unprompted. A television can say the name, and a look wake would only ask; a sleeping robot that woke
+  // for a name and has no face at the voice and no adult it knows says nothing at all (drop), where a look wake's offer asks aloud.
+  if (strict && input.faceAtVoice !== true) return { ...drop, judged };
+  return { verdict: "answer", reason: "overheard_answer", judged };
 }

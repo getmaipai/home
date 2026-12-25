@@ -120,7 +120,9 @@ export function createDuplexSocket(
           const ended = record.ended_ms_ago;
           if (typeof started !== "number" || typeof ended !== "number" || !Number.isFinite(started) || !Number.isFinite(ended)) return;
           if (ended < 0 || started <= ended || started > OVERHEARD_MAX_CLIP_MS) return;
-          ensureSession().overheard({ startedMsAgo: started, endedMsAgo: ended }, softWoke || record.woke === "soft_word" ? "soft_word" : undefined);
+          const soft = softWoke || record.woke === "soft_word";
+          softWoke = false; // spent by the clip it belongs to: a later clip on this socket is a look wake's
+          ensureSession().overheard({ startedMsAgo: started, endedMsAgo: ended }, soft ? "soft_word" : undefined);
           return;
         }
         if (record.type === "trace") {

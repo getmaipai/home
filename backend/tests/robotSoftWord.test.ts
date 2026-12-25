@@ -35,7 +35,7 @@ const WAKE = "robot.wake.soft_word";
 const LEVEL = "robot.wake.soft_word_sensitivity";
 
 /** A sleeping robot that heard its name: hello with woke soft_word, then the overheard clip. */
-async function softWake(options: { text: string; judge?: AddressedJudge; settings?: [string, unknown][]; face?: boolean; on?: boolean }) {
+async function softWake(options: { text: string; judge?: AddressedJudge; settings?: [string, unknown][]; face?: boolean; on?: boolean; then?: string }) {
   await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
   const robot = issueDeviceToken(actor.id, "robot", "Reachy");
@@ -62,6 +62,13 @@ async function softWake(options: { text: string; judge?: AddressedJudge; setting
   socket.message(JSON.stringify({ type: "overheard", started_ms_ago: 3000, ended_ms_ago: 1000 }));
   next = [{ type: "final", text: options.text }];
   for (let i = 0; i < 100; i += 1) socket.message(new ArrayBuffer(FRAME));
+  if (options.then) {
+    // A second clip with no new hello: it is a look wake's clip, not a soft word's (the flag is spent by the first).
+    for (let i = 0; i < 30; i += 1) { socket.tick(); await new Promise((resolve) => setTimeout(resolve, 10)); }
+    next = [{ type: "final", text: options.then }];
+    socket.message(JSON.stringify({ type: "overheard", started_ms_ago: 3000, ended_ms_ago: 1000 }));
+    for (let i = 0; i < 100; i += 1) socket.message(new ArrayBuffer(FRAME));
+  }
   for (let i = 0; i < 60; i += 1) { socket.tick(); await new Promise((resolve) => setTimeout(resolve, 10)); }
   socket.close();
   const cues = sent.filter((m) => typeof m === "string" && m.includes('"cue"')).map((m) => JSON.parse(m as string).cue as string);
@@ -95,10 +102,21 @@ describe("soft wake word on the two-way socket", () => {
     expect(result.cues).toEqual(["relax"]);
   });
 
-  test("a voice nobody matched, with nobody seen at it, is asked about and never answered straight off, so nothing is remembered", async () => {
+  test("the soft word flag is spent by its clip: a later clip on the same socket is a look wake's", async () => {
+    const result = await softWake({ text: "I told you about Reachy yesterday.", face: true, then: "Is it supposed to rain tomorrow?" });
+    // As a soft word's clip it would carry no name and be dropped with a relax; as a look wake's it is judged on its words and the robot asks.
+    expect(result.cues).toEqual(["relax", "offer"]);
+  });
+
+  test("a voice nobody matched, with nobody seen at it (a television saying the name), is dropped: the sleeping robot asks nothing aloud", async () => {
     const result = await softWake({ text: "Reachy, what time is it?" });
     expect(result.turns).toEqual([]);
-    expect(result.cues).toEqual(["offer"]);
+    expect(result.cues).toEqual(["relax"]);
+  });
+
+  test("the same voice with a face seen at it is answered", async () => {
+    const result = await softWake({ text: "Reachy, what time is it?", face: true });
+    expect(result.turns).toEqual(["Reachy, what time is it?"]);
   });
 });
 
@@ -121,8 +139,9 @@ describe("soft wake word judgement and sensitivity", () => {
     expect((await gate(judgeSays("yes")).decide({ text: "Reachy, what time is it?", overheard: adult }))?.verdict).toBe("ignore");
   });
 
-  test("a child or teen is never answered straight off", async () => {
-    expect((await gate(judgeSays("yes")).decide({ text: "Reachy, what time is it?", overheard: child }))?.verdict).toBe("offer");
+  test("a child, teen or unmatched voice with nobody seen at it is dropped, never answered and never asked", async () => {
+    const unknown = { secondsBeforeLook: 2, speakerKnown: false, speakerAdult: false, woke: "soft_word" as const };
+    for (const overheard of [child, unknown]) expect((await gate(judgeSays("yes")).decide({ text: "Reachy, what time is it?", overheard }))?.verdict).toBe("ignore");
   });
 
   test("sensitivity sets how sure the judge must be for a name the rules cannot place", async () => {

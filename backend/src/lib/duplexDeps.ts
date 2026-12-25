@@ -294,7 +294,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const heardIn = languageHeardDetail(input.text);
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
     if (!robotDeviceId) return "allow";
-    if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
+    if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
@@ -307,45 +307,60 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return "calibrated";
     }
     if (decision.drop) return "drop";
-    // PERCEPT-34: during a live task, hearing "stop" ends it and nothing else is needed; otherwise a "watch me <task>" line starts a
-    // task on this robot. startTask refuses children itself. The reply never changes and nothing here blocks.
-    if (robotDeviceId && !heardDuringTask(robotDeviceId, input.text)) {
-      const what = parseWatchRequest(input.text);
-      if (what) startTask({ deviceId: robotDeviceId, personId: actor.id, what });
-    }
-    // PERCEPT-29 attribution: whose voice is this, among the people met at home? Held for the turn (addressing) and used for memory below.
-    // It decides nothing else: the turn still runs as this robot's person, and a guest keeps the child-safe band.
-    // PERCEPT-48: a household member who enrolled their voice and opted in is named by it too, with or without the learning switch. The name is
-    // for addressing only; a person met at home is tried first, and nothing here changes who the turn runs as or what they may do.
-    if (parseNaming(input.text) === null) {
+    // Everything the line may change (a started task, voice and speaker learning, memory, heard facts) is in `effects`. A live line runs it here.
+    // A kept clip (OVERHEARD-01, soft wake word) runs it only after the addressed decision answers it (rule: overheard speech not addressed to
+    // the robot is dropped and nothing is stored); until then only the speaker is looked up, with no side effect.
+    const effects = async (): Promise<void> => {
+      // PERCEPT-34: during a live task, hearing "stop" ends it and nothing else is needed; otherwise a "watch me <task>" line starts a
+      // task on this robot. startTask refuses children itself. The reply never changes and nothing here blocks.
+      if (robotDeviceId && !heardDuringTask(robotDeviceId, input.text)) {
+        const what = parseWatchRequest(input.text);
+        if (what) startTask({ deviceId: robotDeviceId, personId: actor.id, what });
+      }
+      // PERCEPT-29 attribution: whose voice is this, among the people met at home? Held for the turn (addressing) and used for memory below.
+      // It decides nothing else: the turn still runs as this robot's person, and a guest keeps the child-safe band.
+      // PERCEPT-48: a household member who enrolled their voice and opted in is named by it too, with or without the learning switch. The name is
+      // for addressing only; a person met at home is tried first, and nothing here changes who the turn runs as or what they may do.
+      if (parseNaming(input.text) === null) {
+        try {
+          const learning = getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true;
+          const heard = await embedClip(input.clip);
+          let who = learning && heard ? metSpeakerFor(heard, actor, robotCompanionOf(robotDeviceId)?.id ?? null) : null;
+          const enrolled = !who && heard ? nameVoice(heard) : null;
+          if (enrolled) who = { id: enrolled.personId, name: enrolled.displayName } as typeof who;
+          noteSpeaker(robotDeviceId, who);
+          heardSpeakerId = who?.id ?? null;
+          if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id));
+          if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
+        } catch { noteSpeaker(robotDeviceId, null); }
+      }
+      // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
+      // and the gate result never changes.
+      if (parseNaming(input.text) !== null) {
+        try {
+          const metEmbedding = await embedClip(input.clip);
+          if (metEmbedding) {
+            hearForMeeting({ text: input.text, embedding: metEmbedding, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null });
+            // PERCEPT-50: the voice that just gave its name is also evidence for whose mouth was moving.
+            const met = metSpeakerFor(metEmbedding, actor, robotCompanionOf(robotDeviceId)?.id ?? null);
+            if (met) applyLink(noteVoice(robotDeviceId, met.id));
+          }
+        } catch { /* learning a name never blocks a turn */ }
+      }
+      // PERCEPT-52: something lasting said by another household member whose voice is known goes into their own memory, not the robot's person's.
+      if (saysSomethingLasting(input.text)) {
+        void embedClip(input.clip).then((heard) => { if (heard) noteHeardFact({ text: input.text, embedding: heard, actorId: actor.id, companion: robotCompanionOf(robotDeviceId)?.id ?? null }); }).catch(() => undefined);
+      }
+    };
+    if (!input.overheard) await effects();
+    else {
       try {
-        const learning = getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true;
         const heard = await embedClip(input.clip);
-        let who = learning && heard ? metSpeakerFor(heard, actor, robotCompanionOf(robotDeviceId)?.id ?? null) : null;
+        const learning = getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true;
+        const who = learning && heard ? metSpeakerFor(heard, actor, robotCompanionOf(robotDeviceId)?.id ?? null) : null;
         const enrolled = !who && heard ? nameVoice(heard) : null;
-        if (enrolled) who = { id: enrolled.personId, name: enrolled.displayName } as typeof who;
-        noteSpeaker(robotDeviceId, who);
-        heardSpeakerId = who?.id ?? null;
-        if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id));
-        if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
-      } catch { noteSpeaker(robotDeviceId, null); }
-    }
-    // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
-    // and the gate result never changes.
-    if (parseNaming(input.text) !== null) {
-      try {
-        const metEmbedding = await embedClip(input.clip);
-        if (metEmbedding) {
-          hearForMeeting({ text: input.text, embedding: metEmbedding, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null });
-          // PERCEPT-50: the voice that just gave its name is also evidence for whose mouth was moving.
-          const met = metSpeakerFor(metEmbedding, actor, robotCompanionOf(robotDeviceId)?.id ?? null);
-          if (met) applyLink(noteVoice(robotDeviceId, met.id));
-        }
-      } catch { /* learning a name never blocks a turn */ }
-    }
-    // PERCEPT-52: something lasting said by another household member whose voice is known goes into their own memory, not the robot's person's.
-    if (saysSomethingLasting(input.text)) {
-      void embedClip(input.clip).then((heard) => { if (heard) noteHeardFact({ text: input.text, embedding: heard, actorId: actor.id, companion: robotCompanionOf(robotDeviceId)?.id ?? null }); }).catch(() => undefined);
+        heardSpeakerId = who?.id ?? enrolled?.personId ?? null;
+      } catch { heardSpeakerId = null; }
     }
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (input.overheard && (!decision.learn || !addressed)) return "drop"; // a kept clip is answered only after the addressed judgement
@@ -355,7 +370,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
     const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });
     noteDecision(input.traceId, verdict);
-    return gateOutcome(verdict);
+    const outcome = gateOutcome(verdict);
+    if (input.overheard && verdict?.verdict === "answer") {
+      // Answered, so now it is a line like any other: its words (adults only) and what it teaches are kept as before.
+      if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
+      await effects();
+    }
+    return outcome;
   }
 
   // Speculative start (owner-approved 2026-12-20, RULES.md rule 9): the turn begins on the edge partial and is held. Its model runs and its

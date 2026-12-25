@@ -1,0 +1,78 @@
+// Rule: overheard speech not addressed to the robot is dropped and nothing is stored (SOFT-WORD-01 review, 2026-12-25). A kept clip's words, memory,
+// heard facts, speaker links and voice learning wait for the addressed decision; an addressed clip stores as a live line does.
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { db } from "@/db";
+import { devices, people } from "@/db/schema";
+import { makeDuplexDeps } from "@/lib/duplexDeps";
+import * as attentive from "@/lib/attentiveListening";
+import * as heardFact from "@/lib/perception/heardFact";
+import * as personMemory from "@/lib/perception/personMemory";
+import * as speakerNow from "@/lib/perception/speakerNow";
+import * as speakingMouth from "@/lib/perception/speakingMouth";
+import { LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
+import type { AddressedJudge } from "@/lib/robotAddressed";
+import { __resetTurnTraceForTests, beginTurnTrace, timelineFile } from "@/lib/robotTurnTrace";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import * as stack from "@/lib/stackEngine";
+import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
+import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
+import type { PersonRow } from "@/types";
+
+const DEVICE = "device-overheard-stores";
+const owner = { id: "person-marlow-os", role: "owner", displayName: "Marlow" } as PersonRow;
+const now = new Date().toISOString();
+const person = (id: string, displayName: string, role: string) => db.insert(people).values({ id, displayName, role, avatarSeed: id, source: "test", createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+person("person-marlow-os", "Marlow", "owner");
+person("person-nadia-os", "Nadia", "adult");
+db.insert(devices).values({ id: DEVICE, kind: "robot", name: "Rivet", area: null, capabilities: "[]", personId: "person-marlow-os", offlineScope: "[]", watermarks: "{}", lastSeenAt: now, offlineNotifiedAt: null, createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+
+const LINE = "remember I am allergic to peanuts";
+const spies: Array<{ mockRestore(): void; mock: { calls: unknown[][] } }> = [];
+let fact: ReturnType<typeof spyOn>; let memory: ReturnType<typeof spyOn>; let voice: ReturnType<typeof spyOn>;
+const judge = (could: "yes" | "no", nameUse: "to" | "about"): AddressedJudge => async () => ({ style: "conversation", could_be_for_me: could, name_use: nameUse });
+const settle = () => new Promise<void>((r) => setTimeout(r, 30));
+
+beforeEach(() => {
+  __resetTurnTraceForTests();
+  setHouseholdSettingValue(TURN_TRACE_KEY, true);
+  setHouseholdSettingValue(LEARN_AT_HOME_KEY, true);
+  for (const [key, value] of [[ROBOT_ADDRESSED_KEY, true], ["robot.wake.soft_word", true], ["robot.controls", "adult"]] as const) expect(setValue(owner, `device:${DEVICE}`, key, value as never).ok).toBe(true);
+  spies.push(spyOn(attentive, "overheardSilenceReason").mockReturnValue(null) as never); // not the wall clock
+  spies.push(spyOn(stack, "getStackClient").mockReturnValue({ speakerEmbedding: async () => ({ data: { embedding: [1, 0, 0] } }) } as never) as never);
+  spies.push(spyOn(speakerNow, "metSpeakerFor").mockReturnValue({ id: "person-nadia-os", name: "Nadia" }) as never);
+  fact = spyOn(heardFact, "noteHeardFact").mockImplementation((() => undefined) as never); spies.push(fact as never);
+  memory = spyOn(personMemory, "rememberForSpeaker").mockImplementation((() => undefined) as never); spies.push(memory as never);
+  voice = spyOn(speakingMouth, "noteVoice").mockImplementation((() => null) as never); spies.push(voice as never);
+});
+afterEach(() => { spies.splice(0).forEach((s) => s.mockRestore()); setHouseholdSettingValue(TURN_TRACE_KEY, false); setHouseholdSettingValue(LEARN_AT_HOME_KEY, false); __resetTurnTraceForTests(); });
+
+async function clip(text: string, j: AddressedJudge, woke?: "soft_word") {
+  const deps = makeDuplexDeps(owner, (() => Promise.resolve({ ok: false })) as never, DEVICE, undefined, { judge: j });
+  const id = beginTurnTrace();
+  const result = await deps.safetyFirstGate!({ text, clip: new Float32Array(16000), traceId: id, overheard: { secondsBeforeLook: 2, ...(woke ? { woke } : {}) } });
+  await settle();
+  return { result, trace: existsSync(timelineFile()) ? readFileSync(timelineFile(), "utf8") : "" };
+}
+const nothingStored = (trace: string) => { expect(fact.mock.calls.length).toBe(0); expect(memory.mock.calls.length).toBe(0); expect(voice.mock.calls.length).toBe(0); expect(trace).not.toContain("peanuts"); expect(trace).not.toContain("Heard:"); };
+
+describe("a kept clip stores nothing unless it was addressed to the robot", () => {
+  test("a soft wake word clip that only mentions the robot: dropped, no memory, no heard fact, no voice learning, no words in the trace", async () => {
+    const { result, trace } = await clip(`Rivet is so annoying, ${LINE}`, judge("no", "about"), "soft_word");
+    expect(result).not.toBe("allow");
+    nothingStored(trace);
+  });
+
+  test("a look-wake clip not meant for the robot is the same", async () => {
+    const { result, trace } = await clip(`Rivet is so annoying, ${LINE}`, judge("no", "about"));
+    expect(result).not.toBe("allow");
+    nothingStored(trace);
+  });
+
+  test("an addressed clip still stores as a live line does", async () => {
+    const { result, trace } = await clip(`Rivet, ${LINE}`, judge("yes", "to"), "soft_word");
+    expect(result).toBe("allow");
+    expect(trace).toContain("peanuts");
+    expect(fact.mock.calls.length + memory.mock.calls.length + voice.mock.calls.length).toBeGreaterThan(0);
+  });
+});
