@@ -99,10 +99,23 @@ export function makeEmptyDirections(): EmptyDirections {
  * The speaker counts as alone only when the voice matched, the camera was recently looking, a live face sat at the voice, and no other
  * face showed. What stays inherent to a face-based "alone" (R5): a person out of the camera's view reads as absent.
  */
-export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null; faces: EvidenceSummary | undefined; actorId: string; actorRole: string }): { speakerEvidence: { person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }; present: Array<{ person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }> } {
+export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null; faces: EvidenceSummary | undefined; lookedRecently: boolean; actorId: string; actorRole: string }): { speakerEvidence: { person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }; present: Array<{ person: string | null; basis: "voice" | "voice_and_face" | "unknown"; level: "confirmed" | "unknown" }> } {
   // R5: a speaker is named only for an adult. A child's or teen's voice never opens memory, whatever the voice check said.
   if (input.voice !== "agree" || !isAdultRole(input.actorRole)) return { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
   const withFace = input.faces?.faceAtVoice === true;
   const speaker = { person: input.actorId, basis: withFace ? "voice_and_face" as const : "voice" as const, level: "confirmed" as const };
-  return { speakerEvidence: speaker, present: withFace && input.faces?.looked === true && !input.faces?.faceElsewhere ? [speaker] : [] };
+  return { speakerEvidence: speaker, present: withFace && input.lookedRecently && !input.faces?.faceElsewhere ? [speaker] : [] };
+}
+
+
+/** Samples Home received within this many seconds of the line's end count as a recent look. */
+export const RECENT_LOOK_S = 2;
+
+/** A recent look: at least one sample says the camera was looking AND Home itself received it moments ago. Fails closed when the age is unknown. */
+export function lookedRecently(raw: unknown[] | undefined, ageS: number[] | undefined): boolean {
+  if (!raw || !ageS || ageS.length !== raw.length) return false;
+  return raw.some((item, i) => {
+    const parsed = sourceEvidenceSchema.safeParse(item);
+    return parsed.success && parsed.data.speech && parsed.data.looked === true && (ageS[i] ?? Infinity) <= RECENT_LOOK_S;
+  });
 }

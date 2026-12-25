@@ -46,7 +46,7 @@ import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvD
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { beginTurnTrace, noteTurnStage, noteTurnWords } from "@/lib/robotTurnTrace";
 import { peopleGateOn } from "@/lib/peopleGate";
-import { homeSpeakerEvidence, summarizeEvidence } from "@/lib/robotSourceEvidence";
+import { homeSpeakerEvidence, lookedRecently, summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import type { AddressedJudge } from "@/lib/robotAddressed";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
@@ -263,31 +263,34 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return gateOutcome(verdict);
   }
 
-  /** ONE-WIRE-02: what Home worked out about each utterance's speaker, by the line's own words; handed to runTurn by value and consumed
-   *  once, never taken from the bot, never shared between two utterances, and never left behind by a line the gate dropped. */
-  const whoByLine = new Map<string, ReturnType<typeof homeSpeakerEvidence>>();
-  let turnWho: ReturnType<typeof homeSpeakerEvidence> | null = null;
+  /** ONE-WIRE-02: what Home worked out about each utterance's speaker, by the line's own words. The gate RETURNS its evidence and the wrapper
+   *  stores that return value, so two gates in flight never share a variable. An entry is consumed once by the reply, is dropped with any
+   *  line the gate did not allow, expires, and is replaced by "unknown" when two lines with the same words overlap. */
+  type Who = ReturnType<typeof homeSpeakerEvidence>;
+  const WHO_HOLD_MS = 30_000;
+  const whoByLine = new Map<string, { who: Who; at: number }>();
+  const UNKNOWN_WHO: Who = { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
   async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
     const key = input.text.trim();
-    whoByLine.delete(key);
-    turnWho = null;
-    const out = await safetyFirstGateInner(input);
+    const mine: { who: Who | null } = { who: null };
+    const out = await safetyFirstGateInner(input, mine);
     const allowed = out === "allow" || (typeof out === "object" && out.action === "allow");
-    if (allowed && turnWho) whoByLine.set(key, turnWho);
-    else whoByLine.delete(key);
+    const now = Date.now();
+    for (const [line, entry] of whoByLine) if (now - entry.at > WHO_HOLD_MS) whoByLine.delete(line);
+    if (!allowed || !mine.who) { whoByLine.delete(key); return out; }
+    whoByLine.set(key, { who: whoByLine.has(key) ? UNKNOWN_WHO : mine.who, at: now });
     return out;
   }
-  async function safetyFirstGateInner(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number } }): Promise<GateResult> {
+  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number } }, out: { who: Who | null }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
-    turnWho = null;
     if (!robotDeviceId) return "allow";
     if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
-    turnWho = homeSpeakerEvidence({ voice, faces, actorId: actor.id, actorRole: actor.role });
+    out.who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(input.evidence, input.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
     if (peopleGateOn(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     const decision = await automaticTvDirectionDropForTurn({ speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) });
@@ -458,8 +461,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return pending;
     }
     try {
-      const who = whoByLine.get(text.trim());
+      const entry = whoByLine.get(text.trim());
       whoByLine.delete(text.trim());
+      const who = entry && Date.now() - entry.at <= WHO_HOLD_MS ? entry.who : undefined;
       const heldResult = await takeHeld(text, options?.offerId, who?.speakerEvidence.level === "confirmed");
       const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {

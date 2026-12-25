@@ -269,7 +269,7 @@ export type DuplexDeps = {
   turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. `overheard` is set when the line is a clip the robot kept before it was looked at. */
   utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn }): GateResult;
-  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn }): Promise<GateResult>;
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; /** Seconds since Home received each evidence sample. */ evidenceAgeS?: number[]; traceId?: string | null; overheard?: OverheardTurn }): Promise<GateResult>;
   /** OVERHEARD-01: whether this robot may start a turn from a clip it kept before a look (switch on, window not passed, a judge to read it). */
   overheard?: { accept(clip: { startedMsAgo: number; endedMsAgo: number }): boolean };
   /** True when the hub wants the robot's evidence samples: the session asks for them once, at its start. */
@@ -395,6 +395,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let clipSamples = 0;
   let utteranceDirections: number[] = [];
   let utteranceEvidence: unknown[] = [];
+  /** When Home received each evidence sample, on Home's own clock (deps.now), so a recent look is judged here and not by the bot's word. */
+  let utteranceEvidenceAt: number[] = [];
   /** OVERHEARD-01: samples still to come that belong to a clip, whether it is taken (fed to the transcriber) or not (swallowed). */
   let clipSkip = 0;
   let clipTaken = false;
@@ -795,10 +797,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (direction !== undefined) lastDirectionRad = direction;
     utteranceDirections = [];
     const evidence = utteranceEvidence;
+    const evidenceAgeS = utteranceEvidenceAt.map((at) => Math.max(0, deps.now() - at));
     utteranceEvidence = [];
+    utteranceEvidenceAt = [];
     if (!gated) note(openTrace(), "transcribed", { count: text.length });
     const heardTrace = hearTrace;
-    const input = { text, clip: clipSoFar(), evidence, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) };
+    const input = { text, clip: clipSoFar(), evidence, evidenceAgeS, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) };
     const dropped = (reason: string): void => { note(heardTrace, "dropped", { reason }); if (hearTrace === heardTrace) hearTrace = null; };
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
@@ -988,7 +992,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           // A fresh utterance starts a fresh clip for the gate. What the robot saw and heard just before a look is kept for the clip's line.
           clipChunks = [];
           clipSamples = 0;
-          if (clipTurn === null) { utteranceDirections = []; utteranceEvidence = []; }
+          if (clipTurn === null) { utteranceDirections = []; utteranceEvidence = []; utteranceEvidenceAt = []; }
           note(openTrace(), "speech_started");
           // Prime the prompt cache mid-speech so the first token is cheap.
           deps.warm?.();
@@ -1071,7 +1075,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function evidence(sample: unknown) {
     if (closed || sample === null || typeof sample !== "object") return;
     utteranceEvidence.push(sample);
-    while (utteranceEvidence.length > EVIDENCE_MAX_SAMPLES) utteranceEvidence.shift();
+    utteranceEvidenceAt.push(deps.now());
+    while (utteranceEvidence.length > EVIDENCE_MAX_SAMPLES) { utteranceEvidence.shift(); utteranceEvidenceAt.shift(); }
   }
 
   function played(gen: number, ms: number) {
