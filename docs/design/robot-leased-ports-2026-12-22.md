@@ -94,4 +94,4 @@ Jesse applies the policy line; tests; proof on the real robot at home, on the ho
 
 ## Installer provisions the gateway (2026-12-24)
 
-`scripts/install.sh` runs `ensure_bot_host`: pinned uv 0.13.1 (digest checked) builds `<install>/.bot-host/venv` on managed Python 3.12 and installs the commons `bot-host-v0.57.1` commit tarball (digest checked) with no dependencies. The service definition then sets `MAIPAI_BOT_HOST_COMMAND` to that venv's `maipai-bot-host`. A failed download is not fatal: gateway mode stays off and says so. Bump the tag, commit and both digests together.
+`scripts/install.sh` runs `ensure_bot_host`: pinned uv 0.13.1 (digest checked) builds `<install>/.bot-host/venv` on managed Python 3.12 and installs the commons `bot-host-v0.89.0` commit tarball (digest checked) with no dependencies. The service definition then sets `MAIPAI_BOT_HOST_COMMAND` to that venv's `maipai-bot-host`. A failed download is not fatal: gateway mode stays off and says so. Bump the tag, commit and both digests together.

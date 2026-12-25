@@ -1282,9 +1282,9 @@ deno_zip_sha256() {
 # dependencies beyond the standard library, so it gets its own small environment under <install_root>/.bot-host, built with a pinned uv
 # (downloaded and checked here, like Deno). The tarball of the commit behind the tag is checked against the digest below. Never fatal:
 # without it "Add a robot" in gateway mode says the command is not configured. Re-running with the pinned commit there changes nothing.
-BOT_HOST_TAG="bot-host-v0.57.1"
-BOT_HOST_COMMIT="0851a55a38fac62359d7fd46710b2652b19244e4"
-BOT_HOST_TARBALL_SHA256="c4ce79d8d563c17d383e85f8e8d7546367b54494db4bd6ce75b945d8aa72c4cb"
+BOT_HOST_TAG="bot-host-v0.89.0"
+BOT_HOST_COMMIT="8ddb5cd754e7eb89c3290d814788436582bad374"
+BOT_HOST_TARBALL_SHA256="177bcbfd2ccb8bb755c0ba0f17c23c07a00900fc63ed5e9b197c04589dd71dd6"
 UV_VERSION="0.13.1"
 
 uv_tar_sha256() {

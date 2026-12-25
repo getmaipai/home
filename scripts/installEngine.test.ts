@@ -783,7 +783,7 @@ describe("Home service files carry both ports", () => {
     const result = Bun.spawnSync(["bash", "-c", `source "${INSTALL_SH}"; ensure_bot_host /opt/maipai-home darwin arm64 yes`]);
     const out = result.stdout.toString();
     expect(result.exitCode).toBe(0);
-    expect(out).toContain("[dry-run] would install the robot gateway bot-host-v0.57.1 (commit 0851a55a38fac62359d7fd46710b2652b19244e4) with uv 0.13.1 into /opt/maipai-home/.bot-host");
+    expect(out).toContain("[dry-run] would install the robot gateway bot-host-v0.89.0 (commit 8ddb5cd754e7eb89c3290d814788436582bad374) with uv 0.13.1 into /opt/maipai-home/.bot-host");
   });
 
   test("a failed or unchecked robot gateway download is not fatal and installs nothing", () => {
@@ -792,7 +792,7 @@ describe("Home service files carry both ports", () => {
       for (const curl of ["curl() { return 22; }", 'curl() { while [ $# -gt 0 ]; do [ "$1" = -o ] && echo junk > "$2"; shift; done; }']) {
         const result = Bun.spawnSync(["bash", "-c", `source "${INSTALL_SH}"; ${curl}; ensure_bot_host "${dir}" linux x64`]);
         expect(result.exitCode).toBe(0);
-        expect(result.stdout.toString()).toContain("Could not install the robot gateway bot-host-v0.57.1");
+        expect(result.stdout.toString()).toContain("Could not install the robot gateway bot-host-v0.89.0");
         expect(result.stdout.toString()).toContain("run the installer again");
         expect(existsSync(join(dir, ".bot-host"))).toBe(false);
       }
@@ -804,7 +804,7 @@ describe("Home service files carry both ports", () => {
     try {
       mkdirSync(join(dir, ".bot-host/venv/bin"), { recursive: true });
       writeFileSync(join(dir, ".bot-host/venv/bin/maipai-bot-host"), "#!/bin/bash\n", { mode: 0o755 });
-      writeFileSync(join(dir, ".bot-host/.installed"), "0851a55a38fac62359d7fd46710b2652b19244e4\n");
+      writeFileSync(join(dir, ".bot-host/.installed"), "8ddb5cd754e7eb89c3290d814788436582bad374\n");
       const result = Bun.spawnSync(["bash", "-c", `source "${INSTALL_SH}"; curl() { echo called >> "${dir}/curl-calls"; return 1; }; ensure_bot_host "${dir}" darwin arm64`]);
       expect(result.exitCode).toBe(0);
       expect(existsSync(join(dir, "curl-calls"))).toBe(false);
