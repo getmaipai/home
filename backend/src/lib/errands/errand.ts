@@ -502,6 +502,12 @@ export async function runDueErrands(deps: ErrandDeps = realDeps, now = new Date(
     const pausedFor = row.status === "waiting" && row.waitStartedAt ? Math.max(0, now.getTime() - Date.parse(row.waitStartedAt)) : 0;
     const deadline = Date.parse(row.budget.deadline);
     if ((row.status === "waiting" && pausedFor >= DEADLINE_MS) || ((row.status === "working" || !row.waitStartedAt) && now.getTime() > deadline)) await end(row, "stopped", "It ran past its week.");
-    else if (row.status === "working") await runStep(row, person, deps);
+    else if (row.status === "working") {
+      // One errand that throws never stops the tick for the others; it says so on itself.
+      try { await runStep(row, person, deps); } catch (error) {
+        console.error(`[errands] ${row.id} stopped the tick step: ${error instanceof Error ? error.message : "unknown"}`);
+        await end(row, "failed", "A step did not work. Start it again to retry.").catch(() => undefined);
+      }
+    }
   }
 }
