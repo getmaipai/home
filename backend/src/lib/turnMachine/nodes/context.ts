@@ -822,7 +822,9 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const asked = !state.offer && !state.inbound && !state.background && !state.bare && !state.ephemeral
       && turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId) !== "child";
     // DETAIL-01: the camera block carries a line telling the model to answer a yes-or-no about being seen briefly; the model picks the scope.
-    const scene = robotSceneBlock(state.deviceId, Date.now(), asked);
+    // PM-R3: the asker is whoever this turn runs as, so their own stated relations ride with the recognized names and nobody else's.
+    const asker = { id: state.speakerEvidence?.person ?? state.actor.id };
+    const scene = robotSceneBlock(state.deviceId, Date.now(), asked, undefined, asker);
     // How fresh the picture behind this answer is: milliseconds only, never what was seen.
     const timing = sceneTiming(state.deviceId);
     console.info(`[robot-vision] turn wait_ms=${Date.now() - waitedFrom} look_age_ms=${timing?.lookAgeMs ?? "none"} description_age_ms=${timing?.descriptionAgeMs ?? "none"}`);

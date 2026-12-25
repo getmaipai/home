@@ -4,9 +4,10 @@
 // no logs, no network.
 import { createMetAtHome, type MetAge, type MetGates } from "@/lib/perception/metAtHome";
 
-/** What one heard line resolves to before anything is stored. */
+/** What one heard line resolves to before anything is stored. A name line may carry the relation word the speaker used ("my sister"),
+ * lowercase, so a caller can store who the person is to the speaker and not only what to call them. */
 export type NamingLine =
-  | { kind: "name"; name: string }
+  | { kind: "name"; name: string; relation?: string }
   | { kind: "correct"; name: string }
   | { kind: "forget" };
 
@@ -25,6 +26,13 @@ const NAME_WORD = /^[A-Z][A-Za-z]*$/;
 /** Past this many words a line is conversation rather than an introduction, so it reads as nothing. */
 const MAX_LINE_WORDS = 12;
 
+/** Every relation word an introduction may carry, lowercase. */
+const RELATION_WORDS = "friend|mom|dad|mum|sister|brother|neighbor|aunt|uncle|cousin|grandma|grandpa";
+
+/** "Friend" is what people say about anyone they introduce, so it says nothing about who the person is to the speaker and stays out of the
+ * parsed line. A family or neighbor word does narrow it, and rides along. */
+const NARROWING_RELATIONS = new Set(RELATION_WORDS.split("|").filter((word) => word !== "friend"));
+
 /** Read a short, clear English line into a naming intent, or null when anything is doubtful. A missed name costs little; a wrong one is bad. */
 export function parseNaming(text: string): NamingLine | null {
   const line = text.trim();
@@ -38,9 +46,16 @@ export function parseNaming(text: string): NamingLine | null {
   const correction = line.match(/^(?:(?:no|actually),?\s+)?(?:her|his|their|my) name is ([A-Za-z]+)[.!]*$/i) ?? line.match(/^(?:no|actually),?\s+that'?s ([A-Za-z]+)[.!]*$/i);
   if (correction) return NAME_WORD.test(correction[1]!) ? { kind: "correct", name: correction[1]! } : null;
 
-  // "this is Sam", "Hey Reachy, this is my friend Sam".
-  const intro = line.match(/\b[Tt]his is (?:my (?:friend|mom|dad|mum|sister|brother|neighbor|aunt|uncle|cousin|grandma|grandpa) )?([A-Za-z]+)[.!]*$/);
-  if (intro) return NAME_WORD.test(intro[1]!) ? { kind: "name", name: intro[1]! } : null;
+  // "this is Sam", "Hey Reachy, this is my friend Sam". The relation word rides along when it was said, lowercased.
+  const intro = line.match(
+    /\b[Tt]his is (?:my (?<relation>friend|mom|dad|mum|sister|brother|neighbor|aunt|uncle|cousin|grandma|grandpa) )?(?<name>[A-Za-z]+)[.!]*$/,
+  );
+  if (intro?.groups) {
+    const name = intro.groups.name!;
+    if (!NAME_WORD.test(name)) return null;
+    const said = intro.groups.relation?.toLowerCase();
+    return said && NARROWING_RELATIONS.has(said) ? { kind: "name", name, relation: said } : { kind: "name", name };
+  }
 
   return null;
 }

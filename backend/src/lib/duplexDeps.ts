@@ -53,6 +53,7 @@ import type { AddressedJudge } from "@/lib/robotAddressed";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
 import { takeRobotNotice } from "@/lib/robotNotices";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
+import { hearIntroduction } from "@/lib/perception/nameFromSpeech";
 import { metSpeakerFor } from "@/lib/perception/speakerNow";
 import { noteSpeaker } from "@/lib/perception/speakerRegistry";
 import { speakerNow } from "@/lib/perception/speakerNow";
@@ -346,6 +347,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
             if (met) applyLink(noteVoice(robotDeviceId, met.id));
           }
         } catch { /* learning a name never blocks a turn */ }
+        // PM-R2: the same line names the one face in front of this robot, when remembering is on for it.
+        if (robotDeviceId) {
+          try {
+            hearIntroduction({ deviceId: robotDeviceId, text: input.text, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null, now: Date.now() });
+          } catch { /* naming a face never blocks a turn */ }
+        }
       }
       // PERCEPT-52: something lasting said by another household member whose voice is known goes into their own memory, not the robot's person's.
       if (saysSomethingLasting(input.text)) {

@@ -47,7 +47,7 @@ function voicePrintIds(personId: string): string[] {
 }
 
 /** A fresh guest profile carrying exactly this name, built the way POST /api/people builds one. Returns its id. */
-function createGuest(name: string): string {
+export function createGuest(name: string): string {
   const now = new Date().toISOString();
   const id = newPersonId();
   const candidate = parsePersonCandidate({
@@ -86,7 +86,7 @@ function forgetPerson(personId: string): void {
 }
 
 /** The first names and nicknames of everyone in the household who is not a guest, lower case. */
-function householdNames(): Set<string> {
+export function householdNames(): Set<string> {
   const rows = db.select({ name: people.displayName, nickname: people.nickname, role: people.role }).from(people).where(isNull(people.deletedAt)).all();
   return new Set(rows.filter((r) => !isGuestRole(r.role)).flatMap((r) => [r.name.split(/\s+/)[0] ?? "", r.nickname ?? ""]).map((n) => n.toLowerCase()).filter(Boolean));
 }

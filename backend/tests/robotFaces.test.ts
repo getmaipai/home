@@ -12,6 +12,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import type { Face } from "@/lib/pictures/likeness/faces";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { __setFaceModelForTests, FACE_MATCH_THRESHOLD, recognizeFaces, type FaceModelSeam } from "@/lib/robotFaces";
+import { recordSpokenRelation } from "@/lib/perception/relations";
 import { __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, sceneContextLine, sceneFor, SCENE_TTL_MS } from "@/lib/robotVision";
 import { __setPicturedForTests } from "@/lib/picturedRegions";
 import { encryptSecret } from "@/lib/secrets";
@@ -244,6 +245,21 @@ describe("ROBOT-FACE-NAMING: the match and the scene line", () => {
     const twice = await recognizeFaces(JPEG, deviceId);
     expect(twice.names.map((entry) => entry.name)).toEqual(["Sage"]);
     expect(twice.unknown).toBe(0);
+  });
+
+  test("PM-R3: a recognized person who is the asker's sister is said to be, to the asker only", async () => {
+    const { owner, ownerRow, deviceId } = await household();
+    const marlow = await addPerson(owner, "Marlow");
+    setWatch(ownerRow, ownerRow.id, "identify");
+    setWatch(rowFor(marlow.id), marlow.id, "identify");
+    enroll(ownerRow.id, SAGE_PRINT);
+    enroll(marlow.id, MARLOW_PRINT);
+    expect(recordSpokenRelation({ speaker: ownerRow, named: { id: marlow.id }, relation: "sister" })).toEqual({ ok: true });
+    __setFaceModelForTests(seamWith([Float32Array.from(SAGE_PRINT), Float32Array.from(MARLOW_PRINT)]));
+    expect((await acceptFrame({ deviceId, bytes: JPEG, people: 2, brightness: "unknown", purpose: "ask", now: 1_000_000 })).ok).toBe(true);
+    expect(sceneContextLine(deviceId, 1_001_000, false, "full", { id: ownerRow.id })!).toContain("Marlow is your sister.");
+    expect(sceneContextLine(deviceId, 1_001_000, false, "full", { id: marlow.id })!).not.toContain("is your sister");
+    expect(sceneContextLine(deviceId, 1_001_000)!).not.toContain("is your sister");
   });
 
   test("the scene line lists the recognized names and how many faces it did not match", async () => {

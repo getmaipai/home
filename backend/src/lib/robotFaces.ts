@@ -12,6 +12,7 @@ import { people } from "@/db/schema";
 import { listPrintsForSync, visionWatchOf } from "@/lib/biometricPrints";
 import { detectFaces, embedFace, faceCosine, type Face } from "@/lib/pictures/likeness/faces";
 import { nameUnnamedFace, namedMetFaces, seenBefore } from "@/lib/perception/seenBefore";
+import { forgetFacesInView, noteUnnamedInView } from "@/lib/perception/faceInView";
 import { noteMouth, speakingFace } from "@/lib/perception/speakingMouth";
 import { maskPictured } from "@/lib/picturedRegions";
 import { LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
@@ -143,6 +144,8 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
   // nothing to match against but the remembered faces.
   const remember = remembersUnnamed(deviceId);
   const describe = describesFaces(deviceId);
+  // PM-R2: this picture is the whole scene, so the faces left in view are the ones it holds.
+  if (remember) forgetFacesInView(deviceId);
   if (!describe) forgetAttributes(deviceId);
   if (!enrolled.length && !remember && !describe) return { names: [], unknown: 0 };
   const found: Array<{ box: Face["bbox"]; personId: string | null }> = [];
@@ -179,7 +182,12 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
     if (match === null) {
       unknown++;
       // Somebody enrolled who is not to be named (watch off) is never remembered as an unnamed face either.
-      if (vector !== null && remember && bestMatch(vector, enrolled) === null && seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector).seenBefore) seen++;
+      if (vector !== null && remember && bestMatch(vector, enrolled) === null) {
+        const met = seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector);
+        // PM-R2: the face that reached nobody is also left in view, so a heard introduction can name it.
+        noteUnnamedInView(deviceId, met.id, Date.now());
+        if (met.seenBefore) seen++;
+      }
     } else if (!names.some((entry) => entry.personId === match.personId)) names.push({ personId: match.personId, name: match.name });
   }
   if (describe && found.length) await guessAttributes(jpeg, deviceId, found);

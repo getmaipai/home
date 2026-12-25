@@ -21,6 +21,7 @@ import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
 import { maskPictured } from "@/lib/picturedRegions";
 import { activeTask } from "@/lib/perception/taskSession";
 import { onScene, onTaskFrame } from "@/lib/perception/watchTask";
+import { relationPhrases } from "@/lib/perception/relationRecall";
 import { labelSharedLook } from "@/lib/perception/sharedLook";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
 
@@ -419,11 +420,11 @@ export function noPictureLine(deviceId: string, now = Date.now()): string | null
 
 /** ROBOT-LOOK-NOW-01: the one camera block a robot turn carries. It never waits: it hands over the last description that is still valid,
  * with its age, and says plainly when that description came before the question so the model calls look_now first. */
-export function robotSceneBlock(deviceId: string, now = Date.now(), asked = false, scope: AnswerScope = "full"): string | null {
+export function robotSceneBlock(deviceId: string, now = Date.now(), asked = false, scope: AnswerScope = "full", asker?: { id: string }): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
   const scene = sceneFor(deviceId, now);
   if (!scene) return noPictureLine(deviceId, now);
-  const line = sceneContextLine(deviceId, now, asked, scope);
+  const line = sceneContextLine(deviceId, now, asked, scope, asker);
   if (!line) return null;
   if (usable(deviceId, scene, now)) return line;
   return `${line}\nThis description is from before the question was asked, so it is not what you see now. Call look_now before saying what is in front of you.`;
@@ -498,7 +499,7 @@ function appearanceLine(deviceId: string, names: Array<{ personId: string; name:
   return lines.length ? `Guesses from appearance (say one only if the person asks about it, and call it a guess): ${lines.join(" ")}` : "";
 }
 
-export function sceneContextLine(deviceId: string, now = Date.now(), asked = false, scope: AnswerScope = "full"): string | null {
+export function sceneContextLine(deviceId: string, now = Date.now(), asked = false, scope: AnswerScope = "full", asker?: { id: string }): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
   const scene = sceneFor(deviceId, now);
   if (!scene) return null;
@@ -533,7 +534,9 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
     // Anyone whose print is gone, who is deleted or who is now off drops out of the cached names before the line is built.
     const current = faceHooks ? scene.faces.names.filter((entry) => faceHooks!.stillNameable(entry.personId)) : [];
     const recognized = current.length ? current.map((entry) => entry.name).join(", ") : "none";
-    parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}${scene.faces.seenBefore ? ` ${scene.faces.seenBefore} of them seen before; who they are is not known.` : ""}${!current.length && scene.faces.unknown > 0 ? " The person in view now is not someone you named earlier in this talk; do not call them by any earlier name." : ""}`);
+    // PM-R3: what the asker themselves stated about these people rides with their names, and only on their own turn.
+    const relations = asker ? relationPhrases(asker, current.map((entry) => entry.personId)) : [];
+    parts.push(`Recognized from enrolled faces: ${recognized}.${relations.length ? ` ${relations.join(" ")}` : ""}${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}${scene.faces.seenBefore ? ` ${scene.faces.seenBefore} of them seen before; who they are is not known.` : ""}${!current.length && scene.faces.unknown > 0 ? " The person in view now is not someone you named earlier in this talk; do not call them by any earlier name." : ""}`);
   }
   const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
   const appearance = asked && scope !== "confirm" ? appearanceLine(deviceId, (scene.faces?.names ?? []).filter((entry) => faceHooks?.stillNameable(entry.personId)), now) : "";
