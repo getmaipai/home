@@ -30,7 +30,7 @@ import { promptSurfaceClassFor } from "@/lib/surfaceClass";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { companionVoiceBlock } from "@/lib/companionVoice";
 import { SELF_REPORT_RULES } from "@/lib/selfFacts";
-import { buildStablePrefix, stablePrefixParts, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION } from "@/lib/turnShared";
+import { buildStablePrefix, stablePrefixParts, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION, type PrefixOptions } from "@/lib/turnShared";
 import { CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROMPT_TAIL_BUDGET_TOKENS, estimateTokens, promptIntentFor, selectModules, type Candidate, type PromptBlock, type SelectResult } from "./promptModules";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
@@ -239,8 +239,8 @@ function isStableContext(source: ContextItem["source"]): boolean {
  * verdict requires for every model and surface class. */
 export interface AssembledPrompt { messages: LlmMessage[]; blocks: PromptBlock[]; dropped: SelectResult["dropped"] }
 
-const INTERRUPTED_GUIDANCE = "About the part of your last reply the person did not hear: they cut in while you were speaking it. First decide which ONE case their words are, then follow only that case, and always say something. STOP: they asked you to stop, said goodbye or turned the subject down. Answer them and do not go back to what you were saying. SKIP: they want you to get to the point or move on. Give only the point or the next step, in one sentence, and do not repeat what they heard. FIX: they corrected you or gave new facts. Give a new, shorter answer and do not finish the old one. ABOUT: they asked about what you were saying. Answer in one short sentence, then carry on with your reply from where they stopped hearing it, in your own words. OTHER: they asked or said something unrelated. Answer only that, then add one statement (not a question) that you can finish what you were saying. Never repeat what they already heard.";
-const VOICE_OPENER_NOTE = "A short reaction may already have been said aloud, so do not open with one (no Oh no, Hmm, Sure, Great); start with your answer.";
+export const INTERRUPTED_GUIDANCE = "About the part of your last reply the person did not hear: they cut in while you were speaking it. First decide which ONE case their words are, then follow only that case, and always say something. STOP: they asked you to stop, said goodbye or turned the subject down. Answer them and do not go back to what you were saying. SKIP: they want you to get to the point or move on. Give only the point or the next step, in one sentence, and do not repeat what they heard. FIX: they corrected you or gave new facts. Give a new, shorter answer and do not finish the old one. ABOUT: they asked about what you were saying. Answer in one short sentence, then carry on with your reply from where they stopped hearing it, in your own words. OTHER: they asked or said something unrelated. Answer only that, then add one statement (not a question) that you can finish what you were saying. Never repeat what they already heard.";
+export const VOICE_OPENER_NOTE = "A short reaction may already have been said aloud, so do not open with one (no Oh no, Hmm, Sure, Great); start with your answer.";
 const CAMERA_GUIDANCE = "About the camera look above: say only what it says, name only the people listed as recognized and never name anyone else from how they look, and when it does not cover the question say you cannot see that. Mention it only when it helps.";
 
 export function contextToMessages(...args: Parameters<typeof assembleTurnPrompt>): LlmMessage[] {
@@ -258,7 +258,7 @@ export const PROMPT_PART_ORDER = Object.freeze([
 ] as const);
 
 /** PROMPT-BUDGET-01: the one assembler. Optional blocks register in promptModules.ts; only those that apply to this turn are rendered, within the surface's token budget. `blocks` lists what was sent, for the budget table. */
-export function assembleTurnPrompt(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false, turnShape?: TurnShape | null): AssembledPrompt {
+export function assembleTurnPrompt(context: readonly ContextItem[], utterance: string, persona: Persona, plan: ReplyPlan, signal: TurnSignal, surfaceClass: SurfaceClass, pictures: readonly LlmImagePart[] = [], cutAfterMemory = false, topicBlock = "", identityName?: string, languageLine = "", scheduledPreviousResult?: string, person?: PersonRow, voiceAllowed = false, turnShape?: TurnShape | null, prefixOptions: PrefixOptions = {}): AssembledPrompt {
   // VISION-02c: pictures ride with the person's raw words on the final
   // user message; the labelled text section never replaces the image parts.
   const windowItems = context.filter((item) => item.source === "window");
@@ -302,9 +302,9 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   // I18N-C1: the fixed language line closes the stable prefix (after the persona sections and the topic block), ahead of the stable context lines. turnNext.ts decides it once per turn; "" for every English locale and every turn that is not a written adult one, and a bare turn never reaches this function.
   // COMP-07 (RULES.md rule 14, second exception): the written chat voice block closes the instructions, rebuilt from this turn's companion. `voiceAllowed` is false for system-task turns; Code, search and tool calls never reach this function.
   const voice = voiceAllowed && surfaceClass === "written" && !persona.impression_brief && getHouseholdSettingValue("chat.companion_tone") === true ? companionVoiceBlock(persona) : null;
-  const systemText = `${buildStablePrefix(persona, promptSurfaceClass, topicBlock, identityName, person)}${languageLine ? `\n\n${languageLine}` : ""}${stableContextLines}${voice ? `\n\n${voice}` : ""}`;
+  const systemText = `${buildStablePrefix(persona, promptSurfaceClass, topicBlock, identityName, person, prefixOptions)}${languageLine ? `\n\n${languageLine}` : ""}${stableContextLines}${voice ? `\n\n${voice}` : ""}`;
   messages.push({ role: "system", content: systemText });
-  for (const part of stablePrefixParts(persona, promptSurfaceClass, identityName)) addBlock(part.id, "system", part.text);
+  for (const part of stablePrefixParts(persona, promptSurfaceClass, identityName, prefixOptions)) addBlock(part.id, "system", part.text);
   addBlock("persona-impression", "system", persona.impression_brief ?? "");
   addBlock("topic-block", "system", topicBlock);
   addBlock("language-line", "system", languageLine);

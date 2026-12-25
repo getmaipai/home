@@ -17,7 +17,8 @@ import { hubTimeZone } from "@/lib/news/dayParts";
 import { promptNow } from "@/lib/benchSampling";
 import { pickRefusalVariant, varyKnownConstant } from "@/lib/replyVariation";
 import { StatusChannel } from "@/lib/statusChannel";
-import { composePersonaPrompt, DEFAULT_PERSONA, WRITTEN_ANSWER_GUIDANCE, INFORMATION_HANDLING_POLICY, NATURALNESS_POLICY, type Persona } from "@/lib/persona";
+import { DEFAULT_PERSONA, type Persona } from "@/lib/persona";
+import { companionIdentity, composeCompanionPrompt, type CompanionPlace } from "@/lib/companionPrompt";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { PersonRow } from "@/types";
@@ -129,8 +130,8 @@ export function deriveCrisisResources(safety: SafetyResult): string | undefined 
 // the stable prefix's own fragments one at a time, including the
 // identity line and this suffix on their own, ahead of the persona's
 // dials - it needs the exact real text, never a re-typed copy.
-export function identityLine(persona: Persona, identityName = persona.display_name): string {
-  return `You are ${identityName}, a private, self-hosted AI assistant for this household.`;
+export function identityLine(persona: Persona, identityName = persona.display_name, place: CompanionPlace = "written"): string {
+  return companionIdentity(place, identityName);
 }
 
 // TRUEUP-01 (docs/plans/chat-trueup-2026-09-23.md, the owner's rule of
@@ -239,89 +240,6 @@ export function visibleReplyMaxTokens(maxWords: number, thinking: boolean | unde
 // drift (the row: "five rows (MAX_MEMORY_SNIPPETS)").
 export const MAX_MEMORY_SNIPPETS = 5;
 
-// Step 4's own two: "rules" (INFORMATION_HANDLING_POLICY, currently 648
-// chars - CORRECTION-02 added one sentence, dev.md "Design pass over
-// the reserved items") and "companion" (composePersonaPrompt()'s output, which
-// genuinely varies per persona) each get their own cap too - the bot's
-// test_prompt_budget.py precedent this step copies found rules alone
-// once hit 68% of a prompt with no independent section cap to stop it.
-// 950 until 2026-12-02: the four honesty lines took the policy to 1307 chars and capSection was cutting its tail.
-export const MAX_RULES_SECTION_CHARS = 1350;
-// Session C step 4: NATURALNESS_POLICY's own budget, separate from
-// MAX_RULES_SECTION_CHARS above - a distinct concern (how something
-// sounds spoken aloud, not what information handling is allowed) added
-// after INFORMATION_HANDLING_POLICY was already sized against real
-// content, so it gets its own headroom rather than silently eating into
-// a cap measured before it existed.
-// Sized like every other section here: real content (383 chars) plus
-// headroom, the same ~30% margin INFORMATION_HANDLING_POLICY's own
-// real/800-cap ratio already uses (648/800 as of CORRECTION-02,
-// 2026-09-26; 617/800 when this comment was written) - a code review (2026-09-06)
-// pointed out this pushes the worst-case stable prefix (every section
-// simultaneously at its own max) to roughly 3,600 of PROMPT_SYSTEM_
-// CHAR_BUDGET's 4,000, leaving under 400 for the whole volatile zone
-// (household, speaker, memory, re-anchor, summary, matched skills) on a
-// household with a verbose persona and several installed packages.
-// Real, and worth knowing, but not a new failure mode: nothing in that
-// zone was ever protected against the same naive concatenate-then-slice
-// truncation except "time last" (this function's own header comment) -
-// a maxed-out household already relied on graceful degradation there,
-// not a guarantee every section fits. This section's fixed content
-// (hardcoded prose, not household data) can never itself exceed 383
-// regardless of the cap, so the actual, not worst-case, cost of this
-// addition is exactly those 383 chars.
-export const MAX_NATURALNESS_SECTION_CHARS = 500;
-// Step 8 (session-a-intelligence.md) added each companion's own
-// few-shot examples to this section (composePersonaPrompt()'s own
-// examplesBlock()), which pushed the real catalog's longest fragment
-// (composePersonaPrompt("tutor")) from ~645 chars to ~941 - re-measured
-// against real content rather than assumed unchanged, the same step-4
-// lesson ("sized from real content with headroom, not picked arbitrarily
-// and then found too small") applying a second time to the same
-// constant. 1200 gives real headroom above that, matching
-// MAX_SKILLS_SECTION_CHARS's own budget for the section most likely to
-// grow with real content.
-// 1900 now (Tessa 1832, Rivet 1787 fit). ROBOT-VOICE-02: 1700, because Rivet's adult section was 1616 characters and the cap cut its last two few-shot examples mid-word.
-export const MAX_COMPANION_SECTION_CHARS = 1900;
-
-// PREFIX-CLASS-01: the written class's own composePersonaPrompt() output
-// now folds what used to be three separate capped sections (companion,
-// rules, naturalness) into one - capped at their combined budget rather
-// than inventing a new one, so the written branch's worst case is no
-// larger than the spoken branch's already-accepted worst case above.
-// A code review (2026-09-23) flagged a single combined cap as riskier
-// than three independent ones: if the joined string ever ran long,
-// capSection's own slice-and-append-"..." would land inside whichever
-// fragment happens to be last (today, WRITTEN_VOICE_POLICY), silently
-// dropping the structure-permission policy rather than truncating
-// persona-specific text the way the old three-cap version could only
-// ever do to the companion section. On the written class specifically
-// this is unreachable by construction, not just unreached today:
-// composePersonaPrompt(persona, "written") never includes the few-shot
-// examples block (spoken-only, examplesBlock() is skipped entirely on
-// written) or any other free-text, household-varying content - every
-// component is one of a small number of fixed strings selected from a
-// Record by dial value, so the output's maximum possible length is a
-// fixed, computable bound (measured under 1200 chars across every
-// bundled persona), nowhere near this cap. The cap stays as defensive
-// headroom, not a guard against real growth; a future written-class
-// addition that DOES add free text would need its own reasoning about
-// truncation order, the same way this comment now flags for the next
-// reader.
-const MAX_WRITTEN_VOICE_SECTION_CHARS = MAX_COMPANION_SECTION_CHARS + MAX_RULES_SECTION_CHARS + MAX_NATURALNESS_SECTION_CHARS;
-
-/** Shared by every capped section below (a code review pass on this
- * step found the same "slice then append '...'" logic repeated inline
- * five times, each one actually allowing the result to run 3 chars past
- * its own declared cap for the ellipsis) - one place, and the ellipsis
- * now counts INSIDE maxChars, so "each section has a cap" is a real,
- * exact guarantee a test can assert on directly, not an approximation. */
-export function capSection(text: string, maxChars: number): string {
-  if (text.length <= maxChars) return text;
-  if (maxChars <= 3) return text.slice(0, maxChars);
-  return text.slice(0, maxChars - 3) + "...";
-}
-
 /** The stable-prefix half of buildSystemPrompt() below (step 4:
  * "identity and companion, information policy, standing skills") -
  * factored out (issue #15, session-f-platform-and-trust.md step 3) so a
@@ -367,37 +285,27 @@ export function capSection(text: string, maxChars: number): string {
  * companion/rules/naturalness sections it composes with are unchanged
  * (the spoken persona fragments stay, as the designed fallback until
  * EVAL-03). */
-export function buildStablePrefix(persona: Persona = DEFAULT_PERSONA, surfaceClass: SurfaceClass = "spoken", topicBlock = "", identityName?: string, person?: PersonRow): string {
-  const prefix = stablePrefixBody(persona, surfaceClass, identityName);
+/** Where the companion speaks from and what its body can do; the same values give the same bytes. */
+export interface PrefixOptions { place?: CompanionPlace; bodyClauses?: readonly string[] }
+
+export function buildStablePrefix(persona: Persona = DEFAULT_PERSONA, surfaceClass: SurfaceClass = "spoken", topicBlock = "", identityName?: string, person?: PersonRow, options: PrefixOptions = {}): string {
+  const prefix = stablePrefixBody(persona, surfaceClass, identityName, options);
   const preference = person ? getPersonSettingValue(person, "chat.talk_preferences") : "";
   const withPreference = typeof preference === "string" && preference.length > 0 ? `${prefix}\n\nHow this person likes to be talked to: ${preference}` : prefix;
   // MINOR-TOPICS-01c: the sensitive-subject block follows the persona sections; "" (an adult) adds nothing.
   return topicBlock.length > 0 ? `${withPreference}\n\n${topicBlock}` : withPreference;
 }
 
-function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): string {
-  const body = stablePrefixParts(persona, surfaceClass, identityName).map((p) => p.text).join(" ");
+function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identityName?: string, options: PrefixOptions = {}): string {
+  const body = stablePrefixParts(persona, surfaceClass, identityName, options).map((p) => p.text).join(" ");
   return persona.impression_brief ? `${body} ${persona.impression_brief}` : body;
 }
 
 /** PROMPT-BUDGET-01: the stable prefix as labelled parts (joined with one space, byte-identical to the former single string), so the prompt budget table can show what each part costs. */
-export function stablePrefixParts(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): { id: string; text: string }[] {
-  if (surfaceClass === "written") {
-    const parts = [
-      { id: "identity", text: identityLine(persona, identityName) },
-      { id: "surface-suffix", text: stableSuffixFor("written") },
-      { id: "written-guidance", text: WRITTEN_ANSWER_GUIDANCE },
-    ];
-    const voiceSection = capSection(composePersonaPrompt(persona, "written"), MAX_WRITTEN_VOICE_SECTION_CHARS);
-    return voiceSection.length > 0 ? [...parts, { id: "persona-voice", text: voiceSection }] : parts;
-  }
-  return [
-    { id: "identity", text: identityLine(persona, identityName) },
-    { id: "surface-suffix", text: stableSuffixFor(surfaceClass) },
-    { id: "persona-voice", text: capSection(composePersonaPrompt(persona, surfaceClass), MAX_COMPANION_SECTION_CHARS) },
-    { id: "information-rules", text: capSection(INFORMATION_HANDLING_POLICY, MAX_RULES_SECTION_CHARS) },
-    { id: "naturalness", text: capSection(NATURALNESS_POLICY, MAX_NATURALNESS_SECTION_CHARS) },
-  ];
+export function stablePrefixParts(persona: Persona, surfaceClass: SurfaceClass, identityName?: string, options: PrefixOptions = {}): { id: string; text: string }[] {
+  // COMPANION-PROMPT-01: one generator (companionPrompt.ts) composes the blocks; nothing here is sliced.
+  const place: CompanionPlace = options.place ?? (surfaceClass === "written" ? "written" : "voice");
+  return composeCompanionPrompt({ persona, place, identityName, bodyClauses: options.bodyClauses });
 }
 
 // A `routing.patterns` entry is a literal string with at most one `*`

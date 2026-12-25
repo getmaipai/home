@@ -86,7 +86,7 @@ describe("resolveLocale against the database", () => {
     expect(resolveLocale(row)).toBe("es");
     const after = buildStablePrefix(DEFAULT_PERSONA, "written");
     expect(after).toBe(before);
-    expect(after).toBe(`You are MaiPai, a private, self-hosted AI assistant for this household. Nothing you say leaves this house. You cannot tell who a person in a photo is. ${WRITTEN_ANSWER_GUIDANCE}`);
+    expect(after).toBe(`You are MaiPai, chatting in writing with someone in this household. Nothing you say leaves this house. You cannot tell who a person in a photo is. ${WRITTEN_ANSWER_GUIDANCE}`);
     expect(buildStablePrefix(DEFAULT_PERSONA, "spoken")).not.toMatch(/Spanish|español|language is/i);
   });
 });

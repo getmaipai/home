@@ -95,7 +95,7 @@ describe("robot names", () => {
     expect(allowed.status).toBe(200);
     expect(await allowed.json()).toMatchObject({ id: first.deviceId, name: "stackchan" });
     const renamedRobot = getDeviceById(first.deviceId)!;
-    expect(buildStablePrefix(DEFAULT_PERSONA, "spoken", "", renamedRobot.name)).toStartWith("You are stackchan, a private, self-hosted AI assistant for this household.");
+    expect(buildStablePrefix(DEFAULT_PERSONA, "spoken", "", renamedRobot.name)).toStartWith("You are stackchan. You are talking out loud with someone in this household.");
   });
 });
 
