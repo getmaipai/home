@@ -43,6 +43,7 @@ import { createVoiceTrace, type VoiceTrace } from "@/lib/voice/voiceTrace";
 import { browserFamily, createEchoGate, type EchoGate } from "@/lib/voice/echoGate";
 import { isOwnEcho, isOwnEchoTurn, normalizeOwnEchoTranscript } from "@/lib/voice/ownEcho";
 import { BARGE_IDLE, nextBargeState, type BargeEvent, type BargeState } from "@/apps/chat/voiceBargeMachine";
+import { decideFinal } from "@/apps/chat/voiceSessionMachine";
 import { isContinuePhrase, RESUME_SILENCE_MS, usableNote, type ResumeNote } from "@/apps/chat/voiceResume";
 
 export interface LiveVoiceSessionProps {
@@ -667,13 +668,17 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
             const spokenWords = homeVoiceWords();
             const echoTurn = isOwnEchoTurn({ transcript: text, spoken: spokenWords.join(" "), speechStartMs: speechStartedAtRef.current, lastSpokeMs: lastHomeSpokeAtRef.current, nowMs, followedAcceptedCutIn: lastAcceptedCutInAtRef.current > lastHomeSpokeAtRef.current });
             trace("final", { words: text.split(/\s+/).filter(Boolean).length, stripped: text.length !== message.v.trim().length, mode: modeRef.current, speaking: isReplySpeaking() });
+            // VOICE-MACHINE-01: voiceSessionMachine.decideFinal picks the route; the branches below only run its effects.
+            const ownReactionEcho = Boolean(normalized && lastReactionTextRef.current && Date.now() - lastReactionAtRef.current < 4000 && normalized === normalizedTranscript(lastReactionTextRef.current));
+            const decision = decideFinal({
+              text, normalized, reaction: Boolean(normalized) && isReaction(normalized, text), continuePhrase: isContinuePhrase(text), ownReactionEcho,
+              ownEcho: Boolean(normalized) && (isOwnEcho(text, spokenWords) || echoTurn.drop), hasResumeNote: Boolean(resumeNoteRef.current),
+              mode: modeRef.current, bargeIn: voiceBargeIn, replySpeaking: isReplySpeaking(), muted: mutedRef.current, paused: bargeRef.current.paused,
+            });
             // VOICE-QUICK-02: the microphone can hear Home's own reaction. A transcript that is just that reaction, right after it played, is her voice, not the person's.
-            if (normalized && lastReactionTextRef.current && Date.now() - lastReactionAtRef.current < 4000 && normalized === normalizedTranscript(lastReactionTextRef.current)) {
-              lastReactionTextRef.current = "";
-              break;
-            }
+            if (decision.kind === "drop_own_reaction") { lastReactionTextRef.current = ""; break; }
             // ECHO-GUARD-01: a final that is Home's own voice, while she speaks or just after, is dropped: she carries on, nothing is sent.
-            if (normalized && (isOwnEcho(text, spokenWords) || echoTurn.drop)) {
+            if (decision.kind === "drop_echo") {
               echoCounters.dropped++; echoDropsRef.current += 1;
               trace("echo_final", { words: normalized.split(" ").length });
               runBarge({ t: "final_echo" });
@@ -683,27 +688,24 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
               break;
             }
             // HOME-12: she was cut in on and stopped. Quiet, a bare reaction or "go on" carries her on from the sentence she stopped in; anything else is a new turn.
-            if (resumeNoteRef.current && modeRef.current === "listening") {
-              if (!normalized || isReaction(normalized, text) || isContinuePhrase(text)) {
-                speechStartedAtRef.current = -1;
-                resumeFromNote();
-                traceRef.current?.endUtterance();
-                discardSpeculation();
-                break;
-              }
+            if (decision.kind === "resume_note") {
+              speechStartedAtRef.current = -1;
+              resumeFromNote();
+              traceRef.current?.endUtterance();
+              discardSpeculation();
+              break;
             }
             clearResume();
-            if (normalized) lastAcceptedCutInAtRef.current = nowMs;
+            if (decision.markCutIn) lastAcceptedCutInAtRef.current = nowMs;
             speechStartedAtRef.current = -1;
-            if (voiceBargeIn && isReplySpeaking() && !mutedRef.current) {
-              if (!normalized || isReaction(normalized, text) || (bargeRef.current.paused && isContinuePhrase(text))) {
-                // Only noise or a bare reaction: carry on speaking.
-                runBarge({ t: "final_reaction", words: normalized ? normalized.split(" ").length : 0 });
-                if (speculationRef.current) { discardSpeculation(); speculativeOutcomeRef.current = "discarded"; }
-                break;
-              }
-              runBarge({ t: "final_words", words: normalized.split(" ").length });
-            } else if (voiceBargeIn && modeRef.current === "thinking" && !mutedRef.current) {
+            if (decision.kind === "reaction_carry_on") {
+              // Only noise or a bare reaction: carry on speaking.
+              runBarge({ t: "final_reaction", words: decision.words });
+              if (speculationRef.current) { discardSpeculation(); speculativeOutcomeRef.current = "discarded"; }
+              break;
+            }
+            if (decision.kind === "send" && decision.stopForWords > 0) runBarge({ t: "final_words", words: decision.stopForWords });
+            else if (decision.kind === "send" && decision.interruptThinking) {
               trace("interrupt", { words: normalized.split(" ").length, thinking: true });
               interrupt("voice");
             }
