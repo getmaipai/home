@@ -38,6 +38,7 @@ import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { isSleepRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
 import { replyMoodFor, robotCue } from "@/lib/robotAddressedCue";
 import { unheardLineFor } from "@/lib/unheardLine";
+import { closingLineFor, isClosingTurn } from "@/lib/closingLine";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
@@ -632,6 +633,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
             if (fullText.trim() === "") {
               const held = (value?.reply?.speech ?? value?.reply?.text ?? "").trim();
               if (held !== "") { fullText = held; started = true; yield held; }
+              else if (isClosingTurn(result.signal)) { const line = closingLineFor(robotDeviceId ?? actor.id, resolvePersona(robotDeviceId ? robotCompanionOf(robotDeviceId)?.id : undefined)?.speech_flavor); fullText = line; started = true; yield line; } // CLOSING-LINE-01
             }
             break;
           }

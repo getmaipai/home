@@ -29,6 +29,31 @@ describe("a turn that was meant to be answered and was not", () => {
     rig.close();
   });
 
+  test("a thank-you the model left empty gets a short word back, never the sorry line", async () => {
+    const rig = makeRig({ stream: [], signal: { primary_act: "inform", secondary_acts: ["closing"] } });
+    await rig.say("Rivet can you thank you that helped");
+    const said = says(rig);
+    expect(rig.records.map((r) => r.outcome)).toEqual(["answered"]);
+    expect(said.length).toBe(1);
+    expect(said[0]).not.toMatch(/did not catch/u);
+    expect(said[0]!.split(" ").length).toBeLessThanOrEqual(5);
+    rig.close();
+  });
+
+  test("a thank-you the model answered keeps the model's words", async () => {
+    const rig = makeRig({ stream: ["Glad that worked out."], signal: { primary_act: "inform", secondary_acts: ["closing"] } });
+    await rig.say("Rivet can you thank you that helped");
+    expect(says(rig)).toEqual(["Glad that worked out."]);
+    rig.close();
+  });
+
+  test("an empty turn that is not a closing still gets the sorry line", async () => {
+    const rig = makeRig({ stream: [], signal: { primary_act: "question", secondary_acts: [] } });
+    await rig.say("Rivet can you tell me a joke");
+    expect(says(rig)).toEqual(["Sorry, I did not catch that."]);
+    rig.close();
+  });
+
   test("the voice returns nothing: one try, then no loop", async () => {
     const rig = makeRig({ synth: () => ({ async *[Symbol.asyncIterator]() { /* no audio */ } }) });
     await rig.say("Rivet can you tell me a joke");
