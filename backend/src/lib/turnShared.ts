@@ -304,7 +304,7 @@ function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identity
 /** PROMPT-BUDGET-01: the stable prefix as labelled parts (joined with one space, byte-identical to the former single string), so the prompt budget table can show what each part costs. */
 export function stablePrefixParts(persona: Persona, surfaceClass: SurfaceClass, identityName?: string, options: PrefixOptions = {}): { id: string; text: string }[] {
   // COMPANION-PROMPT-01: one generator (companionPrompt.ts) composes the blocks; nothing here is sliced.
-  const place: CompanionPlace = options.place ?? (surfaceClass === "written" ? "written" : "voice");
+  const place: CompanionPlace = surfaceClass === "written" ? "written" : options.place ?? "voice";
   return composeCompanionPrompt({ persona, place, identityName, bodyClauses: options.bodyClauses });
 }
 

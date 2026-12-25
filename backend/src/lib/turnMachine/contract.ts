@@ -227,6 +227,8 @@ export interface TurnState {
   surface: Surface;
   /** Current paired robot name; only used to replace the identity line on robot turns. */
   robotName?: string;
+  /** COMPANION-PROMPT-01: the cached prefix's place and body clauses for a turn from a robot; absent for web chat. One value for every prompt build of the turn, so the prefix bytes never differ between them. */
+  prefixOptions?: import("@/lib/turnShared").PrefixOptions;
   replyVoiceId?: string;
   /** THIN-0D: the robot body's own speaker_evidence and present list,
    * honored on the robot surface only (routes/turn.ts); absent for every

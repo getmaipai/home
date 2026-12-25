@@ -107,6 +107,25 @@ export function addDeviceCapability(id: string, capability: string): void {
   db.update(devices).set({ capabilities: JSON.stringify([...device.capabilities, capability]) }).where(eq(devices.id, id)).run();
 }
 
+/** COMPANION-PROMPT-01: the sentinel kept in a device's capability list once the robot has reported its capabilities (even an empty set). Without it the list is unknown, and unknown is never read as "none". */
+export const CAPABILITIES_REPORTED = "capabilities_reported";
+
+/** A robot's state frame carried its declared capabilities: merge them (never remove one) and mark the list as reported. */
+export function mergeReportedCapabilities(id: string, declared: readonly string[]): void {
+  const device = getDeviceById(id);
+  if (!device) return;
+  const next = [...new Set([...device.capabilities, ...declared, CAPABILITIES_REPORTED])];
+  if (next.length === device.capabilities.length) return;
+  db.update(devices).set({ capabilities: JSON.stringify(next) }).where(eq(devices.id, id)).run();
+}
+
+/** The robot's declared capability names for its companion prompt, or null when it has never reported them. */
+export function reportedCapabilitiesOf(id: string): string[] | null {
+  const device = getDeviceById(id);
+  if (!device || !device.capabilities.includes(CAPABILITIES_REPORTED)) return null;
+  return device.capabilities.filter((c) => c !== CAPABILITIES_REPORTED);
+}
+
 /** Create a device record before its first token is issued (hosted robots). */
 export function createHostedRobot(name: string, personId: string, capabilities: string[] = ["no_vendor_login", "mic", "speaker", "screen", "camera"]): Device {
   return createDevice("robot", name, personId, capabilities ?? ["no_vendor_login", "mic", "speaker", "screen", "camera"]);

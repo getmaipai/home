@@ -90,6 +90,7 @@ import { AFFIRMATIVE_RE } from "@/lib/consentVocab";
 import { newConversationTurnId } from "@/lib/id";
 import { buildTurnStats } from "@/lib/turnStats";
 import { contextToMessages } from "./messages";
+import { robotPrefixOptions } from "@/lib/robotBody";
 import { topicBlockForTurn } from "@/lib/topicPrompt";
 import { resolveLocale } from "@/lib/locale";
 import type { ContextSegmentKey } from "@/wire";
@@ -375,8 +376,8 @@ export function answeredByFor(persona: Persona, via: import("@/wire").AnsweredBy
 async function measuredContextSegments(state: TurnState): Promise<Partial<Record<ContextSegmentKey, number>> | undefined> {
   if (state.bare || state.generations.length === 0) return undefined;
   try {
-  const base = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], false, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor, !state.background, state.turnShape);
-  const memoryCut = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], true, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor, !state.background, state.turnShape);
+  const base = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], false, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor, !state.background, state.turnShape, state.prefixOptions);
+  const memoryCut = contextToMessages(state.context, state.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], true, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor, !state.background, state.turnShape, state.prefixOptions);
   const windowEnd = 1 + state.context.filter((item) => item.source === "window").length;
   const [prefix, withTools, withHistory, withMemory] = await Promise.all([
     countTokens(base.slice(0, 1)),
@@ -935,6 +936,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     actor,
     surface,
     ...(surface === "robot" && opts.robotName ? { robotName: opts.robotName } : {}),
+    // COMPANION-PROMPT-01: a turn from a robot (spoken at the robot, or chat tied to one) builds the bot prompt with its body clauses; web chat gets none.
+    ...(((surface === "robot" && opts.deviceId) || (surface === "chat" && conversation.device_id)) ? { prefixOptions: robotPrefixOptions(surface === "robot" ? opts.deviceId : conversation.device_id) } : {}),
     ...(surface === "chat" && conversation.device_id ? { deviceId: conversation.device_id, robotName: getDeviceById(conversation.device_id)?.name, replyVoiceId: voiceForSpeech({ actor, deviceId: conversation.device_id }) } : {}),
     ...(surface === "robot" ? { speakerEvidence: opts.speakerEvidence ?? null, present: opts.present ?? null } : {}),
     ...(voiceVerdict === "disagree" ? { voiceMatchDisagreed: true } : {}),

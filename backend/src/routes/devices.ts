@@ -26,7 +26,7 @@ import "@/lib/robotFaces";
 import { LIVE_VIEW_CONTENT_TYPE, getLiveView, liveViewAdmits, liveViewStream, pushLiveFrame, startLiveView, stopLiveView } from "@/lib/liveView";
 import { requireAuth, requireRole, requireDeviceSession, resolveHumanSession } from "@/middleware/auth";
 import { mediaBandOf } from "@/lib/media/band";
-import { mayHoldMediaOffline, listDevicesForPerson, listDevicesByKind, deleteDevice, getDeviceById, setDeviceOfflineScope, updateDevice, addDeviceCapability } from "@/lib/devices";
+import { mayHoldMediaOffline, listDevicesForPerson, listDevicesByKind, deleteDevice, getDeviceById, setDeviceOfflineScope, updateDevice, addDeviceCapability, mergeReportedCapabilities } from "@/lib/devices";
 import { forgetRobotSocketAddress, getDeviceState, getPendingMotorRebootOffer, getRobotSocketAddress, markMotorRebootAnswered, recordRobotMood, recordRobotSocketAddress, resolveRequestDevice, stateForViewer, upsertDeviceState } from "@/lib/deviceStates";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { countsPerDay, resetTuning, tunedOffsetMs } from "@/lib/robotAddressedLog";
@@ -234,6 +234,7 @@ devicesRoutes.openapi(updateMyStateRoute, (c) => {
   upsertDeviceState(device.id, c.req.valid("json"));
   // A robot that sends a mood has a care mood, whichever way it reports (state frame here, check-in below).
   if (c.req.valid("json").mood) addDeviceCapability(device.id, "care_mood");
+  if (c.req.valid("json").capabilities) mergeReportedCapabilities(device.id, c.req.valid("json").capabilities!);
   noteRobotStateFrame(device.id, c.req.valid("json"));
   noteRobotPower(device.id, c.req.valid("json").power);
   noteRobotHealth(device.id, c.req.valid("json").health);

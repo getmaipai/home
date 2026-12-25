@@ -2,7 +2,7 @@
 export interface ReplyScore { praiseOpener: boolean; echo: boolean; trailingQuestion: boolean; tooLong: boolean; words: number }
 export const MAX_SPOKEN_WORDS = 40;
 
-const PRAISE = /^\s*(?:(?:that'?s |what )?an? )?(?:great|good|excellent|wonderful|fantastic|interesting|fair) (?:question|point)|^\s*(?:i understand|i'?m (?:so )?sorry to hear|i'?m so sorry|absolutely|of course|certainly|sure thing|thanks? (?:you )?for (?:sharing|asking)|happy to help|i'?d be happy)/i;
+const PRAISE = /^\s*(?:(?:that'?s |what )?an? )?(?:great|good|excellent|wonderful|fantastic|interesting|fair) (?:question|point)|^\s*(?:i understand|i'?m (?:so )?sorry to hear|i'?m so sorry|absolutely|of course|certainly|sure thing|thanks? (?:you )?for (?:sharing|asking)|happy to help|i'?d be happy|congrat|that'?s (?:so |really |just )?(?:amazing|awesome|fantastic|huge|wonderful|great|incredible)|(?:sounds|that sounds) (?:rough|awful|tough|hard)|i hope|hope you|hope your)/i;
 const MORE_HELP = /(?:anything else|let me know|can i help|how can i help|want me to|would you like)/i;
 
 const tokens = (s: string): string[] => s.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").split(/\s+/).filter(Boolean);
