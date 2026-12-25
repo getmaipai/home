@@ -409,7 +409,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * line when the clip's samples are fed and none of its utterances is still open; a clip that never finishes ends at its own timeout. A final that
    * reaches an ended clip is dropped, never treated as a live line.
    */
-  type KeptClip = { turn: OverheardTurn; feeding: boolean; open: number; finals: string[]; ended: boolean; expireAt: number; chunks: Float32Array[]; samples: number; directions: number[]; evidence: unknown[]; evidenceAt: number[] };
+  type KeptClip = { turn: OverheardTurn; feeding: boolean; open: number; finals: string[]; ended: boolean; expireAt: number; chunks: Float32Array[]; samples: number; directions: number[]; evidence: unknown[]; evidenceAt: number[]; /** The clip's own trace, opened when its words come: it never writes onto a live line's trace. */ trace?: string | null };
   /** When the last clip ended, so a final that no utterance owns right after it is dropped and never taken for a live line. */
   let clipEndedAt = Number.NEGATIVE_INFINITY;
   let clip: KeptClip | null = null;
@@ -853,8 +853,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const evidence = kept ? kept.evidence : utteranceEvidence;
     const evidenceAgeS = (kept ? kept.evidenceAt : utteranceEvidenceAt).map((at) => deps.now() - at);
     if (!kept) { utteranceDirections = []; utteranceEvidence = []; utteranceEvidenceAt = []; }
-    if (!gated) note(openTrace(), "transcribed", { count: text.length });
-    const heardTrace = hearTrace;
+    // A kept clip has a trace of its own: whatever happens to it is noted there, never on the line the person is saying now.
+    if (kept && kept.trace === undefined) kept.trace = deps.trace?.begin() ?? null;
+    if (kept && gated && kept.trace) hearTrace = kept.trace; // answered: from here it is the live turn
+    if (!gated) note(kept ? kept.trace ?? null : openTrace(), "transcribed", { count: text.length });
+    const heardTrace = kept ? kept.trace ?? null : hearTrace;
     const input = { text, clip: kept ? keptAudio(kept) : clipSoFar(), evidence, evidenceAgeS, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) };
     const dropped = (reason: string): void => { note(heardTrace, "dropped", { reason }); if (hearTrace === heardTrace) hearTrace = null; };
     if (!gated && deps.safetyFirstGate) {
@@ -866,13 +869,13 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           dropped("gate");
           if (overheard?.woke && !applied.cued) send(robotCue("relax"));
           if (!overheard) send({ type: "transcript", role: "user", text, final: true }); // a dropped clip leaves nothing on the robot's screen
-          lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
-        } else handleFinal(applied.text, ignored, true, overheard);
+          if (!overheard) { lastFinalAt = null; lastFinalText = null; paused = false; setState("listening"); } // a dropped clip leaves the live line's state alone
+        } else handleFinal(applied.text, ignored, true, overheard, kept);
       }).catch(() => {
         if (closed) return;
         if (heardTrace) tellRobot(heardTrace, false);
         // A kept clip fails closed: a gate that throws never lets it be answered or stored. A live line is answered as before.
-        if (overheard) { dropped("gate"); if (overheard.woke) send(robotCue("relax")); lastFinalAt = null; lastFinalText = null; paused = false; setState("listening"); return; }
+        if (overheard) { dropped("gate"); if (overheard.woke) send(robotCue("relax")); return; }
         handleFinal(text, ignored, true, overheard);
       });
       return;
@@ -883,14 +886,16 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       dropped("gate");
       if (overheard?.woke && !applied.cued) send(robotCue("relax"));
       if (!overheard) send({ type: "transcript", role: "user", text, final: true });
-      lastFinalAt = null;
-      lastFinalText = null;
-      if (paused) paused = false;
-      setState("listening");
+      if (!overheard) {
+        lastFinalAt = null;
+        lastFinalText = null;
+        if (paused) paused = false;
+        setState("listening");
+      }
       return;
     }
     if (applied.text !== text) {
-      handleFinal(applied.text, ignored, true, overheard);
+      handleFinal(applied.text, ignored, true, overheard, kept);
       return;
     }
     const active = replyActive();
@@ -1077,12 +1082,13 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           speechStartedAt = deps.now();
           speechEndedAt = null;
-          deps.onSpeech?.();
+          const clipSpeech = clip !== null && clip.feeding;
+          if (!clipSpeech) deps.onSpeech?.(); // a kept clip is not someone speaking now
           // A fresh utterance starts a fresh clip for the gate. What the robot saw and heard just before a look is kept for the clip's line.
           { const owner = clip && clip.feeding ? clip : null; utterances.push({ owner, at: audioT }); if (owner) owner.open += 1; if (owner === null) { clipChunks = []; clipSamples = 0; utteranceDirections = []; utteranceEvidence = []; utteranceEvidenceAt = []; } }
-          note(openTrace(), "speech_started");
+          if (!clipSpeech) note(openTrace(), "speech_started");
           // Prime the prompt cache mid-speech so the first token is cheap.
-          deps.warm?.();
+          if (!clipSpeech) deps.warm?.();
           break;
         case "speechEnd":
           if (deps.askForPicture?.()) send({ type: "look" });
@@ -1090,10 +1096,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           speechEndedAt = deps.now();
           lastSpeechEndAt = speechEndedAt;
-          note(hearTrace, "speech_ended");
+          if (currentOwner() === null) note(hearTrace, "speech_ended");
           break;
         case "partial": {
-          lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0);
+          if (currentOwner() === null) lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0); // a clip's words stay with the clip
           boundary = true;
           if (isStopWords(event.text)) stop = true;
           else if (event.edge === true && deps.edge && currentOwner() === null) { // a kept clip starts no early model run before its verdict
@@ -1267,7 +1273,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // A failing setting read must not break the session.
   }
 
-  return { audio, overheard, direction, evidence, handled, played, robotTrace, tick, close };
+  /** What the session holds about the speech so far, for tests and diagnostics (never sent anywhere). */
+  const snapshot = () => ({ lastWords: lastWords ? [...lastWords] : null, hearTrace, openUtterances: utterances.length, clipOpen: clip !== null });
+  return { audio, overheard, direction, evidence, handled, played, robotTrace, tick, close, snapshot };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */

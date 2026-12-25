@@ -34,7 +34,7 @@ const spies: Array<{ mockRestore(): void }> = [];
 const judge = (could: "yes" | "no", nameUse: "to" | "about"): AddressedJudge => async () => ({ style: "conversation", could_be_for_me: could, name_use: nameUse });
 const settle = () => new Promise<void>((r) => setTimeout(r, 30));
 const TEXT = "my name is Zed and remember I am allergic to peanuts, and the weather is quite lovely today";
-const empty = { speech: true, voice_bearing_deg: 90, align_ms: 0, faces: [], looked: true };
+const empty = { v: 1, t_ns: 1, speech: true, voice_bearing_deg: 90, align_ms: 0, faces: [], looked: true };
 const EVIDENCE = [empty, empty, empty, empty];
 
 beforeEach(() => {

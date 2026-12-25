@@ -10,6 +10,8 @@ export function beginTvObservation(deviceId: string): () => boolean {
   return () => { const valid = pending.get(deviceId) === token; if (valid) pending.delete(deviceId); return valid; };
 }
 const candidates = new Map<string, Candidate>();
+/** What the learner holds, for tests and diagnostics: the places it is watching and which robots have an observation under way. */
+export function learnedTvSnapshot(): { candidates: Array<[string, Candidate]>; pending: string[] } { return { candidates: [...candidates].map(([id, c]) => [id, { ...c }]), pending: [...pending.keys()] }; }
 export function forgetLearnedTv(deviceId: string): void { candidates.delete(deviceId); pending.delete(deviceId); }
 export function clearLearnedTv(): void { candidates.clear(); pending.clear(); }
 export function expireLearnedTv(now = Date.now()): void {

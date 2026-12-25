@@ -71,7 +71,7 @@ export interface AddressedGate {
   robotReplying(): void;
   robotReplied(text: string): void;
   /** Everything this gate holds between lines, for tests and diagnostics. */
-  snapshot(): { recent: RecentLine[]; pending: unknown; answeredDirectionRad: number | undefined; empty: Array<{ direction: number; count: number }>; wokeAt: number | null };
+  snapshot(): { recent: RecentLine[]; pending: unknown; answeredDirectionRad: number | undefined; empty: Array<{ direction: number; count: number }>; wokeAt: number | null; lastReading: JudgeReading | null };
 }
 
 export function makeAddressedGate(options: AddressedGateOptions): AddressedGate {
@@ -277,12 +277,29 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       if (input.overheard) {
         const deferred: Array<() => void> = [];
         const addressedClip = inputFor(input, deferred);
+        const pendingAtJudge = pending; // the decision this clip may label, and no other
+        const readingBefore = lastReading;
         const decision = await decideClip(input, addressedClip);
+        const readingOfClip = lastReading;
+        lastReading = readingBefore; // judging leaves no reading behind
         if (decision.verdict === "ignore") return finish(input, addressedClip, decision, startedMs);
+        let done: GateDecision | null = null;
         return { ...decision, commit: () => {
-          // Only an answer is a line that stands: it labels the last decision and teaches the voice and place evidence. An offer holds its words and nothing else.
-          if (decision.verdict === "answer") { labelPrevious(input.text); for (const apply of deferred) apply(); }
-          return finish(input, addressedClip, decision, startedMs);
+          if (done) return done; // a clip is committed once
+          // Only an answer is a line that stands: it labels the decision before it (if that is still the pending one) and teaches the voice and place evidence.
+          // An offer holds its words and the cue and nothing else; a notice, or an offer while another is held, is dropped (a clip is never a follow-up).
+          if (decision.verdict === "notice" || (decision.verdict === "offer" && offerStateFor(options.deviceId).pending() !== null)) {
+            done = { verdict: "ignore", reason: "overheard_drop", offer: "verdict" };
+            return done;
+          }
+          const liveOpen = pending !== pendingAtJudge; // a live line was decided while this clip waited
+          if (decision.verdict === "answer") { if (!liveOpen) labelPrevious(input.text); for (const apply of deferred) apply(); }
+          lastReading = readingOfClip;
+          const live = pending;
+          done = finish(input, addressedClip, decision, startedMs);
+          if (liveOpen) pending = live; // the clip never replaces the live line's pending label
+          lastReading = readingBefore;
+          return done;
         } };
       }
       labelPrevious(input.text);
@@ -317,7 +334,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
         prefetched = { key: JSON.stringify(ctx), reading };
       } catch { prefetched = null; }
     },
-    snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: empty.entries(), wokeAt }),
+    snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: empty.entries(), wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
     woke(): void { wokeAt = now(); },
     wokePending,
     robotReplying(): void {

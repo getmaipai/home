@@ -277,18 +277,22 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
     const key = input.text.trim();
     const mine: { who: Who | null } = { who: null };
-    whoByLine.delete(key); // nothing from an earlier line with the same words survives into this one, whatever happens next
+    // A kept clip touches this table only when it is answered: a dropped clip leaves a live line's entry (even one with the same words) alone.
+    if (!input.overheard) whoByLine.delete(key); // nothing from an earlier line with the same words survives into this one, whatever happens next
     let out: GateResult;
     try {
       out = await safetyFirstGateInner(input, mine);
     } catch (error) {
-      whoByLine.delete(key); // a gate that throws leaves unknown evidence behind
+      if (!input.overheard) whoByLine.delete(key); // a gate that throws leaves unknown evidence behind
       throw error;
+    } finally {
+      // The clip's speaker embedding lives only as long as the clip does (rule A2a): released here on every path.
+      if (input.overheard) embeddings.delete(input.clip);
     }
     const allowed = out === "allow" || (typeof out === "object" && out.action === "allow");
     const now = Date.now();
-    for (const [line, entry] of whoByLine) if (now - entry.at > WHO_HOLD_MS) whoByLine.delete(line);
-    if (!allowed || !mine.who) { whoByLine.delete(key); return out; }
+    if (!input.overheard) for (const [line, entry] of whoByLine) if (now - entry.at > WHO_HOLD_MS) whoByLine.delete(line);
+    if (!allowed || !mine.who) { if (!input.overheard) whoByLine.delete(key); return out; }
     whoByLine.set(key, { who: whoByLine.has(key) ? UNKNOWN_WHO : mine.who, at: now });
     return out;
   }
@@ -398,11 +402,15 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       // Judging a kept clip changed nothing (round 4). No judgement at all is never an answer. An answer still faces the check on its words a live
       // line gets before its verdict; a television is dropped and nothing is committed. Only an outcome that stands applies what the clip would change.
       if (verdict === null) return "drop";
-      if (verdict.verdict === "answer") {
-        const content = await automaticTvDirectionDropForTurn(tvArgs);
+      // The check runs read only, for an offer as for an answer; what it would teach the learner is applied inside the commit, never before.
+      let learnLater: (() => void) | undefined;
+      if (verdict.verdict !== "ignore") {
+        const content = await automaticTvDirectionDropForTurn({ ...tvArgs, readOnly: true });
         if (content.drop) return "drop";
+        learnLater = content.apply;
       }
       const final = verdict.commit ? verdict.commit() : verdict;
+      if (final.verdict !== "ignore") learnLater?.();
       noteDecision(input.traceId, final);
       if (final.verdict === "answer") {
         // Answered, so now it is a line like any other: its words (adults only), the spoken language and what it teaches are kept as before.
