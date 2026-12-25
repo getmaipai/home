@@ -56,6 +56,8 @@ describe("grounded self-report check", () => {
     expect(SELF_REPORT_RULES).not.toContain("just here with you");
     expect(SELF_REPORT_RULES).toContain("own voice");
     expect(SELF_REPORT_RULES).toContain("Never reuse a stock line");
+    // "turn the talk back to them" read as "end with a question" (robot-path bench 2026-12-25: trailing questions rose in every arm)
+    expect(SELF_REPORT_RULES).not.toMatch(/turn the talk back/);
     expect(SELF_REPORT_RULES).not.toContain("\u2014");
   });
 });
