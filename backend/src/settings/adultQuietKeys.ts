@@ -10,6 +10,10 @@ export const QUIET_HOURS_DAYS_KEY = "person.quiet_hours.days";
 
 export const isAdultQuietKey = (key: string): boolean => key === QUIET_HOURS_ENABLED_KEY || key === QUIET_HOURS_DAYS_KEY;
 
+/** A minor's own window, `person.quiet_hours.from` / `.to` (pinned spec keys), is a guardian's to set; an adult sets their own. The spec declares no `control` for them, so the registry and settings.ts read it here. */
+export const isQuietWindowKey = (key: string): boolean => key === "person.quiet_hours.from" || key === "person.quiet_hours.to";
+export const QUIET_WINDOW_CONTROL = { child: "guardian", teen: "guardian", adult: "self" } as const;
+
 const control = { child: "guardian", teen: "guardian", adult: "self" } as const;
 const base = { scope: "person", level: "basic", lives_in: "person.notifications", honoured_by: ["home"], control } as const;
 

@@ -73,7 +73,7 @@ import { UI_SETTINGS_KEYS } from "@/settings/uiKeys";
 import { UNPROMPTED_SETTINGS_KEYS } from "@/settings/unpromptedKeys";
 import { ACCESS_SETTINGS_KEYS } from "@/settings/accessKeys";
 import { CHILD_REST_SETTINGS_KEYS } from "@/settings/childRestKeys";
-import { ADULT_QUIET_SETTINGS_KEYS } from "@/settings/adultQuietKeys";
+import { ADULT_QUIET_SETTINGS_KEYS, isQuietWindowKey, QUIET_WINDOW_CONTROL } from "@/settings/adultQuietKeys";
 import { CONTENT_POLICY_SETTINGS_KEYS } from "@/settings/contentKeys";
 import { PERCEPTION_SETTINGS_KEYS } from "@/settings/perceptionKeys";
 import { UNATTENDED_SETTINGS_KEYS } from "@/settings/unattendedKeys";
@@ -130,6 +130,7 @@ function bundledPersonaSettingsKey(raw: unknown[]): SettingsKey | null {
 
 /** The Media allowance's `control` is written once, in allowanceKeys.ts; the spec snapshot's copy of the key has none. */
 function withOwnControl(key: SettingsKey): SettingsKey {
+  if (isQuietWindowKey(key.key)) return { ...key, control: { ...QUIET_WINDOW_CONTROL } };
   const own = key.control ? undefined : ALLOWANCE_SETTINGS_KEYS.find((entry) => entry.key === key.key && entry.control);
   return own ? { ...key, control: own.control } : key;
 }

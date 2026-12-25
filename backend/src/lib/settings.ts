@@ -5,7 +5,7 @@
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
 import { CODING_LEGACY_REDIRECT_KEY, normalizeCodeRedirect } from "@/settings/codingRedirectKeys";
 import { isChildRestKey } from "@/settings/childRestKeys";
-import { isAdultQuietKey } from "@/settings/adultQuietKeys";
+import { isAdultQuietKey, isQuietWindowKey, QUIET_WINDOW_CONTROL } from "@/settings/adultQuietKeys";
 import { resetQuietWindow } from "@/lib/memoryQuietAutoOff";
 import { ROBOT_ON_BY_DEFAULT, unsetDeviceValue } from "@/lib/robotDefaults";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
@@ -953,8 +953,8 @@ function setValueGated(
     ? assertCanSetAccessKey(actor, parsed.kind, parsed.id, key, value)
     : isMediaProtection(key) && parsed.kind === "person"
     ? assertCanSetMediaProtection(actor, parsed.id!)
-    : (isCodingPersonKey(key) || isChildRestKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
-    ? assertCanSetCodingPersonKey(actor, parsed.id!, keyDef as { control?: Record<string, string> })
+    : (isCodingPersonKey(key) || isChildRestKey(key) || isQuietWindowKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
+    ? assertCanSetCodingPersonKey(actor, parsed.id!, isQuietWindowKey(key) ? { control: QUIET_WINDOW_CONTROL } : keyDef as { control?: Record<string, string> })
     : key === COMPANIONS_ALLOWED_KEY
       ? (isOwnerOrAdmin(actor) && (parsed.kind !== "person" || getPersonRole(parsed.id!) !== undefined)
         ? { ok: true as const, value: true as const }
@@ -1269,8 +1269,8 @@ function resetValueGated(actor: PersonRow, scope: string, key: string): Settings
     ? assertCanSetAccessKey(actor, parsed.kind, parsed.id, key, undefined)
     : isMediaProtection(key) && parsed.kind === "person"
     ? assertCanSetMediaProtection(actor, parsed.id!)
-    : (isCodingPersonKey(key) || isChildRestKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
-    ? assertCanSetCodingPersonKey(actor, parsed.id!, keyDef as { control?: Record<string, string> })
+    : (isCodingPersonKey(key) || isChildRestKey(key) || isQuietWindowKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
+    ? assertCanSetCodingPersonKey(actor, parsed.id!, isQuietWindowKey(key) ? { control: QUIET_WINDOW_CONTROL } : keyDef as { control?: Record<string, string> })
     : key === COMPANIONS_ALLOWED_KEY
     ? (isOwnerOrAdmin(actor) && (parsed.kind !== "person" || getPersonRole(parsed.id!) !== undefined)
       ? { ok: true as const, value: true as const }
