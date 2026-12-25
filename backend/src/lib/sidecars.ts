@@ -341,6 +341,12 @@ export interface SidecarConfig {
   beforeStart?: () => Promise<void> | void;
   /** Called with the child's pid once it is running. */
   onSpawn?: (pid: number) => void;
+  /** ROBOT-HOST-SURVIVE-01: when Home exits as the installed service (MAIPAI_SUPERVISED=1, so the service manager starts Home
+   * again), a healthy process of this sidecar is left running instead of killed. A dev or test Home stops it as before. */
+  survivesHubRestart?: boolean;
+  /** Runs at the top of every start, before beforeStart: return the pid of an already running process that is exactly what
+   * this start would produce (the owner proves that), and Home supervises it instead of starting another. Null starts one. */
+  adopt?: () => Promise<number | null> | number | null;
   /** Return false to refuse every start (timer restarts and the Repairs Restart button included). */
   canStart?: () => boolean;
   /** Ascending start order, descending stop order. Ties keep insertion
@@ -367,7 +373,24 @@ export type SidecarDown =
   | { cause: "health_check" }
   | { cause: "stopped"; why: string }
   | { cause: "home_stopping" }
-  | { cause: "start_failed" };
+  | { cause: "start_failed" }
+  // An adopted process is not Home's child, so Home sees only that its pid is gone, never an exit code.
+  | { cause: "exited_while_adopted" };
+function pidAlive(pid: number): boolean { try { process.kill(pid, 0); return true; } catch { return false; } }
+/** Stands in for the child handle of a process Home adopted: the same four things the supervisor uses, read from the pid. */
+function adoptedProcess(pid: number): Bun.Subprocess {
+  let exited: Promise<number> | null = null;
+  return {
+    pid,
+    get exitCode() { return pidAlive(pid) ? null : -1; },
+    signalCode: null,
+    kill(signal?: number | NodeJS.Signals) { try { process.kill(pid, signal ?? "SIGTERM"); } catch { /* already gone */ } },
+    get exited() {
+      exited ??= new Promise<number>((resolve) => { const timer = setInterval(() => { if (!pidAlive(pid)) { clearInterval(timer); resolve(-1); } }, 100); });
+      return exited;
+    },
+  } as unknown as Bun.Subprocess;
+}
 function tellDown(entry: SidecarEntry, down: SidecarDown): void {
   try { entry.config.onDown?.(down); } catch { /* an owner's bookkeeping must never break supervision */ }
 }
@@ -382,6 +405,10 @@ interface SidecarEntry {
   logRing: string[];
   consecutiveFailures: number;
   restartAttempts: number;
+  /** Set by Home's exit handler when it left this process running on purpose (the handler can run twice). */
+  survived?: boolean;
+  /** True while the process was adopted, not started, by this Home (see SidecarConfig.adopt). */
+  adopted?: boolean;
   /** When the current process was started; the backoff resets only after it has stayed healthy for the stable time. */
   startedAt?: number;
   healthTimer: ReturnType<typeof setInterval> | null;
@@ -1334,6 +1361,20 @@ export async function startSidecar(id: string): Promise<void> {
   const { config } = entry;
   markSidecarStartPhase(id, "starting");
   try {
+    const running = (await config.adopt?.()) ?? null;
+    if (running !== null && !entry.stopping) {
+      clearSidecarStart(id);
+      entry.proc = adoptedProcess(running);
+      entry.adopted = true;
+      entry.status = "running";
+      entry.consecutiveFailures = 0;
+      entry.startedAt = Date.now();
+      log(entry, `adopted the running process (pid ${running})`);
+      resolveIssue(`sidecar:${id}`, "crashed");
+      config.onHealthy?.();
+      startHealthLoop(entry);
+      return;
+    }
     await config.beforeStart?.();
     // A stop, or Robots turned off, while beforeStart() was waiting must not spawn the child anyway.
     if (entry.stopping || (config.canStart && !config.canStart())) {
@@ -1371,6 +1412,7 @@ export async function startSidecar(id: string): Promise<void> {
     }
     clearSidecarStart(id);
     entry.proc = proc;
+    entry.adopted = false;
     entry.status = "running";
     entry.consecutiveFailures = 0;
     entry.startedAt = Date.now();
@@ -1413,7 +1455,8 @@ async function pollHealth(entry: SidecarEntry): Promise<void> {
   // A process killed by a signal has no exit code, only the signal's name.
   if (entry.proc.exitCode !== null || entry.proc.signalCode) {
     const signal = entry.proc.signalCode;
-    await handleDown(entry, signal ? `process was killed (${signal})` : `process exited (code ${entry.proc.exitCode})`,
+    if (entry.adopted) await handleDown(entry, "the adopted process is gone", { cause: "exited_while_adopted" });
+    else await handleDown(entry, signal ? `process was killed (${signal})` : `process exited (code ${entry.proc.exitCode})`,
       signal ? { cause: "signal", signal } : { cause: "exit_code", code: entry.proc.exitCode! });
     return;
   }
@@ -1514,13 +1557,30 @@ let gracefulExitRegistered = false;
  * boot; safe to call more than once (a second call is a no-op) since
  * nothing guarantees a caller only invokes it a single time. */
 function killAll(): void {
+  // Read at exit time: the installed service sets it, and its manager starts Home again, so the next Home can adopt.
+  const supervised = process.env.MAIPAI_SUPERVISED === "1";
   for (const entry of registry.values()) {
+    if (supervised && entry.config.survivesHubRestart && entry.proc && (entry.status === "running" || entry.survived)) {
+      entry.survived = true;
+      entry.stopping = true;
+      if (entry.healthTimer) clearInterval(entry.healthTimer);
+      continue;
+    }
     // Told once: the handlers below can run this twice (a signal, then "exit").
     if (entry.proc && !entry.stopping) tellDown(entry, { cause: "home_stopping" });
     entry.stopping = true;
     if (entry.healthTimer) clearInterval(entry.healthTimer);
     entry.proc?.kill();
   }
+}
+/** Test-only: a new Home process has an empty registry and has killed nothing. Timers of the old one are cleared. */
+export function __forgetSidecarsLikeANewHomeForTests(): void {
+  for (const entry of registry.values()) {
+    if (entry.healthTimer) clearInterval(entry.healthTimer);
+    if (entry.restartTimer) clearTimeout(entry.restartTimer);
+  }
+  registry.clear();
+  startProgress.clear();
 }
 /** Test-only: what Home's exit handler does to the sidecars, without exiting the test process. */
 export function __homeExitForTests(): void { killAll(); }

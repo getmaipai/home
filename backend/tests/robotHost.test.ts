@@ -12,7 +12,7 @@ import { resetDb } from "./reset-db";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __resetQuickConnectForTests } from "@/lib/quickConnect";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
-import { __resetSidecarsForTests, __setSidecarTimingForTestsOnly, getSidecar, getSidecarCommand, listSidecars, registerSidecar, unregisterSidecar, stopSidecar } from "@/lib/sidecars";
+import { __forgetSidecarsLikeANewHomeForTests, __homeExitForTests, __resetSidecarsForTests, __setSidecarTimingForTestsOnly, getSidecar, getSidecarCommand, listSidecars, registerSidecar, unregisterSidecar, stopSidecar } from "@/lib/sidecars";
 import { needStates } from "@/lib/statusApps";
 import { __resetFixHandlersForTests, listIssues, fixIssue } from "@/lib/issues";
 import { createRobotHost, forgetRobotHost, startRobotHosts, stopRobotHosts, listRobotHostStatusApps, __resetRobotHostsForTests, __setRobotHostReleaseForTests } from "@/lib/robotHost";
@@ -343,6 +343,80 @@ describe("every exit of the robot program is recorded with its reason", () => {
     expect((await client.put("/api/settings", { scope: "household", key: "home.robots.enabled", value: false })).status).toBe(200);
     await waitUntil(() => reasons(deviceId).includes("robots_off"), 60_000, "an offline row with reason robots_off");
   }, 120_000);
+});
+
+describe("a Home restart leaves the robot program running and the next Home adopts it (ROBOT-HOST-SURVIVE-01)", () => {
+  const pidOf = (deviceId: string) => Number(readFileSync(join(roots, deviceId, "host.pid"), "utf8"));
+  const isAlive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  const kill = (pid: number) => { try { process.kill(pid, "SIGKILL"); } catch { /* already gone */ } };
+  /** Home exits as the installed service does, and a new Home process starts with empty memory. */
+  function homeRestarts(supervised = true): void {
+    if (supervised) process.env.MAIPAI_SUPERVISED = "1"; else delete process.env.MAIPAI_SUPERVISED;
+    __homeExitForTests();
+    __forgetSidecarsLikeANewHomeForTests();
+    __resetRobotHostsForTests();
+    __setSidecarTimingForTestsOnly({ healthPollMs: 100, backoffMs: [100] });
+  }
+  const before = process.env.MAIPAI_SUPERVISED;
+  afterEach(() => { if (before === undefined) delete process.env.MAIPAI_SUPERVISED; else process.env.MAIPAI_SUPERVISED = before; });
+
+  test("the same process serves before and after, with no exit recorded; killed later, it is restarted and the row says adopted", async () => {
+    const { id } = await owner();
+    const { deviceId, ports } = await createRobotHost({ label: "Rivet", personId: id });
+    const pid = pidOf(deviceId);
+    try {
+      homeRestarts();
+      await new Promise((r) => setTimeout(r, 400));
+      expect(isAlive(pid)).toBe(true);
+      expect(await connects(ports.voice!)).toBe(true);
+      await startRobotHosts();
+      expect(getSidecar(`robot-host:${deviceId}`)?.status).toBe("running");
+      expect(pidOf(deviceId)).toBe(pid);
+      expect(isAlive(pid)).toBe(true);
+      expect(robotHistory(deviceId).filter((row) => row.kind === "offline")).toHaveLength(0);
+      // The adopted program is supervised like a started one.
+      kill(pid);
+      await waitUntil(() => robotHistory(deviceId).some((row) => row.reason === "exited_while_adopted"), 20_000, "an offline row with reason exited_while_adopted");
+      await waitUntil(() => getSidecar(`robot-host:${deviceId}`)?.status === "running" && pidOf(deviceId) !== pid, 20_000, "a new program after the adopted one died");
+    } finally { kill(pid); }
+  }, 60_000);
+
+  test("a program whose start would differ now is stopped and started fresh", async () => {
+    const { id } = await owner();
+    const { deviceId } = await createRobotHost({ label: "Rivet", personId: id });
+    const pid = pidOf(deviceId);
+    try {
+      homeRestarts();
+      writeFileSync(join(roots, deviceId, "host.start"), "a start from another pin");
+      await startRobotHosts();
+      await waitUntil(() => getSidecar(`robot-host:${deviceId}`)?.status === "running", 20_000, "the fresh program");
+      expect(pidOf(deviceId)).not.toBe(pid);
+      expect(isAlive(pid)).toBe(false);
+    } finally { kill(pid); }
+  }, 60_000);
+
+  test("a Home that is not the installed service stops the program when it exits, and says why", async () => {
+    const { id } = await owner();
+    const { deviceId } = await createRobotHost({ label: "Rivet", personId: id });
+    const pid = pidOf(deviceId);
+    try {
+      homeRestarts(false);
+      await waitUntil(() => !isAlive(pid), 8_000, "the program to stop with a dev Home");
+      expect(robotHistory(deviceId).map((row) => row.reason)).toContain("home_stopping");
+    } finally { kill(pid); }
+  }, 30_000);
+
+  test("with Robots off at boot, a program left running is stopped", async () => {
+    const { id } = await owner();
+    const { deviceId } = await createRobotHost({ label: "Rivet", personId: id });
+    const pid = pidOf(deviceId);
+    try {
+      homeRestarts();
+      setHouseholdSettingValue("home.robots.enabled", false);
+      await startRobotHosts();
+      await waitUntil(() => !isAlive(pid), 8_000, "the leftover program to stop with Robots off");
+    } finally { kill(pid); }
+  }, 30_000);
 });
 
 describe("Robots switch and Forget", () => {

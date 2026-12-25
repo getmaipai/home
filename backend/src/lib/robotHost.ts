@@ -3,7 +3,7 @@
 // plus a single-use pairing secret (only its sha256 is stored) that lets the Bot app pair without a code.
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { createServer, createConnection, type Server } from "node:net";
-import { readFileSync, writeFileSync, readdirSync, existsSync, rmSync, chmodSync, renameSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync, rmSync, chmodSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { dirname } from "node:path";
 import { dataDir } from "@/lib/paths";
@@ -271,6 +271,36 @@ async function reapStaleBotApp(host: HostRecord): Promise<void> {
   if (!Number.isInteger(recorded) || !alive(recorded)) rmSync(pidFile(host.deviceId), { force: true });
 }
 
+// ROBOT-HOST-SURVIVE-01: the program outlives a Home restart, and the next Home adopts it when nothing about its start changed.
+const startFile = (deviceId: string): string => join(roots, deviceId, "host.start");
+/** What a start of this host would be, as one hash: the command line (it names the release or the gateway, the ports and the
+ * data directory), the executable's identity on disk (a reinstall changes it) and the environment Home adds. Only the hash is
+ * stored, never the values. */
+function startFingerprint(command: readonly string[], env: Record<string, string>): string {
+  let file = "";
+  try { const s = statSync(command[0]!); file = `${s.ino}:${s.size}:${s.mtimeMs}`; } catch { /* a missing executable never matches a stored start */ }
+  return sha256(JSON.stringify([command, file, Object.entries(env).sort(([a], [b]) => a.localeCompare(b))])).toString("hex");
+}
+/** The pid of this host's program when it is still running exactly as Home would start it now, else null. All of: the
+ * recorded pid is alive, its command line is our Bot app, that same pid listens on the host's own port, the stored start
+ * equals today's, and it answers. Anything less and the caller stops it and starts a new one (reapStaleBotApp). */
+async function adoptable(host: HostRecord, command: readonly string[], env: Record<string, string>): Promise<number | null> {
+  let pid = NaN; let stored = "";
+  try { pid = Number(readFileSync(pidFile(host.deviceId), "utf8").trim()); stored = readFileSync(startFile(host.deviceId), "utf8").trim(); } catch { return null; }
+  if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid || !alive(pid)) return null;
+  if (!isOurBotApp(commandOf(pid), host)) return null;
+  const port = host.ports.voice ?? Object.values(host.ports)[0]!;
+  if (!listenersOn(port).includes(pid)) return null;
+  if (stored !== startFingerprint(command, env)) return null;
+  return (await tcpConnects(port)) ? pid : null;
+}
+/** Boot with Robots off, or a host whose device is gone: a program left running by the last Home is stopped. */
+async function stopLeftover(host: HostRecord): Promise<void> {
+  await reapStaleBotApp(host);
+  rmSync(pidFile(host.deviceId), { force: true });
+  rmSync(startFile(host.deviceId), { force: true });
+}
+
 /** MAIPAI_GATEWAY_PAIRING_PORTS for the gateway process: the control port while the robot has no device token, else nothing. */
 export function gatewayEnvironment(host: HostRecord): Record<string, string> {
   const control = host.ports.control;
@@ -289,16 +319,21 @@ function register(host: HostRecord, releaseDir: string): void {
     : ["--data-dir", join(roots, host.deviceId), "--hub-url", `http://127.0.0.1:${homePort()}`, "--voice-port", String(host.ports.voice), "--avatar-port", String(host.ports.avatar), "--vision-port", String(host.ports.vision), "--label", host.label];
   const executable = gateway ? process.env.MAIPAI_BOT_HOST_COMMAND : join(releaseDir, "bot/bin/maipai-bot-host");
   if (gateway && !executable) throw new Error("The robot gateway command is not configured. Set MAIPAI_BOT_HOST_COMMAND to the installed maipai-bot-host executable.");
+  const command = [executable ?? join(releaseDir, "bot/bin/maipai-bot-host"), "run", ...portArgs];
+  // The record is read again at each start, so a switch changed since registration (developer tools) takes effect on restart,
+  // and changes the start fingerprint, so a program started without it is not adopted.
+  const startEnv = (): Record<string, string> => (gateway ? gatewayEnvironment(host) : linkEnvironment(configs.get(host.deviceId) ?? host));
   registerSidecar({
     id,
     label: `Robot brain for ${host.label}`,
     backupMode: "include",
-    command: [executable ?? join(releaseDir, "bot/bin/maipai-bot-host"), "run", ...portArgs],
+    command,
+    survivesHubRestart: true,
+    adopt: () => adoptable(host, command, startEnv()),
     // The registered environment is read when the process starts, and beforeStart (below) has leased the link ports by then.
     // A gateway robot with no device token yet gets its control port named, so the gateway opens the one-time-code pairing
     // window for it (and only it); once the robot is paired the next start leaves it out and the window stays shut.
-    // The record is read again at each start, so a switch changed since registration (developer tools) takes effect on restart.
-    env: () => (gateway ? gatewayEnvironment(host) : linkEnvironment(configs.get(host.deviceId) ?? host)),
+    env: startEnv,
     // Healthy means the voice port accepts a connection. No port is given to the sidecar: it never frees a port by killing its holder.
     healthCheck: () => tcpConnects(host.ports.voice ?? Object.values(host.ports)[0]!),
     // Robots off refuses every start, the timer restart and the Repairs Restart button included.
@@ -316,7 +351,11 @@ function register(host: HostRecord, releaseDir: string): void {
       if (!configs.has(host.deviceId)) throw new Error("robot host forgotten");
       if (host.serve !== "gateway" && !deviceHasToken(host.deviceId)) writeSecret(host);
     },
-    onSpawn: (pid) => { try { writeFileSync(pidFile(host.deviceId), String(pid), { mode: 0o600 }); } catch { /* the pid file is a convenience for the next boot */ } },
+    // The pid and the start's fingerprint are what the next Home needs to adopt this process; without them it starts a new one.
+    onSpawn: (pid) => {
+      try { writeFileSync(pidFile(host.deviceId), String(pid), { mode: 0o600 }); writeFileSync(startFile(host.deviceId), startFingerprint(command, startEnv()), { mode: 0o600 }); }
+      catch { /* without the files the next boot stops and starts the program, as before */ }
+    },
     // "port-in-use:N" (found before start) and exit 75 (the Bot app's own code) are one Repairs item, not a crash item.
     onFailure: async (reason) => {
       const named = /port-in-use:(\d+)/.exec(reason);
@@ -393,11 +432,14 @@ export async function createRobotHost({ label, personId, serve = "translating", 
 
 /** Boot and Robots-on: starts every host whose device still exists. Never throws; one bad host does not stop the rest. */
 export async function startRobotHosts(): Promise<void> {
-  if (!robotsEnabled() || !existsSync(roots)) return;
+  if (!existsSync(roots)) return;
+  const on = robotsEnabled();
   for (const entry of readdirSync(roots, { withFileTypes: true })) {
     if (!entry.isDirectory() || !validId(entry.name)) continue;
     const host = readHost(entry.name);
-    if (!host || !getDeviceById(host.deviceId)) continue;
+    if (!host) continue;
+    // The last Home may have left this program running for us (ROBOT-HOST-SURVIVE-01); nobody wants it now.
+    if (!on || !getDeviceById(host.deviceId)) { if (!getSidecar(sidecarId(host.deviceId))) await stopLeftover(host).catch(() => {}); continue; }
     configs.set(host.deviceId, host);
     try { await setup(host); }
     catch (error) {
