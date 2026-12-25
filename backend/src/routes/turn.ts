@@ -10,6 +10,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { requireAuth } from "@/middleware/auth";
 import { hasRecordedPrefix, notePrefix, prewarmPrefix } from "@/lib/prefixPrewarm";
 import { quickReaction, type QuickCue } from "@/lib/quickReaction";
+import { createCueEchoFilter } from "@/lib/cueEcho";
 import { getTtsTags } from "@/lib/ttsCapabilities";
 import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
@@ -800,13 +801,15 @@ export async function* streamTurnEvents(
   // feedThinkSplit() (mid-stream) or flushThinkSplit() (once, at the
   // end) - the mapping itself doesn't care which.
   // WHISPER-01: a whisper tag is noted for the speech route and never streamed.
+  // COMPANION-PROMPT-01: a reply that begins by saying the spoken reaction again loses that first sentence (lib/cueEcho.ts).
+  const cueEcho = createCueEchoFilter();
   const whisperFilter = createWhisperDeltaFilter((kind) => noteWhisperTag(kind, result.turnId, actorId, result.conversationId));
   function* spanEvents(spans: readonly ThinkSpan[]): Generator<TurnStreamEvent, void, void> {
     for (const span of spans) {
       if (span.reasoning) {
         if (!dropReasoning) yield { type: "reasoning", text: span.text };
       } else {
-        const text = whisperFilter.feed(span.text);
+        const text = cueEcho.feed(whisperFilter.feed(span.text));
         if (text) yield { type: "delta", text };
       }
     }
@@ -877,7 +880,7 @@ export async function* streamTurnEvents(
     const quickWake = quick.then(() => "quick" as const);
     const ackWake = ackTimer.promise.then(() => "ack" as const);
     const nextStep = () => Promise.race([firstStep, pendingStatus, timer.promise, ...(quickSettled ? [] : [quickWake]), ...(ackDue ? [] : [ackWake])]);
-    const sayCue = (text: string): TurnStreamEvent => { cueSpoken = true; return { type: "spoken_cue", text: normalizeForSpeech(text) }; };
+    const sayCue = (text: string): TurnStreamEvent => { cueSpoken = true; cueEcho.cue(text); return { type: "spoken_cue", text: normalizeForSpeech(text) }; };
     let race = await nextStep();
     while (race === "status" || race === "quick" || race === "ack") {
       if (race === "status") { yield* sideEvents(); pendingStatus = statusWake(); }
@@ -970,7 +973,7 @@ export async function* streamTurnEvents(
     // treats as real and expected - or the last few characters of
     // visible text that were never actually the start of a tag).
     yield* spanEvents(flushThinkSplit(thinkSplit));
-    { const rest = whisperFilter.flush(); if (rest) yield { type: "delta", text: rest }; }
+    { const rest = cueEcho.feed(whisperFilter.flush()) + cueEcho.flush(); if (rest) yield { type: "delta", text: rest }; }
     while (true) {
       yield* sideEvents();
       if (result.status.closed) break;
