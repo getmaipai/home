@@ -52877,7 +52877,7 @@
         },
         "responses": {
           "200": {
-            "description": "Rotated - the new password is stored encrypted, never returned.",
+            "description": "Rotated - the new password is stored encrypted and returned in this response only. Sent with Cache-Control: no-store.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52891,11 +52891,16 @@
                     },
                     "rotatedAt": {
                       "type": "string"
+                    },
+                    "newPassword": {
+                      "type": "string",
+                      "description": "The password this hub just generated. Returned this once, never logged, never in a later read; the admin saves it now or reveals it later with their own passcode."
                     }
                   },
                   "required": [
                     "success",
-                    "rotatedAt"
+                    "rotatedAt",
+                    "newPassword"
                   ]
                 }
               }
@@ -52913,6 +52918,114 @@
           },
           "404": {
             "description": "No such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{id}/reveal-robot-password": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Show a paired robot's saved SSH password (owner or admin, passcode re-entered each time)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "device-a1b2c3"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The signed-in admin's own PIN or password."
+                  }
+                },
+                "required": [
+                  "secret"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved password, shown once for this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sshUsername": {
+                      "type": "string"
+                    },
+                    "password": {
+                      "type": "string",
+                      "description": "Sent only on this response, with Cache-Control: no-store."
+                    },
+                    "rotatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sshUsername",
+                    "password",
+                    "rotatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a robot, or no passcode is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong passcode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such device, or no saved password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts",
             "content": {
               "application/json": {
                 "schema": {
