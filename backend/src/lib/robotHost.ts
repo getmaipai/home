@@ -22,7 +22,10 @@ export type HostPorts = Record<string, number>;
 /** The program's encrypted link ports (voice, avatar and camera, photo upload). The program defaults them to 18775, 18776 and 8777, so a
  * second hosted robot could not bind them; each robot leases its own three and gets them in its environment. */
 export type LinkPorts = { voice: number; avatar: number; http: number };
-export type HostRecord = { deviceId: string; label: string; personId: string; ports: HostPorts; linkPorts?: LinkPorts; serve?: "gateway" | "translating"; secretHash?: string; enrollCodeId?: string; createdAt: string };
+export type HostRecord = { deviceId: string; label: string; personId: string; ports: HostPorts; linkPorts?: LinkPorts; serve?: "gateway" | "translating"; secretHash?: string; enrollCodeId?: string;
+  /** Developer tools for this one robot (an admin switch, off unless set). While on, the robot program is started with
+   * MAIPAI_DEV_UNIT_TOOLS=1, which opens its lab tool routes to this computer only. Any hosted bot reads the same variable. */
+  devTools?: boolean; createdAt: string };
 
 const roots = join(dataDir, "robots");
 const configs = new Map<string, HostRecord>();
@@ -62,6 +65,28 @@ export function updateRobotHostRecord(id: string, update: Partial<Pick<HostRecor
   writeHost(host);
   configs.set(id, host);
   return host;
+}
+let restartForTests: ((deviceId: string) => Promise<void>) | null = null;
+export function __setRobotHostRestartForTests(fn: ((deviceId: string) => Promise<void>) | null): void { restartForTests = fn; }
+/** Stop and start one hosted robot's program, so it picks up a changed start environment. A program that is not registered
+ * (Robots off, or the release not downloaded yet) is left alone: its next start reads the record anyway. */
+async function restartRobotHost(deviceId: string): Promise<void> {
+  if (restartForTests) return restartForTests(deviceId);
+  const id = sidecarId(deviceId);
+  if (!getSidecar(id)) return;
+  await stopSidecar(id);
+  await startSidecar(id);
+}
+/** Turn developer tools on or off for one hosted robot. Returns whether its program was restarted (only when the value changed). */
+export async function setRobotHostDevTools(deviceId: string, enabled: boolean): Promise<{ enabled: boolean; restarted: boolean }> {
+  const host = readHost(deviceId);
+  if (!host) throw new Error("This robot host could not be found. Try again or remove the robot.");
+  if ((host.devTools === true) === enabled) return { enabled, restarted: false };
+  host.devTools = enabled;
+  writeHost(host);
+  configs.set(deviceId, host);
+  await restartRobotHost(deviceId);
+  return { enabled, restarted: true };
 }
 /** The unit has connected, so its single-use enrollment code is spent: the install is no longer pending. Returns whether anything changed. */
 export function settleRobotEnrollment(id: string): boolean {
@@ -183,6 +208,9 @@ export async function ensureLinkPorts(host: HostRecord): Promise<LinkPorts> {
 /** The program reads these to open its encrypted listeners on this robot's own ports. The alias asks it to also serve the avatar on 8766,
  * the port unit firmware 0.3.1 dials whatever the voice port is (the program skips it when another robot already holds it). */
 export function linkEnvironment(host: HostRecord): Record<string, string> {
+  return { ...linkPortEnvironment(host), ...(host.devTools === true ? { MAIPAI_DEV_UNIT_TOOLS: "1" } : {}) };
+}
+function linkPortEnvironment(host: HostRecord): Record<string, string> {
   const ports = host.linkPorts;
   return ports ? { MAIPAI_LINK_VOICE_PORT: String(ports.voice), MAIPAI_LINK_AVATAR_PORT: String(ports.avatar), MAIPAI_LINK_HTTP_PORT: String(ports.http), MAIPAI_STACKCHAN_AVATAR_ALIAS_PORT: "8766" } : {};
 }
@@ -260,7 +288,8 @@ function register(host: HostRecord, releaseDir: string): void {
     backupMode: "include",
     command: [executable ?? join(releaseDir, "bot/bin/maipai-bot-host"), "run", ...portArgs],
     // The registered environment is read when the process starts, and beforeStart (below) has leased the link ports by then.
-    env: () => (gateway ? {} : linkEnvironment(host)),
+    // The record is read again at each start, so a switch changed since registration (developer tools) takes effect on restart.
+    env: () => (gateway ? {} : linkEnvironment(configs.get(host.deviceId) ?? host)),
     // Healthy means the voice port accepts a connection. No port is given to the sidecar: it never frees a port by killing its holder.
     healthCheck: () => tcpConnects(host.ports.voice ?? Object.values(host.ports)[0]!),
     // Robots off refuses every start, the timer restart and the Repairs Restart button included.

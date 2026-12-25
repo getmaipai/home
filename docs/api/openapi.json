@@ -54832,14 +54832,112 @@
                     "lastSeenAt": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "dev_tools": {
+                      "type": "boolean"
+                    },
+                    "dev_tools_supported": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "firmware",
                     "bot",
                     "checkin",
-                    "lastSeenAt"
+                    "lastSeenAt",
+                    "dev_tools",
+                    "dev_tools_supported"
                   ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hosted robot not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/robots/hosts/{deviceId}/dev-tools": {
+      "put": {
+        "tags": [
+          "Robots"
+        ],
+        "summary": "Turn developer tools on or off for one hosted robot",
+        "description": "While on, this robot's program is started with its lab tool routes open to this computer only. Changing the value restarts that robot's program. Off unless an admin turns it on.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "deviceId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Developer tools setting saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "restarted": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "restarted"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "This robot does not take the switch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
