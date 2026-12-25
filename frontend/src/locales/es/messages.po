@@ -6330,7 +6330,7 @@ msgstr "Etapas de creación"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:122
 msgid "setting.chat.companion_prompt.help"
-msgstr ""
+msgstr "Crea las instrucciones de cada compañero a partir de su nombre, su carácter y el cuerpo real del robot, y fija reglas de conversación sencillas (sin halagos ni preguntas añadidas al final). Está apagado por ahora mientras se prueba; al encenderlo cambia cómo habla cada compañero."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:113
@@ -14907,7 +14907,7 @@ msgstr "Apellido familiar"
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
 msgid "Family task from {name}"
-msgstr ""
+msgstr "Tarea familiar de {name}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2426
@@ -15111,7 +15111,7 @@ msgstr "Filtrar por orador"
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1640
 msgid "Filter coding chats"
-msgstr ""
+msgstr "Filtrar chats de programación"
 
 #. js-lingui-explicit-id
 #: src/shell/reader/SearchResults.tsx:39
@@ -16292,7 +16292,7 @@ msgstr "Generar obligatorios"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:121
 msgid "setting.chat.companion_prompt.label"
-msgstr ""
+msgstr "Instrucciones generadas del compañero"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2219
@@ -18186,7 +18186,7 @@ msgstr "Home sigue intentándolo."
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1150
 msgid "setting.learning.enabled.help"
-msgstr ""
+msgstr "Home guarda lo que oye como suposiciones con pruebas: un idioma que habla una persona, un nombre que da. Una suposición nunca se dice como un hecho hasta que se confirma. Cada persona puede ver y corregir las suyas."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2464
@@ -20362,7 +20362,7 @@ msgstr "Mantener clave"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1149
 msgid "setting.learning.enabled.label"
-msgstr ""
+msgstr "Seguir aprendiendo de lo que oye el robot"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:56
@@ -26372,7 +26372,7 @@ msgstr "Aún no hay apps, así que Home no cierra nada."
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1668
 msgid "No archived coding chats."
-msgstr ""
+msgstr "No hay chats de programación archivados."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:183
@@ -27768,7 +27768,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1668
 msgid "Nothing is waiting for you."
-msgstr ""
+msgstr "Nada te está esperando."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:38
@@ -31951,7 +31951,7 @@ msgstr "Alcanzar el equipo motor cuando estás fuera de casa"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2511
 msgid "setting.urgent.enabled.label"
-msgstr ""
+msgstr "Reaccionar de inmediato a los eventos urgentes"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:234
@@ -37399,7 +37399,7 @@ msgstr "LISTA INTELIGENTE"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2512
 msgid "setting.urgent.enabled.help"
-msgstr ""
+msgstr "Humo, un niño con algo peligroso, una caída que nadie atiende, un niño llorando, un desconocido en la puerta, autolesión o una herida. Home habla con calma y avisa a los adultos; dice el tipo de aviso y quién, nunca lo que se dijo o se vio."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53
@@ -39871,12 +39871,12 @@ msgstr "Terminal"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2709
 msgid "area.Terminal"
-msgstr ""
+msgstr "Terminal"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PersonMore.tsx:25
 msgid "Terminal for {name}"
-msgstr ""
+msgstr "La terminal de {name}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1524
@@ -40936,7 +40936,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1668
 msgid "The coding chats did not load. Try again in a moment."
-msgstr ""
+msgstr "Los chats de programación no se cargaron. Inténtalo de nuevo en un momento."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:199
@@ -43281,7 +43281,7 @@ msgstr "Tiempo restante"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2307
 msgid "setting.time.time_zone.label"
-msgstr ""
+msgstr "Zona horaria"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:418
@@ -48669,7 +48669,7 @@ msgstr "Tu propio SearXNG (opcional). Déjalo vacío para usar el servicio de b�
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2308
 msgid "setting.time.time_zone.help"
-msgstr ""
+msgstr "Tu propia zona horaria, como America/Chicago. Las alarmas, los recordatorios y las notas la usan. Déjala vacía para usar la zona horaria del hogar."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1733

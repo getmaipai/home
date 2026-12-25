@@ -5754,7 +5754,7 @@ msgstr "Etapas de criação"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:122
 msgid "setting.chat.companion_prompt.help"
-msgstr ""
+msgstr "Monta as instruções de cada companheiro a partir do nome, do jeito e do corpo real do robô, e define regras de conversa simples (sem elogios nem perguntas jogadas no fim). Fica desligado por enquanto, durante os testes; ao ligar, muda como cada companheiro fala."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:113
@@ -13614,7 +13614,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:30
 msgid "Family task from {name}"
-msgstr ""
+msgstr "Tarefa da família de {name}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2426
@@ -13801,7 +13801,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1640
 msgid "Filter coding chats"
-msgstr ""
+msgstr "Filtrar chats de programação"
 
 #. js-lingui-explicit-id
 #: src/shell/reader/SearchResults.tsx:39
@@ -14889,7 +14889,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:121
 msgid "setting.chat.companion_prompt.label"
-msgstr ""
+msgstr "Instruções geradas do companheiro"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2219
@@ -16607,7 +16607,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1150
 msgid "setting.learning.enabled.help"
-msgstr ""
+msgstr "A Home guarda o que ouve como palpites com evidências: um idioma que uma pessoa fala, um nome que ela diz. Um palpite nunca é dito como fato até ser confirmado. Cada pessoa pode ver e corrigir os seus."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2464
@@ -18601,7 +18601,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1149
 msgid "setting.learning.enabled.label"
-msgstr ""
+msgstr "Continuar aprendendo com o que o robô ouve"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:56
@@ -24098,7 +24098,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1668
 msgid "No archived coding chats."
-msgstr ""
+msgstr "Nenhum chat de programação arquivado."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:183
@@ -25392,7 +25392,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1668
 msgid "Nothing is waiting for you."
-msgstr ""
+msgstr "Nada está esperando por você."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:38
@@ -29242,7 +29242,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2511
 msgid "setting.urgent.enabled.label"
-msgstr ""
+msgstr "Reagir na hora a eventos urgentes"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:234
@@ -34241,7 +34241,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2512
 msgid "setting.urgent.enabled.help"
-msgstr ""
+msgstr "Fumaça, uma criança com algo perigoso, uma queda que ninguém atende, uma criança chorando, um estranho à porta, automutilação ou ferimento. A Home fala com calma e avisa os adultos; diz o tipo de aviso e quem, nunca o que foi dito ou visto."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53
@@ -36529,12 +36529,12 @@ msgstr "Terminal"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2709
 msgid "area.Terminal"
-msgstr ""
+msgstr "Terminal"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PersonMore.tsx:25
 msgid "Terminal for {name}"
-msgstr ""
+msgstr "O terminal de {name}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1524
@@ -37506,7 +37506,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1668
 msgid "The coding chats did not load. Try again in a moment."
-msgstr ""
+msgstr "Os chats de programação não carregaram. Tente de novo em instantes."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:199
@@ -39675,7 +39675,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2307
 msgid "setting.time.time_zone.label"
-msgstr ""
+msgstr "Fuso horário"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:418
@@ -44618,7 +44618,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2308
 msgid "setting.time.time_zone.help"
-msgstr ""
+msgstr "Seu próprio fuso horário, como America/Chicago. Alarmes, lembretes e notas usam esse fuso. Deixe vazio para usar o fuso horário da casa."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1733
