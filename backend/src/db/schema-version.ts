@@ -44,7 +44,8 @@ import type { Database } from "bun:sqlite";
 // CODE-08: conversation_turn_parts table (lossless copy of a coding message, DDL only)
 // HOME-01: conversations.helper (the one helper thread an adult has) and its partial unique index
 // ROBOT-SSH-01: robot_password_reveals table (audit of password reveals)
-export const CURRENT_SCHEMA_VERSION = 239;
+// PM-L2: inferred_likes table (rule I22)
+export const CURRENT_SCHEMA_VERSION = 240;
 
 export class SchemaTooNewError extends Error {
   constructor(
