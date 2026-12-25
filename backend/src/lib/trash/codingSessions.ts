@@ -2,6 +2,8 @@
 // Delete itself is lib/codingTurns.ts `deleteCodingSession` (it stops the turn and the sandbox, then `markSessionDeleted` keeps the record for TRASH_DAYS).
 // This provider lists, restores and purges. Only the owner sees a session here; an admin sees no one else's.
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
+import { rmSync } from "node:fs";
+import path from "node:path";
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversations } from "@/db/schema";
@@ -9,6 +11,7 @@ import { erasePartsForSessions, messageIdsOfSessions } from "@/lib/codingTurnPar
 import { destroySandboxForPurge } from "@/lib/codingTurns";
 import { tombstoneConversation } from "@/lib/conversationHistory";
 import { deletionFollowsConversation } from "@/lib/codeDeletionFollows";
+import { codingWorkspace } from "@/lib/codingShare";
 import { nextHlc } from "@/lib/hlc";
 import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
@@ -30,8 +33,16 @@ export function restoreCodingSession(person: Pick<PersonRow, "id">, id: string):
   return true;
 }
 
+/** Removes `<root>/<person>/<session>` (the workspace and what sits beside it). Ids that could point outside the root are never followed. */
+function removeWorkspaceFolder(personId: string | undefined, sessionId: string): void {
+  const safe = (part: string) => part.length > 0 && !/[\\/]/.test(part) && part !== "." && part !== "..";
+  if (!personId || !safe(personId) || !safe(sessionId)) return;
+  try { rmSync(path.dirname(codingWorkspace(personId, sessionId)), { recursive: true, force: true }); } catch (error) { appendLogLine(`coding session_purge_folder_failed session=${sessionId} error=${error instanceof Error ? error.message : "unknown"}`); }
+}
+
 /** Rule 12 step 10 purge order: the sandbox, then the chat that held the workspace, then messages, then the record. */
 function purge(id: string): void {
+  const owner = db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, id)).get()?.personId;
   destroySandboxForPurge(id);
   if (deletionFollowsConversation()) {
     for (const chat of db.select({ id: conversations.id, status: conversations.status }).from(conversations).where(eq(conversations.codingSessionId, id)).all()) {
@@ -48,6 +59,7 @@ function purge(id: string): void {
     db.delete(codingEvents).where(eq(codingEvents.sessionId, id)).run();
     db.delete(codingSessions).where(eq(codingSessions.id, id)).run();
   });
+  removeWorkspaceFolder(owner, id); // CODE-09: the files go with the record, so the person's storage cap is free again
   appendLogLine(`coding session_purged session=${id}`);
 }
 
