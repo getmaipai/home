@@ -32,15 +32,16 @@ async function approveOnce(item: string, conversationId?: string) {
 }
 
 describe("offer to stop asking", () => {
-  test("after twenty unchanged yeses the reply offers, and yes removes the person's own rule", async () => {
-    saveRule();
+  test("after twenty unchanged yeses the reply offers, and yes removes only the offered name's own row", async () => {
+    expect(setValue(owner, `person:${owner.id}`, PLAIN_RULES_KEY, JSON.stringify([{ ...parsePlainRule(WORDS)!, words: WORDS }, { action: "remind.add_items", decision: "ask" }])).ok).toBe(true);
     let reply = await approveOnce("item0");
     for (let i = 1; i < 19; i++) reply = await approveOnce(`item${i}`, reply.conversation_id);
     expect(reply.reply.text).not.toMatch(OFFER);
     reply = await approveOnce("item19", reply.conversation_id);
     expect(reply.reply.text).toMatch(OFFER);
     await say("yes", "unused", reply.conversation_id);
-    expect(rules()).toHaveLength(0);
+    // STEER-09: the category rule (purchase) survives; only the exact row for the offered name goes.
+    expect((rules() as Array<{ action: string }>).map((r) => r.action)).toEqual(["purchase"]);
   }, 120_000);
 
   test("no keeps the rule and stays quiet", async () => {

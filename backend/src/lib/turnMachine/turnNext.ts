@@ -131,6 +131,7 @@ import { listOwnToolAudit } from "@/lib/toolAudit";
 import { approvalHistory } from "@/lib/approvalHistory";
 import { unchangedStreak } from "@/lib/unchangedStreak";
 import { offerDue } from "@/lib/offerDue";
+import { mandatoryConfirm } from "@/lib/mandatoryConfirm";
 import { offerAllowedAgain } from "@/lib/offerAllowedAgain";
 import { declinedOfferAt, declineOffer } from "@/lib/approvalOfferStore";
 import { parsePlainRules, plainRuleDecision } from "@/lib/plainRuleDecision";
@@ -710,9 +711,11 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
       try { const parsed: unknown = JSON.parse(String(raw ?? "[]")); if (Array.isArray(parsed)) rows = parsed.filter((row): row is Record<string, unknown> => !!row && typeof row === "object"); } catch { /* malformed setting stays untouched */ }
       const tool = String(approvalOffer.args.offer_tool ?? "");
       const action = String(approvalOffer.args.offer_action ?? "");
-      const matches = (row: Record<string, unknown>) => row.decision === "ask" && typeof row.action === "string" && plainRuleDecision([row as { action: string; decision: "ask" }], `${tool}.${action}`) === "ask";
+      // STEER-09: only a row named exactly for the offered action goes; a category row (purchase, change) is never removed by a match on it.
+      const matches = (row: Record<string, unknown>) => row.decision === "ask" && (row.action === `${tool}.${action}` || row.action === action);
       const kept = rows.filter((row) => !matches(row));
-      if (kept.length !== rows.length) setValue(actor, `person:${actor.id}`, "approvals.plain_rules", JSON.stringify(kept));
+      // STEER-09: a purchase or money send is confirmed every time; a stored or forged "stop asking" card never removes its rule.
+      if (!mandatoryConfirm(action, tool) && kept.length !== rows.length) setValue(actor, `person:${actor.id}`, "approvals.plain_rules", JSON.stringify(kept));
     } else if (typedNo || (askAnswer && "approved" in askAnswer && !askAnswer.approved)) {
       declineOffer(actor.id, `${String(approvalOffer.args.offer_tool ?? "")}:${String(approvalOffer.args.offer_action ?? "")}`);
     }
@@ -1091,12 +1094,14 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
       !answeredCard.consequential && !answeredCard.tapOnly) {
     const tool = answeredCard.packageId;
     const action = typeof answeredCard.args.action === "string" && answeredCard.args.action.length > 0 ? answeredCard.args.action : tool;
+    if (!mandatoryConfirm(action, tool)) {
     let rules: Array<{ action: string; decision: "allow" | "ask" | "block" }> = [];
     rules = parsePlainRules(getPersonSettingValue(actor, "approvals.plain_rules"));
     if (rules.some((rule) => rule.decision === "ask") && plainRuleDecision(rules, `${tool}.${action}`) === "ask" && getHouseholdSettingValue(`tools.${tool}.mode`) !== "ask") {
       const history = approvalHistory(listOwnToolAudit(actor.id, 1000).reverse(), tool).map((entry) => ({ answer: entry.accepted ? "yes" as const : "no" as const, edited: entry.edited }));
       const count = unchangedStreak(history);
       if (offerDue({ streak: count, declinedRecently: !offerAllowedAgain(declinedOfferAt(actor.id, `${tool}:${action}`), Date.now()), restricted: false })) offerContext = { tool, action, count };
+    }
     }
   }
   if (preConfirmed?.confirmationSummary) text = `${text}\n\n${preConfirmed.confirmationSummary}`;

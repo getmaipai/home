@@ -46,6 +46,7 @@ import { recordToolAudit } from "@/lib/toolAudit";
 import { isDenied, parkAsk } from "@/lib/accounts/denyMemo";
 import { LIST_ACTIONS } from "@/lib/listActions";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
+import { mandatoryConfirm } from "@/lib/mandatoryConfirm";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
@@ -1148,7 +1149,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
           continue;
         }
-        if (written === "ask") mode = "ask";
+        // STEER-09: a stored "always allow" is not honored for a mandatory-confirm action; read at call time, the stored row stays.
+        if (written === "ask" || (written === "allow" && mandatoryConfirm(action, brakeTool))) mode = "ask";
         const brake = brakeFor({ tool: brakeTool, action, args, itemCount, plainRules, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
         const auditBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
         recordToolAudit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
@@ -1191,7 +1193,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
         continue;
       }
-      if (!isPreConfirmed && !grantedYes && (gate.kind === "ask_self" || writtenDecision === "ask")) {
+      const storedAllowOverridden = writtenDecision === "allow" && mandatoryConfirm(typeof args.action === "string" ? args.action : "", call.tool);
+      if (!isPreConfirmed && !grantedYes && (gate.kind === "ask_self" || writtenDecision === "ask" || storedAllowOverridden)) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
