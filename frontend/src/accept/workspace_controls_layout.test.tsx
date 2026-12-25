@@ -1,0 +1,81 @@
+// The workspace controls sit inside the pane header (title and action slots), not loose beside the routes.
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RightPane } from "@maipai/ui/src/elements/right-pane";
+import { musicHostedPaneProps, workspacePaneHeader } from "@/shell/Routes";
+import { setChatWorkspace } from "@/shell/chatWorkspacePane";
+import { codeApi } from "@/apps/code/codeApi";
+import { api } from "@/lib/api";
+
+const session = { id: "session-a", title: "Garden build", repo: { kind: "hub_folder" as const, path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask" as const, tier: "standard" as const, state: "idle" as const, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-22T00:00:00Z" };
+const original = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness, rename: codeApi.rename, renameConversation: api.renameConversation };
+beforeEach(() => {
+  codeApi.view = mock(async () => ({ session, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
+  codeApi.tiers = mock(async () => ({ tiers: ["standard"], last: "standard" })) as never;
+  codeApi.context = mock(async () => ({ used_tokens: 1200, window_tokens: 32000, source: "engine" })) as never;
+  codeApi.readiness = mock(async () => ({ ready: true, line: null, can_fix: false })) as never;
+  codeApi.rename = mock(async () => session) as never;
+  api.renameConversation = mock(async () => ({ id: "c", title: "x", coding_session_id: "session-a" })) as never;
+  act(() => setChatWorkspace("session-a"));
+});
+afterEach(() => { cleanup(); act(() => setChatWorkspace(null)); Object.assign(codeApi, original); api.renameConversation = original.renameConversation; });
+
+function Pane({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const base = { open: true, onOpenChange, pinned: false, onPinnedChange: () => {}, companionTab: { id: "companion", label: "Companion", content: <p>companion</p> }, tabs: [], activeTab: "companion", onActiveTabChange: () => {}, pinLabel: "Pin", closeLabel: "Close", label: "Side pane", avatar: null };
+  const props = musicHostedPaneProps(base, [], [{ id: "code-changes", label: "Changes", content: <p>no changes</p> }], workspacePaneHeader());
+  return <RightPane {...props} />;
+}
+function mount(onOpenChange = mock(() => {})) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><div data-testid="page"><Pane onOpenChange={onOpenChange} /></div></QueryClientProvider>);
+  return { view, onOpenChange };
+}
+
+describe("workspace controls in the pane header", () => {
+  test("title, mode and state render inside the pane, in its header", async () => {
+    const { view } = mount();
+    const pane = view.getByRole("complementary", { name: "Side pane" });
+    const header = pane.querySelector("header")!;
+    await within(header).findByRole("button", { name: "Rename workspace" });
+    expect(within(header).getByRole("button", { name: "Mode" })).toBeTruthy();
+  });
+  test("renaming is an inline field and the pane stays mounted", async () => {
+    const { view, onOpenChange } = mount();
+    const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
+    fireEvent.click(await within(header).findByRole("button", { name: "Rename workspace" }));
+    const field = await within(header).findByRole("textbox", { name: "Workspace title" });
+    fireEvent.keyDown(field, { key: "Escape" });
+    await waitFor(() => expect(within(header).queryByRole("textbox")).toBeNull());
+    expect(view.queryByRole("complementary", { name: "Side pane" })).not.toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+  test("Escape in the title field cancels the edit without closing the pane", async () => {
+    const { view, onOpenChange } = mount();
+    const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
+    fireEvent.click(await within(header).findByRole("button", { name: "Rename workspace" }));
+    const field = await within(header).findByRole("textbox", { name: "Workspace title" });
+    field.focus();
+    await act(async () => { field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("the shell mounts no loose controls", () => {
+  test("Routes never renders the controls beside the page routes", async () => {
+    const source = await Bun.file(new URL("../shell/Routes.tsx", import.meta.url)).text();
+    expect(source).not.toContain("<ChatWorkspaceControls />");
+  });
+});
+
+describe("the mode menu in the pane header", () => {
+  test("opens with the level and the context ring at its foot without crashing", async () => {
+    const { view } = mount();
+    const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
+    const mode = await within(header).findByRole("button", { name: "Mode" });
+    await act(async () => { fireEvent.pointerDown(mode, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(mode); });
+    const body = within(document.body);
+    expect(await body.findByText("Level")).toBeTruthy();
+    expect(body.getAllByRole("menuitemradio").length).toBeGreaterThanOrEqual(4);
+  });
+});

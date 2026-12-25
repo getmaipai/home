@@ -4475,8 +4475,8 @@ msgid "setting.resources.close_apps.no_reopen.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:286
-#: src/apps/chat/chatHeaderBar.tsx:364
+#: src/apps/chat/chatHeaderBar.tsx:287
+#: src/apps/chat/chatHeaderBar.tsx:365
 #: src/apps/code/SessionRow.tsx:123
 msgid "Archive"
 msgstr ""
@@ -4747,7 +4747,7 @@ msgid "At your price"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:188
+#: src/apps/chat/chatHeaderBar.tsx:189
 msgid "Attach a workspace"
 msgstr ""
 
@@ -5075,7 +5075,7 @@ msgstr ""
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:210
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:302
+#: src/shell/Routes.tsx:311
 msgid "Backups"
 msgstr ""
 
@@ -6331,7 +6331,7 @@ msgid "Change voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:188
+#: src/apps/chat/chatHeaderBar.tsx:189
 msgid "Change workspace"
 msgstr ""
 
@@ -6481,7 +6481,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:674
+#: src/shell/Routes.tsx:683
 msgid "Chat"
 msgstr ""
 
@@ -6572,7 +6572,7 @@ msgid "setting.resources.preset.option_label.chat_first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:282
+#: src/apps/chat/chatHeaderBar.tsx:283
 msgid "Chat history"
 msgstr ""
 
@@ -6677,7 +6677,7 @@ msgstr ""
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:305
+#: src/shell/Routes.tsx:314
 msgid "Chat showcase"
 msgstr ""
 
@@ -6707,7 +6707,7 @@ msgid "Chat works, but a part is down."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:276
+#: src/apps/chat/chatHeaderBar.tsx:277
 msgid "Chats"
 msgstr ""
 
@@ -7246,7 +7246,7 @@ msgid "Choose a voice."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:253
+#: src/apps/chat/chatHeaderBar.tsx:254
 msgid "Choose a workspace"
 msgstr ""
 
@@ -7373,7 +7373,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:254
+#: src/apps/chat/chatHeaderBar.tsx:255
 msgid "Choose one of your coding sessions to attach to this chat."
 msgstr ""
 
@@ -8304,7 +8304,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:303
+#: src/shell/Routes.tsx:312
 msgid "Commands"
 msgstr ""
 
@@ -8773,8 +8773,8 @@ msgid "Conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:279
-#: src/apps/chat/chatHeaderBar.tsx:341
+#: src/apps/chat/chatHeaderBar.tsx:280
+#: src/apps/chat/chatHeaderBar.tsx:342
 msgid "Conversation actions"
 msgstr ""
 
@@ -9269,7 +9269,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:659
+#: src/shell/Routes.tsx:668
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -9962,7 +9962,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:366
-#: src/shell/Routes.tsx:527
+#: src/shell/Routes.tsx:536
 msgid "Could not reach {name}. Try again."
 msgstr ""
 
@@ -11399,8 +11399,8 @@ msgid "setting.weather.unit.option.fahrenheit"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:288
-#: src/apps/chat/chatHeaderBar.tsx:368
+#: src/apps/chat/chatHeaderBar.tsx:289
+#: src/apps/chat/chatHeaderBar.tsx:369
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
 #: src/apps/code/SessionRow.tsx:125
@@ -11758,7 +11758,7 @@ msgid "Desktop"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:188
+#: src/apps/chat/chatHeaderBar.tsx:189
 msgid "Detach workspace"
 msgstr ""
 
@@ -13450,12 +13450,12 @@ msgid "Export {personName}'s memories"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:269
+#: src/apps/chat/chatHeaderBar.tsx:270
 msgid "Export chat as Markdown"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:270
+#: src/apps/chat/chatHeaderBar.tsx:271
 msgid "Export chat as text"
 msgstr ""
 
@@ -13859,7 +13859,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:311
-#: src/shell/Routes.tsx:527
+#: src/shell/Routes.tsx:536
 msgid "Find me"
 msgstr ""
 
@@ -15860,8 +15860,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:673
-#: src/shell/Routes.tsx:734
+#: src/shell/Routes.tsx:682
+#: src/shell/Routes.tsx:743
 msgid "Home"
 msgstr ""
 
@@ -19783,6 +19783,7 @@ msgstr ""
 #: src/apps/code/SessionView.tsx:198
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:44
+#: src/shell/ChatWorkspaceControls.tsx:54
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr ""
@@ -19814,7 +19815,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:676
+#: src/shell/Routes.tsx:685
 msgid "Library"
 msgstr ""
 
@@ -22219,7 +22220,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:199
-#: src/shell/ChatWorkspaceControls.tsx:45
+#: src/shell/ChatWorkspaceControls.tsx:61
 msgid "Max from the next message"
 msgstr ""
 
@@ -22306,8 +22307,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:675
-#: src/shell/Routes.tsx:734
+#: src/shell/Routes.tsx:684
+#: src/shell/Routes.tsx:743
 msgid "Media"
 msgstr ""
 
@@ -23731,7 +23732,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1704
-#: src/shell/Routes.tsx:564
+#: src/shell/Routes.tsx:573
 msgid "New chat"
 msgstr ""
 
@@ -23819,9 +23820,9 @@ msgid "New project"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:293
-#: src/apps/chat/chatHeaderBar.tsx:307
-#: src/apps/chat/chatHeaderBar.tsx:384
+#: src/apps/chat/chatHeaderBar.tsx:294
+#: src/apps/chat/chatHeaderBar.tsx:308
+#: src/apps/chat/chatHeaderBar.tsx:385
 #: src/apps/code/CodePage.tsx:89
 #: src/apps/code/CodeThread.tsx:418
 #: src/apps/code/NewSession.tsx:224
@@ -26610,8 +26611,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:568
-#: src/shell/Routes.tsx:569
+#: src/shell/Routes.tsx:577
+#: src/shell/Routes.tsx:578
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -26626,7 +26627,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:566
+#: src/shell/Routes.tsx:575
 msgid "Open Activity"
 msgstr ""
 
@@ -26726,7 +26727,7 @@ msgid "Open in Studio"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:565
+#: src/shell/Routes.tsx:574
 msgid "Open Library"
 msgstr ""
 
@@ -26789,7 +26790,7 @@ msgstr "Abrir a fonte escolhida"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:567
+#: src/shell/Routes.tsx:576
 msgid "Open Settings"
 msgstr ""
 
@@ -27504,7 +27505,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:298
+#: src/shell/Routes.tsx:307
 msgid "Performance"
 msgstr ""
 
@@ -29322,8 +29323,8 @@ msgid "setting.notifications.read_aloud.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:289
-#: src/apps/chat/chatHeaderBar.tsx:376
+#: src/apps/chat/chatHeaderBar.tsx:290
+#: src/apps/chat/chatHeaderBar.tsx:377
 #: src/shell/AmbientCompanionPane.tsx:402
 #: src/shell/AmbientCompanionPane.tsx:402
 msgid "Read replies aloud"
@@ -29597,7 +29598,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:569
+#: src/shell/Routes.tsx:578
 msgid "Redo"
 msgstr ""
 
@@ -30047,9 +30048,9 @@ msgid "Removing…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:283
-#: src/apps/chat/chatHeaderBar.tsx:302
-#: src/apps/chat/chatHeaderBar.tsx:354
+#: src/apps/chat/chatHeaderBar.tsx:284
+#: src/apps/chat/chatHeaderBar.tsx:303
+#: src/apps/chat/chatHeaderBar.tsx:355
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:36
@@ -30075,7 +30076,7 @@ msgid "Rename {value}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:144
+#: src/apps/chat/chatHeaderBar.tsx:145
 msgid "Rename conversation"
 msgstr ""
 
@@ -30105,7 +30106,7 @@ msgid "Rename session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:41
+#: src/shell/ChatWorkspaceControls.tsx:45
 msgid "Rename workspace"
 msgstr ""
 
@@ -30145,7 +30146,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:300
+#: src/shell/Routes.tsx:309
 msgid "Repairs"
 msgstr ""
 
@@ -33150,7 +33151,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:49
-#: src/shell/Routes.tsx:734
+#: src/shell/Routes.tsx:743
 msgid "Settings"
 msgstr ""
 
@@ -33450,7 +33451,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:635
+#: src/shell/Routes.tsx:644
 msgid "Show me around"
 msgstr ""
 
@@ -35110,7 +35111,7 @@ msgid "Start (seconds)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:188
+#: src/apps/chat/chatHeaderBar.tsx:189
 msgid "Start a workspace"
 msgstr ""
 
@@ -35359,7 +35360,7 @@ msgstr ""
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:301
+#: src/shell/Routes.tsx:310
 msgid "Status"
 msgstr ""
 
@@ -35492,7 +35493,7 @@ msgstr ""
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:124
-#: src/shell/ChatWorkspaceControls.tsx:43
+#: src/shell/ChatWorkspaceControls.tsx:60
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:30
 #: src/shell/pages/ActivityPage.tsx:257
@@ -35714,7 +35715,7 @@ msgstr ""
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:297
+#: src/shell/Routes.tsx:306
 msgid "Storage"
 msgstr ""
 
@@ -36904,7 +36905,7 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:269
 #: src/shell/pages/UpdatesPage.tsx:302
 #: src/shell/pages/UpdatesPage.tsx:305
-#: src/shell/Routes.tsx:527
+#: src/shell/Routes.tsx:536
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "Isso não funcionou"
@@ -37709,7 +37710,7 @@ msgid "The files in the workspace show here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:239
+#: src/apps/chat/chatHeaderBar.tsx:240
 msgid "The files, changes and activity of the workspace attached to this chat."
 msgstr ""
 
@@ -40437,7 +40438,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:456
-#: src/shell/Routes.tsx:349
+#: src/shell/Routes.tsx:358
 msgid "Turn trace"
 msgstr ""
 
@@ -40747,7 +40748,7 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:568
+#: src/shell/Routes.tsx:577
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Desfazer"
@@ -41060,7 +41061,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
-#: src/shell/Routes.tsx:734
+#: src/shell/Routes.tsx:743
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -41106,7 +41107,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:90
-#: src/shell/Routes.tsx:299
+#: src/shell/Routes.tsx:308
 msgid "Updates"
 msgstr ""
 
@@ -41510,7 +41511,7 @@ msgstr ""
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:304
+#: src/shell/Routes.tsx:313
 msgid "Users"
 msgstr ""
 
@@ -43627,18 +43628,23 @@ msgid "Works through small steps alone and stops when tests keep failing."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/Routes.tsx:127
+msgid "Workspace"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:124
 msgid "Workspace status is unavailable."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:188
-#: src/apps/chat/chatHeaderBar.tsx:239
+#: src/apps/chat/chatHeaderBar.tsx:189
+#: src/apps/chat/chatHeaderBar.tsx:240
 msgid "Workspace tabs"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:41
+#: src/shell/ChatWorkspaceControls.tsx:45
 msgid "Workspace title"
 msgstr ""
 

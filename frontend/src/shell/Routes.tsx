@@ -112,11 +112,20 @@ import { SheetCoordinator } from "@/shell/sheetCoordinator";
 export { FRONTEND_ROUTE_PATTERNS } from "@/shell/routePatterns";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the pane tab shape belongs to the shell session; typed there later
-export function musicHostedPaneProps<T extends { tabs?: any[]; overflowTabs?: string[] }>(ambientPaneProps: T, musicTabs: any[], workspaceTabs: any[]) {
+export function musicHostedPaneProps<T extends { tabs?: any[]; overflowTabs?: string[] }>(ambientPaneProps: T, musicTabs: any[], workspaceTabs: any[], workspaceHeader?: { title: ReactNode; headerActions: ReactNode }) {
   return {
     ...ambientPaneProps,
+    ...(workspaceHeader ? { title: workspaceHeader.title, headerActions: workspaceHeader.headerActions } : {}),
     tabs: mergeWorkspaceTabs(mergeWorkspaceTabs(ambientPaneProps.tabs ?? [], musicTabs), workspaceTabs),
     overflowTabs: [...(ambientPaneProps.overflowTabs ?? []), ...musicTabs.map((tab) => tab.id), ...workspaceTabs.map((tab) => tab.id)],
+  };
+}
+
+/** The workspace controls live in the pane's own header (title slot and action slot), so they never push the page down and a click in them is not an outside click that closes the pane. */
+export function workspacePaneHeader(): { title: ReactNode; headerActions: ReactNode } {
+  return {
+    title: <ChatWorkspaceControls part="title" fallback={i18n._({ id: "Workspace", message: "Workspace" })} />,
+    headerActions: <ChatWorkspaceControls part="actions" />,
   };
 }
 
@@ -611,7 +620,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const ambientRightPane = ambient ? <RightPane
     {...ambientPaneProps}
     {...(musicHosted ? {
-      ...musicHostedPaneProps(ambientPaneProps, musicPaneTabs(), chatWorkspace.tabs),
+      ...musicHostedPaneProps(ambientPaneProps, musicPaneTabs(), chatWorkspace.tabs, chatWorkspace.sessionId && String(musicState.tab ?? ambientPaneProps.activeTab).startsWith("code-") ? workspacePaneHeader() : undefined),
       activeTab: (musicState.tab ?? ambientPaneProps.activeTab) as never,
       onActiveTabChange: ((id: string) => { if (isMusicTab(id)) musicPane.select(id); else { musicPane.release(); ambientPaneProps.onActiveTabChange(id as never); } }) as never,
       onOpenChange: (open: boolean) => { if (!open) musicPane.release(); ambientPaneProps.onOpenChange(open); },
@@ -683,7 +692,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       {shellWake.indicator && !ambient ? <LauncherBubble docked open={false} unread={0} greeting="" prompts={[]} {...shellWake.indicator} /> : null}
       <ShellInstallStrip person={person} />
       <GlobalMiniPlayer />
-      {chatWorkspace.sessionId ? <><ChatWorkspaceTabs key={chatWorkspace.sessionId} sessionId={chatWorkspace.sessionId} /><ChatWorkspaceControls /></> : null}
+      {chatWorkspace.sessionId ? <ChatWorkspaceTabs key={chatWorkspace.sessionId} sessionId={chatWorkspace.sessionId} /> : null}
       <ImmersivePlayerBack />
       <AdDetailsHost />
       {/* A fault inside the song bar must never blank the page: it fails quietly (the song stops, the page stays). */}
