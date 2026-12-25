@@ -23,6 +23,7 @@ import { safeDashboardHref } from "@/apps/settings/RobotBody";
 import { RobotActions } from "@/apps/settings/RobotActions";
 import { ShowRobotPassword } from "@/apps/settings/RobotPasswordShown";
 import { RobotWifi } from "@/apps/settings/RobotWifi";
+import { RobotDevTools } from "@/apps/settings/RobotDevTools";
 import { RobotStatusHistory } from "@/apps/settings/RobotStatusHistory";
 import { RobotToldToday } from "@/apps/settings/RobotToldToday";
 import { linkLine, linkStateLine } from "@/apps/settings/robotLink";
@@ -232,6 +233,7 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
           </ItemGroup>
           <StackChanInstallDialog updateOf={device.id} showButton={softwareQuery.data.firmware.status !== "up_to_date" && !isTestFirmware(softwareQuery.data.firmware.installed?.version)} onInstalled={() => void queryClient.invalidateQueries({ queryKey: ["robot-software", device.id] })} />
         </Section> : null}
+        {role && isOwnerOrAdminRole(role) && hostedInstall && softwareQuery.data ? <RobotDevTools deviceId={device.id} name={device.name} enabled={softwareQuery.data.dev_tools} supported={softwareQuery.data.dev_tools_supported} /> : null}
         </> : null}
         {activeTab === "behaviour" ? <>
         <RobotCompanionChoices deviceId={device.id} />
