@@ -774,7 +774,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     ...(faces ? { faces } : {}),
   };
   if (look) labelSharedLook(input.deviceId, look.objects.map((o) => ({ label: o.label, count: o.count })), input.now ?? Date.now());
-  if (faces) void import("@/lib/perception/greetOnArrival").then(({ greetArrivals }) => greetArrivals(input.deviceId, faces!.names, now)).catch(() => undefined);
+  if (faces) void import("@/lib/perception/greetOnArrival").then(({ greetArrivals, greetStrangers }) => { greetArrivals(input.deviceId, faces!.names, now); greetStrangers(input.deviceId, faces!.unknown, now); }).catch(() => undefined);
   if (now >= (forgottenAt.get(input.deviceId) ?? 0)) {
     scenes.set(input.deviceId, result);
     if (caption) noteHistory(input.deviceId, caption, now);

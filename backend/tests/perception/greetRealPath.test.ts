@@ -14,6 +14,7 @@ import { __setProposeSleepForTests } from "@/lib/proactive/propose";
 import { __setFaceModelForTests, type FaceModelSeam } from "@/lib/robotFaces";
 import { __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame } from "@/lib/robotVision";
 import { __setPicturedForTests } from "@/lib/picturedRegions";
+import { __resetStrangersForTests } from "@/lib/perception/greetOnArrival";
 import { __resetArrivalsForTests } from "@/lib/perception/arrivals";
 import { __resetUnpromptedForTests } from "@/lib/unpromptedBudget";
 import { __resetSceneAutoStatesForTests } from "@/lib/sceneAutoStates";
@@ -31,13 +32,15 @@ let deviceId: string;
 let spoken: Array<{ text: string }> = [];
 let logs: string[] = [];
 let showFace = true;
+let stranger = false;
+let gestures: Array<{ gesture: string }> = [];
 let infoSpy: ReturnType<typeof spyOn> | undefined;
 const T0 = Date.now();
 
 const seam: FaceModelSeam = {
   async toPng(jpeg) { return jpeg; },
   async detect() { return showFace ? [{ bbox: [0, 0, 16, 16], rightEye: [4, 6], leftEye: [12, 6], nose: [8, 10], rightMouth: [5, 13], leftMouth: [11, 13], score: 0.9 }] : []; },
-  async embed() { return Float32Array.from(SAGE_PRINT); },
+  async embed() { return stranger ? Float32Array.from(SAGE_PRINT, (_, i) => (i === 64 ? 1 : 0)) : Float32Array.from(SAGE_PRINT); },
 };
 
 function enroll(personId: string): void {
@@ -48,11 +51,11 @@ const frame = (now: number) => acceptFrame({ deviceId, bytes: JPEG, people: 1, b
 
 beforeEach(async () => {
   __setLookForTests(null); __setPicturedForTests(async (bytes) => bytes);
-  resetDb(); __resetRobotVisionForTests(); __resetArrivalsForTests(); __resetUnpromptedForTests(); __resetSceneAutoStatesForTests();
+  resetDb(); __resetRobotVisionForTests(); __resetArrivalsForTests(); __resetStrangersForTests(); __resetUnpromptedForTests(); __resetSceneAutoStatesForTests();
   __setCaptionForTests(async () => "A tidy living room.");
   __setProposeSleepForTests(async () => {});
   setHouseholdSettingValue("home.robots.enabled", true);
-  spoken = []; logs = []; showFace = true;
+  spoken = []; logs = []; showFace = true; stranger = false; gestures = [];
   expect((await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   row = db.select().from(people).where(eq(people.displayName, "Sage")).get()! as PersonRow;
   deviceId = issueDeviceToken(row.id, "robot", "Pip").deviceId;
@@ -62,6 +65,7 @@ beforeEach(async () => {
   let handlers: ReturnType<typeof deviceCommandWebSocket>;
   const ws = { readyState: 1, close: () => {}, send: (raw: string) => {
     const event = JSON.parse(raw);
+    if (event.kind === "notify_gesture") { gestures.push(event.payload); return; }
     if (event.kind !== "announce") return;
     spoken.push(event.payload);
     queueMicrotask(() => handlers.onMessage!({ data: JSON.stringify({ type: "ack", id: event.id, result: "said", heard_by_someone: true }) } as never, ws as never));
@@ -92,5 +96,22 @@ describe("a recognized adult walking into view", () => {
     const held = logs.filter((line) => line.startsWith("[greeting] arrival held"));
     expect(held).toEqual(["[greeting] arrival held initiative_off"]);
     expect(logs.join("\n")).not.toContain("Sage");
+  });
+});
+
+describe("someone Home does not know walking into view on an adult's robot", () => {
+  test("gets a look and a nod, once, and never words or a name", async () => {
+    stranger = true;
+    for (let i = 0; i < 6; i++) { await frame(T0 + i * 5_000); await settle(); }
+    expect(spoken).toHaveLength(0);
+    expect(logs.filter((line) => line === "[greeting] gesture sent stranger")).toHaveLength(1);
+    expect(gestures).toEqual([{ gesture: "arrival" }]);
+  });
+
+  test("a mode set to off keeps even the nod away", async () => {
+    stranger = true;
+    setHouseholdSettingValue("robot.greetings.mode", "off");
+    for (let i = 0; i < 6; i++) { await frame(T0 + i * 5_000); await settle(); }
+    expect(logs.filter((line) => line.includes("stranger"))).toHaveLength(0);
   });
 });

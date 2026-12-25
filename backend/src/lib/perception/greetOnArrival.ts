@@ -4,6 +4,7 @@ import { quietHours } from "@/lib/notifications";
 import { personMayBeAddressed } from "@/lib/robotOffers";
 import { getDeviceSettingValue, getHouseholdSettingSource, getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { robotShipsOn } from "@/lib/robotDefaults";
+import { getDeviceById } from "@/lib/devices";
 import { callInProgress, mediaPlaying } from "@/lib/sceneAutoStates";
 import { noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
 import { sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
@@ -56,3 +57,35 @@ export function greetArrivals(deviceId: string, names: Array<{ personId: string;
     markGreeted(person.id, now);
   }
 }
+
+// ---- someone Home does not know -------------------------------------------------------------------------------------------------
+// A person who lives in a house looks up when anyone walks in. A face Home cannot name gets a look and a nod and nothing else: no words,
+// no name, no guess about who or how old (R3, I12), so it is the same for a relative, a guest or a child. Only on a robot that ships on
+// (D1: an adult's or a shared one), never when greetings are off, with the same quiet-hours, call, media and "allowed here" gates.
+const STRANGER_GAP_MS = 90_000;
+const STRANGER_COOLDOWN_MS = 30 * 60_000;
+const strangers = new Map<string, { lastSeen: number; lastNod: number }>();
+
+export function greetStrangers(deviceId: string, unknown: number, now = Date.now()): void {
+  const mode = greetingMode(deviceId);
+  if (mode !== "spoken" && mode !== "gesture") return;
+  if (unknown <= 0) return;
+  const state = strangers.get(deviceId) ?? { lastSeen: -Infinity, lastNod: -Infinity };
+  const arrived = now - state.lastSeen > STRANGER_GAP_MS;
+  strangers.set(deviceId, { ...state, lastSeen: now });
+  if (!arrived) return;
+  const hold = (gate: string): void => console.info(`[greeting] stranger held ${gate}`);
+  if (now - state.lastNod < STRANGER_COOLDOWN_MS) { hold("cooldown"); return; }
+  if (!robotShipsOn(deviceId)) { hold("not_adult_robot"); return; }
+  if (getDeviceSettingValue(deviceId, "robot.initiative.allowed_here") !== true) { hold("not_allowed_here"); return; }
+  if (callInProgress(deviceId)) { hold("call"); return; }
+  if (mediaPlaying(deviceId, now)) { hold("media"); return; }
+  const owner = getDeviceById(deviceId)?.personId;
+  const person = owner ? listActivePeople().find((entry) => entry.id === owner) : undefined;
+  if (person && quietHours(person, new Date(now)).active) { hold("quiet_hours"); return; }
+  strangers.set(deviceId, { lastSeen: now, lastNod: now });
+  sendEphemeralDeviceCommand(deviceId, "notify_gesture", { gesture: "arrival" });
+  console.info("[greeting] gesture sent stranger");
+}
+
+export function __resetStrangersForTests(): void { strangers.clear(); }
