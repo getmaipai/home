@@ -9,6 +9,7 @@ import { resolveOrCreateConversation } from "@/lib/conversationHistory";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { PERSONAS } from "@/lib/persona";
 import { mayUseCompanion } from "@/lib/companionsApp";
+import { getPersonSettingValue } from "@/lib/settings";
 
 beforeEach(() => resetDb());
 
@@ -34,17 +35,24 @@ test("'talk to <name>' switches this chat's companion without asking the model",
   }
 });
 
-test("an unknown name changes nothing and names who is available", async () => {
+test("an unknown name changes nothing and the model answers it plainly", async () => {
   const actor = await sage();
   const conv = resolveOrCreateConversation(actor, "chat");
   if (!conv.ok) throw new Error(conv.error);
   const before = db.select().from(conversations).where(eq(conversations.id, conv.value.id)).get()!.companionId;
+  const defaultBefore = getPersonSettingValue(actor, "persona.active_id");
+  __resetLlmSupervisorForTests();
+  const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");
+  const stub = startStubLlmServer(0, { scriptedChatReply: () => "I do not know anyone called Zorblax." });
+  process.env.MAIPAI_LLAMA_SERVER_URL = stub.url;
   const result = await runTurnNext(actor, "chat", "talk to Zorblax", { conversationId: conv.value.id });
+  stub.stop();
   expect(result.ok).toBe(true);
   if (!result.ok) return;
-  expect(result.value.source).toBe("command");
-  expect(result.value.reply.text).toContain(spoken(actor)[0]!.display_name);
+  expect(result.value.source).not.toBe("command");
+  expect(result.value.reply.text).toContain("Zorblax");
   expect(db.select().from(conversations).where(eq(conversations.id, conv.value.id)).get()!.companionId).toBe(before);
+  expect(getPersonSettingValue(actor, "persona.active_id")).toBe(defaultBefore);
 });
 
 test("ordinary talk that mentions a companion is not a switch", async () => {
