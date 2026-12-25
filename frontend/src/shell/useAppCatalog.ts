@@ -12,10 +12,10 @@ import { CODE_PACKAGE, codeRowHidden, useCodeRedirectSetting } from "@/shell/cod
 export function useAppRows(): AppRow[] | undefined {
   const data = useAppsQuery().data;
   const rows = Array.isArray(data) ? data : undefined;
-  // Rule 12 step 11: Code leaves every nav surface while `coding.legacy_redirect` is on. Read only when the hub lists Code (a child or teen never does).
+  // Rule 12 step 11: Code leaves every nav surface while `coding.legacy_redirect` is redirect or moved_page (CODE-09: it stays for filtered_view and off). Read only when the hub lists Code (a child or teen never does).
   const hasCode = rows?.some((row) => row.package === CODE_PACKAGE) ?? false;
   const redirect = useCodeRedirectSetting(hasCode);
-  return useMemo(() => (rows && hasCode ? rows.filter((row) => !codeRowHidden(redirect.on, row.package)) : rows), [rows, hasCode, redirect.on]);
+  return useMemo(() => (rows && hasCode ? rows.filter((row) => !codeRowHidden(redirect.railHidden, row.package)) : rows), [rows, hasCode, redirect.railHidden]);
 }
 
 /** The same shared `["apps"]` query with its state, for a page that must tell "still loading" from "not an app". */

@@ -119,7 +119,13 @@ conversationsRoutes.get("/", requireAuth, async (c) => {
   const placement = requestedPlacement === "side" || requestedPlacement === "all" ? requestedPlacement : "chat";
   const kind = c.req.query("kind");
   if (kind !== undefined && kind !== "workspace") return c.json({ error: "The kind must be workspace. Leave it out to list every chat." }, 400);
-  const options = { archived: archived === "include" || archived === "only" ? archived : "exclude", placement, ...(kind === "workspace" ? { kind: "workspace" as const } : {}) } as const;
+  // CODE-09 (C30): `needs_you=1` keeps only the sessions that wait on the owner, server side, with the same gate and cursor. Any other value, or the flag on a plain chat list, is refused.
+  // `view=code` is the Code list's own opt-in to the row fields, the totals and the filter; every other caller of kind=workspace gets the list it always got.
+  const view = c.req.query("view");
+  if (view !== undefined && (view !== "code" || kind !== "workspace")) return c.json({ error: "view=code goes with kind=workspace. Leave it out to list every chat." }, 400);
+  const needsYou = c.req.query("needs_you");
+  if (needsYou !== undefined && (needsYou !== "1" || view !== "code")) return c.json({ error: "needs_you=1 goes with kind=workspace and view=code. Leave it out to list every chat." }, 400);
+  const options = { archived: archived === "include" || archived === "only" ? archived : "exclude", placement, ...(kind === "workspace" ? { kind: "workspace" as const } : {}), ...(view === "code" ? { view: "code" as const } : {}), ...(needsYou === "1" ? { needsYou: true } : {}) } as const;
   // CHAT-18: with `limit` the answer is one cursor page, `{ items, next_cursor }` (the chat list asks for 30). Without it the
   // plain array of today, capped at the newest LEGACY_LIST_CAP chats.
   const limitParam = c.req.query("limit");
@@ -131,7 +137,8 @@ conversationsRoutes.get("/", requireAuth, async (c) => {
   if (limit === null) return c.json({ error: `The limit must be a whole number from 1 to ${CONVERSATION_PAGE_MAX}.` }, 400);
   try {
     const page = listConversationPage(actor, person, query, options, { limit, cursor: c.req.query("cursor") || null });
-    return c.json({ items: page.items, next_cursor: page.nextCursor });
+    // CODE-09 (C33): the totals ride only on an owner's own Code list and only when it has sessions; a refused person's body is the bare empty page.
+    return c.json({ items: page.items, next_cursor: page.nextCursor, ...(page.totals ? { needs_you_total: page.totals.needsYou, archived_total: page.totals.archived } : {}) });
   } catch (error) {
     if (error instanceof PageCursorError) return c.json({ error: error.message }, 400);
     throw error;

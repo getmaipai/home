@@ -115,6 +115,7 @@ import type { AnswerBlock as AnswerBlockValue } from "@maipai/spec/gen/ts/answer
 import { collectShownPictures, legacyGalleryBlock, type ShownPictures } from "@/lib/answerImages/gallery";
 import { codeTranscriptShadow, importCodingTranscript } from "@/lib/codingTranscriptImport";
 import { isUnread } from "@/lib/codingSessions";
+import { waitingReviewCounts } from "@/lib/codingTranscript";
 import { deletionFollowsConversation, trashWorkspaceSessionNow, workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
 
 /** GENUI-05 (no data debt): a stored turn's answer blocks. A turn written before GENUI-05 kept its pictures in the
@@ -1927,7 +1928,14 @@ export interface ListConversationsOptions {
   archived?: "exclude" | "include" | "only"; placement?: "chat" | "side" | "all";
   /** Rule 12 step 11: `workspace` lists only the chats that hold a coding workspace (the Code filter), newest session activity first, pinned first. */
   kind?: "workspace";
+  /** CODE-09 (C30): with `kind: "workspace"`, only the sessions that wait on the owner (state needs_you, or a review nobody marked reviewed), same gate, same cursor. */
+  needsYou?: boolean;
+  /** CODE-09: `code` is the Code list's own opt-in (`view=code`). Only it gets the row fields, the totals, the grouped count, the folder search and the early gate; every other caller of `kind: "workspace"` gets the list it always got. */
+  view?: "code";
 }
+
+/** CODE-09 (C28, C33): the counts a Code list shows beside its rows, taken from the gated set before the filters and the page. Only present when that set is not empty. */
+export interface WorkspaceTotals { needsYou: number; archived: number }
 
 /** CHAT-18: the list is never read whole by a client that sends a `limit`; a client that sends none gets the newest
  * LEGACY_LIST_CAP chats in the same array shape as before. */
@@ -1965,9 +1973,17 @@ export function listConversations(actor: PersonRow, personId?: string, query?: s
  * page; a chat that moved to the top since is not repeated, and the page after the cursor never skips one that did not move. */
 export function listConversationPage(
   actor: PersonRow, personId: string | undefined, query: string | undefined, options: ListConversationsOptions = {}, page?: { limit: number; cursor?: string | null },
-): { ok: true; items: ConversationSummary[]; nextCursor: string | null } {
+): { ok: true; items: ConversationSummary[]; nextCursor: string | null; totals?: WorkspaceTotals } {
   const target = personId ?? actor.id;
   if (!canAccessPerson(actor, target)) {
+    if (page?.cursor) decodeListCursor(page.cursor);
+    return { ok: true, items: [], nextCursor: null };
+  }
+  const workspaceOnly = options.kind === "workspace";
+  const codeView = workspaceOnly && options.view === "code";
+  // CODE-09 (C33): the one gate comes first. A person who may not read workspaces (a teen, a child, a demoted owner, an admin on someone else's data) gets the
+  // same empty page from the same work whoever they are: no total, no count, no query, so nothing in the body or the statements tells them anything.
+  if (codeView && !workspaceReadableBy(actor, target)) {
     if (page?.cursor) decodeListCursor(page.cursor);
     return { ok: true, items: [], nextCursor: null };
   }
@@ -1979,24 +1995,46 @@ export function listConversationPage(
     .where(and(eq(conversations.personId, target), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
     .all()
     .filter((row) => !helperRowBlocked(actor, row))
-    .filter((row) => (placementMode === "all" || row.placement === placementMode) && (archivedMode === "include" || row.archived === (archivedMode === "only")));
+    // The Code list counts its archived sessions from the same gated set, so it keeps archived rows here and applies the archived mode below.
+    .filter((row) => (placementMode === "all" || row.placement === placementMode) && (codeView || archivedMode === "include" || row.archived === (archivedMode === "only")));
   // Rule 12 step 10: a chat whose workspace sits in the trash is in the trash with it, not in the list.
   const inTrash = workspaceSessionsInTrash(rows.map((row) => row.codingSessionId));
   if (inTrash.size) rows = rows.filter((row) => !row.codingSessionId || !inTrash.has(row.codingSessionId));
   // The Code filter: workspace chats only, ordered by the session's own last activity, as the Code list is (a Code turn does not touch the chat's update time, and opening a new chat does).
   // A workspace belongs to its owner alone (rule 12): another person's view of this list never carries one.
   if (!workspaceReadableBy(actor, target)) rows = rows.filter((row) => !row.codingSessionId); // CODE-08 C7: and a demoted owner's list drops them too
-  const workspaceOnly = options.kind === "workspace";
   const sessionById = new Map<string, { state: string; unread: boolean }>();
+  type SessionRowShape = typeof codingSessions.$inferSelect;
+  const bySession = new Map<string, SessionRowShape>();
+  const waiting = new Map<string, number>();
+  const needsYouOf = (row: { codingSessionId: string | null }): boolean => {
+    const session = row.codingSessionId ? bySession.get(row.codingSessionId) : undefined;
+    return session !== undefined && (session.state === "needs_you" || (waiting.get(session.id) ?? 0) > 0);
+  };
+  let totals: WorkspaceTotals | undefined;
+  const counted = new Set<string>();
   if (workspaceOnly) {
     rows = rows.filter((row) => row.codingSessionId !== null);
+    // The one read of the sessions: the row fields below come from it (CODE-09 C31), there is no second select for the state.
     const found = rows.length ? db.select().from(codingSessions).where(inArray(codingSessions.id, rows.map((row) => row.codingSessionId!))).all() : [];
-    const bySession = new Map(found.map((session) => [session.id, session]));
+    for (const session of found) bySession.set(session.id, session);
     rows = rows.filter((row) => bySession.has(row.codingSessionId!)).map((row) => {
       const session = bySession.get(row.codingSessionId!)!;
       sessionById.set(session.id, { state: session.state, unread: isUnread(session) });
       return { ...row, updatedAt: session.lastActivityAt };
     });
+    if (codeView && rows.length) {
+      // C28: the open reviews of the non-archived sessions (the total needs them), and of the archived ones only when the Needs you filter runs over them, in ONE grouped
+      // statement; no transcript is loaded, whatever read_from_parts says. The archived rows of a page are counted after paging, below.
+      const wanted = rows.filter((row) => !row.archived || (options.needsYou === true && archivedMode !== "exclude")).map((row) => row.codingSessionId!);
+      for (const id of wanted) counted.add(id);
+      for (const [id, count] of waitingReviewCounts(target, wanted)) waiting.set(id, count);
+      totals = { needsYou: rows.filter((row) => !row.archived && needsYouOf(row)).length, archived: rows.filter((row) => row.archived).length };
+    }
+    if (codeView) {
+      rows = rows.filter((row) => archivedMode === "include" || row.archived === (archivedMode === "only"));
+      if (options.needsYou) rows = rows.filter(needsYouOf);
+    }
   }
   const normalizedQuery = query?.trim() ?? "";
   if (normalizedQuery) {
@@ -2055,8 +2093,10 @@ export function listConversationPage(
       : [];
     const matchedIds = new Set(matchingTurnIds);
     const visibleMatchingRows = excludeSupersededRows(branchRows).filter((turn) => matchedIds.has(turn.id));
+    // CODE-09 (C35): the folder or repository matches too, read from the sessions of the gated set only (never a query of its own), and it adds no text of any session's output.
+    const folderIds = codeView ? rows.filter((row) => folderMatches(bySession.get(row.codingSessionId!)?.repo, normalizedQuery)).map((row) => row.id) : [];
     const matchingConversationIds = new Set([
-      ...matchingTitleIds,
+      ...matchingTitleIds, ...folderIds,
       ...visibleMatchingRows.map((turn) => turn.conversationId).filter((id): id is string => id !== null),
     ]);
     rows = rows.filter((row) => matchingConversationIds.has(row.id));
@@ -2072,14 +2112,21 @@ export function listConversationPage(
       nextCursor = encodeListCursor(rows[rows.length - 1]!);
     }
   }
-  if (rows.length === 0) return { ok: true, items: [], nextCursor };
+  if (rows.length === 0) return { ok: true, items: [], nextCursor, ...(totals ? { totals } : {}) };
+  if (codeView) {
+    // The rows of this page that were not counted above (an archived page): one more grouped statement over the page's ids, never the whole archive.
+    const rest = rows.map((row) => row.codingSessionId!).filter((id) => !counted.has(id));
+    if (rest.length) for (const [id, count] of waitingReviewCounts(target, rest)) waiting.set(id, count);
+  }
 
   const ids = rows.map((r) => r.id);
   // AUDIT-PERF-CONV-01: the count and newest time come from one grouped statement, and the preview from the newest
   // eligible turn's own row (one indexed lookup per listed conversation), so the list never loads every turn's text.
   const { byConversation, latestUserTurn } = listAggregates(ids);
   const workspaceIds = rows.map((row) => row.codingSessionId).filter((id): id is string => id !== null);
-  const workspaceStates = workspaceIds.length
+  const workspaceStates = codeView
+    ? new Map([...bySession].map(([id, session]) => [id, session.state] as [string, string]))
+    : workspaceIds.length
     ? new Map(db.select({ id: codingSessions.id, state: codingSessions.state }).from(codingSessions).where(inArray(codingSessions.id, workspaceIds)).all().map((session) => [session.id, session.state]))
     : new Map<string, string>();
 
@@ -2093,9 +2140,23 @@ export function listConversationPage(
       ? null
       : previewText(turn.userText);
     const unread = workspaceOnly && r.codingSessionId ? sessionById.get(r.codingSessionId)?.unread === true : false;
-    return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, ...(workspaceOnly ? { coding_session_unread: unread } : {}), preview };
+    const session = codeView && r.codingSessionId ? bySession.get(r.codingSessionId) : undefined;
+    // CODE-09 (C31): additive fields on workspace rows only, all from the one session read; a chat row and the plain list never carry them.
+    const workspaceFields = session ? {
+      coding_session_repo: session.repo, coding_session_tier: session.tier, coding_session_mode: session.mode, coding_session_model_id: session.modelId ?? null,
+      coding_session_reviews_waiting: waiting.get(session.id) ?? 0, coding_session_needs_you: needsYouOf(r), coding_session_last_activity_at: session.lastActivityAt, coding_session_pinned_at: session.pinnedAt ?? null,
+    } : {};
+    return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, ...(workspaceOnly ? { coding_session_unread: unread } : {}), ...workspaceFields, preview };
   });
-  return { ok: true, items, nextCursor };
+  return { ok: true, items, nextCursor, ...(totals ? { totals } : {}) };
+}
+
+/** CODE-09 (C35): whether a session's folder or repository matches a search: the folder's own name or the repository's full name, any case. Pure. */
+function folderMatches(repo: { kind?: string; path?: string; full_name?: string } | null | undefined, query: string): boolean {
+  if (!repo) return false;
+  const q = query.toLowerCase();
+  const name = repo.kind === "hub_folder" ? (repo.path ?? "").replace(/^projects\//, "").split("/").filter(Boolean).pop() ?? "" : repo.full_name ?? "";
+  return name.toLowerCase().includes(q);
 }
 
 /** One-line read-time preview, using the already-redacted text stored for

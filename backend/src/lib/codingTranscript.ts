@@ -1,7 +1,7 @@
 // CODE-AGENT-01: a Code session's transcript, stored like a conversation's message list in part form. Every part is credential-redacted on the way in
 // (lib/codingRedact.ts); what is stored is what the page shows, so a leaked token is never recoverable from disk.
 import { and, asc, desc, eq, gt, lt, max, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
 import { codingMessages } from "@/db/schema";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { newCodingMessageId } from "@/lib/id";
@@ -120,6 +120,23 @@ export function countWaitingReviews(personId: string, sessionId: string): number
 }
 /** The one count both the per-session reader above and the batched list use. */
 export const waitingReviewsOf = (messages: CodingMessageWire[]): number => reviewPartsOf(messages).filter((row) => row.part.done !== true).length;
+
+/** CODE-09 (C28): the open reviews of many sessions at once, in ONE grouped statement, without loading a transcript into memory: SQLite walks each message's parts and
+ *  counts the review parts not marked done (the same rule as `waitingReviewsOf`: `done !== true`). A session with none is absent from the map. The `LIKE` keeps messages
+ *  without a review out of the walk. Ids go in chunks of 10 000 (the statement count grows only past that, never per session). */
+export function waitingReviewCounts(personId: string, sessionIds: readonly string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  const ids = [...new Set(sessionIds)];
+  for (let i = 0; i < ids.length; i += 10_000) {
+    const chunk = ids.slice(i, i + 10_000);
+    const marks = chunk.map(() => "?").join(",");
+    const found = sqlite.query(`SELECT m.session_id AS id, COUNT(*) AS n FROM coding_messages m, json_each(m.parts) p
+      WHERE m.person_id = ? AND m.session_id IN (${marks}) AND m.parts LIKE '%"review"%' AND json_extract(p.value, '$.type') = 'review' AND json_extract(p.value, '$.done') IS NOT 1
+      GROUP BY m.session_id`).all(personId, ...chunk) as Array<{ id: string; n: number }>;
+    for (const row of found) counts.set(row.id, row.n);
+  }
+  return counts;
+}
 
 /** CODE-FIX-01: the text of the person's newest message, for Retry. Null when there is none. */
 export function lastUserText(personId: string, sessionId: string): string | null {

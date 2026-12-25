@@ -48,6 +48,28 @@ describe("the Code entry", () => {
     await waitFor(() => expect(view.getByTestId("out").textContent).toContain("weather"));
     expect(settingReads).toBe(0);
   });
+  test("filtered_view shows the Code entry (rail and All apps) like off; redirect and moved_page hide it", async () => {
+    for (const [value, shown] of [["filtered_view", true], ["off", true], ["redirect", false], ["moved_page", false]] as const) {
+      setting = value; cleanup();
+      const view = open();
+      await waitFor(() => expect(settingReads).toBeGreaterThan(0));
+      await waitFor(() => expect(view.getByTestId("out").textContent).toContain("weather"));
+      if (shown) await waitFor(() => expect(view.getByTestId("out").textContent).toContain("/apps/code"));
+      else await waitFor(() => expect(view.getByTestId("out").textContent).not.toContain("/apps/code"));
+    }
+  });
+  test("flipping the household value mid-session moves the entry at once (no stale rail), filtered_view to redirect and back", async () => {
+    setting = "filtered_view";
+    const client = createQueryClient();
+    const view = render(<QueryClientProvider client={client}><List /></QueryClientProvider>);
+    await waitFor(() => expect(view.getByTestId("out").textContent).toContain("/apps/code"));
+    for (const [next, shown] of [["redirect", false], ["off", true], ["moved_page", false], ["filtered_view", true]] as const) {
+      setting = next;
+      await client.invalidateQueries({ queryKey: ["settings-values", "household"] });
+      if (shown) await waitFor(() => expect(view.getByTestId("out").textContent).toContain("/apps/code"));
+      else await waitFor(() => expect(view.getByTestId("out").textContent).not.toContain("/apps/code"));
+    }
+  });
   test("codeRowHidden is the one rule", () => {
     expect(codeRowHidden(true, "code")).toBe(true);
     expect(codeRowHidden(false, "code")).toBe(false);

@@ -20,10 +20,11 @@ function Where() { const l = useLocation(); return <p data-testid="where">{l.pat
 function Back() { const go = useNavigate(); return <button type="button" onClick={() => go(-1)}>back</button>; }
 function Forward() { const go = useNavigate(); return <button type="button" onClick={() => go(1)}>forward</button>; }
 
-function open(path: string, history: string[] = []) {
+function open(path: string, history: string[] = [], inApp = false) {
+  const entry = inApp ? { pathname: path.split("?")[0]!, search: path.includes("?") ? `?${path.split("?")[1]}` : "", state: { codeNew: true } } : path;
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter initialEntries={[...history, path]} initialIndex={history.length}>
+      <MemoryRouter initialEntries={[...history, entry]} initialIndex={history.length}>
         <Back /><Forward />
         <CodeMovedNotice />
         <RouterRoutes>
@@ -173,8 +174,11 @@ describe("moved page (coding.legacy_redirect = moved_page)", () => {
     expect(notices).toEqual([]);
     expect(sessionStorage.getItem("maipai.code-moved-notice")).toBeNull();
   });
-  test("the new-session link from a chat still keeps the Code screen", async () => {
-    const view = open("/apps/code?conversation=cv1");
+  test("the new-session address is the moved page (the CODE-09 table), while the app's own jump from a chat keeps the form", async () => {
+    const cold = open("/apps/code?conversation=cv1");
+    expect(await cold.findByTestId("code-moved-page")).toBeTruthy();
+    cold.unmount();
+    const view = open("/apps/code?conversation=cv1", [], true);
     expect(await view.findByText("Old Code screen")).toBeTruthy();
   });
   test("an empty {} reply is the default (redirect), not the moved page", async () => {
@@ -192,7 +196,7 @@ describe("moved page (coding.legacy_redirect = moved_page)", () => {
   });
 });
 
-describe("the three values and the older booleans", () => {
+describe("the values and the older booleans", () => {
   test("redirect (the string) behaves as the default", async () => {
     setting = "redirect";
     expect((await where(open("/apps/code/csess-abc1"))).textContent).toBe("/chat?conversation=cv1");
@@ -234,5 +238,89 @@ describe("redirect: back, forward, deep links and refusals", () => {
       expect(landing).toBe("/chat?kind=workspace");
       cleanup();
     }
+  });
+});
+
+describe("filtered_view (coding.legacy_redirect = filtered_view)", () => {
+  beforeEach(() => { setting = "filtered_view"; });
+  test("/apps/code is the Code screen (the filtered list), not a redirect, and no moved notice", async () => {
+    const view = open("/apps/code");
+    expect(await view.findByText("Old Code screen")).toBeTruthy();
+    expect(view.queryByTestId("where")).toBeNull();
+    expect(notices).toEqual([]);
+  });
+  test("an old session address opens that chat (replace), with its tab, and shows no moved notice because Code is still in the rail", async () => {
+    expect((await where(open("/apps/code/csess-abc1"))).textContent).toBe("/chat?conversation=cv1");
+    cleanup();
+    expect((await where(open("/apps/code/csess-abc1?tab=terminal"))).textContent).toBe("/chat?conversation=cv1&tab=code-terminal");
+    cleanup();
+    expect((await where(open("/apps/code/csess-abc1/notes"))).textContent).toBe("/chat?conversation=cv1&tab=code-notes");
+    expect(notices).toEqual([]);
+  });
+  test("an unknown or refused session lands on the Code filter, the same place for all (the 404 is one body)", async () => {
+    for (const id of ["csess-gone", "csess-teen", "csess-child", "csess-demoted", "csess-other"]) {
+      expect((await where(open(`/apps/code/${id}`))).textContent).toBe("/chat?kind=workspace");
+      cleanup();
+    }
+  });
+  test("Back from the chat goes to the page before the old link, Forward returns (replace, no loop)", async () => {
+    const view = open("/apps/code/csess-abc1", ["/notes"]);
+    expect((await where(view)).textContent).toBe("/chat?conversation=cv1");
+    fireEvent.click(view.getByText("back"));
+    expect((await where(view)).textContent).toBe("/notes");
+    fireEvent.click(view.getByText("forward"));
+    expect((await where(view)).textContent).toBe("/chat?conversation=cv1");
+  });
+  test("the chat's own jump to the start-workspace form keeps the Code screen's new-session form (history state), a cold address opens that chat", async () => {
+    expect(await open("/apps/code?conversation=cv1", [], true).findByText("Old Code screen")).toBeTruthy();
+  });
+});
+
+// The note's table row for `?conversation=`: old screen (redirect, off), moved page (moved_page), that chat (filtered_view). The app's own jump from a chat carries history state and always draws the form.
+describe("?conversation= as an address, all four values", () => {
+  test("redirect and off: the old screen", async () => {
+    for (const value of ["redirect", "off"]) { setting = value; const view = open("/apps/code?conversation=cv1"); expect(await view.findByText("Old Code screen")).toBeTruthy(); view.unmount(); }
+  });
+  test("moved_page: the one moved page", async () => {
+    setting = "moved_page"; const view = open("/apps/code?conversation=cv1");
+    expect(await view.findByTestId("code-moved-page")).toBeTruthy(); expect(view.queryByText("Old Code screen")).toBeNull();
+  });
+  test("filtered_view: that chat, replace, no moved notice", async () => {
+    setting = "filtered_view"; const view = open("/apps/code?conversation=cv1", ["/notes"]);
+    expect((await view.findByTestId("where")).textContent).toBe("/chat?conversation=cv1");
+    expect(notices).toEqual([]);
+    fireEvent.click(view.getByText("back"));
+    expect((await view.findByTestId("where")).textContent).toBe("/notes");
+  });
+  test("the app's own jump from a chat (history state) draws the start-workspace form under every value", async () => {
+    for (const value of ["redirect", "moved_page", "filtered_view", "off"]) { setting = value; const view = open("/apps/code?conversation=cv1", [], true); expect(await view.findByText("Old Code screen")).toBeTruthy(); view.unmount(); }
+  });
+});
+
+describe("flipping the value mid-session", () => {
+  function Flip({ client }: { client: ReturnType<typeof createQueryClient> }) {
+    return <QueryClientProvider client={client}><MemoryRouter initialEntries={["/notes", "/apps/code"]} initialIndex={1}><Back /><RouterRoutes>
+      <Route path="/apps/code/*" element={<CodeRoute legacy={<p>Old Code screen</p>} />} /><Route path="/chat" element={<Where />} /><Route path="/notes" element={<Where />} />
+    </RouterRoutes></MemoryRouter></QueryClientProvider>;
+  }
+  test("filtered_view to redirect: the next visit redirects, no loop, Back works; to off: the old screen; back to filtered_view: the list", async () => {
+    setting = "filtered_view";
+    const client = createQueryClient();
+    const view = render(<Flip client={client} />);
+    expect(await view.findByText("Old Code screen")).toBeTruthy();
+    setting = "redirect"; await client.invalidateQueries({ queryKey: ["settings-values", "household"] });
+    expect((await view.findByTestId("where")).textContent).toBe("/chat?kind=workspace");
+    fireEvent.click(view.getByText("back"));
+    expect((await view.findByTestId("where")).textContent).toBe("/notes");
+  });
+  test("filtered_view to off keeps the screen and never navigates", async () => {
+    setting = "filtered_view";
+    const client = createQueryClient();
+    const view = render(<Flip client={client} />);
+    expect(await view.findByText("Old Code screen")).toBeTruthy();
+    setting = "off"; await client.invalidateQueries({ queryKey: ["settings-values", "household"] });
+    await waitFor(() => expect(calls.filter((u) => u.includes("scope=household")).length).toBeGreaterThan(1));
+    expect(view.queryByTestId("where")).toBeNull();
+    expect(view.getByText("Old Code screen")).toBeTruthy();
   });
 });

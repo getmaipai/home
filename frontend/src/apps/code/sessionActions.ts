@@ -7,6 +7,7 @@ import { notify } from "@/lib/notify";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { codeApi, type CodeSession } from "./codeApi";
 import { CODE_SESSIONS_KEY } from "./NewSession";
+import { CODE_FILTERED_KEY } from "./codeFilteredList";
 
 function save(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
@@ -19,9 +20,10 @@ function save(name: string, text: string): void {
 export function useSessionActions(currentId: string | undefined) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
+  // CODE-09: the filtered Code list (the chat list's Code filter) is the other reader of the same sessions, so every change asks it again too.
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY }), queryClient.invalidateQueries({ queryKey: CODE_FILTERED_KEY })]);
   /** Put the hub's answer into the list at once, so the row moves before the next poll. */
-  const apply = (next: CodeSession) => queryClient.setQueryData<CodeSession[]>(CODE_SESSIONS_KEY, (rows) => rows?.map((row) => (row.id === next.id ? { ...row, ...next } : row)));
+  const apply = (next: CodeSession) => { queryClient.setQueryData<CodeSession[]>(CODE_SESSIONS_KEY, (rows) => rows?.map((row) => (row.id === next.id ? { ...row, ...next } : row))); void queryClient.invalidateQueries({ queryKey: CODE_FILTERED_KEY }); };
   // useHubMutation is Home's one pattern for a failed action: it toasts the hub's own words or "Could not <verb>." and a next step, and never throws into the click.
   const rename = useHubMutation({ verb: "rename this session", mutationFn: (v: { id: string; title: string }) => codeApi.rename(v.id, v.title), onSuccess: apply });
   const pin = useHubMutation({ verb: "pin or unpin this session", mutationFn: (v: { id: string; pinned: boolean }) => codeApi.pin(v.id, v.pinned), onSuccess: apply });
@@ -58,6 +60,7 @@ export function useSessionActions(currentId: string | undefined) {
     remove: async (session: Pick<CodeSession, "id" | "title">): Promise<boolean> => {
       if (!(await remove.run(session))) { void refresh(); return false; }
       queryClient.setQueryData<CodeSession[]>(CODE_SESSIONS_KEY, (rows) => rows?.filter((row) => row.id !== session.id));
+      void refresh();
       if (session.id === currentId) navigate("/apps/code");
       notify.info(i18n._({ id: "Deleted ‘{title}’. It stays in Trash for 30 days.", message: "Deleted ‘{title}’. It stays in Trash for 30 days.", values: { title: session.title } }), {
         action: { label: i18n._({ id: "Undo", message: "Undo" }), onClick: () => { void restore.run(session.id); } },

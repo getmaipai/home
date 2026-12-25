@@ -95,7 +95,10 @@ import type { SttStatusResponse } from "@maipai/spec/voice/ts/sttTypes.js";
 import type { SearchGroup, WebSearchResponse } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
 export type { ChatSearchResult, ChatSearchMessage } from "@maipai/home-backend/src/lib/conversationSearchTypes";
 import type { ChatSearchResult } from "@maipai/home-backend/src/lib/conversationSearchTypes";
-export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null; coding_session_state: string | null; /** Only on the Code filter's list: the session settled after the owner last opened it. */ coding_session_unread?: boolean };
+export type ConversationSummary = ConversationSummaryWire & { coding_session_id: string | null; coding_session_state: string | null; /** Only on the Code filter's list: the session settled after the owner last opened it. */ coding_session_unread?: boolean;
+  /** CODE-09: only on the Code filter's rows (`kind=workspace`), all from the one session read: the folder or repository, the level, the mode, the model, the open reviews and whether the session waits on the owner. */
+  coding_session_repo?: { kind: "github" | "gitea" | "hub_folder" | "none"; full_name?: string; path?: string; base_branch: string; work_branch: string }; coding_session_tier?: string; coding_session_mode?: string; coding_session_model_id?: string | null;
+  coding_session_reviews_waiting?: number; coding_session_needs_you?: boolean; coding_session_last_activity_at?: string; coding_session_pinned_at?: string | null };
 import type {
   Roster,
   TurnValue,
@@ -1725,6 +1728,16 @@ export const api = {
     if (options.cursor) params.set("cursor", options.cursor);
     return request<{ items: ConversationSummary[]; next_cursor: string | null } | ConversationSummary[]>(`/api/conversations?${params.toString()}`)
       .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null } : { items: body?.items ?? [], next_cursor: body?.next_cursor ?? null })); // a hub that does not page answers with the whole array; an empty {} is an empty page
+  },
+  /** CODE-09: one page of the Code filter (`kind=workspace`) with the totals the Code list shows. `needs_you=1` and the search are the hub's; the totals are absent for a person who may not use Code. */
+  conversationWorkspacePage: (options: { query?: string; needsYou?: boolean; archived?: "only"; cursor?: string | null; limit?: number } = {}) => {
+    const params = new URLSearchParams({ limit: String(options.limit ?? 30), kind: "workspace", view: "code" });
+    if (options.query) params.set("q", options.query);
+    if (options.needsYou) params.set("needs_you", "1");
+    if (options.archived) params.set("archived", options.archived);
+    if (options.cursor) params.set("cursor", options.cursor);
+    return request<{ items: ConversationSummary[]; next_cursor: string | null; needs_you_total?: number; archived_total?: number } | ConversationSummary[]>(`/api/conversations?${params.toString()}`)
+      .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null, needs_you_total: 0, archived_total: 0 } : { items: body?.items ?? [], next_cursor: body?.next_cursor ?? null, needs_you_total: body?.needs_you_total ?? 0, archived_total: body?.archived_total ?? 0 })); // an empty {} is an empty page
   },
   // CHAT-19: the chat history search box, your own chats by title and message text.
   searchChats: (q: string, offset?: number) => {

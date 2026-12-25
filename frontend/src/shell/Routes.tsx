@@ -416,7 +416,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   useEffect(() => {
     const listener = (event: Event) => {
       const conversationId = (event as CustomEvent<{ conversationId: string }>).detail?.conversationId;
-      if (conversationId) navigate(`/apps/code?conversation=${encodeURIComponent(conversationId)}`);
+      if (conversationId) navigate(`/apps/code?conversation=${encodeURIComponent(conversationId)}`, { state: { codeNew: true } });
     };
     window.addEventListener("maipai:open-code-new-session", listener);
     return () => window.removeEventListener("maipai:open-code-new-session", listener);
