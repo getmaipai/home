@@ -986,7 +986,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
 | `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
-| `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer |
+| `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence, framesOf |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
 | `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, turnOutcomeCounts, resetTurnOutcomeCounts, reportTurn |
 | `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport |
@@ -1782,7 +1782,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/replyFenceSyntax.ts` | newDataContextHeaderRegex, PROMPT_DELIMITER_TOKENS, INCOMPLETE_DATA_HEADER_RE |
 | `backend/src/lib/replyLanguages.ts` | REPLY_LANGUAGES, isReplyLanguage, replyLanguageName |
 | `backend/src/lib/replyParityJudge.ts` | judgeReplyParity |
-| `backend/src/lib/replyStyleScore.ts` | MAX_SPOKEN_WORDS, scoreReply, scoreReplies |
+| `backend/src/lib/replyStyleScore.ts` | MAX_SPOKEN_WORDS, scoreReply, scoreReplies, topOpeners |
 | `backend/src/lib/replyVariation.ts` | pickVariant, REFUSAL_FIRST, REFUSAL_REPEAT, pickRefusalVariant, PLUGIN_ERROR_VARIANTS, PLUGIN_DONE_VARIANTS |
 | `backend/src/lib/researchBudget.ts` | RESEARCH_PAGES_MAX, RESEARCH_HOST_PAGES_MAX, RESEARCH_HOST_PACE_MS, RESEARCH_SEARCHES_MAX, newResearchBudget, runWithResearchBudget |
 | `backend/src/lib/researchReportText.ts` | researchReportText |
@@ -2130,7 +2130,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, translationLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
-| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, INTERRUPTED_GUIDANCE, VOICE_OPENER_NOTE, contextToMessages, PROMPT_PART_ORDER, assembleTurnPrompt |
+| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, setDroppedSink, INTERRUPTED_GUIDANCE, VOICE_OPENER_NOTE, contextToMessages, PROMPT_PART_ORDER |
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, GUIDED_STEP_LOCKED_LINE, policyRefusalLine, PICTURE_STARTED_LINE |
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
