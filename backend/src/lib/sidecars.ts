@@ -366,6 +366,8 @@ interface SidecarEntry {
   logRing: string[];
   consecutiveFailures: number;
   restartAttempts: number;
+  /** When the current process was started; the backoff resets only after it has stayed healthy for the stable time. */
+  startedAt?: number;
   healthTimer: ReturnType<typeof setInterval> | null;
   /** The pending crash-backoff restart, cancelled by stopSidecar() and unregisterSidecar(). */
   restartTimer?: ReturnType<typeof setTimeout> | null;
@@ -389,6 +391,11 @@ const NO_HEALTH_URL_GRACE_MS = 500;
 // backoff tests slow without making them any more real - the process
 // spawning and health-checking they exercise is real either way).
 let healthPollMs = 10_000;
+// A start that passes its health check proves little: a program can open its port and exit seconds later. The restart backoff
+// goes back to its first step only after the process has stayed healthy this long, so a program that dies after every start is
+// restarted at 1, 2, 4 ... 30 seconds, not every 12 seconds forever (2026-12-24: 86 starts of a robot program in 30 minutes).
+const DEFAULT_STABLE_UPTIME_MS = 60_000;
+let stableUptimeMs = DEFAULT_STABLE_UPTIME_MS;
 let backoffMs = DEFAULT_BACKOFF_MS;
 let diedNoticeDelayMs = 60_000;
 
@@ -429,6 +436,9 @@ export function registerSidecar(config: SidecarConfig): void {
   // than letting a still-broken sidecar get marked fixed just because
   // startSidecar() itself didn't reject.
   registerFixHandler(`restart_sidecar:${config.id}`, async () => {
+    // A person asked for this start, so it begins a fresh backoff.
+    const asked = registry.get(config.id);
+    if (asked) asked.restartAttempts = 0;
     await startSidecar(config.id);
     if (getSidecar(config.id)?.status !== "running") {
       throw new Error(`${config.id} did not come back up`);
@@ -1347,7 +1357,7 @@ export async function startSidecar(id: string): Promise<void> {
     entry.proc = proc;
     entry.status = "running";
     entry.consecutiveFailures = 0;
-    entry.restartAttempts = 0;
+    entry.startedAt = Date.now();
     log(entry, "started");
     resolveIssue(`sidecar:${id}`, "crashed");
     config.onHealthy?.();
@@ -1392,6 +1402,7 @@ async function pollHealth(entry: SidecarEntry): Promise<void> {
   if (entry.stopping) return;
   if (healthy) {
     entry.consecutiveFailures = 0;
+    if (entry.restartAttempts > 0 && Date.now() - (entry.startedAt ?? 0) >= stableUptimeMs) entry.restartAttempts = 0;
     if (entry.status !== "running") {
       entry.status = "running";
       resolveIssue(`sidecar:${entry.config.id}`, "crashed");
@@ -1445,6 +1456,8 @@ export async function stopSidecar(id: string): Promise<void> {
   proc?.kill();
   entry.proc = null;
   entry.status = "stopped";
+  // A deliberate stop ends the crash history: the next start begins a fresh backoff.
+  entry.restartAttempts = 0;
   // Wait for the child's real exit (our own child, so a stuck one is force-killed) so its ports are free when this returns.
   if (proc) {
     const gone = (ms: number) => Promise.race([proc.exited.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms).unref?.())]);
@@ -1519,6 +1532,7 @@ export function __resetSidecarsForTests(): void {
   for (const role of Object.keys(respawnGeneration)) delete respawnGeneration[role];
   for (const role of Object.keys(respawnState)) delete respawnState[role];
   healthPollMs = 10_000;
+  stableUptimeMs = DEFAULT_STABLE_UPTIME_MS;
   backoffMs = DEFAULT_BACKOFF_MS;
   diedNoticeDelayMs = 60_000;
 }
@@ -1531,7 +1545,9 @@ export function __setSidecarTimingForTestsOnly(opts: {
   healthPollMs?: number;
   backoffMs?: number[];
   diedNoticeDelayMs?: number;
+  stableUptimeMs?: number;
 }): void {
+  if (opts.stableUptimeMs !== undefined) stableUptimeMs = opts.stableUptimeMs;
   if (opts.healthPollMs !== undefined) healthPollMs = opts.healthPollMs;
   if (opts.backoffMs !== undefined) backoffMs = opts.backoffMs;
   if (opts.diedNoticeDelayMs !== undefined) diedNoticeDelayMs = opts.diedNoticeDelayMs;

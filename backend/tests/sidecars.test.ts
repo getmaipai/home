@@ -372,6 +372,59 @@ describe("the health-poll loop", () => {
   }, 15_000);
 });
 
+describe("a sidecar that passes its health check and then exits, every time", () => {
+  // 2026-12-24: a robot program that stopped right after its port opened was started 86 times in 30 minutes, 12.6 s apart,
+  // because every healthy start reset the backoff to its first step.
+  test("backs off between restarts instead of restarting at the first step forever", async () => {
+    __setSidecarTimingForTestsOnly({ healthPollMs: 50, backoffMs: [20, 5_000] });
+    const port = reserveFreePort();
+    const starts = `${require("node:os").tmpdir()}/maipai-sidecar-test-starts-${port}`;
+    require("node:fs").rmSync(starts, { force: true });
+    registerSidecar({
+      id: "dies-after-healthy",
+      command: ["bun", "-e", `require("node:fs").appendFileSync(${JSON.stringify(starts)}, "x"); Bun.serve({ port: ${port}, fetch: () => new Response("ok") }); setTimeout(() => process.exit(1), 700);`],
+      port,
+      healthUrl: `http://127.0.0.1:${port}`,
+    });
+    const count = () => { try { return require("node:fs").readFileSync(starts, "utf8").length; } catch { return 0; } };
+    try {
+      await startSidecar("dies-after-healthy");
+      await waitUntil(() => count() >= 2, 5_000);
+      await new Promise((r) => setTimeout(r, 2_000));
+      // First restart after 20 ms, the next one waits the full second step; without the fix this reads 5 or more.
+      expect(count()).toBe(2);
+    } finally {
+      await stopSidecar("dies-after-healthy");
+      require("node:fs").rmSync(starts, { force: true });
+    }
+  }, 15_000);
+});
+
+describe("a sidecar that crashed once and then stayed up", () => {
+  test("gets the first backoff step again after it has been healthy for the stable time", async () => {
+    __setSidecarTimingForTestsOnly({ healthPollMs: 50, backoffMs: [20, 60_000], stableUptimeMs: 300 });
+    const port = reserveFreePort();
+    const starts = `${require("node:os").tmpdir()}/maipai-sidecar-test-stable-${port}`;
+    require("node:fs").rmSync(starts, { force: true });
+    // Starts 1 and 3 exit after 700 ms; start 2 stays up for 2 s (longer than the stable time) and then exits.
+    registerSidecar({
+      id: "stable-then-dies",
+      command: ["bun", "-e", `const fs = require("node:fs"); fs.appendFileSync(${JSON.stringify(starts)}, "x"); const n = fs.readFileSync(${JSON.stringify(starts)}, "utf8").length; Bun.serve({ port: ${port}, fetch: () => new Response("ok") }); setTimeout(() => process.exit(1), n === 2 ? 2_000 : n === 3 ? 600_000 : 700);`],
+      port,
+      healthUrl: `http://127.0.0.1:${port}`,
+    });
+    const count = () => { try { return require("node:fs").readFileSync(starts, "utf8").length; } catch { return 0; } };
+    try {
+      await startSidecar("stable-then-dies");
+      // The third start can only come inside the wait when the second crash used the 20 ms step, not the 60 s one.
+      await waitUntil(() => count() >= 3, 8_000);
+    } finally {
+      await stopSidecar("stable-then-dies");
+      require("node:fs").rmSync(starts, { force: true });
+    }
+  }, 15_000);
+});
+
 describe("registerGracefulExit", () => {
   test("kills every running sidecar's process on the exit event", async () => {
     const port = reserveFreePort();
