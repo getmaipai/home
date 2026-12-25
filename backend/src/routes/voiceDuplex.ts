@@ -14,6 +14,7 @@ import { OVERHEARD_MAX_CLIP_MS } from "@/settings/robotOverheardKeys";
 export const voiceDuplexRoutes = apiRouter();
 
 export const voiceDuplexConfig: {
+  /** Kept for callers that read it: true when full duplex (talking over a reply) is on. Off is take-turns, not a closed route. */
   isEnabled: () => boolean;
   makeDeps: null | ((actor: PersonRow, deviceId?: string) => DuplexDeps);
 } = {
@@ -166,8 +167,8 @@ voiceDuplexRoutes.get(
   requireAuth,
   upgradeWebSocket((c) => {
     const makeDeps = voiceDuplexConfig.makeDeps;
-    if (!voiceDuplexConfig.isEnabled() || !makeDeps) {
-      throw new HTTPException(404, { message: "Voice duplex is not enabled." });
+    if (!makeDeps) {
+      throw new HTTPException(404, { message: "Voice duplex is not available." });
     }
     const deviceId = c.get("deviceId");
     const deps = makeDeps(c.get("person") as PersonRow, deviceId);

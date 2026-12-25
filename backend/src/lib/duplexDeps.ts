@@ -560,5 +560,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }
       : {}),
     ...(getHouseholdSettingValue("voice.duplex_partner_gate") === true ? { gate } : {}),
+    // ONE-WIRE-03: `voice.duplex` off is take-turns on this same socket, never a missing route.
+    takeTurns: () => getHouseholdSettingValue("voice.duplex") !== true,
   };
 }

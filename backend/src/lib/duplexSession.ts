@@ -257,6 +257,8 @@ export type DuplexDeps = {
    * read as "take".
    */
   gate?(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore">;
+  /** ONE-WIRE-03: true means take-turns on this socket: while a reply is active the microphone is not listened to, so nothing cuts it or opens a turn. */
+  takeTurns?(): boolean;
   /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
   sleepAfterGoodbye?: boolean;
   /** What the robot is called, for peeling its name off a sleep request. Defaults to "reachy". */
@@ -918,6 +920,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   /** OVERHEARD-01: a clip is fed to the transcriber like live sound, then a little silence ends its utterance. Live audio follows as usual. */
   function audio(pcm: Int16Array) {
     if (closed) return;
+    if (deps.takeTurns?.() === true && replyActive()) return;
     if (clipSkip > 0) {
       const take = Math.min(pcm.length, clipSkip);
       clipSkip -= take;
