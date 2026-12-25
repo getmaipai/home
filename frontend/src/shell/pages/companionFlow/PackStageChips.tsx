@@ -21,7 +21,6 @@ export function chipLabel(chip: CompanionPackChip): string {
       return chip.state === "ready" ? i18n._({ id: "Talking ready", message: "Talking ready" })
         : chip.state === "working" ? i18n._({ id: "Making it talk...", message: "Making it talk..." })
         : chip.state === "failed" ? i18n._({ id: "Talking failed", message: "Talking failed" })
-        : chip.state === "unavailable" && chip.why === "needs_yes" ? i18n._({ id: "Making it talk: needs your yes", message: "Making it talk: needs your yes" })
         : chip.state === "unavailable" ? i18n._({ id: "Making it talk: not available yet", message: "Making it talk: not available yet" })
         : i18n._({ id: "Talking: waiting", message: "Talking: waiting" });
     default:
@@ -52,7 +51,7 @@ function talkFailureLine(code: string | null | undefined): string | null {
 }
 
 /** One plain line under the chips for a stage that needs explaining (null when the label says it all). */
-export function chipLine(chip: CompanionPackChip, photoSubject: "yes" | "no" | null = null, running = false): string | null {
+export function chipLine(chip: CompanionPackChip, running = false): string | null {
   if (chip.id === "talking" && chip.state === "working" && !chip.why) return i18n._({ id: "Making it talk, about {seconds} s", message: "Making it talk, about {seconds} s", values: { seconds: TALKING_ESTIMATE_SECONDS } });
   if (chip.state === "failed" && chip.id === "talking") { const line = talkFailureLine(chip.code); if (line) return line; }
   if (chip.state === "failed") {
@@ -64,7 +63,6 @@ export function chipLine(chip: CompanionPackChip, photoSubject: "yes" | "no" | n
   if (chip.why === "no_lip_sync") return i18n._({ id: "Real lip sync for a photo of a person is not available yet. It nods gently while it speaks.", message: "Real lip sync for a photo of a person is not available yet. It nods gently while it speaks." });
   if (chip.why === "no_mouth_pulse") return i18n._({ id: "No mouth was found on this character, so it speaks with a gentle pulse instead. Choose a picture where the mouth is clear to get a moving mouth.", message: "No mouth was found on this character, so it speaks with a gentle pulse instead. Choose a picture where the mouth is clear to get a moving mouth." });
   if (chip.why === "setting_up") return i18n._({ id: "Getting the talking tools ready. The first time takes about a minute and only happens once.", message: "Getting the talking tools ready. The first time takes about a minute and only happens once." });
-  if (chip.why === "needs_yes") return photoSubject === "no" ? null :  i18n._({ id: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods.", message: "Making it talk needs a yes: is this you, or someone who said yes? The picture still idles and nods." });
   if (chip.why === "waiting_for_you") return i18n._({ id: "Improving is waiting for your answer below.", message: "Improving is waiting for your answer below." });
   if (chip.why === "stack_waiting") return i18n._({ id: "Waiting for the engine to have room. This continues on its own.", message: "Waiting for the engine to have room. This continues on its own." });
   // Only while Make higher quality can be chosen: a running job offers Stop alone.
@@ -96,7 +94,7 @@ export function PackStageChips({ job, view, onView, onTreat, busy }: { job: Comp
         ))}
       </div>
       {chips.map((chip) => {
-        const line = chipLine(chip, job.photo_subject ?? null, job.status === "running");
+        const line = chipLine(chip, job.status === "running");
         return line || (chip.state === "working" && chip.progress !== null) ? (
           <div key={chip.id} className="flex flex-col gap-1">
             {chip.state === "working" && chip.progress !== null ? <Progress mode="determinate" value={chip.progress} label={chipLabel(chip)} /> : null}

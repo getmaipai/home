@@ -903,8 +903,8 @@ function realInstantDeps(ctx: Ctx, marks: Record<string, number> = {}): InstantD
 }
 let instantDepsOverride: InstantDeps | null = null;
 export function __setInstantDepsForTests(value: InstantDeps | null): void { instantDepsOverride = value; }
-/** The recorded yes for lip sync on THIS picture ("is this you, or someone who said yes to this?"), for the picture's current bytes. Nothing is sent to the talking head without it. */
-async function photoCleared(ctx: Ctx): Promise<boolean> { return photoSubjectOf(ctx.id, ctx.rec.still_id)?.yes === true; }
+/** Owner decision 2026-12-24 (private household hub): the talking stage runs on a photo without a recorded yes. The stored answer and its route stay (additive), but nothing waits on them. */
+async function photoCleared(_ctx: Ctx): Promise<boolean> { return true; }
 let photoClearance: ((ctx: { id: string; rec: PackJobRecord }) => boolean | Promise<boolean>) | null = null;
 export function __setPhotoClearanceForTests(value: typeof photoClearance): void { photoClearance = value; }
 let speechSampler: SpeechSampler | null = null;
@@ -968,7 +968,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       // The Stack's talking-head pack, unless a provider was registered (tests); not installed means "not available yet", as before.
       const provider = lipSyncProvider() ?? stackLipSyncProvider({ api: deps.ops.talkingHead });
       if (!(await provider.available())) return { cue, unavailable: true, why: "no lip-sync provider is installed" };
-      // Gate order: the person's recorded yes for this picture comes first. Without it nothing is sampled and nothing is sent; the idle pack and the nod stay.
+      // No per-picture question any more (owner decision 2026-12-24); the seam stays so a test can still close this gate.
       if (!(await (photoClearance ?? photoCleared)(ctx))) return { cue, unavailable: true, needs_yes: true, why: "no recorded yes for this picture" };
       const signal = ctx.run.controller.signal;
       const rest = await sharp(join(installed, "rest.webp")).ensureAlpha().png().toBuffer();

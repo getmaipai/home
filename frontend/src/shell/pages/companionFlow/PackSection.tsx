@@ -13,7 +13,6 @@ import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 import { usePackSpeech } from "@/shell/companionPack";
 import { TALKING_SAMPLE_LINE } from "@maipai/home-backend/src/lib/companionRig/talkingSampleLine";
-import { PhotoSubjectAsk } from "@/shell/pages/companionFlow/PhotoSubjectAsk";
 import { PackStageChips, type PackView } from "@/shell/pages/companionFlow/PackStageChips";
 import { MarkFaceBoxes, boxOfPoints, type FaceBox, type FaceMarks } from "@/shell/pages/companionFlow/MarkFaceBoxes";
 import { packHasMouthShapes, packSampleLine, speakPackSample, type SampleHandle } from "@/lib/packSample";
@@ -151,15 +150,6 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
     } else startPreview(restart);
   };
   const preview = (restart: boolean, treatAs?: "photo_human" | "stylised") => { if (!stillId) return; if (treatAs) startPreview(restart, { treat_as: treatAs }); else void find(restart); };
-  // "Is this you, or someone who said yes to this?" Recorded for this picture; a yes makes it talk now (the preview runs again as a photo of a person), a no keeps the idle loop and the nod.
-  const answerSubject = (yes: boolean) => {
-    if (!stillId) return;
-    void act(async () => {
-      await api.answerCompanionPhotoSubject(companionId, { still_id: stillId, yes });
-      if (yes) return api.startCompanionPackJob(companionId, { still_id: stillId, restart: true, mode: "preview", treat_as: "photo_human" });
-      return job ? { ...job, photo_subject: "no" as const } : (await api.companionPackJob(companionId));
-    });
-  };
   // "Adjust": the marking screen again, from where the finder (or the person) put the boxes last time.
   const adjust = () => {
     const eyes = job?.eyes, box = job?.box;
@@ -189,9 +179,6 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
   const speakFile = (manifest.data as { states?: { speak?: Array<{ file?: unknown }> } } | undefined)?.states?.speak?.[0]?.file;
   const clipUrl = job?.preview && job.character?.treatment === "photo_human" && typeof speakFile === "string" && chips.some((c) => c.id === "talking" && c.state === "ready" && !c.why) ? `${job.preview.pack_url_base}${speakFile}` : null;
   const playerBlock = job && installedNow && manifest.data ? <PreviewBox companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview!.pack_url_base} showHear={chips.length === 0 || view !== "idle"} clipUrl={clipUrl} /> : null;
-  // "Is this you, or someone who said yes?": directly under the preview as soon as a photo of a person is waiting for it (never while a job runs, never for a drawn character).
-  const askBlock = job && job.status !== "running" && job.character?.treatment === "photo_human" && chips.some((c) => c.id === "talking" && c.why === "needs_yes")
-    ? <PhotoSubjectAsk answer={job.photo_subject ?? null} busy={busy} onAnswer={answerSubject} /> : null;
   // The maker's own "Preview, checking": the code-made loop while the picture check still runs. The server sends the flag only to the person making it, and only until the checks finish; once the idle loop is installed the real player takes over.
   const checking = job?.status === "running" && job.idle_preview === true && !installedNow
     ? <div className="flex flex-col gap-2"><StackedAlphaVideo src={`/api/companions/${encodeURIComponent(companionId)}/pack-job/idle-preview?job=${encodeURIComponent(job.job)}`} loop label={i18n._({ id: "Preview, checking", message: "Preview, checking" })} /><p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Preview, checking", message: "Preview, checking" })}</p></div>
@@ -225,14 +212,12 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
           {chipsBlock}
           {checking}
           {playerBlock}
-          {askBlock}
           <Button variant="outline" shape="pill" disabled={busy} onClick={() => void act(() => api.cancelCompanionPackJob(companionId))}>{i18n._({ id: "Stop", message: "Stop" })}</Button>
         </div>
       ) : job.status === "running" ? (
         <div role="status" className="flex flex-col gap-2">
           {chipsBlock}
           {playerBlock}
-          {askBlock}
           <p className="text-body text-foreground">{`${stageWord(job.stage)}... ${percent}%`}</p>
           <Progress mode="determinate" value={percent} label={stageWord(job.stage)} />
           {job.stages.find((s) => s.status === "waiting")?.reasons[0] ? <p className="text-body text-muted-foreground">{job.stages.find((s) => s.status === "waiting")!.reasons[0]}</p> : null}
@@ -265,7 +250,6 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
         <div className="flex flex-col gap-3">
           {chipsBlock}
           {playerBlock}
-          {askBlock}
           {previewKept ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Your quick preview is still installed and works in the chat pane.", message: "Your quick preview is still installed and works in the chat pane." })}</p> : null}
           <div><Button variant="outline" shape="pill" disabled={busy || (job.mode !== "preview" && blocked)} title={reason ?? undefined} onClick={() => (job.mode === "preview" ? preview(false) : make(job.resumable !== true))}>{i18n._({ id: "Try again", message: "Try again" })}</Button></div>
         </div>
@@ -274,7 +258,6 @@ export function PackSection({ companionId, stillId, reasonId, autoStart = false,
           <p className="text-body text-foreground">{i18n._({ id: "Your quick preview is ready and installed. Watch it move.", message: "Your quick preview is ready and installed. Watch it move." })}</p>
           {chipsBlock}
           {playerBlock ?? (job.preview && manifest.data ? <PreviewBox companionId={companionId} pack={manifest.data as unknown as CompanionPackData} baseUrl={job.preview.pack_url_base} /> : null)}
-          {askBlock}
           {manifest.isError ? <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "The finished character could not be shown yet. Wait a moment and reload this page.", message: "The finished character could not be shown yet. Wait a moment and reload this page." })}</p> : null}
           <div className="flex flex-wrap gap-3">
             <Button shape="pill" disabled={busy || blocked} aria-describedby={reason ? reasonId : undefined} title={reason ?? undefined} onClick={() => make(false)}>{i18n._({ id: "Make higher quality", message: "Make higher quality" })}</Button>

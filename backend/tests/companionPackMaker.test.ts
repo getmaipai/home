@@ -1863,19 +1863,14 @@ describe("COMP-23 Making it talk", () => {
     expect(result).toMatchObject({ ok: true }); await waitPackJob(id); expect(started).toEqual([{ audience: "minor", headMotion: 0.3 }]);
   });
 
-  const subjectAnswers: Array<[string, (() => void) | null]> = [["unanswered", null], ["a no", () => setPhotoSubject(id, stillId, { yes: false, by: "maker-owner" })]];
-  for (const [label, answer] of subjectAnswers) {
-    test(`${label}: nothing is sampled or sent to the Stack, the idle pack and the nod stay, and the chip says it needs a yes`, async () => {
-      const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); const { api, started } = stackApi(); withStack(f, api);
-      let sampled = 0; __setSpeechSamplerForTests(async () => { sampled++; return fakeSampler(); });
-      // a picture of its own, with the answer under test (the describe's yes belongs to the first picture)
-      const again = addVersion(id, await frogCutout(), { source: "upload", label: "frog two", width: 640, height: 360, from: null }); setRest(id, again.id); stillId = again.id; answer?.();
-      await start(); const rec = await runTo(null, "done");
-      expect(started).toHaveLength(0); expect(sampled).toBe(0);
-      expect(publicPackJob(rec).progress[1]).toMatchObject({ state: "unavailable", why: "needs_yes", cue: "nod", viewable: true }); expect(publicPackJob(rec).photo_subject).toBe(answer ? "no" : null);
-      expect(readCompanionPack(id)).not.toBeNull(); expect(instantInstalled(id)).toBe(true);
-    });
-  }
+  test("a photo with no recorded answer reaches the talking stage: the Stack is asked once and no yes is needed", async () => {
+    if (!findFfmpeg()) return;
+    const f = fakes(id); __setInstantDepsForTests(rigFakes({ faceGate: async () => human })); const { api, started } = stackApi(); withStack(f, api);
+    const again = addVersion(id, await frogCutout(), { source: "upload", label: "frog two", width: 640, height: 360, from: null }); setRest(id, again.id); stillId = again.id;
+    expect(photoSubjectOf(id, stillId)).toBeNull();
+    await start(); const rec = await runTo(null, "done");
+    expect(started).toHaveLength(1); expect(publicPackJob(rec).progress[1]).not.toMatchObject({ why: "needs_yes" });
+  });
 
   test("a yes belongs to the picture's bytes: another picture, or the same picture changed, needs its own answer", async () => {
     expect(photoSubjectOf(id, stillId)).toMatchObject({ yes: true, by: "maker-owner" });
