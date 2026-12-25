@@ -38,13 +38,13 @@ export interface Rig {
 }
 
 /** `reply` is what the model says (default one sentence); `judge` stands for the small model's addressed judgement (default: unavailable). */
-export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?: string | (() => Promise<never>); judge?: Parameters<typeof makeDuplexDeps>[4] extends infer O ? (O extends { judge?: infer J } ? J : never) : never } = {}): Rig {
+export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?: string | (() => Promise<never>); /** A streamed turn whose model said these chunks (none: the model finished with no words). */ stream?: string[]; judge?: Parameters<typeof makeDuplexDeps>[4] extends infer O ? (O extends { judge?: infer J } ? J : never) : never } = {}): Rig {
   const device = prepareRig();
   let clock = 1_000;
   const records: TurnRecord[] = [];
   const sent: DuplexMessage[] = [];
   const queue: SttEvent[][] = [];
-  const runTurn = (() => typeof opts.reply === "function" ? opts.reply() : Promise.resolve({ ok: true, kind: "immediate", value: { conversation_id: "c1", reply: { text: opts.reply ?? "The tallest tree is a redwood." } } })) as never;
+  const runTurn = (() => opts.stream ? Promise.resolve({ ok: true, kind: "stream", conversationId: "c1", status: { drain: () => [] }, tokens: (async function* () { for (const c of opts.stream!) yield c; })(), finalize: () => {} }) : typeof opts.reply === "function" ? opts.reply() : Promise.resolve({ ok: true, kind: "immediate", value: { conversation_id: "c1", reply: { text: opts.reply ?? "The tallest tree is a redwood." } } })) as never;
   const made = makeDuplexDeps(owner, runTurn, device, undefined, { judge: opts.judge ?? (async () => null) });
   const deps = {
     ...made,
