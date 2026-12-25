@@ -18,7 +18,8 @@ type SentMsg =
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "look" }
   | { type: "command"; name: string }
-  | { type: "cue"; cue: "notice" | "offer" | "relax"; bearing_rad?: number };
+  | { type: "cue"; cue: "notice" | "offer" | "relax"; bearing_rad?: number }
+  | { type: "cue"; cue: "mood"; mood: string };
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 20;

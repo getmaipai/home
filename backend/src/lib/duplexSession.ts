@@ -1157,7 +1157,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           voiced = false;
           boundary = true;
           if (!clipEnd) { speechEndedAt = deps.now(); lastSpeechEndAt = speechEndedAt; }
-          if (!clipEnd) { note(hearTrace, "speech_ended"); if (hearStamps && hearStamps.speechEnd === undefined) hearStamps.speechEnd = speechEndedAt; }
+          if (!clipEnd) { note(hearTrace, "speech_ended"); if (hearStamps && hearStamps.speechEnd === undefined) hearStamps.speechEnd = speechEndedAt ?? undefined; }
           break;
         }
         case "partial": {

@@ -30,7 +30,8 @@ type SentMsg =
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "look" }
   | { type: "command"; name: string }
-  | { type: "cue"; cue: "notice" | "offer" | "relax"; bearing_rad?: number };
+  | { type: "cue"; cue: "notice" | "offer" | "relax"; bearing_rad?: number }
+  | { type: "cue"; cue: "mood"; mood: string };
 
 type GateCall = { clip: Float32Array; text: string; sustainedMs: number };
 
