@@ -68328,6 +68328,560 @@
         }
       }
     },
+    "/api/learning/people/{person_id}/facts": {
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "What Home learned about a person (their own view; others see a count)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Whose facts. Anyone but that person gets a count only."
+            },
+            "required": true,
+            "description": "Whose facts. Anyone but that person gets a count only.",
+            "name": "person_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Facts and guesses, apart.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "facts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "origin": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "evidence_count": {
+                            "type": "integer"
+                          },
+                          "groups": {
+                            "type": "integer"
+                          },
+                          "first_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "last_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "guess": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "status",
+                          "origin",
+                          "evidence_count",
+                          "groups",
+                          "first_at",
+                          "last_at",
+                          "source",
+                          "guess"
+                        ],
+                        "description": "One learned fact, with where it came from."
+                      }
+                    },
+                    "guesses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "origin": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "evidence_count": {
+                            "type": "integer"
+                          },
+                          "groups": {
+                            "type": "integer"
+                          },
+                          "first_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "last_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "guess": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "status",
+                          "origin",
+                          "evidence_count",
+                          "groups",
+                          "first_at",
+                          "last_at",
+                          "source",
+                          "guess"
+                        ],
+                        "description": "One learned fact, with where it came from."
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "own": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "facts",
+                    "guesses",
+                    "count",
+                    "own"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/facts/{id}/right": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "That is right: adds your own word to the fact",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The fact's id.",
+              "example": "mem-a1b2c3d4e5f6"
+            },
+            "required": true,
+            "description": "The fact's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The fact after.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "origin": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "evidence_count": {
+                      "type": "integer"
+                    },
+                    "groups": {
+                      "type": "integer"
+                    },
+                    "first_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "last_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "guess": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "status",
+                    "origin",
+                    "evidence_count",
+                    "groups",
+                    "first_at",
+                    "last_at",
+                    "source",
+                    "guess"
+                  ],
+                  "description": "One learned fact, with where it came from."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "That could not be saved. Try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such fact. It may already be forgotten",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/facts/{id}/wrong": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "That is wrong: it is not relearned from watching for 180 days",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The fact's id.",
+              "example": "mem-a1b2c3d4e5f6"
+            },
+            "required": true,
+            "description": "The fact's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Blocked until this time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "blocked_until": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "blocked_until"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "That could not be saved. Try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such fact. It may already be forgotten",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/facts/{id}": {
+      "delete": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "Forget this fact and its evidence",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The fact's id.",
+              "example": "mem-a1b2c3d4e5f6"
+            },
+            "required": true,
+            "description": "The fact's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Forgotten.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "That could not be saved. Try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such fact. It may already be forgotten",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/facts/{id}/not-this-person": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "Not this person: move those sightings to somebody else",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The fact's id.",
+              "example": "mem-a1b2c3d4e5f6"
+            },
+            "required": true,
+            "description": "The fact's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "encounter_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  },
+                  "to_person_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "encounter_ids",
+                  "to_person_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many sightings moved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "moved": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "moved"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "That could not be saved. Try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such fact. It may already be forgotten",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/forget-me": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "Forget everything learned about me",
+        "responses": {
+          "200": {
+            "description": "How many facts were forgotten.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "forgotten": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "forgotten"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/turn-schedules/grant-kinds": {
       "get": {
         "tags": [
