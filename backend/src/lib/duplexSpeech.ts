@@ -280,3 +280,40 @@ export function makeSynthesizer(
     };
   };
 }
+
+/** COMPANION-PROMPT-01: finished audio for the fixed holding lines ("Hm, hang on."), kept in memory per voice, so a holding line costs no synthesis when it is spoken.
+ * Keyed by voice and text, so a changed voice never plays an old voice's audio; a restarted speech engine only empties nothing here, the next warm refills what is missing. */
+const holdingAudioStore = new Map<string, Int16Array[]>();
+export const holdingAudio = {
+  get: (key: string): Int16Array[] | undefined => holdingAudioStore.get(key),
+  set: (key: string, frames: Int16Array[]): void => { holdingAudioStore.set(key, frames); },
+  has: (key: string): boolean => holdingAudioStore.has(key),
+  clear: (): void => holdingAudioStore.clear(),
+  size: (): number => holdingAudioStore.size,
+};
+
+/** Drops the quiet lead-in of a clip (the engine starts about 0.4 s late), keeping a short run-up so the first sound is not clipped. */
+export function trimLeadingSilence(chunks: readonly Int16Array[], sampleRate = TARGET_SAMPLE_RATE, keepMs = 30, quiet = 0.02 * 32768): Int16Array[] {
+  const all = new Int16Array(chunks.reduce((n, c) => n + c.length, 0));
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.length; }
+  let first = 0;
+  while (first < all.length && Math.abs(all[first]!) < quiet) first++;
+  const start = Math.max(0, first - Math.round((keepMs / 1000) * sampleRate));
+  return all.length === 0 ? [] : [all.subarray(start)];
+}
+
+/** Plays stored frames as a sentence of speech. */
+export function framesOf(chunks: readonly Int16Array[]): SpeechFrames {
+  let stopped = false;
+  async function* run(): AsyncGenerator<Int16Array, void, undefined> { for (const c of chunks) { if (stopped) return; yield c; } }
+  const iterator = run();
+  return { [Symbol.asyncIterator]() { return iterator; }, async cancel() { stopped = true; } };
+}
+
+/** Reads a sentence of speech to the end. */
+export async function collectFrames(frames: SpeechFrames): Promise<Int16Array[]> {
+  const out: Int16Array[] = [];
+  for await (const chunk of frames) out.push(chunk);
+  return out;
+}

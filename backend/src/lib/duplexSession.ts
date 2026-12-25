@@ -256,6 +256,8 @@ export type DuplexDeps = {
   edge?(text: string, directionRad?: number): void;
   /** Primes the prompt cache while the person is still speaking. Fire and forget; never starts a reply. */
   warm?(): void;
+  /** Fills the kept audio of this companion's holding lines (idle time; errors swallowed). */
+  warmHolding?(): Promise<void>;
   /**
    * Grades one overlap while a reply is active: "take" cuts or replaces the
    * reply as usual, "ignore" lets it keep playing and starts no turn. Called

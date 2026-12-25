@@ -1,5 +1,5 @@
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
-import { armHoldingLine } from "@/lib/robotHoldingLine";
+import { armHoldingLine, HOLDING_LINE_POOLS } from "@/lib/robotHoldingLine";
 import { resolvePersona } from "@/lib/persona";
 import { noteVoiceActivity } from "@/lib/familyActivity";
 // Bridges the duplex socket session onto Home's turn pipeline so a full-
@@ -15,7 +15,7 @@ import { people, robotOffers } from "@/db/schema";
 /** Offers whose line a session already said, so a reconnect does not say it again. */
 const spokenOffers = new Set<string>();
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
-import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
+import { collectFrames, framesOf, holdingAudio, makeSynthesizer, makeTranscriber, trimLeadingSilence } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
 import type { DuplexDeps, GateResult } from "@/lib/duplexSession";
 import type { PersonRow } from "@/types";
@@ -165,7 +165,32 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;
   const languageFloor = newLanguageFloor();    // PERCEPT-53: noise and one word never flip the voice
-  const synthesize = makeSynthesizer(synthesizeSpeechImpl, robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId, spoken }) : undefined);
+  const voiceOf = robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId, spoken }) : undefined;
+  const liveSynthesize = makeSynthesizer(synthesizeSpeechImpl, voiceOf);
+  // COMPANION-PROMPT-01: a fixed holding line is played from audio kept for this voice (leading silence trimmed), so it costs no synthesis when spoken.
+  // Anything else, or a line not warmed yet (first turn, voice just changed, engine restarted), is synthesized live as before.
+  const holdingKey = (line: string): string => `${voiceOf?.() ?? "default"}|${line}`;
+  const synthesize = (sentence: string) => {
+    const kept = robotDeviceId ? holdingAudio.get(holdingKey(sentence)) : undefined;
+    return kept ? framesOf(kept) : liveSynthesize(sentence);
+  };
+  let warmingHolding = false;
+  /** Fills the kept audio for this companion's holding lines, one at a time, only the ones missing. Errors are swallowed: speech is the fallback. */
+  async function warmHolding(): Promise<void> {
+    if (!robotDeviceId || warmingHolding || process.env.MAIPAI_ROBOT_HOLDING_LINE === "off") return;
+    warmingHolding = true;
+    try {
+      const flavor = resolvePersona(robotCompanionOf(robotDeviceId)?.id).speech_flavor;
+      const pool = HOLDING_LINE_POOLS[flavor && Object.hasOwn(HOLDING_LINE_POOLS, flavor) ? flavor : "plain"];
+      for (const line of pool) {
+        if (holdingAudio.has(holdingKey(line))) continue;
+        try {
+          const frames = trimLeadingSilence(await collectFrames(liveSynthesize(line)));
+          if (frames.length > 0) holdingAudio.set(holdingKey(line), frames);
+        } catch { return; }
+      }
+    } catch { /* the holding lines are an extra */ } finally { warmingHolding = false; }
+  }
   let conversationId: string | undefined;
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
@@ -199,6 +224,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (nowMs - lastWarmAt < WARM_MIN_GAP_MS) return;
     lastWarmAt = nowMs;
     void prewarmPrefix(actor.id, "spoken").catch(() => undefined);
+    void warmHolding();
   }
   async function gate(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore"> {
     const woken = addressed?.wokePending() === true;
@@ -655,6 +681,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     synthesize,
     now: () => Date.now() / 1000,
     warm,
+    warmHolding,
     utteranceGate,
     safetyFirstGate,
     snapshot: () => ({ gate: addressed?.snapshot() ?? null, spoken, floor: JSON.stringify(languageFloor) }),
