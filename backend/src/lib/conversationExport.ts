@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { conversations } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { getConversation, isTemporaryConversation, listConversationTurns, type ConversationTurnWithMemoryIds } from "@/lib/conversationHistory";
+import { getConversation, isTemporaryConversation, listConversationTurnsPage, TURN_PAGE_MAX, type ConversationTurnWithMemoryIds } from "@/lib/conversationHistory";
 
 export type ExportFormat = "md" | "txt";
 export const EXPORT_MAX_BYTES = 5 * 1024 * 1024;
@@ -85,10 +85,18 @@ export function exportConversation(actor: PersonRow, id: string, format: ExportF
   const row = db.select().from(conversations).where(eq(conversations.id, id)).get();
   // Own chats only: access that an adult has to another person's chat does not extend to exporting it.
   if (!found.ok || !row || row.personId !== actor.id || row.status === "deleted") return notFound;
-  const turns = listConversationTurns(actor, id);
-  if (!turns.ok) return notFound;
+  // Every page, newest first, so a chat past the reader's 500-turn default is exported whole; the 5 MB cap below is the only limit.
+  const all: Turn[] = [];
+  let before: string | null = null;
+  for (;;) {
+    const page = listConversationTurnsPage(actor, id, { limit: TURN_PAGE_MAX, before });
+    if (!page.ok) return notFound;
+    all.unshift(...page.value.turns);
+    if (!page.value.nextCursor) break;
+    before = page.value.nextCursor;
+  }
   const title = found.value.title?.trim() || "Chat";
-  const body = renderConversationExport({ title, startedAt: row.createdAt, personName: actor.displayName, format, turns: turns.value });
+  const body = renderConversationExport({ title, startedAt: row.createdAt, personName: actor.displayName, format, turns: all });
   if (Buffer.byteLength(body, "utf8") > EXPORT_MAX_BYTES) {
     return { ok: false, status: 413, error: "This chat is too large to export (over 5 MB). Export a shorter chat, or delete older messages first." };
   }
