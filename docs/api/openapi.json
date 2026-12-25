@@ -83828,6 +83828,36 @@
                       "type": "boolean",
                       "description": "True for an owner or admin: the line names the fix and the app shows a Repairs link."
                     },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "engine_model",
+                              "workspace",
+                              "sandbox"
+                            ]
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "line": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "What to do, for an owner or admin only; null when ok or for anyone else."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ok",
+                          "line"
+                        ]
+                      },
+                      "description": "CODE-09: the engine and model, the workspace folder and the sandbox, each ready or not."
+                    },
                     "computer": {
                       "type": "string",
                       "description": "CODE-UI-04: the computer a new session runs on (this hub)."
@@ -83843,6 +83873,7 @@
                     "reason",
                     "line",
                     "can_fix",
+                    "checks",
                     "computer",
                     "model_name"
                   ]
@@ -89622,12 +89653,17 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "summary": {
+                      "type": "string",
+                      "description": "CODE-09: where the session stands, in plain words; also the top of the transcript."
                     }
                   },
                   "required": [
                     "transcript",
                     "patch",
-                    "left_out"
+                    "left_out",
+                    "summary"
                   ]
                 }
               }
