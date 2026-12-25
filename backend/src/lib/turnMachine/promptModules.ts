@@ -117,6 +117,13 @@ export function selectModules(candidates: readonly Candidate[], intent: PromptIn
 }
 
 /** COMPANION-PROMPT-01 (2026-12-25): the per-surface token budget (estimate) for the per-turn tail only: the blocks after the cached system prefix, window excluded. The cached prefix has its own measured block ceilings (companionPrompt.ts); a longer prefix never drops a tail block. Set from the measured table (scripts/prompt-budget.ts): largest tail spoken 790, written 320. */
+export const PROMPT_BUDGET_TOKENS_LEGACY: Record<PromptSurface, number> = { written: 1500, spoken: 1700 };
+
+/** COMPANION-PROMPT-01: what selectModules gets for a turn. With the generated companion prompt off (the default) this is exactly what the hub did before it existed: the cached prefix counts against the whole-prompt budget (1500 written, 1700 spoken). On, only the per-turn tail counts, against its own budget. */
+export function promptBudgetFor(surface: PromptSurface, systemTokens: number, generated: boolean): { budget: number; systemTokens: number } {
+  return generated ? { budget: PROMPT_TAIL_BUDGET_TOKENS[surface], systemTokens: 0 } : { budget: PROMPT_BUDGET_TOKENS_LEGACY[surface], systemTokens };
+}
+
 export const PROMPT_TAIL_BUDGET_TOKENS: Record<PromptSurface, number> = { written: 800, spoken: 1100 };
 
 export interface PromptBlock { id: string; zone: "system" | "turn"; text: string; tokens: number }

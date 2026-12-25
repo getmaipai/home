@@ -30,8 +30,8 @@ import { promptSurfaceClassFor } from "@/lib/surfaceClass";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { companionVoiceBlock } from "@/lib/companionVoice";
 import { SELF_REPORT_RULES } from "@/lib/selfFacts";
-import { buildStablePrefix, stablePrefixParts, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION, type PrefixOptions } from "@/lib/turnShared";
-import { CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROMPT_TAIL_BUDGET_TOKENS, estimateTokens, promptIntentFor, selectModules, type Candidate, type PromptBlock, type SelectResult } from "./promptModules";
+import { buildStablePrefix, generatedCompanionPromptOn, stablePrefixParts, BARE_SYSTEM_PROMPT, CONTINUATION_INSTRUCTION, type PrefixOptions } from "@/lib/turnShared";
+import { CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, promptBudgetFor, estimateTokens, promptIntentFor, selectModules, type Candidate, type PromptBlock, type SelectResult } from "./promptModules";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { planLineForTurnMachine } from "@/lib/register";
@@ -327,9 +327,10 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   if (turnShape?.shape.line) candidates.push({ id: shapeRules.id, text: turnShape.shape.line, module: shapeRules });
   if (turnShape?.avoid) candidates.push({ id: avoidRules.id, text: turnShape.avoid, module: avoidRules });
   const registered = new Set(candidates.map((c) => c.id));
-  // COMPANION-PROMPT-01: the cached prefix (systemText) is not in the tail budget. Rule 4 still holds: the history window is sized from the engine's own count of the whole assembled prompt (context.ts, THIN-3C), so a longer prefix shrinks history and never drops a memory, clock or room block.
-  const baseTokens = volatile.filter((item) => !registered.has(item.id)).reduce((n, item) => n + estimateTokens(item.text), 0) + estimateTokens(utterance) + 120;
-  const selection = selectModules(candidates, intent, baseTokens, PROMPT_TAIL_BUDGET_TOKENS[intent.surface]);
+  // COMPANION-PROMPT-01: with the generated prompt on, the cached prefix (systemText) is not in the tail budget and Rule 4 still holds: the history window is sized from the engine's own count of the whole assembled prompt (context.ts, THIN-3C), so a longer prefix shrinks history and never drops tail blocks. Off (the default) is the old whole-prompt budget.
+  const sized = promptBudgetFor(intent.surface, estimateTokens(systemText), generatedCompanionPromptOn());
+  const baseTokens = sized.systemTokens + volatile.filter((item) => !registered.has(item.id)).reduce((n, item) => n + estimateTokens(item.text), 0) + estimateTokens(utterance) + 120;
+  const selection = selectModules(candidates, intent, baseTokens, sized.budget);
   const keptItem = (item: ContextItem) => !registered.has(item.id) || selection.kept.has(item.id);
   // ASM-01 "caption once": when the camera look is in the prompt, the self facts do not repeat its caption. The output check still reads the full facts from the turn context.
   const captionKept = volatile.some((item) => item.id === "robot-scene" && keptItem(item));
