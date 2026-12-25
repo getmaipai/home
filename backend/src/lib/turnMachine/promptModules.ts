@@ -30,6 +30,8 @@ const SELF_ANY = /\b(you|your|yourself|you're|youre|u)\b/i;
 const HEALTH = /\b(battery|charg\w*|dock\w*|plug\w*|sensor|temperature|hot|overheat\w*|status|diagnos\w*|health|how are you|how do you feel|are you (?:ok|okay|alright|fine|well))\b/i;
 
 /** A statement that needs today's date: it names a day, a time, a season or a dated event. */
+/** Asks for the day, the date, the time or the year: the answer is in the Clock block and nowhere else, so the budget may never drop it. */
+const ASKS_THE_DATE_OR_TIME = /\b(?:what|which)\b[^.?!]{0,24}\b(?:time|day|date|month|year)\b|\b(?:the|today'?s) (?:time|date)\b|\bwhat'?s the (?:time|date|day)\b|\bhow many days\b|\bwhat day\b/i;
 const NAMES_A_DATE_OR_TIME = /\b(?:tomorrow|yesterday|tonight|week|weekend|month|year|date|o'?clock|\d{1,2}(?::\d\d)?\s?(?:am|pm)|news|latest|weather|forecast|birthday|christmas|holiday|deadline|appointment|schedule|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
 
 export function promptIntentFor(context: readonly ContextItem[], utterance: string, plan: { age_band?: string }, signal: { primary_act?: string }, surface: PromptSurface): PromptIntent {
@@ -53,6 +55,8 @@ export interface PromptModule {
   /** Dropped together with the module it explains (a rule that reads a facts block). */
   dependsOn?: string;
   applies: (intent: PromptIntent) => boolean;
+  /** Never dropped for budget on a turn where this is true; lower modules go first (the Clock, when the person asks the day or the time). */
+  mustKeep?: (intent: PromptIntent) => boolean;
   /** For modules that cover a group of items (all remembered facts): matches by item instead of by id. */
   match?: (item: ContextItem) => boolean;
 }
@@ -73,7 +77,7 @@ export const CONTEXT_ITEM_MODULES: readonly PromptModule[] = [
   // Remembered facts: a bare "yes" or "bye" does not need them (the earlier turns carry what is being confirmed). Standing instructions and robot lines are never memory here.
   { id: "memory", priority: 45, applies: (i) => i.act !== "backchannel" && i.act !== "closing", match: (item) => item.source === "memory" && !item.standing && !item.id.startsWith("robot-") && item.id !== "clock" },
   // A bare "yes" or "bye" needs neither the date nor where the robot stands. COMPANION-PROMPT-01: nor does a greeting or a statement of news or feeling, unless it names a date or a time. The clock is for questions, requests and plans (time, date, weather, search-first), so a companion is not handed the hour to remark on.
-  { id: "clock", priority: 20, applies: (i) => i.act === "question" || i.act === "directive" || i.act === "commissive" || (i.act === "inform" && NAMES_A_DATE_OR_TIME.test(i.text)) },
+  { id: "clock", priority: 20, applies: (i) => i.act === "question" || i.act === "directive" || i.act === "commissive" || (i.act === "inform" && NAMES_A_DATE_OR_TIME.test(i.text)), mustKeep: (i) => ASKS_THE_DATE_OR_TIME.test(i.text) },
   { id: "robot-room", priority: 25, applies: (i) => i.act !== "backchannel" && i.act !== "closing" },
   { id: "self-facts", priority: 50, applies: (i) => i.selfRef || i.visual },
 ];
@@ -105,7 +109,7 @@ export function selectModules(candidates: readonly Candidate[], intent: PromptIn
   }
   const sum = (list: readonly Candidate[]) => list.reduce((n, c) => n + estimateTokens(c.text), 0);
   const kept = new Set(live.map((c) => c.id));
-  const byLeastImportant = [...live].filter((c) => !c.module.protectedModule).sort((a, b) => a.module.priority - b.module.priority);
+  const byLeastImportant = [...live].filter((c) => !c.module.protectedModule && !c.module.mustKeep?.(intent)).sort((a, b) => a.module.priority - b.module.priority);
   const total = () => baseTokens + sum(live.filter((c) => kept.has(c.id)));
   for (const c of byLeastImportant) {
     if (total() <= budgetTokens) break;

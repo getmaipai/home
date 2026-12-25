@@ -76,6 +76,19 @@ describe("the robot's own reply path", () => {
     expect(out.lastUser).toContain("Clock:");
     expect(out.lastUser).toContain("Today is ");
   });
+  test("asking the day always carries the Clock block, even with the old budget (switch off)", async () => {
+    setHouseholdSettingValue("chat.companion_prompt", false);
+    const out = await say(await robot(), "Can you tell me what day it is today?", "Thursday.");
+    expect(out.requests).toBeGreaterThan(0);
+    expect(out.lastUser).toContain("Clock:");
+    expect(out.lastUser).toContain("Today is ");
+  });
+  test("a plain question with no date in it still lets the Clock go when the old budget is over", async () => {
+    setHouseholdSettingValue("chat.companion_prompt", false);
+    const out = await say(await robot(), "What is the weather tomorrow?", "Fine.");
+    expect(out.requests).toBeGreaterThan(0);
+    expect(out.lastUser).not.toContain("Clock:");
+  });
   test("a reply that starts with a thinking sound or a reaction is spoken whole, first sentence first, and the quick-reaction lane is never used", async () => {
     const calls = { quick: 0 };
     const out = await say(await robot(), "I got the job!", "Oh no. That is wonderful news. Tell me more.", calls);

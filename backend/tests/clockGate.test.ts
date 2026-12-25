@@ -27,3 +27,11 @@ describe("when the prompt carries the Clock block", () => {
     expect(wants("The weather turned bad this weekend.", "inform")).toBe(true);
   });
 });
+
+describe("the budget never drops the Clock when the person asks the day or the time", () => {
+  const mustKeep = (u: string) => clockModule.mustKeep!(promptIntentFor([], u, { age_band: "adult" }, { primary_act: "question" }, "spoken"));
+  test("asks for the day, date, time or year", () => {
+    for (const u of ["What day is it?", "Can you tell me what day it is today?", "What's the date?", "What time is it?", "What year is it?", "How many days until Friday?"]) expect(mustKeep(u), u).toBe(true);
+    for (const u of ["Who won the game?", "How are you?", "What is the capital of France?"]) expect(mustKeep(u), u).toBe(false);
+  });
+});
