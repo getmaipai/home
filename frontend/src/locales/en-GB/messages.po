@@ -4334,7 +4334,7 @@ msgid "Applies to the whole song. Drag on the ruler to pick a part."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:118
+#: src/apps/chat/chatCodeCards.tsx:123
 #: src/apps/code/ApplyBar.tsx:76
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
@@ -26632,7 +26632,7 @@ msgid "failure.voice.microphone_insecure.adultNoRepairs"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:123
+#: src/apps/chat/chatCodeCards.tsx:128
 msgid "Open in Code"
 msgstr ""
 
@@ -35386,7 +35386,7 @@ msgid "setting.ui.look.option_label.stone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:121
+#: src/apps/chat/chatCodeCards.tsx:126
 #: src/apps/chat/guidedSessionChip.tsx:71
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:188
@@ -40635,7 +40635,7 @@ msgid "Understood the request"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:119
+#: src/apps/chat/chatCodeCards.tsx:124
 #: src/apps/chat/chatThreadListAdapter.ts:292
 #: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:66
@@ -41180,7 +41180,7 @@ msgid "Use as a reference"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatCodeCards.tsx:122
+#: src/apps/chat/chatCodeCards.tsx:127
 msgid "Use Auto edit"
 msgstr ""
 

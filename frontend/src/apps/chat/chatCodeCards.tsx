@@ -84,10 +84,15 @@ export const CodeQuestionRender: DataMessagePartComponent<CodeSessionPart> = ({ 
   const view = useSession(data.session_id);
   const messages = useMessages(data.session_id, view.data?.session.state);
   const refresh = useRefresh(data.session_id);
-  const open = parts(messages.data).find((p) => p.type === "question" && p.answered === undefined);
+  // CODE-09: the question the agent is waiting on, else the last one answered, kept as a receipt (as on the Code screen).
+  const questions = parts(messages.data).filter((p) => p.type === "question");
+  const open = questions.find((p) => p.type === "question" && p.answered === undefined) ?? questions[questions.length - 1];
   if (open?.type !== "question") return null;
   const choices = questionChoices(open.options, open.suggested);
-  return <QuestionFlow steps={[{ id: open.request_id, question: open.question, options: choices }]} numbered
+  const answered = open.answered;
+  if (answered !== undefined && !choices.some((c) => c.label === answered)) choices.push({ id: "own", label: answered });
+  const receipt = answered === undefined ? undefined : { [open.request_id]: [choices.find((c) => c.label === answered)?.id ?? "own"] };
+  return <QuestionFlow steps={[{ id: open.request_id, question: open.question, options: choices }]} numbered {...(receipt ? { choice: receipt } : {})}
     onComplete={(answers) => {
       const picked = answers[open.request_id]?.[0];
       void codeApi.answerQuestion(data.session_id, open.request_id, choices[Number(picked)]?.label ?? choices[0]?.label ?? open.question).then(refresh, failed);
