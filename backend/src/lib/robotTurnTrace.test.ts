@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 
 import { createDuplexSession, type DuplexDeps, type DuplexMessage, type TranscriptEvent } from "@/lib/duplexSession";
-import { __resetTurnTraceForTests, beginTurnTrace, formatTimeline, noteTurnStage, noteTurnWords, timelineFile, turnTraces, withoutWords } from "@/lib/robotTurnTrace";
+import { __resetTurnTraceForTests, beginTurnTrace, formatTimeline, noteTurnStage, turnSpeechTimings, noteTurnWords, timelineFile, turnTraces, withoutWords } from "@/lib/robotTurnTrace";
 import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
 
@@ -152,5 +152,32 @@ describe("words in the robot turn record (rule 6a exception)", () => {
     setValue({ id: "person-marlow", role: "owner" } as never, "household", TURN_TRACE_KEY, false);
     await settle();
     expect(existsSync(timelineFile())).toBe(false);
+  });
+});
+
+describe("speech timings in the robot turn record (SPEECH-TIMING-01)", () => {
+  const at = (stage: string, at_ms: number) => ({ stage, at_ms }) as never;
+  const trace = (stages: unknown[]) => ({ id: "tr-1", surface: "robot", started_at: "2026-12-24T00:00:00.000Z", stages, provenance: "home:duplex", hlc: "x" }) as never;
+
+  test("end of speech to final words, and first reply text to first sound", () => {
+    const t = turnSpeechTimings(trace([at("speech_ended", 1200), at("transcribed", 1500), at("model_first_text", 2300), at("voice_first_audio", 2650)]));
+    expect(t).toEqual({ stt_ms: 300, tts_first_audio_ms: 350 });
+  });
+
+  test("a missing stage leaves its timing null, never a guess", () => {
+    expect(turnSpeechTimings(trace([at("speech_ended", 1200)]))).toEqual({ stt_ms: null, tts_first_audio_ms: null });
+    expect(turnSpeechTimings(trace([at("transcribed", 100), at("speech_ended", 400)]))).toEqual({ stt_ms: null, tts_first_audio_ms: null });
+  });
+
+  test("a real turn shows both timings in the readable timeline and the API shape", async () => {
+    turnTrace(true);
+    const { s, run } = session(LINE);
+    await run(30);
+    const row = turnTraces()[0]!;
+    const t = turnSpeechTimings(row);
+    expect(t.stt_ms).not.toBeNull();
+    expect(t.tts_first_audio_ms).not.toBeNull();
+    expect(formatTimeline(turnTraces())).toContain(`Speech to words: ${t.stt_ms} ms; first answer words to first sound: ${t.tts_first_audio_ms} ms`);
+    s.close();
   });
 });

@@ -175,6 +175,19 @@ function line(stage: TurnTrace["stages"][number]): string {
   return `  +${String(stage.at_ms).padStart(6)} ms  ${WORDS[stage.stage]}${extra ? ` (${extra})` : ""}`;
 }
 
+export interface SpeechTimings { stt_ms: number | null; tts_first_audio_ms: number | null }
+
+/** SPEECH-TIMING-01: derived from the stages already recorded, so nothing new is stored. `stt_ms` runs from the end of speech to the
+ * final words; `tts_first_audio_ms` from the model's first reply text to the voice's first sound. A missing or out-of-order stage is null. */
+export function turnSpeechTimings(trace: Pick<TurnTrace, "stages">): SpeechTimings {
+  const at = (stage: TraceStage): number | null => trace.stages.find((s) => s.stage === stage)?.at_ms ?? null;
+  const span = (from: TraceStage, to: TraceStage): number | null => {
+    const a = at(from); const b = at(to);
+    return a === null || b === null || b < a ? null : b - a;
+  };
+  return { stt_ms: span("speech_ended", "transcribed"), tts_first_audio_ms: span("model_first_text", "voice_first_audio") };
+}
+
 /** One block per turn, newest last, in plain words, ending with where it stopped. */
 export function formatTimeline(rows: readonly TurnTrace[]): string {
   if (rows.length === 0) return "No robot turns recorded.\n";
@@ -184,7 +197,9 @@ export function formatTimeline(rows: readonly TurnTrace[]): string {
       : last.stage === "robot_play_finished" ? "Finished: the robot played the whole answer."
       : `Stopped here: ${WORDS[last.stage].toLowerCase()}.`;
     const words = [trace.heard ? `  Heard: "${trace.heard}"` : "", trace.reply ? `  Said back: "${trace.reply}"` : ""].filter(Boolean);
-    return [`Turn ${trace.id}, ${trace.started_at}`, ...words, ...trace.stages.map(line), `  ${end}`].join("\n");
+    const t = turnSpeechTimings(trace);
+    const timing = t.stt_ms === null && t.tts_first_audio_ms === null ? [] : [`  Speech to words: ${t.stt_ms ?? "n/a"} ms; first answer words to first sound: ${t.tts_first_audio_ms ?? "n/a"} ms`];
+    return [`Turn ${trace.id}, ${trace.started_at}`, ...words, ...trace.stages.map(line), ...timing, `  ${end}`].join("\n");
   }).join("\n\n")}\n`;
 }
 

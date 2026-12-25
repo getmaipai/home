@@ -21,6 +21,8 @@ cat /usr/local/maipai-home/diagnostics/robot-turns.txt
 
 Each turn lists its stages with the time since the first one, then where it stopped. A reason in brackets is the gate's own word for its decision. The last 100 turns from the past 24 hours are kept.
 
+Each turn also gets one line of speech timings, worked out from the stages (nothing new is stored): `Speech to words` is the time from the speaking stopping to the final words, and `first answer words to first sound` is the time from the model's first words to the voice's first sound. A stage that never happened shows `n/a`. `GET /api/admin/robot-turns` returns the same two numbers per turn in `timings` (`stt_ms`, `tts_first_audio_ms`, null when unknown).
+
 ## What the robot adds
 
 While the switch is on, Home sends the robot `{"type":"trace","on":true,"id":"tr-..."}` over the voice socket. The robot answers with `{"type":"trace","id":"tr-...","stage":"robot_received"}` and may report `robot_play_started`, `robot_play_finished` and `robot_action`. Home also reads play progress from the `played` messages every robot already sends, so a robot without this support still shows when playing started and finished. While the switch is off, Home sends nothing and records nothing.
