@@ -301,6 +301,40 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
     }
   });
 
+  describe("Check the engine is ready (OPS-09)", () => {
+    const readiness = (body: unknown) => {
+      const mocked = mockEnginesFetch({ configured: true, roles: [], engines: [], budget: null }, { configured: true, health: [] });
+      const inner = globalThis.fetch;
+      globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+        if (url.includes("/api/updates/stack/readiness-check")) return Promise.resolve(Response.json(body));
+        return (inner as typeof fetch)(input, init);
+      }) as unknown as typeof fetch;
+      return mocked;
+    };
+    const run = { at: "2026-12-25T00:00:00Z", ok: true, reason: null, port_notes: [] as string[] };
+
+    test("a proven engine says it answered a structured request", async () => {
+      const { restore } = readiness({ ...run, structured_output: "ready", structured_reason: null });
+      try {
+        const view = renderWithQueryClient(<EnginesConsole person={makePerson()} />);
+        fireEvent.click(await view.findByRole("button", { name: "Check the engine is ready" }));
+        expect(await view.findByText("The engine answered a structured request correctly.")).toBeTruthy();
+      } finally { restore(); }
+    });
+
+    test("an engine that cannot answer a schema shows the reason and any port note", async () => {
+      const { restore } = readiness({ ...run, structured_output: "not_structured", structured_reason: "The AI engine answered a structured request with text that is not valid JSON.", port_notes: ["Port 8791 is held by another program."] });
+      try {
+        const view = renderWithQueryClient(<EnginesConsole person={makePerson()} />);
+        fireEvent.click(await view.findByRole("button", { name: "Check the engine is ready" }));
+        expect(await view.findByText("The AI engine answered a structured request with text that is not valid JSON.")).toBeTruthy();
+        expect(view.getByText("Port 8791 is held by another program.")).toBeTruthy();
+        expect(view.container.querySelector('[data-status-kind="problem"]')).toBeTruthy();
+      } finally { restore(); }
+    });
+  });
+
   describe("Check the connection (UI-U6)", () => {
     const check = (hops: Array<{ id: number; pass: boolean; detail?: string; fix: string }> | "fail") => {
       const mocked = mockEnginesFetch({ configured: true, roles: [], engines: [], budget: null }, { configured: true, health: [] });

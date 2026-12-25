@@ -18,6 +18,7 @@ const fakeApps = (n: number): AppRow[] => Array.from({ length: n }, (_, i) => ({
 
 let home: HomeFixture;
 let rows: AppRow[];
+let off: { notice: string | null; apps: Array<{ package: string; label: string }> } = { notice: null, apps: [] };
 let baseFetch: typeof fetch;
 let views: Array<ReturnType<typeof render>> = [];
 
@@ -27,6 +28,7 @@ function start(pinnedApps?: string[]) {
   const fixtureFetch = globalThis.fetch;
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
+    if (url.startsWith("/api/apps/off")) return Promise.resolve(Response.json(off));
     if (url.startsWith("/api/apps")) return Promise.resolve(Response.json(rows));
     if (url.startsWith("/api/memory")) return Promise.resolve(Response.json([]));
     if (url.startsWith("/api/settings")) return fixtureFetch(input, init);
@@ -49,7 +51,7 @@ function open(path = "/all-apps") {
   return view;
 }
 
-beforeEach(() => { rows = fakeApps(60); });
+beforeEach(() => { rows = fakeApps(60); off = { notice: null, apps: [] }; });
 afterEach(() => {
   for (const view of views) view.unmount();
   views = [];
@@ -68,6 +70,19 @@ describe("PRO-LOOK-APPS-01 All apps launcher", () => {
     expect(view.getAllByRole("heading", { name: "All apps" }).length).toBe(2);
     await waitFor(() => expect(view.container.querySelectorAll('[data-layout="grid"]').length).toBe(2));
     expect(view.getAllByRole("button", { name: "Remove App 00 from favorites" }).length).toBeGreaterThan(0);
+  });
+
+  test("DENO-NOTICE-01: apps that are off without Deno get one plain line under the grid, and nothing when none are off", async () => {
+    off = { notice: "Music, News, Sports and Almanac are off until Deno is installed. Run the installer again; it installs Deno.", apps: [{ package: "news", label: "News" }] };
+    start();
+    const view = open();
+    const note = await view.findByRole("status", { name: "Apps that are off" });
+    expect(note.textContent).toContain("Music, News, Sports and Almanac are off until Deno is installed. Run the installer again; it installs Deno.");
+    view.unmount();
+    off = { notice: null, apps: [] };
+    const again = open();
+    await again.findByRole("searchbox", { name: "Search apps" });
+    expect(again.queryByRole("status", { name: "Apps that are off" })).toBeNull();
   });
 
   test("search and category chips filter the A to Z grid", async () => {

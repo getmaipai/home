@@ -27,7 +27,8 @@ import { resolvePackageDir } from "@/lib/packageResolve";
 import { parseCurrentLocation, resolveWeatherPlace } from "@/lib/places";
 import { refusePackageReplyIfUnsafe } from "@/lib/safety";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
-import { getPackageStatus, allPackageStatuses } from "@/lib/smoke";
+import { getPackageStatus, allPackageStatuses, DENO_OFF_MESSAGE, DENO_OFF_APP_NAMES } from "@/lib/smoke";
+import { denoMissingNotice } from "@/lib/denoNotice";
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { raiseIssue, resolveIssue, registerFixHandler } from "@/lib/issues";
 import type { PersonRow } from "@/types";
@@ -546,6 +547,24 @@ export function listApps(person: PersonRow): AppRow[] {
     });
   }
   return rows.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** DENO-NOTICE-01: the apps this person would see if Deno were installed, and the one plain line saying why they are off. The main list
+ * (`listApps`) still leaves them out, so nothing launches that cannot run. */
+export function listOffApps(person: PersonRow): { notice: string | null; apps: Array<{ package: string; label: string }> } {
+  const unavailable = unavailableCapabilities();
+  const apps: Array<{ package: string; label: string }> = [];
+  for (const [id, status] of allPackageStatuses()) {
+    if (status.status !== "disabled" || status.smokeMessage !== DENO_OFF_MESSAGE) continue;
+    const app = loadApp(id);
+    if (!app || app.problems.length > 0) continue;
+    if (!appVisibleTo(person, app.manifest, { status: "enabled" }, unavailable)) continue;
+    const index = app.contributes.pages!.find((page) => page.id === "index");
+    if (!index || index.nav === false || !pageVisibleTo(person, app.manifest, index)) continue;
+    apps.push({ package: id, label: index.label ?? (typeof app.manifest.display === "string" && app.manifest.display.trim() ? app.manifest.display : id) });
+  }
+  apps.sort((a, b) => a.label.localeCompare(b.label));
+  return { notice: apps.length > 0 ? denoMissingNotice(DENO_OFF_APP_NAMES) : null, apps };
 }
 
 /** One page document of a visible app. */

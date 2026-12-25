@@ -80,6 +80,8 @@ export function EnginesConsole({ person }: { person: Roster }) {
   const [problem, setProblem] = useState("");
   const [busyNames, setBusyNames] = useState<ReadonlySet<string>>(new Set());
   const doctor = useMutation({ mutationFn: api.engineConnectionCheck });
+  // OPS-09: the load-time proof that the engine returns valid structured output, and who holds its port, on demand.
+  const readiness = useMutation({ mutationFn: api.runStackReadinessCheck });
   // Tolerant of an answer with no lists: this console now draws inside the settings page, which must open whatever
   // the engines routes answer (an unconfigured Stack, or an answer that has none of these fields).
   const roles = useMemo(() => overviewQuery.data?.roles?.map(toRoleRow) ?? [], [overviewQuery.data]);
@@ -117,11 +119,25 @@ export function EnginesConsole({ person }: { person: Roster }) {
           </CardContent>
         </Card>
       ) : <>
-      <div className="flex">
+      <div className="flex gap-2">
         <Button type="button" variant="outline" disabled={doctor.isPending} onClick={() => doctor.mutate()}>
           {doctor.isPending ? i18n._({ id: "Checking connection…", message: "Checking connection…" }) : i18n._({ id: "Check the connection", message: "Check the connection" })}
         </Button>
+        <Button type="button" variant="outline" disabled={readiness.isPending} onClick={() => readiness.mutate()}>
+          {readiness.isPending ? i18n._({ id: "Checking the engine…", message: "Checking the engine…" }) : i18n._({ id: "Check the engine is ready", message: "Check the engine is ready" })}
+        </Button>
       </div>
+      {readiness.data && (
+        <div className="flex flex-col gap-3">
+          {!readiness.data.ok
+            ? <StatusCard kind="problem" stateWord={i18n._({ id: "Did not work", message: "Did not work" })} title={i18n._({ id: "The engine is not ready", message: "The engine is not ready" })} line={readiness.data.reason ?? undefined} />
+            : readiness.data.structured_output === "ready"
+              ? <StatusCard kind="done" title={i18n._({ id: "The engine answered a structured request correctly.", message: "The engine answered a structured request correctly." })} />
+              : <StatusCard kind="problem" stateWord={readiness.data.structured_output === "unproven" ? i18n._({ id: "Not proven yet", message: "Not proven yet" }) : i18n._({ id: "Did not work", message: "Did not work" })} title={i18n._({ id: "Structured answers", message: "Structured answers" })} line={readiness.data.structured_reason ?? undefined} />}
+          {readiness.data.port_notes.map((note) => <StatusCard key={note} kind="problem" title={i18n._({ id: "Engine port", message: "Engine port" })} line={note} />)}
+        </div>
+      )}
+      {readiness.isError && <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={errorLine(readiness.error, i18n._({ id: "Could not check the engine.", message: "Could not check the engine." }))} action={{ label: i18n._({ id: "Try again", message: "Try again" }), onSelect: () => readiness.mutate() }} />}
       {doctor.data && (
         <div className="flex flex-col gap-3">
           {doctor.data.hops.map((hop) => hop.pass

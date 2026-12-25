@@ -3,7 +3,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { listApps } from "@/lib/apps";
+import { listApps, listOffApps } from "@/lib/apps";
 
 export const appsRoutes = apiRouter();
 
@@ -53,3 +53,22 @@ const listRoute = createRoute({
   },
 });
 appsRoutes.openapi(listRoute, (c) => c.json(listApps(c.get("person")), 200));
+
+const offRoute = createRoute({
+  method: "get",
+  path: "/off",
+  tags: ["Apps"],
+  summary: "Apps that are off only because Deno is not installed, with the one line that says why",
+  middleware: [requireAuth] as const,
+  responses: {
+    200: {
+      content: { "application/json": { schema: z.object({
+        notice: z.string().nullable().describe("Plain line naming the apps that are off and the fix; null when nothing is off."),
+        apps: z.array(z.object({ package: z.string(), label: z.string() })),
+      }) } },
+      description: "The Deno-backed apps the asking person would see if Deno were installed.",
+    },
+    ...errorResponses({ 401: "Sign in first" }),
+  },
+});
+appsRoutes.openapi(offRoute, (c) => c.json(listOffApps(c.get("person")), 200));

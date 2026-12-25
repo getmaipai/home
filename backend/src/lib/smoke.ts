@@ -192,12 +192,16 @@ export function setDenoLookupForTest(fn: (() => string | null) | null): void {
   denoLookup = fn ?? (() => Bun.which("deno"));
 }
 let denoMissingLogged = false;
+/** The apps that stay off without Deno, as a person knows them (DENO-NOTICE-01). */
+export const DENO_OFF_APP_NAMES = ["Music", "News", "Sports", "Almanac"];
+/** The status message of a package that is off only because Deno is missing; the apps route reads it back. */
+export const DENO_OFF_MESSAGE = "Deno is not installed; this package stays off until it is. Run the installer again to fetch Deno, then restart.";
 
 /** DENO-NOTICE-01: the apps that stay off without Deno reach Repairs as one plain line, resolved when Deno is found. */
 async function raiseDenoMissingIssue(): Promise<void> {
   try {
     await raiseIssue({ source: "deno", key: "missing", severity: "warning",
-      title: denoMissingNotice(["Music", "News", "Sports", "Almanac"])!,
+      title: denoMissingNotice(DENO_OFF_APP_NAMES)!,
       detail: "Everything else keeps working. After the installer finishes, restart the hub and these apps come back." });
   } catch { /* Repairs is a courtesy; the package status still says why. */ }
 }
@@ -309,7 +313,7 @@ export async function runSmoke(id: string): Promise<SmokeResult> {
         denoMissingLogged = true;
         console.warn("[smoke] Deno is not installed, so the built-in data packages (music, news, sports, almanac) stay off. Run the installer again to fetch Deno, then restart the hub to turn them on.");
       }
-      return recordSkipped(id, "Deno is not installed; this package stays off until it is. Run the installer again to fetch Deno, then restart.");
+      return recordSkipped(id, DENO_OFF_MESSAGE);
     }
     resolveIssue("deno", "missing");
     return recordResult(id, await runDenoTestSmoke(resolvePackageDir(id)));

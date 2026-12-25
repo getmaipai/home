@@ -2168,6 +2168,8 @@ export const api = {
   // APP-KIND-03/04: the package apps this person may open, and one of an app's page documents
   // (a spec `page`, drawn by the kit's SchemaPage). A hidden or unknown app and page are both 404.
   apps: () => request<AppRow[]>("/api/apps"),
+  // DENO-NOTICE-01: apps that are off only because Deno is missing, with the one plain line that says why.
+  appsOff: () => request<{ notice: string | null; apps: Array<{ package: string; label: string }> }>("/api/apps/off"),
   mediaHome: () => request<MediaHome>("/api/media/home"),
   continueRows: () => request<{ rows: Array<{ source: string; kind: "chat" | "media"; id: string; title: string; subtitle: string | null; href: string; at: string; percent: number | null; media_kind: string | null; artwork_url: string | null }> }>("/api/continue"),
   companions: () => request<CompanionList>("/api/companions"),
@@ -2319,7 +2321,7 @@ export const api = {
   engineAction: (name: string, action: "start" | "stop" | "restart" | "install") => request<Record<string, unknown>>(`/api/engines/${encodeURIComponent(name)}/${action}`, { method: "POST" }),
   applyStackSelfUpdate: (tag: string) => request<unknown>("/api/stack/self-update/apply", { method: "POST", body: JSON.stringify({ tag }) }),
   sweepStackStorage: () => request<{ removed: string[] }>("/api/updates/stack/sweep", { method: "POST" }),
-  runStackReadinessCheck: () => request<{ at: string; ok: boolean; reason: string | null }>("/api/updates/stack/readiness-check", { method: "POST" }),
+  runStackReadinessCheck: () => request<{ at: string; ok: boolean; reason: string | null; structured_output: "ready" | "not_structured" | "unproven"; structured_reason: string | null; port_notes: string[] }>("/api/updates/stack/readiness-check", { method: "POST" }),
   // `person`, for the per-person view an adult opens for a child
   // (session E step 5): GET /api/memory's own `?person=` (backend/src/
   // routes/memory.ts's parseListOptions) - the same real access check

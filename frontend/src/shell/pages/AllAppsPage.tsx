@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { getIcon } from "@maipai/ui/src/icons";
-import type { Roster } from "@/lib/api";
+import { api, type Roster } from "@/lib/api";
 import { useAppCatalog } from "@/shell/useAppCatalog";
 import { isPinnableApp } from "@/shell/appCatalog";
 import { usePinnedApps } from "@/shell/usePinnedApps";
@@ -21,6 +22,9 @@ export function AllAppsPage({ person }: { person: Roster }) {
   const catalog = useAppCatalog();
   const { pinned, togglePin, movePin, isLoading, isSaving } = usePinnedApps(person.id);
   const navigate = useNavigate();
+  // DENO-NOTICE-01: apps that are off until Deno is installed say so here instead of vanishing.
+  const offApps = useQuery({ queryKey: ["apps", "off"], queryFn: api.appsOff, retry: false });
+  const offNotice = typeof offApps.data?.notice === "string" ? offApps.data.notice : null;
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => { searchRef.current?.focus(); }, []);
   const [query, setQuery] = useState("");
@@ -127,6 +131,7 @@ export function AllAppsPage({ person }: { person: Roster }) {
         </div>
         {filtered.length ? grid(filtered, i18n._({ id: "All apps", message: "All apps" })) : <p className="text-supporting text-muted-foreground" role="status">{i18n._({ id: "No apps match your search.", message: "No apps match your search." })}</p>}
       </section>
+      {offNotice ? <p role="status" aria-label={i18n._({ id: "Apps that are off", message: "Apps that are off" })} className="text-supporting text-muted-foreground">{offNotice}</p> : null}
       </div>
     </div>
   );

@@ -2488,7 +2488,7 @@ msgid "A teen&rsquo;s profile is private, even from an admin. Go back to Family 
 msgstr "A teen&rsquo;s profile is private, even from an admin. Go back to Family to open someone else."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:126
+#: src/shell/pages/AllAppsPage.tsx:130
 #: src/shell/pages/MusicLibrary.tsx:153
 msgid "A to Z"
 msgstr "A to Z"
@@ -2786,7 +2786,7 @@ msgid "Add"
 msgstr "Add"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:54
+#: src/shell/pages/AllAppsPage.tsx:58
 msgid "Add {name} to favorites"
 msgstr "Add {name} to favorites"
 
@@ -3617,9 +3617,9 @@ msgid "area.Alerts"
 msgstr "Alerts"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:27
-#: src/shell/pages/AllAppsPage.tsx:42
-#: src/shell/pages/AllAppsPage.tsx:44
+#: src/shell/pages/AllAppsPage.tsx:31
+#: src/shell/pages/AllAppsPage.tsx:46
+#: src/shell/pages/AllAppsPage.tsx:48
 #: src/shell/pages/CompanionsPage.tsx:184
 #: src/shell/reader/SearchResults.tsx:40
 msgid "All"
@@ -3647,10 +3647,10 @@ msgstr "All {total} updated."
 
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:115
-#: src/shell/pages/AllAppsPage.tsx:104
-#: src/shell/pages/AllAppsPage.tsx:123
-#: src/shell/pages/AllAppsPage.tsx:125
-#: src/shell/pages/AllAppsPage.tsx:128
+#: src/shell/pages/AllAppsPage.tsx:108
+#: src/shell/pages/AllAppsPage.tsx:127
+#: src/shell/pages/AllAppsPage.tsx:129
+#: src/shell/pages/AllAppsPage.tsx:132
 #: src/shell/phoneMenuLinks.tsx:15
 msgid "All apps"
 msgstr "All apps"
@@ -4309,7 +4309,7 @@ msgid "setting.coding.person.api_keys.label"
 msgstr "Api keys"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:112
+#: src/shell/pages/AllAppsPage.tsx:116
 msgid "App categories"
 msgstr "App categories"
 
@@ -4496,6 +4496,11 @@ msgstr "Apps and devices"
 #: src/lib/settingCopy.generated.ts:1710
 msgid "setting.resources.close_apps.never.label"
 msgstr "Apps Home never closes"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/AllAppsPage.tsx:134
+msgid "Apps that are off"
+msgstr "Apps that are off"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/CloseAppsStep.tsx:79
@@ -6843,7 +6848,7 @@ msgid "Check that this computer is online, then try again."
 msgstr "Check that this computer is online, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:122
+#: src/shell/pages/EnginesPage.tsx:124
 msgid "Check the connection"
 msgstr "Check the connection"
 
@@ -6857,6 +6862,11 @@ msgstr "Check the draft, change anything, then add it."
 #: src/apps/settings/EngineLinkCredentialSection.tsx:264
 msgid "Check the engine computer"
 msgstr "Check the engine computer"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:127
+msgid "Check the engine is ready"
+msgstr "Check the engine is ready"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:127
@@ -6916,7 +6926,7 @@ msgid "Checking"
 msgstr "Checking"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:122
+#: src/shell/pages/EnginesPage.tsx:124
 msgid "Checking connection…"
 msgstr "Checking connection…"
 
@@ -6944,6 +6954,11 @@ msgstr "Checking that this computer can make sounds."
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 msgid "Checking the connection"
 msgstr "Checking the connection"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:127
+msgid "Checking the engine…"
+msgstr "Checking the engine…"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:247
@@ -9145,9 +9160,14 @@ msgid "Could not check or update Tailscale"
 msgstr "Could not check or update Tailscale"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:138
+#: src/shell/pages/EnginesPage.tsx:154
 msgid "Could not check the connection."
 msgstr "Could not check the connection."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:140
+msgid "Could not check the engine."
+msgstr "Could not check the engine."
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:127
@@ -9458,7 +9478,7 @@ msgid "Could not load effective access. Check your connection and try again."
 msgstr "Could not load effective access. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:146
+#: src/shell/pages/EnginesPage.tsx:162
 msgid "Could not load engines."
 msgstr "Could not load engines."
 
@@ -11797,8 +11817,8 @@ msgstr "Detailed pictures"
 #: src/shell/components/SearchTestResultBody.tsx:23
 #: src/shell/InstallStrip.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:198
-#: src/shell/pages/EnginesPage.tsx:133
-#: src/shell/pages/EnginesPage.tsx:186
+#: src/shell/pages/EnginesPage.tsx:149
+#: src/shell/pages/EnginesPage.tsx:202
 #: src/shell/pages/UpdatesPage.tsx:195
 msgid "Details"
 msgstr "Details"
@@ -11921,7 +11941,9 @@ msgid "Did not use the skill for this phrase"
 msgstr "Did not use the skill for this phrase"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:129
+#: src/shell/pages/EnginesPage.tsx:133
+#: src/shell/pages/EnginesPage.tsx:136
+#: src/shell/pages/EnginesPage.tsx:145
 msgid "Did not work"
 msgstr "Did not work"
 
@@ -12175,7 +12197,7 @@ msgstr "Don't notify me about shares from"
 #: src/shell/pages/ActivityPage.tsx:212
 #: src/shell/pages/ActivityPage.tsx:215
 #: src/shell/pages/ActivityPage.tsx:218
-#: src/shell/pages/AllAppsPage.tsx:118
+#: src/shell/pages/AllAppsPage.tsx:122
 #: src/shell/pages/ChatPage.tsx:1606
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/MadePage.tsx:41
@@ -12599,7 +12621,7 @@ msgstr "Echo"
 #: src/shell/library/LibraryViewer.tsx:114
 #: src/shell/library/TranscriptPanel.tsx:288
 #: src/shell/library/TranscriptPanel.tsx:554
-#: src/shell/pages/AllAppsPage.tsx:118
+#: src/shell/pages/AllAppsPage.tsx:122
 #: src/shell/pages/CompanionsPage.tsx:79
 #: src/shell/pages/CompanionsPage.tsx:262
 #: src/shell/pages/settings/RuntimeSkills.tsx:131
@@ -12879,12 +12901,17 @@ msgid "Engine default"
 msgstr "Engine default"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:137
+msgid "Engine port"
+msgstr "Engine port"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:285
 msgid "Engine ready"
 msgstr "Engine ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:206
+#: src/shell/pages/EnginesPage.tsx:222
 msgid "Engine roles"
 msgstr "Engine roles"
 
@@ -13659,13 +13686,13 @@ msgid "Fastmail"
 msgstr "Fastmail"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:120
+#: src/shell/pages/AllAppsPage.tsx:124
 msgid "Favorite apps"
 msgstr "Favorite apps"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:115
-#: src/shell/pages/AllAppsPage.tsx:117
+#: src/shell/pages/AllAppsPage.tsx:119
+#: src/shell/pages/AllAppsPage.tsx:121
 msgid "Favorites"
 msgstr "Favorites"
 
@@ -18059,7 +18086,7 @@ msgstr "Inspired voice ({level})"
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:55
 #: src/apps/settings/CodingSettings.tsx:76
-#: src/shell/pages/EnginesPage.tsx:177
+#: src/shell/pages/EnginesPage.tsx:193
 msgid "Install"
 msgstr "Install"
 
@@ -18128,7 +18155,7 @@ msgid "Installed {version}, recorded {date}. Ready to install: {available}."
 msgstr "Installed {version}, recorded {date}. Ready to install: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:170
+#: src/shell/pages/EnginesPage.tsx:186
 msgid "Installed engines"
 msgstr "Installed engines"
 
@@ -20445,7 +20472,7 @@ msgid "Loading draft test cases"
 msgstr "Loading draft test cases"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:147
+#: src/shell/pages/EnginesPage.tsx:163
 msgid "Loading engines"
 msgstr "Loading engines"
 
@@ -23067,14 +23094,14 @@ msgstr "Move {count} files to Trash?"
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:153
 #: src/apps/settings/PerformanceCustomize.tsx:58
-#: src/shell/pages/AllAppsPage.tsx:74
+#: src/shell/pages/AllAppsPage.tsx:78
 msgid "Move {name} down"
 msgstr "Move {name} down"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:152
 #: src/apps/settings/PerformanceCustomize.tsx:57
-#: src/shell/pages/AllAppsPage.tsx:73
+#: src/shell/pages/AllAppsPage.tsx:77
 msgid "Move {name} up"
 msgstr "Move {name} up"
 
@@ -24154,7 +24181,7 @@ msgid "No apps added. The built-in protected apps are never closed either way."
 msgstr "No apps added. The built-in protected apps are never closed either way."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:128
+#: src/shell/pages/AllAppsPage.tsx:132
 msgid "No apps match your search."
 msgstr "No apps match your search."
 
@@ -24362,7 +24389,7 @@ msgid "setting.search.safe_search.option.off"
 msgstr "No engine filtering, only where your level is X."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:173
+#: src/shell/pages/EnginesPage.tsx:189
 msgid "No engines are installed yet."
 msgstr "No engines are installed yet."
 
@@ -24773,7 +24800,7 @@ msgid "no Stack configured"
 msgstr "no Stack configured"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:158
+#: src/shell/pages/EnginesPage.tsx:174
 #: src/shell/pages/performance/EnginesHealthBody.tsx:44
 msgid "No Stack configured"
 msgstr "No Stack configured"
@@ -25181,6 +25208,11 @@ msgstr "Not offered"
 #: src/apps/settings/EngineLinkCredentialSection.tsx:216
 msgid "Not paired"
 msgstr "Not paired"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:136
+msgid "Not proven yet"
+msgstr "Not proven yet"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:26
@@ -26487,7 +26519,7 @@ msgid "Only an owner or admin can enroll {display_name} for face recognition."
 msgstr "Only an owner or admin can enroll {display_name} for face recognition."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:116
+#: src/shell/pages/EnginesPage.tsx:118
 msgid "Only an owner or admin can manage engines."
 msgstr "Only an owner or admin can manage engines."
 
@@ -29917,7 +29949,7 @@ msgid "Remove {name}"
 msgstr "Remove {name}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:53
+#: src/shell/pages/AllAppsPage.tsx:57
 msgid "Remove {name} from favorites"
 msgstr "Remove {name} from favorites"
 
@@ -30452,15 +30484,15 @@ msgstr "Responds to held open palms and waves as social cues."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/preview/SetupPreviewBar.tsx:43
-#: src/shell/pages/EnginesPage.tsx:178
-#: src/shell/pages/EnginesPage.tsx:193
+#: src/shell/pages/EnginesPage.tsx:194
+#: src/shell/pages/EnginesPage.tsx:209
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/status/StatusComponents.tsx:161
 msgid "Restart"
 msgstr "Restart"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:193
+#: src/shell/pages/EnginesPage.tsx:209
 msgid "Restart {name}"
 msgstr "Restart {name}"
 
@@ -31175,7 +31207,7 @@ msgid "Role: {role}"
 msgstr "Role: {role}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:200
+#: src/shell/pages/EnginesPage.tsx:216
 msgid "Roles"
 msgstr "Roles"
 
@@ -32177,8 +32209,8 @@ msgid "area.Search and web"
 msgstr "Search and web"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:110
-#: src/shell/pages/AllAppsPage.tsx:110
+#: src/shell/pages/AllAppsPage.tsx:114
+#: src/shell/pages/AllAppsPage.tsx:114
 msgid "Search apps"
 msgstr "Search apps"
 
@@ -32936,7 +32968,7 @@ msgid "Set up coding"
 msgstr "Set up coding"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:159
+#: src/shell/pages/EnginesPage.tsx:175
 msgid "Set up MaiPai Stack in Settings to run your own engines and see their roles, versions and health here."
 msgstr "Set up MaiPai Stack in Settings to run your own engines and see their roles, versions and health here."
 
@@ -35144,7 +35176,7 @@ msgid "Standard only. This feature has no other level to pin yet."
 msgstr "Standard only. This feature has no other level to pin yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:120
+#: src/shell/pages/AllAppsPage.tsx:124
 msgid "Star an app to keep it here."
 msgstr "Star an app to keep it here."
 
@@ -35152,7 +35184,7 @@ msgstr "Star an app to keep it here."
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/clock/TimersTab.tsx:124
 #: src/apps/code/NewSessionChoices.tsx:85
-#: src/shell/pages/EnginesPage.tsx:176
+#: src/shell/pages/EnginesPage.tsx:192
 #: src/shell/pages/packageAppHeaderBar.tsx:92
 #: src/shell/pages/status/StatusComponents.tsx:136
 msgid "Start"
@@ -35452,27 +35484,27 @@ msgid "Step {current} of {total}"
 msgstr "Step {current} of {total}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:129
+#: src/shell/pages/EnginesPage.tsx:145
 msgid "Step {n}"
 msgstr "Step {n}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:130
+#: src/shell/pages/EnginesPage.tsx:146
 msgid "Step {n} did not work: {detail}. To fix it: {fix}."
 msgstr "Step {n} did not work: {detail}. To fix it: {fix}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:131
+#: src/shell/pages/EnginesPage.tsx:147
 msgid "Step {n} did not work. To fix it: {fix}."
 msgstr "Step {n} did not work. To fix it: {fix}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:134
+#: src/shell/pages/EnginesPage.tsx:150
 msgid "Step {n} is check {id}"
 msgstr "Step {n} is check {id}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:128
+#: src/shell/pages/EnginesPage.tsx:144
 msgid "Step {n} worked."
 msgstr "Step {n} worked."
 
@@ -35553,7 +35585,7 @@ msgstr "Stone"
 #: src/shell/pages/companionFlow/PackSection.tsx:215
 #: src/shell/pages/companionFlow/PackSection.tsx:224
 #: src/shell/pages/CompanionsPage.tsx:442
-#: src/shell/pages/EnginesPage.tsx:192
+#: src/shell/pages/EnginesPage.tsx:208
 #: src/shell/pages/musicSongStatus.tsx:43
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/UiShowcasePage.tsx:96
@@ -35562,7 +35594,7 @@ msgstr "Stop"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:53
-#: src/shell/pages/EnginesPage.tsx:192
+#: src/shell/pages/EnginesPage.tsx:208
 msgid "Stop {name}"
 msgstr "Stop {name}"
 
@@ -35923,6 +35955,11 @@ msgstr "Strong language and themes."
 #: src/apps/settings/RobotStatusHistory.tsx:42
 msgid "Strong Wi-Fi"
 msgstr "Strong Wi-Fi"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:136
+msgid "Structured answers"
+msgstr "Structured answers"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2461
@@ -36917,8 +36954,9 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:34
 #: src/shell/pages/companionFlow/PersonalityHistory.tsx:52
 #: src/shell/pages/companionFlow/TryItChat.tsx:40
-#: src/shell/pages/EnginesPage.tsx:112
-#: src/shell/pages/EnginesPage.tsx:138
+#: src/shell/pages/EnginesPage.tsx:114
+#: src/shell/pages/EnginesPage.tsx:140
+#: src/shell/pages/EnginesPage.tsx:154
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:473
@@ -36977,7 +37015,7 @@ msgstr "That didn't work"
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:56
 #: src/apps/settings/AiToolParts.tsx:70
-#: src/shell/pages/EnginesPage.tsx:96
+#: src/shell/pages/EnginesPage.tsx:98
 #: src/shell/pages/UpdatesPage.tsx:112
 msgid "That didn't work. Try again."
 msgstr "That didn't work. Try again."
@@ -37719,6 +37757,11 @@ msgid "The end time must be after the start time."
 msgstr "The end time must be after the start time."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:135
+msgid "The engine answered a structured request correctly."
+msgstr "The engine answered a structured request correctly."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:219
 msgid "The engine computer will need to be paired again."
 msgstr "The engine computer will need to be paired again."
@@ -37727,6 +37770,11 @@ msgstr "The engine computer will need to be paired again."
 #: src/apps/settings/EngineLinkCredentialSection.tsx:23
 msgid "The engine computer's address"
 msgstr "The engine computer's address"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:133
+msgid "The engine is not ready"
+msgstr "The engine is not ready"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiMigrationNotice.tsx:30
@@ -40309,7 +40357,8 @@ msgstr "Try a phrase"
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:349
 #: src/shell/pages/companionFlow/PackSection.tsx:254
 #: src/shell/pages/dashboard/ArrangeHome.tsx:94
-#: src/shell/pages/EnginesPage.tsx:138
+#: src/shell/pages/EnginesPage.tsx:140
+#: src/shell/pages/EnginesPage.tsx:154
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:371
@@ -44354,8 +44403,8 @@ msgid "Your answer"
 msgstr "Your answer"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AllAppsPage.tsx:117
-#: src/shell/pages/AllAppsPage.tsx:125
+#: src/shell/pages/AllAppsPage.tsx:121
+#: src/shell/pages/AllAppsPage.tsx:129
 msgid "Your apps"
 msgstr "Your apps"
 
