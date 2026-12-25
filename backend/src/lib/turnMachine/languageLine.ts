@@ -35,3 +35,10 @@ export function replyLanguageLineFor(tag: string | undefined, surfaceClass: Surf
   const name = replyLanguageName(tag);
   return `Reply in ${name}. Write the whole reply in ${name}, whatever language the message is in.`;
 }
+
+/** HOME-12 translation mode held by the assistant tool: translate what the person says, say only the translation. Adults only; a child's or teen's prompt is unchanged. */
+export function translationLineFor(tag: string | undefined, surfaceClass: SurfaceClass | undefined, ageBand: TurnSignal["age_band"]): string {
+  if (!isReplyLanguage(tag) || ageBand !== "adult" || surfaceClass === "glance") return "";
+  const name = replyLanguageName(tag);
+  return `Translation mode is on. Translate what the person says into ${name} and reply with only the translation, in ${name}, until they ask you to stop.`;
+}

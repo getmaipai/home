@@ -170,5 +170,6 @@ export function cancelTurnSchedule(personId: string, taskId: string, now: Date =
   const stamp = now.toISOString();
   db.update(scheduledTasks).set({ deletedAt: stamp, enabled: false, updatedAt: stamp, hlc: nextHlc() }).where(eq(scheduledTasks.id, taskId)).run();
   revokeGrantsForTask(taskId, now);
+  clearPendingFires(taskId);
   return true;
 }

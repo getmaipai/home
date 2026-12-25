@@ -1859,6 +1859,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/schedules/reconcile.ts` | reconcileSchedules, registerScheduleReconcile, hasActiveAutomationTasks, reconcileAllInstances, registerScheduleRecheck, __resetReconcileForTests |
 | `backend/src/lib/schedules/routineDraft.ts` | ROUTINE_DAYS, ROUTINE_MAX_ENTRIES, ROUTINE_TEXT_MAX, RoutineEntry, parseRoutineDraft, __setRoutineCompleterForTests |
 | `backend/src/lib/schedules/routinePhoto.ts` | ambiguousDate, parsePhotoFacts, resolvePhotoDates, __setRoutinePhotoReaderForTests, draftRoutineFromPhoto |
+| `backend/src/lib/schedules/routineSteps.ts` | ROUTINE_STEP_MAX, zonedInstant, planRoutine, routineCard, createRoutine |
 | `backend/src/lib/schedules/store.ts` | pendingAutomationIds, automationDeps, defaultZone, recordOf, wallClock, automationSpecOf |
 | `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, updateTurnSchedule, setTurnSchedulePaused, runTurnScheduleNow, findOwnTurnSchedule |
 | `backend/src/lib/schedules/unchangedGate.ts` | SIMILARITY_MIN, RESULT_TEXT_MAX, normalizeResult, resultHash, tokenOverlap, isMateriallyUnchanged |
@@ -2070,6 +2071,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/translate/markdown.ts` | splitMarkdown, joinMarkdown |
 | `backend/src/lib/translate/stack.ts` | stackOnlyFetch, chatReady, StackNotReadyError, stackCompleter |
 | `backend/src/lib/translate/validate.ts` | validateTranslation, isProtected |
+| `backend/src/lib/translationMode.ts` | setTranslationMode, getTranslationMode, __resetTranslationModeForTests |
 | `backend/src/lib/trash/codingSessions.ts` | restoreCodingSession |
 | `backend/src/lib/trash/podcastCopies.ts` | isPodcastCopyTrash, mayManagePodcastCopy, trashPodcastCopy |
 | `backend/src/lib/trash/registry.ts` | registerTrashProvider, trashProvider, listTrash, purgeExpired |
@@ -2095,7 +2097,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/effectNothingLines.ts` | EFFECT_NOTHING_LINES |
 | `backend/src/lib/turnMachine/entityPin.ts` | __setEntityPinForTests, articleFromBlocks, articleFromExtract, defaultCandidateFinder, pickPrompt, parsePickDetail |
 | `backend/src/lib/turnMachine/fabrication.ts` | NOT_IN_SOURCES, withoutLabels, SENTENCE_BREAK, SENTENCE_OR_LINE_BREAK, squashText, namesIn |
-| `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor |
+| `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, translationLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
 | `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, assembleTurnPrompt, bareMessages, continuationMessages |

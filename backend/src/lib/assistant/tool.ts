@@ -1,10 +1,13 @@
 // CHAT-ASSIST-01 (docs/design/chat-assistant-tool-2026-12-16.md; RULES rule 1, third amendment): the one tool that lets Chat do what
 // the Errands, scheduled task, price watch, screen handoff and permission screens do. It calls their own functions; nothing is stored here.
 // Offered only to an identified adult on their own chat, outside a temporary conversation. Writes are refused on a tainted turn.
+import { REPLY_LANGUAGES, replyLanguageName } from "@/lib/replyLanguages";
+import { setTranslationMode } from "@/lib/translationMode";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { answerErrand, answerTaskQuestion, cancelErrand, createErrand, isOpen, listVisibleErrands, readableErrand, canControlErrand } from "@/lib/errands/errand";
+import { createRoutine, planRoutine, routineCard } from "@/lib/schedules/routineSteps";
 import { cancelTurnSchedule, createTurnSchedule, findOwnTurnSchedule, listTurnSchedules, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
 import { confirmWatch, createWatch, listWatches, removeWatch } from "@/lib/priceWatch/watch";
 import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
@@ -25,7 +28,7 @@ import { addPersonalWatch, listPersonalWatches, removePersonalWatch } from "@/li
 import { parseWatchSentence } from "@/lib/parseWatchSentence";
 import { watchFields, type WatchFields } from "@/lib/watchDraft";
 import { checkGoalDraft, createGoal, goalDraftSummary } from "@/lib/goalStore";
-import { TRACKER_KINDS, checkNewRow, checkTrackerDraft, createTracker, addRow, describeCells, draftSummary, findTracker, trackerLines, type ColumnInput, type TrackerCreate } from "@/lib/trackerStore";
+import { TRACKER_KINDS, tickRowByValues, checkNewRow, checkTrackerDraft, createTracker, addRow, describeCells, draftSummary, findTracker, trackerLines, type ColumnInput, type TrackerCreate } from "@/lib/trackerStore";
 
 export const ASSISTANT_TOOL_ID = "assistant";
 
@@ -38,20 +41,22 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_list", "tracker_create", "tracker_add_row", "goal_add", "media_move", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_list", "tracker_create", "tracker_add_row", "tracker_tick", "goal_add", "routine_create", "media_move", "translate_mode", "rules_list", "rule_set", "rule_remove"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_create", "tracker_add_row", "goal_add", "rule_set", "rule_remove"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_create", "tracker_add_row", "goal_add", "routine_create", "rule_set", "rule_remove"]);
 const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list", "tracker_list"]);
 
 export type AssistantArgs = {
   action?: string; goal?: string; household?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
-  url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean; match?: string; message?: string;
+  url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string; paused?: boolean; done?: boolean; match?: string; message?: string;
   /** watch_create: the draft the model has just told the person about. */
   title?: string; what_to_check?: string; source?: string; about?: string; from?: string | null; every_hours?: number; daily_cap?: number;
   /** tracker_create: the columns and who may read it (scope household or person), or a starter by id. tracker_add_row: id or title, and values keyed by column name. */
   columns?: ColumnInput[]; scope?: string; starter?: string; values?: Record<string, unknown>;
   /** goal_add: title, why (one sentence), an optional target_date (YYYY-MM-DD), an optional daily practice (one line) and its time (HH:MM). */
   why?: string; target_date?: string; practice?: string;
+  /** routine_create: the steps, each with its words, a time (HH:MM) and days (mon to sun) or one date (YYYY-MM-DD). */
+  steps?: Array<{ text?: unknown; time?: unknown; days?: unknown; date?: unknown }>;
 };
 
 /** The watch a watch_create call names, checked by the same rules as the screen, or null when it is not valid. */
@@ -73,9 +78,11 @@ export function assistantToolSpec(): ToolSpec {
       "changing or holding one of your scheduled messages (schedule_list shows them; schedule_update with id or match, a part of its words, and message, time, days or paused true or false; or task_update, task_pause by id), " +
       "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
       "a mail or calendar watch with its own title, sentence and schedule (watch_create title, what_to_check, source mail or calendar, about, from, every_hours 1 to 24, daily_cap; say the draft in your answer first; Home asks the person before it saves); " +
-      "a small table the household keeps, like a chore chart or a habit tracker (tracker_list shows them with ids and columns; tracker_create title, columns as name and kind text, number, check, date or person, scope household or person, or starter chore_chart or habit_tracker; tracker_add_row id or title with values keyed by column name; say the plan in your answer first, Home asks the person before it saves); " +
+      "a small table the household keeps, like a chore chart or a habit tracker (tracker_list shows them with ids and columns; tracker_create title, columns as name and kind text, number, check, date or person, scope household or person, or starter chore_chart or habit_tracker; tracker_add_row id or title with values keyed by column name; tracker_tick id or title with values naming the row, such as the chore, and done false to untick, no question needed; say the plan in your answer first, Home asks the person before it saves); " +
       "a personal goal the person tells you about (goal_add title, why in one sentence, optional target_date YYYY-MM-DD, optional practice as one line with its time as HH:MM; say the goal in your answer first, Home asks the person before it saves; reviews and Done today are on the Goals page); " +
+      "a routine of several timed steps the person describes in words or shows in a photo of a letter or flyer (routine_create with steps, each text for what Home should do, time as HH:MM and days as mon to sun, or date as YYYY-MM-DD for one day only; say the steps in your answer first, Home asks the person before it saves; if you cannot read the picture, say so and ask for a clearer photo, never guess a date), " +
       "moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
+      "translation mode (translate_mode value: a language tag like es, fr or de, or off; use it when the person says to translate for them until they say stop, then reply with only the translation), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
     args: {
       type: "object",
@@ -84,11 +91,12 @@ export function assistantToolSpec(): ToolSpec {
         action: { type: "string", enum: [...ACTIONS] },
         goal: { type: "string" }, household: { type: "string", enum: ["adults", "family"] }, id: { type: "string" }, choice: { type: "integer" }, answer: { type: "string" }, text: { type: "string" }, at: { type: "string" },
         time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
-        label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" }, match: { type: "string" }, message: { type: "string" },
+        label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" }, paused: { type: "boolean" }, done: { type: "boolean" }, match: { type: "string" }, message: { type: "string" },
         title: { type: "string" }, what_to_check: { type: "string" }, source: { type: "string", enum: ["mail", "calendar"] }, about: { type: "string" }, from: { type: ["string", "null"] }, every_hours: { type: "integer" }, daily_cap: { type: "integer" },
         columns: { type: "array", items: { type: "object", properties: { name: { type: "string" }, kind: { type: "string", enum: [...TRACKER_KINDS] } }, required: ["name", "kind"], additionalProperties: false } },
         scope: { type: "string", enum: ["household", "person"] }, starter: { type: "string", enum: ["chore_chart", "habit_tracker"] }, values: { type: "object" },
         why: { type: "string" }, target_date: { type: "string" }, practice: { type: "string" },
+        steps: { type: "array", maxItems: 8, items: { type: "object", properties: { text: { type: "string" }, time: { type: "string" }, days: { type: "array", items: { type: "string", enum: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] } }, date: { type: "string" } }, required: ["text", "time"], additionalProperties: false } },
       },
       additionalProperties: false,
     },
@@ -169,6 +177,10 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
     if (!draft || checkGoalDraft(actor, input)) return null;
     return `Save the goal "${draft.title}" (${draft.why})${draft.target_date ? `, aiming for ${draft.target_date}` : ""}${draft.practice ? `, with the daily practice "${draft.practice}"${draft.practice_time ? ` at ${draft.practice_time}` : ""}` : ""}?`;
   }
+  if (args.action === "routine_create") {
+    const plan = planRoutine(actor, args.steps);
+    return plan.ok ? routineCard(plan.steps) : null;
+  }
   if (args.action === "tracker_add_row") {
     const found = findTracker(actor, { id: args.id, title: args.title });
     if (!found.ok) return null;
@@ -226,9 +238,18 @@ function statusText(personId: string): string {
 }
 
 /** The reply text of one call, or `{ error }` in words the model can pass on. */
-async function perform(actor: PersonRow, args: AssistantArgs, companionId: string): Promise<string | { error: string }> {
+async function perform(actor: PersonRow, args: AssistantArgs, companionId: string, conversationId?: string): Promise<string | { error: string }> {
   const fail = (error: string) => ({ error });
   switch (args.action) {
+    case "translate_mode": {
+      const value = (args.value ?? "").trim();
+      const off = value.toLowerCase() === "off";
+      if (!conversationId) return fail("there is no conversation to translate in; ask again after the next message");
+      const tag = off ? null : REPLY_LANGUAGES.find((t) => t.toLowerCase() === value.toLowerCase()) ?? null;
+      if (!off && !tag) return fail("that language is not on my list; try Spanish, French, German, Italian, Portuguese, Japanese or another common one");
+      setTranslationMode(actor.id, conversationId, tag);
+      return tag ? `Translation mode is on: from now on, translate what the person says into ${replyLanguageName(tag)} and say only the translation. Turn it off when they ask.` : "Translation mode is off. Go back to answering normally.";
+    }
     case "status": return statusText(actor.id);
     case "errand_start": {
       const row = await createErrand(actor.id, (args.goal ?? "").trim().slice(0, 500), companionId, args.household === "adults" || args.household === "family" ? args.household : "private");
@@ -318,11 +339,23 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       const made = createGoal(actor, { title: args.title, why: args.why, target_date: args.target_date, practice: args.practice, practice_time: args.time, source: "chat" });
       return made.ok ? `Saved the goal "${made.value.title}" (${made.value.id}). It is on the Goals page${made.value.nudge ? `, with a daily nudge at ${made.value.practice_time}` : ""}.` : fail(made.error);
     }
+    case "routine_create": {
+      const plan = planRoutine(actor, args.steps);
+      if (!plan.ok) return fail(plan.text);
+      const made = createRoutine(actor, plan, companionId);
+      if (made.ok && made.tasks.length === 0) return "That routine is already set up, so nothing changed. It is in Scheduled tasks.";
+      return made.ok ? `Saved the routine as ${made.tasks.length} scheduled task${made.tasks.length === 1 ? "" : "s"}: ${plan.steps.map((step) => `${step.when}, ${step.text}`).join("; ")}. They are in Scheduled tasks.` : fail(made.text);
+    }
     case "tracker_add_row": {
       const found = findTracker(actor, { id: args.id, title: args.title });
       if (!found.ok) return fail(found.error);
       const added = addRow(actor, found.value.id, args.values);
       return added.ok ? `Added a row to "${found.value.title}": ${describeCells(found.value.columns, added.value.cells)}.` : fail(added.error);
+    }
+    case "tracker_tick": {
+      if (args.done !== undefined && typeof args.done !== "boolean") return fail("done must be true to tick or false to untick");
+      const ticked = tickRowByValues(actor, { id: args.id, title: args.title }, args.values, args.done !== false);
+      return ticked.ok ? `${args.done === false ? "Unticked" : "Ticked"} a row in "${ticked.value.tracker.title}": ${describeCells(ticked.value.tracker.columns, ticked.value.row.cells)}.` : fail(ticked.error);
     }
     case "personal_watch_confirm": return `Started your personal watch ${args.id ?? ""}.`;
     case "personal_watch_stop": return removePersonalWatch(actor.id, args.id ?? "") ? "Stopped that personal watch." : fail("there is no personal watch like that");
@@ -369,10 +402,10 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
   }
 }
 
-export async function runAssistantTool(input: { actor: PersonRow; args: AssistantArgs; callId: string; companionId?: string | null }): Promise<ToolExecutionOutcome> {
+export async function runAssistantTool(input: { actor: PersonRow; args: AssistantArgs; callId: string; companionId?: string | null; conversationId?: string }): Promise<ToolExecutionOutcome> {
   const actor = db.select().from(people).where(eq(people.id, input.actor.id)).get() ?? input.actor;
   const companionId = input.companionId ?? (await import("@/lib/companionsApp")).currentCompanionId(actor);
-  const result = await perform(actor, input.args, companionId);
+  const result = await perform(actor, input.args, companionId, input.conversationId);
   const base = { callId: input.callId, packageId: ASSISTANT_TOOL_ID, via: "tool_call" as const, args: input.args as Record<string, unknown> };
   return typeof result === "string"
     ? outcomeOf({ ...base, status: "succeeded", result: { reply: { text: result }, actions: [] } })

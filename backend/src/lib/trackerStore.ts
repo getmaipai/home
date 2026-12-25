@@ -69,6 +69,19 @@ function toView(actor: Actor, row: TrackerRow, rowCount: number): TrackerView {
     can_edit: !limited(actor), can_check: true, provenance: row.provenance, created_at: row.createdAt, updated_at: row.updatedAt,
   };
 }
+/**
+ * A child or guest sees only the rows of a tracker that name them in a person column (a chore chart row for Pippa is Pippa's). A tracker
+ * with no person column has no owner per row, so it stays whole for them; an unassigned row of one that has a person column is for adults.
+ */
+function mayTouchRow(actor: Actor, columns: TrackerColumn[], row: RowRow): boolean {
+  if (!limited(actor)) return true;
+  const personColumns = columns.filter((c) => c.kind === "person");
+  if (personColumns.length === 0) return true;
+  const cells = cellsOf(row);
+  return personColumns.some((c) => cells[c.id] === actor.id);
+}
+const rowsFor = (actor: Actor, tracker: TrackerRow): RowRow[] => { const columns = columnsOf(tracker); return liveRows(tracker.id).filter((r) => mayTouchRow(actor, columns, r)); };
+
 const toRowView = (row: RowRow): TrackerRowView => ({ id: row.id, position: row.position, cells: cellsOf(row), created_at: row.createdAt, updated_at: row.updatedAt });
 
 /** The tracker this person may see, or undefined. A personal tracker is its owner's alone, whatever the role. */
@@ -218,13 +231,13 @@ export function listTrackers(actor: Actor): TrackerView[] {
   return db.select().from(trackers).where(isNull(trackers.deletedAt)).all()
     .filter((row) => row.scope === "household" || row.ownerPersonId === actor.id)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .map((row) => toView(actor, row, liveRows(row.id).length));
+    .map((row) => toView(actor, row, rowsFor(actor, row).length));
 }
 
 export function getTracker(actor: Actor, id: string): TrackerResult<TrackerDetail> {
   const row = visible(actor, id);
   if (!row) return notFound();
-  const rows = liveRows(row.id);
+  const rows = rowsFor(actor, row);
   return { ok: true, value: { ...toView(actor, row, rows.length), rows: rows.map(toRowView) } };
 }
 
@@ -310,6 +323,7 @@ export function updateRow(actor: Actor, trackerId: string, rowId: string, values
   const row = rowOf(trackerId, rowId);
   if (!row || row.deletedAt) return rowNotFound();
   const columns = columnsOf(tracker);
+  if (!mayTouchRow(actor, columns, row)) return rowNotFound();
   const patch = resolveCells(columns, values);
   if (!patch.ok) return patch;
   if (limited(actor) && Object.keys(patch.value).some((id) => columns.find((c) => c.id === id)?.kind !== "check")) return fail(403, LOOK_ONLY);
@@ -381,4 +395,25 @@ export function describeCells(columns: TrackerColumn[], cells: Record<string, Ce
     const value = cells[c.id]!;
     return `${c.name} = ${c.kind === "check" ? (value === true ? "yes" : "no") : c.kind === "person" ? (names.get(String(value)) ?? String(value)) : String(value)}`;
   }).join(", ");
+}
+
+/** Tick (or untick) the one row whose cells match the words given, for the assistant: "Chore" = "dishes" finds the Dishes row. */
+export function tickRowByValues(actor: Actor, ref: { id?: string; title?: string }, match: unknown, done: boolean): TrackerResult<{ tracker: TrackerView; row: TrackerRowView }> {
+  const found = findTracker(actor, ref);
+  if (!found.ok) return found;
+  const tracker = found.value;
+  const check = tracker.columns.find((c) => c.kind === "check");
+  if (!check) return fail(400, `The tracker "${tracker.title}" has no check column to tick.`);
+  const wanted = resolveCells(tracker.columns, match);
+  if (!wanted.ok) return wanted;
+  const entries = Object.entries(wanted.value).filter(([, v]) => v !== undefined);
+  if (entries.length === 0) return fail(400, "Say which row, with a value such as the chore's name.");
+  const same = (a: CellValue | undefined, b: CellValue | undefined) => (typeof a === "string" && typeof b === "string" ? a.trim().toLowerCase() === b.trim().toLowerCase() : a === b);
+  const hits = getTracker(actor, tracker.id);
+  if (!hits.ok) return hits;
+  const rows = hits.value.rows.filter((r) => entries.every(([id, v]) => same(r.cells[id], v)));
+  if (rows.length === 0) return fail(404, "No row matches that. Say the row's words as they are in the tracker.");
+  if (rows.length > 1) return fail(400, "More than one row matches that (more than one). Add who or the day to pick one.");
+  const updated = updateRow(actor, tracker.id, rows[0]!.id, { [check.id]: done });
+  return updated.ok ? { ok: true, value: { tracker, row: updated.value } } : updated;
 }
