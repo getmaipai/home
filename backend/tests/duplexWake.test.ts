@@ -40,7 +40,7 @@ async function say(hello: Record<string, unknown>, lines: string[], directions: 
   const socket = createDuplexSocket(deps, { send: (data) => sent.push(data) });
   socket.message(JSON.stringify({ type: "hello", endpoint: "local", device: "Reachy", ...hello }));
   if (look && look.frame !== false) socket.message(JSON.stringify({ type: "woke", woke: "stare" }));
-  const finals = () => sent.filter((m) => typeof m === "string" && m.includes('"transcript"')).length;
+  const finals = () => sent.filter((m) => typeof m === "string" && m.includes('"transcript"') && m.includes('"role":"user"')).length;
   for (const [index, text] of lines.entries()) {
     const rad = directions[index];
     if (rad !== undefined) socket.message(JSON.stringify({ type: "direction", rad }));

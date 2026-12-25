@@ -121,6 +121,7 @@ export function nameVariants(names: string[]): string[] {
  * the door locked"). The name cannot be the subject of an inverted question, so the line is for the robot. A statement about the robot ("Rivet is
  * broken", "Rivet can dance", "Rivet is the best robot ever", "Rivet told me ...") is not. The rule reads the shape (an auxiliary then a subject then
  * more words), never a list of whole sentences; anything it does not recognize stays "unsure" and the judge decides.
+ * English only today: a Spanish line ("Rivet puedes poner música") meets none of these lists and takes the older name-at-the-edge default (see duplexNameLanguages.test.ts).
  */
 const PRONOUN_SUBJECTS = new Set(["you", "i", "we", "they", "he", "she", "there"]); // rule: closed vocabulary, NAME-RULE
 const MODALS = new Set(["can", "could", "will", "would", "should", "may", "might", "shall", "must"]); // rule: closed vocabulary, NAME-RULE
