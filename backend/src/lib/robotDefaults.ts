@@ -12,6 +12,8 @@ export const ROBOT_ON_BY_DEFAULT: Readonly<Record<string, unknown>> = {
   "robot.hand_gestures": true,
   "robot.initiative.allowed_here": true,
   "robot.follow_reactions": true,
+  // The returned smile needs it (R1, D1). HUM-54 turned it off for everyone; the hub still loads no face model while it reads off (robotFaces.describesFaces), as on a child's or guest's robot.
+  "robot.perception.attributes": true,
   "device.ambient": "continual",
 };
 
