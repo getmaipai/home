@@ -104,8 +104,9 @@ async function withScriptedJudge<T>(reply: (request: ChatCompletionRequest) => u
   return fn();
 }
 
-function fact(text: string) {
-  return { facts: [{ text, category: "preference", scope: "person", importance: 0.8 }] };
+function fact(text: string, quote: string) {
+  // MEM-01: a stored fact's quote must be verbatim in the person's own message.
+  return { facts: [{ text, quote, category: "preference", scope: "person", importance: 0.8 }] };
 }
 
 describe("STT-SMARTTURN-01B reopened turn side effects", () => {
@@ -117,7 +118,7 @@ describe("STT-SMARTTURN-01B reopened turn side effects", () => {
 
     await withScriptedJudge((request) => {
       const content = request.messages.map((message) => String(message.content)).join("\n");
-      return content.includes("Thursday") ? fact("Marlow has a dentist appointment on Thursday") : { facts: [] };
+      return content.includes("Thursday") ? fact("Marlow has a dentist appointment on Thursday", "my dentist appointment is on Thursday") : { facts: [] };
     }, () => runJudgeBatch());
 
     const rows = db.select().from(memoryRecords).all();
@@ -130,7 +131,7 @@ describe("STT-SMARTTURN-01B reopened turn side effects", () => {
     const conv = conversation(actor);
     const first = turn(actor, conv.id, "turn-judged-first", "Riff is our dog");
 
-    await withScriptedJudge(() => ({ facts: [{ text: "Riff is our dog", category: "thing", scope: "household", importance: 0.8, subject: { name: "Riff", kind: "pet" } }] }), async () => { await judgeTurn(first); });
+    await withScriptedJudge(() => ({ facts: [{ text: "Riff is our dog", quote: "Riff is our dog", category: "thing", scope: "household", importance: 0.8, subject: { name: "Riff", kind: "pet" } }] }), async () => { await judgeTurn(first); });
     const before = db.select().from(memoryRecords).where(eq(memoryRecords.source, first.id)).all();
     expect(before.length).toBeGreaterThan(0);
     expect(before.every((row) => row.status === "active")).toBe(true);

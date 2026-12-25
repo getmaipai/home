@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { conversationTurns, conversations, memoryRecords, notificationDeliveries, people } from "@/db/schema";
 import { listPending } from "@/lib/notifications";
 import { registerNotificationCompanionResolver } from "@/lib/notificationCompanion";
-import { sendFollowThrough, runFollowThroughSweep, turnOffFollowThrough, followThroughOn, muteFollowThroughItem } from "@/lib/memoryFollowThrough";
+import { sendFollowThrough as sendFollowThroughAt, runFollowThroughSweep as runFollowThroughSweepAt, turnOffFollowThrough, followThroughOn, muteFollowThroughItem } from "@/lib/memoryFollowThrough";
 import { getSettingValueForPerson, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { resetDb } from "./reset-db";
 import type { PersonRow } from "@/types";
@@ -32,6 +32,11 @@ function chat(personId: string, at: Date): void {
 }
 const sent = (personId: string) => db.select().from(notificationDeliveries).where(eq(notificationDeliveries.typeId, "memory.follow_through")).all().filter((r) => r.recipientId === personId);
 const day = (n: number) => new Date(NOON.getTime() + n * 86_400_000);
+
+// The notice rows are stamped with the system clock, so every call runs with the clock set to the
+// moment it simulates; the test then gives the same answer on any real date.
+const sendFollowThrough = (p: PersonRow, now: Date) => { setSystemTime(now); return sendFollowThroughAt(p, now); };
+const runFollowThroughSweep = (now: Date) => { setSystemTime(now); return runFollowThroughSweepAt(now); };
 
 afterEach(() => { setSystemTime(); });
 

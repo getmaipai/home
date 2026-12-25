@@ -31,7 +31,7 @@ test("turning Robots off closes robot STT sockets but leaves browser STT sockets
   const admin = await owner();
   await admin.request("/api/settings", { method: "PUT", body: { scope: "household", key: "home.robots.enabled", value: true } });
   const person = (await (await admin.get("/api/auth/me")).json()) as { id: string };
-  const robotToken = issueDeviceToken(person.id, "robot", "Rover");
+  const robotToken = issueDeviceToken(person.id, "robot", "Rover", ["mic"]); // the stt socket is the mic grant
   storeRobotCredential(robotToken.deviceId, "192.0.2.1", "seed", "seed-password");
   const robot = new TestClient();
   await robot.post("/api/auth/devices/redeem", { token: robotToken.token });
