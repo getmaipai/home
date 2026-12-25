@@ -1967,7 +1967,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/sidecars.ts` | recordedEnginePorts, listenerPids, classifyPortHolder, portHolderNote, blockedPortReason, stopBlockedPortHolder |
 | `backend/src/lib/sileroVad.ts` | getSileroStream, SileroVadStream |
 | `backend/src/lib/skills.ts` | listSkillIds, __resetSkillCacheForTests, loadSkill, loadAllSkills |
-| `backend/src/lib/smoke.ts` | setDenoLookupForTest, runDenoTestSmoke, runSmoke, runAllSmokeTests, getPackageStatus, allPackageStatuses |
+| `backend/src/lib/smoke.ts` | setDenoLookupForTest, DENO_OFF_APP_NAMES, DENO_OFF_MESSAGE, runDenoTestSmoke, runSmoke, runAllSmokeTests |
 | `backend/src/lib/socialAsk.ts` | ASK_WINDOW_MS, EVIDENCE_TEXT, parkSocialAsk, parkAskForRobotTurn |
 | `backend/src/lib/songNameTool.ts` | SONG_NAME_TOOL_ID, shownTitle, sendSongTitle, songNameText, runSongNameTool |
 | `backend/src/lib/sourceLabelSyntax.ts` | escapeSourceLabel |

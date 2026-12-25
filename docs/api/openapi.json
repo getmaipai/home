@@ -13728,6 +13728,65 @@
         }
       }
     },
+    "/api/apps/off": {
+      "get": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Apps that are off only because Deno is not installed, with the one line that says why",
+        "responses": {
+          "200": {
+            "description": "The Deno-backed apps the asking person would see if Deno were installed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notice": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Plain line naming the apps that are off and the fix; null when nothing is off."
+                    },
+                    "apps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "package": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "package",
+                          "label"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "notice",
+                    "apps"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plugins/skills": {
       "get": {
         "tags": [
