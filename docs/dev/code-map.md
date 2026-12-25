@@ -876,6 +876,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionLook.ts` | TalkAnchor, TalkRecordSchema, LookSchema, EMPTY_LOOK, PROMPT_MAX_CHARS, LOOK_LIMIT_LINE |
 | `backend/src/lib/companionLookJobs.ts` | LOOK_JOB_BUSY_LINE, LOOK_PICTURE_UNREAD_LINE, LOOK_PROMPT_REQUIRED_LINE, LOOK_EDIT_PROMPT_LINE, LOOK_ENGINE_NOT_READY_LINE, busyLineFor |
 | `backend/src/lib/companionLookStyles.ts` | LOOK_STYLES, LOOK_STYLE_IDS, DEFAULT_LOOK_STYLE, stylesForBand, capOfStyle, lookStylePhrase |
+| `backend/src/lib/companionMood.ts` | noteTurnMood, moodFact, __resetCompanionMoodForTests |
 | `backend/src/lib/companionPack.ts` | PACK_TYPES, packFolderProblems, packFolder, readCompanionPack, packFile |
 | `backend/src/lib/companionPackFrame.ts` | PACK_FRAME_PX, PACK_FRAME_MARGIN, PACK_FRAME_ALPHA, clampSquare, frameOfBox, PACK_CLIP_ASPECT |
 | `backend/src/lib/companionPackMaker.ts` | PACK_NO_STILL_LINE, PACK_STILL_NOT_APPROVED_LINE, PACK_BUSY_LINE, PACK_NOT_SUPPORTED_LINE, PACK_NO_BOX_LINE, PACK_BAD_BOX_LINE |
@@ -1588,7 +1589,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/frigateMqtt.ts` | deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings, __setRecentFrigateRecognitionsForTests, recentFrigateRecognitions |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
-| `backend/src/lib/perception/greetOnArrival.ts` | greetArrivals |
+| `backend/src/lib/perception/greetOnArrival.ts` | greetingMode, greetArrivals |
 | `backend/src/lib/perception/greetingLine.ts` | greetingLine |
 | `backend/src/lib/perception/heardFact.ts` | saysSomethingLasting, noteHeardFact |
 | `backend/src/lib/perception/inferredLikes.ts` | INFER_LIKES_KEY, LIKE_TTL_MS, ASK_EVERY_MS, expireLikes, noteSeenLike, listLikesFor |
