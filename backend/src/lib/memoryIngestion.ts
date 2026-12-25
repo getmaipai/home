@@ -348,6 +348,7 @@ export function ingestMemory(input: IngestInput): IngestResult {
     pinned: parsed.data.pinned,
     sensitive: parsed.data.sensitive,
     offerWithheld: parsed.data.offer_withheld ?? null,
+    factType: null, beliefStatus: null, origin: null, cardinality: null, derivedFrom: null, blockedUntil: null,
     childDisclosure: parsed.data.child_disclosure ?? "child_ok",
     childDisclosureSetBy: parsed.data.child_disclosure_set_by,
     childDisclosureSetAt: parsed.data.child_disclosure_set_at,
@@ -482,6 +483,7 @@ export function supersedeMemory(input: SupersedeInput): SupersedeResult {
     sensitive: input.sensitive ?? input.oldRecord.sensitive,
     // Withholding only ever accumulates: a merged record stays withheld once either side was.
     offerWithheld: input.offerWithheld === true || input.oldRecord.offerWithheld === true ? true : (input.offerWithheld ?? input.oldRecord.offerWithheld ?? null),
+    factType: input.oldRecord.factType ?? null, beliefStatus: input.oldRecord.beliefStatus ?? null, origin: input.oldRecord.origin ?? null, cardinality: input.oldRecord.cardinality ?? null, derivedFrom: input.oldRecord.derivedFrom ?? null, blockedUntil: input.oldRecord.blockedUntil ?? null,
     childDisclosure: input.childDisclosure ?? (input.oldRecord.childDisclosure as "child_ok" | "teen_ok" | "adult_only"),
     childDisclosureSetBy: input.oldRecord.childDisclosureSetBy,
     childDisclosureSetAt: input.oldRecord.childDisclosureSetAt,

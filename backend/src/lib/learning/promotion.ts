@@ -59,14 +59,14 @@ function typeRule(f: FactState, groups: Group[], conf: number): boolean {
       return looks >= 2 || (looks >= 1 && lookup);
     }
     case "activity_event": {
-      const clean = ev.some((e) => e.kind === "observation" && e.identity_level === "two_signal" && (e.duration_s ?? 0) >= 600);
+      const clean = groups.some((g) => !g.told && secondsIn(g) >= 600 && g.entries.some((e) => e.kind === "observation" && e.identity_level === "two_signal"));
       const families = new Set(groups.map((g) => g.family));
       // A detail read off a screen (a title) needs two modalities: a recognizer and a lookup, or two distinct families.
       const detail = ev.some((e) => e.modality === "vision_text");
       return clean && (!detail || families.size >= 2);
     }
     case "hobby": {
-      const sessions = obs.filter((g) => g.entries.some((e) => (e.duration_s ?? 0) >= 600));
+      const sessions = obs.filter((g) => secondsIn(g) >= 600);
       const days = [...new Set(sessions.map((g) => g.day))];
       const last = days.sort().at(-1);
       const within30 = last ? days.filter((d) => (Date.parse(last) - Date.parse(d)) / 86_400_000 <= 30) : [];

@@ -54,6 +54,7 @@ import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY
 import { takeRobotNotice } from "@/lib/robotNotices";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { hearIntroduction } from "@/lib/perception/nameFromSpeech";
+import { hearLine } from "@/lib/learning/fastLoop";
 import { metSpeakerFor } from "@/lib/perception/speakerNow";
 import { noteSpeaker } from "@/lib/perception/speakerRegistry";
 import { speakerNow } from "@/lib/perception/speakerNow";
@@ -293,6 +294,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" } }, out: { who: Who | null }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
+    const spokenBefore = spoken;
     spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
     if (!robotDeviceId) return "allow";
     if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);
@@ -314,6 +316,16 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // A kept clip (OVERHEARD-01, soft wake word) runs it only after the addressed decision answers it (rule: overheard speech not addressed to
     // the robot is dropped and nothing is stored); until then only the speaker is looked up, with no side effect.
     const effects = async (): Promise<void> => {
+      // CL-FOUNDATION (fast loop): what this live person said is checked at the source and written as evidence in the same step, behind
+      // `learning.enabled`. The gate already dropped playback and a TV direction before this point; a missed learning never blocks the turn.
+      if (robotDeviceId) {
+        const identity = voice === "agree" && faces?.faceAtVoice === true ? "two_signal" : voice === "agree" || faces?.faceAtVoice === true ? "single" : "tentative";
+        hearLine({
+          personId: actor.id, text: input.text, ...(heardIn ? { language: heardIn.language, ...(heardIn.confidence !== undefined ? { languageScore: heardIn.confidence } : {}) } : {}),
+          seconds: input.clip.length / DUPLEX_SAMPLE_RATE, live: true, identity, deviceId: robotDeviceId, encounterId: `${robotDeviceId}:${actor.id}:${new Date().toISOString().slice(0, 13)}`,
+          turnId: input.traceId ?? `turn-${Date.now()}`, now: new Date().toISOString(), ...(spokenBefore ? { repliedIn: spokenBefore } : {}),
+        });
+      }
       // PERCEPT-34: during a live task, hearing "stop" ends it and nothing else is needed; otherwise a "watch me <task>" line starts a
       // task on this robot. startTask refuses children itself. The reply never changes and nothing here blocks.
       if (robotDeviceId && !heardDuringTask(robotDeviceId, input.text)) {

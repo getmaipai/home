@@ -83,6 +83,7 @@ import { planFor, countWords } from "@/lib/register";
 import { isWrittenAdultTurn, surfaceClassOf } from "@/lib/surfaceClass";
 import { getTranslationMode } from "@/lib/translationMode";
 import { languageLineFor, replyLanguageLineFor, translationLineFor } from "@/lib/turnMachine/languageLine";
+import { learningLine } from "@/lib/learning/fastLoop";
 import { liveSelfKnowledgeLine } from "@/lib/selfKnowledgeLive";
 import { whisperLineFor } from "@/lib/turnMachine/whisperLine";
 import { AFFIRMATIVE_RE } from "@/lib/consentVocab";
@@ -1002,7 +1003,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     persona,
     answerVia,
     topicBlock: topicBlockForTurn(actor, band),
-    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
+    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), band === "adult" && !bare && !opts.background ? learningLine(actor.id, Date.now(), String(getHouseholdSettingValue("household.locale") ?? "en").split("-")[0]) : "", await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
     plan,
     planBasis,
     safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() },

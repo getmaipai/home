@@ -84,7 +84,7 @@ export function recordEvidence(input: EvidenceInput): EvidenceResult {
   // A person saying a contradicted fact again lifts the contradiction: the evidence restarts from what they just said.
   const prior = found && found.row.beliefStatus !== "contradicted" ? found.evidence : [];
   const evidence = [...prior, entry];
-  const verdict = evaluate({ fact_type: input.factType, belief_status: (found?.row.beliefStatus as BeliefStatus | null) ?? null, blocked_until: null, evidence }, input.now);
+  const verdict = evaluate({ fact_type: input.factType, belief_status: found && found.row.beliefStatus !== "contradicted" ? (found.row.beliefStatus as BeliefStatus | null) : null, blocked_until: null, evidence }, input.now);
   const sealed = verdict.status === "seen_once";
   const text = sealed ? ENC + encryptSecret(value) : value;
   const evidenceJson = JSON.stringify(sealed ? [{ enc: encryptSecret(JSON.stringify(evidence)) }] : evidence);
