@@ -101,6 +101,7 @@ import { listActivePeople } from "@/lib/access";
 import { homeAssistantEventsHealth, readHomeAssistantEntityState, subscribeHomeAssistantEntities } from "@/lib/integrations/homeAssistant";
 import type { Surface, SpeakerEvidence } from "@/lib/turnShared";
 import { speakerLine } from "@/lib/speakerLine";
+import { guidedStepContextItem } from "@/lib/guidedSessionTool";
 import { SCENE_OPTIONAL_LINES, hasWeatherAlertLine, removeFirstWeatherAlertLine, findPeopleHereLine, isHomeAssistantEntityId, replaceSpeakerLine, findRobotMotionLine, countSceneWords, countWeatherSceneWords } from "@/lib/scenePromptParsing";
 
 /** MEMORY-FLOOR-01: the floor on recall()'s own composite `score`
@@ -372,6 +373,9 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   const pageContext = resolvePageContext(state.actor, state.pageContextRaw);
   if (pageContext) items.push(pageContext);
   if (state.composerHint) items.push(composerHintItem(state.composerHint));
+  // HOME-07: a running guided session in this chat tells the model which step the person is on (the tool moves it, never the words).
+  const guidedItem = state.bare || state.temporary ? null : guidedStepContextItem(state.actor.id, state.conversationId);
+  if (guidedItem) items.push(guidedItem);
   if (state.surface === "chat" && state.deviceId) {
     const device = getDeviceById(state.deviceId);
     if (device?.kind === "robot") {

@@ -70,6 +70,8 @@ const SOURCE_LABEL: Record<Exclude<ContextItem["source"], "window" | "utterance"
   opening: "opening",
   // ACCT-TAINT-01: a mail or calendar read result - the person's own data, attacker-writable.
   account: "account",
+  // HOME-07: the step of a running guided session. Producers: the person's own installed package (routes/guidedSessions.ts) and their own goal (lib/goalStore.ts). Fenced as untrusted_data; it does not taint by itself.
+  package: "guided session",
 };
 
 /** MEM-AUDIT-03 (decision 6): a recalled fact is one line that says its

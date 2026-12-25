@@ -1094,8 +1094,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
 | `backend/src/lib/guidedSession.ts` | startGuided, advance, goBack, stepLabel, parseGuided |
-| `backend/src/lib/guidedSessionStore.ts` | GUIDED_MAX_STEPS, GUIDED_TITLE_MAX, GUIDED_STEP_TEXT_MAX, GUIDED_PACKAGE_ID_MAX, getCurrentGuided, currentGuidedFor |
-| `backend/src/lib/guidedSessionTool.ts` | GUIDED_STEP_TOOL_ID, GUIDED_ACTIONS, guidedStepToolSpec, runGuidedStepTool |
+| `backend/src/lib/guidedSessionStore.ts` | GUIDED_MAX_STEPS, GUIDED_TITLE_MAX, GUIDED_STEP_TEXT_MAX, GUIDED_PACKAGE_ID_MAX, GUIDED_CHECK_MAX, getCurrentGuided |
+| `backend/src/lib/guidedSessionTool.ts` | GUIDED_STEP_TOOL_ID, GUIDED_ACTIONS, guidedStepToolSpec, stepLine, runGuidedStepTool, guidedStepContextItem |
 | `backend/src/lib/handoff.ts` | playOnScreen, PRESENCE_STALE_MS, mayCastTo, ownScreens, ownBrowserScreen, sweepStalePresence |
 | `backend/src/lib/healthSnapshot.ts` | __resetChatPauseTrackingForTests, collectHealth |
 | `backend/src/lib/hear.ts` | createHearState, decideSoundEvent |
@@ -2100,8 +2100,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, translationLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
+<<<<<<< HEAD
+| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, assembleTurnPrompt, bareMessages, continuationMessages |
+| `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, GUIDED_STEP_LOCKED_LINE, policyRefusalLine, PICTURE_STARTED_LINE |
+=======
 | `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, PROMPT_PART_ORDER, assembleTurnPrompt, bareMessages, continuationMessages |
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, policyRefusalLine, PICTURE_STARTED_LINE, VIDEO_STARTED_LINE |
+>>>>>>> origin/main
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
 | `backend/src/lib/turnMachine/nodes/lookupFallback.ts` | lookupMissed, lookupMissKind, lookupFailureKind, lookupMissedClause, lookupMissedInstruction, retryEligible |

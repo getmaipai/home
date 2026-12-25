@@ -4884,6 +4884,7 @@ msgid "setting.tts.voice_id.option_label.azelma"
 msgstr "Azelma"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/guidedSessionChip.tsx:58
 #: src/apps/people/FaceEnrollmentPage.tsx:95
 #: src/apps/settings/EngineLinkCredentialSection.tsx:285
 #: src/apps/setup/SetupReviewPage.tsx:65
@@ -23755,6 +23756,7 @@ msgid "setting.news.lists.child.option.feeds-children"
 msgstr "News written for young readers."
 
 #. js-lingui-explicit-id
+#: src/apps/chat/guidedSessionChip.tsx:61
 #: src/apps/code/ActivityTab.tsx:74
 #: src/apps/settings/EngineLinkCredentialSection.tsx:286
 #: src/apps/settings/EngineLinkCredentialSection.tsx:287
@@ -27111,7 +27113,7 @@ msgid "setting.tts.voice_id.option_label.paul"
 msgstr "Paul"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/guidedSessionChip.tsx:57
+#: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:62
 #: src/apps/reminders/ErrandTaskPage.tsx:53
@@ -30311,7 +30313,7 @@ msgid "Results copied."
 msgstr "Results copied."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/guidedSessionChip.tsx:57
+#: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/code/CodeThread.tsx:232
 #: src/apps/code/CodeThread.tsx:265
@@ -34851,6 +34853,7 @@ msgid "Start now"
 msgstr "Start now"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/guidedSessionChip.tsx:64
 #: src/apps/settings/AddRobotSection.tsx:288
 #: src/apps/settings/AddRobotSection.tsx:290
 #: src/apps/settings/AddRobotSection.tsx:297
@@ -35189,7 +35192,7 @@ msgstr "Stone"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:121
-#: src/apps/chat/guidedSessionChip.tsx:60
+#: src/apps/chat/guidedSessionChip.tsx:71
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:188
 #: src/apps/reminders/ErrandTaskPage.tsx:54

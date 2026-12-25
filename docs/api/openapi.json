@@ -24469,6 +24469,10 @@
                           "text": {
                             "type": "string",
                             "description": "What the person does in this step (1 to 2000 characters)."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "What the assistant confirms before moving on (up to 500 characters)."
                           }
                         },
                         "required": [
@@ -24611,6 +24615,10 @@
                           "text": {
                             "type": "string",
                             "description": "What the person does in this step (1 to 2000 characters)."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "What the assistant confirms before moving on (up to 500 characters)."
                           }
                         },
                         "required": [
@@ -24695,6 +24703,152 @@
         }
       }
     },
+    "/api/guided-sessions/{id}/restart": {
+      "post": {
+        "tags": [
+          "Guided sessions"
+        ],
+        "summary": "Start over from step 1",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "guided-example123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "package_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "total_steps": {
+                      "type": "integer"
+                    },
+                    "current_step": {
+                      "type": "integer"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Short name of the step (1 to 80 characters)."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What the person does in this step (1 to 2000 characters)."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "What the assistant confirms before moving on (up to 500 characters)."
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "paused",
+                        "done",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Step 2 of 5, or Done: 5 of 5 steps."
+                    },
+                    "current_title": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversation_id",
+                    "person_id",
+                    "package_id",
+                    "title",
+                    "total_steps",
+                    "current_step",
+                    "steps",
+                    "state",
+                    "label",
+                    "current_title",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "description": "One guided session."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Paused or already ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/guided-sessions/{id}/pause": {
       "post": {
         "tags": [
@@ -24753,6 +24907,10 @@
                           "text": {
                             "type": "string",
                             "description": "What the person does in this step (1 to 2000 characters)."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "What the assistant confirms before moving on (up to 500 characters)."
                           }
                         },
                         "required": [
@@ -24895,6 +25053,10 @@
                           "text": {
                             "type": "string",
                             "description": "What the person does in this step (1 to 2000 characters)."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "What the assistant confirms before moving on (up to 500 characters)."
                           }
                         },
                         "required": [
@@ -25037,6 +25199,10 @@
                           "text": {
                             "type": "string",
                             "description": "What the person does in this step (1 to 2000 characters)."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "What the assistant confirms before moving on (up to 500 characters)."
                           }
                         },
                         "required": [
@@ -25143,7 +25309,7 @@
                   },
                   "title": {
                     "type": "string",
-                    "description": "What the session is, up to 80 characters."
+                    "description": "What the session is, up to 80 characters. Not used with session_id."
                   },
                   "steps": {
                     "type": "array",
@@ -25157,6 +25323,10 @@
                         "text": {
                           "type": "string",
                           "description": "What the person does in this step (1 to 2000 characters)."
+                        },
+                        "check": {
+                          "type": "string",
+                          "description": "What the assistant confirms before moving on (up to 500 characters)."
                         }
                       },
                       "required": [
@@ -25164,14 +25334,16 @@
                         "text"
                       ]
                     },
-                    "description": "1 to 50 steps, in order."
+                    "description": "1 to 50 steps, in order. Not used with session_id."
+                  },
+                  "session_id": {
+                    "type": "string",
+                    "description": "A session the package declares in its manifest (contributes.guided_sessions); the title and steps come from the package."
                   }
                 },
                 "required": [
                   "conversation_id",
-                  "package_id",
-                  "title",
-                  "steps"
+                  "package_id"
                 ]
               }
             }
@@ -25218,6 +25390,10 @@
                           "text": {
                             "type": "string",
                             "description": "What the person does in this step (1 to 2000 characters)."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "What the assistant confirms before moving on (up to 500 characters)."
                           }
                         },
                         "required": [
@@ -25375,6 +25551,10 @@
                               "text": {
                                 "type": "string",
                                 "description": "What the person does in this step (1 to 2000 characters)."
+                              },
+                              "check": {
+                                "type": "string",
+                                "description": "What the assistant confirms before moving on (up to 500 characters)."
                               }
                             },
                             "required": [

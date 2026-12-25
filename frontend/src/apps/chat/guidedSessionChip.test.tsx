@@ -65,6 +65,26 @@ describe("guided session chip", () => {
     expect(await view.findByRole("button", { name: "Resume" })).toBeTruthy();
     expect(view.getByText("Paused")).toBeTruthy();
   });
+  test("Back, Next and Start over send the person's own move; Back is off on step 1 and none show while paused", async () => {
+    reply({ session: session() }, (url) => session({ current_step: url.endsWith("/advance") ? 3 : 1 }));
+    const view = renderWithQueryClient(<Harness />);
+    fireEvent.click(await view.findByRole("button", { name: "Next" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/guided-sessions/guided-abc/advance"))).toBe(true));
+    expect(await view.findByText("Step 3 of 5: Mix")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/guided-sessions/guided-abc/back"))).toBe(true));
+    fireEvent.click(await view.findByRole("button", { name: "Start over" }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/guided-sessions/guided-abc/restart"))).toBe(true));
+    cleanup();
+    reply({ session: session({ current_step: 1 }) });
+    const first = renderWithQueryClient(<Harness />);
+    expect((await first.findByRole("button", { name: "Back" })).hasAttribute("disabled")).toBe(true);
+    cleanup();
+    reply({ session: session({ state: "paused" }) });
+    const paused = renderWithQueryClient(<Harness />);
+    await paused.findByRole("button", { name: "Resume" });
+    expect(paused.queryByRole("button", { name: "Next" })).toBeNull();
+  });
   test("Stop sends cancel and the chip goes away", async () => {
     reply({ session: session() }, () => session({ state: "cancelled" }));
     const view = renderWithQueryClient(<Harness />);

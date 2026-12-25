@@ -659,8 +659,14 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
 
     // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing to confirm, and nothing a search result could steer.
     // HOME-07: reading the step and asking to advance change nothing until the answer is stored, so no confirmation or brake; the tool refuses when no session is running.
+    // Reading the step ("current") is allowed on any turn; the actions that move it (advance, back, restart) never run on a tainted turn, so a search result or a page cannot move a person's step.
     if (call.tool === GUIDED_STEP_TOOL_ID) {
-      entries.push({ proposal: { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } }, decision: { allow: true } });
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      if (args.action !== "current" && runTaint(state.context, state.conversationTaint).untrusted) {
+        noteRefusal("guided_step_locked");
+        entries.push({ proposal, decision: { allow: false, reason: "guided_step_locked" } });
+      } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
 

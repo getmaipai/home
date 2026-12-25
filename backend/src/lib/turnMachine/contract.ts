@@ -42,7 +42,8 @@ export interface ContextItem {
    * contextQuoteGrounded excludes it, and messages.ts never re-prints
    * it into the prompt's context block, since it is already the final
    * user message contextToMessages() appends). */
-  source: "window" | "memory" | "episode" | "profile" | "clock" | "roster" | "subjects" | "tool_result" | "search_result" | "document" | "notification" | "quoted" | "utterance" | "attachment" | "project" | "camera" | "interrupted" | "page" | "opening" | "scene" | "account" | "media_words";
+  /** "package": guided-session step text that the person's own installed package (POST /api/guided-sessions) or their own goal (lib/goalStore.ts) supplied. Fenced as untrusted_data like any other context; it does not taint a run by itself. */
+  source: "window" | "memory" | "episode" | "profile" | "clock" | "roster" | "subjects" | "tool_result" | "search_result" | "document" | "notification" | "quoted" | "utterance" | "attachment" | "project" | "camera" | "interrupted" | "page" | "opening" | "scene" | "account" | "media_words" | "package";
   /** Entity ids the item mentions (household-subject rule, grounding). */
   subjects: string[];
   disclosure: "child_ok" | "teen_ok" | "adult_only";
@@ -118,7 +119,7 @@ export type PolicyDecision =
       // actually have that in this conversation") covers it, the same
       // closed set of named-then-defaulted reasons `ungrounded_args`/
       // `unknown_tool` already are.
-      reason: "min_role" | "not_available" | "consent_needed" | "confirm_needed" | "parent_required" | "ungrounded_args" | "unknown_tool" | "manifest_invalid" | "temporary_mode" | "crisis_state" | "anonymous_speaker" | "unknown_project_type" | "household_subject_never" | "picture_not_here" | "picture_refused_minor" | "video_not_here" | "video_refused_minor" | "music_not_here" | "music_refused_minor" | "item_not_here" | "format_not_here" | "background_not_allowed" | "private_search_detail" | "media_words";
+      reason: "min_role" | "not_available" | "consent_needed" | "confirm_needed" | "parent_required" | "ungrounded_args" | "unknown_tool" | "manifest_invalid" | "temporary_mode" | "crisis_state" | "anonymous_speaker" | "unknown_project_type" | "household_subject_never" | "picture_not_here" | "picture_refused_minor" | "video_not_here" | "video_refused_minor" | "music_not_here" | "music_refused_minor" | "item_not_here" | "format_not_here" | "background_not_allowed" | "private_search_detail" | "media_words" | "guided_step_locked";
       ask?: PendingAskInfo;
     };
 

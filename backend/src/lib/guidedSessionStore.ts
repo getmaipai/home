@@ -9,7 +9,9 @@ import { db } from "@/db";
 import { conversationTurns, conversations, guidedSessions } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { randomSuffix } from "@/lib/id";
-import { advance, startGuided, stepLabel } from "@/lib/guidedSession";
+import { advance, goBack, startGuided, stepLabel } from "@/lib/guidedSession";
+import { loadManifestOnly, meetsMinRole } from "@/lib/plugins";
+import { mayUse } from "@/lib/filter/pass";
 import type { PersonRow } from "@/types";
 
 export const GUIDED_MAX_STEPS = 50;
@@ -18,7 +20,9 @@ export const GUIDED_STEP_TEXT_MAX = 2000;
 export const GUIDED_PACKAGE_ID_MAX = 100;
 
 export type GuidedState = "running" | "paused" | "done" | "cancelled";
-export interface GuidedStepDef { title: string; text: string }
+/** `check` is an optional line for the assistant: what to confirm before it moves the person on. */
+export interface GuidedStepDef { title: string; text: string; check?: string }
+export const GUIDED_CHECK_MAX = 500;
 export interface GuidedView {
   id: string; conversation_id: string; person_id: string; package_id: string; title: string;
   total_steps: number; current_step: number; steps: GuidedStepDef[]; state: GuidedState;
@@ -52,20 +56,42 @@ function write(row: Row, patch: Partial<Pick<Row, "currentStep" | "state" | "pen
   return { ...row, ...next };
 }
 
-/** Apply or drop a tool's advance request. `turnId` is the turn now reading it (a different turn drops a request whose answer never arrived). */
+/** The turns with an advance request waiting. The column holds a JSON list of turn ids (an older row holds one bare id). */
+function pendingOf(row: Row): string[] {
+  const raw = row.pendingAdvanceTurn;
+  if (!raw) return [];
+  if (!raw.startsWith("[")) return [raw];
+  try { const parsed = JSON.parse(raw) as unknown; return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : []; } catch { return []; }
+}
+const encodePending = (ids: string[]): string | null => (ids.length === 0 ? null : JSON.stringify(ids));
+/** A turn still "running" after this long died without storing its answer; its request is dropped. */
+const STALE_TURN_MS = 30 * 60 * 1000;
+const NORMAL_ANSWER_SOURCES = new Set(["model", "plugin"]);
+
+/** Apply or drop the tool's advance requests, each by its own turn (a request is judged only by the turn that made it). `turnId` is the turn now
+ * reading: a request whose turn left no row at all is dropped when another turn reads. An advance applies only for a stored, normal, non-empty
+ * answer: a refused, policy, failed, cancelled or empty answer never moves the person. */
 function settle(row: Row, turnId?: string): Row {
-  const pending = row.pendingAdvanceTurn;
-  if (!pending) return row;
+  const pending = pendingOf(row);
+  if (pending.length === 0) return row;
   if (row.state !== "running") return write(row, { pendingAdvanceTurn: null });
-  const answer = db.select({ replyText: conversationTurns.replyText }).from(conversationTurns)
-    .where(and(eq(conversationTurns.id, pending), eq(conversationTurns.conversationId, row.conversationId))).get();
-  if (answer) {
-    if (!answer.replyText.trim()) return write(row, { pendingAdvanceTurn: null });
-    const moved = advance({ step: row.currentStep, total: row.totalSteps, done: false });
-    return write(row, { currentStep: moved.step, state: moved.done ? "done" : "running", pendingAdvanceTurn: null });
+  let current = row.currentStep;
+  let state: GuidedState = row.state;
+  const keep: string[] = [];
+  for (const id of pending) {
+    const answer = db.select({ replyText: conversationTurns.replyText, status: conversationTurns.status, source: conversationTurns.source, safetyAction: conversationTurns.safetyAction, createdAt: conversationTurns.createdAt })
+      .from(conversationTurns).where(and(eq(conversationTurns.id, id), eq(conversationTurns.conversationId, row.conversationId))).get();
+    if (!answer) { if (turnId === undefined || turnId === id) keep.push(id); continue; }
+    // A real turn row exists from the moment the turn begins, with status "running" and no text: the answer is not stored yet, so wait for it.
+    if (answer.status === "running") { if (Date.now() - Date.parse(answer.createdAt) < STALE_TURN_MS) keep.push(id); continue; }
+    const normal = answer.status === "done" && NORMAL_ANSWER_SOURCES.has(answer.source) && answer.safetyAction !== "refuse" && answer.replyText.trim() !== "";
+    if (!normal || state !== "running") continue;
+    const moved = advance({ step: current, total: row.totalSteps, done: false });
+    current = moved.step;
+    if (moved.done) state = "done";
   }
-  if (turnId !== undefined && turnId !== pending) return write(row, { pendingAdvanceTurn: null });
-  return row;
+  if (current === row.currentStep && state === row.state && JSON.stringify(keep) === JSON.stringify(pending)) return row;
+  return write(row, { currentStep: current, state, pendingAdvanceTurn: state === "done" ? null : encodePending(keep) });
 }
 
 function openRow(personId: string, conversationId: string, turnId?: string): Row | undefined {
@@ -106,7 +132,9 @@ export function startGuidedSession(actor: PersonRow, input: StartInput): GuidedR
     const text = typeof step?.text === "string" ? step.text.trim() : "";
     if (!stepTitle || stepTitle.length > GUIDED_TITLE_MAX) return fail(400, `each step title is required (up to ${GUIDED_TITLE_MAX} characters)`);
     if (!text || text.length > GUIDED_STEP_TEXT_MAX) return fail(400, `each step text is required (up to ${GUIDED_STEP_TEXT_MAX} characters)`);
-    clean.push({ title: stepTitle, text });
+    const check = typeof step?.check === "string" ? step.check.trim() : "";
+    if (check.length > GUIDED_CHECK_MAX) return fail(400, `a step check can be up to ${GUIDED_CHECK_MAX} characters`);
+    clean.push(check ? { title: stepTitle, text, check } : { title: stepTitle, text });
   }
   if (openRow(actor.id, input.conversationId)) return fail(409, "this chat already has a guided session; finish or stop it first");
   const now = new Date().toISOString();
@@ -119,7 +147,27 @@ export function startGuidedSession(actor: PersonRow, input: StartInput): GuidedR
   return { ok: true, value: toView(row) };
 }
 
-export type GuidedVerb = "advance" | "back" | "pause" | "resume" | "cancel";
+/** A session a package declares in its manifest (`contributes.guided_sessions`): the person starts it by id, the steps come from the package. */
+export interface StartDeclaredInput { conversationId: string; packageId: string; sessionId: string }
+export function startDeclaredGuidedSession(actor: PersonRow, input: StartDeclaredInput): GuidedResult<GuidedView> {
+  const packageId = typeof input.packageId === "string" ? input.packageId.trim() : "";
+  const loaded = packageId ? loadManifestOnly(packageId) : null;
+  if (!loaded || !loaded.ok || !mayUse(actor, packageId) || !meetsMinRole(actor.role, loaded.value.min_role)) return fail(404, "that package is not available to you");
+  const declared = (loaded.value.contributes as { guided_sessions?: unknown } | undefined)?.guided_sessions;
+  const matches = Array.isArray(declared) ? declared.filter((item) => (item as { id?: unknown })?.id === input.sessionId) as Record<string, unknown>[] : [];
+  const entry = matches[0];
+  if (!entry) return fail(404, `${packageId} does not declare a guided session called ${String(input.sessionId).slice(0, 80)}`);
+  if (matches.length > 1) return fail(400, `${packageId} declares the guided session ${String(input.sessionId).slice(0, 80)} more than once; the package needs one entry with that id`);
+  const stepIds = (Array.isArray(entry.steps) ? entry.steps : []).map((raw) => (raw as { id?: unknown } | null)?.id).filter((id): id is string => typeof id === "string");
+  if (new Set(stepIds).size !== stepIds.length) return fail(400, `${packageId} uses the same step id twice in ${String(input.sessionId).slice(0, 80)}; each step needs its own id`);
+  const steps = Array.isArray(entry.steps) ? entry.steps.map((raw) => {
+    const step = (raw ?? {}) as Record<string, unknown>;
+    return { title: step.title, text: step.prompt, check: step.check } as GuidedStepDef;
+  }) : [];
+  return startGuidedSession(actor, { conversationId: input.conversationId, packageId, title: String(entry.title ?? ""), steps });
+}
+
+export type GuidedVerb = "advance" | "back" | "restart" | "pause" | "resume" | "cancel";
 /** A person's own change to their session (the chip buttons and the API). Ownership is checked here: anyone else gets 404. */
 export function changeGuidedSession(actor: PersonRow, id: string, verb: GuidedVerb): GuidedResult<GuidedView> {
   const found = byId(id);
@@ -136,6 +184,7 @@ export function changeGuidedSession(actor: PersonRow, id: string, verb: GuidedVe
     return { ok: true, value: toView(write(row, { state: "running" })) };
   }
   if (row.state !== "running") return fail(409, "it is paused; resume it first");
+  if (verb === "restart") return { ok: true, value: toView(write(row, { currentStep: 1, pendingAdvanceTurn: null })) };
   if (verb === "back") {
     if (row.currentStep <= 1) return fail(409, "already on the first step");
     return { ok: true, value: toView(write(row, { currentStep: row.currentStep - 1, pendingAdvanceTurn: null })) };
@@ -148,5 +197,17 @@ export function changeGuidedSession(actor: PersonRow, id: string, verb: GuidedVe
 export function requestGuidedAdvance(personId: string, conversationId: string, turnId: string): GuidedView | null {
   const row = openRow(personId, conversationId, turnId);
   if (!row || row.state !== "running") return null;
-  return toView(write(row, { pendingAdvanceTurn: turnId }));
+  return toView(write(row, { pendingAdvanceTurn: encodePending([...new Set([...pendingOf(row), turnId])]) }));
+}
+
+/** The model's own back and start over (guided_step actions). Applied now: the tool result tells the model to say where the person is. */
+export function moveGuidedByTool(personId: string, conversationId: string, verb: "back" | "restart", turnId: string): GuidedResult<GuidedView> {
+  const row = openRow(personId, conversationId, turnId);
+  if (!row || row.state !== "running") return fail(404, "There is no guided session running in this chat.");
+  if (verb === "back") {
+    if (row.currentStep <= 1) return fail(409, "The person is already on the first step.");
+    const moved = goBack({ step: row.currentStep, total: row.totalSteps, done: false });
+    return { ok: true, value: toView(write(row, { currentStep: moved.step })) };
+  }
+  return { ok: true, value: toView(write(row, { currentStep: 1 })) };
 }
