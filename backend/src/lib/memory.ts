@@ -1448,6 +1448,8 @@ export function supersede(
     valid_from: input.valid_from ?? (opts.keepValidity ? old.validFrom : null) ?? null,
     valid_to: input.valid_to ?? (opts.keepValidity ? old.validTo : null) ?? null,
     device_id: old.deviceId,
+    // MEM-04: a replacement keeps the person's own words the fact was saved from.
+    evidence: old.evidence ?? null,
   });
   if (!created.ok) return created;
   if (created.value.id === oldId) return { ok: true, value: { old: created.value, created: created.value } };
