@@ -5,7 +5,7 @@ audience: developer
 ---
 # Rule I22: inferred likes
 
-Jesse approved this rule in chat on 2026-12-24. It lets the robot keep a guess that a named adult likes something it saw them wear, hold or watch, as an `inferred` preference, and bars it from ever being said as fact. It follows the owner answers in the continual-learning design. The store, the gates, the once-a-day question and the 30 day expiry are built (`backend/src/lib/perception/inferredLikes.ts`); the step that reads a character off a picture is not.
+Rule I22, approved 2026-12-24, lets the robot keep a hedged, encrypted guess that a named adult likes a thing it saw, never said as fact. The store is built; the vision step that reads a character off a picture is not.
 
 ## What the rules say today
 
