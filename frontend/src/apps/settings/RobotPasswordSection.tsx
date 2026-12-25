@@ -48,7 +48,8 @@ export function RobotPasswordRow({
   const [open, setOpen] = useState(defaultOpen);
   const notSetNow = statusQuery.data?.rotated === false;
   useEffect(() => { if (openWhenNotSet && notSetNow) setOpen(true); }, [openWhenNotSet, notSetNow]);
-  const [host, setHost] = useState("");
+  // The robot's own entry knows its address once it has checked in; the admin can still change it.
+  const [host, setHost] = useState(device.ipAddress ?? "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -61,7 +62,7 @@ export function RobotPasswordRow({
     try {
       const result = await api.rotateRobotPassword(device.id, host.trim(), currentPassword.trim());
       setOpen(false);
-      setHost("");
+      setHost(device.ipAddress ?? "");
       setCurrentPassword("");
       setShownPassword(result.newPassword);
       await queryClient.invalidateQueries({ queryKey: ["robot-password-status", device.id] });

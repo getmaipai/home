@@ -133,8 +133,8 @@ describe("MOOD-01: the care mood rows", () => {
 });
 
 describe("the robot's own Access tab carries the SSH password step", () => {
-  function renderAccess(capabilities: string[], rotated: boolean) {
-    const robot = { id: "device-gw", kind: "robot", name: "Reachy", area: null, lastSeenAt: null, createdAt: "2026-10-20T00:00:00.000Z", capabilities };
+  function renderAccess(capabilities: string[], rotated: boolean, ipAddress?: string) {
+    const robot = { id: "device-gw", kind: "robot", name: "Reachy", ipAddress, area: null, lastSeenAt: null, createdAt: "2026-10-20T00:00:00.000Z", capabilities };
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/devices/robots")) return Response.json([robot]);
@@ -151,12 +151,19 @@ describe("the robot's own Access tab carries the SSH password step", () => {
     const view = renderAccess(["no_vendor_login", "mic", "speaker"], false);
     await waitFor(() => expect(view.getByPlaceholderText("Robot's LAN address")).toBeTruthy());
     expect(view.getByRole("button", { name: "Rotate" })).toBeTruthy();
-    expect(view.getByRole("button", { name: "Show saved robot password" })).toBeTruthy();
+    // Nothing is saved yet, so there is nothing to show.
+    expect(view.queryByRole("button", { name: "Show saved robot password" })).toBeNull();
+  });
+
+  test("the robot's known address fills the host field", async () => {
+    const view = renderAccess([], false, "192.0.2.44");
+    await waitFor(() => expect((view.getByPlaceholderText("Robot's LAN address") as HTMLInputElement).value).toBe("192.0.2.44"));
   });
 
   test("a robot whose password is already set offers a Rotate password button instead of an open form", async () => {
     const view = renderAccess([], true);
     await waitFor(() => expect(view.getByRole("button", { name: "Rotate password" })).toBeTruthy());
     expect(view.queryByPlaceholderText("Robot's LAN address")).toBeNull();
+    await waitFor(() => expect(view.getByRole("button", { name: "Show saved robot password" })).toBeTruthy());
   });
 });
