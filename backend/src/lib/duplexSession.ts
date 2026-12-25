@@ -293,7 +293,7 @@ export type DuplexSession = {
   overheard(clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word"): void;
   direction(rad: number): void;
   /** ONE-WIRE-04: the robot answered the line it just heard itself (a phrase it handles locally). Home drops its own reply for that line and, given a line, says it. */
-  handled(line?: string): void;
+  handled(line?: string, retry?: boolean): void;
   /** One "what I see" sample from the robot, carried to the gate with the line being spoken. */
   evidence(sample: unknown): void;
   /** Client reports how many milliseconds of the given generation were played. */
@@ -583,8 +583,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let pendingOffer: string | undefined;
   /** The longest line Home will say for the robot: one sentence-sized confirmation, never a speech. */
   const HANDLED_LINE_MAX = 300;
-  function handled(line?: string) {
+  function handled(line?: string, retry = false) {
     if (closed) return;
+    const again = retry && lastFinalText !== null ? lastFinalText : null;
     if (replyActive()) {
       note(replyTrace, "cut", { reason: "handled_by_robot" });
       sleepGeneration = null;
@@ -601,6 +602,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     }
     const say = typeof line === "string" ? line.trim().slice(0, HANDLED_LINE_MAX) : "";
     if (say) startReply("", false, say);
+    else if (again) startReply(again, true); // the robot did something that changes the answer (a new picture): answer the same words again
     else setState("listening");
   }
   function sayUnheard() {

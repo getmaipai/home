@@ -106,7 +106,7 @@ export function createDuplexSocket(
         }
         if (record.type === "handled") {
           // ONE-WIRE-04: the robot answered the last line itself (a local phrase). Home drops its reply and says the robot's line, if it sent one.
-          ensureSession().handled(typeof record.say === "string" ? record.say : undefined);
+          ensureSession().handled(typeof record.say === "string" ? record.say : undefined, record.retry === true);
           return;
         }
         if (record.type === "woke") {

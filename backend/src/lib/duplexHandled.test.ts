@@ -64,4 +64,15 @@ describe("handled: the robot answered the line itself", () => {
     expect(Math.max(0, ...spoken.map((s) => s.length))).toBeLessThanOrEqual(300);
     session.close();
   });
+  test("retry cuts Home's early reply and answers the same line again, so a picture taken meanwhile is in its context", async () => {
+    const { session, sent, step } = rig();
+    for (let i = 0; i < 2; i += 1) await step();
+    expect(types(sent, "audio")).toHaveLength(1);
+    session.handled("", true);
+    await settle();
+    await step();
+    expect(types(sent, "flush").length).toBeGreaterThan(0);
+    expect(types(sent, "audio")).toHaveLength(2); // a second reply to the same words
+    session.close();
+  });
 });

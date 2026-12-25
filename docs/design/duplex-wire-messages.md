@@ -16,6 +16,6 @@ Every JSON message a robot may send Home on `/api/voice/duplex`. `tests/robotOve
 | `played` | How many milliseconds of a reply generation the robot played |
 | `direction` | Bearing of the voice in radians |
 | `evidence` | One "what I see" sample; Home stamps its receive time and judges a recent look by its own clock |
-| `handled` | `{type, say?}`: the robot answered the last line itself (brightness, alarm, head, game, repeat). Home cuts its own reply and speaks `say` (at most 300 characters) in the companion's voice (ONE-WIRE-04) |
+| `handled` | `{type, say?, retry?}`: the robot answered the last line itself (brightness, alarm, head, game, repeat). Home cuts its own reply and speaks `say` (at most 300 characters) in the companion's voice (ONE-WIRE-04). With `retry: true` and no `say`, Home instead answers the same words again, for a robot that just did something that changes the answer, such as taking a picture |
 
 The one wire and why: [the decision](one-voice-wire-duplex-2026-12-24.md).
