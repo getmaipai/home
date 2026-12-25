@@ -10,7 +10,6 @@ import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { IncognitoProvider } from "@/shell/incognitoContext";
 import { AmbientRingProvider } from "@/shell/ambientRing";
 import { api, type Roster } from "@/lib/api";
-import { pendingMessageJump } from "@/apps/chat/chatSearchJump";
 
 const original = { list: api.conversationListPage, search: api.searchChats };
 const originalMatchMedia = window.matchMedia;
@@ -45,7 +44,6 @@ test("typing in the search box shows matching messages and a click opens the cha
     await waitFor(() => expect(results.querySelector("mark")?.textContent).toBe("Lisbon"));
     const row = results.querySelector("button")!;
     fireEvent.click(row);
-    expect(pendingMessageJump()).toBe("t1-user");
     // The list narrows to the typed title while searching, so the opened chat shows in the page title.
     await waitFor(() => expect(document.title).toContain("Dinner plans"));
   } finally {

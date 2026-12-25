@@ -46,7 +46,6 @@ import { ImageEditor } from "@maipai/ui/src/elements/image-editor";
 import { useImageEditor } from "@/apps/chat/useImageEditor";
 import { Button } from "@maipai/ui/src/ui/button";
 import { ChatSearchResults } from "@/shell/chatSearch/ChatSearchResults";
-import { requestMessageJump } from "@/apps/chat/chatSearchJump";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@maipai/ui/src/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { VoiceConversation } from "@maipai/ui/src/elements/voice-conversation";
@@ -57,7 +56,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { getIcon } from "@maipai/ui/src/icons";
 import { cn } from "@maipai/ui/src/utils";
-import { api, isOwnerOrAdminRole, canHaveTemporaryChatRole, readBareCompareStream, type BareCompareTrace, type ChatModelsResponse, type EnginesOverview, type InstalledPackage, type Roster } from "@/lib/api";
+import { api, isOwnerOrAdminRole, canHaveTemporaryChatRole, readBareCompareStream, type BareCompareTrace, type ChatModelsResponse, type ChatSearchMessage, type EnginesOverview, type InstalledPackage, type Roster } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { CHAT_CAPABILITIES_QUERY_KEY, chatCapabilitiesFrom, modelThinks, NO_CHAT_PICTURES } from "@/apps/chat/visionCapability";
 import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
@@ -1642,8 +1641,11 @@ export function ChatPage({ person }: { person: Roster }) {
     void reloadThreadList();
   }, [codeOnly, codeSub, reloadThreadList]);
   // CHAT-19: a message found by the search box opens its chat, then scrolls to the message.
-  const openSearchHit = (conversationId: string, messageId: string) => {
-    requestMessageJump(messageId);
+  const [searchOrigin, setSearchOrigin] = useState<{ conversationId: string; turnId: string; role: "user" | "assistant"; nonce: number } | null>(null);
+  // CHAT-19: the hit's turn goes to the thread as its origin, the same path a link to a turn takes: it reads back older pages until
+  // the message is on screen, then scrolls to it and highlights it.
+  const openSearchHit = (conversationId: string, _messageId: string, hit: ChatSearchMessage) => {
+    setSearchOrigin({ conversationId, turnId: hit.turn_id, role: hit.speaker === "user" ? "user" : "assistant", nonce: Date.now() });
     void runtime.threads.switchToThread(conversationId);
     setSheetOpen(false);
   };
@@ -2043,9 +2045,10 @@ export function ChatPage({ person }: { person: Roster }) {
                   canUseIncognito={!isMinor(person) && canHaveTemporaryChatRole(person.role)}
                   onOpenSettings={() => navigate("/settings/chat")}
                   openingConversationId={openingConversationId}
-                  originConversationId={requestedConversationId}
-                  originTurnId={requestedTurnId}
-                  originMessageRole={originMessageRole}
+                  originConversationId={requestedTurnId ? requestedConversationId : searchOrigin?.conversationId}
+                  originTurnId={requestedTurnId ?? searchOrigin?.turnId}
+                  originMessageRole={requestedTurnId ? originMessageRole : searchOrigin?.role}
+                  originNonce={requestedTurnId ? 0 : searchOrigin?.nonce}
                   pageSlots={projectPage?.slots}
                   projectFolderId={projectPage?.folderId}
                   focusKey={`${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`}

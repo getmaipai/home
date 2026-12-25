@@ -53,13 +53,3 @@ test("a full page offers more, and more loads the next page", async () => {
   expect(search).toHaveBeenLastCalledWith("lisbon", 2);
   expect(view.queryByText("Show more")).toBeNull();
 });
-
-test("a result jump waits for its message, then is used up once", async () => {
-  const { requestMessageJump, pendingMessageJump, clearMessageJump } = await import("@/apps/chat/chatSearchJump");
-  requestMessageJump("turn-9-reply", 1000);
-  expect(pendingMessageJump(2000)).toBe("turn-9-reply");
-  expect(pendingMessageJump(1000 + 9000)).toBeNull();
-  requestMessageJump("turn-9-reply");
-  clearMessageJump();
-  expect(pendingMessageJump()).toBeNull();
-});

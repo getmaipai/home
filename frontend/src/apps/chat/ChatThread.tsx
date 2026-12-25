@@ -16,7 +16,7 @@ import { useComposerFocus } from "@/apps/chat/useComposerFocus";
 import { ChatColumnControlContext } from "@/apps/chat/chatColumnControl";
 import { AdminContext, ChatAgeBandContext, ChatViewerOwnershipContext } from "@/apps/chat/chatThreadContexts";
 import { messageForTurn } from "./chatTurnDeepLinkModel";
-import { earlierState, loadOlderTurns } from "@/apps/chat/chatHistoryWindow";
+import { chatWindowsVersion, earlierState, loadOlderTurns, subscribeChatWindows, windowOldestTurnId } from "@/apps/chat/chatHistoryWindow";
 import { useLiveChatFollow } from "@/apps/chat/useLiveChatFollow";
 import { useEarlierMessages } from "@/apps/chat/useEarlierMessages";
 import { useReplyFace } from "@/apps/chat/useReplyFace";
@@ -35,6 +35,7 @@ type OriginHighlightStyle = CSSProperties & {
   "--origin-top": string;
   "--origin-width": string;
   "--origin-height": string;
+  messageId: string;
 };
 
 export type ChatExtrasContextValue = {
@@ -79,7 +80,7 @@ const OPENING_HOLD_MS = 15_000;
 
 let lastWrittenWarmAt = 0;
 
-export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", pageSlots, projectFolderId, focusKey, viewerIsOwner = true }: {
+export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", originNonce = 0, pageSlots, projectFolderId, focusKey, viewerIsOwner = true }: {
   /** Who is typing: keeps a half-written message per person and chat. */
   personId?: string | undefined;
   /** Incognito: the kit's temporary-thread styling. */
@@ -98,6 +99,8 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   /** Optional Library deep link destination. */
   originConversationId?: string;
   originTurnId?: string;
+  /** CHAT-19: changes on every click of a search hit, so the same hit clicked again scrolls and highlights again. */
+  originNonce?: number;
   originMessageRole?: "user" | "assistant";
   /** Project-home content supplied through the shipped Thread page slots. */
   pageSlots?: Pick<ThreadComponents, "Welcome" | "WelcomeContent" | "BelowComposer" | "BelowComposerContent" | "emptyLayout" | "composerDensity" | "composerPlaceholder">;
@@ -175,6 +178,13 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const [originHighlight, setOriginHighlight] = useState<OriginHighlightStyle | null>(null);
   const handledOrigin = useRef<string | null>(null);
   const originPages = useRef(0);
+  const originScheduled = useRef<string | null>(null);
+  const originCleanup = useRef<() => void>(() => {});
+  useEffect(() => () => originCleanup.current(), []);
+  const originWaitStart = useRef<number | null>(null);
+  const [originWaitTick, setOriginWaitTick] = useState(0);
+  // A read of older turns in flight must finish (and be seen) before the next page is asked for: the origin effect runs again when the window changes.
+  const windowsVersion = useSyncExternalStore(subscribeChatWindows, chatWindowsVersion);
   // WRITTEN-WARM-01: opening the chat puts this person's prompt start back in the engine's cache (at most once every 5 minutes), so the first message is not read cold. Best effort.
   useEffect(() => {
     const now = Date.now();
@@ -184,7 +194,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   }, []);
   useEffect(() => {
     if (!originConversationId || !originTurnId || originRemoteId !== originConversationId || originIsLoading) return;
-    const key = `${originConversationId}:${originTurnId}`;
+    const key = `${originConversationId}:${originTurnId}:${originNonce}`;
     if (handledOrigin.current === key) return;
     setOriginMissing(false);
     const messageId = messageForTurn(originMessages.map((message) => ({
@@ -194,38 +204,86 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
     })), originTurnId, originMessageRole);
     if (!messageId) {
       // CHAT-18: the turn may sit on an older page of a long chat: read back a page at a time (at most ORIGIN_MAX_PAGES) before giving up.
+      // Wait until the thread shows what the window holds: right after a switch it can still hold the previous page, and the window learns of an
+      // older page before the thread draws it (reading that as "gone" or asking for yet another page would be wrong).
+      const oldestHeld = windowOldestTurnId(originConversationId);
+      if (oldestHeld && !originMessages.some((message) => message.metadata?.custom?.turnId === oldestHeld)) {
+        // At most 3 seconds: a turn the thread never draws (it is not drawn at all) must not hold the answer back for good.
+        originWaitStart.current ??= Date.now();
+        const left = 3000 - (Date.now() - originWaitStart.current);
+        if (left > 0) {
+          const timer = window.setTimeout(() => setOriginWaitTick((tick) => tick + 1), left);
+          return () => window.clearTimeout(timer);
+        }
+      }
+      if (earlierState(originConversationId).loading) return;
       if (earlierState(originConversationId).hasEarlier && originPages.current < ORIGIN_MAX_PAGES) {
         originPages.current += 1;
-        void loadOlderTurns(originConversationId, () => aui.threads.reloadMainThread()).then((ok) => { if (!ok) { setOriginMissing(true); handledOrigin.current = key; } });
+        originWaitStart.current = null;
+        void loadOlderTurns(originConversationId, () => aui.threads.reloadMainThread()).then((ok) => { if (!ok) { originWaitStart.current = null; setOriginMissing(true); handledOrigin.current = key; } });
         return;
       }
+      originWaitStart.current = null;
       setOriginMissing(true);
       handledOrigin.current = key;
       return;
     }
+    if (originScheduled.current === key) return;
+    originScheduled.current = key;
+    originCleanup.current();
     originPages.current = 0;
+    originWaitStart.current = null;
     let highlightTimer = 0;
     let removeScrollTracking = () => {};
-    const openTimer = window.setTimeout(() => {
-      const target = [...document.querySelectorAll<HTMLElement>("[data-message-id]")].find((element) => element.dataset.messageId === messageId);
-      if (!target) return;
-      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-      const updateHighlight = () => {
-        const rect = target.getBoundingClientRect();
-        setOriginHighlight({ "--origin-left": `${rect.left}px`, "--origin-top": `${rect.top}px`, "--origin-width": `${rect.width}px`, "--origin-height": `${rect.height}px` });
-      };
-      const trackScroll = () => updateHighlight();
-      document.addEventListener("scroll", trackScroll, true);
-      removeScrollTracking = () => document.removeEventListener("scroll", trackScroll, true);
-      target.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "center" });
-      highlightTimer = window.setTimeout(() => {
-        updateHighlight();
-        highlightTimer = window.setTimeout(() => { removeScrollTracking(); setOriginHighlight(null); }, reduced ? 700 : 1800);
-      }, reduced ? 0 : 350);
-      handledOrigin.current = key;
-    }, 0);
-    return () => { window.clearTimeout(openTimer); window.clearTimeout(highlightTimer); removeScrollTracking(); };
-  }, [aui, originConversationId, originIsLoading, originMessageRole, originMessages, originRemoteId, originTurnId]);
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const findTarget = () => [...document.querySelectorAll<HTMLElement>("[data-message-id]")].find((element) => element.dataset.messageId === messageId) ?? null;
+    const outOfView = (element: HTMLElement) => {
+      const box = element.getBoundingClientRect();
+      const frame = element.closest<HTMLElement>('[data-slot="aui_thread-viewport"]')?.getBoundingClientRect();
+      return Boolean(frame && (box.bottom < frame.top || box.top > frame.bottom));
+    };
+    const showAt = (element: HTMLElement) => {
+      const rect = element.getBoundingClientRect();
+      setOriginHighlight({ "--origin-left": `${rect.left}px`, "--origin-top": `${rect.top}px`, "--origin-width": `${rect.width}px`, "--origin-height": `${rect.height}px`, messageId });
+    };
+    // The highlight belongs to the message found by id, once it exists and has stopped moving (an older window draws, the thread scrolls itself to the
+    // newest message, images size): a fixed delay measured a rect that was still moving, or the wrong message. Its lifetime starts from that moment.
+    const startedAt = Date.now();
+    let lastKey = "";
+    let stableTicks = 0;
+    let shownAt = 0;
+    const trackScroll = () => { const element = findTarget(); if (element && shownAt) showAt(element); };
+    const tick = () => {
+      const element = findTarget();
+      const now = Date.now();
+      if (!shownAt) {
+        if (!element) {
+          if (now - startedAt > 8000) { originScheduled.current = null; return; }
+          highlightTimer = window.setTimeout(tick, 50);
+          return;
+        }
+        if (stableTicks === 0 || outOfView(element)) element.scrollIntoView?.({ behavior: "instant", block: "center" });
+        const rect = element.getBoundingClientRect();
+        const rectKey = `${Math.round(rect.top)}:${Math.round(rect.height)}`;
+        stableTicks = rectKey === lastKey ? stableTicks + 1 : 1;
+        lastKey = rectKey;
+        if (stableTicks < 4 && now - startedAt < 8000) { highlightTimer = window.setTimeout(tick, 50); return; }
+        shownAt = now;
+        handledOrigin.current = key;
+        document.addEventListener("scroll", trackScroll, true);
+        removeScrollTracking = () => document.removeEventListener("scroll", trackScroll, true);
+        showAt(element);
+      } else if (element) {
+        if (outOfView(element)) element.scrollIntoView?.({ behavior: "instant", block: "center" });
+        showAt(element);
+      }
+      if (now - shownAt >= (reduced ? 700 : 1800)) { removeScrollTracking(); setOriginHighlight(null); return; }
+      highlightTimer = window.setTimeout(tick, 50);
+    };
+    const openTimer = window.setTimeout(tick, 0);
+    // Not a cleanup of this run: the effect runs again when a poll touches the window, and that must not cancel the scroll checks and the highlight in flight.
+    originCleanup.current = () => { window.clearTimeout(openTimer); window.clearTimeout(highlightTimer); removeScrollTracking(); };
+  }, [aui, originConversationId, originIsLoading, originMessageRole, originMessages, originRemoteId, originTurnId, originNonce, windowsVersion, originWaitTick]);
   // getmaipai/home#206: while a saved chat is still opening (a slow hub
   // answering for its details), the composer belongs to a blank placeholder
   // thread; a message sent there vanished when the saved chat replaced it.
@@ -326,7 +384,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
       </div>
       <ChatExtrasContext.Provider value={extraContext}>
         {originMissing ? <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{i18n._({ id: "That message is no longer available. This chat is open at the end.", message: "That message is no longer available. This chat is open at the end." })}</p> : null}
-        {originHighlight ? <div data-origin-highlight aria-hidden="true" className="pointer-events-none z-50 rounded-lg border-2 border-primary bg-primary/10 motion-reduce:transition-none" style={{ "--origin-left": originHighlight["--origin-left"], "--origin-top": originHighlight["--origin-top"], "--origin-width": originHighlight["--origin-width"], "--origin-height": originHighlight["--origin-height"] } as CSSProperties} /> : null}
+        {originHighlight ? <div data-origin-highlight data-origin-message-id={originHighlight.messageId} aria-hidden="true" className="pointer-events-none z-50 rounded-lg border-2 border-primary bg-primary/10 motion-reduce:transition-none" style={{ "--origin-left": originHighlight["--origin-left"], "--origin-top": originHighlight["--origin-top"], "--origin-width": originHighlight["--origin-width"], "--origin-height": originHighlight["--origin-height"] } as CSSProperties} /> : null}
         <ReadAloudBar />
         <ChatViewerOwnershipContext.Provider value={viewerIsOwner}>
         <Thread

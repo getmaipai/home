@@ -46,6 +46,11 @@ export function earlierState(conversationId: string | undefined): EarlierState {
   return window ? { hasEarlier: window.olderCursor !== null, loading: window.loading } : NONE;
 }
 
+/** The oldest turn the chat's window holds (null when none was read): once the thread shows it, the thread has caught up with the window. */
+export function windowOldestTurnId(conversationId: string | undefined): string | null {
+  return (conversationId ? windows.get(conversationId)?.rows[0]?.id : null) ?? null;
+}
+
 /** Tests, and a person signing out: forget every window. */
 export function resetChatWindows(): void {
   windows.clear();

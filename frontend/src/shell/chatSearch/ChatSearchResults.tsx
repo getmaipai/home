@@ -1,6 +1,6 @@
 // CHAT-19: what the chat history search box finds inside chats. The list above it already
 // narrows by title; this adds the messages that match, each with its chat, its date and the
-// matching words marked. Opening one hands the chat and the message to `onOpen`.
+// matching words marked. Opening one hands the chat, the message and the hit to `onOpen`.
 import { useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ function useDebounced(value: string, ms: number): string {
   return debounced;
 }
 
-export function ChatSearchResults({ query, onOpen, debounceMs = 250 }: { query: string; onOpen: (conversationId: string, messageId: string) => void; debounceMs?: number }) {
+export function ChatSearchResults({ query, onOpen, debounceMs = 250 }: { query: string; onOpen: (conversationId: string, messageId: string, hit: ChatSearchMessage) => void; debounceMs?: number }) {
   const typed = query.trim();
   const settled = useDebounced(typed, debounceMs);
   const enabled = settled.length >= CHAT_SEARCH_MIN_CHARS && settled === typed;
@@ -49,7 +49,7 @@ export function ChatSearchResults({ query, onOpen, debounceMs = 250 }: { query: 
             items={messages}
             getKey={(item: ChatSearchMessage) => item.message_id}
             label={i18n._({ id: "Matching messages", message: "Matching messages" })}
-            onSelect={(item: ChatSearchMessage) => onOpen(item.conversation_id, item.message_id)}
+            onSelect={(item: ChatSearchMessage) => onOpen(item.conversation_id, item.message_id, item)}
             renderItem={(item: ChatSearchMessage) => (
               <span className="flex min-w-0 flex-col gap-0.5 px-2.5 py-1.5 text-body">
                 <span className="flex min-w-0 items-baseline justify-between gap-2">
