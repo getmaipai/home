@@ -351,6 +351,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/setup/StorageStep.tsx` | placementLine, StorageStep |
 | `frontend/src/apps/setup/TalkCheck.tsx` | TalkCheck |
 | `frontend/src/apps/setup/WebSearchStep.tsx` | WebSearchStep |
+| `frontend/src/apps/trackers/TickStamp.tsx` | latestTicks, TickStampsContext, TickStamp |
 | `frontend/src/apps/trackers/TrackerCells.tsx` | CELL_MAX, TrackerCell |
 | `frontend/src/apps/trackers/TrackerList.tsx` | TrackerList |
 | `frontend/src/apps/trackers/TrackerPage.tsx` | TrackerPage |
