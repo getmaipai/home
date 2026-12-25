@@ -1231,7 +1231,7 @@ describe("buildSystemPrompt() stable-first order and budgets (step 4)", () => {
     // alone hit 68% of a prompt" before every section had its own cap).
     for (const id of PERSONA_IDS) {
       const fragment = composePersonaPrompt(resolvePersona(id));
-      expect(fragment.length).toBeLessThanOrEqual(1900); // MAX_COMPANION_SECTION_CHARS (raised again: Tessa's voice card is 1832)
+      expect(fragment.length).toBeLessThanOrEqual(2000); // MAX_COMPANION_SECTION_CHARS (raised to 2000: Tessa's voice card with her favorites line is 1913, and the favorites line must never be cut, FEEL-10)
     }
     expect(INFORMATION_HANDLING_POLICY.length).toBeLessThanOrEqual(1350); // MAX_RULES_SECTION_CHARS
     expect(NATURALNESS_POLICY.length).toBeLessThanOrEqual(500); // MAX_NATURALNESS_SECTION_CHARS

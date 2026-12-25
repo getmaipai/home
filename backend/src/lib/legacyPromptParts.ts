@@ -9,7 +9,8 @@ const PHOTO_IDENTITY_SENTENCE = "You cannot tell who a person in a photo is.";
 
 export const MAX_RULES_SECTION_CHARS = 1350;
 export const MAX_NATURALNESS_SECTION_CHARS = 500;
-export const MAX_COMPANION_SECTION_CHARS = 1900;
+// 2000: the largest bundled voice card with its favorites line is 1913 (Tessa), the longest possible favorites line adds 6 more, and a card cut at the old 1900 lost its last sentence on the old prefix.
+export const MAX_COMPANION_SECTION_CHARS = 2000;
 const MAX_WRITTEN_VOICE_SECTION_CHARS = MAX_COMPANION_SECTION_CHARS + MAX_RULES_SECTION_CHARS + MAX_NATURALNESS_SECTION_CHARS;
 
 export function capSection(text: string, maxChars: number): string {
