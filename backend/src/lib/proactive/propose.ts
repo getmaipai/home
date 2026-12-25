@@ -22,6 +22,8 @@ export interface Proposal {
   facts?: Record<string, string | number | boolean>;
   /** A fixed, reviewed line for a child band. Without it a child band hears the plain line. */
   childLine?: string;
+  /** What kind of notice this is (spec `card_kind`), so a robot with a screen can title its card. */
+  cardKind?: "weather_alert" | "alert" | "notice";
   /** The content word that must sit mid-sentence in a short line (tier 3 and up). */
   key?: string;
   /** Event name for the tier 1 bank slot. */
@@ -96,7 +98,7 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   }
   // WAKE-FIRST: speech implies awake. The body wakes itself before it speaks (one gate in the body); Home says how hard
   // to wake and where to look. A failed wake or a busy body is tried once more, then another body of the same person.
-  const payload = { text, urgent: decision.wake === "now" || decision.tier === 1 || p.urgent === true, wake: decision.wake === "none" ? "none" : decision.wake === "now" ? "now" : "soft", ...(precursor !== "none" ? { precursor } : {}), look_at: "person" };
+  const payload = { text, urgent: decision.wake === "now" || decision.tier === 1 || p.urgent === true, wake: decision.wake === "none" ? "none" : decision.wake === "now" ? "now" : "soft", ...(precursor !== "none" ? { precursor } : {}), look_at: "person", ...(p.cardKind ? { card_kind: p.cardKind } : {}) };
   const timeout = deps.ackTimeoutMs ?? 20_000;
   const bodies = [p.deviceId, ...listRobotsPairedUnderPerson(owner.id).filter((id) => id !== p.deviceId)];
   let ack: CommandAckResult | null = null; let spokeOn = p.deviceId; let reason = "not_connected"; let reached = false;

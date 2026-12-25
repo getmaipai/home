@@ -135,7 +135,7 @@ async function announceSevereWeatherAlert(alert: WeatherAlert, severity: string)
     if (!owner || !listRobotsPairedUnderPerson(owner.id).includes(robot.id)) continue;
     if (weatherAlertDismissal(alert.id, owner.id, now.getTime()) !== "none") continue;
     await propose({
-      deviceId: robot.id, label: event.charAt(0).toUpperCase() + event.slice(1), plain, childLine: CHILD_ALERT_LINE,
+      deviceId: robot.id, label: event.charAt(0).toUpperCase() + event.slice(1), plain, childLine: CHILD_ALERT_LINE, cardKind: "weather_alert",
       what: time ? `a ${event} in effect here until ${time}` : `a ${event} in effect here`, key: event.split(" ")[0], facts: { event, ...(time ? { until: time } : {}) },
       item: { source: severity === "extreme" ? "weather.extreme" : /\bwatch\b/i.test(event) ? "weather.watch" : "weather.severe", fingerprint: `${alertEventKey(alert)}|${severity}`, stateKey: `${severity}|${Math.round(endsAt / 3_600_000)}`, expiresAt: endsAt },
     }, proposeDeps);

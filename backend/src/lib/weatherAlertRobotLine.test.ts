@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../../tests/reset-db";
 import { db } from "@/db";
-import { people, deviceStates } from "@/db/schema";
+import { people, deviceStates, devices } from "@/db/schema";
 import { deviceCommandWebSocket } from "@/lib/deviceCommands";
 import { noteRobotTurn } from "@/lib/attentiveListening";
 import { createHostedRobot } from "@/lib/devices";
@@ -26,7 +26,7 @@ beforeEach(async () => {
 });
 afterEach(() => { __resetWeatherAlertsForTests(); __resetForTests(); setHouseholdSettingValue("weather.alerts", false); });
 
-let spoken: { deviceId: string; text: string; urgent: boolean }[] = [];
+let spoken: { deviceId: string; text: string; urgent: boolean; cardKind?: string }[] = [];
 const commands = () => spoken;
 /** A live robot link that says "said" to every announce, as a robot that is awake and has someone in view. */
 function connect(id: string, present = true): void {
@@ -34,7 +34,7 @@ function connect(id: string, present = true): void {
   const ws = { readyState: 1, close: () => {}, send: (raw: string) => {
     const event = JSON.parse(raw);
     if (event.kind !== "announce") return;
-    spoken.push({ deviceId: id, text: event.payload.text, urgent: event.payload.urgent === true });
+    spoken.push({ deviceId: id, text: event.payload.text, urgent: event.payload.urgent === true, cardKind: event.payload.card_kind });
     queueMicrotask(() => handlers.onMessage!({ data: JSON.stringify({ type: "ack", id: event.id, result: "said", heard_by_someone: true }) } as never, ws as never));
   } };
   handlers = deviceCommandWebSocket(id);
@@ -61,9 +61,17 @@ describe("weather alert robot announcements", () => {
     const robots = await familyRobots();
     await notifySevereWeatherAlerts([alert("Extreme")]);
     expect(commands()).toHaveLength(3);
-    expect(commands().find((command) => command.deviceId === robots.childRobot.id)).toEqual({ deviceId: robots.childRobot.id, text: "There is a weather warning. Please go to a safe place and find a grown-up.", urgent: true });
+    expect(commands().find((command) => command.deviceId === robots.childRobot.id)).toEqual({ deviceId: robots.childRobot.id, text: "There is a weather warning. Please go to a safe place and find a grown-up.", urgent: true, cardKind: "weather_alert" });
     expect(commands().find((command) => command.deviceId === robots.adultRobot.id)?.text).toMatch(/tornado warning in effect here until \d{1,2}:\d{2} (am|pm)/);
     expect(commands().every((command) => command.urgent)).toBe(true);
+  });
+
+  test("the announce carries card_kind weather_alert so the robot can title its card", async () => {
+    createHostedRobot("Adult robot", householdOwner.id);
+    connect(db.select().from(devices).all()[0]!.id);
+    await notifySevereWeatherAlerts([alert("Extreme")]);
+    expect(commands()).toHaveLength(1);
+    expect(commands()[0]!.cardKind).toBe("weather_alert");
   });
 
   test("severe skips child, quiet hours skip severe, and extreme overrides quiet hours", async () => {
