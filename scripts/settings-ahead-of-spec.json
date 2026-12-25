@@ -89,6 +89,7 @@
   "robot.perception.attributes",
   "robot.proactive.speak",
   "robot.proactive.wake_to_speak",
+  "robot.quick_reaction",
   "stack.engines.stt.smart_turn",
   "time.time_zone",
   "tools.assist.widened",

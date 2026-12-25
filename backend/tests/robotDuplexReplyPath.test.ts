@@ -12,7 +12,8 @@ import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetPortOwnershipForTests } from "@/lib/sidecars";
 import { __resetQuickReactionForTests, __setQuickReactionRunnerForTests } from "@/lib/quickReaction";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import { QUICK_REACTION_KEY } from "@/settings/robotQuickReactionKeys";
 import type { PersonRow } from "@/types";
 import { resetDb } from "./reset-db";
 import { TestClient } from "./client";
@@ -41,8 +42,9 @@ async function robot(): Promise<{ actor: PersonRow; deviceId: string }> {
   const { deviceId } = issueDeviceToken(actor.id, "robot", "Pip");
   return { actor, deviceId };
 }
-async function say(who: { actor: PersonRow; deviceId: string }, utterance: string, engineReply: string, calls?: { quick: number }): Promise<{ sentences: string[]; lastUser: string; requests: number }> {
+async function say(who: { actor: PersonRow; deviceId: string }, utterance: string, engineReply: string, calls?: { quick: number }, quickOn = false): Promise<{ sentences: string[]; lastUser: string; requests: number }> {
   const { actor, deviceId } = who;
+  if (quickOn) expect(setValue(actor, `device:${deviceId}`, QUICK_REACTION_KEY, true).ok).toBe(true);
   __setQuickReactionRunnerForTests((async () => { if (calls) calls.quick++; return { ok: true, text: "REACT: Oh no." }; }) as never);
   const deps = makeDuplexDeps(actor, undefined, deviceId, (async () => ({ ok: false })) as never);
   let lastUser = "";
@@ -89,11 +91,22 @@ describe("the robot's own reply path", () => {
     expect(out.requests).toBeGreaterThan(0);
     expect(out.lastUser).not.toContain("Clock:");
   });
-  test("a reply that starts with a thinking sound or a reaction is spoken whole, first sentence first, and the quick-reaction lane is never used", async () => {
+  test("the quick reaction is off by default: the robot says only its reply, whole, and the small model is never asked", async () => {
     const calls = { quick: 0 };
-    const out = await say(await robot(), "I got the job!", "Oh no. That is wonderful news. Tell me more.", calls);
-    expect(out.sentences.join(" ").replace(/\s+/g, " ").trim()).toBe("Oh no. That is wonderful news. Tell me more.");
-    expect(out.sentences[0]).toContain("Oh no.");
+    const out = await say(await robot(), "My dog died.", "Oh no. I am so sorry. Tell me about him.", calls);
+    expect(out.sentences.join(" ").replace(/\s+/g, " ").trim()).toBe("Oh no. I am so sorry. Tell me about him.");
     expect(calls.quick).toBe(0);
+  });
+  test("with robot.quick_reaction on, the reaction is spoken first and a reply that repeats it loses that first sentence", async () => {
+    const calls = { quick: 0 };
+    const out = await say(await robot(), "My dog died.", "Oh no. I am so sorry. Tell me about him.", calls, true);
+    expect(calls.quick).toBe(1);
+    expect(out.sentences[0]).toBe("Oh no.");
+    expect(out.sentences.join(" ").replace(/\s+/g, " ").trim()).toBe("Oh no. I am so sorry. Tell me about him.");
+    expect(out.sentences.filter((x) => /oh no/i.test(x)).length).toBe(1);
+  });
+  test("with it on, a reply that does not repeat the reaction is kept whole after the reaction", async () => {
+    const kept = await say(await robot(), "I got the job!", "Congratulations. Tell me everything.", { quick: 0 }, true);
+    expect(kept.sentences.join(" ").replace(/\s+/g, " ").trim()).toBe("Oh no. Congratulations. Tell me everything.");
   });
 });

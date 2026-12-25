@@ -50,6 +50,9 @@ import { homeSpeakerEvidence, lookedRecently, summarizeEvidence } from "@/lib/ro
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import type { AddressedJudge } from "@/lib/robotAddressed";
+import { QUICK_REACTION_KEY } from "@/settings/robotQuickReactionKeys";
+import { quickReaction } from "@/lib/quickReaction";
+import { createCueEchoFilter } from "@/lib/cueEcho";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
 import { takeRobotNotice } from "@/lib/robotNotices";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
@@ -531,6 +534,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const stopHolding = robotDeviceId && process.env.MAIPAI_ROBOT_HOLDING_LINE !== "off"
       ? armHoldingLine({ text, deviceId: robotDeviceId, voice: ((p) => ({ ...p, name: p.display_name }))(resolvePersona(robotCompanionOf(robotDeviceId)?.id)), allow: (line) => speakerAgeBand(actor, new Date()) === "adult" || evaluateReply({ text: line }, speakerAgeBand(actor, new Date())).effective.action === "allow", silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
       : () => {};
+    // COMPANION-PROMPT-01: the quick reaction, off by default per robot (robot.quick_reaction). The small model writes at most one short reaction; it is spoken only while
+    // the main reply has not started, and a first sentence of the reply that repeats it is dropped (cueEcho), so the robot never says the same thing twice.
+    const cueEcho = createCueEchoFilter();
+    if (robotDeviceId && getDeviceSettingValue(robotDeviceId, QUICK_REACTION_KEY) === true) {
+      void quickReaction(actor.id, text).then((cue) => {
+        if (cue && cue.immediate && !started && filler === null) { cueEcho.cue(cue.text); filler = cue.text; wake(); }
+      }, () => {});
+    }
     async function* orFiller<T>(pending: Promise<T>): AsyncGenerator<string, T> {
       await Promise.race([pending.then(() => {}, () => {}), slow]);
       if (filler !== null) {
@@ -584,13 +595,17 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         for (;;) {
           const step = yield* orFiller(iterator.next());
           if (step.done) {
+            const rest = cueEcho.flush();
+            if (rest !== "") { fullText += rest; started = true; yield rest; }
             finalizeOnce(fullText.trim(), step.value);
             break;
           }
           passCues();
-          fullText += step.value;
+          const said = cueEcho.feed(step.value);
+          if (said === "") continue;
+          fullText += said;
           started = true;
-          yield step.value;
+          yield said;
         }
       } catch (err) {
         if (err instanceof StreamSafetyRefusal) {
