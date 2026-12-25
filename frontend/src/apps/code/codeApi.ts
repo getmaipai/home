@@ -95,7 +95,9 @@ export interface CodeContext { used_tokens: number; window_tokens: number | null
 export interface CodeAllowance { id: string; effect: string; detail: string }
 /** CODE-FIX-02: GET /api/code/readiness. `line` is the plain sentence with the next step (the owner's or admin's detail when `can_fix`); `reason` is a code for tests, never shown. */
 /** CODE-UI-04: `computer` is where a new session runs (this hub); `model_name` the Stack's words for the running coding model (null when it names none). */
-export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean; computer?: string; model_name?: string | null }
+/** CODE-09: `checks` names the engine and model, the workspace folder and the sandbox; `line` on a check is the fix, for an owner or admin only. Absent from an older Home. */
+export interface CodeReadinessCheck { id: "engine_model" | "workspace" | "sandbox"; ok: boolean; line: string | null }
+export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean; checks?: CodeReadinessCheck[]; computer?: string; model_name?: string | null }
 export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null; /** CODE-03: additive; absent from an older Home. */ network_allowlist?: { hosts: string[]; state: "none" | "enforced" | "not_enforced" | "unknown"; say: string } }
 
 /** CODE-UX-02 (N1): one coding environment a session may start in, and the computer it runs on. A list, so a paired computer's environments can join later. */
@@ -161,7 +163,7 @@ export const codeApi = {
     repo: !input.repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(input.title) }
       : input.repo.kind === "hub_folder" ? { kind: input.repo.kind, path: input.repo.path, base_branch: input.repo.baseBranch ?? "main", work_branch: workBranchFor(input.title) }
         : { kind: input.repo.kind, connection_id: input.repo.connectionId, full_name: input.repo.fullName, base_branch: input.repo.baseBranch, work_branch: workBranchFor(input.title) } }, first_task: input.firstTask })),
-  handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[] }>(`${base}/${id}/handoff`),
+  handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
   changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),

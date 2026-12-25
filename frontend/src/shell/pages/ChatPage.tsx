@@ -28,6 +28,7 @@ import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
 import { codeApi } from "@/apps/code/codeApi";
 import { NewSession } from "@/apps/code/NewSession";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
+import { CodeNotReadyNote } from "@/apps/code/CodeNotReadyNote";
 import { publishChatWorkspaceForAudience, setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
 // APPROVE-CARD-02: the confirm ask uses the kit ApprovalCard renderer
@@ -1615,6 +1616,9 @@ export function ChatPage({ person }: { person: Roster }) {
   const startAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult" && !temporaryNext, retry: false });
   const startReadiness = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, enabled: person.age_band === "adult" && !temporaryNext && startAccess.data?.allowed === true, retry: false, staleTime: 5_000 });
   const canStartSession = person.age_band === "adult" && !temporaryNext && startReadiness.data?.ready === true;
+  // CODE-09 readiness: Coding is allowed for this adult but cannot start now: the Code filter says which piece is missing and what to do, in place of a silent missing button.
+  // Shown where the person already has Code (a coding chat or the Code filter open), so a chat list that never used Code gains nothing.
+  const notReady = person.age_band === "adult" && !temporaryNext && startAccess.data?.allowed === true && startReadiness.data?.ready === false ? startReadiness.data : null;
   const [newSessionOpen, setNewSessionOpen] = useState(false);
   const openStartedSession = useCallback(async (sessionId: string) => {
     setNewSessionOpen(false);
@@ -1660,6 +1664,7 @@ export function ChatPage({ person }: { person: Roster }) {
           {canStartSession ? <Button type="button" size="sm" variant="ghost" onClick={() => setNewSessionOpen(true)}>{i18n._({ id: "New session", message: "New session" })}</Button> : null}
         </div>
       ) : null}
+      {notReady && showCodeFilter ? <CodeNotReadyNote readiness={notReady} /> : null}
       {showCodeFilter && codeOnly && codeTotals ? (
         <div data-slot="chat-code-chips" role="group" aria-label={i18n._({ id: "Filter coding chats", message: "Filter coding chats" })} className="flex items-center gap-1 px-2.5 pb-1">
           <Button type="button" size="sm" variant={codeSub === "needs_you" ? "secondary" : "ghost"} aria-pressed={codeSub === "needs_you"} onClick={() => setCodeSub(codeSub === "needs_you" ? undefined : "needs_you")}>{i18n._({ id: "Needs you ({count})", message: "Needs you ({count})", values: { count: codeTotals.needsYou } })}</Button>

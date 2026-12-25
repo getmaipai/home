@@ -71,6 +71,7 @@ import { i18n } from "@lingui/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
+import { useHandoffAction } from "@/apps/code/sessionActions";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceControls } from "@/shell/ChatWorkspaceControls";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
@@ -184,9 +185,10 @@ type ShellsProps = { shells?: boolean; onMenu?: (() => void) | undefined; menuEx
 
 function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { data: NonNullable<ReturnType<typeof useChatHeaderData>>; onAttach: () => void; onDetach: () => void; onStart: () => void; onTabs?: (() => void) | undefined }) {
   const readiness = useCodeReadiness();
+  const handoff = useHandoffAction();
   return <>
     <DropdownMenuSeparator />
-    {data.codingSessionId ? <>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready ? <DropdownMenuItem onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
+    {data.codingSessionId ? <>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready ? <DropdownMenuItem onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
   </>;
 }
 

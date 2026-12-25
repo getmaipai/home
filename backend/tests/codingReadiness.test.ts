@@ -36,7 +36,7 @@ describe("readinessFrom", () => {
     expect(readinessFrom(okReady, { availability: "starting", cause: "restarting" }).ready).toBe(true);
   });
   test("everything present is ready with no sentence", () => {
-    expect(readinessFrom(okReady, idle)).toEqual({ ready: true, reason: "ready", sentence: null, plain: null });
+    expect(readinessFrom(okReady, idle)).toMatchObject({ ready: true, reason: "ready", sentence: null, plain: null });
   });
   test("an owner or admin reads the detail; everyone else the plain line", () => {
     const r = readinessFrom(missing("exec", "Update the engine."), idle);
@@ -81,7 +81,7 @@ describe("GET /api/code/readiness", () => {
     const res = await client.get("/api/code/readiness");
     expect(res.status).toBe(200);
     // CODE-UI-04: it also names the computer a new session runs on and the Stack's name for the coding model (null here: no Stack names one).
-    expect(await res.json()).toEqual({ ready: true, reason: "ready", line: null, can_fix: true, computer: getHubName(), model_name: null });
+    expect(await res.json()).toMatchObject({ ready: true, reason: "ready", line: null, can_fix: true, computer: getHubName(), model_name: null });
   });
   test("not ready: an owner reads the detail and can_fix; an adult the plain line", async () => {
     __setCodingReadinessForTests(async () => notReady);

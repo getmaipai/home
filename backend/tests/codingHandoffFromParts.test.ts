@@ -57,7 +57,7 @@ describe("the handoff is the same either way", () => {
     const on = await sessionHandoff(actor, session.id);
     expect(on).toEqual(off);
     expect(JSON.stringify(on)).toBe(JSON.stringify(off));
-    expect(Object.keys(on).sort()).toEqual(["left_out", "patch", "transcript"]);
+    expect(Object.keys(on).sort()).toEqual(["left_out", "patch", "summary", "transcript"]);
     expect(codingReadFromPartsCounts()).toMatchObject({ served: 1, gate: 0, notEqual: 0, incomplete: 0, failed: 0 });
     expect(off.transcript).toContain("Working on it.");
     expect(off.transcript).toContain("Which file?");

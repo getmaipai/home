@@ -110,7 +110,7 @@ function effectWaitingLine(effect: string): string {
 }
 
 /** W2-H: why this session waits on the owner, or null. The newest unanswered question wins; else the first held request's effect line. Rule 6a: this rides on the owner's view only. */
-function waitingReason(row: Row, ctx?: ListReadContext): string | null {
+export function waitingReason(row: Row, ctx?: ListReadContext): string | null {
   if (row.state !== "needs_you") return null;
   const question = readQuestionPartsFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx).filter((q) => q.part.answered === undefined).at(-1);
   if (question) return question.part.question;

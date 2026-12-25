@@ -16,6 +16,7 @@ const Readiness = z.object({
   reason: z.string().describe("One reason code, `ready` when a message can run; for logs and tests, never shown to a person."),
   line: z.string().nullable().describe("The plain sentence with the next step; null when ready."),
   can_fix: z.boolean().describe("True for an owner or admin: the line names the fix and the app shows a Repairs link."),
+  checks: z.array(z.object({ id: z.enum(["engine_model", "workspace", "sandbox"]), ok: z.boolean(), line: z.string().nullable().describe("What to do, for an owner or admin only; null when ok or for anyone else.") })).describe("CODE-09: the engine and model, the workspace folder and the sandbox, each ready or not."),
   computer: z.string().describe("CODE-UI-04: the computer a new session runs on (this hub)."),
   model_name: z.string().nullable().describe("CODE-UI-04: the Stack's own words for the running coding model; null when it names none."),
 });
@@ -29,5 +30,5 @@ codeReadinessRoutes.openapi(readinessR, async (c) => {
   if (refusal) return c.json({ error: refusal }, 403);
   const canFix = isOwnerOrAdmin(person);
   const readiness = await codingReadiness();
-  return c.json({ ready: readiness.ready, reason: readiness.reason, line: readiness.ready ? null : readinessLineFor(readiness, canFix), can_fix: canFix, computer: getHubName(), model_name: await codingModelName() }, 200);
+  return c.json({ ready: readiness.ready, reason: readiness.reason, line: readiness.ready ? null : readinessLineFor(readiness, canFix), checks: readiness.checks.map((k) => ({ id: k.id, ok: k.ok, line: !k.ok && canFix ? k.say : null })), can_fix: canFix, computer: getHubName(), model_name: await codingModelName() }, 200);
 });
