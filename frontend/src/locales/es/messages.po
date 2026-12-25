@@ -215,7 +215,7 @@ msgstr "{checksErrorMessage} Recarga esta página e inténtalo de nuevo."
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerTable.tsx:33
 msgid "{column}, row {number}"
-msgstr ""
+msgstr "{column}, fila {number}"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:232
@@ -577,7 +577,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:85
 msgid "{count} rows"
-msgstr ""
+msgstr "{count} filas"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:202
@@ -3062,7 +3062,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:62
 msgid "Add a column"
-msgstr ""
+msgstr "Agregar una columna"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:234
@@ -3216,7 +3216,7 @@ msgstr "Añadir un artículo"
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:34
 msgid "Add at least one column with a name."
-msgstr ""
+msgstr "Agrega al menos una columna con nombre."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:412
@@ -3273,7 +3273,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:65
 msgid "Add row"
-msgstr ""
+msgstr "Agregar fila"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CameraAlertsSettings.tsx:48
@@ -4065,7 +4065,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:55
 msgid "All trackers"
-msgstr ""
+msgstr "Todos los registros"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskGrants.tsx:65
@@ -5401,7 +5401,6 @@ msgstr "Azelma"
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
 #: src/shell/pages/SignInPage.tsx:192
-#, needs-review
 msgid "Back"
 msgstr "Atrás"
 
@@ -7386,7 +7385,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:16
 msgid "Check box"
-msgstr ""
+msgstr "Casilla"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:268
@@ -8525,7 +8524,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:40
 msgid "Chore chart"
-msgstr ""
+msgstr "Tabla de tareas del hogar"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:74
@@ -8587,7 +8586,6 @@ msgstr ""
 #: src/shell/pages/settings/SettingField.tsx:238
 #: src/shell/pages/status/StatusBoard.tsx:45
 #: src/shell/pages/UiShowcasePage.tsx:97
-#, needs-review
 msgid "Clear"
 msgstr "Borrar"
 
@@ -9063,7 +9061,7 @@ msgstr "Colores de la imagen"
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:54
 msgid "Column {number}"
-msgstr ""
+msgstr "Columna {number}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:117
@@ -9909,7 +9907,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:39
 msgid "Could not change the guided session. Try again."
-msgstr ""
+msgstr "No se pudo cambiar la sesión guiada. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:86
@@ -10740,7 +10738,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:90
 msgid "Could not load your trackers. Check your connection and try again."
-msgstr ""
+msgstr "No se pudieron cargar tus registros. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:62
@@ -10856,7 +10854,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:72
 msgid "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
-msgstr ""
+msgstr "No se pudo abrir este registro. Es posible que se haya eliminado. Vuelve a tus registros e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:167
@@ -12129,7 +12127,7 @@ msgstr "Datos y privacidad"
 #: src/apps/trackers/TrackerList.tsx:17
 #: src/shell/pages/CompanionsPage.tsx:361
 msgid "Date"
-msgstr ""
+msgstr "Fecha"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:273
@@ -12495,7 +12493,6 @@ msgstr "Grados Fahrenheit, como 72 F."
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/RoutinesView.tsx:75
 #: src/shell/pages/SoundExtras.tsx:47
-#, needs-review
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -12573,7 +12570,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerTable.tsx:36
 msgid "Delete row {number}"
-msgstr ""
+msgstr "Eliminar la fila {number}"
 
 #. js-lingui-explicit-id
 #: src/apps/scheduled/ScheduledPage.tsx:45
@@ -12639,7 +12636,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:29
 msgid "Delete this tracker and all its rows?"
-msgstr ""
+msgstr "¿Eliminar este registro y todas sus filas?"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
@@ -12650,7 +12647,7 @@ msgstr "Eliminar temporizador"
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:30
 msgid "Delete tracker"
-msgstr ""
+msgstr "Eliminar registro"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:167
@@ -13698,7 +13695,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1427
 msgid "setting.person.chat_quiet.enabled.help"
-msgstr ""
+msgstr "Durante el tiempo de silencio, la compañía no inicia chats ni envía mensajes por su cuenta, y si escribes un mensaje recibes una línea corta que dice cuándo se abre el chat otra vez. La ayuda de seguridad y de emergencia siempre funciona."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2274
@@ -14445,7 +14442,6 @@ msgstr ""
 #: src/apps/settings/AiLevelAccess.tsx:23
 #: src/apps/trackers/TrackerPage.tsx:61
 #: src/shell/pages/CompanionAudienceDialog.tsx:53
-#, needs-review
 msgid "Everyone"
 msgstr "Todos"
 
@@ -14469,7 +14465,7 @@ msgstr "Todos en el hogar pueden ver este plan."
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:49
 msgid "Everyone in the household"
-msgstr ""
+msgstr "Todos en el hogar"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/BackupsSection.tsx:260
@@ -14714,7 +14710,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:64
 msgid "Export CSV"
-msgstr ""
+msgstr "Exportar CSV"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:90
@@ -15910,7 +15906,7 @@ msgstr "Vie"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1424
 msgid "setting.person.chat_quiet.days.option_label.fri"
-msgstr ""
+msgstr "Viernes"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:31
@@ -16543,7 +16539,7 @@ msgstr "Ponle un título a la meta."
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:33
 msgid "Give the tracker a name."
-msgstr ""
+msgstr "Ponle un nombre al registro."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:75
@@ -16835,7 +16831,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:41
 msgid "Habit tracker"
-msgstr ""
+msgstr "Registro de hábitos"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1934
@@ -17497,7 +17493,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:20
 msgid "Home cannot reach the AI engine that holds the sandbox. Check the Status page, then open the terminal again."
-msgstr ""
+msgstr "Home no puede conectarse con el motor de IA que tiene el entorno aislado. Revisa la página de Estado y vuelve a abrir la terminal."
 
 #. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:150
@@ -18382,7 +18378,6 @@ msgstr "Hogar"
 #: src/apps/settings/UsersSection.tsx:190
 #: src/apps/trackers/TrackerList.tsx:86
 #: src/apps/trackers/TrackerPage.tsx:59
-#, needs-review
 msgid "Household"
 msgstr "Hogar"
 
@@ -18437,7 +18432,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:282
-#, needs-review
 msgid "Household storage cap"
 msgstr "Límite de almacenamiento del hogar"
 
@@ -19654,9 +19648,8 @@ msgstr "Heredar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:235
-#, needs-review
 msgid "Inheriting household hours"
-msgstr "Herencia de horas del hogar"
+msgstr "Usa las horas del hogar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:138
@@ -21049,15 +21042,13 @@ msgstr "Déjalo vacío para volver al nombre que eligió Home."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1463
-#, needs-review
 msgid "setting.person.quiet_hours.from.help"
-msgstr "Dejar sin configurar para heredar las horas silenciosas del hogar. Un padre configura esto para un niño; los adolescentes pueden configurar los suyos."
+msgstr "Déjalo sin definir para usar las horas de silencio del hogar. Un tutor lo define para un niño; los adolescentes pueden definir las suyas."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1465
-#, needs-review
 msgid "setting.person.quiet_hours.to.help"
-msgstr "Dejar sin configurar para heredar las horas silenciosas del hogar. Un padre configura esto para un niño; los adolescentes pueden configurar los suyos."
+msgstr "Déjalo sin definir para usar las horas de silencio del hogar. Un tutor lo define para un niño; los adolescentes pueden definir las suyas."
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:207
@@ -21440,7 +21431,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:234
 msgid "setting.coding.person.terminal.help"
-msgstr ""
+msgstr "Permite que este niño o adolescente abra una terminal en su sesión de programación y escriba comandos. Los adultos siempre pueden."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1058
@@ -23751,7 +23742,7 @@ msgstr "Hazlo mi compañía"
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:63
 msgid "Make tracker"
-msgstr ""
+msgstr "Crear registro"
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:116
@@ -24912,7 +24903,7 @@ msgstr "Lun"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1420
 msgid "setting.person.chat_quiet.days.option_label.mon"
-msgstr ""
+msgstr "Lunes"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:17
@@ -26153,7 +26144,6 @@ msgstr ""
 #: src/shell/components/DataTableControls.tsx:34
 #: src/shell/pages/RepairsPage.tsx:148
 #: src/shell/pages/useDataTableControls.tsx:125
-#, needs-review
 msgid "Next"
 msgstr "Siguiente"
 
@@ -26859,12 +26849,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerTable.tsx:20
 msgid "No rows yet."
-msgstr ""
+msgstr "Aún no hay filas."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerTable.tsx:20
 msgid "No rows yet. Add the first one."
-msgstr ""
+msgstr "Aún no hay filas. Agrega la primera."
 
 #. js-lingui-explicit-id
 #: src/apps/scheduled/ScheduledPage.tsx:50
@@ -27058,12 +27048,12 @@ msgstr "Aún no hay turnos trazados. Ningún turno en este nodo ha dejado una tr
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:88
 msgid "No trackers yet."
-msgstr ""
+msgstr "Aún no hay registros."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:88
 msgid "No trackers yet. Start with the chore chart or the habit tracker."
-msgstr ""
+msgstr "Aún no hay registros. Empieza con la tabla de tareas o el registro de hábitos."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/performance/ToolsOfferedBody.tsx:8
@@ -27128,7 +27118,7 @@ msgstr "No. Todo lo que le dices a MaiPai, todo lo que recuerda y todas las pers
 #: src/apps/trackers/TrackerCells.tsx:38
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:254
 msgid "Nobody"
-msgstr ""
+msgstr "Nadie"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:387
@@ -27466,7 +27456,7 @@ msgstr ""
 #: src/shell/pages/settings/SettingField.tsx:178
 #: src/shell/pages/settings/SettingField.tsx:236
 msgid "Not set"
-msgstr ""
+msgstr "Sin definir"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/IntegrationReadiness.tsx:32
@@ -27512,9 +27502,8 @@ msgstr "No especificado"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:275
-#, needs-review
 msgid "Not supported in this hub version yet."
-msgstr "Aún no es compatible con esta versión del hub."
+msgstr "Esta versión del hub aún no lo admite."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/ChatSkillsSection.tsx:59
@@ -27624,7 +27613,7 @@ msgstr "Nada ha terminado todavía."
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerTable.tsx:21
 msgid "Nothing here for that person."
-msgstr ""
+msgstr "No hay nada aquí para esa persona."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MediaHomePage.tsx:54
@@ -27915,7 +27904,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:15
 msgid "Number"
-msgstr ""
+msgstr "Número"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:46
@@ -28571,9 +28560,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:253
-#, needs-review
 msgid "On the engine computer, open a terminal and run this one command. Copy it with the button."
-msgstr "En el equipo del motor, abre una terminal y ejecuta este único comando. Cópialo con el botón."
+msgstr "En el equipo del motor, abre una terminal y ejecuta este comando. Cópialo con el botón."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/DeviceAppearanceControl.tsx:20
@@ -28860,7 +28848,7 @@ msgstr "Solo si un adulto lo configura a propósito, para una app o dispositivo 
 #: src/apps/trackers/TrackerList.tsx:86
 #: src/apps/trackers/TrackerPage.tsx:59
 msgid "Only me"
-msgstr ""
+msgstr "Solo yo"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/RoutineDraftView.tsx:92
@@ -29360,7 +29348,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:15
-#, needs-review
 msgid "Opening the terminal…"
 msgstr "Abriendo la terminal…"
 
@@ -29777,9 +29764,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:151
-#, needs-review
 msgid "Paste the new value"
-msgstr "Pega el nuevo valor"
+msgstr "Pega el valor nuevo"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:189
@@ -29815,9 +29801,8 @@ msgstr "Paul"
 #: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/settings/ReferenceLibrarySettings.tsx:277
 #: src/shell/pages/MusicStudioView.tsx:161
-#, needs-review
 msgid "Pause"
-msgstr "Pausa"
+msgstr "Pausar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:221
@@ -29867,7 +29852,6 @@ msgstr "Pausa las solicitudes de código hasta que reanudes. Esto no elimina cla
 #: src/apps/settings/ReferenceLibrarySettings.tsx:89
 #: src/shell/pages/settings/RoutinesView.tsx:20
 #: src/shell/workStateWords.ts:16
-#, needs-review
 msgid "Paused"
 msgstr "En pausa"
 
@@ -29993,7 +29977,6 @@ msgstr "Rendimiento"
 #: src/apps/settings/SiteBlocksSection.tsx:51
 #: src/apps/trackers/TrackerList.tsx:18
 #: src/shell/pages/StoragePage.tsx:193
-#, needs-review
 msgid "Person"
 msgstr "Persona"
 
@@ -30020,15 +30003,13 @@ msgstr "Personaje activo:"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1464
-#, needs-review
 msgid "setting.person.quiet_hours.to.label"
-msgstr "Fin de las horas de silencio personal"
+msgstr "Fin de las horas de silencio personales"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1462
-#, needs-review
 msgid "setting.person.quiet_hours.from.label"
-msgstr "Inicio de las horas de silencio personal"
+msgstr "Inicio de las horas de silencio personales"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:239
@@ -31710,32 +31691,28 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1122
-#, needs-review
 msgid "setting.household.quiet_hours.from.help"
-msgstr "Las horas de silencio empiezan a las 9:00 pm por defecto. Las alarmas de seguridad siempre anulan las horas de silencio."
+msgstr "Las horas de silencio empiezan a las 9:00 pm por defecto. Las alarmas de seguridad siempre se oyen, incluso en horas de silencio."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1123
-#, needs-review
 msgid "setting.household.quiet_hours.to.label"
 msgstr "Fin de las horas de silencio"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1124
-#, needs-review
 msgid "setting.household.quiet_hours.to.help"
 msgstr "Las horas de silencio terminan a las 7:00 am por defecto."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1121
-#, needs-review
 msgid "setting.household.quiet_hours.from.label"
 msgstr "Inicio de las horas de silencio"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1426
 msgid "setting.person.chat_quiet.enabled.label"
-msgstr ""
+msgstr "Tiempo de silencio"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PersonAccessEditor.tsx:73
@@ -31751,17 +31728,17 @@ msgstr "Tiempo de silencio antes de simplificar el chat"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1432
 msgid "setting.person.chat_quiet.to.label"
-msgstr ""
+msgstr "Fin del tiempo de silencio"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1416
 msgid "setting.person.chat_quiet.days.label"
-msgstr ""
+msgstr "Tiempo de silencio en"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1429
 msgid "setting.person.chat_quiet.from.label"
-msgstr ""
+msgstr "Inicio del tiempo de silencio"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:436
@@ -32488,7 +32465,7 @@ msgstr "Remixa esta canción"
 #: src/shell/pages/WikipediaPage.tsx:100
 #: src/shell/pages/WikipediaPage.tsx:100
 msgid "Remove"
-msgstr ""
+msgstr "Quitar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:100
@@ -32585,7 +32562,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:58
 msgid "Remove column {number}"
-msgstr ""
+msgstr "Quitar la columna {number}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:143
@@ -33086,9 +33063,8 @@ msgstr "Reiniciar {text}"
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:126
 #: src/shell/pages/settings/SettingField.tsx:290
-#, needs-review
 msgid "Reset to default"
-msgstr "Restablecer a los valores predeterminados"
+msgstr "Restablecer al valor predeterminado"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:81
@@ -33316,7 +33292,6 @@ msgstr "Resultados copiados."
 #: src/apps/scheduled/ScheduledPage.tsx:45
 #: src/apps/scheduled/ScheduledPage.tsx:46
 #: src/apps/scheduled/ScheduledPage.tsx:47
-#, needs-review
 msgid "Resume"
 msgstr "Reanudar"
 
@@ -33384,7 +33359,6 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/settings/RoutinesView.tsx:60
-#, needs-review
 msgid "Retry"
 msgstr "Reintentar"
 
@@ -33971,7 +33945,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:47
 msgid "Row deleted."
-msgstr ""
+msgstr "Se eliminó la fila."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/useDataTableControls.tsx:130
@@ -34274,7 +34248,7 @@ msgstr "Sáb"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1425
 msgid "setting.person.chat_quiet.days.option_label.sat"
-msgstr ""
+msgstr "Sábado"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:112
@@ -34295,7 +34269,6 @@ msgstr ""
 #: src/shell/pages/MusicSpeechPage.tsx:110
 #: src/shell/pages/settings/SettingField.tsx:161
 #: src/shell/pages/settings/WebSearchSettings.tsx:105
-#, needs-review
 msgid "Save"
 msgstr "Guardar"
 
@@ -34362,7 +34335,6 @@ msgstr "Guardar meta"
 #: src/apps/settings/VoiceManagerSection.tsx:154
 #: src/apps/trackers/TrackerPage.tsx:27
 #: src/shell/pages/FilesPage.tsx:492
-#, needs-review
 msgid "Save name"
 msgstr "Guardar nombre"
 
@@ -34629,7 +34601,7 @@ msgstr "Guardando tus muestras faciales…"
 #: src/shell/pages/settings/SettingField.tsx:161
 #: src/shell/pages/status/StatusBoard.tsx:114
 msgid "Saving…"
-msgstr ""
+msgstr "Guardando…"
 
 #. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:123
@@ -35669,7 +35641,7 @@ msgstr "Sesiones"
 #: src/shell/pages/settings/SettingField.tsx:178
 #: src/shell/pages/settings/SettingField.tsx:180
 msgid "Set"
-msgstr ""
+msgstr "Definido"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SignInSecretSection.tsx:74
@@ -35714,7 +35686,7 @@ msgstr "Establecer como predeterminado"
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:287
 msgid "Set by a guardian"
-msgstr ""
+msgstr "Lo definió un tutor"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/personAccessCopy.ts:17
@@ -36306,7 +36278,7 @@ msgstr "Frases más cortas y palabras cotidianas."
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
 #: src/shell/pages/MusicLibrary.tsx:222
 msgid "Show"
-msgstr ""
+msgstr "Mostrar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/GettingStarted.tsx:37
@@ -38283,7 +38255,7 @@ msgstr "Comenzar ahora"
 #: src/apps/settings/StackChanInstallDialog.tsx:145
 #: src/shell/pages/MakeSongPage.tsx:105
 msgid "Start over"
-msgstr ""
+msgstr "Empezar de nuevo"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:46
@@ -38559,7 +38531,7 @@ msgstr "Tallos y herramientas"
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:16
 msgid "Step {current} of {total}"
-msgstr ""
+msgstr "Paso {current} de {total}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/EnginesPage.tsx:129
@@ -38674,7 +38646,6 @@ msgstr "Piedra"
 #: src/shell/pages/musicSongStatus.tsx:43
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/UiShowcasePage.tsx:96
-#, needs-review
 msgid "Stop"
 msgstr "Detener"
 
@@ -39201,7 +39172,7 @@ msgstr "Dom"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1419
 msgid "setting.person.chat_quiet.days.option_label.sun"
-msgstr ""
+msgstr "Domingo"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:13
@@ -39786,14 +39757,13 @@ msgstr "Tempo en pulsos por minuto"
 #: src/apps/code/SessionView.tsx:194
 #: src/apps/code/TerminalPane.tsx:65
 #: src/shell/ChatWorkspaceTabs.tsx:28
-#, needs-review
 msgid "Terminal"
 msgstr "Terminal"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:233
 msgid "setting.coding.person.terminal.label"
-msgstr ""
+msgstr "Terminal"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1516
@@ -39887,7 +39857,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:14
 msgid "Text"
-msgstr ""
+msgstr "Texto"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:126
@@ -40162,7 +40132,6 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/UpdatesPage.tsx:305
 #: src/shell/Routes.tsx:527
 #: src/shell/sessionLockContext.tsx:124
-#, needs-review
 msgid "That did not work"
 msgstr "Eso no funcionó"
 
@@ -40936,7 +40905,7 @@ msgstr "La fecha y la hora en que esta persona abrió la lista de actividad por 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1417
 msgid "setting.person.chat_quiet.days.help"
-msgstr ""
+msgstr "Los días en que empieza el tiempo de silencio. Un horario nocturno que empieza el viernes dura hasta la mañana del sábado."
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:35
@@ -42066,21 +42035,18 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:16
-#, needs-review
 msgid "The terminal closed."
 msgstr "La terminal se cerró."
 
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:21
-#, needs-review
 msgid "The terminal could not be reached. Try again in a moment."
 msgstr "No se pudo conectar con la terminal. Inténtalo de nuevo en un momento."
 
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:17
-#, needs-review
 msgid "The terminal is not available to you right now. Ask a guardian or the household owner."
-msgstr "La terminal no está disponible para ti ahora. Pregunta a un tutor o al dueño de la casa."
+msgstr "La terminal no está disponible para ti ahora. Pídele a un tutor o a quien administra el hogar que la active."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1176
@@ -42095,12 +42061,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1431
 msgid "setting.person.chat_quiet.from.does"
-msgstr ""
+msgstr "La hora en que se cierra el chat."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1434
 msgid "setting.person.chat_quiet.to.does"
-msgstr ""
+msgstr "La hora en que se abre el chat otra vez."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1488
@@ -42969,7 +42935,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:19
 msgid "This session has no sandbox running yet. Send it a message, then open the terminal again."
-msgstr ""
+msgstr "Esta sesión aún no tiene un entorno aislado en marcha. Envíale un mensaje y abre la terminal de nuevo."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:206
@@ -42979,7 +42945,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:18
 msgid "This session's sandbox is from an older version and has no terminal. Stop this session and open a new one."
-msgstr ""
+msgstr "El entorno aislado de esta sesión es de una versión anterior y no tiene terminal. Detén esta sesión y abre una nueva."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:122
@@ -43130,7 +43096,7 @@ msgstr "Jue"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1423
 msgid "setting.person.chat_quiet.days.option_label.thu"
-msgstr ""
+msgstr "Jueves"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SiteBlocksSection.tsx:78
@@ -43480,23 +43446,22 @@ msgstr "Trazas"
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:56
 msgid "Tracker"
-msgstr ""
+msgstr "Registro"
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:21
 msgid "Tracker deleted."
-msgstr ""
+msgstr "Se eliminó el registro."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:46
 #: src/apps/trackers/TrackerPage.tsx:24
 msgid "Tracker name"
-msgstr ""
+msgstr "Nombre del registro"
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:80
 #: src/shell/coreLabels.ts:23
-#, needs-review
 msgid "Trackers"
 msgstr "Registros"
 
@@ -43843,7 +43808,7 @@ msgstr "Mar"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1421
 msgid "setting.person.chat_quiet.days.option_label.tue"
-msgstr ""
+msgstr "Martes"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HostTuneSettings.tsx:35
@@ -43879,7 +43844,6 @@ msgstr "Apágalo primero con un código y luego configúralo de nuevo."
 #: src/apps/settings/TwoStepSignInSection.tsx:52
 #: src/apps/settings/UsersSection.tsx:284
 #: src/shell/pages/settings/SettingField.tsx:304
-#, needs-review
 msgid "Turn off"
 msgstr "Desactivar"
 
@@ -44038,7 +44002,7 @@ msgstr "Desactiva el chat para todo el hogar hasta que lo vuelvas a activar. Los
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1428
 msgid "setting.person.chat_quiet.enabled.does"
-msgstr ""
+msgstr "Desactiva el chat para esta persona en las horas de abajo. La ayuda de seguridad nunca se desactiva."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/performance/ToolsOfferedBody.tsx:12
@@ -44335,7 +44299,6 @@ msgstr "Entendió la solicitud"
 #: src/shell/pages/MusicStudioView.tsx:200
 #: src/shell/Routes.tsx:568
 #: src/shell/skip/SkipControls.tsx:22
-#, needs-review
 msgid "Undo"
 msgstr "Deshacer"
 
@@ -44571,7 +44534,6 @@ msgstr "Hasta una fecha"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:204
-#, needs-review
 msgid "Until storage runs low"
 msgstr "Hasta que quede poco espacio de almacenamiento"
 
@@ -44930,7 +44892,6 @@ msgstr "Usar DuckDuckGo"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingField.tsx:235
-#, needs-review
 msgid "Use household hours"
 msgstr "Usar las horas del hogar"
 
@@ -46145,7 +46106,7 @@ msgstr "Mié"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1422
 msgid "setting.person.chat_quiet.days.option_label.wed"
-msgstr ""
+msgstr "Miércoles"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:12
@@ -46255,7 +46216,7 @@ msgstr "Lo que crea el chat si nadie pide nada. Cualquiera puede pedir otro tipo
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:55
 msgid "What column {number} holds"
-msgstr ""
+msgstr "Qué guarda la columna {number}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2712
@@ -46401,7 +46362,7 @@ msgstr "Lo que hay que hacer"
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:61
 msgid "What runs in the terminal"
-msgstr "Qué se ejecuta en el terminal"
+msgstr "Qué se ejecuta en la terminal"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:51
@@ -46539,12 +46500,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1430
 msgid "setting.person.chat_quiet.from.help"
-msgstr ""
+msgstr "Cuándo se cierra el chat por la noche. Si la hora de fin es anterior a la de inicio, el horario pasa la noche, por ejemplo de 21:00 a 07:00."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1433
 msgid "setting.person.chat_quiet.to.help"
-msgstr ""
+msgstr "Cuándo se abre el chat otra vez. La zona horaria del hogar decide qué hora es."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:14
@@ -46921,7 +46882,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1418
 msgid "setting.person.chat_quiet.days.does"
-msgstr ""
+msgstr "Qué días empieza el tiempo de silencio."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2721
@@ -47184,7 +47145,7 @@ msgstr "Quién puede escuchar esto"
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:47
 msgid "Who sees it"
-msgstr ""
+msgstr "Quién lo ve"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:386
@@ -47729,7 +47690,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:29
 msgid "Yes, delete it"
-msgstr ""
+msgstr "Sí, eliminar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:87
@@ -47865,7 +47826,7 @@ msgstr "Pediste: {asked}. Hecho a partir de: {made}"
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerPage.tsx:69
 msgid "You can look at this tracker and check things off."
-msgstr ""
+msgstr "Puedes ver este registro y marcar casillas."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:73
@@ -48524,7 +48485,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:42
 msgid "Your own columns"
-msgstr ""
+msgstr "Tus propias columnas"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:292
