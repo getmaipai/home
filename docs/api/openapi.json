@@ -17895,6 +17895,30 @@
                         }
                       }
                     },
+                    "timings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "stt_ms": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "tts_first_audio_ms": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "stt_ms",
+                          "tts_first_audio_ms"
+                        ]
+                      }
+                    },
                     "timeline": {
                       "type": "string"
                     }
@@ -17902,6 +17926,7 @@
                   "required": [
                     "on",
                     "traces",
+                    "timings",
                     "timeline"
                   ]
                 }
