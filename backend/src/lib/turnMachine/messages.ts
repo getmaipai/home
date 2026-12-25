@@ -237,6 +237,10 @@ function isStableContext(source: ContextItem["source"]): boolean {
  * prefix NEXT-CACHE-01 needed. The plan line follows labelled context
  * and precedes the raw words, as the approved CHAT-LATE-SYSTEM-01
  * verdict requires for every model and surface class. */
+/** Bench only (companion-prompt-bench): called once per assembled prompt with what the budget and the intent left out. Null in production. */
+export let droppedSink: ((row: { act: string; surface: string; base: number; budget: number; dropped: string[] }) => void) | null = null;
+export function setDroppedSink(fn: typeof droppedSink): void { droppedSink = fn; }
+
 export interface AssembledPrompt { messages: LlmMessage[]; blocks: PromptBlock[]; dropped: SelectResult["dropped"] }
 
 export const INTERRUPTED_GUIDANCE = "About the part of your last reply the person did not hear: they cut in while you were speaking it. First decide which ONE case their words are, then follow only that case, and always say something. STOP: they asked you to stop, said goodbye or turned the subject down. Answer them and do not go back to what you were saying. SKIP: they want you to get to the point or move on. Give only the point or the next step, in one sentence, and do not repeat what they heard. FIX: they corrected you or gave new facts. Give a new, shorter answer and do not finish the old one. ABOUT: they asked about what you were saying. Answer in one short sentence, then carry on with your reply from where they stopped hearing it, in your own words. OTHER: they asked or said something unrelated. Answer only that, then add one statement (not a question) that you can finish what you were saying. Never repeat what they already heard.";
@@ -336,6 +340,7 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   const captionKept = volatile.some((item) => item.id === "robot-scene" && keptItem(item));
   const view = (item: ContextItem): ContextItem => captionKept && item.id === "self-facts" ? { ...item, text: item.text.split("\n").filter((line) => !line.startsWith("- scene:")).join("\n") } : item;
   const dropped = [...selection.dropped];
+  droppedSink?.({ act: intent.act, surface: intent.surface, base: baseTokens, budget: sized.budget, dropped: dropped.map((d) => `${d.id}:${d.reason}`) });
   const camera = volatile.some((item) => item.source === "camera" && keptItem(item));
   if (camera) candidates.push({ id: cameraRules.id, text: CAMERA_GUIDANCE, module: cameraRules });
 

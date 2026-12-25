@@ -637,6 +637,39 @@ async function streamTurn(actor: { id: string; role?: string }, surface: "chat" 
   }
 }
 
+/** COMPANION-PROMPT-01: one turn the way the robot takes it: makeDuplexDeps().reply, sentence by sentence, as the robot's TTS receives them.
+ * MAIPAI_AB_DUPLEX=1 uses it for the spoken arm; MAIPAI_AB_QUICK=1 turns robot.quick_reaction on for the device. firstWordMs is the first sentence handed to speech. */
+let duplexRobot: { deviceId: string } | null = null;
+async function duplexTurn(actor: { id: string; role?: string }, text: string): Promise<{ reply: string; error: string | null; firstWordMs: number | null; spokenCueMs: number | null; toolStartMs: number | null; firstStatusMs: number | null; totalMs: number; sentences: string[] }> {
+  const { makeDuplexDeps } = await import("@/lib/duplexDeps");
+  const { issueDeviceToken } = await import("@/lib/deviceTokens");
+  const { setValue } = await import("@/lib/settings");
+  if (!duplexRobot) {
+    duplexRobot = issueDeviceToken(actor.id, "robot", "Pip");
+    if (process.env.MAIPAI_AB_QUICK === "1") setValue(actor as never, `device:${duplexRobot.deviceId}`, "robot.quick_reaction", true);
+  }
+  const deps = makeDuplexDeps(actor as never, undefined, duplexRobot.deviceId, (async () => ({ ok: false })) as never);
+  const t0 = performance.now();
+  const at = () => performance.now() - t0;
+  const sentences: string[] = [];
+  let firstWordMs: number | null = null;
+  try {
+    for await (const sentence of deps.reply(text, [])) {
+      if (firstWordMs === null && sentence.trim()) firstWordMs = at();
+      sentences.push(sentence);
+    }
+    return { reply: sentences.join(" ").replace(/\s+/g, " ").trim(), error: null, firstWordMs, spokenCueMs: null, toolStartMs: null, firstStatusMs: null, totalMs: at(), sentences };
+  } catch (err) {
+    return { reply: sentences.join(" "), error: (err as Error).message, firstWordMs, spokenCueMs: null, toolStartMs: null, firstStatusMs: null, totalMs: at(), sentences };
+  }
+}
+
+if (process.env.MAIPAI_AB_DROPS) {
+  const { setDroppedSink } = await import("@/lib/turnMachine/messages");
+  const rows: unknown[] = [];
+  setDroppedSink((row) => { rows.push(row); try { writeFileSync(process.env.MAIPAI_AB_DROPS!, JSON.stringify(rows)); } catch { /* bench only */ } });
+}
+
 async function pacedBeforeSearchTurn(): Promise<void> {
   // RECENCY-02: the pace protects a real search engine from a burst; fixture search has nothing to protect.
   if (fixtureSearch) return;
@@ -800,7 +833,7 @@ async function main(): Promise<void> {
         await pacedBeforeSearchTurn();
         const mark = tee.queries.length;
         proxy.reset();
-        const r = await streamTurn(people.owner, "chat", found.prompt, true, true);
+        const r = process.env.MAIPAI_AB_DUPLEX === "1" ? await duplexTurn(people.owner, found.prompt) : await streamTurn(people.owner, "chat", found.prompt, true, true);
         const queries = tee.queries.slice(mark);
         runs.push({ ...base, arm: "S", item: row.id, category, rep, turn: null, prompt: found.prompt, reply: r.error ? "" : r.reply, words: r.error ? 0 : words(r.reply), ttftMs: r.firstWordMs, totalMs: r.totalMs, promptTokens: null, completionTokens: null, finishReason: null, correct: "expectedAll" in found && found.expectedAll ? containsExpected(r.reply, found.expectedAll as string[]) : null, factsRecalled: null, error: r.error, stream: { firstWordMs: r.firstWordMs, spokenCueMs: r.spokenCueMs, toolStartMs: r.toolStartMs, firstStatusMs: r.firstStatusMs, searched: queries.length > 0, searchQueries: queries, engineRequests: proxy.requests.map((q) => ({ promptTokens: q.promptTokens ?? null, cachedTokens: q.cachedTokens ?? null, tools: q.tools.length, toolChoice: q.toolChoice ?? null })) } });
         save(runs, env);
