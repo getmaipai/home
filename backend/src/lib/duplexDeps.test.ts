@@ -205,7 +205,7 @@ describe("speculative start on the duplex path (owner-approved 2026-12-20)", () 
       const entry: Run = { text, opts, released: false };
       runs.push(entry);
       void (opts.speculation as { confirmed: Promise<boolean> } | undefined)?.confirmed.then((ok) => { entry.released = ok; });
-      async function* tokens() { yield "It is half past two. "; yield "Anything else?"; return { done: true }; }
+      async function* tokens() { yield "It is half past two. "; yield "Enjoy the afternoon."; return { done: true }; }
       return Promise.resolve({ ok: true, kind: "stream", conversationId: "conv-s", signal: { target: "chat", repair: "none" }, cueSuppressed: false, tokens: tokens(), finalize: () => ({}), ...extra }) as never;
     }) as never;
     return { runs, run };
@@ -220,7 +220,7 @@ describe("speculative start on the duplex path (owner-approved 2026-12-20)", () 
     expect(runs).toHaveLength(1);
     expect(runs[0]?.opts.speculation).toBeDefined();
     expect(runs[0]?.released).toBe(false);
-    expect(await collect(deps.reply("what time is it", []))).toEqual(["It is half past two. ", "Anything else?"]);
+    expect(await collect(deps.reply("what time is it", []))).toEqual(["It is half past two. ", "Enjoy the afternoon."]);
     expect(runs).toHaveLength(1);
     expect(runs[0]?.released).toBe(true);
   });

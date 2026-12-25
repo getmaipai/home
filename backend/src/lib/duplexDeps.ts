@@ -39,6 +39,9 @@ import { isSleepRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
 import { replyMoodFor, robotCue } from "@/lib/robotAddressedCue";
 import { unheardLineFor } from "@/lib/unheardLine";
 import { closingLineFor, isClosingTurn } from "@/lib/closingLine";
+import { createFillerFilter, noteReplyTrim } from "@/lib/replyFiller";
+import { REPLY_FILLER_KEY } from "@/settings/replyFillerKeys";
+import { carriesCrisisSignal, evaluateSafety } from "@/lib/safety";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
@@ -622,11 +625,15 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       };
       const iterator = splitSentences(result.tokens)[Symbol.asyncIterator]();
       let fullText = "";
+      // REPLY-FILLER-01: praise openers, closing offers and stacked reassurance are cut from what the robot speaks (lib/replyFiller.ts). Never on a turn where the
+      // person's words carry a crisis signal, and a household setting turns it off. A held sentence waits at most until its own end.
+      const trimFiller = getHouseholdSettingValue(REPLY_FILLER_KEY) !== false && !carriesCrisisSignal(evaluateSafety(text, speakerAgeBand(actor, new Date())));
+      const fillerGuard = trimFiller ? createFillerFilter({ onTrim: noteReplyTrim }) : null;
       try {
         for (;;) {
           const step = yield* orFiller(iterator.next());
           if (step.done) {
-            const rest = cueEcho.flush();
+            const rest = fillerGuard ? fillerGuard.feed(cueEcho.flush()) + fillerGuard.flush() : cueEcho.flush();
             if (rest !== "") { fullText += rest; started = true; yield rest; }
             const value = finalizeOnce(fullText.trim(), step.value);
             // A package or command answer (what time, a joke, a timer) never streams: the turn holds it as its finished reply. Say it.
@@ -638,7 +645,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
             break;
           }
           passCues();
-          const said = cueEcho.feed(step.value);
+          const said = fillerGuard ? fillerGuard.feed(cueEcho.feed(step.value)) : cueEcho.feed(step.value);
           if (said === "") continue;
           fullText += said;
           started = true;
