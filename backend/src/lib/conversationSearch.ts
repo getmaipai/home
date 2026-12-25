@@ -48,14 +48,15 @@ interface Row {
   replySnippet: string;
 }
 
-export function searchChats(actor: PersonRow, query: string, options: { limit?: number; offset?: number } = {}): ChatSearchResult {
+export function searchChats(actor: PersonRow, query: string, options: { limit?: number; offset?: number; conversationId?: string } = {}): ChatSearchResult {
   const limit = Math.min(Math.max(1, Math.floor(options.limit ?? CHAT_SEARCH_MAX_RESULTS)), CHAT_SEARCH_MAX_RESULTS);
   const offset = Math.max(0, Math.floor(options.offset ?? 0));
   const text = query.trim();
 
   // Titles: only on the first page, every typed word must be in the title.
   let chats: ChatSearchChat[] = [];
-  if (offset === 0) {
+  const only = options.conversationId; // CODE-09: find in session, one of the caller's own chats; no title rows
+  if (offset === 0 && !only) {
     const words = fold(text).split(/\s+/).filter(Boolean);
     const own = db.select().from(conversations)
       .where(and(eq(conversations.personId, actor.id), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
@@ -85,13 +86,14 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
        JOIN conversations c ON c.id = ct.conversation_id
       WHERE conversation_turns_fts MATCH ?
         AND c.person_id = ? AND ct.person_id = ?
+        ${only ? "AND ct.conversation_id = ?" : ""}
         AND c.status <> 'deleted' AND c.mode <> 'temporary'
         AND ct.status = 'done' AND ct.plugin_id IS NOT 'film'
         AND NOT EXISTS (SELECT 1 FROM conversation_turns s WHERE s.conversation_id = ct.conversation_id AND s.supersedes = ct.id)
         ${minor ? "AND ct.safety_flagged = 0 AND ct.safety_action <> 'refuse' AND ct.crisis_signal = 0 AND c.coding_session_id IS NULL" : ""}
       ORDER BY ct.created_at DESC, ct.rowid DESC
       LIMIT ? OFFSET ?`,
-  ).all(fts, actor.id, actor.id, limit + 1, offset) as Row[];
+  ).all(...[fts, actor.id, actor.id, ...(only ? [only] : []), limit + 1, offset] as [string, ...Array<string | number>]) as Row[];
 
   const more = rows.length > limit;
   const page = rows.slice(0, limit);

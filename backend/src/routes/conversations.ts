@@ -559,6 +559,7 @@ const ChatSearchQuerySchema = z.object({
   q: z.string().min(1).describe("Words to find; every word must match"),
   limit: z.coerce.number().int().min(1).default(CHAT_SEARCH_MAX_RESULTS).describe("Messages per page (at most 30)"),
   offset: z.coerce.number().int().min(0).default(0).describe("Where the next page starts (from next_offset)"),
+  conversation_id: z.string().min(1).optional().describe("Search inside this one chat of yours only (find in session); no chat titles come back"),
 });
 const SnippetPartSchema = z.object({ text: z.string(), match: z.boolean().describe("True for the words that matched") });
 const ChatSearchResultSchema = z.object({
@@ -590,9 +591,9 @@ const chatSearchRoute = createRoute({
 
 conversationsRoutes.openapi(chatSearchRoute, (c) => {
   const actor = c.get("person");
-  const { q, limit, offset } = c.req.valid("query");
+  const { q, limit, offset, conversation_id: conversationId } = c.req.valid("query");
   if (q.trim().length < CHAT_SEARCH_MIN_CHARS) return c.json({ error: "Type at least two letters to search your chats." }, 400);
-  return c.json(searchChats(actor, q, { limit, offset }), 200);
+  return c.json(searchChats(actor, q, { limit, offset, ...(conversationId ? { conversationId } : {}) }), 200);
 });
 
 // Registered before the "/:id" family on purpose: Hono matches in

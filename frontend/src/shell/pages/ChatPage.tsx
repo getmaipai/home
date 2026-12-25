@@ -46,6 +46,7 @@ import { ImageEditor } from "@maipai/ui/src/elements/image-editor";
 import { useImageEditor } from "@/apps/chat/useImageEditor";
 import { Button } from "@maipai/ui/src/ui/button";
 import { ChatSearchResults } from "@/shell/chatSearch/ChatSearchResults";
+import { ChatFindInSession } from "@/shell/chatSearch/ChatFindInSession";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@maipai/ui/src/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { VoiceConversation } from "@maipai/ui/src/elements/voice-conversation";
@@ -2014,6 +2015,7 @@ export function ChatPage({ person }: { person: Roster }) {
                 <ChatHeaderBar />
                 <ChatHeaderActions />
               </header>}
+          <ChatFindInSession onOpen={(hit) => setSearchOrigin({ conversationId: hit.conversation_id, turnId: hit.turn_id, role: hit.speaker === "user" ? "user" : "assistant", nonce: Date.now() })} />
           {bareMode ? (
             // COORDINATOR, 2026-09-22: "while it is on, it is obvious...
             // a persistent visible marker on the conversation for as

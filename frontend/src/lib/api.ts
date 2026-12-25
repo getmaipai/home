@@ -1757,9 +1757,10 @@ export const api = {
       .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null, needs_you_total: 0, archived_total: 0 } : { items: body?.items ?? [], next_cursor: body?.next_cursor ?? null, needs_you_total: body?.needs_you_total ?? 0, archived_total: body?.archived_total ?? 0 })); // an empty {} is an empty page
   },
   // CHAT-19: the chat history search box, your own chats by title and message text.
-  searchChats: (q: string, offset?: number) => {
+  searchChats: (q: string, offset?: number, conversationId?: string) => {
     const params = new URLSearchParams({ q });
     if (offset) params.set("offset", String(offset));
+    if (conversationId) params.set("conversation_id", conversationId);
     return request<ChatSearchResult>(`/api/conversations/search/chats?${params.toString()}`);
   },
   incognitoConversationList: (person?: string) => {

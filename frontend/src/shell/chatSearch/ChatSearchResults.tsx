@@ -20,13 +20,13 @@ function useDebounced(value: string, ms: number): string {
   return debounced;
 }
 
-export function ChatSearchResults({ query, onOpen, debounceMs = 250 }: { query: string; onOpen: (conversationId: string, messageId: string, hit: ChatSearchMessage) => void; debounceMs?: number }) {
+export function ChatSearchResults({ query, onOpen, debounceMs = 250, conversationId }: { query: string; onOpen: (conversationId: string, messageId: string, hit: ChatSearchMessage) => void; debounceMs?: number; /** CODE-09 find in session: look inside this one chat only. */ conversationId?: string }) {
   const typed = query.trim();
   const settled = useDebounced(typed, debounceMs);
   const enabled = settled.length >= CHAT_SEARCH_MIN_CHARS && settled === typed;
   const search = useInfiniteQuery({
-    queryKey: ["chat-search", settled],
-    queryFn: ({ pageParam }) => api.searchChats(settled, pageParam || undefined),
+    queryKey: ["chat-search", settled, conversationId ?? null],
+    queryFn: ({ pageParam }) => conversationId ? api.searchChats(settled, pageParam || undefined, conversationId) : api.searchChats(settled, pageParam || undefined),
     initialPageParam: 0,
     getNextPageParam: (last) => last.next_offset ?? undefined,
     enabled,
