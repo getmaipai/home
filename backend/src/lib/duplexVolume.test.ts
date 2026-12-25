@@ -24,3 +24,40 @@ describe("a spoken volume request", () => {
     });
   }
 });
+
+describe("a person who cannot hear the robot, or finds it too loud (VOICE-FEEDBACK-01)", () => {
+  const TREE = "The tallest tree is a redwood.";
+  for (const line of ["Rivet I can't hear you", "Rivet it's too quiet", "Rivet speak up", "Rivet you're too quiet", "Rivet I can not hear you very well"]) {
+    test(`${line}: one step louder and the last words again`, async () => {
+      const rig = makeRig();
+      await rig.say("Rivet what is the tallest tree");
+      await rig.say(line);
+      expect(volumeCommands(rig).map((c) => c.command_id)).toEqual(["volume_up"]);
+      expect(says(rig)).toEqual([TREE, TREE]);
+      rig.close();
+    });
+  }
+  for (const line of ["Rivet it's too loud", "Rivet you're shouting", "Rivet quiet down", "Rivet not so loud"]) {
+    test(`${line}: one step quieter, no repeat`, async () => {
+      const rig = makeRig();
+      await rig.say("Rivet what is the tallest tree");
+      await rig.say(line);
+      expect(volumeCommands(rig).map((c) => c.command_id)).toEqual(["volume_down"]);
+      expect(says(rig)).toEqual([TREE, "Okay, quieter."]);
+      rig.close();
+    });
+  }
+  test("a line about the room is not a volume request", async () => {
+    const rig = makeRig();
+    await rig.say("Rivet it's too quiet in here");
+    expect(volumeCommands(rig)).toEqual([]);
+    rig.close();
+  });
+  test("nothing said yet: louder, with the plain confirmation", async () => {
+    const rig = makeRig();
+    await rig.say("Rivet I can't hear you");
+    expect(volumeCommands(rig).map((c) => c.command_id)).toEqual(["volume_up"]);
+    expect(says(rig)).toEqual(["Okay, louder."]);
+    rig.close();
+  });
+});

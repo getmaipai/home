@@ -659,7 +659,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const line = deps.unheardLine?.();
     if (line) startReply("", false, line, "unheard_line");
   }
+  /** What the model last said aloud, so "I can't hear you" can say it again a step louder. Command lines and fixed lines never replace it. */
+  let lastModelSaid = "";
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE, reason?: string) {
+    const sayLog: string[] | null = modelTurn ? [] : null;
     generation += 1;
     // TURN-LINE-01: a reply that never reached the robot's speaker before this one replaces it is a turn that ended without a voice.
     if (replyStamps && replyStamps.sent === undefined) finishTurn(replyStamps, "dropped-other", "replaced");
@@ -701,6 +704,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     replyTask = (async () => {
       /** Synthesize one sentence and append every frame it hands back. */
       async function speak(sentence: string) {
+        if (sayLog) { sayLog.push(sentence); lastModelSaid = sayLog.join(" "); }
         if (!closed && generation === gen && !replyEnded) send({ type: "transcript", role: "assistant", text: sentence, final: true }); // the robot shows these words and keeps them for "say that again"
         const source = deps.synthesize(sentence);
         const frames = await toFrameIterator(source);
@@ -1032,7 +1036,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     }
     if (spoken) {
       for (const message of spoken.messages) send(message);
-      startReply(lastFinalText, false, spoken.say);
+      // "I can't hear you": the volume went up a step, so say the last thing again at the new level.
+      startReply(lastFinalText, false, spoken.repeatLast && lastModelSaid !== "" ? lastModelSaid : spoken.say);
       return;
     }
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });

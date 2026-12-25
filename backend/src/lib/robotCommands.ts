@@ -31,7 +31,7 @@ export const MAX_TURN_DEG_PER_S = 30;
 /** How long hold_still keeps the body still unless told otherwise. */
 const HOLD_STILL_SECONDS = 120;
 
-export type ParsedRobotCommand = { id: RobotCommandId; level?: number };
+export type ParsedRobotCommand = { id: RobotCommandId; level?: number; /** "I can't hear you": louder and say the last words again. */ repeat?: boolean };
 
 export type RobotCommandMessage =
   | { type: "command"; name: "volume"; command_id: "volume_up" | "volume_down" | "volume_set"; level: number }
@@ -49,7 +49,8 @@ export type RobotCommandMessage =
   | { type: "command"; name: "hold_still"; command_id: "hold_still"; seconds: number }
   | { type: "command"; name: "look_at_speaker"; command_id: "look_at_me" };
 
-export type RobotCommandOutcome = { say: string; messages: RobotCommandMessage[] };
+/** `repeatLast`: the person could not hear, so the volume went up and the robot says its last words again. */
+export type RobotCommandOutcome = { say: string; messages: RobotCommandMessage[]; repeatLast?: boolean };
 
 export type RobotCommandContext = {
   /** The robot's current volume setting, 20 to 100. */
@@ -72,9 +73,12 @@ function leading(words: string[], phrases: string[]): number {
 }
 
 const VOLUME_NOUN = "(your |the |my )?volume";
-const RULES: { id: RobotCommandId; re: RegExp }[] = [
+const RULES: { id: RobotCommandId; re: RegExp; repeat?: boolean }[] = [
+  // About the robot's own voice, said to it: louder and again, or softer. A line about the room ("too quiet in here") is longer and goes to the model.
+  { id: "volume_up", repeat: true, re: /^((i )?(cant|can not|cannot|couldnt) hear (you|u)( (well|very well|that|anything))?|(its|it is|youre|you are|thats|that is) (too |a bit |a little |so |really )?(quiet|soft|low|faint|hard to hear)|speak up)$/ },
+  { id: "volume_down", re: /^((its|it is|thats|that is|youre|you are) (too |a bit |a little |so |really )?(loud|noisy|shouting|yelling)|youre shouting|you are shouting|quiet down|not so loud)$/ },
   { id: "volume_down", re: new RegExp(`^((lower|reduce|decrease|drop|turn down) ${VOLUME_NOUN}|turn ${VOLUME_NOUN} down|volume down|quieter|softer|turn it down|make it (a bit |a little )?(quieter|softer|lower)|go (a bit |a little )?(quieter|softer|lower)|(turn|bring|take) ${VOLUME_NOUN.replace("volume","(volume|sound)")} down|make ${VOLUME_NOUN} (lower|quieter|softer)|(be|get|speak|talk|sound) (more )?(quieter|softer|quietly|softly))$`) },
-  { id: "volume_up", re: new RegExp(`^((raise|increase|boost|turn up) ${VOLUME_NOUN}|turn ${VOLUME_NOUN} up|volume up|louder|speak up|turn it up|make it (a bit |a little )?(louder|higher)|go (a bit |a little )?(louder|higher)|(turn|bring|take) ${VOLUME_NOUN.replace("volume","(volume|sound)")} up|make ${VOLUME_NOUN} (higher|louder)|(be|get|speak|talk|sound) (more )?(louder|loudly))$`) },
+  { id: "volume_up", re: new RegExp(`^((raise|increase|boost|turn up) ${VOLUME_NOUN}|turn ${VOLUME_NOUN} up|volume up|louder|turn it up|make it (a bit |a little )?(louder|higher)|go (a bit |a little )?(louder|higher)|(turn|bring|take) ${VOLUME_NOUN.replace("volume","(volume|sound)")} up|make ${VOLUME_NOUN} (higher|louder)|(be|get|speak|talk|sound) (more )?(louder|loudly))$`) },
   { id: "turn_around", re: /^(turn|spin) (yourself )?around$/ },
   { id: "look_at_me", re: /^(look at (me|us)|look (over )?here|look this way|over here|face (me|us)|turn (to|toward|towards) (me|us)|turn this way)$/ },
   { id: "look_left", re: /^(look|turn) (to )?(the |your )?left$/ },
@@ -83,7 +87,7 @@ const RULES: { id: RobotCommandId; re: RegExp }[] = [
   { id: "look_down", re: /^look down$/ },
   { id: "face_front", re: /^(face (the )?front|(look|face) (forward|straight|ahead|straight ahead)|come back|back to front)$/ },
   { id: "hold_still", re: /^(stop moving|hold still|stay still|be still|freeze|dont move|do not move|stay put)$/ },
-  { id: "be_quiet", re: /^(be quiet|stop talking|stop speaking|quiet|quiet down|hush|shush|silence)$/ },
+  { id: "be_quiet", re: /^(be quiet|stop talking|stop speaking|quiet|hush|shush|silence)$/ },
 ];
 const SET_RE = new RegExp(`^(set )?${VOLUME_NOUN} (to |at )?(\\d{1,3})( percent)?$`);
 
@@ -114,7 +118,7 @@ export function parseRobotCommand(text: string, names: string[] = ["reachy"]): P
     const level = Number(set[4]);
     return level >= 0 && level <= 100 ? { id: "volume_set", level } : null;
   }
-  for (const rule of RULES) if (rule.re.test(core)) return { id: rule.id };
+  for (const rule of RULES) if (rule.re.test(core)) return rule.repeat ? { id: rule.id, repeat: true } : { id: rule.id };
   return null;
 }
 
@@ -145,7 +149,7 @@ export function runRobotCommand(command: ParsedRobotCommand, ctx: RobotCommandCo
       }
       if (!ctx.setVolume(target)) return { say: "I can't change my volume for you.", messages: [] };
       const say = command.id === "volume_up" ? "Okay, louder." : command.id === "volume_down" ? "Okay, quieter." : `Okay, volume ${target}.`;
-      return { say, messages: [{ type: "command", name: "volume", command_id: command.id, level: target }] };
+      return { say, messages: [{ type: "command", name: "volume", command_id: command.id, level: target }], ...(command.repeat ? { repeatLast: true } : {}) };
     }
     case "turn_around":
       return { say: "Okay, turning around.", messages: [{ type: "command", name: "turn", command_id: "turn_around", yaw_deg: 180, max_deg_per_s: MAX_TURN_DEG_PER_S }] };
