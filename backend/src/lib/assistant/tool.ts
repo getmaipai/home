@@ -27,6 +27,7 @@ import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { addPersonalWatch, listPersonalWatches, removePersonalWatch } from "@/lib/personalWatches";
 import { parseWatchSentence } from "@/lib/parseWatchSentence";
 import { watchFields, type WatchFields } from "@/lib/watchDraft";
+import { addNote, checkNoteDraft, noteCard, NOTE_KINDS } from "@/lib/noteStore";
 import { checkGoalDraft, createGoal, goalDraftSummary } from "@/lib/goalStore";
 import { TRACKER_KINDS, tickRowByValues, checkNewRow, checkTrackerDraft, createTracker, addRow, describeCells, draftSummary, findTracker, trackerLines, type ColumnInput, type TrackerCreate } from "@/lib/trackerStore";
 
@@ -41,9 +42,9 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_list", "tracker_create", "tracker_add_row", "tracker_tick", "goal_add", "routine_create", "media_move", "translate_mode", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_list", "tracker_create", "tracker_add_row", "tracker_tick", "note_add", "goal_add", "routine_create", "media_move", "translate_mode", "rules_list", "rule_set", "rule_remove"] as const;
 /** These ask the person first, on a card that names what will change. */
-const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_create", "tracker_add_row", "goal_add", "routine_create", "rule_set", "rule_remove"]);
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_create", "tracker_add_row", "note_add", "goal_add", "routine_create", "rule_set", "rule_remove"]);
 const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list", "tracker_list"]);
 
 export type AssistantArgs = {
@@ -55,6 +56,8 @@ export type AssistantArgs = {
   columns?: ColumnInput[]; scope?: string; starter?: string; values?: Record<string, unknown>;
   /** goal_add: title, why (one sentence), an optional target_date (YYYY-MM-DD), an optional daily practice (one line) and its time (HH:MM). */
   why?: string; target_date?: string; practice?: string;
+  /** note_add: kind note, journal or log, and the text to keep (the sentence the person said). */
+  kind?: string;
   /** routine_create: the steps, each with its words, a time (HH:MM) and days (mon to sun) or one date (YYYY-MM-DD). */
   steps?: Array<{ text?: unknown; time?: unknown; days?: unknown; date?: unknown }>;
 };
@@ -79,6 +82,7 @@ export function assistantToolSpec(): ToolSpec {
       "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
       "a mail or calendar watch with its own title, sentence and schedule (watch_create title, what_to_check, source mail or calendar, about, from, every_hours 1 to 24, daily_cap; say the draft in your answer first; Home asks the person before it saves); " +
       "a small table the household keeps, like a chore chart or a habit tracker (tracker_list shows them with ids and columns; tracker_create title, columns as name and kind text, number, check, date or person, scope household or person, or starter chore_chart or habit_tracker; tracker_add_row id or title with values keyed by column name; tracker_tick id or title with values naming the row, such as the chore, and done false to untick, no question needed; say the plan in your answer first, Home asks the person before it saves); " +
+      "a note, a journal entry or a log line the person says in one sentence, like note that the boiler was serviced, add to my journal, or log: ran 5 km (note_add kind note, journal or log, and text: their words, short and in first person for a journal; say the words in your answer first, Home asks the person before it saves; they go to the person's own Notes, Journal or Log on the Trackers page, with today's date), " +
       "a personal goal the person tells you about (goal_add title, why in one sentence, optional target_date YYYY-MM-DD, optional practice as one line with its time as HH:MM; say the goal in your answer first, Home asks the person before it saves; reviews and Done today are on the Goals page); " +
       "a routine of several timed steps the person describes in words or shows in a photo of a letter or flyer (routine_create with steps, each text for what Home should do, time as HH:MM and days as mon to sun, or date as YYYY-MM-DD for one day only; say the steps in your answer first, Home asks the person before it saves; if you cannot read the picture, say so and ask for a clearer photo, never guess a date), " +
       "moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
@@ -95,7 +99,7 @@ export function assistantToolSpec(): ToolSpec {
         title: { type: "string" }, what_to_check: { type: "string" }, source: { type: "string", enum: ["mail", "calendar"] }, about: { type: "string" }, from: { type: ["string", "null"] }, every_hours: { type: "integer" }, daily_cap: { type: "integer" },
         columns: { type: "array", items: { type: "object", properties: { name: { type: "string" }, kind: { type: "string", enum: [...TRACKER_KINDS] } }, required: ["name", "kind"], additionalProperties: false } },
         scope: { type: "string", enum: ["household", "person"] }, starter: { type: "string", enum: ["chore_chart", "habit_tracker"] }, values: { type: "object" },
-        why: { type: "string" }, target_date: { type: "string" }, practice: { type: "string" },
+        kind: { type: "string", enum: [...NOTE_KINDS] }, why: { type: "string" }, target_date: { type: "string" }, practice: { type: "string" },
         steps: { type: "array", maxItems: 8, items: { type: "object", properties: { text: { type: "string" }, time: { type: "string" }, days: { type: "array", items: { type: "string", enum: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] } }, date: { type: "string" } }, required: ["text", "time"], additionalProperties: false } },
       },
       additionalProperties: false,
@@ -170,6 +174,10 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
     const draft = draftSummary(actor, trackerDraftOf(args));
     if (!draft || checkTrackerDraft(actor, trackerDraftOf(args))) return null;
     return `Make ${draft.scope === "person" ? "your own" : "a household"} tracker "${draft.title}" with the columns ${draft.columns.map((c) => `${c.name} (${c.kind})`).join(", ")}?`;
+  }
+  if (args.action === "note_add") {
+    const input = { kind: args.kind, text: args.text };
+    return checkNoteDraft(actor, input) ? null : noteCard(args.kind as (typeof NOTE_KINDS)[number], String(args.text));
   }
   if (args.action === "goal_add") {
     const input = { title: args.title, why: args.why, target_date: args.target_date, practice: args.practice, practice_time: args.time };
@@ -334,6 +342,10 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
     case "tracker_create": {
       const made = createTracker(actor, trackerDraftOf(args));
       return made.ok ? `Made the ${made.value.scope === "person" ? "personal" : "household"} tracker "${made.value.title}" (${made.value.id}) with the columns ${made.value.columns.map((c) => c.name).join(", ")}. It is on the Trackers page.` : fail(made.error);
+    }
+    case "note_add": {
+      const written = addNote(actor, { kind: args.kind, text: args.text });
+      return written.ok ? `Saved to ${written.value.tracker} (${written.value.date}). It is on the Trackers page, and only you can read it.` : fail(written.error);
     }
     case "goal_add": {
       const made = createGoal(actor, { title: args.title, why: args.why, target_date: args.target_date, practice: args.practice, practice_time: args.time, source: "chat" });

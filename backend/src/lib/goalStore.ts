@@ -76,7 +76,7 @@ export function streakOf(days: readonly string[], today: string): number {
 }
 
 /** The calendar day in the person's own time zone, as YYYY-MM-DD. */
-function dayIn(personId: string, now: Date): string {
+export function dayIn(personId: string, now: Date): string {
   let zone = defaultZone(personId);
   try { new Intl.DateTimeFormat("en-CA", { timeZone: zone }); } catch { zone = "UTC"; }
   return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

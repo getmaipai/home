@@ -1540,6 +1540,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/newsMinorFloor.ts` | applyNewsMinorFloor |
 | `backend/src/lib/noLinkWalk.ts` | walkNoLinks |
 | `backend/src/lib/notAvailable.ts` | NOT_AVAILABLE_HERE |
+| `backend/src/lib/noteStore.ts` | NOTE_KINDS, checkNoteDraft, noteCard, addNote |
 | `backend/src/lib/notes/access.ts` | canReadNotes, visibleVaults, actingRole |
 | `backend/src/lib/notes/boundary.ts` | MAX_RECALLED_NOTES, promoteMemoryToNote, notesWithheld, recallNoteItems, dropShownPointers |
 | `backend/src/lib/notes/captureParse.ts` | isSaveIntent, buildChecklist, classifyEntry |

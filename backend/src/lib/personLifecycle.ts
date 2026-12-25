@@ -314,6 +314,13 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   const mediaNow = new Date().toISOString();
   sqlite.query("DELETE FROM price_watches WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM errands WHERE person_id = ?").run(personId);
+  // HOME-08: a person's own trackers (Notes, Journal, Log and any they made) go with them; their rows are deleted first. Household trackers stay.
+  // Goals first (and their reviews), so no goal.practice_tracker_id points at a tracker deleted just below. A goal is its person's alone.
+  sqlite.query("DELETE FROM goal_reviews WHERE person_id = ?").run(personId);
+  sqlite.query("DELETE FROM goals WHERE person_id = ?").run(personId);
+  // A future table that points at a tracker (a tick log) needs ON DELETE cascade on that foreign key, or a delete line here before this one.
+  sqlite.query("DELETE FROM tracker_rows WHERE tracker_id IN (SELECT id FROM trackers WHERE owner_person_id = ? AND scope = 'person')").run(personId);
+  sqlite.query("DELETE FROM trackers WHERE owner_person_id = ? AND scope = 'person'").run(personId);
   sqlite.query("DELETE FROM inbound_bindings WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM media_progress WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM media_watch_sessions WHERE person_id = ?").run(personId);
