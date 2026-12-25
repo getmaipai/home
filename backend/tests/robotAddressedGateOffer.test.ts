@@ -211,8 +211,9 @@ describe("what the duplex session is told", () => {
   test("gateOutcome turns a decision into the session's instruction", () => {
     expect(gateOutcome(null)).toBe("allow");
     expect(gateOutcome({ verdict: "answer", reason: "name_address" })).toBe("allow");
-    expect(gateOutcome({ verdict: "ignore", reason: "judge_not_for_me" })).toBe("drop");
-    expect(gateOutcome({ verdict: "offer", reason: "judge_could_be", cues: [{ type: "cue", cue: "offer", bearing_rad: A }] })).toEqual({ action: "drop", cues: [{ type: "cue", cue: "offer", bearing_rad: A }] });
+    // TURN-LINE-01: a drop carries the gate's reason so the turn's log line can say why the robot stayed quiet; the session reads only `action`.
+    expect(gateOutcome({ verdict: "ignore", reason: "judge_not_for_me" })).toEqual({ action: "drop", reason: "judge_not_for_me" });
+    expect(gateOutcome({ verdict: "offer", reason: "judge_could_be", cues: [{ type: "cue", cue: "offer", bearing_rad: A }] })).toEqual({ action: "drop", reason: "judge_could_be", cues: [{ type: "cue", cue: "offer", bearing_rad: A }] });
     expect(gateOutcome({ verdict: "answer", reason: "judge_could_be", answerText: "One. Two.", cues: [{ type: "cue", cue: "relax" }] })).toEqual({ action: "allow", text: "One. Two.", cues: [{ type: "cue", cue: "relax" }] });
   });
 
