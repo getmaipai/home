@@ -10,7 +10,6 @@
 // stay in memory.ts's own canRead() (RULES-AND-LEARNED-COMPONENTS.md,
 // "household privacy and disclosure ... filtered before the prompt,
 // never left to the model").
-import { placementSceneLine } from "@/lib/robotPlacement";
 import { isGuestRole } from "@/lib/audience";
 import { stableToolOrder } from "@/lib/turnMachine/budget";
 import { householdHomePlaceName } from "@/lib/places";
@@ -833,9 +832,6 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // BOT-HEALTH-ASK-01: this robot's own readings, so it can answer about itself. Guesses and unknowns are said as such.
     items.push({ id: "robot-health", text: robotHealthLine(state.deviceId, now.getTime()), source: "scene", subjects: [], disclosure: "child_ok" });
     if (scene) items.push({ id: "robot-scene", text: scene, source: "camera", subjects: [], disclosure: "child_ok" });
-    // PLACEMENT-01: where the robot stands, only when it measured it, always as a guess. Unknown adds no line at all.
-    const standing = placementSceneLine(state.deviceId);
-    if (standing) items.push({ id: "robot-placement", text: standing, source: "scene", subjects: [], disclosure: "child_ok" });
     // PLACE-04: where this robot stands, one line, the room name only (P5). While a question waits it says what was asked.
     const room = roomCueLine(state.deviceId);
     if (room) items.push({ id: "robot-room", text: room, source: "memory", subjects: [], disclosure: "child_ok" });

@@ -66,18 +66,6 @@ describe("robot.volume and robot.brightness", () => {
 });
 
 describe("the frame route", () => {
-  test("PLACEMENT-01: the robot's own guess of where it stands rides with a picture; none sent leaves it unknown", async () => {
-    const { robot, deviceId } = await household();
-    const { placementFact, clearPlacementsForTests } = await import("@/lib/robotPlacement");
-    clearPlacementsForTests();
-    await robot.postBytes("/api/devices/me/vision?people=1&light=dim", JPEG, "image/jpeg");
-    expect(placementFact(deviceId)).toBeNull();
-    const res = await robot.postBytes("/api/devices/me/vision?people=1&placement=raised&placement_confidence=0.60", JPEG, "image/jpeg");
-    expect(res.status).toBeLessThan(500);
-    expect(placementFact(deviceId)).toContain("something raised");
-    expect((await robot.postBytes("/api/devices/me/vision?placement=floor&placement_confidence=0.9", JPEG, "image/jpeg")).status).toBe(400);
-  });
-
   test("a robot's picture is described, dropped, and the answer carries no description", async () => {
     const { robot, deviceId } = await household();
     const res = await robot.postBytes("/api/devices/me/vision?people=1&light=dim", JPEG, "image/jpeg");

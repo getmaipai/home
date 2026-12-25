@@ -171,15 +171,4 @@ describe("a line for being set down claims nothing about where the robot stands"
       expect(prompt).toContain("It does not know what kind of surface it is on");
     }
   });
-
-  test("being handled forgets where the robot stood", async () => {
-    const { deviceId } = await robot();
-    const { liveHandlingLine } = await lib();
-    const placement = await import("@/lib/robotPlacement");
-    placement.notePlacement(deviceId, "low", 0.8);
-    expect(placement.placementFact(deviceId)).toContain("something low");
-    await liveHandlingLine(deviceId, "carry", { complete: says("Up we go."), now: 1_000 });
-    expect(placement.placementFact(deviceId)).toBeNull();
-    expect(placement.placementSceneLine(deviceId)).toBeNull();
-  });
 });

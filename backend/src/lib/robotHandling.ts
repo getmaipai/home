@@ -13,7 +13,6 @@ import { clipTextPassesFloor } from "@/lib/robotLineFloor";
 import { makeDir } from "@/lib/classFolders";
 import { topicBlockFor, withTopicBlock } from "@/lib/topicPrompt";
 import { maySayUnheard } from "@/lib/robotReplyExpected";
-import { clearPlacement } from "@/lib/robotPlacement";
 
 export const HANDLING_EVENTS = ["carry", "held", "tipped", "down"] as const;
 export type HandlingEvent = (typeof HANDLING_EVENTS)[number];
@@ -29,7 +28,7 @@ const ROOT = join(dataDir, "robot-clips");
 /** A handled robot is usually not listening, so a line must not ask anything: nobody would hear the answer (REPLY-EXPECTED-01). */
 const sayable = (text: string): boolean => maySayUnheard(text) && clipTextPassesFloor(text);
 
-/** PLACEMENT-01: a robot does not know what it was put on, or what it can see from there, unless it measured it. */
+/** A robot that was just moved has not looked around yet: it knows nothing true about the surface, the height or the view, so the line claims none of them. */
 const NO_PLACE_CLAIM = "It does not know what kind of surface it is on, how high up it is, or what it can see from there: say nothing about the floor, a table, the height or anything in view.";
 
 /** The hand-written lines a robot falls back to when no model has written a pool yet. */
@@ -70,7 +69,7 @@ const FALLBACK: Record<HandlingEvent, readonly string[]> = {
     "Gentle angle, gentle robot.",
     "Steady now, I am watching the world spin.",
   ],
-  // PLACEMENT-01: none of these says what the robot stands on or what it can see; it does not know when it is put down.
+  // None of these says what the robot stands on or what it can see; it does not know when it is put down.
   down: [
     "Down we go. Thank you.",
     "Landed safely.",
@@ -208,9 +207,6 @@ export async function liveHandlingLine(
   deps: { complete?: typeof complete; now?: number; budgetMs?: number; voice?: string; synthesize?: typeof synthesizeRecordedSpeech } = {},
 ): Promise<{ text: string; bytes: Uint8Array; contentType: string; voice?: string } | null> {
   const now = deps.now ?? Date.now();
-  // PLACEMENT-01: in someone's hands the robot stands nowhere. What it had worked out about its place is over, so a line written
-  // when it is set down again has nothing to claim until it has looked around from the new spot.
-  clearPlacement(deviceId);
   const remembered = recentLines.get(deviceId) ?? { texts: [], at: null };
   if (inFlight.has(deviceId) || (remembered.at !== null && now - remembered.at < RATE_GAP_MS)) return null;
   inFlight.add(deviceId);
