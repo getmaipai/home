@@ -15675,7 +15675,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1982
 msgid "setting.robot.wake.soft_word_sensitivity.option_label.high"
-msgstr "Alta"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1994
@@ -15700,7 +15700,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1979
 msgid "setting.robot.wake.soft_word_sensitivity.option.high"
-msgstr "Alta, responde a um sinal mais suave"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1991
@@ -19500,7 +19500,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1972
 msgid "setting.robot.wake.soft_word.help"
-msgstr "Permite que o robô acorde em silêncio quando você diz o nome dele numa frase e a Home entende que você estava falando com ele."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1996
@@ -20913,7 +20913,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1980
 msgid "setting.robot.wake.soft_word_sensitivity.option_label.low"
-msgstr "Baixa"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1992
@@ -20943,7 +20943,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1975
 msgid "setting.robot.wake.soft_word_sensitivity.help"
-msgstr "Baixa exige um sinal claro; alta responde a um sinal mais suave."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1987
@@ -20963,7 +20963,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1977
 msgid "setting.robot.wake.soft_word_sensitivity.option.low"
-msgstr "Baixa, exige um sinal claro"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1989
@@ -22263,7 +22263,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1981
 msgid "setting.robot.wake.soft_word_sensitivity.option_label.medium"
-msgstr "Média"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1993
@@ -22288,7 +22288,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1978
 msgid "setting.robot.wake.soft_word_sensitivity.option.medium"
-msgstr "Média, serve para a maioria dos cômodos"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1990
@@ -32784,7 +32784,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1976
 msgid "setting.robot.wake.soft_word_sensitivity.does"
-msgstr "Define a facilidade com que este método de despertar responde."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1988
@@ -34126,12 +34126,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1971
 msgid "setting.robot.wake.soft_word.label"
-msgstr "Palavra de despertar suave"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1974
 msgid "setting.robot.wake.soft_word_sensitivity.label"
-msgstr "Sensibilidade da palavra de despertar suave"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:199
@@ -41995,7 +41995,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1973
 msgid "setting.robot.wake.soft_word.does"
-msgstr "Acorda em silêncio quando você diz o nome dele numa frase e a Home entende que era com ele."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:77

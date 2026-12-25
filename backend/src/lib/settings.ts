@@ -143,6 +143,20 @@ function assertCanSetVoicePrintEnrollment(actor: PersonRow, targetId: string): S
   return { ok: false, status: 403, error: "Only a person can choose voice print enrollment for themselves, or a parent for a child." };
 }
 
+/** Reply alerts and the morning note read a person's mail and calendar, so they are adult switches. A teen or child cannot turn them on, and
+ * neither can an admin for them. The one allowance that exists stays: where an admin turned on `access.reply_alerts` for the person, their
+ * own reply alerts switch works. The morning note has no allowance. Turning a switch off is always allowed. */
+function assertMinorMayNotSwitchOnMail(personId: string, key: string, value: unknown): SettingsOpResult<true> {
+  if ((key !== "mail.reply_alerts" && key !== "brief.morning.enabled") || value !== true) return { ok: true, value: true };
+  const target = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
+  if (!target) return { ok: true, value: true };
+  const band = speakerAgeBand(target as PersonRow, new Date());
+  if (band !== "child" && band !== "teen") return { ok: true, value: true };
+  if (key === "mail.reply_alerts" && getSettingValueForPerson(personId, "access.reply_alerts") === true) return { ok: true, value: true };
+  const what = key === "mail.reply_alerts" ? "Reply alerts" : "The morning note";
+  return { ok: false, status: 403, error: `${what} read mail and are only for adults. A grown-up in the household can allow it in Settings, People, if the household allows it.` };
+}
+
 function assertCanSetPhotoUploads(actor: PersonRow, targetId: string): SettingsOpResult<true> {
   const targetRole = getPersonRole(targetId);
   if (!targetRole) return { ok: false, status: 403, error: "cannot access another person's settings" };
@@ -953,6 +967,10 @@ function setValueGated(
           ? assertCanSetPersonStorageCap(actor, parsed.id!)
           : assertCanAccessScope(actor, parsed, "write");
   if (!auth.ok) return auth;
+  if (parsed.kind === "person") {
+    const minorGate = assertMinorMayNotSwitchOnMail(parsed.id!, key, value);
+    if (!minorGate.ok) return minorGate;
+  }
 
   if (key === "synths.real_people" && parsed.kind === "person" && value === "all") {
     const target = db.select().from(people).where(and(eq(people.id, parsed.id!), isNull(people.deletedAt))).get();
