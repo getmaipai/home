@@ -32,11 +32,11 @@ async function say(text: string, hz: number): Promise<string> {
   stack.heard = { text, language: "en", confidence: 0.95 };
   await robot.say(1.6, 1.4, hz);
   await Bun.sleep(4000);
-  // The turn for this line: the newest user message of the first model request that ends with this very line. Older messages are history
+  // The turn for this line: the newest user message of the LAST chat request that ends with this very line (an early speculative request, built before the voice was matched, can come first and is discarded; the addressed judge's request is not a chat turn). Older messages are history
   // (they keep the context lines of earlier turns), so only the last one says who was speaking now.
   const asked = stack.requests().slice(before).map((r: any) => (r.messages ?? []) as Array<{ role: string; content: unknown }>)
-    .map((m) => m.filter((x) => x.role === "user").at(-1)).filter((m) => m && JSON.stringify(m.content).includes(text));
-  return asked.length ? JSON.stringify(asked[0]!.content) : "";
+    .map((m) => m.filter((x) => x.role === "user").at(-1)).filter((m) => m && JSON.stringify(m.content).includes(text) && JSON.stringify(m.content).includes("Context for this turn"));
+  return asked.length ? JSON.stringify(asked.at(-1)!.content) : "";
 }
 
 test("a learned voice is attributed to its name for addressing and memory, and another voice is not", async () => {
@@ -54,8 +54,11 @@ test("a learned voice is attributed to its name for addressing and memory, and a
 
   expect(list.find((p) => p.display_name === "Nova")?.role, "naming Nova must not make her more than a guest").toBe("guest");
   // Attribution is not permission: a guest keeps the child-safe band, and a spoken ask that only an adult may make still needs one.
-  const guest = await say("I like jazz music a lot", 500);
-  expect(guest).toMatch(/speaking right now is Nova/);
+  // Nova says something lasting about herself without the robot's name, right after the robot answered a stranger: it is not a follow-up to her,
+  // so it is not answered, but it is kept as hers (read below). Then she asks by name, and the model is told who is speaking.
+  await say("I like jazz music a lot", 500);
+  const guest = await say("Hey Reachy, what music should we play tonight", 500);
+  expect(guest, "the model was not told who was speaking on a guest's turn").toMatch(/speaking right now is Nova/);
   // What Nova said about herself is kept as hers: read the hub's own database from outside, as a person with the file would.
   const file = readdirSync(home.dataDir, { recursive: true }).map(String).find((f) => f.endsWith(".db") || f.endsWith(".sqlite"));
   expect(file, "no database in the hub's data directory").toBeDefined();
