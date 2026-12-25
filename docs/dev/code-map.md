@@ -885,6 +885,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionPictureDraft.ts` | draftPlainText, FORMALITY, COMPLEXITY, ENGAGEMENT, FILLER, PICTURE_DRAFT_FALLBACK |
 | `backend/src/lib/companionPortrait.ts` | portraitPath, readRetainedPortrait, retainCompanionPortrait, voiceVersion, companionVoiceVersion |
 | `backend/src/lib/companionProceduralMouths.ts` | mouthStrategyFor, PACK_NOTE_DRAWN_MOUTH, PACK_NOTE_DRAWN_MOUTH_STYLISED, MOUTH_SET_REFUSED, DRAWN_LETTERS, readMouth |
+| `backend/src/lib/companionPrompt.ts` | companionIdentity, conductText, BLOCK_CEILING_TOKENS, PREFIX_SANITY_TOKENS, composeCompanionPrompt |
 | `backend/src/lib/companionPromptPack.ts` | picturePromptPack, clipPromptPack |
 | `backend/src/lib/companionRig/autoInputs.ts` | AUTO_NO_FACE_LINE, AUTO_FINDER_BUSY_LINE, AUTO_AMBIGUOUS_LINE, AUTO_UNAVAILABLE_LINE, AUTO_BAD_PICTURE_LINE, landmarksFromOps |
 | `backend/src/lib/companionRig/despill.ts` | despillEdge |
@@ -973,7 +974,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/deviceId.ts` | getDeviceId6 |
 | `backend/src/lib/deviceStates.ts` | ROBOT_STATE_STALE_MS, recordRobotSocketAddress, getRobotSocketAddress, forgetRobotSocketAddress, resolveRequestDevice, latchedRebootOffer |
 | `backend/src/lib/deviceTokens.ts` | hashDeviceToken, issueDeviceToken, deviceHasToken, redeemDeviceToken, pruneExpiredDeviceTokens, hasRedeemedDeviceToken |
-| `backend/src/lib/devices.ts` | createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability, createHostedRobot |
+| `backend/src/lib/devices.ts` | createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability, CAPABILITIES_REPORTED |
 | `backend/src/lib/diagnostics.ts` | generateDiagnostics |
 | `backend/src/lib/dirtyBoot.ts` | osBootTimeMs, windowsEventIndicatesUncleanBoot, macosPanicReportsIndicateUncleanBoot, linuxPreviousBootLogIndicatesUncleanShutdown, bootFollowedUncleanShutdown, initCrashBootHold |
 | `backend/src/lib/diskPlan.ts` | shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting, freeBytesAt |
@@ -1766,6 +1767,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/replyFenceSyntax.ts` | newDataContextHeaderRegex, PROMPT_DELIMITER_TOKENS, INCOMPLETE_DATA_HEADER_RE |
 | `backend/src/lib/replyLanguages.ts` | REPLY_LANGUAGES, isReplyLanguage, replyLanguageName |
 | `backend/src/lib/replyParityJudge.ts` | judgeReplyParity |
+| `backend/src/lib/replyStyleScore.ts` | MAX_SPOKEN_WORDS, scoreReply, scoreReplies |
 | `backend/src/lib/replyVariation.ts` | pickVariant, REFUSAL_FIRST, REFUSAL_REPEAT, pickRefusalVariant, PLUGIN_ERROR_VARIANTS, PLUGIN_DONE_VARIANTS |
 | `backend/src/lib/researchBudget.ts` | RESEARCH_PAGES_MAX, RESEARCH_HOST_PAGES_MAX, RESEARCH_HOST_PACE_MS, RESEARCH_SEARCHES_MAX, newResearchBudget, runWithResearchBudget |
 | `backend/src/lib/researchReportText.ts` | researchReportText |
@@ -1807,6 +1809,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotAddressedOffer.ts` | OFFER_TIMING, makeOfferState, offerStateFor, resetOfferStates |
 | `backend/src/lib/robotAddressedTuner.ts` | TUNER_LABELS_USED, TUNER_STEP_MS, TUNER_MIN_OFFSET_MS, TUNER_MAX_OFFSET_MS, FOLLOW_UP_FLOOR_MS, FOLLOW_UP_CEILING_MS |
 | `backend/src/lib/robotAssets.ts` | ROBOT_ASSETS, robotAssetPath, verifyRobotAssetFile, isRobotAssetAvailable, ensureRobotAssets, ensureRobotAssetIds |
+| `backend/src/lib/robotBody.ts` | robotPrefixOptions |
 | `backend/src/lib/robotCheckin.ts` | ROBOT_CHECKIN_ONLINE_MS, recordRobotCheckin, getRobotCheckin, getRobotUnitOnlineAt, forgetRobotCheckin, __forgetRobotCheckinsForTests |
 | `backend/src/lib/robotClips.ts` | REACHY_BOARD, REACHY_CLIPS, buildRobotClips, robotClipBundlePath, robotClipBundleExists, readRobotClipBundle |
 | `backend/src/lib/robotCommands.ts` | ROBOT_COMMAND_IDS, VOLUME_STEP, VOLUME_FLOOR, VOLUME_CEILING, MAX_TURN_DEG_PER_S, parseRobotCommand |
@@ -1818,7 +1821,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, stillNameable, __setFaceModelForTests |
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |
-| `backend/src/lib/robotHoldingLine.ts` | HOLDING_LINE_MS, HOLDING_LINE_MODEL_MS, FIXED_HOLDING_LINES, holdingSystemPrompt, fixedHoldingLine, acceptableHoldingLine |
+| `backend/src/lib/robotHoldingLine.ts` | HOLDING_LINE_MS, HOLDING_LINE_MODEL_MS, HOLDING_LINE_POOLS, holdingSystemPrompt, fixedHoldingLine, acceptableHoldingLine |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
 | `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
 | `backend/src/lib/robotLinkChoices.ts` | robotLinkChoices, robotLinkProblem |
@@ -2112,7 +2115,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, translationLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
-| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, PROMPT_PART_ORDER, assembleTurnPrompt, bareMessages, continuationMessages |
+| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, INTERRUPTED_GUIDANCE, VOICE_OPENER_NOTE, contextToMessages, PROMPT_PART_ORDER, assembleTurnPrompt |
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, GUIDED_STEP_LOCKED_LINE, policyRefusalLine, PICTURE_STARTED_LINE |
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
