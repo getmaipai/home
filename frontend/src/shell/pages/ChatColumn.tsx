@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { AssistantRuntime } from "@assistant-ui/react";
 import { dateGroupLabel, startOfLocalDay } from "@maipai/ui/src/elements/thread-list.aui";
 import type { SearchableThread } from "@maipai/ui/src/elements/thread-search";
+import type { SectionSidebarGroup } from "@maipai/ui/src/primitives/SectionSidebar";
 import { type ChatColumnControl } from "@/apps/chat/chatColumnControl";
 import { readRailCollapsePreference, writeRailCollapsePreference } from "@/shell/railCollapsePreference";
 
@@ -49,6 +50,37 @@ export function searchableThreadsFor(state: ChatThreadListState, temporary: bool
       pinned: !temporary && Boolean(item.custom?.pinned),
     }];
   });
+}
+
+/** How many recent chats the phone menu drawer lists under New chat; the full list stays in the Chats sheet. */
+export const CHAT_DRAWER_RECENT_LIMIT = 12;
+
+/** CHAT-PHONE-SHEET-01: the phone menu drawer's rows for Chat, the same entries the desktop column lists, as the kit's drawer groups (`SectionSidebarDrawerSections`). */
+export function chatDrawerGroups(state: ChatThreadListState, options: {
+  temporary: boolean;
+  newChatLabel: string;
+  untitledLabel: string;
+  recentLabel: string;
+  newChatDisabled?: boolean;
+  onNewChat: () => void;
+  onOpen: (id: string) => void;
+}): SectionSidebarGroup[] {
+  const recent = state.threadIds.flatMap((id) => {
+    const item = state.threadItems[id];
+    return item && item.status !== "archived" ? [{ id, title: item.title || options.untitledLabel }] : [];
+  }).slice(0, CHAT_DRAWER_RECENT_LIMIT);
+  const groups: SectionSidebarGroup[] = [{
+    id: "new",
+    items: options.newChatDisabled ? [] : [{ id: "new-chat", label: options.newChatLabel, icon: "plus", href: "/chat", onClick: (event) => { event.preventDefault(); options.onNewChat(); } }],
+  }];
+  if (recent.length > 0) {
+    groups.push({
+      id: "recent",
+      label: options.recentLabel,
+      items: recent.map((row) => ({ id: row.id, label: row.title, icon: "message-square", href: "/chat", active: row.id === state.mainThreadId && !options.temporary, onClick: (event) => { event.preventDefault(); options.onOpen(row.id); } })),
+    });
+  }
+  return groups.filter((group) => group.items.length > 0);
 }
 
 /** The desktop column's open or hidden state, remembered per browser, and

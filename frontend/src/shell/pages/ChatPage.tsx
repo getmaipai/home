@@ -21,7 +21,7 @@ import { ChatThread } from "@/apps/chat/ChatThread";
 import { RetryWithCurrentCompanionSetterContext } from "@/apps/chat/chatThreadContexts";
 import { PageContext } from "@/shell/pages/chatProjectPageContext";
 import { isThreadPinned, ThreadListItems, ThreadListRoot, type ThreadListProjects } from "@maipai/ui/src/elements/thread-list.aui";
-import { SectionSidebar, SectionSidebarShowButton } from "@maipai/ui/src/primitives/SectionSidebar";
+import { SectionSidebar, SectionSidebarDrawerSections, SectionSidebarShowButton } from "@maipai/ui/src/primitives/SectionSidebar";
 import { SidebarProvider } from "@maipai/ui/src/dashboard/components/ui/sidebar";
 import type { ProjectSettingsValue } from "@maipai/ui/src/elements/project-settings";
 import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
@@ -105,7 +105,8 @@ import { CompositeAttachmentAdapter, SimpleTextAttachmentAdapter } from "@assist
 import { useTabItem } from "@/shell/tabIdentity";
 import { useChatVoiceTurnState } from "@/apps/chat/useChatVoiceTurnState";
 import { ChatColumnControlContext } from "@/apps/chat/chatColumnControl";
-import { CHAT_COLUMN_ID, CHAT_SETTINGS_PATH, chatColumnSheetContent, chatColumnShortcutLabel, searchableThreadsFor, useChatColumn, useChatThreadListState } from "@/shell/pages/ChatColumn";
+import { useDrawerSections } from "@/shell/drawerSections";
+import { CHAT_COLUMN_ID, CHAT_SETTINGS_PATH, chatColumnSheetContent, chatDrawerGroups, chatColumnShortcutLabel, searchableThreadsFor, useChatColumn, useChatThreadListState } from "@/shell/pages/ChatColumn";
 import { INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
 import { useNotificationsQuery } from "@/shell/NotificationBell";
 import { companionPaneLayout } from "@/shell/companionPaneLayout";
@@ -1705,6 +1706,20 @@ export function ChatPage({ person }: { person: Roster }) {
     setSheetOpen(false);
   };
   const newChatAction = { label: i18n._({ id: "New chat", message: "New chat" }), disabled: chatAvailability === "unavailable", onClick: () => { void runtime.threads.switchToNewThread(); setPendingChatFolder(null); setSheetOpen(false); setNewChatTick((tick) => tick + 1); if (projectRoute) navigate("/chat"); } };
+  // CHAT-PHONE-SHEET-01: the phone's menu drawer lists New chat and the recent chats, the same rows Code and Files hand it.
+  const drawerGroups = useMemo(() => chatDrawerGroups(threadListState, {
+    temporary: temporaryNext,
+    newChatLabel: i18n._({ id: "New chat", message: "New chat" }),
+    untitledLabel: i18n._({ id: "ui.New Chat", message: "New Chat" }),
+    recentLabel: i18n._({ id: "Recent chats", message: "Recent chats" }),
+    newChatDisabled: chatAvailability === "unavailable",
+    onNewChat: () => newChatActionRef.current.onClick(),
+    onOpen: (id) => { void runtime.threads.switchToThread(id); },
+  }), [threadListState, temporaryNext, chatAvailability, runtime]);
+  const drawerNode = useMemo(() => <SectionSidebarDrawerSections groups={drawerGroups} />, [drawerGroups]);
+  useDrawerSections(drawerNode);
+  const newChatActionRef = useRef(newChatAction);
+  newChatActionRef.current = newChatAction;
   const threadSidebar = (id: string, mobile = false) => (
     <SectionSidebar
       standalone
