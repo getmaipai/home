@@ -21,6 +21,14 @@ describe("a turn that was meant to be answered and was not", () => {
     rig.close();
   });
 
+  test("an immediate reply with empty text is not answered: the robot says sorry", async () => {
+    const rig = makeRig({ reply: "" });
+    await rig.say("Rivet can you tell me a joke");
+    expect(rig.records.map((r) => `${r.outcome}:${r.reason}`)).toEqual(["error:empty_reply", "answered:sorry"]);
+    expect(says(rig)).toEqual(["Sorry, I did not catch that."]);
+    rig.close();
+  });
+
   test("the voice returns nothing: one try, then no loop", async () => {
     const rig = makeRig({ synth: () => ({ async *[Symbol.asyncIterator]() { /* no audio */ } }) });
     await rig.say("Rivet can you tell me a joke");

@@ -593,6 +593,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (result.kind === "immediate") {
         conversationId = result.value.conversation_id;
         spoken = result.value.reply.text;
+        // An answer with no words is not an answer: say nothing here so the session logs it as empty and says its sorry line.
+        if (spoken.trim() === "") return;
         started = true;
         yield spoken;
         return;
@@ -610,10 +612,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       passCues();
       // finalize() logs the turn, so it runs exactly once on every path below.
       let finalized = false;
-      const finalizeOnce = (replyText: string, outcome?: StreamOutcome): void => {
-        if (finalized) return;
+      let finalValue: ReturnType<typeof result.finalize> | undefined;
+      const finalizeOnce = (replyText: string, outcome?: StreamOutcome): typeof finalValue => {
+        if (finalized) return finalValue;
         finalized = true;
-        result.finalize(replyText, outcome);
+        finalValue = result.finalize(replyText, outcome);
+        return finalValue;
       };
       const iterator = splitSentences(result.tokens)[Symbol.asyncIterator]();
       let fullText = "";
@@ -623,7 +627,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           if (step.done) {
             const rest = cueEcho.flush();
             if (rest !== "") { fullText += rest; started = true; yield rest; }
-            finalizeOnce(fullText.trim(), step.value);
+            const value = finalizeOnce(fullText.trim(), step.value);
+            // A package or command answer (what time, a joke, a timer) never streams: the turn holds it as its finished reply. Say it.
+            if (fullText.trim() === "") {
+              const held = (value?.reply?.speech ?? value?.reply?.text ?? "").trim();
+              if (held !== "") { fullText = held; started = true; yield held; }
+            }
             break;
           }
           passCues();
