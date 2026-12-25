@@ -24,7 +24,7 @@ export interface RetentionPoint {
 
 export const RETENTION_POINTS: readonly RetentionPoint[] = [
   { id: "transcript", class: "transcript", guard: "lib/turnMachine/turnNext.ts", writers: ["lib/conversationHistory.ts", "lib/legacyImport.ts", "routes/devUi.ts"] },
-  { id: "memory", class: "memory", guard: "lib/gate/decide.ts", writers: ["lib/memoryIngestion.ts"] },
+  { id: "memory", class: "memory", guard: "lib/gate/decide.ts", writers: ["lib/memoryIngestion.ts", "lib/learning/evidenceWriter.ts"] },
   { id: "attachment", class: "attachment", guard: "lib/turnMachine/turnNext.ts", writers: ["lib/attachments.ts", "lib/media/fetchedFiles.ts"] },
   { id: "tool_audit", class: "tool_audit", guard: "lib/toolAudit.ts", writers: ["lib/toolAudit.ts"] },
   // Code transcript copy and move: a Code session is an owner-initiated coding conversation of an admitted ADULT (workspace chats are created
