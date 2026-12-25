@@ -45,7 +45,7 @@ function instanceFor(lang: "en" | "es") {
     for (const [key, line] of Object.entries(COPY)) messages[line.id] = lang === "es" ? ES[key as CopyKey] : line.message;
     instance.load(lang, messages);
     instance.activate(lang);
-    instances.set(lang, lang);
+    instances.set(lang, instance);
   }
   return instance;
 }

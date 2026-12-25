@@ -26,7 +26,7 @@ export function parseCorrection(text: string): { right: string; wrong: string | 
     const split = body.split(/\bnot\b/i);
     if (split.length > 1) {
       wrong = split.slice(1).join(" ").replace(/[.!?]+$/, "").trim();
-      body = split[0].trim();
+      body = split[0]!.trim();
     }
   } else if (/^actually\b/i.test(body)) {
     body = body.replace(/^actually\b[, ]*/i, "").trim();
@@ -42,7 +42,7 @@ export function parseCorrection(text: string): { right: string; wrong: string | 
 /** The first verb phrase a lasting line opens with ("I like", "I work", "I live"), lowercased, for matching an old heard row about the same topic. */
 function firstVerbPhrase(text: string): string | null {
   const m = /^(i(?:'m)?\s+\w+)/i.exec(text.trim());
-  return m ? m[1].toLowerCase() : null;
+  return m ? m[1]!.toLowerCase() : null;
 }
 
 /** Retires the heard fact a correction replaces and writes the corrected line in its place. Returns whether a correction happened; when nothing

@@ -15,7 +15,7 @@ export function saysSomethingLasting(text: string): boolean {
   if (line.length < 12 || line.length > 200 || line.endsWith("?") || /^my name is\b/i.test(line)) return false;
   if (LASTING.test(line)) return true;
   const m = CORRECTION.exec(line);
-  return !!m && LASTING.test(m[2].trim());
+  return !!m && LASTING.test(m[2]!.trim());
 }
 
 /** Keep it for the speaker, when the voice is somebody other than the person this robot turn already belongs to (their own turn remembers it). */
