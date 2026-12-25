@@ -1,19 +1,19 @@
 {
   "_note": "A Home release bumps this pin.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "repo": "getmaipai/stackchan",
   "assets": {
     "darwin-arm64": {
       "name": "bot-darwin-arm64.tar.gz",
-      "sha256": "c555624199d7a7f57b9f9b01d851bfba8a20145d5314c9ce4d07ed63898f7e56",
-      "size": 117610954
+      "sha256": "238613ecf8cda9cce4b44f4767e72daf1a1530b6235568a9e02da3af1adb3645",
+      "size": 117628384
     }
   },
   "firmware": {
     "stackchan": {
-      "name": "stackchan-firmware-0.3.2.tar.gz",
-      "sha256": "bdcfabe13a453e64943e1fe68bfdc2c17ddfa1c6953c2e3569fb4dbb3026b401",
-      "size": 4214450,
+      "name": "stackchan-firmware-0.3.3.tar.gz",
+      "sha256": "8286c5908ce37dbf139d44a69d161b8c12a41266113ac88545f2a93e3fa1f9da",
+      "size": 4214448,
       "unit_version": "1.6.2-maipai.1"
     }
   },
