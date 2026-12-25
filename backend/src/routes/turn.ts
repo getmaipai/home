@@ -70,6 +70,12 @@ export async function resolveTurnModel(requested: string | undefined, surface: S
   }
 }
 
+/** OPS-08: the model the person (or the role default) selected, shown only when the engine reported a different one for this answer. */
+function withSelectedModel<T extends { source?: string; served_model?: string; selected_model?: string }>(value: T, selected: string | undefined): T {
+  if (!selected || value.source !== "model" || !value.served_model || value.served_model === selected) return value;
+  return { ...value, selected_model: selected };
+}
+
 export const turnRoutes = apiRouter();
 /** TURN-TTL-01: how long a FINISHED turn's stream stays buffered for a reconnecting client. It starts when the
  * turn ends and never aborts a running turn: a running turn is bounded by its node deadlines and the stream
@@ -535,8 +541,8 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT, onError:
   // (unlike /stream's own hand-built events), so a minor's reasoning
   // field is stripped here rather than at a shared boundary - the same
   // dropReasoning gate the streaming route's own version uses.
-  const value = valueForViewer({ ...result.value, ...(dropReasoning && result.value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelSelection.status ? { model_status: modelSelection.status } : {}) }, actor);
-  return c.json(value, 200, value.source === "model" && value.served_model ? { "X-Served-Model": value.served_model } : undefined);
+  const value = withSelectedModel(valueForViewer({ ...result.value, ...(dropReasoning && result.value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelSelection.status ? { model_status: modelSelection.status } : {}) }, actor), modelSelection.model);
+  return c.json(value, 200, value.source === "model" && value.served_model ? { "X-Served-Model": value.served_model, ...(value.selected_model ? { "X-Selected-Model": value.selected_model } : {}) } : undefined);
 });
 
 const encoder = new TextEncoder();
@@ -993,7 +999,7 @@ export async function* streamTurnEvents(
     // REASONING-02: TurnValue.reasoning is dropped from the `done` event
     // for a minor's turn, the same gate `spanEvents()` already applies to
     // the live `reasoning` stream event above.
-    yield { type: "done", value: { ...value, ...(dropReasoning && value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelStatus ? { model_status: modelStatus } : {}) } };
+    yield { type: "done", value: withSelectedModel({ ...value, ...(dropReasoning && value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelStatus ? { model_status: modelStatus } : {}) }, modelStatus?.selected ?? undefined) };
   } catch (err) {
     // This catch had no server-side log at all (a live incident,
     // 2026-09-07: the real reason only ever left the process as
@@ -1267,7 +1273,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
     // `result.value.reasoning` is already undefined for a minor by
     // construction; stripped here too anyway, the same belt-and-braces
     // every other reasoning site in this route already keeps.
-    const value = valueForViewer({ ...result.value, ...(dropReasoning && result.value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelSelection.status ? { model_status: modelSelection.status } : {}) }, actor);
+    const value = withSelectedModel(valueForViewer({ ...result.value, ...(dropReasoning && result.value.reasoning !== undefined ? { reasoning: undefined } : {}), ...(modelSelection.status ? { model_status: modelSelection.status } : {}) }, actor), modelSelection.model);
     // TOOL-EVENTS-01(b): the new path's own tool_call/tool_result/
     // tool_error lines (chatModelAdapter.ts's toolTimelinePart, its
     // frontend consumer half, landed first) - present only when this

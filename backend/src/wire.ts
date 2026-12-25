@@ -400,6 +400,8 @@ export interface TurnValue {
    * with the role's current model. Omitted when no override was sent. */
   model_status?: { requested: string; selected: string | null; fallback: boolean; message?: string };
   served_model?: string;
+  /** OPS-08: present only when the model selected for this answer differs from the one the engine reported in served_model. */
+  selected_model?: string;
   /** CHAT-STREAM: the persisted branch relationship, additive on the
    * completion response. Ephemeral turns may omit these fields because
    * they do not create a conversation row. */
