@@ -65,4 +65,15 @@ describe("greeting on a fresh install", () => {
     clock += 120_000; arrive(); await settle();
     expect(spoken).toHaveLength(1);
   });
+
+  test("a person seen a short while ago gets a look and a nod, or a short line, never a long one", async () => {
+    const lines: string[] = [];
+    const spy = spyOn(console, "info").mockImplementation((line: string) => { lines.push(String(line)); });
+    arrive(); await settle();
+    clock += 100 * 60_000; // out of view past the stay window, back after the greeting cooldown
+    arrive(); await settle();
+    spy.mockRestore();
+    expect(spoken.length + lines.filter((l) => l === "[greeting] gesture sent arrival").length).toBeGreaterThanOrEqual(2);
+    if (spoken[1]) expect(spoken[1].text.length).toBeLessThan(15);
+  });
 });

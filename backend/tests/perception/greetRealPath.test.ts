@@ -1,6 +1,6 @@
 // HUM-GREET-03: the real path. A robot's scene frames go through recognition (the face models come through the test seam), the
 // recognized name reaches the arrival detector, and the governor sends one announce to the robot, with every setting at its default.
-import { beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
@@ -31,6 +31,7 @@ let deviceId: string;
 let spoken: Array<{ text: string }> = [];
 let logs: string[] = [];
 let showFace = true;
+let infoSpy: ReturnType<typeof spyOn> | undefined;
 const T0 = Date.now();
 
 const seam: FaceModelSeam = {
@@ -68,8 +69,9 @@ beforeEach(async () => {
   handlers = deviceCommandWebSocket(deviceId);
   handlers.onOpen!(new Event("open"), ws as never);
   noteRobotTurn(deviceId, Date.now() - 60_000);
-  spyOn(console, "info").mockImplementation((line: string) => { logs.push(String(line)); });
+  infoSpy = spyOn(console, "info").mockImplementation((line: string) => { logs.push(String(line)); });
 });
+afterEach(() => infoSpy?.mockRestore());
 
 describe("a recognized adult walking into view", () => {
   test("scene frames with default settings end in one announce to the robot", async () => {

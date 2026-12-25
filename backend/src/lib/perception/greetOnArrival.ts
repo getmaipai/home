@@ -1,5 +1,4 @@
 import { listActivePeople } from "@/lib/access";
-import { dayPartAt } from "@/lib/conversationOpening";
 import { propose } from "@/lib/proactive/propose";
 import { quietHours } from "@/lib/notifications";
 import { personMayBeAddressed } from "@/lib/robotOffers";
@@ -7,6 +6,7 @@ import { getDeviceSettingValue, getHouseholdSettingSource, getHouseholdSettingVa
 import { robotShipsOn } from "@/lib/robotDefaults";
 import { callInProgress, mediaPlaying } from "@/lib/sceneAutoStates";
 import { noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
+import { sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
 import { greetingLine } from "@/lib/perception/greetingLine";
 import { markGreeted, noteFaces } from "@/lib/perception/arrivals";
 
@@ -39,12 +39,18 @@ export function greetArrivals(deviceId: string, names: Array<{ personId: string;
     if (!greeted) {
       const useName = getPersonSettingValue(person, "person.robot.greet_by_name") === true;
       const locale = String(getHouseholdSettingValue("household.locale") ?? "en-US");
-      const text = greetingLine({ name: useName ? arrival.name : null, dayPart: dayPartAt(new Date(now)), locale, variant: Math.floor(now / 1000) % 4 });
-      // The governor decides whether, when and where; the budget is charged only when the robot confirms it said the line.
-      // One log line, no names and no words: what the governor and the robot did with the greeting.
-      void propose({ deviceId, label: "Greeting", plain: text, verbatim: true, item: { source: "greeting.arrival", fingerprint: `${person.id}|${new Date(now).toISOString().slice(0, 13)}`, stateKey: "first", expiresAt: now + 5 * 60_000 } })
-        .then((out) => console.info(`[greeting] ${out.said ? "said" : out.sent ? "sent_not_said" : "held"} ${out.decision.action} ${out.decision.reason}`))
-        .catch(() => console.info("[greeting] failed"));
+      const text = greetingLine({ personId: person.id, name: useName ? arrival.name : null, locale, ...(arrival.awayMs === undefined ? {} : { awayMs: arrival.awayMs }), variant: Math.floor(now / 1000) });
+      if (text === null) {
+        // A look and a nod, no words: a person seen a short while ago does not get a sentence every time.
+        sendEphemeralDeviceCommand(deviceId, "notify_gesture", { gesture: "arrival" });
+        console.info("[greeting] gesture sent arrival");
+      } else {
+        // The governor decides whether, when and where; the budget is charged only when the robot confirms it said the line.
+        // One log line, no names and no words: what the governor and the robot did with the greeting.
+        void propose({ deviceId, label: "Greeting", plain: text, verbatim: true, item: { source: "greeting.arrival", fingerprint: `${person.id}|${new Date(now).toISOString().slice(0, 13)}`, stateKey: "first", expiresAt: now + 5 * 60_000 } })
+          .then((out) => console.info(`[greeting] ${out.said ? "said" : out.sent ? "sent_not_said" : "held"} ${out.decision.action} ${out.decision.reason}`))
+          .catch(() => console.info("[greeting] failed"));
+      }
       greeted = true;
     }
     markGreeted(person.id, now);

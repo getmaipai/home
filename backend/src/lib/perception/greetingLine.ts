@@ -1,69 +1,52 @@
-import type { DayPart } from "@/lib/conversationOpening";
+// HUM-GREET-04: what the companion says when someone comes back into view. A few plain things a person who lives with you says, with
+// no time-of-day formula. Someone seen a short while ago gets a shorter line, and sometimes no words at all (a look and a nod, which
+// the caller plays as a gesture). The same person never hears the same line twice running.
 
-type Template = (name: string | null) => string;
+type Pool = { name: Array<(n: string) => string>; plain: string[] };
+type Table = { away: Pool; back: Pool };
 
-const en: Record<DayPart, Template[]> = {
-  morning: [
-    (n) => (n ? `Good morning, ${n}.` : "Good morning."),
-    (n) => (n ? `Morning, ${n}.` : "Morning."),
-    (n) => (n ? `Hi ${n}, good morning.` : "Good morning."),
-    (n) => (n ? `Hello ${n}, good morning.` : "Good morning."),
-  ],
-  afternoon: [
-    (n) => (n ? `Good afternoon, ${n}.` : "Good afternoon."),
-    (n) => (n ? `Afternoon, ${n}.` : "Afternoon."),
-    (n) => (n ? `Hi ${n}, good afternoon.` : "Good afternoon."),
-    (n) => (n ? `Hello ${n}, good afternoon.` : "Good afternoon."),
-  ],
-  evening: [
-    (n) => (n ? `Good evening, ${n}.` : "Good evening."),
-    (n) => (n ? `Evening, ${n}.` : "Evening."),
-    (n) => (n ? `Hi ${n}, good evening.` : "Good evening."),
-    (n) => (n ? `Hello ${n}, good evening.` : "Good evening."),
-  ],
-  night: [
-    (n) => (n ? `Good evening, ${n}.` : "Good evening."),
-    (n) => (n ? `Hello, ${n}.` : "Hello."),
-    (n) => (n ? `Hi ${n}.` : "Hi."),
-    (n) => (n ? `Hey ${n}.` : "Hey."),
-  ],
+const en: Table = {
+  away: {
+    name: [(n) => `Oh hey, ${n}.`, (n) => `There you are, ${n}.`, (n) => `Hey ${n}, you're back.`, (n) => `Oh, hi ${n}.`],
+    plain: ["Oh hey, you're back.", "There you are.", "Hey, you're back.", "Oh, hi."],
+  },
+  back: {
+    name: [(n) => `Hey ${n}.`, (n) => `Hi again, ${n}.`],
+    plain: ["Hey.", "Hi again."],
+  },
 };
 
-const es: Record<DayPart, Template[]> = {
-  morning: [
-    (n) => (n ? `Buenos días, ${n}.` : "Buenos días."),
-    (n) => (n ? `Hola ${n}, buenos días.` : "Buenos días."),
-    (n) => (n ? `${n}, buenos días.` : "Buenos días."),
-    (n) => (n ? `Qué tal ${n}, buenos días.` : "Qué tal."),
-  ],
-  afternoon: [
-    (n) => (n ? `Buenas tardes, ${n}.` : "Buenas tardes."),
-    (n) => (n ? `Hola ${n}, buenas tardes.` : "Buenas tardes."),
-    (n) => (n ? `${n}, buenas tardes.` : "Buenas tardes."),
-    (n) => (n ? `Qué tal ${n}, buenas tardes.` : "Qué tal."),
-  ],
-  evening: [
-    (n) => (n ? `Buenas noches, ${n}.` : "Buenas noches."),
-    (n) => (n ? `Hola ${n}, buenas noches.` : "Buenas noches."),
-    (n) => (n ? `${n}, buenas noches.` : "Buenas noches."),
-    (n) => (n ? `Qué tal ${n}, buenas noches.` : "Qué tal."),
-  ],
-  night: [
-    (n) => (n ? `Buenas noches, ${n}.` : "Buenas noches."),
-    (n) => (n ? `Hola, ${n}.` : "Hola."),
-    (n) => (n ? `Hola ${n}.` : "Hola."),
-    (n) => (n ? `Hey ${n}.` : "Hey."),
-  ],
+const es: Table = {
+  away: {
+    name: [(n) => `Ey, ${n}.`, (n) => `Ahí estás, ${n}.`, (n) => `Hola ${n}, ya volviste.`, (n) => `Ah, hola ${n}.`],
+    plain: ["Ey, ya volviste.", "Ahí estás.", "Hola, ya volviste.", "Ah, hola."],
+  },
+  back: {
+    name: [(n) => `Hola ${n}.`, (n) => `Otra vez, ${n}.`],
+    plain: ["Hola.", "Otra vez."],
+  },
 };
 
-export function greetingLine(input: {
-  name: string | null;
-  dayPart: DayPart;
-  locale: string;
-  variant: number;
-}): string {
+/** Seen this recently: a shorter line, or only a look and a nod. */
+export const SEEN_RECENTLY_MS = 3 * 3600_000;
+
+const lastIndex = new Map<string, number>();
+
+/** The line to say, or null when the greeting is a look and a nod with no words. `awayMs` is how long the person was out of view
+ * (undefined when this process never saw them). `variant` is any integer; the caller passes the clock. */
+export function greetingLine(input: { personId: string; name: string | null; locale: string; awayMs?: number; variant: number }): string | null {
   const table = input.locale.toLowerCase().startsWith("es") ? es : en;
-  const index = ((input.variant % 4) + 4) % 4;
-  const template = table[input.dayPart][index];
-  return template ? template(input.name) : "";
+  const recent = input.awayMs !== undefined && input.awayMs < SEEN_RECENTLY_MS;
+  const spin = Math.abs(Math.trunc(input.variant));
+  if (recent && spin % 2 === 0) return null;
+  const pool = (recent ? table.back : table.away);
+  const lines = input.name ? pool.name : pool.plain;
+  const key = `${input.personId}|${recent ? "b" : "a"}`;
+  let index = spin % lines.length;
+  if (lines.length > 1 && lastIndex.get(key) === index) index = (index + 1) % lines.length;
+  lastIndex.set(key, index);
+  const pick = lines[index]!;
+  return typeof pick === "string" ? pick : pick(input.name!);
 }
+
+export function __resetGreetingLinesForTests(): void { lastIndex.clear(); }

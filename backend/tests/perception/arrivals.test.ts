@@ -19,17 +19,23 @@ describe("noteFaces", () => {
     noteFaces("d1", [nova], 0);
     expect(noteFaces("d1", [nova], 91_000)).toEqual([]);
   });
-  test("after markGreeted nothing for 4 hours on any device", () => {
+  test("after markGreeted nothing for 90 minutes on any device", () => {
     markGreeted("p-nova", 0);
     noteFaces("d1", [nova], 1000);
     expect(noteFaces("d1", [nova], 2000)).toEqual([]);
-    noteFaces("d2", [nova], 3 * H);
-    expect(noteFaces("d2", [nova], 3 * H + 1000)).toEqual([]);
+    noteFaces("d2", [nova], H);
+    expect(noteFaces("d2", [nova], H + 1000)).toEqual([]);
   });
-  test("greeting works again after 4 hours", () => {
+  test("greeting works again after 90 minutes", () => {
     markGreeted("p-nova", 0);
-    noteFaces("d1", [nova], 4 * H + 1000);
-    expect(noteFaces("d1", [nova], 4 * H + 2000)).toEqual([nova]);
+    noteFaces("d1", [nova], 1.5 * H + 1000);
+    expect(noteFaces("d1", [nova], 1.5 * H + 2000)).toEqual([nova]);
+  });
+  test("an arrival says how long the person was out of view before this stay", () => {
+    noteFaces("d1", [nova], 1000);
+    noteFaces("d1", [nova], 2000);
+    noteFaces("d1", [nova], 600_000);
+    expect(noteFaces("d1", [nova], 601_000)).toEqual([{ ...nova, awayMs: 598_000 }]);
   });
   test("two people arriving together are both returned", () => {
     const iris = { personId: "p-iris", name: "Iris" };

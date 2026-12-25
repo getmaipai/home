@@ -1,36 +1,33 @@
-import { describe, expect, test } from "bun:test";
-import { greetingLine } from "@/lib/perception/greetingLine";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { __resetGreetingLinesForTests, greetingLine, SEEN_RECENTLY_MS } from "@/lib/perception/greetingLine";
 
-const parts = ["morning", "afternoon", "evening", "night"] as const;
+beforeEach(() => __resetGreetingLinesForTests());
+const away = (n: number, name: string | null = "Nova", locale = "en") => greetingLine({ personId: "p1", name, locale, variant: n });
 
 describe("greetingLine", () => {
-  test("every output is a short plain sentence ending in a period", () => {
-    for (const locale of ["en", "es", "fr"]) for (const dayPart of parts) for (let variant = 0; variant < 8; variant++) {
-      for (const name of ["Nova", null]) {
-        const s = greetingLine({ name, dayPart, locale, variant });
-        expect(s.endsWith(".")).toBe(true);
-        expect(s.length).toBeLessThan(60);
-        expect(s.includes("?")).toBe(false);
-        expect(s.includes("Nova")).toBe(name !== null);
-      }
+  test("every spoken line is short, plain and never a time-of-day formula", () => {
+    for (const locale of ["en", "es", "fr"]) for (let v = 0; v < 12; v++) for (const name of ["Nova", null]) for (const awayMs of [undefined, 60_000, 10 * 3600_000]) {
+      const s = greetingLine({ personId: `p${v}`, name, locale, awayMs, variant: v });
+      if (s === null) continue;
+      expect(s.length).toBeLessThan(40);
+      expect(s).not.toMatch(/good (morning|afternoon|evening)|buen[oa]s (días|tardes|noches)/i);
+      expect(s.includes("Nova")).toBe(name !== null);
     }
   });
-  test("the variant wraps modulo 4 and four variants differ", () => {
-    const a = (v: number) => greetingLine({ name: "Nova", dayPart: "morning", locale: "en", variant: v });
-    expect(a(5)).toBe(a(1));
-    expect(new Set([0, 1, 2, 3].map(a)).size).toBe(4);
+  test("the same person never hears the same line twice running", () => {
+    for (let v = 0; v < 8; v++) expect(away(v)).not.toBe(away(v));
   });
-  test("unknown locale falls back to English", () => {
-    expect(greetingLine({ name: "Nova", dayPart: "evening", locale: "fr", variant: 2 }))
-      .toBe(greetingLine({ name: "Nova", dayPart: "evening", locale: "en", variant: 2 }));
+  test("someone seen a short while ago gets a shorter line or only a look and a nod", () => {
+    const recent = (v: number) => greetingLine({ personId: "p2", name: null, locale: "en", awayMs: SEEN_RECENTLY_MS - 1, variant: v });
+    expect(recent(0)).toBeNull();
+    expect(recent(1)).not.toBeNull();
+    expect(recent(1)!.length).toBeLessThan(15);
   });
-  test("Spanish differs from English", () => {
-    expect(greetingLine({ name: null, dayPart: "morning", locale: "es", variant: 0 }))
-      .not.toBe(greetingLine({ name: null, dayPart: "morning", locale: "en", variant: 0 }));
+  test("someone away a long while always gets words", () => {
+    for (let v = 0; v < 10; v++) expect(greetingLine({ personId: "p3", name: null, locale: "en", awayMs: SEEN_RECENTLY_MS + 1, variant: v })).not.toBeNull();
   });
-});
-
-test("a regional Spanish locale such as es-MX uses the Spanish lines", () => {
-  expect(greetingLine({ name: null, dayPart: "morning", locale: "es-MX", variant: 0 }))
-    .toBe(greetingLine({ name: null, dayPart: "morning", locale: "es", variant: 0 }));
+  test("Spanish differs from English and unknown locales read English", () => {
+    expect(away(1, null, "es")).not.toBe(away(1, null, "en"));
+    expect(greetingLine({ personId: "p4", name: null, locale: "fr", variant: 1 })).toBe(greetingLine({ personId: "p5", name: null, locale: "en", variant: 1 }));
+  });
 });
