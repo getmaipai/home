@@ -472,8 +472,10 @@ export function adaptPersonaToBand(persona: Persona, band: AgeBand): Persona {
 }
 
 const VOICE_CARD_MAX_TRAITS = 5;
-function behaviorBlock(behavior: readonly string[] | undefined): string {
-  return behavior && behavior.length > 0 ? ` How you act: ${behavior.slice(0, VOICE_CARD_MAX_TRAITS).join(" ")}` : "";
+function behaviorBlock(behavior: readonly string[] | undefined, always: readonly string[] = []): string {
+  // FEEL-10: the cap applies to the companion's own traits only; the favorites line always rides after them (VOICE-CARD-01 cut it for any companion with five or more traits).
+  const lines = [...(behavior ?? []).slice(0, VOICE_CARD_MAX_TRAITS), ...always];
+  return lines.length > 0 ? ` How you act: ${lines.join(" ")}` : "";
 }
 
 /** VOICE-CARD-01: the do and dont that close the card. It is what keeps a pet name or signature phrase from landing on every line, and
@@ -543,7 +545,7 @@ export function composePersonaPrompt(persona: Persona, surfaceClass: SurfaceClas
   const complexity = written ? COMPLEXITY_FRAGMENT_WRITTEN[persona.complexity] : COMPLEXITY_FRAGMENT[persona.complexity];
   const engagement = written ? ENGAGEMENT_FRAGMENT_WRITTEN[persona.engagement] : ENGAGEMENT_FRAGMENT[persona.engagement];
   const filler = written ? FILLER_FRAGMENT_WRITTEN[persona.filler_density] : FILLER_FRAGMENT[persona.filler_density];
-  const examples = written ? "" : behaviorBlock([...(persona.behavior ?? []).slice(0, VOICE_CARD_MAX_TRAITS), tastesNote(persona.id)]) + examplesBlock(persona.examples) + ((persona.behavior?.length || persona.examples?.length) ? VOICE_CARD_RULES : "");
+  const examples = written ? "" : behaviorBlock(persona.behavior, [tastesNote(persona.id)]) + examplesBlock(persona.examples) + ((persona.behavior?.length || persona.examples?.length) ? VOICE_CARD_RULES : "");
   const voice = [formality, complexity, engagement, filler].join(" ") + examples;
   if (!written) return voice;
   return [voice, INFORMATION_HANDLING_POLICY_WRITTEN, WRITTEN_VOICE_POLICY].join(" ");

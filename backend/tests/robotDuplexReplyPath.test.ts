@@ -109,4 +109,19 @@ describe("the robot's own reply path", () => {
     const kept = await say(await robot(), "I got the job!", "Congratulations. Tell me everything.", { quick: 0 }, true);
     expect(kept.sentences.join(" ").replace(/\s+/g, " ").trim()).toBe("Oh no. Congratulations. Tell me everything.");
   });
+  test("the companion's favorites reach the model on the robot path, switch off and on", async () => {
+    const who = await robot();
+    for (const on of [false, true]) {
+      setHouseholdSettingValue("chat.companion_prompt", on);
+      const { actor, deviceId } = who;
+      __setQuickReactionRunnerForTests((async () => ({ ok: true, text: "NONE" })) as never);
+      const deps = makeDuplexDeps(actor, undefined, deviceId, (async () => ({ ok: false })) as never);
+      let system = "";
+      await withEngine(() => "Green, I guess.", async (seen) => {
+        for await (const _ of deps.reply("What is your favorite color?", [])) void _;
+        system = String(seen.at(-1)?.messages[0]?.content ?? "");
+      });
+      expect(system, `switch ${on}`).toMatch(/Your favorites never change: color [^,]+, animal [^,]+, food [^.]+\./);
+    }
+  });
 });
