@@ -533,6 +533,8 @@ export function queueFirstCodingMessage(personId: string, sessionId: string, tex
   if (!text.trim() || text.length > 200_000) throw new CodingSessionError("bad_input", "Write a first task and keep it under 200,000 characters.");
   pushToQueue(sessionId, personId, text);
 }
+/** Runs the first message that queueFirstCodingMessage left waiting, once the session and its chat link are saved. */
+export function startFirstCodingMessage(personId: string, sessionId: string): void { advanceQueue(sessionId, personId); }
 function removeFromQueue(sessionId: string, messageId: string): boolean {
   if (!listQueue(sessionId).some((m) => m.id === messageId)) return false;
   db.delete(codingQueuedMessages).where(and(eq(codingQueuedMessages.sessionId, sessionId), eq(codingQueuedMessages.id, messageId))).run();

@@ -41,6 +41,14 @@ describe("chat workspace controls", () => {
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledTimes(1));
   });
 
+  test("Measures first is offered in the mode menu and sets that mode", async () => {
+    const v = mount();
+    await v.findByText("Workspace title");
+    { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
+    fireEvent.click(await v.findByRole("menuitemradio", { name: /Measures first/ }));
+    await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledWith("session-a", "measure_first", false));
+  });
+
   test("each mode shows a plain-words line under its name", async () => {
     const v = mount();
     await v.findByText("Workspace title");

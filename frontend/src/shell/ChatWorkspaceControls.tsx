@@ -48,7 +48,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
     <DropdownMenuTrigger asChild><Button variant="ghost" size={compact ? "xs" : "sm"} aria-label={i18n._({ id: "Mode", message: "Mode" })}>{modeName(session.mode)}<ChevronDownIcon aria-hidden /></Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" width="content">
       <DropdownMenuRadioGroup value={session.mode} onValueChange={(mode) => { if (mode) confirm.pick(mode as CodeSession["mode"]); }}>
-        {(["ask", "auto_edit", "plan"] as const).map((m) => <DropdownMenuRadioItem key={m} value={m}>
+        {(["ask", "auto_edit", "plan", "measure_first"] as const).map((m) => <DropdownMenuRadioItem key={m} value={m}>
           <span className="flex flex-col"><span>{modeName(m)}</span><span className="text-muted-foreground text-supporting">{modeHelp(m)}</span></span>
         </DropdownMenuRadioItem>)}
       </DropdownMenuRadioGroup>

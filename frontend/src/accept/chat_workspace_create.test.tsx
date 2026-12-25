@@ -11,12 +11,15 @@ const createForConversation = mock(async (_id: string, _input: Parameters<typeof
 const realCreate = codeApi.createForConversation;
 const readinessReady = { ready: true, reason: "ready", line: null, can_fix: true };
 let ready = true;
+let releaseReadiness: (() => void) | null = null;
+let holdReadiness = false;
 
 beforeEach(() => {
-  ready = true;
+  ready = true; holdReadiness = false; releaseReadiness = null;
   codeApi.createForConversation = createForConversation;
   globalThis.fetch = mock((input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.endsWith("/api/code/readiness") && holdReadiness) return new Promise<Response>((resolve) => { releaseReadiness = () => resolve(Response.json(readinessReady)); });
     if (url.endsWith("/api/code/readiness")) return Promise.resolve(Response.json(ready ? readinessReady : { ...readinessReady, ready: false, reason: "not_ready", line: "Code is not ready." }));
     if (url.endsWith("/api/code/sessions/tiers")) return Promise.resolve(Response.json({ tiers: ["standard"], last: "standard" }));
     if (url.endsWith("/api/code/environments")) return Promise.resolve(Response.json({ environments: [], default_id: "hub" }));
@@ -64,5 +67,13 @@ describe("create workspace from chat", () => {
     ready = false;
     const { view } = await setup();
     await waitFor(() => expect(view.queryByText("Start a workspace")).toBeNull());
+  });
+  test("is listed but disabled while readiness is still loading, then opens the form", async () => {
+    holdReadiness = true;
+    const { body } = await setup();
+    const item = await body.findByRole("menuitem", { name: "Start a workspace" });
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => { releaseReadiness?.(); });
+    await waitFor(() => expect(body.getByRole("menuitem", { name: "Start a workspace" }).getAttribute("aria-disabled")).toBeNull());
   });
 });

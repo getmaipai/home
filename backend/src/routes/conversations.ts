@@ -66,7 +66,7 @@ import { isNull } from "drizzle-orm";
 import { ensureWorkspaceConversationsFor, mirrorConversationToSession } from "@/lib/codeWorkspaceConversations";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { CreateCodingSessionInput, CodingSessionError, createCodingSession } from "@/lib/codingSessions";
-import { queueFirstCodingMessage, queuedMessages, sendMessage as sendCodingMessage, cancelQueuedMessage, sendNow as sendCodingNow, activeTurnOf, turnQueueLine } from "@/lib/codingTurns";
+import { queueFirstCodingMessage, startFirstCodingMessage, queuedMessages, sendMessage as sendCodingMessage, cancelQueuedMessage, sendNow as sendCodingNow, activeTurnOf, turnQueueLine } from "@/lib/codingTurns";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
@@ -728,6 +728,7 @@ conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
       bumpTranscriptGeneration();
       return session.id;
     });
+    startFirstCodingMessage(actor.id, result);
     return c.json({ coding_session_id: result }, 201);
   } catch (e) {
     if (e instanceof CodingSessionError) return c.json({ error: e.message }, e.code === "not_allowed" ? 403 : e.code === "not_found" ? 404 : e.code === "busy" ? 409 : 400);
