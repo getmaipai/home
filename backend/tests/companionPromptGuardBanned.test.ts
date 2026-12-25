@@ -1,7 +1,14 @@
 // COMPANION-PROMPT-01 guard 3: assistant-speak never reaches the generated prefix of any bundled companion.
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { resetDb } from "./reset-db";
 import { PERSONAS } from "@/lib/persona";
 import { buildStablePrefix } from "@/lib/turnShared";
+
+beforeEach(() => {
+  resetDb();
+  setHouseholdSettingValue("chat.companion_prompt", true);
+});
 
 const BANNED = ["AI assistant", "language model", "How can I help", "Great question", "I understand", "feel free", "Is there anything else", "I'm here to help", "Certainly", "self-hosted"];
 describe("banned phrasing (guard 3)", () => {

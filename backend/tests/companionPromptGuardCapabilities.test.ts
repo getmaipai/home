@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { createDevice, mergeReportedCapabilities } from "@/lib/devices";
 import { DEFAULT_PERSONA } from "@/lib/persona";
 import { robotPrefixOptions } from "@/lib/robotBody";
@@ -15,6 +16,7 @@ const client = new TestClient();
 let me: PersonRow;
 beforeEach(async () => {
   resetDb();
+  setHouseholdSettingValue("chat.companion_prompt", true);
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const id = ((await (await client.get("/api/auth/me")).json()) as { id: string }).id;
   me = db.select().from(people).where(eq(people.id, id)).get() as PersonRow;

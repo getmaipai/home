@@ -3,6 +3,7 @@ import { certaintyFields, certaintyOf, gateBand, memoryBand, precipitationBand, 
 import { toolResultContent } from "../src/lib/composer";
 import { contextToMessages } from "../src/lib/turnMachine/messages";
 import { DEFAULT_PERSONA, INFORMATION_HANDLING_POLICY, INFORMATION_HANDLING_POLICY_WRITTEN } from "../src/lib/persona";
+import { MAX_RULES_SECTION_CHARS } from "../src/lib/turnShared";
 import type { ToolExecutionOutcome } from "../src/lib/turnContext";
 
 function outcome(packageId: string, extra: Partial<ToolExecutionOutcome> = {}): ToolExecutionOutcome {
@@ -102,5 +103,6 @@ describe("policy paragraph", () => {
       expect(text).toContain("probably around seventy");
       expect(text).not.toContain("uncertain or secondhand");
     }
+    expect(INFORMATION_HANDLING_POLICY.length).toBeLessThanOrEqual(MAX_RULES_SECTION_CHARS);
   });
 });

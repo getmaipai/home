@@ -17,6 +17,18 @@ export const CHAT_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "person.chat",
     honoured_by: ["home"],
   }),
+  // COMPANION-PROMPT-01 (RULES.md rule 14, third exception): off until the reply bench passes; the old prefix is what every spoken, bot and written turn sends while it is off.
+  SettingsKey.parse({
+    key: "chat.companion_prompt",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Generated companion prompt",
+    help: "Builds each companion's instructions from its name, character and the robot's real body, and sets plain conversation rules (no praise, no tacked-on questions). Off by default while it is tested; turning it on changes how every companion talks.",
+    level: "advanced",
+    lives_in: "household.chat",
+    honoured_by: ["home"],
+  }),
   // COMP-07 (RULES.md rule 14, second exception): off until an owner or admin turns it on. The block is wording only and never loosens a gate.
   SettingsKey.parse({
     key: "chat.companion_tone",

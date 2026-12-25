@@ -1,8 +1,15 @@
 // COMPANION-PROMPT-01 guard 1: the cached prefix is byte-identical across turns of the same companion, place, robot and age band, and carries no per-turn text.
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { resetDb } from "./reset-db";
 import { PERSONAS } from "@/lib/persona";
 import { buildStablePrefix } from "@/lib/turnShared";
 import { INTERRUPTED_GUIDANCE, VOICE_OPENER_NOTE } from "@/lib/turnMachine/messages";
+
+beforeEach(() => {
+  resetDb();
+  setHouseholdSettingValue("chat.companion_prompt", true);
+});
 
 const CLAUSES = ["You have a body in this room.", "You can move your body."];
 describe("prefix identity (guard 1)", () => {

@@ -22,7 +22,14 @@ import { companionIdentity, composeCompanionPrompt, type CompanionPlace } from "
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { PersonRow } from "@/types";
-import { getPersonSettingValue } from "@/lib/settings";
+import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
+import { legacyIdentityLine, legacyStablePrefixParts } from "@/lib/legacyPromptParts";
+export { capSection, MAX_COMPANION_SECTION_CHARS, MAX_NATURALNESS_SECTION_CHARS, MAX_RULES_SECTION_CHARS } from "@/lib/legacyPromptParts";
+
+/** COMPANION-PROMPT-01: whether this household turned on the generated companion prompt. Off by default: the old prefix stays until the reply bench passes. */
+export function generatedCompanionPromptOn(): boolean {
+  return getHouseholdSettingValue("chat.companion_prompt") === true;
+}
 import type { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import type { SafetyResult } from "@maipai/spec/gen/ts/safety-result.js";
 import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
@@ -131,7 +138,7 @@ export function deriveCrisisResources(safety: SafetyResult): string | undefined 
 // identity line and this suffix on their own, ahead of the persona's
 // dials - it needs the exact real text, never a re-typed copy.
 export function identityLine(persona: Persona, identityName = persona.display_name, place: CompanionPlace = "written"): string {
-  return companionIdentity(place, identityName);
+  return generatedCompanionPromptOn() ? companionIdentity(place, identityName) : legacyIdentityLine(identityName);
 }
 
 // TRUEUP-01 (docs/plans/chat-trueup-2026-09-23.md, the owner's rule of
@@ -303,6 +310,7 @@ function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identity
 
 /** PROMPT-BUDGET-01: the stable prefix as labelled parts (joined with one space, byte-identical to the former single string), so the prompt budget table can show what each part costs. */
 export function stablePrefixParts(persona: Persona, surfaceClass: SurfaceClass, identityName?: string, options: PrefixOptions = {}): { id: string; text: string }[] {
+  if (!generatedCompanionPromptOn()) return legacyStablePrefixParts(persona, surfaceClass, identityName);
   // COMPANION-PROMPT-01: one generator (companionPrompt.ts) composes the blocks; nothing here is sliced.
   const place: CompanionPlace = surfaceClass === "written" ? "written" : options.place ?? "voice";
   return composeCompanionPrompt({ persona, place, identityName, bodyClauses: options.bodyClauses });

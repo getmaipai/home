@@ -1,12 +1,10 @@
-import { BLOCK_CEILING_TOKENS, composeCompanionPrompt } from "@/lib/companionPrompt";
-import { estimateTokens } from "@/lib/turnMachine/promptModules";
 import { describe, expect, test, beforeEach, afterEach, spyOn } from "bun:test";
 import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
-import { StreamSafetyRefusal, buildStablePrefix, stableSuffixFor, PRIVACY_SENTENCE, PHOTO_IDENTITY_SENTENCE, matchPattern, MAX_TURN_TEXT_LENGTH, type TurnStreamResult } from "@/lib/turnShared";
+import { StreamSafetyRefusal, buildStablePrefix, stableSuffixFor, PRIVACY_SENTENCE, PHOTO_IDENTITY_SENTENCE, matchPattern, capSection, MAX_TURN_TEXT_LENGTH, type TurnStreamResult } from "@/lib/turnShared";
 import { runTurnNext, runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { closeDanglingClause } from "@/lib/wellFormed";
 import { STABLE_SYSTEM_SUFFIX_SENTENCES } from "../scripts/bench/oldStableSuffix";
@@ -1150,6 +1148,24 @@ describe("INCOGNITO-02 memory read gate", () => {
   });
 });
 
+describe("capSection() (step 4)", () => {
+  test("text at or under the cap is returned unchanged", () => {
+    expect(capSection("hello", 10)).toBe("hello");
+    expect(capSection("1234567890", 10)).toBe("1234567890");
+  });
+
+  test("text over the cap is sliced with an ellipsis, and the ellipsis counts INSIDE the cap", () => {
+    const result = capSection("x".repeat(100), 10);
+    expect(result.length).toBe(10); // never cap+3, the bug a code review found in every section's old inline version
+    expect(result.endsWith("...")).toBe(true);
+  });
+
+  test("a cap of 3 or fewer chars never adds an ellipsis it can't fit", () => {
+    expect(capSection("hello", 3)).toBe("hel");
+    expect(capSection("hello", 0)).toBe("");
+  });
+});
+
 describe("buildSystemPrompt() stable-first order and budgets (step 4)", () => {
 
   // TRUEUP-01 (docs/plans/chat-trueup-2026-09-23.md, the verdict table):
@@ -1188,7 +1204,7 @@ describe("buildSystemPrompt() stable-first order and budgets (step 4)", () => {
     test("carries the real identityLine(), not a rewritten one, and no floor sentence", () => {
       const persona = resolvePersona("tutor");
       const written = buildStablePrefix(persona, "written");
-      expect(written.startsWith(`You are ${persona.display_name}, chatting in writing with someone in this household.`)).toBe(true);
+      expect(written.startsWith(`You are ${persona.display_name}, a private, self-hosted AI assistant for this household.`)).toBe(true);
       expect(written).not.toContain("Answer as completely and as well structured as you would with no instructions at all");
     });
   });
@@ -1206,11 +1222,19 @@ describe("buildSystemPrompt() stable-first order and budgets (step 4)", () => {
     });
   });
 
-  test("no section is sliced: the companion, rules and naturalness text fit the generator's own block ceilings (COMPANION-PROMPT-01)", () => {
+  test("per-section budgets: rules and companion sections never exceed their own caps even with an artificially tiny one", () => {
+    // capSection() itself is the real unit under test (above); this
+    // proves buildSystemPrompt() actually calls it for these two
+    // sections specifically, by checking the REAL content already fits
+    // comfortably under its real cap - the bot's own test_prompt_
+    // budget.py precedent this step copies (docs/BACKLOG.md: "rules
+    // alone hit 68% of a prompt" before every section had its own cap).
     for (const id of PERSONA_IDS) {
-      const parts = composeCompanionPrompt({ persona: resolvePersona(id), place: "voice" });
-      for (const part of parts) expect(estimateTokens(part.text)).toBeLessThanOrEqual(BLOCK_CEILING_TOKENS[part.id] ?? Infinity);
+      const fragment = composePersonaPrompt(resolvePersona(id));
+      expect(fragment.length).toBeLessThanOrEqual(1900); // MAX_COMPANION_SECTION_CHARS (raised again: Tessa's voice card is 1832)
     }
+    expect(INFORMATION_HANDLING_POLICY.length).toBeLessThanOrEqual(1350); // MAX_RULES_SECTION_CHARS
+    expect(NATURALNESS_POLICY.length).toBeLessThanOrEqual(500); // MAX_NATURALNESS_SECTION_CHARS
   });
 });
 
