@@ -90,6 +90,64 @@ describe("GoalsPage", () => {
     } finally { restore(); }
   });
 
+  test("an adult sees their own notes since the last review in the Reviews panel", async () => {
+    const { view, restore } = page("adult", (url) => {
+      if (url.endsWith("/api/goals/goal-1/review-notes")) return Response.json({ since: "2026-12-20T10:00:00Z", notes: [{ id: "n1", kind: "journal", date: "2026-12-22", text: "Slept well" }, { id: "n2", kind: "log", date: "2026-12-21", text: "Ran 5 km" }] });
+      if (url.endsWith("/api/goals/goal-1/reviews")) return Response.json([]);
+      if (url.endsWith("/api/goals")) return Response.json([goal()]);
+      return undefined;
+    });
+    try {
+      fireEvent.click(await view.findByRole("button", { name: "Reviews (1)" }));
+      expect(await view.findByText("Slept well")).toBeInTheDocument();
+      expect(view.getByText("Ran 5 km")).toBeInTheDocument();
+      expect(view.getByText("Your notes since the last review")).toBeInTheDocument();
+    } finally { restore(); }
+  });
+
+  test("with nothing written the panel says so", async () => {
+    const { view, restore } = page("adult", (url) => {
+      if (url.endsWith("/api/goals/goal-1/review-notes")) return Response.json({ since: "2026-12-20T10:00:00Z", notes: [] });
+      if (url.endsWith("/api/goals/goal-1/reviews")) return Response.json([]);
+      if (url.endsWith("/api/goals")) return Response.json([goal()]);
+      return undefined;
+    });
+    try {
+      fireEvent.click(await view.findByRole("button", { name: "Reviews (1)" }));
+      expect(await view.findByText(/Nothing written in your Notes, Journal or Log/)).toBeInTheDocument();
+    } finally { restore(); }
+  });
+
+  test("a teen never asks for the notes and never sees them", async () => {
+    const asked: string[] = [];
+    const { view, restore } = page("teen", (url) => {
+      asked.push(url);
+      if (url.endsWith("/api/goals/goal-1/reviews")) return Response.json([]);
+      if (url.endsWith("/api/goals")) return Response.json([goal()]);
+      return undefined;
+    });
+    try {
+      fireEvent.click(await view.findByRole("button", { name: "Reviews (1)" }));
+      expect(await view.findByText(/No reviews yet/)).toBeInTheDocument();
+      expect(view.queryByText("Your notes since the last review")).toBeNull();
+      expect(asked.some((u) => u.includes("review-notes"))).toBe(false);
+    } finally { restore(); }
+  });
+
+  test("an adult whose notes request is refused sees no notes section", async () => {
+    const { view, restore } = page("adult", (url) => {
+      if (url.endsWith("/api/goals/goal-1/review-notes")) return Response.json({ error: "no" }, { status: 403 });
+      if (url.endsWith("/api/goals/goal-1/reviews")) return Response.json([]);
+      if (url.endsWith("/api/goals")) return Response.json([goal()]);
+      return undefined;
+    });
+    try {
+      fireEvent.click(await view.findByRole("button", { name: "Reviews (1)" }));
+      expect(await view.findByText(/No reviews yet/)).toBeInTheDocument();
+      expect(view.queryByText("Your notes since the last review")).toBeNull();
+    } finally { restore(); }
+  });
+
   test("adds a goal from the form, pause and done go through the same call, delete offers Undo", async () => {
     const calls: string[] = [];
     const { view, restore } = page("teen", (url, init) => {

@@ -50,6 +50,7 @@ export type GoalView = { id: string; title: string; why: string; target_date: st
 export type GoalBody = { title: string; why: string; target_date?: string | null; practice?: string | null; practice_time?: string | null };
 export type GoalPatch = Partial<GoalBody> & { status?: GoalStatus };
 export type GoalReviewStart = { review_id: string; conversation_id: string; session_id: string; ask: string };
+export type GoalReviewOwnNotes = { since: string; notes: { id: string; kind: "note" | "journal" | "log"; date: string; text: string }[] };
 export type GoalReviewNote = { id: string; created_at: string; state: "saved"; answers: { title: string; answer: string }[] };
 
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
@@ -1475,6 +1476,7 @@ export const api = {
   goalPracticeDone: (id: string) => request<GoalView>(`/api/goals/${encodeURIComponent(id)}/practice/done`, { method: "POST" }),
   goalPracticeUndo: (id: string) => request<GoalView>(`/api/goals/${encodeURIComponent(id)}/practice/today`, { method: "DELETE" }),
   startGoalReview: (id: string) => request<GoalReviewStart>(`/api/goals/${encodeURIComponent(id)}/review`, { method: "POST" }),
+  goalReviewNotes: (id: string) => request<GoalReviewOwnNotes>(`/api/goals/${encodeURIComponent(id)}/review-notes`),
   goalReviews: (id: string) => request<GoalReviewNote[]>(`/api/goals/${encodeURIComponent(id)}/reviews`),
   pauseScheduledJob: (id: string, paused: boolean) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   deleteScheduledJob: (id: string) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}`, { method: "DELETE" }),

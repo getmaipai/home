@@ -1098,6 +1098,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/generationFailure.ts` | classifyGenerationFailure, RETRY_BACKOFF_MS |
 | `backend/src/lib/gitConnections.ts` | GITHUB_HOST, CreateGitConnectionInput, GitConnectionError, gitConnectionRefusal, verifyGitToken, createGitConnection |
 | `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig, gitChildEnv |
+| `backend/src/lib/goalReviewNotes.ts` | REVIEW_NOTES_MAX, REVIEW_NOTES_DEFAULT_DAYS, listReviewNotes |
 | `backend/src/lib/goalStore.ts` | GOAL_MAX, GOAL_TITLE_MAX, GOAL_WHY_MAX, GOAL_PRACTICE_MAX, GOAL_STATUSES, GOAL_REVIEW_STEPS |
 | `backend/src/lib/grantAllows.ts` | grantAllows |
 | `backend/src/lib/grants.ts` | grantActionClassificationIsComplete, createGrant, listGrants, revokeGrant, isGrantActive, personIsGranted |

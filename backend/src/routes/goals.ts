@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
+import { listReviewNotes } from "@/lib/goalReviewNotes";
 import {
   GOAL_MAX, GOAL_PRACTICE_MAX, GOAL_STATUSES, GOAL_TITLE_MAX, GOAL_WHY_MAX,
   createGoal, deleteGoal, listGoalReviews, listGoals, markPracticeDone, restoreGoal, startGoalReview, undoPracticeToday, updateGoal,
@@ -90,3 +91,12 @@ const reviewsRoute = createRoute({
   },
 });
 goalsRoutes.openapi(reviewsRoute, (c) => respond(c, listGoalReviews(c.get("person"), c.req.valid("param").id)));
+
+const reviewNotesRoute = createRoute({
+  method: "get", path: "/{id}/review-notes", tags: ["Goals"], summary: "Your own notes, journal and log lines since this goal's last review (adults only, newest first, at most 50)", middleware: [requireAuth] as const, request: { params: Params },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ since: z.string().describe("Where the list starts: the last review, or 14 days back when there is none."), notes: z.array(z.object({ id: z.string(), kind: z.enum(["note", "journal", "log"]), date: z.string(), text: z.string() })) }) } }, description: "Display only; no model reads these." },
+    ...errorResponses({ 401: refusals[401], 403: "Only adults see their notes in a review", 404: refusals[404] }),
+  },
+});
+goalsRoutes.openapi(reviewNotesRoute, (c) => respond(c, listReviewNotes(c.get("person"), c.req.valid("param").id)));

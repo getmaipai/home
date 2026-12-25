@@ -9588,7 +9588,7 @@ msgid "Could not load the privacy page."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/goals/GoalReviews.tsx:11
+#: src/apps/goals/GoalReviews.tsx:34
 msgid "Could not load the review notes. Check your connection and try again."
 msgstr ""
 
@@ -16428,7 +16428,7 @@ msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go o
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:1037
+#: src/lib/api.ts:1038
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -18368,6 +18368,11 @@ msgstr ""
 #: src/apps/settings/stack/StackUsage.tsx:45
 msgid "Jobs"
 msgstr "Jobs"
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalReviews.tsx:8
+msgid "Journal"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:833
@@ -20754,6 +20759,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:159
 msgid "Locked song"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalReviews.tsx:8
+msgid "Log"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24517,7 +24527,7 @@ msgid "No results found."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/goals/GoalReviews.tsx:12
+#: src/apps/goals/GoalReviews.tsx:35
 msgid "No reviews yet. Review this goal and the notes show here."
 msgstr ""
 
@@ -25187,6 +25197,7 @@ msgid "Not yet"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/goals/GoalReviews.tsx:8
 #: src/apps/notes/NotesPage.tsx:198
 #: src/apps/notes/NotesPage.tsx:200
 #: src/shell/pages/status/StatusBoard.tsx:133
@@ -25418,6 +25429,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/MeasureLedger.tsx:23
 msgid "Nothing was measured yet, so nothing is verified."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalReviews.tsx:18
+msgid "Nothing written in your Notes, Journal or Log since the last review."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -44491,6 +44507,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:205
 msgid "Your notes"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/goals/GoalReviews.tsx:15
+#: src/apps/goals/GoalReviews.tsx:16
+msgid "Your notes since the last review"
 msgstr ""
 
 #. js-lingui-explicit-id

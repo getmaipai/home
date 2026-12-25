@@ -69012,6 +69012,110 @@
         }
       }
     },
+    "/api/goals/{id}/review-notes": {
+      "get": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Your own notes, journal and log lines since this goal's last review (adults only, newest first, at most 50)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The goal's id.",
+              "example": "goal-a1b2c3d4e5"
+            },
+            "required": true,
+            "description": "The goal's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Display only; no model reads these.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "since": {
+                      "type": "string",
+                      "description": "Where the list starts: the last review, or 14 days back when there is none."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "note",
+                              "journal",
+                              "log"
+                            ]
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "date",
+                          "text"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "since",
+                    "notes"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only adults see their notes in a review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such goal of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/learning/people/{person_id}/facts": {
       "get": {
         "tags": [
