@@ -678,6 +678,13 @@ async function environment(): Promise<Record<string, unknown>> {
 async function main(): Promise<void> {
   await startBench();
   setHouseholdSettingValue("chat.model_id", process.env.MAIPAI_REPLAY_MODEL_ID ?? "qwen3-8b-instruct-q4-k-m");
+  // COMPANION-PROMPT-01: MAIPAI_AB_PERSONA names a bundled companion the owner takes for this run, so the spoken arm measures that companion's prompt.
+  if (process.env.MAIPAI_AB_PERSONA) {
+    const { setPersonDefaultCompanion } = await import("@/lib/companionDefault");
+    const { resolvePersona } = await import("@/lib/persona");
+    const chosen = setPersonDefaultCompanion(people.owner as never, resolvePersona(process.env.MAIPAI_AB_PERSONA));
+    if (!chosen.ok) throw new Error(`could not take companion ${process.env.MAIPAI_AB_PERSONA}: ${chosen.error}`);
+  }
   // TOOL-OFFER-VOICEOVER-01: MAIPAI_AB_VOICE_READY=1 makes the voice engine read as ready, so arm B's adult written turn is offered the voice tools.
   if (process.env.MAIPAI_AB_VOICE_READY === "1") (await import("@/lib/roleHealth")).__setRoleHealthForTests({ voice: { availability: "ready", reason: null } });
   // RECENCY-02: MAIPAI_AB_HOME names a household home place, created and set before the run, for weather with no place named.
