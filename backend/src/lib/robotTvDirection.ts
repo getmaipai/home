@@ -86,7 +86,7 @@ export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectio
 
 onHouseholdSettingWrite((key, value) => { if (key === ROBOT_TV_LEARNING_KEY && value !== true) clearLearnedTv(); });
 
-type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { sourceEvidence?: unknown; previousReply?: string; /** True when a live face sits at the voice's direction. */ faceAtVoice?: boolean; /** True when the robot looked where the voice came from, more than one reading, and saw no face. */ knownEmpty?: boolean; /** The scene the caller already holds; read from the robot's latest picture when absent. */ scene?: RobotScene | null };
+type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { /** A kept clip (OVERHEARD-01): its words are never sent to a model before the addressed verdict; only direction and face evidence are used. */ noContentJudge?: boolean; sourceEvidence?: unknown; previousReply?: string; /** True when a live face sits at the voice's direction. */ faceAtVoice?: boolean; /** True when the robot looked where the voice came from, more than one reading, and saw no face. */ knownEmpty?: boolean; /** The scene the caller already holds; read from the robot's latest picture when absent. */ scene?: RobotScene | null };
 /** Shorter than this is a remark from the room more often than a clip, and is never judged by its words. */
 const CONTENT_MIN_CHARS = 60;
 
@@ -106,7 +106,7 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
   if (!enabled) clearLearnedTv();
   const inPerson = faceAtVoice || wake || (voice && evidence?.level === "confirmed");
   // A person elsewhere in view does not make a phone or a television a person: only a live face at the voice's direction does.
-  const judge = enabled && manual.learn && !manual.drop && !inPerson && input.text.length >= CONTENT_MIN_CHARS;
+  const judge = enabled && manual.learn && !manual.drop && !inPerson && input.text.length >= CONTENT_MIN_CHARS && input.noContentJudge !== true;
   const learnable = manual.learn && !voice && !wake && !faceAtVoice && !moving && !manual.drop
     && input.sourceDirectionRad !== undefined && (knownEmpty || input.text.length >= 240) && enabled;
   if (!manual.learn || voice || wake || faceAtVoice || moving) forgetLearnedTv(input.deviceId);

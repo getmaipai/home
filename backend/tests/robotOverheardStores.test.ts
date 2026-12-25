@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { devices, people } from "@/db/schema";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import * as attentive from "@/lib/attentiveListening";
+import * as llm from "@/lib/llm";
+import { ROBOT_TV_LEARNING_KEY } from "@/settings/robotTvDirectionKeys";
 import * as heardFact from "@/lib/perception/heardFact";
 import * as personMemory from "@/lib/perception/personMemory";
 import * as speakerNow from "@/lib/perception/speakerNow";
@@ -74,5 +76,21 @@ describe("a kept clip stores nothing unless it was addressed to the robot", () =
     expect(result).toBe("allow");
     expect(trace).toContain("peanuts");
     expect(fact.mock.calls.length + memory.mock.calls.length + voice.mock.calls.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a kept clip's words go to no model before the verdict", () => {
+  const LONG = "Rivet is so annoying, I keep telling everybody that the cat is hungry and the dog is asleep again";
+  test("the television check is not run on a clip's words; a live line of the same length still is", async () => {
+    setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true);
+    const assess = spyOn(llm, "complete").mockResolvedValue({ ok: false } as never);
+    spies.push(assess as never);
+    await clip(LONG, judge("no", "about"), "soft_word");
+    await clip(LONG, judge("no", "about"));
+    expect(assess.mock.calls.length).toBe(0);
+    const deps = makeDuplexDeps(owner, (() => Promise.resolve({ ok: false })) as never, DEVICE, undefined, { judge: judge("no", "about") });
+    await deps.safetyFirstGate!({ text: LONG, clip: new Float32Array(16000), traceId: null });
+    expect(assess.mock.calls.length).toBe(1);
+    setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, false);
   });
 });

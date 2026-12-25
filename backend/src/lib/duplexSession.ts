@@ -843,7 +843,13 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           if (!overheard) send({ type: "transcript", role: "user", text, final: true }); // a dropped clip leaves nothing on the robot's screen
           lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
         } else handleFinal(applied.text, ignored, true, overheard);
-      }).catch(() => { if (closed) return; if (heardTrace) tellRobot(heardTrace, false); handleFinal(text, ignored, true, overheard); });
+      }).catch(() => {
+        if (closed) return;
+        if (heardTrace) tellRobot(heardTrace, false);
+        // A kept clip fails closed: a gate that throws never lets it be answered or stored. A live line is answered as before.
+        if (overheard) { dropped("gate"); if (overheard.woke) send(robotCue("relax")); lastFinalAt = null; lastFinalText = null; paused = false; setState("listening"); return; }
+        handleFinal(text, ignored, true, overheard);
+      });
       return;
     }
     const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
@@ -1000,7 +1006,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (!sawFrame) { sawFrame = true; openTrace(); }
     const events = deps.transcribe.push(pcm);
     // The robot's own voice is not a sound in the house: nothing it plays (or is still playing) goes to the sound listener (gate G02, 2026-12-18).
-    if (currentState !== "speaking" && playedMs >= streamMs) {
+    if (currentState !== "speaking" && playedMs >= streamMs && !clipTaken) { // a kept clip is speech from before the wake: no sound listening on it
       try { deps.ambient?.push(pcm); } catch { /* ambient listening never affects the conversation */ }
     }
     if (unheardSince !== null && deps.now() - unheardSince >= UNHEARD_HOLD_S) {
@@ -1040,7 +1046,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0);
           boundary = true;
           if (isStopWords(event.text)) stop = true;
-          else if (event.edge === true && deps.edge) {
+          else if (event.edge === true && deps.edge && clipTurn === null) { // a kept clip starts no early model run before its verdict
             try { deps.edge(event.text, medianDirection(utteranceDirections)); } catch { /* an early start never affects the conversation */ }
           }
           break;
