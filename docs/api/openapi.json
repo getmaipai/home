@@ -20821,6 +20821,17 @@
             "description": "Where the next page starts (from next_offset)",
             "name": "offset",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Search inside this one chat of yours only (find in session); no chat titles come back"
+            },
+            "required": false,
+            "description": "Search inside this one chat of yours only (find in session); no chat titles come back",
+            "name": "conversation_id",
+            "in": "query"
           }
         ],
         "responses": {
