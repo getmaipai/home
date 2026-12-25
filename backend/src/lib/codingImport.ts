@@ -55,8 +55,8 @@ function storageCap(): number {
 }
 
 /** Bytes already held by this person's other session workspaces (`<root>/<person>/<session>/work`). Links are not followed and a missing folder counts zero. */
-async function heldBytes(personId: string, exceptWorkspace: string): Promise<number> {
-  const base = path.join(codingWorkspaceRoot(), personId);
+export async function heldBytes(personId: string, exceptWorkspace: string): Promise<number> {
+  const base = path.dirname(path.dirname(codingWorkspace(personId, "_"))); // the person's folder, wherever the workspace root points
   const sessions = await fs.readdir(base, { withFileTypes: true }).catch(() => []);
   let total = 0;
   const walk = async (dir: string): Promise<void> => {
@@ -80,6 +80,12 @@ export async function personStorageUse(personId: string): Promise<{ held_bytes: 
 }
 
 const kb = (bytes: number): string => (bytes >= 1024 * 1024 ? `${Math.round((bytes / 1024 / 1024) * 10) / 10} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+/** The one refusal text for the per-person storage cap, shared by the folder copy and a single upload. Null when `held + needs` fits under the cap. */
+export function capRefusalText(held: number, needs: number, noun: "copy" | "file"): string | null {
+  if (held + needs <= storageCap()) return null;
+  return `Your coding sessions already hold ${kb(held)} and this ${noun} needs ${kb(needs)}, which is over your storage cap of ${kb(storageCap())}. Delete a session you no longer need, or raise the cap under Settings, Storage, then try again.`;
+}
 
 // Rule 11: the names never copied. Whole names and extensions only, never substrings, so tokenizer.py survives while .env and cert.pem do not.
 const ALWAYS_NAMES = [".git", ".ssh", ".aws", ".npmrc", ".netrc", ".ds_store", "node_modules", ".venv", "venv", "target", "__pycache__", ".gradle"];
@@ -234,7 +240,7 @@ export async function seedWorkspace(input: { personId: string; sessionId: string
   try {
   // The cap is the person's total across sessions, not one copy (rule 12).
   const held = await heldBytes(input.personId, workspace);
-  if (held + counts.bytes > storageCap()) throw new ImportRefusal("storage_cap", `Your coding sessions already hold ${kb(held)} and this copy needs ${kb(counts.bytes)}, which is over your storage cap of ${kb(storageCap())}. Delete a session you no longer need, or raise the cap under Settings, Storage, then try again.`);
+  const over = capRefusalText(held, counts.bytes, "copy"); if (over) throw new ImportRefusal("storage_cap", over);
   const findings: SecretFinding[] = [];
   for (const entry of counts.manifest) findings.push(...credentialsIn(entry.relative, await fs.readFile(path.join(workspace, entry.relative))));
   await initBaseline(workspace, { baseBranch, workBranch });

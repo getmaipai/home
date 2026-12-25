@@ -9,6 +9,7 @@ import { redactCredentials } from "@/lib/codingRedact";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 import { makeDirAsync } from "@/lib/classFolders";
+import { capRefusalText, heldBytes } from "@/lib/codingImport";
 
 export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_MAX_FILES = 50;
@@ -55,6 +56,10 @@ export async function uploadToWorkspace(person: PersonRow, sessionId: string, ra
     try {
       const handle = await fs.open(path.join(realDir, candidate), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o644);
       try { await handle.writeFile(bytes); } finally { await handle.close(); }
+      // The per-person storage cap (rule 12) counts this upload with every session workspace the person holds; over it, the file just written is removed.
+      const held = (await heldBytes(person.id, "")) - bytes.byteLength;
+      const over = capRefusalText(held, bytes.byteLength, "file");
+      if (over) { await fs.rm(path.join(realDir, candidate), { force: true }); throw new CodingSessionError("bad_input", over); }
       recordCodingEvent({ sessionId, personId: person.id, kind: "file_write", detail: { path: `uploads/${candidate}` } });
       return { path: `uploads/${candidate}`, bytes: bytes.byteLength };
     } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
