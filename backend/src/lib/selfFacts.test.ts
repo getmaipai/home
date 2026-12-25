@@ -50,8 +50,12 @@ describe("grounded self-report check", () => {
     expect(line).not.toContain("couch.");
   });
   test("rules forbid inventing and give honest forms", () => {
-    expect(SELF_REPORT_RULES).toContain("Never invent");
-    expect(SELF_REPORT_RULES).toContain("I'm just here with you");
+    expect(SELF_REPORT_RULES).toMatch(/never invent/i);
+    // A quoted example sentence gets repeated by a small model for every question about itself (bench 2026-12-25): the rule says the behavior, quotes nothing.
+    expect(SELF_REPORT_RULES).not.toMatch(/["\u201c\u201d]/);
+    expect(SELF_REPORT_RULES).not.toContain("just here with you");
+    expect(SELF_REPORT_RULES).toContain("own voice");
+    expect(SELF_REPORT_RULES).toContain("Never reuse a stock line");
     expect(SELF_REPORT_RULES).not.toContain("\u2014");
   });
 });
