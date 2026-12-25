@@ -19478,16 +19478,6 @@ msgid "setting.robot.night.mode.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1970
-msgid "setting.robot.wake.soft_word.help"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1971
-msgid "setting.robot.wake.soft_word.does"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1983
 msgid "setting.robot.wake.stare.does"
 msgstr ""
@@ -19495,6 +19485,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1982
 msgid "setting.robot.wake.stare.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1970
+msgid "setting.robot.wake.soft_word.help"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41985,6 +41980,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1996
 msgid "setting.robot.wake.voice_word_sensitivity.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1971
+msgid "setting.robot.wake.soft_word.does"
 msgstr ""
 
 #. js-lingui-explicit-id
