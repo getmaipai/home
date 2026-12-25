@@ -7,7 +7,7 @@
 // memory, the library, a backup, a log or a stat, never returned by any route, never shown to another person; there is no
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
-import { timeFacePass } from "@/lib/faceTiming";
+import { noteFacePassMs } from "@/lib/faceTiming";
 import type { AnswerScope } from "@/lib/answerScope";
 import { MORE_VISIBLE_LINE } from "@/lib/answerScope";
 
@@ -740,7 +740,9 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     // checked is not matched: the names already kept stand.
     const safe = facesWorthRunning && !(scene && activeTurnCount() > 0) ? await maskPictured(input.bytes) : null;
     if (safe) {
-      const matched = await timeFacePass(() => faceHooks!.recognize(safe, input.deviceId));
+      const passStarted = performance.now();
+      const matched = await faceHooks!.recognize(safe, input.deviceId);
+      noteFacePassMs(performance.now() - passStarted);
       faces = { names: matched.names, unknown: matched.unknown, ...(matched.seenBefore === undefined ? {} : { seenBefore: matched.seenBefore }), at: now };
       lastRecognition.set(input.deviceId, { at: now, signature: faceSignature });
     } else {

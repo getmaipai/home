@@ -384,6 +384,8 @@ describe("VISION-02c: no face recognition on the picture path", () => {
     "n/faceDetect.ts",
     "n/faceAlign.ts",
     "n/faceEmbed.ts",
+    // HUM-SMILE-01: a timing counter. It imports nothing, receives one number (milliseconds of a face pass), writes only a count/mean/p95 log line.
+    "lib/faceTiming.ts",
   ]);
 
   test("the chat picture path reaches face code only through the likeness edit tool, and never a biometric print", () => {
@@ -394,7 +396,8 @@ describe("VISION-02c: no face recognition on the picture path", () => {
   });
 
   test("without the likeness edit tool the picture path reaches no face recognition, face embedding or biometric print at all", () => {
-    expect(faceish(reached(new Set([LIKENESS_EDIT])))).toEqual([]);
+    // The timing counter (see ALLOWED_FACE) is a number sink, not face code; everything else face-named stays out.
+    expect(faceish(reached(new Set([LIKENESS_EDIT]))).filter((file) => file !== "lib/faceTiming.ts")).toEqual([]);
   });
 
   test("the likeness code keeps no record: it imports no database, no person store and no biometric print", () => {

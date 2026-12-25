@@ -9,16 +9,14 @@ export function summarizeFaceMs(ms: readonly number[]): { count: number; meanMs:
   return { count: sorted.length, meanMs: Math.round(mean), p95Ms: sorted.length ? Math.round(sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)]!) : 0 };
 }
 
-/** Time one face pass (mask, detect, match, guess). The result passes through; a throw is rethrown after it is counted. */
-export async function timeFacePass<T>(run: () => Promise<T>): Promise<T> {
-  const started = performance.now();
-  try { return await run(); }
-  finally {
-    samples.push(performance.now() - started);
-    if (samples.length >= BATCH) {
-      const { count, meanMs, p95Ms } = summarizeFaceMs(samples.splice(0));
-      console.info(`[face-pass] count=${count} mean_ms=${meanMs} p95_ms=${p95Ms}`);
-    }
+/** Record how long one face pass took, in milliseconds. This is the only thing the module receives: a number. No picture, no
+ * embedding, no name, no person id and no result ever reaches it, and its only output is the log line below. */
+export function noteFacePassMs(ms: number): void {
+  if (!Number.isFinite(ms) || ms < 0) return;
+  samples.push(ms);
+  if (samples.length >= BATCH) {
+    const { count, meanMs, p95Ms } = summarizeFaceMs(samples.splice(0));
+    console.info(`[face-pass] count=${count} mean_ms=${meanMs} p95_ms=${p95Ms}`);
   }
 }
 
