@@ -17,7 +17,11 @@ export interface HeardSeen { faceAtVoice: boolean; loudspeaker: boolean }
 export interface HeardBefore {
   /** Compares an embedding with the held prints, learns from it and says what kind of voice it is. */
   observe(embedding: readonly number[], seen: HeardSeen, nowMs: number): VoiceKind;
+  /** What the kind of this voice would be, with nothing learned and nothing forgotten (a judge that must not change state reads this). */
+  peek(embedding: readonly number[], seen: HeardSeen, nowMs: number): VoiceKind;
   size(): number;
+  /** The held counts, never the vectors: for tests and diagnostics. */
+  counts(): Array<{ hearings: number; loudspeaker: number; face: number; lastHeardMs: number }>;
   clear(): void;
 }
 
@@ -65,7 +69,17 @@ export function makeHeardBefore(): HeardBefore {
       if (heardWithFace) best.face += 1;
       return kindOf(best);
     },
+    peek(embedding, seen, nowMs) {
+      if (embedding.length === 0) return "new";
+      let best: Print | null = null;
+      let bestScore = HEARD_COSINE;
+      for (const p of prints) { if (nowMs - p.lastHeardMs > PRINT_TTL_MS) continue; const score = cosine(p.vector, embedding); if (score >= bestScore) { best = p; bestScore = score; } }
+      if (!best) return "new";
+      const next: Print = { ...best, hearings: best.hearings + 1, loudspeaker: best.loudspeaker + (seen.loudspeaker && !seen.faceAtVoice ? 1 : 0), face: best.face + (seen.faceAtVoice ? 1 : 0) };
+      return kindOf(next);
+    },
     size: () => prints.length,
+    counts: () => prints.map((p) => ({ hearings: p.hearings, loudspeaker: p.loudspeaker, face: p.face, lastHeardMs: p.lastHeardMs })),
     clear() { prints = []; },
   };
 }

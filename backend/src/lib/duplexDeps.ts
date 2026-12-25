@@ -248,7 +248,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     ({ secondsBeforeLook: turn.secondsBeforeLook, ...(turn.woke ? { woke: turn.woke } : {}), speakerKnown: speakerId !== null, speakerAdult: speakerId !== null && isAdultVoice(speakerId), speakerId });
 
   function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" } }): GateResult {
-    if (!robotDeviceId) return "allow";
+    if (!robotDeviceId) return input.overheard ? "drop" : "allow";
+    if (input.overheard) return "drop"; // a kept clip is judged only by the async gate, which changes nothing before the outcome stands
     const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
     if (decision.calibration) {
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
@@ -295,8 +296,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     const spokenBefore = spoken;
-    spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en"));
-    if (!robotDeviceId) return "allow";
+    // The spoken-language floor learns from a line that stands; a kept clip waits for its outcome like everything else it could change.
+    const noteLanguage = (): void => { spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en")); };
+    if (!input.overheard) noteLanguage();
+    if (!robotDeviceId) return input.overheard ? "drop" : "allow";
     if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
@@ -305,9 +308,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
     if (peopleGateOn(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     const tvArgs = { speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
-    // A kept clip's words go to no model before its verdict (noContentJudge); the content check runs after the verdict, only when it is answered.
-    const decision = await automaticTvDirectionDropForTurn({ ...(input.overheard ? { noContentJudge: true } : {}), ...tvArgs });
+    // A kept clip is judged on direction alone, read only: calibration and learning from its words wait for an answered outcome.
+    const decision = input.overheard ? tvDirectionDropForTurn(tvArgs) : await automaticTvDirectionDropForTurn(tvArgs);
     if (decision.calibration) {
+      if (input.overheard) return "drop";
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
@@ -390,15 +394,25 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // Rule A6: the turn's speaker embedding is a cue for the addressed gate only (a voice heard before), held in memory, never a name.
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
     const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });
-    noteDecision(input.traceId, verdict);
-    if (input.overheard && verdict?.verdict === "answer") {
-      // The check on the clip's words a live line gets before its verdict, now that the clip is to be answered: a television is still dropped.
-      const content = await automaticTvDirectionDropForTurn(tvArgs);
-      if (content.drop) return "drop";
-      // Answered, so now it is a line like any other: its words (adults only) and what it teaches are kept as before.
-      if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
-      await effects();
+    if (input.overheard) {
+      // Judging a kept clip changed nothing (round 4). No judgement at all is never an answer. An answer still faces the check on its words a live
+      // line gets before its verdict; a television is dropped and nothing is committed. Only an outcome that stands applies what the clip would change.
+      if (verdict === null) return "drop";
+      if (verdict.verdict === "answer") {
+        const content = await automaticTvDirectionDropForTurn(tvArgs);
+        if (content.drop) return "drop";
+      }
+      const final = verdict.commit ? verdict.commit() : verdict;
+      noteDecision(input.traceId, final);
+      if (final.verdict === "answer") {
+        // Answered, so now it is a line like any other: its words (adults only), the spoken language and what it teaches are kept as before.
+        noteLanguage();
+        if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
+        await effects();
+      }
+      return gateOutcome(final);
     }
+    noteDecision(input.traceId, verdict);
     return gateOutcome(verdict);
   }
 
@@ -610,6 +624,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warm,
     utteranceGate,
     safetyFirstGate,
+    snapshot: () => ({ gate: addressed?.snapshot() ?? null, spoken, floor: JSON.stringify(languageFloor) }),
     onSpeech: noteVoiceActivity,
     ...(addressed ? { woke: () => addressed.woke() } : {}),
     // OVERHEARD-01: a clip the robot kept before a look starts a turn only with the switch on, inside the window, and an addressed judgement to read it.

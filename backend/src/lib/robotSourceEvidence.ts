@@ -66,6 +66,8 @@ interface EmptyEntry { direction: number; count: number }
 export interface EmptyDirections {
   note(directionRad: number | undefined, summary: EvidenceSummary): void;
   suspected(directionRad: number | undefined): boolean;
+  /** The marked places, for tests and diagnostics. */
+  entries(): Array<{ direction: number; count: number }>;
 }
 
 export function makeEmptyDirections(): EmptyDirections {
@@ -85,6 +87,7 @@ export function makeEmptyDirections(): EmptyDirections {
       else entries.push({ direction: directionRad, count: 1 });
       while (entries.length > 16) entries.shift();
     },
+    entries: () => entries.map((e) => ({ ...e })),
     suspected(directionRad) {
       if (directionRad === undefined) return false;
       const entry = find(directionRad);

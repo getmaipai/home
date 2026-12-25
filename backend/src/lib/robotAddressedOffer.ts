@@ -18,7 +18,11 @@ export interface OfferState {
   onLine(line: OfferLine): OfferLineResult;
   onFacing(nowMs: number, held: boolean): OfferLineResult | null;
   expire(nowMs: number): PendingOffer | null;
+  /** Forgets the pending offer and its words without counting it as unaccepted: an offer made for a kept clip that nobody took up. */
+  discard(): void;
   pending(): PendingOffer | null;
+  /** Everything the state holds, for tests and diagnostics. */
+  snapshot(): { pending: PendingOffer | null; directions: DirectionEntry[]; givenAtMs: number[]; lastNoticeMs: number | undefined };
 }
 
 function sameDirection(a: number | undefined, b: number | undefined): boolean {
@@ -35,7 +39,7 @@ function lapseIfStale(pending: PendingOffer | null, nowMs: number, lapseDeadline
 const copyPending = (pending: PendingOffer | null): PendingOffer | null =>
   pending === null ? null : pending.directionRad === undefined ? { text: pending.text, atMs: pending.atMs } : { ...pending };
 
-interface DirectionEntry { directionRad: number; run: number; mutedUntilMs: number }
+export interface DirectionEntry { directionRad: number; run: number; mutedUntilMs: number }
 
 function circularDistance(a: number, b: number): number {
   const d = Math.abs(a - b) % TWO_PI;
@@ -149,6 +153,13 @@ export function makeOfferState(timing?: Partial<OfferTiming>): OfferState {
     expire(nowMs: number): PendingOffer | null {
       return copyPending(lapse(nowMs));
     },
+    discard(): void {
+      const held = pending;
+      pending = null;
+      const at = held ? givenAtMs.lastIndexOf(held.atMs) : -1;
+      if (at >= 0) givenAtMs.splice(at, 1); // the offer was never taken up and counts for nothing, not even against the rate limit
+    },
+    snapshot() { return { pending: copyPending(pending), directions: directions.map((d) => ({ ...d })), givenAtMs: [...givenAtMs], lastNoticeMs }; },
     pending(): PendingOffer | null {
       return copyPending(pending);
     },

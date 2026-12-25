@@ -84,7 +84,9 @@ describe("judging an overheard clip", () => {
 
   test("a murmur the judge cannot place makes the robot ask", async () => {
     const g = gate(reading("unsure"));
-    const decision = await g.decide({ text: "Hmm, maybe the, uh, thing.", overheard: adult });
+    const judged = await g.decide({ text: "Hmm, maybe the, uh, thing.", overheard: adult });
+    expect(judged?.cues).toBeUndefined(); // judging alone does nothing
+    const decision = judged?.commit ? judged.commit() : judged;
     expect(decision?.verdict).toBe("offer");
     expect(decision?.reason).toBe("overheard_ask");
     expect(decision?.cues?.map((cue) => cue.cue)).toEqual(["offer"]);

@@ -48,7 +48,15 @@ export const CLIP_OFFER_HOLD_MS = 6000;
 export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the robot kept before the look. `speakerId` is the matched household person, when there is one. */ overheard?: OverheardInfo & { speakerId?: string | null }; text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[] }
 
 /** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
-export type GateDecision = AddressedDecision & { answerText?: string; cues?: RobotCueMessage[]; offer?: OfferLineResult["reason"] };
+export type GateDecision = AddressedDecision & {
+  answerText?: string; cues?: RobotCueMessage[]; offer?: OfferLineResult["reason"];
+  /**
+   * A kept clip is judged without changing anything (SOFT-WORD-01 review, round 4): no voice print learned, no empty place marked, nothing recorded,
+   * labelled, remembered or held. A verdict that is not "ignore" carries what it would change; the caller runs it only when the clip's final outcome
+   * stands (after every check), and gets the decision to act on back. A clip that is dropped, lapses, times out or fails commits nothing.
+   */
+  commit?: () => GateDecision;
+};
 
 export interface AddressedGate {
   on(): boolean;
@@ -62,6 +70,8 @@ export interface AddressedGate {
   wokePending(): boolean;
   robotReplying(): void;
   robotReplied(text: string): void;
+  /** Everything this gate holds between lines, for tests and diagnostics. */
+  snapshot(): { recent: RecentLine[]; pending: unknown; answeredDirectionRad: number | undefined; empty: Array<{ direction: number; count: number }>; wokeAt: number | null };
 }
 
 export function makeAddressedGate(options: AddressedGateOptions): AddressedGate {
@@ -160,7 +170,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     try { return tunedFollowUpMs(base, tunedOffsetMs(options.deviceId)); } catch { return base; }
   };
 
-  const inputFor = (input: AddressedGateInput): AddressedInput => {
+  const inputFor = (input: AddressedGateInput, deferred?: Array<() => void>): AddressedInput => {
     const built: AddressedInput = {
       text: input.text,
       names: options.names(),
@@ -173,7 +183,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (input.overheard) built.overheard = { secondsBeforeLook: input.overheard.secondsBeforeLook, speakerKnown: input.overheard.speakerKnown, speakerAdult: input.overheard.speakerAdult, ...(input.overheard.woke ? { woke: input.overheard.woke } : {}) };
     if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;
     if (input.evidence !== undefined && input.evidence.samples > 0) {
-      empty.note(input.directionRad, input.evidence);
+      if (deferred) { const seen = input.evidence; const at = input.directionRad; deferred.push(() => empty.note(at, seen)); } else empty.note(input.directionRad, input.evidence);
       if (input.evidence.faceAtVoice) built.faceAtVoice = true;
       if (input.evidence.looked) built.looked = true;
       if (input.evidence.noFaceAtVoice) built.noFaceAtVoice = true;
@@ -186,7 +196,10 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (input.voicePrint && input.voicePrint.length > 0) {
       // Order of evidence is kept: a face at the voice, then the empty-place marks, then this cue. A learned media voice marks the line as a
       // loudspeaker unless a face is at the voice; a voice heard with a face at it before counts as a person's. Neither is a name.
-      const kind = heardBeforeFor(options.deviceId).observe(input.voicePrint, { faceAtVoice: built.faceAtVoice === true, loudspeaker: built.loudspeakerSuspected === true || built.noFaceAtVoice === true }, built.nowMs);
+      const heardSeen = { faceAtVoice: built.faceAtVoice === true, loudspeaker: built.loudspeakerSuspected === true || built.noFaceAtVoice === true };
+      const print = input.voicePrint;
+      const kind = deferred ? heardBeforeFor(options.deviceId).peek(print, heardSeen, built.nowMs) : heardBeforeFor(options.deviceId).observe(print, heardSeen, built.nowMs);
+      if (deferred) deferred.push(() => { heardBeforeFor(options.deviceId).observe(print, heardSeen, built.nowMs); });
       if (kind === "media" && built.faceAtVoice !== true) built.loudspeakerSuspected = true;
       if (kind === "person" && built.loudspeakerSuspected !== true) built.knownVoice = true;
     }
@@ -199,7 +212,6 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     // not addressed to the robot is dropped, nothing stored).
     if (input.overheard && decision.verdict === "ignore") {
       log(`[robot-addressed] verdict=ignore reason=${decision.reason} chars=${input.text.length} judged=${decision.judged === true} ms=${Date.now() - startedMs} cues=none offer=verdict cue=none`);
-      pending = null;
       return { ...decision, offer: "verdict" };
     }
     // While an offer is pending, a line that is not for the robot, or that comes from a place it looked at and found empty, must not accept it.
@@ -216,6 +228,17 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     } else if (outcome.action === "offer" || outcome.action === "notice") {
       final.cues = [robotCue(outcome.action, outcome.bearingRad)];
     }
+    if (input.overheard && final.verdict !== "answer") {
+      // An offer made for a kept clip holds only its words, for the robot's engagement silence; nothing else of the clip is kept (no recent line,
+      // no pending label, no recorded decision, no direction learning). When the silence runs out it is forgotten, and never counted as unaccepted.
+      if (outcome.action === "offer") {
+        const madeAt = addressedInput.nowMs;
+        const timer = setTimeout(() => { const held = offers.pending(); if (held && held.atMs === madeAt) offers.discard(); }, options.offerHoldMs ?? CLIP_OFFER_HOLD_MS);
+        timer.unref?.();
+      }
+      log(`[robot-addressed] verdict=${final.verdict} reason=${final.reason} chars=${input.text.length} judged=${final.judged === true} ms=${Date.now() - startedMs} cues=none offer=${outcome.reason} clip=held`);
+      return final;
+    }
     const heard: RecentLine = { role: "heard", text: input.text, atMs: addressedInput.nowMs };
     if (typeof input.directionRad === "number") heard.directionRad = input.directionRad;
     if (addressedInput.noFaceAtVoice === true) heard.noFaceAtVoice = true;
@@ -226,12 +249,6 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       for (const line of recent) if (line.role === "heard" && line.broadcast === true && (typeof line.directionRad !== "number" || typeof input.directionRad !== "number" || Math.abs(line.directionRad - input.directionRad) <= SAME_DIRECTION_RAD)) delete line.broadcast;
     }
     pushRecent(heard);
-    // An offer made for a kept clip holds its words only for the robot's engagement silence: then it lapses with them.
-    if (input.overheard && outcome.action === "offer") {
-      const madeAt = addressedInput.nowMs;
-      const timer = setTimeout(() => { const held = offers.pending(); if (held && held.atMs === madeAt) offers.expire(Number.POSITIVE_INFINITY); }, options.offerHoldMs ?? CLIP_OFFER_HOLD_MS);
-      timer.unref?.();
-    }
     if (final.verdict === "answer") answeredDirectionRad = input.directionRad;
     if (final.closeWindow) closeFollowUp(options.deviceId);
     const fired = cuesFor(addressedInput);
@@ -255,10 +272,21 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     async decide(input: AddressedGateInput): Promise<GateDecision | null> {
       if (!on()) return null;
       const startedMs = Date.now();
+      // OVERHEARD-01: a clip is never the first line after a wake and never a follow-up; the wake stays for what the person says next.
+      // It is judged without changing anything (round 4); `commit` applies what a live line would have changed, once the outcome stands.
+      if (input.overheard) {
+        const deferred: Array<() => void> = [];
+        const addressedClip = inputFor(input, deferred);
+        const decision = await decideClip(input, addressedClip);
+        if (decision.verdict === "ignore") return finish(input, addressedClip, decision, startedMs);
+        return { ...decision, commit: () => {
+          // Only an answer is a line that stands: it labels the last decision and teaches the voice and place evidence. An offer holds its words and nothing else.
+          if (decision.verdict === "answer") { labelPrevious(input.text); for (const apply of deferred) apply(); }
+          return finish(input, addressedClip, decision, startedMs);
+        } };
+      }
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
-      // OVERHEARD-01: a clip is never the first line after a wake and never a follow-up; the wake stays for what the person says next.
-      if (input.overheard) return finish(input, addressedInput, await decideClip(input, addressedInput), startedMs);
       const settled = decideWoke(addressedInput) ?? decideByRules(addressedInput);
       if (settled) return finish(input, addressedInput, settled, startedMs);
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -272,9 +300,10 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     decideSync(input: AddressedGateInput): GateDecision | null {
       if (!on()) return null;
       const startedMs = Date.now();
+      // A kept clip is judged only by `decide`, which changes nothing before its outcome stands; the sync gate drops it.
+      if (input.overheard) return { verdict: "ignore", reason: "overheard_drop" };
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
-      if (input.overheard) return finish(input, addressedInput, input.overheard.woke === "soft_word" ? (softWordOn(options.deviceId) ? decideSoftWord(addressedInput, null, softWordLevel(options.deviceId)) : { verdict: "ignore", reason: "overheard_drop" }) : decideOverheard(addressedInput, null), startedMs);
       return finish(input, addressedInput, decideWoke(addressedInput) ?? decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
     },
     prefetch(text: string, directionRad?: number): void {
@@ -288,6 +317,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
         prefetched = { key: JSON.stringify(ctx), reading };
       } catch { prefetched = null; }
     },
+    snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: empty.entries(), wokeAt }),
     woke(): void { wokeAt = now(); },
     wokePending,
     robotReplying(): void {

@@ -92,6 +92,22 @@ describe("every segment of a kept clip goes through the addressed verdict as the
   });
 });
 
+describe("when ownership cannot be told, the words are dropped, never a live line", () => {
+  test("a final with no speech start right after the clip ended is dropped without a trace of its words", async () => {
+    const stray: Record<number, TranscriptEvent[]> = { 2: [{ type: "speechStart" }], 10: [{ type: "speechEnd" }, { type: "final", text: FIRST }], 125: [{ type: "final", text: SECOND }] };
+    const before = { guests: guests(), memories: memories() };
+    const result = await drive(stray, "soft_word", 140);
+    expect(result.trace).not.toContain("peanuts");
+    expect(guests()).toBe(before.guests);
+    expect(memories()).toBe(before.memories);
+  });
+
+  test("a clip that was not heard stays silent: no 'say that again' to the robot's person", async () => {
+    const result = await drive({ 2: [{ type: "speechStart" }], 10: [{ type: "speechEnd" }, { type: "unheard" } as never] }, undefined, 130);
+    expect(result.texts).toEqual([]);
+  });
+});
+
 describe("a dropped clip's text is kept nowhere, and an offer for a clip lapses", () => {
   const gate = (judge: AddressedJudge, extra: { offerHoldMs?: number } = {}) => makeAddressedGate({ deviceId: DEVICE, names: () => ["Rivet"], judge, now: () => 1_000_000, log: () => undefined, judgeTimeoutMs: 200, personId: "p", ...extra });
   const adult = { secondsBeforeLook: 2, speakerKnown: true, speakerAdult: true };
@@ -108,7 +124,8 @@ describe("a dropped clip's text is kept nowhere, and an offer for a clip lapses"
 
   test("an offer made for a clip is dropped after the engagement silence, with its words", async () => {
     const g = gate(async () => ({ style: "conversation", could_be_for_me: "unsure", name_use: "none" }), { offerHoldMs: 20 });
-    const decision = await g.decide({ text: "hmm the thing with the plum", overheard: { ...adult, speakerAdult: true } });
+    const judged = await g.decide({ text: "hmm the thing with the plum", overheard: { ...adult, speakerAdult: true } });
+    const decision = judged?.commit ? judged.commit() : judged;
     expect(decision?.verdict).toBe("offer");
     expect(offerStateFor(DEVICE).pending()?.text).toContain("plum");
     await new Promise<void>((r) => setTimeout(r, 80));
