@@ -1726,7 +1726,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/proactive/followups.ts` | MISSED_RETRY_MAX, MISSED_RETRY_GAP_MS, SAFETY_FOLLOW_UP_MAX, SAFETY_FOLLOW_UP_GAP_MS, materiallyChanged, followUpVerdict |
 | `backend/src/lib/proactive/governor.ts` | SOURCE_TIERS, SPACING_MS, TURN_GAP_MS, tierOf, decide |
 | `backend/src/lib/proactive/inputs.ts` | nearestRobot, sceneInputFor, settingsInputFor, ownerOf |
-| `backend/src/lib/proactive/interruptEval.ts` | DECISIONS, actionToDecision, shouldInterrupt, scoreInterruptDecider |
 | `backend/src/lib/proactive/ledger.ts` | recordSaid, ledgerFor, householdLedgerFor, acknowledge, dismissItem, recentOpeners |
 | `backend/src/lib/proactive/personState.ts` | readState |
 | `backend/src/lib/proactive/phrasing.ts` | INTENT_GUIDE, pickIntent, OPENER_MEMORY, SAFETY_LINE_BANK, safetyLine, MIN_WORDS |
