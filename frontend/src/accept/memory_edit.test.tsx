@@ -32,6 +32,7 @@ function record(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
     fact_confidence: 0.95,
     confidence_evidence: [],
     conflicts_with: [],
+    fact_type: null, belief_status: null, origin: null, cardinality: null, derived_from: null, blocked_until: null,
     uses: 3,
     retrieval_feedback: { corrections: 0, last_corrected_at: null },
     created_at: "2026-08-01T09:00:00Z",
