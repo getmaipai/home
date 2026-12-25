@@ -12,7 +12,8 @@
     "resolveJsonModule": true,
     "allowJs": false,
     "noEmit": true,
-    "typeRoots": ["../backend/node_modules/@types"]
+    "typeRoots": ["../backend/node_modules/@types"],
+    "paths": { "@/*": ["../backend/src/*"] }
   },
   "include": ["*.ts", "gate/*.ts", "types/*.d.ts"]
 }
