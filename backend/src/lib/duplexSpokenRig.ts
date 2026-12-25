@@ -39,7 +39,7 @@ export interface Rig {
 }
 
 /** `reply` is what the model says (default one sentence); `judge` stands for the small model's addressed judgement (default: unavailable). */
-export function makeRig(opts: { reply?: string | (() => Promise<never>); judge?: Parameters<typeof makeDuplexDeps>[4] extends infer O ? (O extends { judge?: infer J } ? J : never) : never } = {}): Rig {
+export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?: string | (() => Promise<never>); judge?: Parameters<typeof makeDuplexDeps>[4] extends infer O ? (O extends { judge?: infer J } ? J : never) : never } = {}): Rig {
   const device = prepareRig();
   let clock = 1_000;
   const records: TurnRecord[] = [];
@@ -50,7 +50,8 @@ export function makeRig(opts: { reply?: string | (() => Promise<never>); judge?:
   const deps = {
     ...made,
     transcribe: { push: () => queue.shift() ?? [] },
-    synthesize: () => ({ async *[Symbol.asyncIterator]() { yield new Int16Array(SAMPLE_RATE / 2); } }),
+    synthesize: opts.synth ?? (() => ({ async *[Symbol.asyncIterator]() { yield new Int16Array(SAMPLE_RATE / 2); } })),
+    unheardLine: () => "Sorry, I did not catch that.",
     now: () => clock,
     onTurn: (r: TurnRecord) => records.push(r),
   } as unknown as DuplexDeps;

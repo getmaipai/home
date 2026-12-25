@@ -648,9 +648,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
   function sayUnheard() {
     const line = deps.unheardLine?.();
-    if (line) startReply("", false, line);
+    if (line) startReply("", false, line, "unheard_line");
   }
-  function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE) {
+  function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE, reason?: string) {
     generation += 1;
     // TURN-LINE-01: a reply that never reached the robot's speaker before this one replaces it is a turn that ended without a voice.
     if (replyStamps && replyStamps.sent === undefined) finishTurn(replyStamps, "dropped-other", "replaced");
@@ -658,7 +658,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     hearStamps = null;
     replyStamps.gated ??= deps.now();
     replyStamps.replyStart = deps.now();
-    replyReason = modelTurn ? "model" : "fixed_line";
+    replyReason = reason ?? (modelTurn ? "model" : "fixed_line");
+    const answersPerson = modelTurn;
     const stampsOfReply = replyStamps;
     replyTrace = hearTrace;
     hearTrace = null;
@@ -715,6 +716,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         if (speechIterator === frames) speechIterator = null;
         if (started && !replyEnded) finishSentence(sentence);
       }
+      let sorryAfterCleanup = false;
       try {
         if (!modelTurn) {
           if (firstPieceAt === null) firstPieceAt = deps.now();
@@ -750,7 +752,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         if (!closed && generation === gen) {
           streamingDone = true;
           // The model finished with nothing to say, or only a tag that left no words: no audio will ever follow.
-          if (!replyEnded && stampsOfReply.firstAudio === undefined) finishTurn(stampsOfReply, "error", stampsOfReply.firstText === undefined ? "empty_reply" : "voice_no_audio");
+          const noVoice = !replyEnded && stampsOfReply.firstAudio === undefined;
+          if (noVoice) finishTurn(stampsOfReply, "error", stampsOfReply.firstText === undefined ? "empty_reply" : "voice_no_audio");
+          // SORRY: a person the robot chose to answer got nothing back. A human who failed to answer says "sorry?", so the robot does, once, and never for a line it set aside.
+          if (noVoice && answersPerson) sorryAfterCleanup = true;
           await closeIterator(replyIterator);
           await closeIterator(speechIterator);
           // Read through a widened local: speak() reassigns speechCancel.
@@ -759,6 +764,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           replyIterator = null;
           speechIterator = null;
           speechCancel = null;
+          if (sorryAfterCleanup && !closed && generation === gen) {
+            let line: string | null | undefined = null;
+            try { line = deps.unheardLine?.(); } catch { line = null; }
+            if (line) startReply("", false, line, "sorry");
+          }
         }
       }
     })();
