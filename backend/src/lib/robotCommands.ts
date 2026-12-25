@@ -73,8 +73,8 @@ function leading(words: string[], phrases: string[]): number {
 
 const VOLUME_NOUN = "(your |the |my )?volume";
 const RULES: { id: RobotCommandId; re: RegExp }[] = [
-  { id: "volume_down", re: new RegExp(`^((lower|reduce|decrease|drop|turn down) ${VOLUME_NOUN}|turn ${VOLUME_NOUN} down|volume down|quieter|softer|turn it down|(be|get|speak|talk|sound) (more )?(quieter|softer|quietly|softly))$`) },
-  { id: "volume_up", re: new RegExp(`^((raise|increase|boost|turn up) ${VOLUME_NOUN}|turn ${VOLUME_NOUN} up|volume up|louder|speak up|turn it up|(be|get|speak|talk|sound) (more )?(louder|loudly))$`) },
+  { id: "volume_down", re: new RegExp(`^((lower|reduce|decrease|drop|turn down) ${VOLUME_NOUN}|turn ${VOLUME_NOUN} down|volume down|quieter|softer|turn it down|make it (a bit |a little )?(quieter|softer|lower)|go (a bit |a little )?(quieter|softer|lower)|(turn|bring|take) ${VOLUME_NOUN.replace("volume","(volume|sound)")} down|make ${VOLUME_NOUN} (lower|quieter|softer)|(be|get|speak|talk|sound) (more )?(quieter|softer|quietly|softly))$`) },
+  { id: "volume_up", re: new RegExp(`^((raise|increase|boost|turn up) ${VOLUME_NOUN}|turn ${VOLUME_NOUN} up|volume up|louder|speak up|turn it up|make it (a bit |a little )?(louder|higher)|go (a bit |a little )?(louder|higher)|(turn|bring|take) ${VOLUME_NOUN.replace("volume","(volume|sound)")} up|make ${VOLUME_NOUN} (higher|louder)|(be|get|speak|talk|sound) (more )?(louder|loudly))$`) },
   { id: "turn_around", re: /^(turn|spin) (yourself )?around$/ },
   { id: "look_at_me", re: /^(look at (me|us)|look (over )?here|look this way|over here|face (me|us)|turn (to|toward|towards) (me|us)|turn this way)$/ },
   { id: "look_left", re: /^(look|turn) (to )?(the |your )?left$/ },
