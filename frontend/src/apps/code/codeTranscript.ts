@@ -274,4 +274,10 @@ export function queuedWords(text: string): string {
   return oneLine.length > 80 ? `${oneLine.slice(0, 79)}\u2026` : oneLine;
 }
 
+/** CODE-09 usage ring: a byte count in the words a person reads, one decimal under 10 (6 GB, 1.5 MB, 20 KB). */
+export function byteWords(n: number): string {
+  const unit = n >= 1024 ** 3 ? { size: 1024 ** 3, name: "GB" } : n >= 1024 ** 2 ? { size: 1024 ** 2, name: "MB" } : { size: 1024, name: "KB" };
+  const value = n / unit.size;
+  return `${value >= 10 || Number.isInteger(value) ? Math.round(value) : Math.round(value * 10) / 10} ${unit.name}`;
+}
 export const tokenWords = (n: number): string => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(n >= 100_000 || n % 1000 === 0 ? 0 : 1)}K` : String(n);

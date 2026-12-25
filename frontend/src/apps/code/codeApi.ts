@@ -88,6 +88,8 @@ export interface CodeProjectBrowse { host_id: string; path: string; folders: { n
 export interface CodeProjectUpload { host_id: string; path: string; files: number; bytes: number; skipped: number; scan: string }
 
 /** `model_name`: the Stack's words for the running coding model (CODE-UI-04); null or absent when it names none. */
+/** CODE-09 usage ring: GET /api/code/storage, the bytes the person's coding workspaces hold and their cap (adults who may use Code only). */
+export interface CodeStorage { held_bytes: number; cap_bytes: number }
 export interface CodeContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate"; model_name?: string | null }
 /** W3-G: one thing this session already allows. `detail` is the command or path, with credentials removed. */
 export interface CodeAllowance { id: string; effect: string; detail: string }
@@ -164,6 +166,7 @@ export const codeApi = {
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
   context: (id: string) => request<CodeContext>(`${base}/${id}/context`),
+  storage: () => request<CodeStorage>("/api/code/storage"),
   compact: (id: string, keepLast?: number) => request<{ message: string }>(`${base}/${id}/compact`, { method: "POST", body: JSON.stringify(keepLast === undefined ? {} : { keep_last: keepLast }) }),
   upload: (id: string, file: File) => { const form = new FormData(); form.append("file", file); return request<{ path: string; bytes: number }>(`${base}/${id}/upload`, { method: "POST", body: form }); },
   ready: () => request<CodeReady>("/api/coding/ready"),

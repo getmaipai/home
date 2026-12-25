@@ -28,6 +28,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const readiness = useCodeReadiness();
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
   const context = useQuery({ queryKey: ["code-context", session?.id], queryFn: () => codeApi.context(session!.id), enabled: !!session, retry: false });
+  const storage = useQuery({ queryKey: ["code-storage"], queryFn: codeApi.storage, enabled: !!session, retry: false });
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState("");
   const [maxNext, setMaxNext] = useState(false);
@@ -54,7 +55,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
       {compact ? <><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel>{i18n._({ id: "Level", message: "Level" })}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={session.tier ?? "standard"} onValueChange={(next) => { if (next && (tiers.data?.tiers.length ?? 0) > 1) void changeTier(next as TierId); }}>
           {(tiers.data?.tiers.length ?? 0) > 1 ? tiers.data!.tiers.map((id) => <DropdownMenuRadioItem key={id} value={id}>{tierWord(id)}</DropdownMenuRadioItem>) : <DropdownMenuRadioItem value={session.tier ?? "standard"}>{tierWord(session.tier ?? "standard")}</DropdownMenuRadioItem>}
-        </DropdownMenuRadioGroup></DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel><ContextRing context={context.data} /></DropdownMenuLabel></DropdownMenuGroup></> : null}
+        </DropdownMenuRadioGroup></DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel><ContextRing context={context.data} storage={storage.data} labelled /></DropdownMenuLabel></DropdownMenuGroup></> : null}
     </DropdownMenuContent>
   </DropdownMenu>;
   const stop = isBusy(session.state) ? <Button variant="outline" size="sm" onClick={() => void codeApi.stop(session.id).then(refresh)}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null;
@@ -70,7 +71,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
     {compact ? null : tierControl}
     {maxChip}
     {modeMenu}
-    <ContextRing context={context.data} />
+    <ContextRing context={context.data} storage={storage.data} labelled />
     {tail}
   </>;
 }

@@ -74,6 +74,11 @@ async function heldBytes(personId: string, exceptWorkspace: string): Promise<num
   return total;
 }
 
+/** CODE-09 usage ring: what this person's session workspaces hold now and the cap they are held to, in bytes. */
+export async function personStorageUse(personId: string): Promise<{ held_bytes: number; cap_bytes: number }> {
+  return { held_bytes: await heldBytes(personId, ""), cap_bytes: storageCap() };
+}
+
 const kb = (bytes: number): string => (bytes >= 1024 * 1024 ? `${Math.round((bytes / 1024 / 1024) * 10) / 10} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 // Rule 11: the names never copied. Whole names and extensions only, never substrings, so tokenizer.py survives while .env and cert.pem do not.

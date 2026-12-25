@@ -13,7 +13,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { codeErrorLine } from "./codeShared";
-import { codeApi, type CodeContext, type CodeSession, type ProjectNoteView } from "./codeApi";
+import { codeApi, type CodeContext, type CodeStorage, type CodeSession, type ProjectNoteView } from "./codeApi";
 import { ApplyBar } from "./ApplyBar";
 import { ContextRing } from "./ContextRing";
 import { MeasureLedger } from "./MeasureLedger";
@@ -22,7 +22,7 @@ import { checkpointLine, fileTreeOf, languageOf, parseDiff, repoLine, type Sessi
 
 const empty = (icon: string, text: string) => <EmptyState icon={icon} text={text} />;
 
-export function ChangesTab({ session, activity, context, onUndo, onPush, onPullRequest, busy, selectedPath }: { session: CodeSession; context: CodeContext | undefined; activity: SessionActivity; onUndo: (checkpointId: string) => void; onPush: () => void; onPullRequest: () => void; busy: boolean; /** The file a row of the transcript's strip pointed at, shown first. */ selectedPath?: string | null }) {
+export function ChangesTab({ session, activity, context, storage, onUndo, onPush, onPullRequest, busy, selectedPath }: { session: CodeSession; context: CodeContext | undefined; /** CODE-09 usage ring: the person's storage cap in use; absent when it cannot be read (a minor, an error). */ storage?: CodeStorage | undefined; activity: SessionActivity; onUndo: (checkpointId: string) => void; onPush: () => void; onPullRequest: () => void; busy: boolean; /** The file a row of the transcript's strip pointed at, shown first. */ selectedPath?: string | null }) {
   const [confirming, setConfirming] = useState<"push" | "pr" | null>(null);
   const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at], queryFn: () => codeApi.changes(session.id), retry: false });
   const { files, additions, deletions } = session.changes;
@@ -45,6 +45,10 @@ export function ChangesTab({ session, activity, context, onUndo, onPush, onPullR
       <h3 className="text-body font-semibold">{i18n._({ id: "Context", message: "Context" })}</h3>
       {context ? <ContextRing context={context} /> : <p className="text-body text-muted-foreground">{i18n._({ id: "Not measured yet.", message: "Not measured yet." })}</p>}
     </Stack>
+    {storage ? <Stack gap="tight" data-slot="code-storage-block">
+      <h3 className="text-body font-semibold">{i18n._({ id: "Storage", message: "Storage" })}</h3>
+      <ContextRing storage={storage} />
+    </Stack> : null}
     {session.mode === "measure_first" ? <MeasureLedger ledger={session.ledger ?? { entries: [] }} notVerified={session.not_verified ?? []} /> : null}
     {session.tests ? <Stack gap="tight" data-slot="code-tests">
       <h3 className="text-body font-semibold">{session.tests.exit === 0 ? i18n._({ id: "Tests passed", message: "Tests passed" }) : i18n._({ id: "Tests failed", message: "Tests failed" })}</h3>
