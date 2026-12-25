@@ -1,3 +1,4 @@
+import { retentionWithSweep } from "@/lib/codingTurnPartsErase";
 import { runNewsSummaryTick } from "@/lib/news/summary";
 import { recomputeNightlyMixes, pruneReads } from "@/lib/news/records";
 // The durable scheduler (platform plan 4.7): "one-shot and recurring
@@ -428,7 +429,7 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   },
   "scheduler.prune": () => { pruneFinishedSchedules(); pruneComputerAudit(); },
   "conversation.retention": () => {
-    runRetention();
+    retentionWithSweep(runRetention); // CODE-08: then up to 500 unreachable part rows per tick, in its own guard
   },
   "backup.run": async () => {
     await runBackupAndMirror();

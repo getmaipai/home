@@ -852,6 +852,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTranscriptMove.ts` | TRANSCRIPT_MOVE_TOOL, DEFAULT_MOVE_BATCH, MAX_MOVE_BATCH, independentTurnTexts, MOVE_BATCH_PART_BYTES, __setMoveByteBudgetForTests |
 | `backend/src/lib/codingTranscriptTurns.ts` | mapTranscriptToTurns |
 | `backend/src/lib/codingTurnParts.ts` | MAX_COPY_PARTS_CHARS, TURN_PART_ID_PREFIX, turnPartId, assignTurnKeys, mapMessagesToTurnParts, restoreMessage |
+| `backend/src/lib/codingTurnPartsErase.ts` | messageIdsOfSessions, erasePartsForSessions, erasePartsForTurns, erasePartsForPerson, sessionIdsOfPerson, partsLeftFor |
 | `backend/src/lib/codingTurnPartsShadow.ts` | compareTurnParts |
 | `backend/src/lib/codingTurnPartsWriteThrough.ts` | codingTurnPartsWriteCounts, __setTurnPartsFaultForTests, __resetTurnPartsWriteCountsForTests, writeThroughCodingMessage |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
@@ -1237,6 +1238,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/listContext.ts` | lastListContextFor |
 | `backend/src/lib/listResolver.ts` | similarity, fuzzy, visibleListById, resolveList, resolveItems, isListPronoun |
 | `backend/src/lib/lists.ts` | listLists, getList, createList, findOrCreateStandingList, updateList, deleteList |
+| `backend/src/lib/liveDataGuard.ts` | liveDataRefusal |
 | `backend/src/lib/liveView.ts` | LIVE_VIEW_MAX_MS, LIVE_VIEW_ATTACH_GRACE_MS, LIVE_VIEW_MAX_FRAME_BYTES, liveViewAdmits, getLiveView, startLiveView |
 | `backend/src/lib/llm.ts` | PERSON_TURN_BUDGET, EPHEMERAL_TURN_BUDGET, personWithinTurnBudget, personWithinEphemeralBudget, toToolDefinition, toolDefinitionsFor |
 | `backend/src/lib/llmSampling.ts` | chatSamplingOf |

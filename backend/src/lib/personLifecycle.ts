@@ -21,6 +21,7 @@
 //    that simply vanishes is indistinguishable, to a robot syncing later,
 //    from a row it has not been told about yet, so the delete would
 //    silently undo itself on the next sync. A tombstone transfers.
+import { erasePartsForPerson, messageIdsOfSessions, sessionIdsOfPerson } from "@/lib/codingTurnPartsErase";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { resendRobotSettings } from "@/lib/deviceCommands";
 import { clearMediaPresence } from "@/lib/handoff";
@@ -409,6 +410,10 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   deleteArtifactsForTurns((sqlite.query("SELECT id FROM conversation_turns WHERE person_id = ?").all(personId) as { id: string }[]).map((t) => t.id));
   sqlite.query("DELETE FROM artifacts WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM jobs WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id = ?)").run(personId);
+  // CODE-08 C43: the part copy of their coding transcript goes by its own keys (turn owner, chat owner, the session id inside the turn id, message ids read
+  // now), before the turns, the messages and the sessions are deleted below, so it does not depend on any of them surviving.
+  const codingSessionIds = sessionIdsOfPerson(personId);
+  erasePartsForPerson(personId, codingSessionIds, messageIdsOfSessions(codingSessionIds));
   const conversationTurnIds = sqlite.query("SELECT id FROM conversation_turns WHERE person_id = ?").all(personId) as { id: string }[];
   const conversations = conversationTurnIds.length;
   bumpTranscriptGeneration();

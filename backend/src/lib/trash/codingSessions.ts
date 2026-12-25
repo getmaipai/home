@@ -2,9 +2,10 @@
 // Delete itself is lib/codingTurns.ts `deleteCodingSession` (it stops the turn and the sandbox, then `markSessionDeleted` keeps the record for TRASH_DAYS).
 // This provider lists, restores and purges. Only the owner sees a session here; an admin sees no one else's.
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
-import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
+import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversationTurnParts, conversations } from "@/db/schema";
+import { codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversations } from "@/db/schema";
+import { erasePartsForSessions, messageIdsOfSessions } from "@/lib/codingTurnPartsErase";
 import { destroySandboxForPurge } from "@/lib/codingTurns";
 import { tombstoneConversation } from "@/lib/conversationHistory";
 import { deletionFollowsConversation } from "@/lib/codeDeletionFollows";
@@ -38,8 +39,9 @@ function purge(id: string): void {
   }
   bumpTranscriptGeneration();
   db.transaction(() => {
-    // CODE-08 step 4: the copy of a purged message goes with it (the chat's turns may outlive the session when deletion does not follow the chat).
-    db.delete(conversationTurnParts).where(inArray(conversationTurnParts.messageId, db.select({ id: codingMessages.id }).from(codingMessages).where(eq(codingMessages.sessionId, id)))).run();
+    // CODE-08 C43: the copy goes by its own keys (the session's turn ids, its chats' turns, the message ids read just now), in this transaction and
+    // not through a subquery on coding_messages, so a copy whose source row is already gone is removed too.
+    erasePartsForSessions([id], messageIdsOfSessions([id]));
     db.delete(codingMessages).where(eq(codingMessages.sessionId, id)).run();
     db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, id)).run();
     db.delete(codingEvents).where(eq(codingEvents.sessionId, id)).run();

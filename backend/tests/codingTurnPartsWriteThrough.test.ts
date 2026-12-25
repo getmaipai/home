@@ -137,11 +137,11 @@ describe("the copy leaves with its message", () => {
 
 describe("one reader of the copy", () => {
   test("no source file outside the writer, the pure mapper, the shadow compare, the one switched reader (step 5a) and the schema touches conversation_turn_parts", () => {
-    const allowed = new Set(["codingTurnPartsWriteThrough.ts", "codingTurnParts.ts", "codingTurnPartsShadow.ts", "codingReadFromParts.ts", "schema.ts", "hlc.ts", "schema-version.ts"]);
+    const allowed = new Set(["codingTurnPartsWriteThrough.ts", "codingTurnParts.ts", "codingTurnPartsShadow.ts", "codingTurnPartsErase.ts", "codingReadFromParts.ts", "schema.ts", "hlc.ts", "schema-version.ts"]);
     const hits: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) { if (name !== "migrations") walk(p); } else if (p.endsWith(".ts") && !allowed.has(name) && /conversationTurnParts|conversation_turn_parts/.test(readFileSync(p, "utf8"))) hits.push(p); } };
     walk(join(import.meta.dir, "..", "src"));
-    expect(hits).toEqual([join(import.meta.dir, "..", "src", "lib", "trash", "codingSessions.ts")]); // the purge delete is the only other touch, and it is a delete
+    expect(hits).toEqual([]); // every delete lives in codingTurnPartsErase.ts (CODE-08 C43)
   });
 });
 
