@@ -1235,10 +1235,17 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/layeredScalar.ts` | SELF_STAMP, isLayeredScalar, isSelfService, isLockStamp, resolveLayeredScalar, assertCanWriteSelfService |
 | `backend/src/lib/learning/activity.ts` | ACTIVITIES, HOLD_MIN_S, EVENT_MIN_S, SESSION_GAP_S, SCREEN_GAIN, GLANCE_FEASIBILITY |
 | `backend/src/lib/learning/confidence.ts` | PRIOR, HALF_LIFE_DAYS, OBSERVATION_GROUP_CAP, INFERENCE_TOTAL_CAP, TOLD_SELF, TOLD_ADULT |
+| `backend/src/lib/learning/consolidation.ts` | CONSOLIDATION_KEY, consolidationOn, REPLAY_PER_RUN, IDLE_MS, DAILY_MS, markBusy |
 | `backend/src/lib/learning/curiosity.ts` | CURIOSITY_KEY, LOOKUPS_KEY, curiosityOn, lookupsOn, RUN_AT, LOOKUPS_PER_DAY |
-| `backend/src/lib/learning/evidenceWriter.ts` | LEARNING_KEY, learningOn, learnedRows, recordEvidence |
+| `backend/src/lib/learning/evidenceWriter.ts` | LEARNING_KEY, learningOn, KINDS_KEY, KINDS_TYPES, kindsOn, learnedRows |
 | `backend/src/lib/learning/fastLoop.ts` | REVERSIBLE_MIN, STATEMENT_MIN, LANGUAGE_MIN_SECONDS, LANGUAGE_MIN_SCORE, ENCOUNTER_MS, workingBeliefs |
-| `backend/src/lib/learning/promotion.ts` | NEVER_INFERRED, originOf, evaluate, settle, mayRelearn, blockUntil |
+| `backend/src/lib/learning/fitting.ts` | loadHouseholdFixtures, standingAtEnd, fitHouseholds |
+| `backend/src/lib/learning/markers.ts` | OPPOSITE_MARK, REPLAY_MARK, isMarker, realEvidence, markerAt, withMarker |
+| `backend/src/lib/learning/promotion.ts` | NEVER_INFERRED, CONFIRM_MIN, confirmMin, CUE_PREFIX, IN_PROGRAM_PREFIX, isCue |
+| `backend/src/lib/learning/retraction.ts` | retractCascade |
+| `backend/src/lib/learning/rowStore.ts` | lastEvidenceAt, saveRow, tombstone |
+| `backend/src/lib/learning/sincerity.ts` | PROPOSAL_DOUBT_BELOW, rateSincerity, recordToldStatement |
+| `backend/src/lib/learning/stillTrueQueue.ts` | STILL_TRUE_SOURCE, stillTrueText, queueStillTrue, closeStillTrue |
 | `backend/src/lib/learning/toldFacts.ts` | sourcePhrase, listFacts, whatDoYouKnow, markRight, markWrong, forgetFact |
 | `backend/src/lib/legacyHubLogPurge.ts` | purgeLegacyHubLogs |
 | `backend/src/lib/legacyImport.ts` | LegacyImportError, ORPHANED_REPLY_TEXT, runLegacyImport |
