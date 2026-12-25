@@ -47,6 +47,21 @@ describe("RuntimeSkillsSection", () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toEqual({ name: "Bedtime story", when_to_use: "When asked for a bedtime story", instructions: "Keep it calm.", scope: "personal", child_allowed: false });
   });
+  test("the pinned header holds only the title; the long explanation scrolls inside the body so a 375 px, 200% text phone keeps room", async () => {
+    api.runtimeSkills = async () => ({ skills: [], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });
+    const view = renderWithQueryClient(<RuntimeSkillsSection person={person("adult")} />);
+    await view.findByText("You have not written a skill yet"); await press("New skill");
+    const explanation = screen.getByText(/A skill is a set of instructions/);
+    expect(explanation.closest("[data-slot=dialog-header]")).toBeNull();
+    expect(explanation.closest("[data-slot=dialog-body]")).not.toBeNull();
+  });
+  test("the children's-chats switch row keeps end padding for the switch's larger tap area, so the dialog body has no sideways scroll", async () => {
+    api.runtimeSkills = async () => ({ skills: [], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });
+    const view = renderWithQueryClient(<RuntimeSkillsSection person={person("adult")} />);
+    await view.findByText("You have not written a skill yet"); await press("New skill");
+    const row = screen.getByRole("switch", { name: "Also allow it in children's chats" }).parentElement!;
+    expect(row.className).toContain("pe-3");
+  });
   test("only an owner or admin is offered Everyone at home", async () => {
     api.runtimeSkills = async () => ({ skills: [], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });
     const adult = renderWithQueryClient(<RuntimeSkillsSection person={person("adult")} />);

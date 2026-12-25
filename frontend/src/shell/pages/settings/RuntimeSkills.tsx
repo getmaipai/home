@@ -57,9 +57,9 @@ function SkillDialog({ skillId, person, limits, onClose }: { skillId: string | n
       <DialogContent scroll="body">
         <DialogHeader>
           <DialogTitle>{skillId ? i18n._({ id: "Edit skill", message: "Edit skill" }) : i18n._({ id: "New skill", message: "New skill" })}</DialogTitle>
-          <DialogDescription>{i18n._({ id: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting.", message: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting." })}</DialogDescription>
         </DialogHeader>
         <DialogBody>
+          <DialogDescription>{i18n._({ id: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting.", message: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting." })}</DialogDescription>
           <DialogSection title={i18n._({ id: "The skill", message: "The skill" })}>
             <Input aria-label={i18n._({ id: "Name", message: "Name" })} placeholder={i18n._({ id: "Name, for example Bedtime story", message: "Name, for example Bedtime story" })} maxLength={limits.name_max} value={form.name} onChange={(event) => set("name", event.target.value)} />
             <Input aria-label={i18n._({ id: "When to use it", message: "When to use it" })} placeholder={i18n._({ id: "When to use it, in one line", message: "When to use it, in one line" })} maxLength={limits.when_max} value={form.when_to_use} onChange={(event) => set("when_to_use", event.target.value.replace(/[\r\n]+/g, " "))} />
@@ -73,7 +73,7 @@ function SkillDialog({ skillId, person, limits, onClose }: { skillId: string | n
                 <ToggleGroupItem value="household">{i18n._({ id: "Everyone at home", message: "Everyone at home" })}</ToggleGroupItem>
               </ToggleGroup>
             ) : <p className="text-body text-muted-foreground">{form.scope === "household" ? i18n._({ id: "Everyone at home can use this skill.", message: "Everyone at home can use this skill." }) : i18n._({ id: "Only you can use this skill.", message: "Only you can use this skill." })}</p>}
-            <div className="flex items-center justify-between gap-3 text-body">
+            <div className="flex items-center justify-between gap-3 pe-3 text-body">
               <span>{i18n._({ id: "Also allow it in children's chats", message: "Also allow it in children's chats" })}</span>
               <Switch aria-label={i18n._({ id: "Also allow it in children's chats", message: "Also allow it in children's chats" })} checked={form.child_allowed} onCheckedChange={(checked) => set("child_allowed", checked)} />
             </div>

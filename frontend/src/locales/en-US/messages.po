@@ -2373,7 +2373,7 @@ msgid "setting.generation.video_quality.option.quick"
 msgstr "A silent 5 second clip in about two minutes, and it can start from a picture."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/RuntimeSkills.tsx:60
+#: src/shell/pages/settings/RuntimeSkills.tsx:62
 msgid "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting."
 msgstr "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting."
 
