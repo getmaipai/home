@@ -21,9 +21,12 @@ export function HouseDevicePicker({ selected, onChange, hide = [] }: { selected:
   if (devices.length === 0) return null;
   return <fieldset className="m-0 grid gap-2 border-0 p-0">
     <legend className="p-0">{i18n._({ id: "Let this task turn these on or off while I'm away", message: "Let this task turn these on or off while I'm away" })}</legend>
-    {devices.map((device) => <div key={device.name} className="flex items-center gap-2">
+    {devices.map((device) => <div key={device.name} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2">
       <Checkbox id={`house-device-${device.name}`} checked={selected.includes(device.name)} onCheckedChange={(value) => onChange(value === true ? [...selected, device.name] : selected.filter((item) => item !== device.name))} />
-      <Label htmlFor={`house-device-${device.name}`}>{device.name}<span className="text-muted-foreground"> {i18n._({ id: "in {room}", message: "in {room}", values: { room: device.room } })}</span></Label>
+      <Label htmlFor={`house-device-${device.name}`}><span className="min-w-0 leading-snug">
+        <span className="block break-words">{device.name}</span>
+        <span className="block break-words text-supporting text-muted-foreground">{i18n._({ id: "in {room}", message: "in {room}", values: { room: device.room } })}</span>
+      </span></Label>
     </div>)}
     {query.data?.refusal ? <p className="m-0 text-supporting text-muted-foreground">{query.data.refusal}</p> : null}
   </fieldset>;

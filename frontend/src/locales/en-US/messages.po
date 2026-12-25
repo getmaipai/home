@@ -17778,7 +17778,7 @@ msgid "Improving..."
 msgstr "Improving..."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/HouseDevicePicker.tsx:26
+#: src/apps/reminders/HouseDevicePicker.tsx:28
 msgid "in {room}"
 msgstr "in {room}"
 
