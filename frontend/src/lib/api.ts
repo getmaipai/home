@@ -1722,16 +1722,18 @@ export const api = {
     return request<ConversationSummary[]>(`/api/conversations${suffix ? `?${suffix}` : ""}`);
   },
   /** CHAT-18: one cursor page of the list (30 a page, pinned first, then newest first). `next_cursor` is null on the last page. */
-  conversationListPage: (options: { person?: string; query?: string; archived?: "include" | "only"; placement?: "side" | "all"; kind?: "workspace"; cursor?: string | null; limit?: number } = {}) => {
+  conversationListPage: (options: { person?: string; query?: string; archived?: "include" | "only"; placement?: "side" | "all"; kind?: "workspace"; /** CODE-09 slice 3: `view: "code"` (with kind workspace) asks for the totals; `needsYou` keeps the sessions that wait on the owner. */ view?: "code"; needsYou?: boolean; cursor?: string | null; limit?: number } = {}) => {
     const params = new URLSearchParams({ limit: String(options.limit ?? 30) });
     if (options.person) params.set("person", options.person);
     if (options.query) params.set("q", options.query);
     if (options.archived) params.set("archived", options.archived);
     if (options.placement) params.set("placement", options.placement);
     if (options.kind) params.set("kind", options.kind);
+    if (options.view) params.set("view", options.view);
+    if (options.needsYou) params.set("needs_you", "1");
     if (options.cursor) params.set("cursor", options.cursor);
-    return request<{ items: ConversationSummary[]; next_cursor: string | null } | ConversationSummary[]>(`/api/conversations?${params.toString()}`)
-      .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null } : { items: body?.items ?? [], next_cursor: body?.next_cursor ?? null })); // a hub that does not page answers with the whole array; an empty {} is an empty page
+    return request<{ items: ConversationSummary[]; next_cursor: string | null; needs_you_total?: number; archived_total?: number } | ConversationSummary[]>(`/api/conversations?${params.toString()}`)
+      .then((body) => (Array.isArray(body) ? { items: body, next_cursor: null } : { items: body?.items ?? [], next_cursor: body?.next_cursor ?? null, ...(typeof body?.needs_you_total === "number" ? { needs_you_total: body.needs_you_total } : {}), ...(typeof body?.archived_total === "number" ? { archived_total: body.archived_total } : {}) })); // a hub that does not page answers with the whole array; an empty {} is an empty page
   },
   /** CODE-09: one page of the Code filter (`kind=workspace`) with the totals the Code list shows. `needs_you=1` and the search are the hub's; the totals are absent for a person who may not use Code. */
   conversationWorkspacePage: (options: { query?: string; needsYou?: boolean; archived?: "only"; cursor?: string | null; limit?: number } = {}) => {

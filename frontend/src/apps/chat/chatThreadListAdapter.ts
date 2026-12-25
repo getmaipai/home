@@ -33,6 +33,12 @@ export interface ChatThreadListOptions {
   folderIdRef?: { current: string | undefined };
   /** Rule 12 step 11: the Code filter. While `current` is "workspace" the list asks the hub for coding-workspace chats only (newest activity first, pinned first, archived left out). Read on each reload. */
   kindRef?: { current: "workspace" | undefined };
+  /** CODE-09 slice 3: inside the Code filter, `needs_you` keeps the sessions that wait on the owner and `archived` lists the archived ones. Read on each reload. */
+  codeSubRef?: { current: "needs_you" | "archived" | undefined };
+  /** CODE-09 slice 3: the Code filter's counts from the hub's first page, or null when the hub gave none (a person who may not use Code). */
+  onCodeTotals?: (totals: { needsYou: number; archived: number } | null) => void;
+  /** CODE-09 slice 3: the Code filter's own list read failed (the plain-language line is the caller's). */
+  onCodeListFailed?: (failed: boolean) => void;
   /** Server-side search (conversationHistory.ts's own `listConversations`
    * already matches title AND message body, not just title) - the thread
    * list's own client-side filter is skipped when this is set, so a
@@ -174,7 +180,7 @@ export function threadListPagerOf(adapter: RemoteThreadListAdapter): ThreadListP
 }
 
 export function createChatThreadListAdapter(selfName: string, options: ChatThreadListOptions = {}): RemoteThreadListAdapter {
-  const { personId, query, folderId, folderIdRef, kindRef, incognito = false, onArchiveUnavailable, onSettingsLoaded, onOpenFailed, titlePollMs = 3000, titlePollAttempts = 40 } = options;
+  const { personId, query, folderId, folderIdRef, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, incognito = false, onArchiveUnavailable, onSettingsLoaded, onOpenFailed, titlePollMs = 3000, titlePollAttempts = 40 } = options;
   // Pages read beyond the first, kept so a reload (a new chat, a rename) shows the same depth the person scrolled to.
   const paging = { extraPages: 0, all: false, hasMore: false, busy: false };
   async function pagedRows() {
@@ -184,7 +190,9 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
     let cursor: string | null = null;
     for (let page = 0; ; page++) {
       const workspaceOnly = kindRef?.current === "workspace";
-      const result = await api.conversationListPage({ person: personId, query, ...(workspaceOnly ? { kind: "workspace" as const } : { archived: "include" as const }), cursor, limit: THREAD_LIST_PAGE });
+      const sub = workspaceOnly ? codeSubRef?.current : undefined;
+      const result = await api.conversationListPage({ person: personId, query, ...(workspaceOnly ? { kind: "workspace" as const, view: "code" as const, ...(sub === "archived" ? { archived: "only" as const } : {}), ...(sub === "needs_you" ? { needsYou: true } : {}) } : { archived: "include" as const }), cursor, limit: THREAD_LIST_PAGE });
+      if (workspaceOnly && page === 0) onCodeTotals?.(typeof result.needs_you_total === "number" && typeof result.archived_total === "number" ? { needsYou: result.needs_you_total, archived: result.archived_total } : null);
       // A chat that moved to the top while paging can show on two pages; the first (newest) read stands.
       for (const row of result.items ?? []) if (!seen.has(row.id)) { seen.add(row.id); rows.push(row); }
       cursor = result.next_cursor ?? null;
@@ -214,7 +222,12 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
   }
   const adapter: RemoteThreadListAdapter = {
     async list() {
-      const rows = incognito ? await api.incognitoConversationList(personId) : await pagedRows();
+      let rows: Awaited<ReturnType<typeof pagedRows>> = [];
+      if (incognito) rows = await api.incognitoConversationList(personId);
+      else if (kindRef?.current === "workspace") {
+        // The Code filter keeps its chips when its read fails: the list says so in plain words and the person can go back.
+        try { rows = await pagedRows(); onCodeListFailed?.(false); } catch { onCodeListFailed?.(true); }
+      } else rows = await pagedRows();
       if (incognito) for (const row of rows) incognitoThreadIds.add(row.id);
       const activeFolderId = folderIdRef?.current ?? folderId;
       return { threads: rows.filter((row) => row.surface === "chat" && !isChatDeletePending(row.id) && (!activeFolderId || (row.folder_id === activeFolderId && !row.archived))).map((row) => ({

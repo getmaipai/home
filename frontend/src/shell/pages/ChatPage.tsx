@@ -233,7 +233,7 @@ function useBareCompareCanvas(target: CompareTarget | null) {
  * wiring table's remaining rows). `speakReplies: false` still holds -
  * no "stop speaking" control on screen yet. */
 
-function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: boolean, voiceOpen: boolean, onArtifactReady: (artifactId: string) => void, setDraftConversationId: (id: string | undefined) => void, retryWithCurrentCompanionRef: { current: boolean }, tryCompanionIdRef: { current: string | undefined }, voiceTimingShared: { sttMs: { current: number | undefined }; finalAt: { current: number | undefined }; turnId: { current: string | undefined }; socket: { current: SttSocket | null }; outcome: { current: SttTimingExtras | undefined } }, folderId?: string, kindRef?: { current: "workspace" | undefined }, replyLanguageRef?: { current: string | undefined }) {
+function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: boolean, voiceOpen: boolean, onArtifactReady: (artifactId: string) => void, setDraftConversationId: (id: string | undefined) => void, retryWithCurrentCompanionRef: { current: boolean }, tryCompanionIdRef: { current: string | undefined }, voiceTimingShared: { sttMs: { current: number | undefined }; finalAt: { current: number | undefined }; turnId: { current: string | undefined }; socket: { current: SttSocket | null }; outcome: { current: SttTimingExtras | undefined } }, folderId?: string, kindRef?: { current: "workspace" | undefined }, codeSubRef?: { current: "needs_you" | "archived" | undefined }, onCodeTotals?: (totals: { needsYou: number; archived: number } | null) => void, onCodeListFailed?: (failed: boolean) => void, replyLanguageRef?: { current: string | undefined }) {
   const temporaryModeRef = useRef(temporaryNext);
   temporaryModeRef.current = temporaryNext;
   const voiceTurn = useChatVoiceTurnState();
@@ -441,7 +441,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   // Send hold ChatThread keeps while that chat is opening.
   const [unopenableConversationId, setUnopenableConversationId] = useState<string | undefined>(undefined);
   const forgetUnopenableConversation = useCallback(() => setUnopenableConversationId(undefined), []);
-  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, kindRef, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.id, person.display_name, temporaryNext, kindRef, onArchiveUnavailable, onConversationSettingsLoaded]);
+  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.id, person.display_name, temporaryNext, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onConversationSettingsLoaded]);
   // SHELL-02 slice 6: the same real adapters ChatPage.tsx's composer
   // already uses - images plus, new here, text/Markdown files through
   // the shipped `SimpleTextAttachmentAdapter` (client-side only, no
@@ -1543,6 +1543,12 @@ export function ChatPage({ person }: { person: Roster }) {
   const [codeOnly, setCodeOnly] = useState(() => codeLinkParams.get("kind") === "workspace");
   const kindRef = useRef<"workspace" | undefined>(undefined);
   kindRef.current = codeOnly ? "workspace" : undefined;
+  // CODE-09 slice 3: inside the Code filter, Needs you and Archived chips; the counts and the rows are the one server answer.
+  const [codeSub, setCodeSub] = useState<"needs_you" | "archived" | undefined>(undefined);
+  const codeSubRef = useRef<"needs_you" | "archived" | undefined>(undefined);
+  codeSubRef.current = codeOnly ? codeSub : undefined;
+  const [codeTotals, setCodeTotals] = useState<{ needsYou: number; archived: number } | null>(null);
+  const [codeListFailed, setCodeListFailed] = useState(false);
   // HOME-12 translation mode: per conversation, adults only, never in the Code workspace chat.
   const replyLanguage = useReplyLanguageState(draftConversationId, person.age_band === "adult" && !codeOnly);
   const replyLanguageRef = useRef<string | undefined>(undefined);
@@ -1572,7 +1578,7 @@ export function ChatPage({ person }: { person: Roster }) {
     setOpenArtifactId(null);
     setCompareTarget(null);
     imageEditor.close();
-  }, temporaryNext, voiceOpen, setOpenArtifactId, setDraftConversationId, retryWithCurrentCompanionRef, tryCompanionIdRef, voiceTimingShared, projectPage?.folderId, kindRef, replyLanguageRef);
+  }, temporaryNext, voiceOpen, setOpenArtifactId, setDraftConversationId, retryWithCurrentCompanionRef, tryCompanionIdRef, voiceTimingShared, projectPage?.folderId, kindRef, codeSubRef, setCodeTotals, setCodeListFailed, replyLanguageRef);
   useEffect(() => {
     const askKey = askText ? `${routeLocation.key}:${askText}` : undefined;
     if (!askText || handledAsk.current === askKey) return;
@@ -1615,7 +1621,7 @@ export function ChatPage({ person }: { person: Roster }) {
   useEffect(() => {
     if (!codeFilterSeen.current) { codeFilterSeen.current = true; return; }
     void reloadThreadList();
-  }, [codeOnly, reloadThreadList]);
+  }, [codeOnly, codeSub, reloadThreadList]);
   // CHAT-19: a message found by the search box opens its chat, then scrolls to the message.
   const openSearchHit = (conversationId: string, messageId: string) => {
     requestMessageJump(messageId);
@@ -1626,15 +1632,21 @@ export function ChatPage({ person }: { person: Roster }) {
     <ThreadListRoot density="compact" tourId="chat.history">
       {showCodeFilter ? (
         <div data-slot="chat-code-filter" role="group" aria-label={i18n._({ id: "Show chats", message: "Show chats" })} className="flex items-center gap-1 px-2.5 pb-1">
-          <Button type="button" size="sm" variant={codeOnly ? "ghost" : "secondary"} aria-pressed={!codeOnly} onClick={() => setCodeOnly(false)}>{i18n._({ id: "All chats", message: "All chats" })}</Button>
-          <Button type="button" size="sm" variant={codeOnly ? "secondary" : "ghost"} aria-pressed={codeOnly} onClick={() => setCodeOnly(true)}>{i18n._({ id: "Code", message: "Code" })}</Button>
+          <Button type="button" size="sm" variant={codeOnly ? "ghost" : "secondary"} aria-pressed={!codeOnly} onClick={() => { setCodeOnly(false); setCodeSub(undefined); }}>{i18n._({ id: "All chats", message: "All chats" })}</Button>
+          <Button type="button" size="sm" variant={codeOnly && codeSub === undefined ? "secondary" : "ghost"} aria-pressed={codeOnly && codeSub === undefined} onClick={() => { setCodeOnly(true); setCodeSub(undefined); }}>{i18n._({ id: "Code", message: "Code" })}</Button>
+        </div>
+      ) : null}
+      {showCodeFilter && codeOnly && codeTotals ? (
+        <div data-slot="chat-code-chips" role="group" aria-label={i18n._({ id: "Filter coding chats", message: "Filter coding chats" })} className="flex items-center gap-1 px-2.5 pb-1">
+          <Button type="button" size="sm" variant={codeSub === "needs_you" ? "secondary" : "ghost"} aria-pressed={codeSub === "needs_you"} onClick={() => setCodeSub(codeSub === "needs_you" ? undefined : "needs_you")}>{i18n._({ id: "Needs you ({count})", message: "Needs you ({count})", values: { count: codeTotals.needsYou } })}</Button>
+          <Button type="button" size="sm" variant={codeSub === "archived" ? "secondary" : "ghost"} aria-pressed={codeSub === "archived"} onClick={() => setCodeSub(codeSub === "archived" ? undefined : "archived")}>{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: codeTotals.archived } })}</Button>
         </div>
       ) : null}
       <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} statuses={threadStatuses} />
       {hasThreads ? <ChatSearchResults query={column.search} onOpen={openSearchHit} /> : null}
       {archivedChats.length > 0 ? (
-        <Collapsible data-slot="chat-archived">
-          <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: archivedChats.length } })}</Button></CollapsibleTrigger>
+        <Collapsible key={codeOnly && codeSub === "archived" ? "open" : "closed"} defaultOpen={codeOnly && codeSub === "archived"} data-slot="chat-archived">
+          {codeOnly && codeSub === "archived" ? null : <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: archivedChats.length } })}</Button></CollapsibleTrigger>}
           <CollapsibleContent>
             {/* CHAT-16: rows are drawn at the normal list's compact size (36px, small text, same untitled name), not the kit List's 48px rows. */}
             <ul aria-label={i18n._({ id: "Archived chats", message: "Archived chats" })} className="flex list-none flex-col p-0">
@@ -1653,7 +1665,7 @@ export function ChatPage({ person }: { person: Roster }) {
           </CollapsibleContent>
         </Collapsible>
       ) : null}
-      {!isLoadingThreads && !hasThreads ? <p data-slot="chat-column-empty" className="px-2.5 py-2 text-sm text-muted-foreground">{codeOnly ? i18n._({ id: "No coding chats yet.", message: "No coding chats yet." }) : i18n._({ id: "Your chats will show up here.", message: "Your chats will show up here." })}</p> : null}
+      {!isLoadingThreads && !hasThreads && archivedChats.length === 0 ? <p data-slot="chat-column-empty" role={codeOnly && codeListFailed ? "alert" : undefined} className="px-2.5 py-2 text-sm text-muted-foreground">{codeOnly && codeListFailed ? i18n._({ id: "The coding chats did not load. Try again in a moment.", message: "The coding chats did not load. Try again in a moment." }) : codeOnly && codeSub === "needs_you" ? i18n._({ id: "Nothing is waiting for you.", message: "Nothing is waiting for you." }) : codeOnly && codeSub === "archived" ? i18n._({ id: "No archived coding chats.", message: "No archived coding chats." }) : codeOnly ? i18n._({ id: "No coding chats yet.", message: "No coding chats yet." }) : i18n._({ id: "Your chats will show up here.", message: "Your chats will show up here." })}</p> : null}
     </ThreadListRoot>
   );
   // Enter in the column's search opens the first match, pinned conversations first, the same order the list draws.
