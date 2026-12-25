@@ -1005,7 +1005,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/errandGrants.ts` | ERRAND_GRANT_KIND, ERRAND_GRANT_LABEL, createErrandGrant, listErrandGrants, revokeErrandGrant, claimErrandGrant |
 | `backend/src/lib/errands/errand.ts` | MAX_OPEN_ERRANDS, cleanPhone, realDeps, __setPlanStepModelForTests, parsePlanStepReply, listErrands |
 | `backend/src/lib/errands/houseAction.ts` | HouseActionSchema, NOT_ON_ITS_OWN_LINE, ADULT_ONLY_LINE |
-| `backend/src/lib/errands/houseStep.ts` | NEEDS_CARD_LINE, runHouseStep |
+| `backend/src/lib/errands/houseStep.ts` | NEXT_STEP_LINE, NEEDS_CARD_LINE, runHouseStep |
 | `backend/src/lib/errands/pageReads.ts` | TASK_READ_VERBS, MAX_PAGE_READS, MAX_PAGE_BYTES, displayWhere, namedAddresses, readTotals |
 | `backend/src/lib/faceModelPins.ts` | SFACE_MODEL_ID, SFACE_SHA256, SFACE_DIM |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
@@ -2100,7 +2100,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, translationLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
-| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, assembleTurnPrompt, bareMessages, continuationMessages |
+| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, contextToMessages, PROMPT_PART_ORDER, assembleTurnPrompt, bareMessages, continuationMessages |
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, policyRefusalLine, PICTURE_STARTED_LINE, VIDEO_STARTED_LINE |
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
