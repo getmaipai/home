@@ -765,9 +765,15 @@ export function trashCodingSessionNow(person: Pick<PersonRow, "id">, sessionId: 
   return markSessionDeleted(person, sessionId);
 }
 
-/** Final purge, step one: the sandbox goes before any row does. Destroying a sandbox that is already gone is harmless. */
-export function destroySandboxForPurge(sessionId: string): void {
-  void (async () => { try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ } })();
+/** Final purge, step one: the sandbox goes before any row does. Destroying a sandbox that is already gone is harmless.
+ * The purge does not wait for it, but a sandbox that will not end is written to the log (the reaper removes what is left) and the promise says `false`. */
+export function destroySandboxForPurge(sessionId: string): Promise<boolean> {
+  return (async () => {
+    try { await runtime?.sandbox.destroy(sessionId); return true; } catch (error) {
+      appendLogLine(`coding sandbox_purge_destroy_failed session=${sessionId} error=${error instanceof Error ? error.message : "unknown"}`);
+      return false;
+    }
+  })();
 }
 
 /** Tests only: forget every turn and the retry timer. The waiting messages stay where they are: that is the restart W3-H is about. */

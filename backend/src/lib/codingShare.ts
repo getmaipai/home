@@ -37,6 +37,8 @@ const defaultWorkspaceRoot = (): string => codingWorkspaceRoot();
 let workspaceRoot: string = defaultWorkspaceRoot();
 export function __setWorkspaceRootForTests(root: string | null): void { workspaceRoot = root ?? defaultWorkspaceRoot(); }
 export const codingWorkspace = (personId: string, sessionId: string): string => path.join(workspaceRoot, personId, sessionId, "work");
+/** Everything of one person under the workspace root (`<root>/<person>`): their session folders and what sits beside each. Only for the erasure of that person. */
+export const codingPersonFolder = (personId: string): string => path.join(workspaceRoot, personId);
 
 /** The installed hub runs as root and the Stack (which mounts the workspace into the sandbox) as the computer's owner. A folder Home creates is root's, and the sandbox's user
  * would then be unable to write in it. So after Home makes a session's folders it hands them to the owner of the Stack's data folder, the coding folder's own parents

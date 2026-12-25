@@ -23,6 +23,8 @@
 //    silently undo itself on the next sync. A tombstone transfers.
 import { erasePartsForPerson, messageIdsOfSessions, sessionIdsOfPerson } from "@/lib/codingTurnPartsErase";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
+import { destroySandboxForPurge } from "@/lib/codingTurns";
+import { codingPersonFolder } from "@/lib/codingShare";
 import { resendRobotSettings } from "@/lib/deviceCommands";
 import { clearMediaPresence } from "@/lib/handoff";
 import { emitScheduleRecheck } from "@/lib/house/connectHooks";
@@ -286,7 +288,7 @@ export interface ErasureCounts {
  * test walks the schema to prove none is missed: a table added later
  * that keeps person data, and is not handled here, is exactly how a
  * delete quietly stops being a delete. */
-export function erasePersonData(personId: string, blobsAfterCommit: string[], projectDirsAfterCommit: string[] = []): ErasureCounts {
+export function erasePersonData(personId: string, blobsAfterCommit: string[], projectDirsAfterCommit: string[] = [], sandboxSessionsAfterCommit: string[] = []): ErasureCounts {
   // STORE-DELETE-01, the one files step: files nobody else can see are
   // purged, record and blob; a file with a live share stays and passes
   // to the household (lib/storage/personFiles.ts has the rule). It runs
@@ -425,6 +427,8 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   // now), before the turns, the messages and the sessions are deleted below, so it does not depend on any of them surviving.
   const codingSessionIds = sessionIdsOfPerson(personId);
   erasePartsForPerson(personId, codingSessionIds, messageIdsOfSessions(codingSessionIds));
+  // CODE-09: their workspace folders and sandboxes go once the erasure has committed (a rollback must not leave a record whose files are gone).
+  if (codingSessionIds.length) { projectDirsAfterCommit.push(codingPersonFolder(personId)); sandboxSessionsAfterCommit.push(...codingSessionIds); }
   const conversationTurnIds = sqlite.query("SELECT id FROM conversation_turns WHERE person_id = ?").all(personId) as { id: string }[];
   const conversations = conversationTurnIds.length;
   bumpTranscriptGeneration();
@@ -585,7 +589,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
 // tolerant of a leftover orphan, before this fix (that function's own
 // header explains why), and stay exactly that tolerant now, just with
 // the SQL side genuinely atomic underneath.
-const commitDeletePerson = sqlite.transaction((actor: PersonRow, personId: string, blobsAfterCommit: string[], projectDirsAfterCommit: string[]): PersonOpResult<ErasureCounts> => {
+const commitDeletePerson = sqlite.transaction((actor: PersonRow, personId: string, blobsAfterCommit: string[], projectDirsAfterCommit: string[], sandboxSessionsAfterCommit: string[]): PersonOpResult<ErasureCounts> => {
   const target = livingPerson(personId);
   if (!target) return { ok: false, status: 404, error: "no such person" };
 
@@ -601,7 +605,7 @@ const commitDeletePerson = sqlite.transaction((actor: PersonRow, personId: strin
   const lastOwnerError = lastOwnerGuardError(personId, target.role === "owner");
   if (lastOwnerError) return lastOwnerError;
 
-  const counts = erasePersonData(personId, blobsAfterCommit, projectDirsAfterCommit);
+  const counts = erasePersonData(personId, blobsAfterCommit, projectDirsAfterCommit, sandboxSessionsAfterCommit);
   // The tombstone. Nickname and birthdate go with the rest of their
   // data; the display name stays, because a tombstone that cannot say
   // who it was is not much of a record for a robot reconciling later.
@@ -620,10 +624,12 @@ const commitDeletePerson = sqlite.transaction((actor: PersonRow, personId: strin
 export function deletePerson(actor: PersonRow, personId: string): PersonOpResult<ErasureCounts> {
   const blobsAfterCommit: string[] = [];
   const projectDirsAfterCommit: string[] = [];
-  const result = commitDeletePerson(actor, personId, blobsAfterCommit, projectDirsAfterCommit);
+  const sandboxSessionsAfterCommit: string[] = [];
+  const result = commitDeletePerson(actor, personId, blobsAfterCommit, projectDirsAfterCommit, sandboxSessionsAfterCommit);
   if (result.ok) {
     emitScheduleRecheck(); // SCHED-02
     removeFileBlobs(blobsAfterCommit);
+    for (const sessionId of sandboxSessionsAfterCommit) void destroySandboxForPurge(sessionId); // a failure is logged there
     for (const dir of projectDirsAfterCommit) rmSync(dir, { recursive: true, force: true });
   }
   return result;
