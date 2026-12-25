@@ -113,6 +113,9 @@ let bodyChildrenBeforeTest: Node[] = [];
 let localStorageBeforeTest: Array<[string, string]> = [];
 let sessionStorageBeforeTest: Array<[string, string]> = [];
 let innerWidthBeforeTest: PropertyDescriptor | undefined;
+// TEST-POLLUTION-01: the storage objects themselves, not only their contents (a test that blocks storage with a throwing getter once failed about 100 later tests).
+let localStorageDescriptorBeforeTest: PropertyDescriptor | undefined;
+let sessionStorageDescriptorBeforeTest: PropertyDescriptor | undefined;
 beforeEach(() => {
   fetchBeforeTest = globalThis.fetch;
   windowFetchBeforeTest = window.fetch;
@@ -124,6 +127,8 @@ beforeEach(() => {
   localStorageBeforeTest = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((key): key is string => key !== null).map((key) => [key, localStorage.getItem(key) ?? ""]);
   sessionStorageBeforeTest = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i)).filter((key): key is string => key !== null).map((key) => [key, sessionStorage.getItem(key) ?? ""]);
   innerWidthBeforeTest = Object.getOwnPropertyDescriptor(window, "innerWidth");
+  localStorageDescriptorBeforeTest = Object.getOwnPropertyDescriptor(window, "localStorage");
+  sessionStorageDescriptorBeforeTest = Object.getOwnPropertyDescriptor(window, "sessionStorage");
 });
 afterEach(() => {
   cleanup();
@@ -133,6 +138,8 @@ afterEach(() => {
   try { (globalThis as unknown as { jest?: { useRealTimers?: () => void } }).jest?.useRealTimers?.(); } catch { /* test may already have reset timers */ }
   // Tests in this shard share one browser context. Restore persisted browser
   // state to its exact pre-test snapshot without disturbing the next test's setup.
+  if (localStorageDescriptorBeforeTest) Object.defineProperty(window, "localStorage", localStorageDescriptorBeforeTest);
+  if (sessionStorageDescriptorBeforeTest) Object.defineProperty(window, "sessionStorage", sessionStorageDescriptorBeforeTest);
   try { localStorage.clear(); for (const [key, value] of localStorageBeforeTest) localStorage.setItem(key, value); } catch { /* storage may be blocked by a test */ }
   try { sessionStorage.clear(); for (const [key, value] of sessionStorageBeforeTest) sessionStorage.setItem(key, value); } catch { /* storage may be blocked by a test */ }
   (globalThis as unknown as { AudioContext?: unknown }).AudioContext = nativeAudioContext;

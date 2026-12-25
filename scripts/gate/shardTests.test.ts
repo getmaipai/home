@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount } from "./shardTests";
+import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount, TEST_TIMEOUT_MS } from "./shardTests";
 
 describe("balance", () => {
   test("every file lands in exactly one shard", () => {
@@ -628,4 +628,14 @@ describe("VOICE-FIRST-01: test workers give way to a person", () => {
     const hog = Bun.spawn([wrapped[0] as string, "--max-mb", "300", "--", "bun", "-e", "const a=[];for(;;){a.push(new Uint8Array(50e6).fill(1));await Bun.sleep(100)}"], { stdout: "pipe", stderr: "pipe" });
     expect(await hog.exited).toBe(137);
   });
+});
+
+describe("hand-run test scripts", () => {
+  // TEST-LOAD-01: a bare `bun test` uses bun's 5 s default; on a loaded machine eight UI tests timed out at 5 s and passed alone. The package scripts use the gate's number.
+  for (const workspace of ["frontend", "backend"]) {
+    test(`${workspace}'s test script runs with the gate's per-test timeout`, () => {
+      const pkg = JSON.parse(readFileSync(join(import.meta.dir, "..", "..", workspace, "package.json"), "utf8")) as { scripts: Record<string, string> };
+      expect(pkg.scripts.test).toContain(`--timeout ${TEST_TIMEOUT_MS}`);
+    });
+  }
 });

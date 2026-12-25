@@ -12,6 +12,7 @@ let home: HomeProcess;
 let stack: FakeStack;
 let owner: Session;
 let robot: VoiceSocket;
+let robotCookie = "";
 
 beforeAll(async () => {
   stack = new FakeStack(() => "Of course.");
@@ -21,7 +22,8 @@ beforeAll(async () => {
   for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true], ["people.learn_at_home", true]] as const) {
     expect((await owner.put("/api/settings", { scope: "household", key, value })).status).toBe(200);
   }
-  robot = await VoiceSocket.open(home, (await pairRobot(home, owner)).cookie);
+  robotCookie = (await pairRobot(home, owner)).cookie;
+  robot = await VoiceSocket.open(home, robotCookie);
 }, 180_000);
 
 afterAll(async () => { robot?.close(); await stack?.stop(); await home?.destroy(); });
@@ -69,13 +71,13 @@ test("a learned voice is attributed to its name for addressing and memory, and a
   expect(kept.some((m) => m.person === novaId), "what Nova said about herself was not kept as hers: " + JSON.stringify(kept)).toBe(true);
 }, 300_000);
 
-// Skipped 2026-12-20: fails since it was added (05c0bc2be); after home.restart() the third spoken turn produces no model request. Possibly a real lost voice link; unskip with the fix.
-test.skip("PERCEPT-L5: a voice linked to a name is still linked after the hub restarts, and another voice is still not", async () => {
+test("PERCEPT-L5: a voice linked to a name is still linked after the hub restarts, and another voice is still not", async () => {
   await say("My name is Juniper", 300);
   expect(await say("Hey Reachy, what should I read tonight", 300), "Juniper's voice was not linked").toMatch(/speaking right now is Juniper/);
   robot.close();
   await home.restart();
-  robot = await VoiceSocket.open(home, (await pairRobot(home, owner)).cookie);
+  // The paired robot comes back with the credential it already holds, as a real one does after the hub restarts; it is not paired a second time.
+  robot = await VoiceSocket.open(home, robotCookie);
   const other = await say("Hey Reachy, what is a good dinner for friends", 800);
   expect(other.length, "no model request for the other voice").toBeGreaterThan(0);
   expect(other, "another voice was called Juniper").not.toMatch(/speaking right now is Juniper/);

@@ -62,3 +62,14 @@ test("a test replaces AudioContext and finishes without restoring it", () => {
 test("the next test has the original AudioContext", () => {
   expect((globalThis as unknown as { AudioContext?: unknown }).AudioContext).toBe(nativeAudioContext);
 });
+
+// TEST-POLLUTION-01: a test that swaps the storage object itself (a throwing getter, as a blocked browser has) must not hand it to the next file.
+const storageDescriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+test("a test replaces window.localStorage with a blocked one and ends without putting it back", () => {
+  Object.defineProperty(window, "localStorage", { configurable: true, get() { throw new Error("blocked"); } });
+  expect(() => window.localStorage.getItem("x")).toThrow("blocked");
+});
+test("the next test has the browser storage the first one started with", () => {
+  expect(Object.getOwnPropertyDescriptor(window, "localStorage")).toEqual(storageDescriptor);
+  expect(() => window.localStorage.getItem("x")).not.toThrow();
+});
