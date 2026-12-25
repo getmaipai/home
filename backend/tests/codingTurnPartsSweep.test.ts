@@ -281,7 +281,8 @@ describe("restore, the live checks at repair time and the wording", () => {
     const before = JSON.stringify(db.select().from(conversationTurnParts).all());
     __setPartsSweepBeforeRepairForTests(() => { sqlite.query("UPDATE people SET deleted_at = ? WHERE id = ?").run(new Date().toISOString(), a.id); });
     const r = await runPartsSweep({ repair: true });
-    expect(r).toMatchObject({ sessionsDiverged: 1, repaired: 0, remaining: 1 });
+    expect(r).toMatchObject({ sessionsDiverged: 0, repaired: 0, remaining: 0 });   // dropped silently
+    expect(issues().filter((i) => !i.resolved_at)).toEqual([]);
     expect(JSON.stringify(db.select().from(conversationTurnParts).all())).toBe(before);
   });
   test("a session trashed after the batch was read gets no repair and no rows", async () => {
@@ -289,7 +290,8 @@ describe("restore, the live checks at repair time and the wording", () => {
     divergent(a, s);
     const before = JSON.stringify(db.select().from(conversationTurnParts).all());
     __setPartsSweepBeforeRepairForTests((id) => { sqlite.query("UPDATE coding_sessions SET deleted_at = ? WHERE id = ?").run(new Date().toISOString(), id); });
-    expect(await runPartsSweep({ repair: true })).toMatchObject({ sessionsDiverged: 1, repaired: 0, remaining: 1 });
+    expect(await runPartsSweep({ repair: true })).toMatchObject({ sessionsDiverged: 0, repaired: 0, remaining: 0 });
+    expect(issues().filter((i) => !i.resolved_at)).toEqual([]);
     expect(JSON.stringify(db.select().from(conversationTurnParts).all())).toBe(before);
   });
   test("a copy row no message backs is reported plainly as not fixable by copying again, with counts only, in one row", async () => {

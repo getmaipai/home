@@ -854,7 +854,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTurnParts.ts` | MAX_COPY_PARTS_CHARS, TURN_PART_ID_PREFIX, turnPartId, assignTurnKeys, mapMessagesToTurnParts, restoreMessage |
 | `backend/src/lib/codingTurnPartsErase.ts` | messageIdsOfSessions, erasePartsForSessions, erasePartsForTurns, erasePartsForPerson, sessionIdsOfPerson, partsLeftFor |
 | `backend/src/lib/codingTurnPartsShadow.ts` | compareTurnParts |
-| `backend/src/lib/codingTurnPartsSweep.ts` | PARTS_SWEEP_ISSUE_SOURCE, SWEEP_SESSION_CAP, SWEEP_MESSAGE_CAP, __setPartsSweepBeforeRepairForTests, __setPartsSweepFaultForTests, __resetPartsSweepForTests |
+| `backend/src/lib/codingTurnPartsSweep.ts` | PARTS_SWEEP_ISSUE_SOURCE, SWEEP_SESSION_CAP, SWEEP_MESSAGE_CAP, SWEEP_BUDGET_MS, SWEEP_CONTINUATION_DELAY_MS, __setPartsSweepContinuationDelayForTests |
 | `backend/src/lib/codingTurnPartsWriteThrough.ts` | codingTurnPartsWriteCounts, __setTurnPartsFaultForTests, __resetTurnPartsWriteCountsForTests, writeThroughCodingMessage |
 | `backend/src/lib/codingTurnRows.ts` | upsertTurnRow, turnMessages, turnDraftOf |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
