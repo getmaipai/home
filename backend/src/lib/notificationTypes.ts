@@ -655,6 +655,20 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: false,
   },
+  // HOME-04: a teen's read-only morning brief. `person` audience and only ever sent with `recipientId` set to the teen; its text is
+  // built from the teen's own reminders, to-dos, creations and weather (never mail), so it needs none of the adult checks that brief.ready has.
+  // In app only and not configurable: no Telegram or Bark channel is ever attached to it.
+  {
+    id: "brief.teen",
+    link: "/chat",
+    level: "passive",
+    audience: "person",
+    template: "{text}",
+    configurable: false,
+    privacy: true, // a teen's to-dos and reminders: a speaker or robot shows only that a notice is waiting, never the lines
+    defaultChannels: ["in_app"],
+    toast: false,
+  },
   {
     id: "brief.failed",
     link: "/chat",

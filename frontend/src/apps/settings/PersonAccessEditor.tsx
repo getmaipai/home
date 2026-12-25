@@ -9,6 +9,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { PersonFeatures } from "@/apps/settings/FeatureAccess";
+import { PersonMorningBrief } from "@/apps/settings/PersonMorningBrief";
 import { PersonCodingTerminal, PersonCompanions, PersonMore } from "@/apps/settings/PersonMore";
 import { PersonContentSection } from "@/shell/pages/PersonContentSection";
 import { PersonRestSection } from "@/shell/pages/PersonRestSection";
@@ -66,6 +67,7 @@ export function PersonAccessEditor({ viewer, target, onBack }: { viewer: Pick<Ro
       <PersonFeatures person={target} onSaved={markSaved} />
       <PersonCodingTerminal target={target} />
     </section>
+    {target.age_band === "teen" ? <PersonMorningBrief target={target} onSaved={markSaved} /> : null}
     <section className="flex flex-col gap-3" aria-labelledby="person-access-see" key={`see-${version}`}>
       <h3 id="person-access-see" className="text-section">{i18n._({ id: "What {name} can see", message: "What {name} can see", values: { name: target.display_name } })}</h3>
       <PersonContentSection personId={target.id} viewingSelf={false} onSaved={markSaved} />

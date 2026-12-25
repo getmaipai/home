@@ -12,6 +12,7 @@ import { resumeMusicJobs } from "@/lib/music/jobs";
 import { createProactiveScheduler } from "@/lib/accounts/proactiveScheduler";
 import { replyAlertChecks } from "@/lib/accounts/proactiveWiring";
 import { morningNoteChecks } from "@/lib/accounts/morningNote";
+import { teenBriefChecks } from "@/lib/teenBriefChecks";
 import { calendarClashChecks } from "@/lib/accounts/calendarClash";
 import { openCalendarSessionFor, openReplyCheckClient } from "@/lib/accounts/sessions";
 import { sweepNowPlaying } from "@/lib/music/nowPlaying";
@@ -209,7 +210,7 @@ sweepDownloads();
 setInterval(sweepDownloads, 60 * 60 * 1000).unref();
 // W3-B2: reply alerts. The scheduler decides what is due; a check exists only for an adult who turned the switch on.
 // CALENDAR-CLASH rides the same scheduler: one check per switched-on adult with a calendar grant, every hour.
-const proactive = createProactiveScheduler({ checks: async () => [...await replyAlertChecks({ openClient: (person, account) => openReplyCheckClient(person, account) }), ...morningNoteChecks(), ...await calendarClashChecks({ openSession: (person, account) => openCalendarSessionFor(person, account, "calendar_read") })] });
+const proactive = createProactiveScheduler({ checks: async () => [...await replyAlertChecks({ openClient: (person, account) => openReplyCheckClient(person, account) }), ...morningNoteChecks(), ...teenBriefChecks(), ...await calendarClashChecks({ openSession: (person, account) => openCalendarSessionFor(person, account, "calendar_read") })] });
 setInterval(() => { void proactive.tick().catch(() => console.error("[proactive] the scheduled checks could not run")); }, 60_000).unref();
 await recordBootGap();
 void recordStatusSample();

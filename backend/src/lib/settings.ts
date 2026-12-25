@@ -144,6 +144,11 @@ function assertCanSetVoicePrintEnrollment(actor: PersonRow, targetId: string): S
   return { ok: false, status: 403, error: "Only a person can choose voice print enrollment for themselves, or a parent for a child." };
 }
 
+/** HOME-04: the teen brief's switch key. */
+export const TEEN_BRIEF_KEY = "brief.teen.enabled";
+/** Switches a guardian holds for a minor: the write records who made it, and the value counts only while that person is a live owner or admin. */
+const GUARDIAN_STAMPED_KEYS: ReadonlySet<string> = new Set(["coding.person.terminal", TEEN_BRIEF_KEY]);
+
 /** Reply alerts and the morning note read a person's mail and calendar, so they are adult switches. A teen or child cannot turn them on, and
  * neither can an admin for them. The one allowance that exists stays: where an admin turned on `access.reply_alerts` for the person, their
  * own reply alerts switch works. The morning note has no allowance. Turning a switch off is always allowed. */
@@ -156,6 +161,15 @@ function assertMinorMayNotSwitchOnMail(personId: string, key: string, value: unk
   if (key === "mail.reply_alerts" && getSettingValueForPerson(personId, "access.reply_alerts") === true) return { ok: true, value: true };
   const what = key === "mail.reply_alerts" ? "Reply alerts" : "The morning note";
   return { ok: false, status: 403, error: `${what} read mail and are only for adults. A grown-up in the household can allow it in Settings, People, if the household allows it.` };
+}
+
+/** HOME-04: the teen brief is for teens only. Switching it on for a child, an adult or a guest is refused, whoever asks; off is always allowed.
+ * Who may write it (a guardian, never the teen) is the key's own `control` line, checked by assertCanSetCodingPersonKey. */
+function assertTeenBriefOnlyForTeens(personId: string, key: string, value: unknown): SettingsOpResult<true> {
+  if (key !== TEEN_BRIEF_KEY || value !== true) return { ok: true, value: true };
+  const target = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
+  if (!target || speakerAgeBand(target as PersonRow, new Date()) !== "teen") return { ok: false, status: 403, error: "The morning brief is only for teens. Adults have their own morning note in Settings, Notifications." };
+  return { ok: true, value: true };
 }
 
 function assertCanSetPhotoUploads(actor: PersonRow, targetId: string): SettingsOpResult<true> {
@@ -425,8 +439,8 @@ export function resolveForResponse(
   const base = { key: keyDef.key, source, label: keyDef.label, help: keyDef.help, level: keyDef.level, secret: keyDef.secret, ...description };
   // A minor sees the terminal switch as held by a guardian: shown, not changeable (the write is refused for them anyway).
   // Everyone sees what the gate sees: a minor's switch is on only by a guardian's own write. A stored ON nobody guardian wrote reads off, with the reason.
-  if (keyDef.key === "coding.person.terminal" && subject && band !== "adult") {
-    const effective = value === true && guardianTerminalOn(subject.id);
+  if (GUARDIAN_STAMPED_KEYS.has(keyDef.key) && subject && (band !== "adult" || keyDef.key === TEEN_BRIEF_KEY)) {
+    const effective = value === true && (keyDef.key === TEEN_BRIEF_KEY ? teenBriefOn(subject.id) : guardianTerminalOn(subject.id));
     const stale = value === true && !effective;
     return { ...base, value: effective, ...(stale ? { reason: "Off until a guardian turns it on." } : {}), ...(viewer && !isOwnerOrAdmin(viewer) ? { locked: true } : {}) };
   }
@@ -465,6 +479,12 @@ function isListedFor(actor: PersonRow, personId: string, key: string): boolean {
   if (isOverrideKey(key)) return other && isOwnerOrAdmin(actor);
   // HOME-05: quiet time and study mode are held by the grown-up; the person they are about is never shown them (absent, not locked).
   if (isChildRestKey(key)) return other && isOwnerOrAdmin(actor);
+  // HOME-04: the teen brief switch is listed on a teen's own page only (an adult and a child never see it; a guardian uses the narrow read in listTeenBriefValue).
+  if (key === TEEN_BRIEF_KEY) {
+    if (other) return false;
+    const target = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
+    return !!target && speakerAgeBand(target as PersonRow, new Date()) === "teen";
+  }
   if (key === FILTERS_KEY) return mayHoldFilters(actor, personId);
   if (key === "mail.reply_alerts" || key === "mail.muted_senders" || key === "mail.muted_threads") return getSettingValueForPerson(personId, "access.reply_alerts") === true;
   if (key.startsWith("content.own_ceiling") || key === "content.own_unrated") {
@@ -563,6 +583,22 @@ export function listOverrideValues(actor: PersonRow, personId: string): Settings
     }
   }
   return { ok: true, value: out };
+}
+
+/** HOME-04: the teen brief switch of one teen, for an owner or admin (an admin never reads a teen's other settings, so this is its own narrow read).
+ * Empty for a person who is not a teen, for the admin's own page and for anyone but an owner or admin. The write is the ordinary `setValue`. */
+export function listTeenBriefValue(actor: PersonRow, personId: string): SettingsOpResult<ResolvedSetting[]> {
+  if (!isOwnerOrAdmin(actor)) return { ok: false, status: 403, error: "Only an owner or admin can see this setting. Ask one of them." };
+  const target = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
+  if (!target) return { ok: false, status: 403, error: "That person was not found. Open People and pick them again." };
+  if (target.id === actor.id || speakerAgeBand(target as PersonRow, new Date()) !== "teen") return { ok: true, value: [] };
+  const k = getRegistryKey(TEEN_BRIEF_KEY);
+  if (!k) return { ok: true, value: [] };
+  const row = db.select().from(settingsValues).where(and(eq(settingsValues.scope, `person:${personId}`), eq(settingsValues.key, TEEN_BRIEF_KEY))).get();
+  const stored = row ? decodeStoredRow(k, row.value) : k.default;
+  const on = stored === true && teenBriefOn(personId);
+  const resolved = resolveForResponse(k, on, row ? (row.source as ResolvedSetting["source"]) : "default", responseContext(actor, target as PersonRow, "person"));
+  return { ok: true, value: [stored === true && !on ? { ...resolved, reason: "Off until a guardian turns it on." } : resolved] };
 }
 
 /** The validate-then-write core shared by setValue (actor-gated, every
@@ -765,7 +801,7 @@ function assertCanSetCodingPersonKey(actor: PersonRow, targetPersonId: string, k
   if (!isOwnerOrAdmin(actor)) return { ok: false, status: 403, error: "An admin sets this for you. Ask the person who manages Home to change it." };
   return assertOwnerAdminLadder(actor, targetPersonId, "You cannot change this person's coding access. Ask the person who manages Home.");
 }
-const isCodingPersonKey = (key: string) => key.startsWith("coding.person.");
+const isCodingPersonKey = (key: string) => key.startsWith("coding.person.") || key === TEEN_BRIEF_KEY;
 
 const isMediaProtection = (key: string) => key === "media.allowlist_only" || key === "allowance.media.daily_minutes";
 
@@ -991,6 +1027,8 @@ function setValueGated(
   if (parsed.kind === "person") {
     const minorGate = assertMinorMayNotSwitchOnMail(parsed.id!, key, value);
     if (!minorGate.ok) return minorGate;
+    const teenBriefGate = assertTeenBriefOnlyForTeens(parsed.id!, key, value);
+    if (!teenBriefGate.ok) return teenBriefGate;
   }
 
   if (key === "synths.real_people" && parsed.kind === "person" && value === "all") {
@@ -1013,7 +1051,7 @@ function setValueGated(
   }
 
   // The terminal switch remembers who wrote it, so a minor's terminal opens only on a guardian's yes (lib/codingTerminalRelay.ts guardianTerminalOn).
-  const written = writeValue(scope, keyDef, value, { ...responseContext(actor, responseSubject(actor, parsed), parsed.kind), ...(key === "coding.person.terminal" ? { setBy: actor.id } : {}) });
+  const written = writeValue(scope, keyDef, value, { ...responseContext(actor, responseSubject(actor, parsed), parsed.kind), ...(GUARDIAN_STAMPED_KEYS.has(key) ? { setBy: actor.id } : {}) });
   return written;
 }
 
@@ -1059,8 +1097,19 @@ export function getHouseholdSettingSource(key: string): string | undefined {
 
 /** Whether a minor's terminal switch is on by a guardian's own write. A stored ON with no stamp (written before the switch was guardian-held, so possibly by the minor) or stamped by anyone but a live owner or admin counts as off. */
 export function guardianTerminalOn(personId: string): boolean {
+  return guardianStampedOn(personId, "coding.person.terminal");
+}
+
+/** HOME-04: whether a teen's brief is on by a guardian's own write: the same stamp rule as the terminal, and the person must be a teen right now (a child, adult or guest never gets one). */
+export function teenBriefOn(personId: string): boolean {
+  const target = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
+  if (!target || speakerAgeBand(target as PersonRow, new Date()) !== "teen") return false;
+  return guardianStampedOn(personId, TEEN_BRIEF_KEY);
+}
+
+function guardianStampedOn(personId: string, key: string): boolean {
   const row = db.select({ value: settingsValues.value, setBy: settingsValues.setBy }).from(settingsValues)
-    .where(and(eq(settingsValues.scope, `person:${personId}`), eq(settingsValues.key, "coding.person.terminal"))).get();
+    .where(and(eq(settingsValues.scope, `person:${personId}`), eq(settingsValues.key, key))).get();
   if (!row || row.value !== "true" || !row.setBy) return false;
   // The stamping person must exist, be undeleted and be an owner or admin now (a demoted, removed or erased guardian's yes no longer counts).
   const guardian = db.select({ role: people.role }).from(people).where(and(eq(people.id, row.setBy), isNull(people.deletedAt))).get();

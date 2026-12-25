@@ -294,6 +294,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/PerformanceSettings.tsx` | PerformanceSettings |
 | `frontend/src/apps/settings/PersonAccessEditor.tsx` | PersonAccessEditor |
 | `frontend/src/apps/settings/PersonMore.tsx` | PersonCompanions, PersonCodingTerminal, PersonMore, DeletionFilesNote |
+| `frontend/src/apps/settings/PersonMorningBrief.tsx` | PersonMorningBrief |
 | `frontend/src/apps/settings/PlacesSection.tsx` | PlacesSection |
 | `frontend/src/apps/settings/PlainSection.tsx` | PlainSection |
 | `frontend/src/apps/settings/PronunciationsEditor.tsx` | PronunciationsEditor |
@@ -1933,7 +1934,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/serviceComponent.ts` | serviceId, serviceComponent |
 | `backend/src/lib/serviceHealth.ts` | classifyServiceOutcome, recordServiceOutcome, serviceState, serviceDetail, serviceDiagnostics, reconcileServiceBlockIssues |
 | `backend/src/lib/session.ts` | generateSessionToken, hashSessionToken, sessionExpiresAt, sessionSignInSource, pruneExpiredSessions, issueSession |
-| `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, validateSelectorValue, resolveForResponse, listValues |
+| `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, TEEN_BRIEF_KEY, validateSelectorValue, resolveForResponse |
 | `backend/src/lib/settingsAreas.ts` | getSettingsAreas, settingsViewerFor, placeSetting, settingHref |
 | `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, recordComputerAccessChange, listSettingsChanges |
 | `backend/src/lib/settingsLayers.ts` | SELF, FILTERS_KEY, userDefaultItems, globalDefaultItems, layeredListKeys, resolveUnion |
@@ -2065,6 +2066,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/taskCompanion.ts` | registerTaskCompanionCheck, carriedCompanionId |
 | `backend/src/lib/taskGrants.ts` | GRANT_KINDS, NEVER_GRANTABLE, DEFAULT_GRANT_USES, DEFAULT_GRANT_DAYS, MAX_GRANT_USES, MAX_GRANT_DAYS |
 | `backend/src/lib/taskProgress.ts` | taskProgress |
+| `backend/src/lib/teenBrief.ts` | TEEN_BRIEF_SOURCES, TeenBriefSourceError, guardedTeenBriefReader, composeTeenBrief |
+| `backend/src/lib/teenBriefChecks.ts` | teenBriefChecks |
+| `backend/src/lib/teenBriefSources.ts` | realTeenBriefReaders |
 | `backend/src/lib/telegramChannel.ts` | telegramConfigured, __setTelegramTimeoutMsForTests, sendTelegramMessage |
 | `backend/src/lib/templateCovers.ts` | TEMPLATE_COVER_IDS, templateCoverUrl |
 | `backend/src/lib/text.ts` | wordsOf, collapseSpaces, ownWordsQuery, tokenize, isBarePronoun |

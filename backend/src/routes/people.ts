@@ -17,7 +17,7 @@ import { apiRouter, errorResponses, idParamSchema, respond } from "@/lib/openapi
 import { blocklistIds } from "@/lib/blocklists/policy";
 import { backToUserDefaults, changeOverrides, resetBlocklistRow, hiddenOwnChoice, siteBlocksView } from "@/lib/settingsLayers";
 import { Person } from "@maipai/spec/gen/ts/person.js";
-import { listOverrideValues, setValue, getSettingValueForPerson, SESSION_LOCK_REQUIRED_KEY, SESSION_LOCK_TIMEOUT_KEY } from "@/lib/settings";
+import { listOverrideValues, listTeenBriefValue, setValue, getSettingValueForPerson, SESSION_LOCK_REQUIRED_KEY, SESSION_LOCK_TIMEOUT_KEY } from "@/lib/settings";
 import { isOwnerOrAdmin, canAccessPerson } from "@/lib/access";
 import { personAccessView } from "@/lib/accessView";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
@@ -776,6 +776,26 @@ const overridesGetRoute = createRoute({
 peopleRoutes.openapi(overridesGetRoute, (c) => {
   const { id } = c.req.valid("param");
   const out = listOverrideValues(c.get("person"), id);
+  return out.ok ? c.json(out.value, 200) : c.json({ error: out.error }, 403);
+});
+
+// HOME-04: the teen brief switch of one teen for an owner or admin. An admin never reads a teen's other settings, so this is its own narrow read;
+// the write is PUT /api/settings (key brief.teen.enabled), whose gate is the key's guardian control.
+const teenBriefGetRoute = createRoute({
+  method: "get",
+  path: "/{id}/teen-brief",
+  tags: ["People"],
+  summary: "Whether a teen's read-only morning brief is on, for an owner or admin",
+  middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id") },
+  responses: {
+    200: { content: { "application/json": { schema: z.array(ResolvedSettingSchema) } }, description: "One row for a teen, none for anyone else." },
+    ...errorResponses({ 401: "Not signed in", 403: "Only an owner or admin can see this" }),
+  },
+});
+peopleRoutes.openapi(teenBriefGetRoute, (c) => {
+  const { id } = c.req.valid("param");
+  const out = listTeenBriefValue(c.get("person"), id);
   return out.ok ? c.json(out.value, 200) : c.json({ error: out.error }, 403);
 });
 

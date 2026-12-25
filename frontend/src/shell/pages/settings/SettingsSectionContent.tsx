@@ -119,6 +119,8 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
     titleOverrides: { [group]: ownsWebSearch ? i18n._({ id: "Web search rules", message: "Web search rules" }) : title },
     beforeChange: beforeSettingChange,
     focusKey: props.focusKey,
+    // HOME-04: a teen's morning brief is a guardian's switch; the hub lists it only on a teen's own page, shown and held.
+    rowExtras: group === "person.notifications" ? { "brief.teen.enabled": { lockedReason: i18n._({ id: "Set by a guardian", message: "Set by a guardian" }) } } : undefined,
     matrix: card.matrix,
     includeExpert: props.section.id === "advanced" && (props.tab === "network" || props.tab === "developer"),
   };

@@ -143,3 +143,14 @@ test("an owner or admin looking at a minor's switch can turn it on, and a stale 
   fireEvent.click(toggle);
   await waitFor(() => expect(onChange).toHaveBeenCalledWith(true));
 });
+
+test("the teen brief switch is held the same way: read-only to the teen with Set by a guardian", async () => {
+  const def = SettingsKey.parse({ key: "brief.teen.enabled", scope: "person", selector: "boolean", default: false, label: "Morning brief", level: "basic", lives_in: "person.notifications", honoured_by: ["home"] });
+  const onChange = mock(async () => true);
+  const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: true, source: "user", label: "Morning brief", level: "basic", secret: false, locked: true } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  const toggle = view.getByRole("switch", { name: "Morning brief" });
+  expect(toggle.hasAttribute("disabled")).toBe(true);
+  expect(view.getByText("Set by a guardian")).toBeTruthy();
+  fireEvent.click(toggle);
+  expect(onChange).not.toHaveBeenCalled();
+});

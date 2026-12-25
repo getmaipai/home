@@ -73,7 +73,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
   const resolved = setting.resolved as MergedSetting["resolved"] & Pick<ResolvedSetting, "does" | "state" | "reason"> & { locked?: boolean };
   const [draft, setDraft] = useState<string>(String(resolved.value ?? ""));
   // A guardian holds this switch for a minor: the minor sees it, with who sets it, and cannot change it.
-  const held = resolved.locked === true && def.key === "coding.person.terminal";
+  const held = resolved.locked === true && (def.key === "coding.person.terminal" || def.key === "brief.teen.enabled");
   if (held) disabled = true;
   const canReset = resolved.source === "user" && !held;
 
