@@ -30,7 +30,7 @@ export function companionStandingWork(personId: string, companionId: string): St
   }
 
   for (const row of db.select().from(priceWatches).where(and(eq(priceWatches.personId, personId), eq(priceWatches.companionId, companionId), isNull(priceWatches.deletedAt))).all()) {
-    rows.push({ id: row.id, kind: "watch", title: row.label ?? row.url, state: WATCH_STATE[row.status] ?? "cancelled", created_at: row.createdAt, updated_at: row.createdAt, mine: true });
+    rows.push({ id: row.id, kind: "watch", title: row.label ?? row.url, state: WATCH_STATE[row.status] ?? "cancelled", created_at: row.createdAt, updated_at: row.observations.at(-1)?.at ?? row.createdAt, mine: true });
   }
 
   return rows;

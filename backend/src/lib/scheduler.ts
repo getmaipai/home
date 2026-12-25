@@ -44,6 +44,7 @@ import { newJobId } from "@/lib/id";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { runMaintenance, repairWronglyArchivedDurables, drainPendingEmbeddings } from "@/lib/memory";
 import { expireReviewItems } from "@/lib/memoryReview";
+import { sweepLearning } from "@/lib/learning/toldFacts";
 import { embedPendingEpisodes } from "@/lib/episodes";
 import { embedPendingNoteChunks } from "@/lib/notes/search";
 import { roleHealth } from "@/lib/roleHealth";
@@ -378,7 +379,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     const result = runMaintenance();
     expireReviewItems(); // MEM-03: held facts older than 30 days go
     const wronglyArchivedDurables = repairWronglyArchivedDurables();
-    console.log(`memory.maintenance archived=${result.archived} wrongly_archived_durable=${wronglyArchivedDurables}`);
+    const learned = sweepLearning(new Date().toISOString()); // unconfirmed guesses past 30 or 90 days go; faded facts step down
+    console.log(`memory.maintenance archived=${result.archived} wrongly_archived_durable=${wronglyArchivedDurables} learning_deleted=${learned.deleted} learning_changed=${learned.changed}`);
   },
   "talent.life.tick": async () => {
     const [{ listHouseholdCompanionIds }, { allCompanions }, { isCompanionFork, isChosenSynth, ownerActor, synthById }, { isOnAir, tickLife }] = await Promise.all([

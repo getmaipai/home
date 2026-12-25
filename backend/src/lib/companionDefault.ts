@@ -46,16 +46,16 @@ export function matchCompanionName(list: readonly Persona[], name: string): Pers
 
 export type CompanionSwitchOutcome = { handled: false } | { handled: true; text: string; persona: Persona | null };
 
-/** COMP-15: answer "switch to X" for this person. Not handled for a guest (the model answers). */
+/**
+ * COMP-15: answer "switch to X" for this person. Handled only when X is exactly (any case) the name of a companion this person may pick.
+ * Anything else ("put music on", "talk to my wife") is an ordinary message: not handled, so the model answers it. No keyword routing.
+ */
 export function switchCompanionByName(person: PersonRow, name: string): CompanionSwitchOutcome {
   if (person.role === "guest") return { handled: false };
-  const list = switchableCompanions(person);
-  const target = matchCompanionName(list, name);
-  if (target) {
-    const done = setPersonDefaultCompanion(person, target);
-    if (done.ok) return { handled: true, text: `Okay, you're talking with ${target.display_name} now.`, persona: target };
-  }
-  const names = list.slice(0, 5).map((persona) => persona.display_name);
-  const tail = names.length ? ` You can pick from: ${names.join(", ")}.` : "";
-  return { handled: true, text: `I don't have a companion called ${name}.${tail}`, persona: null };
+  const wanted = name.trim().toLowerCase();
+  const exact = switchableCompanions(person).filter((persona) => persona.display_name.toLowerCase() === wanted);
+  const target = matchCompanionName(exact, name);
+  if (!target) return { handled: false };
+  const done = setPersonDefaultCompanion(person, target);
+  return done.ok ? { handled: true, text: `Okay, you're talking with ${target.display_name} now.`, persona: target } : { handled: false };
 }

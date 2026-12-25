@@ -11,7 +11,7 @@ import { isMarker } from "./markers";
 import { retractCascade } from "./retraction";
 import { tombstone } from "./rowStore";
 import { learnedRows, recordEvidence } from "./evidenceWriter";
-import { blockUntil } from "./promotion";
+import { blockUntil, settle } from "./promotion";
 import type { BeliefStatus, Evidence } from "./types";
 import type { PersonRow } from "@/types";
 
@@ -86,6 +86,32 @@ export function markWrong(viewer: Viewer, id: string, now: string): Result<{ blo
 
 /** A fact listing a retracted one in `derived_from` is recomputed without it; with nothing left it is forgotten (see retraction.ts). */
 const retractDerived = (personId: string, parentId: string, now: string): number => retractCascade(personId, parentId, now);
+
+/**
+ * Standing over time, run by the daily memory maintenance job: an unconfirmed guess seen once is deleted after 30 days, an unconfirmed
+ * candidate after 90, a confirmed fact whose confidence fell goes back to candidate, and a faded one expires. Runs whether or not
+ * learning is on, because deleting stored guesses is never the risky direction.
+ */
+export function sweepLearning(now: string): { deleted: number; changed: number } {
+  let deleted = 0, changed = 0;
+  const personIds = new Set(db.select().from(memoryRecords).where(isNull(memoryRecords.deletedAt)).all().filter((r) => r.factType && r.person).map((r) => r.person!));
+  for (const personId of personIds) {
+    let rows: ReturnType<typeof learnedRows>;
+    try { rows = learnedRows(personId); } catch { continue; } // one unreadable row must not stop the daily maintenance
+    for (const found of rows) {
+      const row = found.row;
+      try {
+        if (found.evidence.length === 0) continue;
+        const last = found.evidence.map((e) => e.observed_at).sort().at(-1)!;
+        const out = settle({ fact_type: row.factType as never, belief_status: row.beliefStatus as BeliefStatus | null, blocked_until: row.blockedUntil, evidence: found.evidence }, now, last);
+        if (out.delete) { tombstone(row.id, now); retractDerived(personId, row.id, now); deleted++; }
+        // Only steps down: a promotion needs the writer (it unseals a guess), never this sweep.
+        else if (out.status !== row.beliefStatus && (row.beliefStatus === "confirmed" || row.beliefStatus === "candidate") && (out.status === "candidate" || out.status === "expired")) { db.update(memoryRecords).set({ beliefStatus: out.status, hlc: nextHlc() }).where(eq(memoryRecords.id, row.id)).run(); changed++; }
+      } catch { /* this row stays as it is */ }
+    }
+  }
+  return { deleted, changed };
+}
 
 /** Forget one fact: gone with its evidence. The person themself, or an owner or admin acting for them (delete only; nobody else reads it). */
 export function forgetFact(viewer: Viewer, id: string, now: string): Result<{ id: string }> {

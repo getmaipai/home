@@ -59,11 +59,9 @@ test("a match sets the person's default through the shared setter and names the 
   expect(currentCompanionId(owner)).not.toBe("default");
 });
 
-test("no match lists only this person's companions, at most five", async () => {
+test("an unknown name is not a switch: the message goes on to the model", async () => {
   const { owner } = await household();
-  const out = switchCompanionByName(owner, "Zorp");
-  expect(out.handled && out.text).toMatch(/^I don't have a companion called Zorp\. You can pick from: [^,]+(?:, [^,]+){0,4}\.$/);
-  expect(out.handled && out.persona).toBeNull();
+  expect(switchCompanionByName(owner, "Zorp")).toEqual({ handled: false });
 });
 
 test("one person's switch never changes another person's default", async () => {
@@ -83,9 +81,7 @@ test("a child never reaches a companion above their band; a guest never switches
   try {
     expect(switchableCompanions(owner).some((p) => p.id === "zz-adult-only")).toBe(true);
     expect(switchableCompanions(child).some((p) => p.id === "zz-adult-only")).toBe(false);
-    const refused = switchCompanionByName(child, "Zed");
-    expect(refused.handled && refused.text).toContain("I don't have a companion called Zed.");
-    expect(refused.handled && refused.text).not.toContain("Zed, ");
+    expect(switchCompanionByName(child, "Zed")).toEqual({ handled: false });
     expect(active(child)).not.toBe("zz-adult-only");
     expect(switchableCompanions(guest)).toEqual([]);
     expect(switchCompanionByName(guest, "Rivet")).toEqual({ handled: false });
