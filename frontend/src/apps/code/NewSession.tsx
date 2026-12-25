@@ -90,7 +90,10 @@ function StartingIdeas() {
 export function NewSession({ conversationId, onStarted }: { conversationId?: string; onStarted?: (sessionId: string) => void } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
-  const chatWorkspace = conversationId ?? new URLSearchParams(location.search).get("conversation");
+  // Opened as a dialog from the chat list (onStarted, no conversation) it always starts a NEW session: an open chat's address never turns it into a workspace for that chat.
+  const chatWorkspace = conversationId ?? (onStarted ? null : new URLSearchParams(location.search).get("conversation"));
+  // A session the page made before a later step failed: a retry carries on with it instead of making a second one.
+  const madeSession = useRef<{ id: string; modeSet: boolean } | null>(null);
   const queryClient = useQueryClient();
   const readiness = useCodeReadiness();
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
@@ -157,13 +160,24 @@ export function NewSession({ conversationId, onStarted }: { conversationId?: str
         else window.dispatchEvent(new CustomEvent("maipai:chat-workspace-created", { detail: { conversationId: chatWorkspace, sessionId: created.coding_session_id } }));
         return true;
       }
-      const session = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
-        repoChoice,
-        environment, computerFolders ? computerFolder : undefined);
-      if (mode !== "ask") await codeApi.setMode(session.id, mode, mode === "auto_edit");
-      await codeApi.send(session.id, message);
+      if (!madeSession.current) {
+        const made = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
+          repoChoice,
+          environment, computerFolders ? computerFolder : undefined);
+        madeSession.current = { id: made.id, modeSet: false };
+      }
+      const session = { id: madeSession.current.id };
+      try {
+        if (mode !== "ask" && !madeSession.current.modeSet) { await codeApi.setMode(session.id, mode, mode === "auto_edit"); madeSession.current.modeSet = true; }
+        await codeApi.send(session.id, message);
+      } catch (error) {
+        setProblem(codeErrorLine(error, i18n._({ id: "The session was made but its first message did not go. Send again to continue.", message: "The session was made but its first message did not go. Send again to continue." })));
+        return false;
+      }
+      madeSession.current = null;
       await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
-      navigate(`/apps/code/${session.id}`);
+      // From the chat list the session opens in its own chat (the caller knows how); the page's own start goes to the session screen.
+      if (onStarted) onStarted(session.id); else navigate(`/apps/code/${session.id}`);
       return true;
     } catch (error) {
       setProblem(codeErrorLine(error, i18n._({ id: "Could not start the session. Try again.", message: "Could not start the session. Try again." })));
@@ -207,7 +221,7 @@ export function NewSession({ conversationId, onStarted }: { conversationId?: str
       <ProblemContext.Provider value={problem}>
       <WhereContext.Provider value={where}>
         <CodeComposerContexts draftId="code-new">
-        <ChatShortcutRegistration onNew={() => navigate("/apps/code")} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />
+        <ChatShortcutRegistration onNew={() => { if (!onStarted) navigate("/apps/code"); }} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />
         <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, ComposerFooterStart: WhereChip, ComposerFooterLead: ModelLead, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes }} />
         </CodeComposerContexts>
       </WhereContext.Provider>

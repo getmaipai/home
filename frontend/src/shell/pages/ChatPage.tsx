@@ -26,6 +26,8 @@ import { SidebarProvider } from "@maipai/ui/src/dashboard/components/ui/sidebar"
 import type { ProjectSettingsValue } from "@maipai/ui/src/elements/project-settings";
 import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
 import { codeApi } from "@/apps/code/codeApi";
+import { NewSession } from "@/apps/code/NewSession";
+import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
 import { publishChatWorkspaceForAudience, setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
 // APPROVE-CARD-02: the confirm ask uses the kit ApprovalCard renderer
@@ -1606,7 +1608,22 @@ export function ChatPage({ person }: { person: Roster }) {
     // The unread dot of the Code list: a session that settled after it was last opened carries a dot before its state word.
     return [[id, { label: custom.coding_session_unread === true ? `\u25CF ${label}` : label, tone }]];
   })), [threadListState]);
-  const showCodeFilter = !temporaryNext && (codeOnly || threadListState.threadIds.some((id) => Boolean((threadListState.threadItems[id]?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id)));
+  // CODE-09: a new coding session starts from the chat list itself (folder choice with import, mode choice), and lands in its own chat. Adults the hub allows only.
+  // The hub's own readiness answer is also the admission check: it refuses (403) anyone who may not start a coding session.
+  const startReadiness = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, enabled: person.age_band === "adult" && !temporaryNext, retry: false, staleTime: 5_000 });
+  const canStartSession = person.age_band === "adult" && !temporaryNext && startReadiness.data?.ready === true;
+  const [newSessionOpen, setNewSessionOpen] = useState(false);
+  const openStartedSession = useCallback(async (sessionId: string) => {
+    setNewSessionOpen(false);
+    setCodeOnly(true);
+    setCodeSub(undefined);
+    try {
+      const { conversation_id } = await codeApi.conversation(sessionId);
+      await runtime.threads.reload();
+      await runtime.threads.switchToThread(conversation_id);
+    } catch { void runtime.threads.reload(); }
+  }, [runtime]);
+  const showCodeFilter = !temporaryNext && (codeOnly || canStartSession || threadListState.threadIds.some((id) => Boolean((threadListState.threadItems[id]?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id)));
   const archivedChats = useMemo(() => temporaryNext ? [] : threadListState.archivedThreadIds.map((id) => ({ id, title: threadListState.threadItems[id]?.title ?? "" })), [threadListState, temporaryNext]);
   const hasThreads = threadListState.threadIds.length > 0;
   const isLoadingThreads = threadListState.isLoading;
@@ -1634,6 +1651,7 @@ export function ChatPage({ person }: { person: Roster }) {
         <div data-slot="chat-code-filter" role="group" aria-label={i18n._({ id: "Show chats", message: "Show chats" })} className="flex items-center gap-1 px-2.5 pb-1">
           <Button type="button" size="sm" variant={codeOnly ? "ghost" : "secondary"} aria-pressed={!codeOnly} onClick={() => { setCodeOnly(false); setCodeSub(undefined); }}>{i18n._({ id: "All chats", message: "All chats" })}</Button>
           <Button type="button" size="sm" variant={codeOnly && codeSub === undefined ? "secondary" : "ghost"} aria-pressed={codeOnly && codeSub === undefined} onClick={() => { setCodeOnly(true); setCodeSub(undefined); }}>{i18n._({ id: "Code", message: "Code" })}</Button>
+          {canStartSession ? <Button type="button" size="sm" variant="ghost" onClick={() => setNewSessionOpen(true)}>{i18n._({ id: "New session", message: "New session" })}</Button> : null}
         </div>
       ) : null}
       {showCodeFilter && codeOnly && codeTotals ? (
@@ -1642,6 +1660,7 @@ export function ChatPage({ person }: { person: Roster }) {
           <Button type="button" size="sm" variant={codeSub === "archived" ? "secondary" : "ghost"} aria-pressed={codeSub === "archived"} onClick={() => setCodeSub(codeSub === "archived" ? undefined : "archived")}>{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: codeTotals.archived } })}</Button>
         </div>
       ) : null}
+      <Dialog open={newSessionOpen} onOpenChange={setNewSessionOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession onStarted={(id) => void openStartedSession(id)} /></DialogContent></Dialog>
       <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} statuses={threadStatuses} />
       {hasThreads ? <ChatSearchResults query={column.search} onOpen={openSearchHit} /> : null}
       {archivedChats.length > 0 ? (
@@ -1859,7 +1878,7 @@ export function ChatPage({ person }: { person: Roster }) {
       <WakeWordPersonContext.Provider value={person}>
       <DictationLevelMeterProvider value={dictationLevelMeter}>
       <ChatColumnControlContext.Provider value={column.control}>
-        <ChatShortcutRegistration />
+        <ChatShortcutRegistration {...(newSessionOpen ? { onNew: () => {} } : {})} />
         <ChatShortcutReference scope="page" />
         <AskHandoff />
         {/* Keep the docked wake control when ambient mode is off; moving it to the top right is a later slice. */}
