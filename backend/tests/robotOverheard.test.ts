@@ -100,6 +100,7 @@ describe("judging an overheard clip", () => {
     const unknown = { secondsBeforeLook: 2, speakerKnown: false, speakerAdult: false };
     const child = { secondsBeforeLook: 2, speakerKnown: true, speakerAdult: false };
     for (const overheard of [unknown, child]) {
+      resetOfferStates(); // a dropped clip no longer touches a pending offer, so each speaker starts clean
       expect((await gate(reading("yes")).decide({ text: "Is it going to rain tomorrow?", overheard }))?.verdict).toBe("offer");
       expect((await gate(reading("unsure")).decide({ text: "Hmm, the thing.", overheard }))?.verdict).toBe("ignore");
     }

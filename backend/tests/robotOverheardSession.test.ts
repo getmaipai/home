@@ -62,7 +62,7 @@ describe("a kept clip starts nothing before the verdict", () => {
     for (const woke of ["soft_word", undefined] as const) {
       const clip = build(throwing);
       clip.s.overheard(CLIP, woke);
-      await clip.run(60);
+      await clip.run(130); // the clip is 100 frames and its words are judged when it is over
       expect(clip.calls.replies, `woke ${woke}`).toBe(0);
       if (woke) expect(clip.cues()).toEqual(["relax"]);
       clip.s.close();

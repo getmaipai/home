@@ -93,4 +93,17 @@ describe("a kept clip's words go to no model before the verdict", () => {
     expect(assess.mock.calls.length).toBe(1);
     setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, false);
   });
+
+  test("an answered clip from a known adult still gets the television check on its words, after the verdict", async () => {
+    setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true);
+    const saying = (background: boolean) => spyOn(llm, "complete").mockResolvedValue({ ok: true, value: { text: JSON.stringify({ background, screenWithoutPerson: background }) } } as never);
+    const TV = "Rivet, and that is why the committee decided that the harvest festival would move to the first weekend of the month";
+    let assess = saying(true); spies.push(assess as never);
+    expect((await clip(TV, judge("yes", "to"), "soft_word")).result).toBe("drop");
+    expect(assess.mock.calls.length).toBe(1);
+    assess.mockRestore();
+    assess = saying(false); spies.push(assess as never);
+    expect((await clip(TV, judge("yes", "to"), "soft_word")).result).toBe("allow");
+    setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, false);
+  });
 });

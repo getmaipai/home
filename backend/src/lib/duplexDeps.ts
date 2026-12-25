@@ -302,7 +302,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     out.who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(input.evidence, input.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
     if (peopleGateOn(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
-    const decision = await automaticTvDirectionDropForTurn({ ...(input.overheard ? { noContentJudge: true } : {}), speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) });
+    const tvArgs = { speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
+    // A kept clip's words go to no model before its verdict (noContentJudge); the content check runs after the verdict, only when it is answered.
+    const decision = await automaticTvDirectionDropForTurn({ ...(input.overheard ? { noContentJudge: true } : {}), ...tvArgs });
     if (decision.calibration) {
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
@@ -377,13 +379,15 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
     const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });
     noteDecision(input.traceId, verdict);
-    const outcome = gateOutcome(verdict);
     if (input.overheard && verdict?.verdict === "answer") {
+      // The check on the clip's words a live line gets before its verdict, now that the clip is to be answered: a television is still dropped.
+      const content = await automaticTvDirectionDropForTurn(tvArgs);
+      if (content.drop) return "drop";
       // Answered, so now it is a line like any other: its words (adults only) and what it teaches are kept as before.
       if (input.traceId) await noteHeardWords(input.traceId, input.text, input.clip);
       await effects();
     }
-    return outcome;
+    return gateOutcome(verdict);
   }
 
   // Speculative start (owner-approved 2026-12-20, RULES.md rule 9): the turn begins on the edge partial and is held. Its model runs and its

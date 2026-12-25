@@ -37,10 +37,14 @@ export interface AddressedGateOptions {
   log?: (line: string) => void;
   judgeTimeoutMs?: number;
   personId?: string | null;
+  /** How long an offer made for a kept clip holds its words (default: the robot's engagement silence, 6 s). */
+  offerHoldMs?: number;
 }
 
 /** `voicePrint` is the speaker embedding of this turn, held in memory only (rule A6). It becomes a cue about where the line came from
  * ("a voice heard before", or a learned media voice); it carries no name and never changes what a child may do, only whether the robot answers. */
+/** The robot's silence after a soft wake that ends its wait for Home (commons `presence/soft_word.py` DROP_AFTER_S). */
+export const CLIP_OFFER_HOLD_MS = 6000;
 export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the robot kept before the look. `speakerId` is the matched household person, when there is one. */ overheard?: OverheardInfo & { speakerId?: string | null }; text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[] }
 
 /** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
@@ -191,6 +195,13 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
 
   const finish = (input: AddressedGateInput, addressedInput: AddressedInput, decision: AddressedDecision, startedMs: number): GateDecision => {
     const offers = offerStateFor(options.deviceId);
+    // A kept clip that is dropped leaves nothing behind: its words go to no offer, no recent line and no pending label (rule: overheard speech
+    // not addressed to the robot is dropped, nothing stored).
+    if (input.overheard && decision.verdict === "ignore") {
+      log(`[robot-addressed] verdict=ignore reason=${decision.reason} chars=${input.text.length} judged=${decision.judged === true} ms=${Date.now() - startedMs} cues=none offer=verdict cue=none`);
+      pending = null;
+      return { ...decision, offer: "verdict" };
+    }
     // While an offer is pending, a line that is not for the robot, or that comes from a place it looked at and found empty, must not accept it.
     const refuse = offers.pending() !== null && decision.verdict !== "answer" && (decision.verdict === "ignore" || addressedInput.loudspeakerSuspected === true || addressedInput.noFaceAtVoice === true);
     const line: OfferLine = { text: input.text, nowMs: addressedInput.nowMs, verdict: refuse ? "ignore" : decision.verdict };
@@ -215,6 +226,12 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       for (const line of recent) if (line.role === "heard" && line.broadcast === true && (typeof line.directionRad !== "number" || typeof input.directionRad !== "number" || Math.abs(line.directionRad - input.directionRad) <= SAME_DIRECTION_RAD)) delete line.broadcast;
     }
     pushRecent(heard);
+    // An offer made for a kept clip holds its words only for the robot's engagement silence: then it lapses with them.
+    if (input.overheard && outcome.action === "offer") {
+      const madeAt = addressedInput.nowMs;
+      const timer = setTimeout(() => { const held = offers.pending(); if (held && held.atMs === madeAt) offers.expire(Number.POSITIVE_INFINITY); }, options.offerHoldMs ?? CLIP_OFFER_HOLD_MS);
+      timer.unref?.();
+    }
     if (final.verdict === "answer") answeredDirectionRad = input.directionRad;
     if (final.closeWindow) closeFollowUp(options.deviceId);
     const fired = cuesFor(addressedInput);
