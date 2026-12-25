@@ -1847,7 +1847,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, startTurnTraceSweep, noteTurnWords, withoutWords |
 | `backend/src/lib/robotTvAssessment.ts` | assessTvSpeech |
 | `backend/src/lib/robotTvDirection.ts` | readRobotTvDirections, matchesIgnoredTvDirection, updateRobotTvDirection, isTvCalibrationPhrase, wakePhrasePresent, shouldDropTvUtterance |
-| `backend/src/lib/robotTvLearning.ts` | TV_QUIET_MS, beginTvObservation, forgetLearnedTv, clearLearnedTv, expireLearnedTv, observeTvDirection |
+| `backend/src/lib/robotTvLearning.ts` | TV_QUIET_MS, beginTvObservation, learnedTvSnapshot, forgetLearnedTv, clearLearnedTv, expireLearnedTv |
 | `backend/src/lib/robotVision.ts` | SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, MAX_FRAME_BYTES |
 | `backend/src/lib/robots.ts` | ROBOTS_OFF_MESSAGE, robotsEnabled |
 | `backend/src/lib/robotsSwitchMigration.ts` | migrateRobotsSwitch |
