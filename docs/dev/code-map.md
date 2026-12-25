@@ -987,6 +987,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
 | `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
 | `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer |
+| `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
+| `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, turnOutcomeCounts, resetTurnOutcomeCounts, reportTurn |
 | `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
 | `backend/src/lib/editSummary.ts` | editSummary |
