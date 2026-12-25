@@ -513,7 +513,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/companionFlow/PackSection.tsx` | previewLine, previewPercent, packPollMs, packPercent, PackSection |
 | `frontend/src/shell/pages/companionFlow/PackStageChips.tsx` | TALKING_ESTIMATE_SECONDS, chipLabel, chipLine, PackStageChips |
 | `frontend/src/shell/pages/companionFlow/PersonalityHistory.tsx` | PersonalityHistory |
-| `frontend/src/shell/pages/companionFlow/PhotoSubjectAsk.tsx` | PhotoSubjectAsk |
 | `frontend/src/shell/pages/companionFlow/PreviewControls.tsx` | DEFAULT_FRAME, PreviewControls |
 | `frontend/src/shell/pages/companionFlow/SpeechFlavorPicker.tsx` | SPEECH_FLAVOR_DEFAULT, isSpeechFlavor, SpeechFlavorPicker |
 | `frontend/src/shell/pages/companionFlow/TryItChat.tsx` | TRY_MESSAGES, TryItChat |
