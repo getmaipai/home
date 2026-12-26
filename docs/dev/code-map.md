@@ -204,6 +204,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
+| `frontend/src/apps/code/LineComment.tsx` | lineCommentText, useLineComment |
 | `frontend/src/apps/code/MeasureLedger.tsx` | MeasureLedger |
 | `frontend/src/apps/code/NewSession.tsx` | CODE_TIERS_KEY, CODE_SESSIONS_KEY, CODE_ENVIRONMENTS_KEY, environmentWords, tierOptions, NewSession |
 | `frontend/src/apps/code/NewSessionChoices.tsx` | newSessionChoicesHref, NewSessionChoices |
