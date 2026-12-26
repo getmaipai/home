@@ -6,7 +6,7 @@ import { setBounded } from "@/lib/boundedMap";
 // the same blocked thing three times, or says "remember that..." five
 // times a day, hears MaiPai's own real constant replies today: the exact
 // same sentence, verbatim, forever. That is the same "canned response"
-// tell home-legacy.git's docs/internal/voice-naturalness.md names ("the
+// tell voice-naturalness research names ("the
 // same acknowledgment every turn... uniform turn length" as a known
 // robotic failure mode) - and the fix has to be instant and exact to the
 // message being conveyed (no model call, no risk of drifting the
@@ -114,7 +114,7 @@ export const REMEMBER_CONFIRM_VARIANTS: readonly string[] = [
 // TOOL_ACK_CUES/REPLAN_CUES: what a person actually says while a reply is
 // taking a genuinely noticeable moment, never a task announcement
 // ("Checking that...") and never a filler word inserted into the answer
-// itself (docs/internal/voice-naturalness.md: prompted mid-utterance
+// itself (prompted mid-utterance
 // fillers measurably lower perceived confidence - Kirkland et al. 2022).
 export const THINKING_CUE_VARIANTS: readonly string[] = [
   "One sec.",
