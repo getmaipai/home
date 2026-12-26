@@ -31,6 +31,8 @@ import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { useEnterSubmitMode } from "@/apps/chat/useEnterSends";
 import { PageContext } from "@/shell/pages/chatProjectPageContext";
 import { CompanionComposerMentions } from "@/apps/chat/companionComposerMentions";
+import { composerPlaceholder } from "@/shell/composer/composerPick";
+import { useCodingOn } from "@/shell/composer/useCodingOn";
 
 const DictationLevelMeterContext = createContext<LevelMeter | null>(null);
 
@@ -62,6 +64,7 @@ export function ComposerDictationWaveform() {
   const draftRestore = useComposerDraftRestore();
   // CHAT-08: Return adds a line on a touch device and sends on a computer unless the person's "Enter key sends" setting says otherwise.
   const submitMode = useEnterSubmitMode(useContext(WakeWordPersonContext));
+  const codingPlaceholder = composerPlaceholder(useCodingOn());
   const [levels, setLevels] = useState<number[]>(() => Array(LEVEL_COUNT).fill(0));
   const [seconds, setSeconds] = useState(0);
 
@@ -100,7 +103,7 @@ export function ComposerDictationWaveform() {
       // holds Send (Thread `sendHeld`, ChatThread.tsx) and Enter sends
       // nothing here. Why it waits is the composer line's job, so the
       // placeholder stays the plain one.
-      placeholder={projectPage ? i18n._({ id: "New chat in {folder}", message: "New chat in {folder}", values: { folder: projectPage.folderName ?? i18n._({ id: "this project", message: "this project" }) } }) : kitI18n._({ id: "ui.Send a message...", message: "Send a message..." })}
+      placeholder={projectPage ? i18n._({ id: "New chat in {folder}", message: "New chat in {folder}", values: { folder: projectPage.folderName ?? i18n._({ id: "this project", message: "this project" }) } }) : (codingPlaceholder ?? kitI18n._({ id: "ui.Send a message...", message: "Send a message..." }))}
       submitMode={held ? "none" : submitMode}
       onKeyDown={held ? (event) => { if (event.key === "Enter" && !event.shiftKey) event.preventDefault(); } : undefined}
     />;

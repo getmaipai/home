@@ -1,0 +1,44 @@
+import { i18n } from "@lingui/core";
+import type { ComposerPickerGroup, ComposerPickerItem } from "@maipai/ui/src/elements/composer-agent-picker";
+import { codeAgentFixtures, type CodeAgentFixture, type ComposerChoice, type Effort } from "@/shell/composer/composerPick";
+
+export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
+export interface PickerHandlers { onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void }
+
+const EFFORT_WORDS: Record<Effort, string> = { low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" };
+
+function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers): ComposerPickerItem {
+  if (!agent.ready) return { id: `code:${agent.id}`, name: agent.name, actionLabel: i18n._({ id: "Set up", message: "Set up" }) };
+  const on = choice.kind === "code" && choice.agent === agent.id;
+  const model = on ? choice.model : agent.defaultModel;
+  const effort = on ? choice.effort : agent.defaultEffort;
+  const isLocal = agent.id === "local";
+  return {
+    id: `code:${agent.id}`, name: agent.name, meta: agent.usage, selected: on,
+    detail: {
+      title: agent.name, note: agent.note,
+      sections: [
+        { id: "model", label: isLocal ? i18n._({ id: "Level", message: "Level" }) : i18n._({ id: "Model", message: "Model" }), value: model, options: agent.models, onChange: (value) => handlers.onModel(agent, value) },
+        ...(agent.efforts.length > 0 ? [{ id: "effort", label: i18n._({ id: "Effort", message: "Effort" }), style: "segmented" as const, value: effort, options: agent.efforts.map((level) => ({ value: level, label: EFFORT_WORDS[level] })), onChange: (value: string) => handlers.onEffort(agent, value as Effort) }] : []),
+      ],
+      meters: agent.meters,
+    },
+  };
+}
+
+/** The picker's groups: Auto; "On this Home" (the Answer style choices and the local coder); "Outside agents". Code rows only for coding-on people. */
+export function buildPickerGroups(opts: { codingOn: boolean; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers }): ComposerPickerGroup[] {
+  const { codingOn, choice, chat, handlers } = opts;
+  const agents = codingOn ? codeAgentFixtures() : [];
+  const local = agents.find((agent) => agent.id === "local");
+  const outside = agents.filter((agent) => agent.id !== "local");
+  const home: ComposerPickerItem[] = [
+    ...chat.map((c) => ({ id: `chat:${c.id}`, name: c.word, meta: c.line, selected: choice.kind === "chat" && choice.id === c.id })),
+    ...(local ? [agentItem(local, choice, handlers)] : []),
+  ];
+  return [
+    { id: "auto", items: [{ id: "auto", name: i18n._({ id: "Auto", message: "Auto" }), meta: i18n._({ id: "your companion decides", message: "your companion decides" }), selected: choice.kind === "auto" }] },
+    ...(home.length > 0 ? [{ id: "home", label: i18n._({ id: "On this Home", message: "On this Home" }), items: home }] : []),
+    ...(outside.length > 0 ? [{ id: "outside", label: i18n._({ id: "Outside agents", message: "Outside agents" }), items: outside.map((agent) => agentItem(agent, choice, handlers)) }] : []),
+  ];
+}

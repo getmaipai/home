@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { act, cleanup, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { ChatAgeBandContext, ThinkingModeCapabilityContext, ThinkingModeContext } from "@/apps/chat/chatThreadContexts";
+import { ComposerAgentPicker, useComposerPickerProps, usePermissionPickerProps } from "@/shell/composer/ComposerPicker";
+import { getPick, resetPickStore, setPick } from "@/shell/composer/composerPick";
+import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+
+let modes: string[] = [];
+function Both({ codingOn, locked }: { codingOn: boolean; locked: boolean }) {
+  const picker = useComposerPickerProps(codingOn, locked);
+  const permission = usePermissionPickerProps();
+  return <><ComposerAgentPicker {...picker} />{codingOn ? <ComposerAgentPicker {...permission} /> : null}</>;
+}
+function Harness({ codingOn, locked = false }: { codingOn: boolean; locked?: boolean }) {
+  return (
+    <MemoryRouter>
+      <ChatAgeBandContext.Provider value="adult">
+        <ThinkingModeContext.Provider value={{ mode: "instant", setMode: (m: "instant" | "thinking") => void modes.push(m) }}>
+          <ThinkingModeCapabilityContext.Provider value="switchable"><Both codingOn={codingOn} locked={locked} /></ThinkingModeCapabilityContext.Provider>
+        </ThinkingModeContext.Provider>
+      </ChatAgeBandContext.Provider>
+    </MemoryRouter>
+  );
+}
+type View = ReturnType<typeof renderWithQueryClient>;
+const open = (view: View, name: RegExp) => fireEvent.click(view.getByRole("button", { name }));
+
+beforeEach(() => { resetPickStore(); modes = []; });
+afterEach(cleanup);
+
+describe("Auto picker", () => {
+  test("closed it says Auto; open it lists On this Home and Outside agents with usage and a Set up row", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    expect(view.getByRole("button", { name: "Who answers: Auto" }).textContent).toContain("Auto");
+    open(view, /^Who answers/);
+    for (const word of ["On this Home", "Outside agents", "Instant", "Thinking", "Local coder", "Claude Code", "Codex", "41%", "18%"]) expect(view.getByText(word)).toBeTruthy();
+    expect(view.getByRole("menuitem", { name: /Claude API.*Set up/ })).toBeTruthy();
+  });
+
+  test("a coding-off person sees only Auto and the chat choices: no outside agent, no local coder, no Set up, no permissions", () => {
+    const view = renderWithQueryClient(<Harness codingOn={false} />);
+    open(view, /^Who answers/);
+    expect(view.getByText("Instant")).toBeTruthy();
+    for (const word of ["Outside agents", "Local coder", "Claude Code", "Codex", "Set up"]) expect(view.queryByText(word)).toBeNull();
+    expect(view.queryByRole("button", { name: /^Permissions/ })).toBeNull();
+  });
+
+  test("choosing Thinking sets the answer style and the last choice", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    open(view, /^Who answers/);
+    fireEvent.click(view.getByText("Thinking"));
+    expect(modes).toEqual(["thinking"]);
+    expect(getPick().choice).toEqual({ kind: "chat", id: "thinking" });
+  });
+
+  test("choosing Claude Code picks its default model and effort; the right side changes them and shows the meters", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    open(view, /^Who answers/);
+    fireEvent.click(view.getByText("Claude Code"));
+    expect(getPick().choice).toEqual({ kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" });
+    expect(view.getByRole("button", { name: /Claude Code \u00b7 Sonnet 5.5 \u00b7 high/ })).toBeTruthy();
+    fireEvent.click(view.getByRole("radio", { name: /Opus 5.5/ }));
+    fireEvent.click(view.getByRole("radio", { name: "max" }));
+    expect(getPick().choice).toEqual({ kind: "code", agent: "claude-code", model: "opus-5.5", effort: "max" });
+    expect(view.getByRole("progressbar", { name: "5 hour limit" }).getAttribute("aria-valuenow")).toBe("41");
+  });
+
+  test("a started outside-agent session shows the worker locked; model and effort still change", () => {
+    const view = renderWithQueryClient(<Harness codingOn locked />);
+    act(() => setPick({ choice: { kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" } }));
+    open(view, /^Who answers/);
+    expect(view.getByLabelText("This session stays with Claude Code")).toBeTruthy();
+    fireEvent.click(view.getByText("Codex"));
+    expect(getPick().choice).toMatchObject({ agent: "claude-code" });
+    fireEvent.click(view.getByRole("radio", { name: "low" }));
+    expect(getPick().choice).toMatchObject({ agent: "claude-code", effort: "low" });
+  });
+
+  test("the permission control is one collapsed control and changes the mode", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    open(view, /^Permissions: Asks first/);
+    fireEvent.click(view.getByText("Plans only"));
+    expect(getPick().permission).toBe("plan");
+  });
+});

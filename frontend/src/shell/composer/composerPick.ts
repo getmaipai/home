@@ -1,0 +1,159 @@
+import { i18n } from "@lingui/core";
+import { useSyncExternalStore } from "react";
+
+// COMPOSER-PICK-01 (Phase 1, UI and local state only): the one small "Auto" control left of Send says who answers the next message.
+// Chat choices are the shipped Answer style (Instant, Thinking); Code agents exist only for a person with coding on.
+// Agent accounts, usage and models are FIXTURES until the agent adapters land (Phase 2). The last pick becomes the person's default
+// for new chats, kept in this browser (no new permission or preference storage in Phase 1).
+
+export type CodeAgentId = "local" | "claude-code" | "codex" | "claude-api";
+export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+export type PermissionMode = "ask" | "auto_edit" | "plan";
+
+export type ComposerChoice =
+  | { kind: "auto" }
+  | { kind: "chat"; id: "instant" | "thinking" }
+  | { kind: "code"; agent: CodeAgentId; model: string; effort: Effort };
+
+export interface ComposerPickState { choice: ComposerChoice; permission: PermissionMode }
+
+export const DEFAULT_PICK: ComposerPickState = { choice: { kind: "auto" }, permission: "ask" };
+
+export interface AgentModel { value: string; label: string; detail?: string }
+export interface AgentMeter { id: string; label: string; value: string; percent?: number }
+export interface CodeAgentFixture {
+  id: CodeAgentId;
+  name: string;
+  /** One plain line under the name on the right side. */
+  note: string;
+  /** False: the person has no account for it yet, so the menu shows a "Set up" row instead of a choice. */
+  ready: boolean;
+  /** The small figure beside the name in the list (usage, or where it runs). */
+  usage: string;
+  /** Model rows. The local coder has none: its "model" slot holds its level. */
+  models: readonly AgentModel[];
+  efforts: readonly Effort[];
+  defaultModel: string;
+  defaultEffort: Effort;
+  meters: readonly AgentMeter[];
+}
+
+const words = (id: string, message: string) => i18n._({ id, message });
+
+/** Fixture agent list: model and effort lists come from each agent in Phase 2; usage comes from the Accounts data. */
+export function codeAgentFixtures(): readonly CodeAgentFixture[] {
+  return [
+    { id: "local", name: words("Local coder", "Local coder"), note: words("Runs on this Home. Nothing leaves it.", "Runs on this Home. Nothing leaves it."), ready: true, usage: words("stays home", "stays home"),
+      models: [{ value: "standard", label: words("Standard", "Standard"), detail: words("everyday coding", "everyday coding") }, { value: "boost", label: words("Boost", "Boost"), detail: words("harder tasks", "harder tasks") }, { value: "max", label: words("Max", "Max"), detail: words("the strongest", "the strongest") }],
+      efforts: [], defaultModel: "standard", defaultEffort: "medium", meters: [] },
+    { id: "claude-code", name: "Claude Code", note: words("Your Claude subscription, through Claude Code", "Your Claude subscription, through Claude Code"), ready: true, usage: "41%",
+      models: [{ value: "fable-5.2", label: "Fable 5.2", detail: words("most capable", "most capable") }, { value: "opus-5.5", label: "Opus 5.5", detail: words("hard problems", "hard problems") }, { value: "sonnet-5.5", label: "Sonnet 5.5", detail: words("everyday coding", "everyday coding") }, { value: "haiku-5.5", label: "Haiku 5.5", detail: words("fast and light", "fast and light") }],
+      efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "high",
+      meters: [{ id: "5h", label: words("5 hour limit", "5 hour limit"), value: words("41% used, resets 4:10", "41% used, resets 4:10"), percent: 41 }, { id: "week", label: words("Week", "Week"), value: words("63% used", "63% used"), percent: 63 }] },
+    { id: "codex", name: "Codex", note: words("Your ChatGPT plan, through Codex", "Your ChatGPT plan, through Codex"), ready: true, usage: "18%",
+      models: [{ value: "gpt-6-luna", label: "GPT-6 Luna", detail: words("listed by Codex", "listed by Codex") }],
+      efforts: ["low", "medium", "high", "xhigh"], defaultModel: "gpt-6-luna", defaultEffort: "medium",
+      meters: [{ id: "week", label: words("Week", "Week"), value: words("18% used", "18% used"), percent: 18 }] },
+    { id: "claude-api", name: "Claude API", note: words("Your API key, billed per use", "Your API key, billed per use"), ready: false, usage: "",
+      models: [{ value: "opus-5.5", label: "Opus 5.5" }, { value: "sonnet-5.5", label: "Sonnet 5.5" }, { value: "haiku-5.5", label: "Haiku 5.5" }],
+      efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "medium",
+      meters: [{ id: "month", label: words("This month", "This month"), value: "$6.20" }, { id: "session", label: words("This session", "This session"), value: "$0.00" }] },
+  ];
+}
+
+export function permissionWords(mode: PermissionMode): string {
+  switch (mode) {
+    case "auto_edit": return i18n._({ id: "Edits by itself", message: "Edits by itself" });
+    case "plan": return i18n._({ id: "Plans only", message: "Plans only" });
+    default: return i18n._({ id: "Asks first", message: "Asks first" });
+  }
+}
+export const PERMISSION_MODES: readonly PermissionMode[] = ["ask", "auto_edit", "plan"];
+
+export function defaultChoiceForAgent(agent: CodeAgentFixture): ComposerChoice {
+  return { kind: "code", agent: agent.id, model: agent.defaultModel, effort: agent.defaultEffort };
+}
+
+/** The words the closed control shows: "Auto", the chat style, or the worker with its model and effort. */
+export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "thinking") => string): string {
+  if (choice.kind === "auto") return i18n._({ id: "Auto", message: "Auto" });
+  if (choice.kind === "chat") return chatWord(choice.id);
+  const agent = codeAgentFixtures().find((entry) => entry.id === choice.agent);
+  if (!agent) return i18n._({ id: "Auto", message: "Auto" });
+  const model = agent.models.find((entry) => entry.value === choice.model)?.label ?? choice.model;
+  if (agent.id === "local") return `${agent.name} \u00b7 ${model}`;
+  return `${agent.name} \u00b7 ${model} \u00b7 ${choice.effort}`;
+}
+
+const KEY = (personId: string) => `maipai.composer.pick.${personId}`;
+
+/** Reads the person's last pick. A coding-off person never gets a Code choice back, whatever is stored. */
+export function readPick(storage: Pick<Storage, "getItem"> | undefined, personId: string, codingOn: boolean): ComposerPickState {
+  try {
+    const raw = storage?.getItem(KEY(personId));
+    if (!raw) return DEFAULT_PICK;
+    const parsed = JSON.parse(raw) as Partial<ComposerPickState>;
+    const choice = parsed.choice;
+    const permission = PERMISSION_MODES.includes(parsed.permission as PermissionMode) ? (parsed.permission as PermissionMode) : "ask";
+    if (choice?.kind === "chat" && (choice.id === "instant" || choice.id === "thinking")) return { choice, permission };
+    if (choice?.kind === "code" && codingOn && codeAgentFixtures().some((agent) => agent.id === choice.agent && agent.ready)) return { choice, permission };
+    return { choice: DEFAULT_PICK.choice, permission: codingOn ? permission : "ask" };
+  } catch { return DEFAULT_PICK; }
+}
+
+export function writePick(storage: Pick<Storage, "setItem"> | undefined, personId: string, state: ComposerPickState): void {
+  try { storage?.setItem(KEY(personId), JSON.stringify(state)); } catch { /* a full or blocked store keeps the pick for this tab only */ }
+}
+
+// One small external store, so the control, the slash menu and the placeholder read the same pick without a wrapper component.
+let current: ComposerPickState = DEFAULT_PICK;
+let currentPerson: string | undefined;
+let menuOpenRequest = 0;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((fn) => fn());
+const storageOf = () => (typeof localStorage === "undefined" ? undefined : localStorage);
+
+export function loadPick(personId: string, codingOn: boolean): void {
+  if (currentPerson === personId) return;
+  currentPerson = personId;
+  current = readPick(storageOf(), personId, codingOn);
+  emit();
+}
+export function setPick(next: Partial<ComposerPickState>): void {
+  current = { ...current, ...next };
+  if (currentPerson) writePick(storageOf(), currentPerson, current);
+  emit();
+}
+export function resetPickStore(): void { current = DEFAULT_PICK; currentPerson = undefined; menuOpenRequest = 0; emit(); }
+/** `/model` and `/mode` ask the control to open. */
+export function requestMenu(which: "pick" | "permission"): void { menuOpenRequest = which === "pick" ? 1 : 2; emit(); }
+export function takeMenuRequest(): number { const value = menuOpenRequest; menuOpenRequest = 0; return value; }
+export const subscribePick = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+export const getPick = () => current;
+export const useComposerPick = (): ComposerPickState => useSyncExternalStore(subscribePick, getPick);
+export const useMenuRequest = (): number => useSyncExternalStore(subscribePick, () => menuOpenRequest);
+
+export interface SlashHandlers { openPicker: () => void; openPermission: () => void; stop: () => void; newChat: () => void; plan: () => void }
+export interface ComposerSlash { id: string; label: string; description: string; execute: () => void }
+
+/** The five composer commands, for a person with coding on. */
+export function composerSlashCommands(handlers: SlashHandlers): ComposerSlash[] {
+  return [
+    { id: "mode", label: "/mode", description: i18n._({ id: "Change how much the agent asks first", message: "Change how much the agent asks first" }), execute: handlers.openPermission },
+    { id: "model", label: "/model", description: i18n._({ id: "Choose who answers", message: "Choose who answers" }), execute: handlers.openPicker },
+    { id: "stop", label: "/stop", description: i18n._({ id: "Stop the answer in progress", message: "Stop the answer in progress" }), execute: handlers.stop },
+    { id: "new", label: "/new", description: i18n._({ id: "Start a new conversation", message: "Start a new conversation" }), execute: handlers.newChat },
+    { id: "plan", label: "/plan", description: i18n._({ id: "Plan first, change nothing yet", message: "Plan first, change nothing yet" }), execute: handlers.plan },
+  ];
+}
+
+/** The composer's opening line for a person with coding on; undefined for anyone else, whose box keeps the plain message line (no task, no code). */
+export function composerPlaceholder(codingOn: boolean): string | undefined {
+  return codingOn ? i18n._({ id: "Ask, give a task, or start on code", message: "Ask, give a task, or start on code" }) : undefined;
+}
+
+/** `@` names for agents the person can force as the recipient (set-up agents only). */
+export function agentMentionItems(codingOn: boolean): Array<{ id: string; type: "agent"; label: string; description: string }> {
+  if (!codingOn) return [];
+  return codeAgentFixtures().filter((agent) => agent.ready).map((agent) => ({ id: `agent-${agent.id}`, type: "agent" as const, label: agent.name, description: i18n._({ id: "Send this message to it", message: "Send this message to it" }) }));
+}

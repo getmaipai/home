@@ -30,13 +30,13 @@ import {
   ChatMessageQueue,
   ChatThinkingIndicator,
   ComposerExtraControls,
-  ComposerTrailingWithThinkingMode,
   MessageFooterExtra,
   ChatWelcome,
   ChatStarterPills,
   ReasoningGroup,
   FailedTurnActionBarExtras,
 } from "@/apps/chat/chatThreadSlots";
+import { ComposerSlot } from "@/shell/composer/ComposerSlot";
 import { ChatMessageError } from "@/apps/chat/chatErrorSlot";
 import { ChatCitationLink } from "@/apps/chat/chatCitationLink";
 import { ArtifactCardToolRender, AskToolRender, ConfirmToolRender, QuickConfirmToolRender, PictureProgressToolRender, PictureToolRender, MusicToolRender, ProjectToolRender, VideoToolRender, VideoSheetToolRender, FilmToolRender, FilmPlayerToolRender, SpecSheetToolRender, ToolTimelineToolRender } from "@/apps/chat/chatToolUis";
@@ -163,4 +163,4 @@ export const THREAD_SLOTS = {
 // The composer mode control occupies the trailing slot just left of the mic.
 // The chat page gates this slot for adult users with an active model; its
 // visible label and choices are only Instant and Thinking.
-export const MODEL_TRAILING_SLOT = ComposerTrailingWithThinkingMode;
+export const MODEL_TRAILING_SLOT = ComposerSlot;

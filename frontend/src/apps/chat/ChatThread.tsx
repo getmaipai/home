@@ -10,6 +10,8 @@ import { Thread, type ThreadComponents, type ThreadSlashCommand } from "@maipai/
 import { setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
 import { AdminToolFallback, DATA_BINDINGS, MODEL_TRAILING_SLOT, THREAD_SLOTS, TOOL_BINDINGS, type DataBinding, type ToolBinding } from "@/apps/chat/elementBindings";
 import { ChatConnectionBanner } from "@/apps/chat/chatConnectionBanner";
+import { useCodingOn } from "@/shell/composer/useCodingOn";
+import { useComposerSlashCommands } from "@/shell/composer/ComposerSlot";
 import { ChatThreadExtras } from "@/apps/chat/ChatThreadExtras";
 import { ChatAvailabilityContext, engineDownReason } from "@/apps/chat/useChatAvailability";
 import { useComposerFocus } from "@/apps/chat/useComposerFocus";
@@ -127,6 +129,9 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
       { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: async () => { try { const [view, context] = await Promise.all([codeApi.view(workspaceSessionId), codeApi.context(workspaceSessionId)]); setCommandNotice(codeStatusLine(view.session, context.model_name)); } catch { setCommandNotice(i18n._({ id: "Workspace status is unavailable.", message: "Workspace status is unavailable." })); } } },
     ];
   }, [ageBand, queryClient, temporary, workspaceSessionId]);
+  const codingOn = useCodingOn();
+  const composerCommands = useComposerSlashCommands();
+  const allSlashCommands = useMemo(() => (workspaceCommands || composerCommands ? [...(workspaceCommands ?? []), ...(composerCommands ?? [])] : undefined), [workspaceCommands, composerCommands]);
   const replyFace = useReplyFace();
   // A new or switched chat (also from a menu item, which closes after the click) is an arrival too.
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
@@ -392,7 +397,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
           composerTourId="chat.composer"
           sendButtonTourId="chat.send"
           temporary={temporary}
-          slashCommands={workspaceCommands}
+          slashCommands={allSlashCommands}
           scrollToBottomOffset={56}
           components={{
             ...THREAD_SLOTS,
@@ -424,7 +429,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
               scrollToBottomOnInitialize: true,
               scrollToBottomOnThreadSwitch: true,
             },
-            ...(thinkingModeVisible ? { ComposerExtraEnd: MODEL_TRAILING_SLOT } : {}),
+            ...(thinkingModeVisible || codingOn ? { ComposerExtraEnd: MODEL_TRAILING_SLOT } : {}),
             ...(composerModes ? { composerModes } : {}),
             ...pageSlots,
             ...(roomyComposer ? { composerDensity: undefined } : {}),

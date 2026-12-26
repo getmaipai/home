@@ -8,6 +8,8 @@ import { useIncognitoContext } from "@/shell/incognitoContext";
 import { useCompanionShells } from "@/lib/companionShells";
 import { castMentionItems } from "@/apps/chat/castMentions";
 import type { ReactNode } from "react";
+import { agentMentionItems } from "@/shell/composer/composerPick";
+import { useCodingOn } from "@/shell/composer/useCodingOn";
 
 export function CompanionComposerMentions({ children }: { children: ReactNode }) {
   const person = useContext(WakeWordPersonContext);
@@ -24,7 +26,8 @@ export function CompanionComposerMentions({ children }: { children: ReactNode })
   // CREATOR-05: cast items (a distinct type) from the viewer's own cast list, which the server already filtered by band.
   const cast = useQuery({ queryKey: ["cast"], queryFn: api.cast, enabled: Boolean(person?.id) && !incognito, retry: false });
   const castItems = castMentionItems(cast.data?.cast);
-  const mentions = incognito ? [] : [...(shells ? companionItems : []), ...castItems];
+  const codingOn = useCodingOn();
+  const mentions = incognito ? [] : [...(shells ? companionItems : []), ...castItems, ...agentMentionItems(codingOn)];
 
   return (
     <ComposerPrimitive.Unstable_TriggerPopoverRoot>
