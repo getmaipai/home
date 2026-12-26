@@ -10,6 +10,7 @@ import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
 import { Button } from "@maipai/ui/src/ui/button";
 import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
 import { useCompanionAvatar } from "@/apps/chat/useCompanionAvatar";
+import { getIcon } from "@maipai/ui/src/icons";
 
 /** "agent" or "companion:<id>". The author rides on each assistant message the thread draws. */
 export function authorOf(message: { metadata?: unknown; role?: string; content?: unknown }): string {
@@ -100,9 +101,19 @@ export function CompanionFooter({ onSend }: { onSend?: () => void }) {
 }
 
 /** Decision 26: "Project attached", the line where a plain chat became a coding chat. The pane and footer appear beside it (their owner reads the same session). */
+const AttachedFolderIcon = getIcon("folder");
+const AttachedComputerIcon = getIcon("monitor");
 export function ProjectAttached({ project, where, children }: { project: string; where?: string | undefined; children?: ReactNode }) {
-  const line = [i18n._({ id: "Project attached", message: "Project attached" }), project, ...(where ? where.split(", ") : [])].join(" \u00b7 ");
-  return <div data-slot="code-project-attached" role="status" className="flex flex-col gap-1"><p className="text-supporting text-muted-foreground">{line}</p>{children}</div>;
+  const [computer, ...rest] = where ? where.split(", ") : [];
+  const dot = <span aria-hidden>{"\u00b7"}</span>;
+  return <div data-slot="code-project-attached" role="status" className="flex flex-col gap-1">
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-supporting text-muted-foreground">
+      <span>{i18n._({ id: "Project attached", message: "Project attached" })}</span>{dot}
+      <span className="inline-flex min-w-0 items-center gap-1"><AttachedFolderIcon aria-hidden className="size-3.5 shrink-0" /><span className="truncate">{project}</span></span>
+      {computer ? <>{dot}<span className="inline-flex min-w-0 items-center gap-1"><AttachedComputerIcon aria-hidden className="size-3.5 shrink-0" /><span className="truncate">{computer}</span></span></> : null}
+      {rest.map((part) => <span key={part} className="contents">{dot}<span className="truncate">{part}</span></span>)}
+    </p>{children}
+  </div>;
 }
 
 export interface HelperFacts { id: string; title: string; state: string; worker?: string | null | undefined; model?: string | null | undefined; effort?: string | null | undefined; branch?: string | null | undefined }
