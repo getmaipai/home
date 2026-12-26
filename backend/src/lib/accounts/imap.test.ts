@@ -88,7 +88,7 @@ describe("imap adapter", () => {
     const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
     const rows = await session.search({});
     expect(rows).toHaveLength(50);
-    expect(rows.map((r) => r.id)).toEqual(Array.from({ length: 50 }, (_, i) => `m${i + 1}`));
+    expect(rows.map((r) => r.id)).toEqual(uids.slice().sort((a, b) => b - a).slice(0, 50).map((uid) => `u${uid.toString(36)}`));
     // newest first: m1 is the highest uid, m50 the 50th newest
     const newest = rows[0]!;
     const fiftieth = rows[49]!;
@@ -97,6 +97,25 @@ describe("imap adapter", () => {
     expect(newest.unread).toBe(true);
     expect(newest.from).toContain("@example.com");
     await session.close();
+  });
+
+  test("a row id carries its UID across sessions for read and attachments", async () => {
+    const bodyStructure: ImapBodyNode[] = [{ part: "1", type: "multipart", subtype: "mixed", parts: [
+      { part: "1.1", type: "text", subtype: "plain" },
+      { part: "1.2", type: "application", subtype: "pdf", disposition: "attachment", dispositionParameters: { filename: "invoice.pdf" }, size: 42 },
+    ] }];
+    const first = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => makeFake({ uids: [123456], bodyStructure }).fake });
+    const [row] = await first.search({});
+    expect(row!.id.length).toBeLessThanOrEqual(8);
+    await first.close();
+
+    const { fake, state } = makeFake({ bodyStructure, body: "hello" });
+    const second = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    expect((await second.read(row!.id)).text).toBe("hello");
+    expect(await second.attachments!(row!.id)).toMatchObject([{ part: 1, name: "invoice.pdf" }]);
+    expect((await second.readAttachment!(row!.id, 1)).bytes.byteLength).toBe(5);
+    expect(state.downloads.length).toBe(2);
+    await second.close();
   });
 
   test("read fetches one text part capped by maxBytes", async () => {
@@ -117,7 +136,7 @@ describe("imap adapter", () => {
     const rows = await session.search({});
     expect(rows).toHaveLength(1);
 
-    const first = await session.read("m1");
+    const first = await session.read(rows[0]!.id);
     expect(first.text).toHaveLength(6000);
     expect(first.truncated).toBe(true);
     expect(state.downloads).toHaveLength(1);
@@ -125,11 +144,11 @@ describe("imap adapter", () => {
     expect(firstDownload.part).toBe("1.1");
     expect(firstDownload.maxBytes).toBe(20000);
 
-    const rest = await session.read("m1", { offset: 6000 });
+    const rest = await session.read(rows[0]!.id, { offset: 6000 });
     expect(rest.text).toHaveLength(1000);
     expect(rest.truncated).toBe(false);
 
-    const withCap = await session.read("m1", { maxBytes: 4096 });
+    const withCap = await session.read(rows[0]!.id, { maxBytes: 4096 });
     expect(state.downloads[2]!.maxBytes).toBe(4096);
     expect(withCap.text).toHaveLength(6000);
     await session.close();

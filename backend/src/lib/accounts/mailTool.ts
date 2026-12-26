@@ -170,6 +170,8 @@ export function mailBudgetFor(run: object): { searches: number; reads: number } 
 }
 
 const stubs = new WeakMap<object, Map<string, MailRow>>();
+const nextShortId = new WeakMap<object, number>();
+const MAX_STUBS = 250;
 const redactors = new WeakMap<object, ReturnType<typeof createInboundRedactor>>();
 
 function redactorFor(run: object): ReturnType<typeof createInboundRedactor> {
@@ -326,21 +328,30 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         // The schema allows a longer subject now that drafts carry one; the search criterion stays cut at 80.
         const query: MailSearch = { from: input.from, subject: input.subject?.slice(0, FIELD_MAX), text: input.text, since: input.since, before: input.before, unread: input.unread };
         const found = (await session.search(query)).slice(0, SEARCH_ROWS_MAX);
-        rows = new Map<string, MailRow>();
-        // SHORT-IDS: the stub map keeps the server's own row untouched, so a read by short id reaches the
-        // session with the server id; only the JSON data rows below carry the short id the model quotes back.
-        for (const [index, row] of found.entries()) rows.set(`m${index + 1}`, row);
+        rows ??= new Map<string, MailRow>();
+        // IDs belong to the conversation map, not an individual search. Keep older IDs valid and bound
+        // both their lifetime storage and the schema's eight-character model-facing id size.
+        let next = nextShortId.get(key) ?? 1;
+        const assigned: string[] = [];
+        for (const row of found) {
+          if (next > 9_999_999) { rows.clear(); next = 1; }
+          const shortId = `m${next++}`;
+          rows.set(shortId, row);
+          assigned.push(shortId);
+        }
+        while (rows.size > MAX_STUBS) rows.delete(rows.keys().next().value!);
+        nextShortId.set(key, next);
         stubs.set(key, rows);
         if (found.length === 0) return done(success(callId, "No mail matched.", input.action, []), true, 0);
         const cleanRows = found.map((row) => ({ ...row, from: cell(redactor, row.from), subject: cell(redactor, row.subject), preview: previewCell(redactor, row.preview ?? "") }));
-        const lines = cleanRows.map((row, index) => [`m${index + 1}`, cell(redactor, row.date), row.from, row.subject, row.unread ? "unread" : "read", row.preview].join(" | "));
+        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, row.date), row.from, row.subject, row.unread ? "unread" : "read", row.preview].join(" | "));
         // The cap notice rides last so no character cut can drop it.
         const capped = found.length >= SEARCH_ROWS_MAX
           ? `Only the newest ${SEARCH_ROWS_MAX} matches are shown. Say so in the answer. Searching again with before set to ${cell(redactor, found[found.length - 1]!.date)} gets more.`
           : "";
         // Data rows reach the prompt as JSON, so from and subject go through the redactor here too;
         // the short-id map (rows) keeps the raw rows for read.
-        const dataRows = cleanRows.map((row, index): MailRow => ({ ...row, id: `m${index + 1}` }));
+        const dataRows = cleanRows.map((row, index): MailRow => ({ ...row, id: assigned[index]! }));
         // Allocate the remaining result space across every row before dropping any. Long sender and
         // subject fields leave less room per preview; the preview still keeps at least 24 characters.
         const notice = (count: number) => `Showing the newest ${count} of ${found.length} matches. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;

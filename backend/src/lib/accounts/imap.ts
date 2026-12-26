@@ -237,6 +237,19 @@ function contentToString(content: Buffer): string {
   return content.toString("utf8");
 }
 
+/** IMAP ids are self-contained so a later mail tool session can resolve them. Base 36 fits every
+ * unsigned 32-bit UID in seven characters including the prefix, within the model's 8-char id schema. */
+function encodeImapRowId(uid: number): string {
+  if (!Number.isInteger(uid) || uid < 1 || uid > 0xffff_ffff) throw new MailError("failed");
+  return `u${uid.toString(36)}`;
+}
+
+function decodeImapRowId(id: string): number | undefined {
+  if (!/^u[0-9a-z]{1,7}$/.test(id)) return undefined;
+  const uid = Number.parseInt(id.slice(1), 36);
+  return Number.isInteger(uid) && uid > 0 && uid <= 0xffff_ffff ? uid : undefined;
+}
+
 const MAX_ROW_COUNT = 50;
 const MAX_RECIPIENTS = 10;
 const MAX_ATTACHMENT_NAME = 120;
@@ -419,8 +432,6 @@ export function openImapSession(
       throw toMailError(err);
     }
 
-    // uid remembered per short id; ids are assigned at search time.
-    const uidById = new Map<string, number>();
     const draftsFolder = preset.draftsFolder ?? DEFAULT_DRAFTS_FOLDER;
     let closed = false;
     const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
@@ -439,7 +450,7 @@ export function openImapSession(
           const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
           const rows: MailRow[] = [];
           for (const [i, uid] of newestFirst.entries()) {
-            const id = `m${i + 1}`;
+            const id = encodeImapRowId(uid);
             const msg = fetched.get(uid);
             const env = msg?.envelope ?? {};
             const row: MailRow = {
@@ -470,7 +481,6 @@ export function openImapSession(
               }
             } catch { /* a preview is optional; the message remains searchable */ }
             rows.push(row);
-            uidById.set(id, uid);
           }
           return rows;
         } catch (err) {
@@ -481,7 +491,7 @@ export function openImapSession(
 
       async read(id: string, opts?: { maxBytes?: number; offset?: number }): Promise<{ text: string; truncated: boolean }> {
         if (closed) throw new MailError("not_connected");
-        const uid = uidById.get(id);
+        const uid = decodeImapRowId(id);
         if (uid === undefined) throw new MailError("failed");
         const maxBytes = opts?.maxBytes ?? 20000;
         const offset = opts?.offset ?? 0;
@@ -501,7 +511,7 @@ export function openImapSession(
 
       async attachments(id: string): Promise<MailAttachment[]> {
         if (closed) throw new MailError("not_connected");
-        const uid = uidById.get(id);
+        const uid = decodeImapRowId(id);
         if (uid === undefined) throw new MailError("failed");
         try {
           const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE"], { uid: true });
@@ -514,7 +524,7 @@ export function openImapSession(
 
       async readAttachment(id: string, part: number, opts?: { maxBytes?: number }): Promise<{ bytes: Uint8Array; type: string; name: string }> {
         if (closed) throw new MailError("not_connected");
-        const uid = uidById.get(id);
+        const uid = decodeImapRowId(id);
         if (uid === undefined) throw new MailError("failed");
         try {
           const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE"], { uid: true });
