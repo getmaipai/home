@@ -41,7 +41,7 @@ export function reviewLineNote(data: ReviewCommentsData | undefined): ((line: { 
   };
 }
 
-/** Under one file's diff: the "could not be read" line, and the comments whose line is not shown in the diff (each marked with its line). */
+/** Under one file's diff: the partial-load line, and the comments whose line is not shown in the diff (each marked with its line). */
 export function ReviewComments({ data, path, lines }: { data: ReviewCommentsData | undefined; path: string; lines: readonly DiffLine[] }) {
   const partial = data?.partial === true;
   const shown = (c: ReviewComment) => lines.some((l, i) => (l.line ?? i + 1) === c.line && (l.kind === "removed" ? "old" : "new") === sideOf(c));
