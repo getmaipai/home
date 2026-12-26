@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isAdultBand } from "@/lib/audience";
 
 export interface ChatWorkspaceTab { id: string; label: string; content: React.ReactNode }
 export interface ChatWorkspaceState { sessionId: string | null; conversationId: string | null; tabs: ChatWorkspaceTab[] }
@@ -18,7 +19,7 @@ export function setChatWorkspace(sessionId: string | null, conversationId: strin
 export function getChatWorkspace(): ChatWorkspaceState { return state; }
 
 export function publishChatWorkspaceForAudience(ageBand: string, temporary: boolean, sessionId: string | null, conversationId: string | null = null): void {
-  setChatWorkspace(ageBand === "adult" && !temporary ? sessionId : null, conversationId);
+  setChatWorkspace(isAdultBand(ageBand) && !temporary ? sessionId : null, conversationId);
 }
 
 export function setChatWorkspaceTabs(sessionId: string, tabs: ChatWorkspaceTab[]): void {

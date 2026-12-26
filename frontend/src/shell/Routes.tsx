@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { isAdultRole, isGuestRole, isChildBand } from "@/lib/audience";
+import { isAdultBand, isAdultRole, isGuestRole, isChildBand } from "@/lib/audience";
 import { useQuery } from "@tanstack/react-query";
 import { HeaderSearchOptionsContext } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -396,7 +396,7 @@ function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: R
   const everyApp = useAppCatalog();
   // ACTIVITY-PAGE-01: a guest has no jobs of their own, so no Activity entry in the rail, the drawer or All apps.
   const notesAccess = useNotesAccess(person);
-  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role))) && !(app.to === NOTES_PATH && notesAccess !== true) && !(app.to === MEMORY_PATH && person.role === "guest")), [everyApp, person.role, notesAccess]);
+  const appCatalog = useMemo(() => everyApp.filter((app) => !(isGuestRole(person.role) && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role))) && !(app.to === NOTES_PATH && notesAccess !== true) && !(app.to === MEMORY_PATH && isGuestRole(person.role))), [everyApp, person.role, notesAccess]);
   // The kit's phone layouts keep one column and the larger kid targets for a child (docs/design/phone-minimal-2026-10-25.md P4a):
   // the page says whose band it is, the kit's CSS reads it.
   useEffect(() => {
@@ -455,15 +455,15 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const selectedAppHref = activeAppHref(location.pathname, packageAreaApps(usePackageAreas().areas));
   const statusAppsQuery = useStatusApps();
   // ACTIVITY-PAGE-01 (S6, the Activity row): the quiet dot on the Activity entry, read from the hub's own list; no number.
-  const activityDot = useActivityDot(person.role !== "guest");
-  const activity = useActivity(person.role !== "guest");
+  const activityDot = useActivityDot(!isGuestRole(person.role));
+  const activity = useActivity(!isGuestRole(person.role));
   const approvalsWaiting = waitingApprovalCount(activity.data?.items ?? []);
   const activityCountProps = activityApprovalCountProps(approvalsWaiting);
-  const chatWaitingProps = chatCountProps(useChatWaitingCount(person.id, person.age_band === "adult"));
-  useShellCodeAttention(person.id, person.age_band === "adult");
+  const chatWaitingProps = chatCountProps(useChatWaitingCount(person.id, isAdultBand(person.age_band)));
+  useShellCodeAttention(person.id, isAdultBand(person.age_band));
   const pendingUpdates = usePendingUpdates(person);
-  const activityPopover = useActivityPopoverProps(person.role !== "guest", person.age_band);
-  const taskFloat = useTaskFloatProps(person.role !== "guest");
+  const activityPopover = useActivityPopoverProps(!isGuestRole(person.role), person.age_band);
+  const taskFloat = useTaskFloatProps(!isGuestRole(person.role));
   // LEFTNAV-APPS-01: the installed package apps this person may open (the hub's list, minus an Incognito-blocked app
   // while Incognito is on), pinned ones in the rail and all of them in the launcher at its foot.
   const { on: incognito, setOn: setIncognito } = useIncognitoContext();
@@ -579,7 +579,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     recents: incognito ? [] : (Array.isArray(recentChats.data) ? recentChats.data : []).slice(0, 5).map((c) => ({ kind: "conversation", id: c.id, title: c.title ?? "New Chat", href: `/chat?conversation=${encodeURIComponent(c.id)}` })),
     onAsk: ambient ? (text: string) => paneControlRef.current?.ask(text) : undefined,
     // WEB-TAB-03: the Web tab, for everyone but a guest; the server applies the household's sources and the age rules.
-    webSearch: person.role === "guest" ? undefined : (text: string) => api.searchWebResults(text),
+    webSearch: isGuestRole(person.role) ? undefined : (text: string) => api.searchWebResults(text),
     actions: [
       ...actionCommands,
       { kind: "action" as const, id: "home:new-chat", label: i18n._({ id: "New chat", message: "New chat" }) },
@@ -791,7 +791,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             Notifications, System status, Incognito, Settings, Help and Log
             out. Pages draw their own slim title bar; chat draws its own
             beside the history column. */}
-        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItems.map((item) => item.href === ACTIVITY_PATH && activityCountProps ? { ...item, ...activityCountProps } : item.href === "/chat" && chatWaitingProps ? { ...item, ...chatWaitingProps } : item), groups: RAIL_GROUPS.filter((group) => group.id !== "tools" || railVisiblePins.length > 0).map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label } ) : undefined })), expanded: railExpanded && !isChildBand(person.age_band) && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{person.role !== "guest" ? <ActivityPopover {...activityPopover} /> : null}{onChatPage ? null : ambientTopRight}</>} hideMobileMenu={phoneChat} topRightBand={frame.titleBar} fallbackTitle={!frame.titleBar ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={codingPane ?? ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes).map((app) => ({ ...app, pinned: app.pinned && railVisiblePins.includes(app.url) }))} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} /> : null}</></HeaderSearchOptionsContext.Provider>}>
+        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItems.map((item) => item.href === ACTIVITY_PATH && activityCountProps ? { ...item, ...activityCountProps } : item.href === "/chat" && chatWaitingProps ? { ...item, ...chatWaitingProps } : item), groups: RAIL_GROUPS.filter((group) => group.id !== "tools" || railVisiblePins.length > 0).map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label } ) : undefined })), expanded: railExpanded && !isChildBand(person.age_band) && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{!isGuestRole(person.role) ? <ActivityPopover {...activityPopover} /> : null}{onChatPage ? null : ambientTopRight}</>} hideMobileMenu={phoneChat} topRightBand={frame.titleBar} fallbackTitle={!frame.titleBar ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={codingPane ?? ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes).map((app) => ({ ...app, pinned: app.pinned && railVisiblePins.includes(app.url) }))} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} /> : null}</></HeaderSearchOptionsContext.Provider>}>
           <Route path="chat" element={<ChatPage person={person} />} />
           <Route path="chat/projects" element={<ProjectsPage person={person} />} />
           <Route path="chat/projects/:id" element={<ChatPage person={person} />} />
@@ -886,7 +886,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="goals" element={<Suspense fallback={<RouteFallback variant="list" />}><GoalsPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="notes" element={<Suspense fallback={<RouteFallback variant="list" />}><NotesPage person={person} /></Suspense>} />
-            <Route path="memory" element={person.role === "guest" ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><MemoryPage person={person} /></Suspense>} />
+            <Route path="memory" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><MemoryPage person={person} /></Suspense>} />
             <Route path="clock" element={<Suspense fallback={<RouteFallback variant="list" />}><ClockPage /></Suspense>} />
             {UiShowcasePage ? <Route path="dev/ui" element={<UiShowcasePage person={person} />} /> : null}
             <Route path="mic-test" element={<MicTestPage />} />

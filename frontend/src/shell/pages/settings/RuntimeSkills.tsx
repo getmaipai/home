@@ -12,7 +12,8 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@m
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { getIcon } from "@maipai/ui/src/icons";
-import { api, type Roster, type RuntimeSkillDetail, type RuntimeSkillLimits, type RuntimeSkillRow } from "@/lib/api";
+import { isAdultRole } from "@/lib/audience";
+import { api, isOwnerOrAdminRole, type Roster, type RuntimeSkillDetail, type RuntimeSkillLimits, type RuntimeSkillRow } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
@@ -25,7 +26,7 @@ import { RuntimeSkillTry } from "@/shell/pages/settings/RuntimeSkillTry";
 const DEFAULT_LIMITS: RuntimeSkillLimits = { name_max: 60, when_max: 200, instructions_max: 4000 };
 const SkillIcon = getIcon("puzzle");
 const listKey = ["runtime-skills"] as const;
-const mayWrite = (person: Roster) => person.role === "owner" || person.role === "admin" || person.role === "adult";
+const mayWrite = (person: Roster) => isOwnerOrAdminRole(person.role) || isAdultRole(person.role);
 
 type Form = { name: string; when_to_use: string; instructions: string; scope: "personal" | "household"; child_allowed: boolean };
 const BLANK: Form = { name: "", when_to_use: "", instructions: "", scope: "personal", child_allowed: false };
