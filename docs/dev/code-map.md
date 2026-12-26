@@ -830,6 +830,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingApply.ts` | ApplyRefusal, planApply, applyPlan, recoverApply, undoApply |
 | `backend/src/lib/codingApplyRecover.ts` | recoverAllApplies |
 | `backend/src/lib/codingApplySession.ts` | applyPlanFor, applyFor, undoFor |
+| `backend/src/lib/codingBoundary.ts` | isCompanionPart, agentVisibleLine, agentVisibleThread |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf, UNATTENDED_EDIT_CAP |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, createComputerCodingAgent |
@@ -862,6 +863,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingReplay.ts` | REPLAY_SCRIPT, replayAgentServing, markReplayServing, createReplayAgent |
+| `backend/src/lib/codingRouting.ts` | SEND_TO_AGENT_LABEL, mayRouteToCode, defaultDecide, forcedRouteOf, routeMessage, appendCompanionAnswer |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
 | `backend/src/lib/codingSandboxListener.ts` | sandboxBridgeAddress, sandboxBridgePort, inBridgeNetwork, guardSandboxRequest, sandboxListenerFailure, configureSandboxListener |
