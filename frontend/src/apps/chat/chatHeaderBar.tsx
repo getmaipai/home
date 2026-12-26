@@ -328,13 +328,13 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (onPhone && (shells || companionId)) {
     // PH1: two lines. A round back control to the chat list, the title with a chevron (its menu is this conversation's actions), a muted line under it,
     // and two round icons at the end (the bell, then the overflow). Every control is named and 44px or more.
-    const phoneTitle = newScreen ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
+    const phoneTitle = newScreen || !data.title.trim() ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
     return (
       <>
         <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <header className="flex min-h-16 w-full min-w-0 items-center gap-1.5 px-2 py-2">
           <Button type="button" variant="outline" size="icon-lg" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
           <span className="flex shrink-0 items-center justify-center">{media}</span>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-[12ch] flex-1 flex-col">
             <Sheet open={switcherOpen} onOpenChange={setSwitcherOpen}>
               <SheetTrigger asChild>
                 <Button type="button" variant="ghost" size="sm" height="auto" align="start" aria-label={phoneTitle}><span className="truncate">{phoneTitle}</span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
