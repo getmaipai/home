@@ -819,6 +819,7 @@ const reviewCommentsR = createRoute({
   responses: { 200: { content: { "application/json": { schema: z.object({
     comments: z.array(z.object({ path: z.string(), line: z.number().nullable(), side: z.enum(["left", "right"]), author: z.string(), body: z.string().describe("Plain text from the host. Never render it as HTML or markdown."), created_at: z.string(), resolved: z.boolean(), outdated: z.boolean() })),
     message: z.string().nullable().describe("One sentence when the host could not be read, else null."),
+    partial: z.boolean().optional().describe("True when some comments were read and a later call failed."),
   }) } }, description: "The comments, oldest first." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(reviewCommentsR, async (c) => {

@@ -51,7 +51,7 @@ function withPull(kind: "github" | "gitea" = "github", connect = true) {
   return { ...me, session };
 }
 const path = (id: string) => `/api/code/sessions/${id}/review-comments`;
-type Wire = { comments: Array<{ path: string; line: number | null; side: string; author: string; body: string; created_at: string; resolved: boolean; outdated: boolean }>; message: string | null };
+type Wire = { partial?: boolean; comments: Array<{ path: string; line: number | null; side: string; author: string; body: string; created_at: string; resolved: boolean; outdated: boolean }>; message: string | null };
 
 describe("review comments for a session's pull request", () => {
   test("GitHub: path, line, side, author, body, time and outdated; nothing else; no-store; only reads are sent", async () => {
@@ -72,7 +72,7 @@ describe("review comments for a session's pull request", () => {
   });
   test("Gitea: reviews, then each review's comments; resolved and outdated come from the host", async () => {
     const me = withPull("gitea");
-    on(/\/pulls\/7\/reviews$/, () => json([{ id: 5 }, { id: 6 }]));
+    on(/\/pulls\/7\/reviews(\?|$)/, () => json([{ id: 5 }, { id: 6 }]));
     on(/\/reviews\/5\/comments$/, () => json([{ id: 1, path: "src/a.ts", position: 9, original_position: 9, user: { full_name: "Nova Fox", login: "nova" }, body: "Looks off.", created_at: "2026-12-25T10:00:00Z", resolver: { login: "sage" } }]));
     on(/\/reviews\/6\/comments$/, () => json([{ id: 2, path: "src/c.ts", position: 0, original_position: 3, user: { login: "iris" }, body: "Old note.", created_at: "2026-12-25T12:00:00Z", resolver: null }]));
     const wire = (await (await me.client.get(path(me.session.id))).json()) as Wire;
@@ -88,6 +88,21 @@ describe("review comments for a session's pull request", () => {
     expect(wire.comments.length).toBeLessThanOrEqual(100);
     expect(wire.comments[0]!.body.length).toBeLessThanOrEqual(1000);
     expect(JSON.stringify(wire)).not.toContain(TOKEN);
+  });
+  test("Gitea with more than five reviews shows the newest ones; a later failed call returns what was read with partial", async () => {
+    const me = withPull("gitea");
+    const all = Array.from({ length: 8 }, (_, i) => ({ id: i + 1 }));
+    on(/\/pulls\/7\/reviews(\?|$)/, () => json(all, { headers: { "x-total-count": "8" } }));
+    for (let i = 1; i <= 8; i++) on(new RegExp(`/reviews/${i}/comments$`), () => i === 7 ? new Response("{}", { status: 500 }) : json([{ id: i, path: "a.ts", position: i, user: { login: "nova" }, body: `c${i}`, created_at: `2026-12-25T1${i}:00:00Z` }]));
+    const wire = (await (await me.client.get(path(me.session.id))).json()) as Wire;
+    expect(wire.comments.map((c) => c.body)).toEqual(["c4", "c5", "c6"]); // newest five are 4..8, read in order; 7 failed, so the read stops there
+    expect(wire.partial).toBe(true);
+    expect(urls.some((u) => /reviews\/1\/comments/.test(u))).toBe(false);
+  });
+  test("a refusal answer is no-store too", async () => {
+    const me = withPull("github"); const child = signed("child");
+    expect((await child.client.get(path(me.session.id))).headers.get("cache-control")).toContain("no-store");
+    expect((await signed("adult").client.get(path(me.session.id))).headers.get("cache-control")).toContain("no-store");
   });
   test("no stored pull request: empty list and no call to any host", async () => {
     const me = withPull("github", false);

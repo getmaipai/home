@@ -11,8 +11,10 @@ export function ReviewComments({ session, path }: { session: CodeSession; path: 
   const hasPull = Boolean(session.pull_request);
   const query = useQuery({ queryKey: ["code-review-comments", session.id, session.pull_request?.number ?? 0], queryFn: () => reviewCommentsApi.list(session.id), enabled: hasPull, retry: false, staleTime: 60_000 });
   const here = (query.data?.comments ?? []).filter((c) => c.path === path).sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
-  if (!hasPull || here.length === 0) return null;
+  if (!hasPull || (here.length === 0 && query.data?.partial !== true)) return null;
+  const partial = query.data?.partial === true;
   return <ul className="flex flex-col gap-2 px-4 pt-2" data-slot="review-comments" aria-label={i18n._({ id: "Review comments", message: "Review comments" })}>
+    {partial ? <li className="text-body text-muted-foreground" data-slot="review-comments-partial">{i18n._({ id: "Some comments could not be read. Try again.", message: "Some comments could not be read. Try again." })}</li> : null}
     {here.map((c, i) => <li key={`${c.line}-${c.created_at}-${i}`} className="flex flex-col gap-1 border-s-2 border-border ps-3" data-slot="review-comment">
       <span className="flex flex-wrap items-center gap-2 text-body text-muted-foreground">
         {c.line ? <span className="tabular-nums">{i18n._({ id: "Line {line}", message: "Line {line}", values: { line: c.line } })}</span> : null}
