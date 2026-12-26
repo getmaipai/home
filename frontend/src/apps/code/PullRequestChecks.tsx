@@ -10,6 +10,7 @@ import { Status, StatusIndicator, StatusLabel, type StatusKind } from "@maipai/u
 import { codeErrorLine } from "./codeShared";
 import type { CodeSession } from "./codeApi";
 import { Stack } from "./layout";
+import { AutoFixSwitch } from "./AutoFixSwitch";
 import { pullRequestChecksApi, type CheckItem } from "./pullRequestChecksApi";
 
 type Overall = "none" | "pending" | "passing" | "failing" | "unknown" | "stopped";
@@ -94,6 +95,7 @@ export function PullRequestChecks({ session }: { session: CodeSession }) {
       <Button size="sm" disabled={pending} onClick={fix}>{i18n._({ id: "Fix it", message: "Fix it" })}</Button>
       <Button size="sm" variant="ghost" disabled={pending} onClick={dismiss}>{i18n._({ id: "Not now", message: "Not now" })}</Button>
     </div> : null}
+    <AutoFixSwitch sessionId={session.id} note={latest?.status === "info" ? latest.message : undefined} />
     {error ? <ErrorState title={error} retrying={false} /> : null}
   </Stack>;
 }

@@ -23,5 +23,10 @@ export const pullRequestChecksApi = {
   },
   fix: (sessionId: string) => request<{ turn_id: string }>(`${base(sessionId)}/fix`, { method: "POST", body: JSON.stringify({ confirm: true }) }),
   dismiss: (sessionId: string) => request<{ ok: true }>(`${base(sessionId)}/dismiss`, { method: "POST" }),
+  autoFix: {
+    get: (sessionId: string) => request<{ enabled: boolean }>(`${base(sessionId)}/auto-fix`),
+    on: (sessionId: string) => request<{ enabled: boolean }>(`${base(sessionId)}/auto-fix`, { method: "POST", body: JSON.stringify({ confirm: true }) }),
+    off: (sessionId: string) => request<{ enabled: boolean }>(`${base(sessionId)}/auto-fix`, { method: "DELETE" }),
+  },
   recheck: (sessionId: string) => request<{ ok: true }>(`${base(sessionId)}/recheck`, { method: "POST" }),
 };
