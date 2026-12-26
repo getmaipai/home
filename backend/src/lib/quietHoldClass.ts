@@ -83,6 +83,7 @@ export const QUIET_HOLD_CLASS: Readonly<Record<string, QuietHoldClass>> = {
   "account.failing": "rings",
   "brief.ready": "hold",
   "brief.failed": "hold",
+  "brief.teen": "hold", // the teen's morning note: ordinary information like brief.ready, in app only
   // A package type the core knows by id: a reminder that is not an alarm waits (the alarm package's own alarm.due is not listed, so it rings).
   "remind.due": "hold",
 };

@@ -284,12 +284,12 @@ describe("the answer to the ask", () => {
 
   test("an answer the parser cannot read falls through to the model with the ask cleared; the carried unknown keeps the line and asks nothing again (unknown-name-marathon)", async () => {
     const { actor } = await owner();
-    await withChat((request) => (request.messages.some((m) => m.role === "user" && typeof m.content === "string" && m.content.includes("how would you know")) ? "I don't, you just told me. Sounds like a big day for her." : "Sounds like a big day."), async (seen) => {
+    await withChat((request) => (request.messages.some((m) => m.role === "user" && typeof m.content === "string" && m.content.includes("hold on, who is that")) ? "I don't, you just told me. Sounds like a big day for her." : "Sounds like a big day."), async (seen) => {
       const first = await runTurn(actor, "chat", "Nadia and I ran a marathon this weekend");
       if (!first.ok) throw new Error(first.error);
       const conversationId = first.value.conversation_id;
       expect(first.value.reply.text).toBe("Sounds like a big day. Who's Nadia?");
-      const second = await runTurn(actor, "chat", "wait, how would you know that?", { conversationId });
+      const second = await runTurn(actor, "chat", "hold on, who is that", { conversationId });
       if (!second.ok) throw new Error(second.error);
       expect(second.value.source).toBe("model");
       expect(second.value.reply.text).toBe("I don't, you just told me. Sounds like a big day for her.");
