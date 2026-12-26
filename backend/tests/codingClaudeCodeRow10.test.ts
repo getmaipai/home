@@ -10,7 +10,7 @@ const GENERIC = codingFailureLine("nonsense");
 describe("Claude Code row 10: failures", () => {
   test("not signed in (the real program's answer, recorded): the line says to sign in again and where", async () => {
     await expect(runTurn(claudeRig("signedout"), seenHost().host)).rejects.toMatchObject({ reason: "outside_login" });
-    expect(codingFailureLine("outside_login")).toMatch(/not signed in.*Settings, Accounts.*Retry/);
+    expect(codingFailureLine("outside_login")).toMatch(/signed out.*Settings, Accounts.*Retry/);
   });
   test("limit reached (the adapter's quota code -32003, built from its source: the limit was never reached in a live check)", async () => {
     await expect(runTurn(claudeRig("limit"), seenHost().host)).rejects.toMatchObject({ reason: "outside_quota" });

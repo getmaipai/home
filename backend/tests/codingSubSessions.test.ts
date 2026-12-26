@@ -18,6 +18,7 @@ import { ensureProjectsRoot } from "@/lib/codingImportRoots";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { createCodingSession, getCodingSession, listCodingSessions } from "@/lib/codingSessions";
 import { pendingRequestsFor } from "@/lib/codingBridge";
+import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { __setExternalCapForTests, registerCodingAgent, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { callHomeTool, childrenOf, homeToolsFor, listHelperSummaries, maxChildrenPerSession, spawnChild, usageWithChildren } from "@/lib/codingChildren";
 import { TestClient } from "./client";
@@ -28,9 +29,9 @@ setDefaultTimeout(60_000);
 let rig: ReturnType<typeof startRig>; let codex: ReturnType<typeof fakeAgent>; let claude: ReturnType<typeof fakeAgent>;
 beforeEach(() => {
   rig = startRig(); codex = fakeAgent(); claude = fakeAgent();
-  registerCodingAgent("codex", codex.agent); registerCodingAgent("claude-code", claude.agent);
+  registerCodingAgent("codex", codex.agent); registerCodingAgent("claude-code", claude.agent); setOutsideCredentialCheck(() => true);
 });
-afterEach(() => { __setExternalCapForTests(null); rig.restore(); });
+afterEach(() => { setOutsideCredentialCheck(null); __setExternalCapForTests(null); rig.restore(); });
 const MIGRATIONS = join(import.meta.dir, "../src/db/migrations");
 
 describe("P2-T8-1 the real parent link", () => {

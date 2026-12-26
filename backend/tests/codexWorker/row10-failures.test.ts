@@ -14,7 +14,7 @@ describe("Codex row 10: failures", () => {
     const rig = codexRig("failure-signed-out");
     expect(await reasonOf(rig.turn("hi"))).toBe("outside_login");
     expect(rig.sent().some((m) => m.method === "session/prompt")).toBe(false);
-    expect(plain("outside_login")).toMatch(/not signed in.*Settings, Accounts/);
+    expect(plain("outside_login")).toMatch(/signed out.*Settings, Accounts/);
   }, 30_000);
   test("network down is told at once, before a prompt that would hang", async () => {
     const rig = codexRig("failure-network-down"); const at = Date.now();
