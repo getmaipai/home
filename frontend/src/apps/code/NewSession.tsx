@@ -2,6 +2,7 @@
 // the session view use and cannot drift. The first message creates the session; a new session starts on the tier the person used last (the hub says which).
 // Under the composer is ONE quiet line (the kit's centred composer footer): where it runs (a folder chip whose popover holds the folder browser, the uploads and,
 // with a git connection, the repository), then the permission mode, then the level. A readiness problem is the whole sentence on its own line above it.
+import { getPick, pickToCreateFields } from "@/shell/composer/composerPick";
 import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { ComputerNotice } from "./ComputerNotice";
 import { i18n } from "@lingui/core";
@@ -149,6 +150,12 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
   const offered = tiers.data?.tiers ?? [];
   const value: CodeTier = tier && offered.includes(tier) ? tier : tiers.data?.last ?? "standard";
 
+  // S1: in a chat workspace the New chat picker's worker, model and effort go out with the create call (coding-off people never hold a code pick).
+  function pickedWorkerFields(): { worker?: string; modelId?: string; effort?: string } {
+    const fields = pickToCreateFields(getPick());
+    return { ...(fields.worker ? { worker: fields.worker } : {}), ...(fields.model_id ? { modelId: fields.model_id } : {}), ...(fields.effort ? { effort: fields.effort } : {}) };
+  }
+
   async function start(message: string): Promise<boolean> {
     if (!message) return false;
     if (!repoOk) { setProblem(i18n._({ id: "Type the repository as owner/name, for example willow/thermostat, then send again.", message: "Type the repository as owner/name, for example willow/thermostat, then send again." })); return false; }
@@ -157,7 +164,7 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
       const repoChoice = computerFolders ? undefined : folder ? { kind: "hub_folder" as const, path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
           : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined;
       if (chatWorkspace) {
-        const created = await codeApi.createForConversation(chatWorkspace, { title: message.split("\n")[0]!.slice(0, 100), tier: value, repo: repoChoice, mode, allowed: mode === "auto_edit", firstTask: message });
+        const created = await codeApi.createForConversation(chatWorkspace, { title: message.split("\n")[0]!.slice(0, 100), tier: value, repo: repoChoice, mode, allowed: mode === "auto_edit", firstTask: message, ...pickedWorkerFields() });
         await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
         if (onStarted) onStarted(created.coding_session_id);
         else window.dispatchEvent(new CustomEvent("maipai:chat-workspace-created", { detail: { conversationId: chatWorkspace, sessionId: created.coding_session_id } }));

@@ -149,6 +149,8 @@ export type CodeMessagePage = { messages: CodeMessage[]; has_earlier: boolean };
 
 export interface ProjectNoteView { project: string | null; note: { text: string; updated_at: string } | null }
 
+export interface WorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string; description?: string }[]; current: { model: string | null; effort: string | null }; limits: { windows: { window: string; label: string; used_percent: number }[]; exhausted: boolean } | null }
+
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
@@ -169,10 +171,13 @@ export const codeApi = {
     repo: !repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(title) }
       : repo.kind === "hub_folder" ? { kind: repo.kind, path: repo.path, base_branch: repo.baseBranch ?? "main", work_branch: workBranchFor(title) }
         : { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } })),
-  createForConversation: (conversationId: string, input: { title: string; tier: CodeTier; repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice; environmentId?: string; folder?: string; mode: CodeSession["mode"]; allowed?: boolean; firstTask: string }) => request<{ coding_session_id: string }>(`/api/conversations/${conversationId}/workspace/create`, json({ session: { title: input.title, tier: input.tier, environment_id: input.environmentId ?? DEFAULT_ENVIRONMENT_ID, ...(input.folder ? { folder: input.folder } : {}), mode: input.mode, ...(input.allowed ? { confirm: "allow" } : {}),
+  createForConversation: (conversationId: string, input: { title: string; tier: CodeTier; repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice; environmentId?: string; folder?: string; mode: CodeSession["mode"]; allowed?: boolean; firstTask: string; worker?: string; modelId?: string; effort?: string }) => request<{ coding_session_id: string }>(`/api/conversations/${conversationId}/workspace/create`, json({ session: { title: input.title, tier: input.tier, environment_id: input.environmentId ?? DEFAULT_ENVIRONMENT_ID, ...(input.folder ? { folder: input.folder } : {}), mode: input.mode, ...(input.worker ? { worker: input.worker } : {}), ...(input.modelId ? { model_id: input.modelId } : {}), ...(input.effort ? { effort: input.effort } : {}), ...(input.allowed ? { confirm: "allow" } : {}),
     repo: !input.repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(input.title) }
       : input.repo.kind === "hub_folder" ? { kind: input.repo.kind, path: input.repo.path, base_branch: input.repo.baseBranch ?? "main", work_branch: workBranchFor(input.title) }
         : { kind: input.repo.kind, connection_id: input.repo.connectionId, full_name: input.repo.fullName, base_branch: input.repo.baseBranch, work_branch: workBranchFor(input.title) } }, first_task: input.firstTask })),
+  /** S1: one worker-agnostic pair of routes; a worker is a route name. Options list the models and efforts the program reports; choice applies at the next message. */
+  workerOptions: (route: string) => request<WorkerOptions>(`/api/code/workers/${route}/options`),
+  setWorkerChoice: (route: string, id: string, choice: { model?: string; effort?: string }) => request<{ model: string | null; effort: string | null }>(`/api/code/workers/${route}/sessions/${id}/choice`, { method: "PUT", body: JSON.stringify(choice) }),
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
   changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),

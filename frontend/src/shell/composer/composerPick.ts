@@ -95,6 +95,19 @@ export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "th
   return `${agent.name} \u00b7 ${model} \u00b7 ${choice.effort}`;
 }
 
+/** The fields a pick adds to the real create call. The local coder sends no worker (its level is the tier); an outside worker sends
+ * worker, model_id and effort directly (the mid-session change is the worker's own choice route). Full access is never part of create. */
+export interface PickCreateFields { worker?: Exclude<CodeAgentId, "local">; model_id?: string; effort?: Effort; tier?: "standard" | "boost" | "max"; mode: "plan" | "ask" | "auto_edit" }
+export function pickToCreateFields(state: ComposerPickState): PickCreateFields {
+  const mode: PickCreateFields["mode"] = state.permission === "full_access" ? "ask" : state.permission;
+  const choice = state.choice;
+  if (choice.kind !== "code") return { mode };
+  if (choice.agent === "local") return choice.model === "standard" || choice.model === "boost" || choice.model === "max" ? { tier: choice.model, mode } : { mode };
+  return { worker: choice.agent, model_id: choice.model, effort: choice.effort, mode };
+}
+/** The route name of a worker's own options and choice routes under /api/code/workers/, or null for the local coder. */
+export function workerRoute(agent: CodeAgentId): string | null { return agent === "local" ? null : agent; }
+
 const KEY = (personId: string) => `maipai.composer.pick.${personId}`;
 
 /** Reads the person's last pick. A coding-off person never gets a Code choice back, whatever is stored. */
