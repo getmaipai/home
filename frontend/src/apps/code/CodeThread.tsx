@@ -2,7 +2,7 @@
 // the hub's transcript. The kit draws the composer, the + files menu, drag and drop, attachment chips and the Quality chip (the level control); this file only
 // passes data and fills the kit's own slots: ComposerQueue (held request cards, the waiting line, failures), ComposerNotice (the status line), ComposerFooterEnd
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
-import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
+import { DockQueue, JUMP_BAND_OFFSET } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -301,10 +301,8 @@ const Queue = () => {
   const s = useState_();
   const draft = useComposerDraftRestore();
   const waiting = useContext(WaitingContext);
-  const jumpBand = useJumpBand();
   const aui = useAui();
-  return <>
-    {jumpBand}
+  return <DockQueue>
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
     {s.attachNotice ? <p role="alert" data-slot="attachment-chip-error" className="text-center text-body text-muted-foreground">{s.attachNotice}</p> : null}
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
@@ -316,7 +314,7 @@ const Queue = () => {
     {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : s.retryAllowed === false ? undefined : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
     {s.problem ? <ErrorState title={s.problem} retrying={false} layout="inline" /> : null}
     {draft ? <DraftRestore {...draft} /> : null}
-  </>;
+  </DockQueue>;
 };
 /** The composer line: Chat's notice while Code cannot run a message (CODE-FIX-02), else the session's own status line. */
 /** One status line: while the stage line above the box shows what the agent is doing (with its clock), the plain state word ("Working") is not repeated beside it. */

@@ -1,10 +1,10 @@
-// U2: one rule at every width. The Jump to latest pill lives in a reserved band at the top of the footer dock, the dock has a visible top edge,
+// U2: one rule at every width. The Jump to latest pill lives in a reserved band at the top of the footer dock, the stack under it is capped,
 // and the working timer is a fact of the status row, never a line in the dock's middle.
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render as plainRender, waitFor as baseWait } from "@testing-library/react";
-import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+import { DockQueue } from "@/apps/chat/threadJumpBand";
 import { ChatWorkspaceFooterView } from "@/shell/ChatWorkspaceFooter";
 import { CodeThread, type CodeThreadState } from "./CodeThread";
 import { type CodeSession } from "./codeApi";
@@ -42,14 +42,23 @@ test("beside the workspace status footer the timer is its own in-flow row", () =
   expect(timer.closest(".absolute, .fixed")).toBeNull();
 });
 
-test("the footer dock has a visible top edge while it floats over the transcript", () => {
-  const css = readFileSync(new URL("../../shell/tokens.css", import.meta.url), "utf8");
-  expect(css).toMatch(/\.aui-thread-viewport-footer\.sticky\s*\{[^}]*border-top:\s*1px solid var\(--shell-divider\)/);
+test("the stack above the composer is one capped, self-scrolling block under the jump band, and draws nothing when empty", () => {
+  const full = plainRender(<DockQueue><p>Run a command?</p></DockQueue>);
+  const scroller = full.container.querySelector('[data-slot="dock-queue"]');
+  expect(scroller?.className).toContain("max-h-[40dvh]");
+  expect(scroller?.className).toContain("overflow-y-auto");
+  expect(scroller?.textContent).toBe("Run a command?");
+  cleanup();
+  const empty = plainRender(<DockQueue>{null}{[]}{false}</DockQueue>);
+  expect(empty.container).toBeEmptyDOMElement();
 });
 
-test("the stack above the composer is capped and scrolls inside itself, with the jump band kept at its top, so transcript stays above the dock", () => {
-  const css = readFileSync(new URL("../../shell/tokens.css", import.meta.url), "utf8");
-  expect(css).toMatch(/\.aui-thread-viewport-footer\.sticky \[data-slot="aui_composer-queue"\]\s*\{[^}]*max-height:\s*40dvh;[^}]*overflow-y:\s*auto/);
-  const band = readFileSync(new URL("../chat/threadJumpBand.tsx", import.meta.url), "utf8");
-  expect(band).toMatch(/className="sticky top-0[^"]*h-11/);
+test("the live coding thread's waiting cards sit inside that block", async () => {
+  const state: CodeThreadState = {
+    session, context: undefined, statusLine: "Working", busy: true, stage: null, held: [], queued: [{ id: "q1", text: "Also keep pinned notes at the top" }], failure: null,
+    onRetry: () => {}, problem: "", notices: [], onAnswer: () => {}, onCancelQueued: () => {}, onMode: () => {}, canResume: false, onResume: () => {}, restarted: false, onOpenChanges: () => {},
+  };
+  const view = renderWithQueryClient(<MemoryRouter><CodeThread state={state} messages={[]} tiers={["standard"]} onTier={() => {}} onSend={async () => {}} onStop={() => {}} tree={[]} /></MemoryRouter>);
+  const chip = await waitFor(() => view.getByText("Also keep pinned notes at the top"));
+  expect(chip.closest('[data-slot="aui_composer-queue"] [data-slot="dock-queue"]')).not.toBeNull();
 });
