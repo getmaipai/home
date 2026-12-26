@@ -81,7 +81,7 @@ const runtimeFor = (rt: CodingRuntime, session: { environmentId?: string; worker
 };
 /** A turn failure with a reason code the log and the app can tell apart. */
 export class CodingTurnError extends Error {
-  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending" | "agent_unverified" | "no_access" | "over_ceiling" | "hub_data_refused" | "agent_config") { super(reason); this.name = "CodingTurnError"; }
+  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending" | "agent_unverified" | "no_access" | "over_ceiling" | "hub_data_refused" | "agent_config" | "outside_quota" | "outside_version" | "outside_network" | "outside_login") { super(reason); this.name = "CodingTurnError"; }
 }
 
 /** Where a turn's work runs: `local` uses the home's models and the local queue; `external` is an outside agent on its own lane. */

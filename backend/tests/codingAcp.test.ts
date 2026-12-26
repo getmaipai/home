@@ -15,7 +15,10 @@ import { listCodingEvents } from "@/lib/codingEvents";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime, submitTurn, turnFinished, runsOnForWorker } from "@/lib/codingTurns";
 import { CodingEventBody } from "@maipai/spec/gen/ts/coding-event-body.js";
-import { limitsOfUpdate, adapterEnv, ACP_ADAPTERS, ACP_WORKERS, MCP_PASSTHROUGH_WORKERS, PI_RPC_WORKERS, acpLaunchFor, createAcpAgent, mapAcpUpdate, optionFor, permissionRequestOf, usageOfResponse, usesAcp } from "@/lib/codingAcp";
+import { codingFailureLine } from "@/lib/codingFailureCopy";
+import { acpChoicesOf, contextMeterOf } from "@/lib/codingOutside";
+import { CodingTurnError } from "@/lib/codingTurns";
+import { mcpServersFor, limitsOfUpdate, adapterEnv, ACP_ADAPTERS, ACP_WORKERS, MCP_PASSTHROUGH_WORKERS, PI_RPC_WORKERS, acpLaunchFor, createAcpAgent, mapAcpUpdate, optionFor, permissionRequestOf, usageOfResponse, usesAcp } from "@/lib/codingAcp";
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 import { resetDb } from "./reset-db";
 import { fakeSandbox } from "./codingFakes";
@@ -99,6 +102,59 @@ describe("Claude Code fields (real adapter spike, 2026-12-26)", () => {
   });
 });
 
+describe("generic seams for the worker sessions", () => {
+  const nostore = { get: () => null, set: () => undefined };
+  test("1: per-worker hooks run: onSessionReady with the client and id, afterPrompt with the response, mapError first", async () => {
+    const seen: string[] = [];
+    const agent = mk("p1", { store: nostore, hooks: { onSessionReady: (_c, id) => { seen.push(`ready:${id}`); }, afterPrompt: (_c, r) => { seen.push(`after:${r.stopReason}`); } } });
+    await run(agent, "csess-aaaaaa", "plain", host().h);
+    expect(seen).toEqual(["ready:stub-1", "after:end_turn"]);
+    const mapped = mk("p1", { store: nostore, hooks: { mapError: () => new CodingTurnError("outside_version") } });
+    await expect(run(mapped, "csess-aaaaaa", "auth", host().h)).rejects.toMatchObject({ reason: "outside_version" });
+  });
+  test("2: the offered models and efforts are read from the session, and the person's choice is applied at start and again when it changes mid-session", async () => {
+    let choice: { model?: string; effort?: string } = { model: "m-big", effort: "high" };
+    const store = new Map<string, string>(); const s = { get: (_p: string, id: string) => store.get(id) ?? null, set: (_p: string, id: string, v: string) => { store.set(id, v); } };
+    const agent = mk("p1", { store: s, choices: () => choice });
+    const h = host(); await run(agent, "csess-aaaaaa", "report", h.h);
+    expect(h.streamed.map((e) => String(e.detail.text ?? "")).join("")).toContain("model=m-big effort=reasoning_effort=high");
+    expect(acpChoicesOf("csess-aaaaaa")).toEqual({ models: [{ id: "m-fast", name: "Fast" }, { id: "m-big", name: "Big" }], efforts: [{ id: "reasoning_effort", values: ["low", "high"] }] });
+    choice = { model: "m-fast", effort: "low" };
+    const h2 = host(); await run(agent, "csess-aaaaaa", "report", h2.h);
+    expect(h2.streamed.map((e) => String(e.detail.text ?? "")).join("")).toContain("model=m-fast effort=reasoning_effort=low");
+  });
+  test("3: usage_update used/size becomes a context meter for the session, not a usage event", async () => {
+    const h = host(); await run(mk("p1", { store: nostore }), "csess-aaaaaa", "meter", h.h);
+    expect(contextMeterOf("csess-aaaaaa")).toEqual({ used: 4200, size: 100000 });
+    expect(h.streamed.filter((e) => e.kind === "usage").every((e) => e.detail.input_tokens !== 4200)).toBe(true);
+  });
+  test("4: a diff block on a tool update records the file as written and says what changed", async () => {
+    const emitted: unknown[] = []; const h = host(); const hh = { ...h.h, emit: (e: unknown) => { emitted.push(e); } } as CodingHost;
+    await run(mk("p1", { store: nostore }), "csess-aaaaaa", "diff", hh);
+    expect(emitted).toContainEqual({ kind: "file_write", path: "a.ts" });
+    expect(String(h.streamed.find((e) => e.kind === "tool_end")!.detail.output)).toContain("a.ts (+2 -1)");
+  });
+  test("5: an ask offers allow once, allow for this session and deny; the answer still goes back as allow_once or reject_once", async () => {
+    const h = host(); await run(mk("p1", { store: nostore }), "csess-aaaaaa", "ask", h.h);
+    expect((h.streamed.find((e) => e.kind === "approval_ask")!.detail.options as { id: string }[]).map((o) => o.id)).toEqual(["allow", "allow_session", "reject"]);
+  });
+  test("6: Home's MCP server is offered to Claude Code and Codex only; any other worker gets none", async () => {
+    const servers = () => [{ name: "home", command: "node", args: ["shim.js"], env: [] }];
+    const h = host(); await run(mk("p1", { store: nostore, mcpServers: servers }), "csess-aaaaaa", "report", h.h);
+    expect(h.streamed.map((e) => String(e.detail.text ?? "")).join("")).toContain("mcp=1");
+    expect(mcpServersFor("local", servers as never, { personId: "p", sessionId: "s" })).toEqual([]);
+    expect(mcpServersFor("claude-api", servers as never, { personId: "p", sessionId: "s" })).toEqual([]);
+    expect(mcpServersFor("codex", servers as never, { personId: "p", sessionId: "s" })).toHaveLength(1);
+  });
+  test("8: a quota, an old adapter and no network each end in their own plain sentence", async () => {
+    for (const [prompt, reason] of [["quota", "outside_quota"], ["oldversion", "outside_version"], ["netdown", "outside_network"]] as const) {
+      await expect(run(mk("p1", { store: nostore }), "csess-aaaaaa", prompt, host().h)).rejects.toMatchObject({ reason });
+      expect(codingFailureLine(reason)).not.toBe(codingFailureLine("nonsense"));
+    }
+    expect(codingFailureLine("outside_quota")).toMatch(/limit.*Retry/);
+  });
+});
+
 describe("permission asks go through Home's brake", () => {
   const options = [{ optionId: "a1", kind: "allow_once" }, { optionId: "a2", kind: "allow_always" }, { optionId: "r1", kind: "reject_once" }];
   test("kind decides the effect; a yes is allow_once, a no is reject_once, allow_always is never chosen", () => {
@@ -173,7 +229,7 @@ describe("the ACP agent against a stub adapter", () => {
     expect(await p).toEqual({});
   });
   test("a missing login is a plain refusal, not the adapter's text", async () => {
-    await expect(run(mk("p1", { store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "auth", host().h)).rejects.toMatchObject({ reason: "no_access" });
+    await expect(run(mk("p1", { store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "auth", host().h)).rejects.toMatchObject({ reason: "outside_login" });
   });
   test("a child or teen never reaches an outside agent: ready says so and a run is refused before any program starts", async () => {
     const agent = mk("p1", { mayUseOutside: () => false, launch: () => { throw new Error("must not launch"); } });
