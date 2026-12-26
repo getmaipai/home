@@ -257,6 +257,7 @@ export function contextToMessages(...args: Parameters<typeof assembleTurnPrompt>
  * every turn and sit in the one final user message. Nothing volatile (clock, ids, recalled facts) may move ahead of the window.
  * Built by assembleTurnPrompt below; backend/tests/ops-12-prompt-prefix.test.ts measures the shared share.
  */
+// rule: prompt.part_order (docs/plans/prompt-part-order-rule-2026-12-25.md)
 export const PROMPT_PART_ORDER = Object.freeze([
   "system prefix", "replayed window", "memory", "other labelled context", "clock", "plan line", "the person's words",
 ] as const);

@@ -152,6 +152,8 @@ export const RULES = {
   "approval.typed_no": "a typed no, nope or nah declined a pending approval offer",
   "tools.keep_pointed_at": "the tool cap kept the picture or music tools the conversation points at",
   "context.robot_named": "the message named a robot, so the read-only robot status record joined the context",
+  // docs/plans/prompt-part-order-rule-2026-12-25.md
+  "prompt.part_order": "the turn prompt was assembled in the fixed part order, volatile parts after the cacheable prefix",
 } as const;
 
 export type RuleName = keyof typeof RULES;
