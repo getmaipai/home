@@ -4,7 +4,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { claudeApi, until, wait } from "./codingClaudeCodeHarness";
 import { input, startRig } from "./codingRig";
-import { __resetCodingTurnsForTests } from "@/lib/codingTurns";
+import { __resetCodingTurnsForTests, setCodingRuntime } from "@/lib/codingTurns";
 import { TestClient } from "./client";
 import { codingWorkspace } from "@/lib/codingShare";
 import { attachmentBlocks, attachmentNoticeFor, fileOutsideFolder, MAX_ATTACHMENTS, takesBlocks } from "@/lib/codingAttachments";
@@ -141,7 +141,7 @@ describe("nothing attached is lost silently", () => {
     const { rig, client, id } = await localSession();
     await client.post(`/api/code/sessions/${id}/messages`, { text: "running" });
     await client.post(`/api/code/sessions/${id}/messages`, { text: "waiting", attachments: [FILE] });
-    __resetCodingTurnsForTests(); // the restart: turns are gone, the waiting message is still in the database
+    __resetCodingTurnsForTests(); setCodingRuntime({ agent: rig.agent.agent, sandbox: rig.sandbox.sandbox }); // the restart: turns are gone and boot wires the runtime again; the waiting message is still in the database
     await client.post(`/api/code/sessions/${id}/messages`, { text: "after restart" });
     await until(() => rig.agent.calls.some((c) => c.message.includes("waiting")));
     expect(rig.agent.calls.find((c) => c.message.includes("waiting"))!.message).toContain("docs/a.md");
