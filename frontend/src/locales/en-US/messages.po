@@ -3437,7 +3437,7 @@ msgid "Admins and assigned people"
 msgstr "Admins and assigned people"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ComputerNotice.tsx:18
+#: src/apps/code/ComputerNotice.tsx:22
 msgid "Admins can see who ran which commands on this computer, command text included."
 msgstr "Admins can see who ran which commands on this computer, command text included."
 
@@ -16122,7 +16122,7 @@ msgid "failure.tool.bad_arguments.verb"
 msgstr "got a request it could not use"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ComputerNotice.tsx:20
+#: src/apps/code/ComputerNotice.tsx:24
 #: src/apps/settings/AiMigrationNotice.tsx:32
 #: src/shell/incognitoContext.tsx:63
 #: src/shell/pages/ActivityPage.tsx:226
@@ -44801,7 +44801,7 @@ msgid "Whole machine access is turned off for now."
 msgstr "Whole machine access is turned off for now."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ComputerNotice.tsx:17
+#: src/apps/code/ComputerNotice.tsx:21
 #: src/apps/settings/ComputersAdmin.tsx:31
 msgid "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own."
 msgstr "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own."
