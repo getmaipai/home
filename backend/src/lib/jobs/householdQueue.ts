@@ -16,11 +16,13 @@ export interface QueueJob {
   personId: string;
   jobClass: QueueClass;
   tier?: "standard" | "boost" | "max";
+  /** Where the work runs. `external` (Claude Code, Codex, Claude API) takes no model tier and holds no local job; it has its own lane and cap. Unset reads as `local`. */
+  runsOn?: "local" | "external";
   state: QueueState;
   createdAt: string | number;
   position?: number | null;
   estimateSeconds?: number | null;
-  riseReason?: "higher_class" | "other_person_first" | "requeued_memory" | "class" | "aging" | "fair_share" | "boost" | "profile_lowered" | "quiet_wait" | "cooldown_wait" | "heavy_slot" | "held_coding" | "aged_guard" | "fairness_wait" | "max_window" | "max_drain" | "tier_ask" | "tier_no_room" | "coding.max_sessions" | "coding.person.max_sessions" | null;
+  riseReason?: "higher_class" | "other_person_first" | "requeued_memory" | "class" | "aging" | "fair_share" | "boost" | "profile_lowered" | "quiet_wait" | "cooldown_wait" | "heavy_slot" | "held_coding" | "aged_guard" | "fairness_wait" | "max_window" | "max_drain" | "tier_ask" | "tier_no_room" | "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions" | null;
   category?: JobCategory;
   adminBoost?: number;
   /** The job can use otherwise idle room while the head waits. */
@@ -484,9 +486,17 @@ export function registerStandingQueueProvider(provider: QueueProvider): () => vo
   return () => { standing.delete(provider); providers.delete(provider); };
 }
 
+/** The local lane: external entries (outside agents) never reach ordering, tiers, holds or the lease; they start on their own lane in `releaseExternal`. */
+const isExternal = (entry: QueueStoreEntry): boolean => entry.job.runsOn === "external";
+const localEntries = (entries: QueueStoreEntry[]): QueueStoreEntry[] => entries.filter((entry) => !isExternal(entry));
+/** The external lane: a queued entry that offers `release` is under its own cap (the store checks it), so start it. */
+async function releaseExternal(entries: QueueStoreEntry[]): Promise<void> {
+  for (const entry of entries) if (isExternal(entry) && entry.job.state === "queued" && entry.release) await entry.release();
+}
+
 /** Recomputes the shared number after an existing job-store change. */
 export function refreshHouseholdQueue(now = Date.now()): QueuePosition[] {
-  const entries = [...providers].flatMap((provider) => provider());
+  const entries = localEntries([...providers].flatMap((provider) => provider()));
   accrueRunningUsage(entries.map((entry) => entry.job), now);
   const positions = writePositions(entries.map((entry) => entry.job), now, (job) => entries.find((entry) => entry.job === job)?.save());
   void releaseHouseholdQueue();
@@ -500,7 +510,8 @@ export async function releaseHouseholdQueue(): Promise<void> {
   try {
     do {
       releaseAgain = false;
-      const entries = [...providers].flatMap((provider) => provider());
+      const everyEntry = [...providers].flatMap((provider) => provider());
+      const entries = localEntries(everyEntry);
       const jobs = entries.map((entry) => entry.job);
       forgetFinishedFits(jobs);
       const now = Date.now();
@@ -644,6 +655,7 @@ export async function releaseHouseholdQueue(): Promise<void> {
         runningByPerson.set(entry.job.personId, (runningByPerson.get(entry.job.personId) ?? 0) + 1);
         try { await entry.release(); if (pendingPlan?.jobId === entry.job.id) activePlan = pendingPlan; } catch { /* The job store records a submit failure; other kinds can proceed. */ }
       }
+      await releaseExternal(everyEntry);
     } while (releaseAgain);
   } finally { releasing = false; }
 }

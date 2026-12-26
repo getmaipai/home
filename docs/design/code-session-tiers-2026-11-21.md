@@ -81,6 +81,11 @@ sessions): there is one queue and one score.
   written. A coding request waits those seconds and continues. The sandbox, the workspace and the agent stay as they are.
 - **Caps become queue reasons.** `coding.max_sessions` and `coding.person.max_sessions` stay as settings, but they are checked by the
   queue's admission step. A turn over a cap waits in the queue with a reason code; it is not a second waiting list.
+- **Outside agents have their own lane.** A queue entry carries `runsOn: "local" | "external"` (unset reads as local). An external turn
+  (Claude Code, Codex, Claude API; `runsOnForWorker(worker)` maps a worker to its lane) takes no model tier, never sets `held_coding`, and
+  is never ordered, held or capped by local jobs. It counts only against `coding.max_external_sessions` (4 unless set); the fifth waits with
+  that reason code. Local tiers, caps and lease lines are unchanged. Like `coding.max_sessions`, the key is read from the household
+  setting when the spec registry carries it and otherwise uses the default.
 - **Two layers, two jobs, no copy.** The household queue decides which big job gets the computer and when. `codeGate`'s fair queue stays
   as it is and shares the loaded coding model's request slots between people, including people using their own tools with an API key. A
   Code session's requests pass through it like any key's.

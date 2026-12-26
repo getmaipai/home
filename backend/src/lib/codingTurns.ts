@@ -70,16 +70,24 @@ export class CodingTurnError extends Error {
   constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending" | "agent_unverified" | "no_access" | "over_ceiling" | "hub_data_refused" | "agent_config") { super(reason); this.name = "CodingTurnError"; }
 }
 
+/** Where a turn's work runs: `local` uses the home's models and the local queue; `external` is an outside agent on its own lane. */
+export type RunsOn = "local" | "external";
+export type CodingWorker = "local" | "claude-code" | "codex" | "claude-api";
+/** The agent registry sets a turn's lane from its worker. */
+export function runsOnForWorker(worker: CodingWorker): RunsOn { return worker === "local" ? "local" : "external"; }
+
 let runtime: CodingRuntime | null = null;
 /** Wires the agent and the sandbox. Until the real ones exist nothing calls this outside tests, so no turn can start in production. */
 export function setCodingRuntime(next: CodingRuntime | null): void { runtime = next; }
 
 type TurnState = "queued" | "running" | "done" | "failed" | "cancelled";
 /** Why a queued turn waits, as the queue's own reason codes: the two caps (`coding.*`). */
-type WaitReason = "coding.max_sessions" | "coding.person.max_sessions";
+type WaitReason = "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions";
 interface Turn {
   id: string; sessionId: string; personId: string; message: string;
   tier: Tier; state: TurnState; createdAt: number;
+  /** P2-T4: `external` turns (Claude Code, Codex, Claude API) run on their own lane: no model tier, never a local hold, their own cap. */
+  runsOn: RunsOn;
   capReason: WaitReason | null;
   queueReason: QueueJob["riseReason"]; position: number | null;
   /** TIER-LEASE-02: when the turn went running; the queue reads the time left from it. */
@@ -118,8 +126,20 @@ export function householdSessionCap(): number { return capOverride ?? positive(g
 /** A person's cap follows the home cap unless their own number is lower; the home cap always wins. */
 export function personSessionCap(person: PersonRow): number { return Math.min(householdSessionCap(), positive(getPersonSettingValue(person, "coding.person.max_sessions")) ?? Infinity); }
 
-function runningTurns(): Turn[] { return [...turns.values()].filter((turn) => turn.state === "running"); }
+/** The cap on outside-agent sessions working at once (`coding.max_external_sessions`, 4 unless set). Separate from the local cap. */
+export const DEFAULT_MAX_EXTERNAL_SESSIONS = 4;
+let externalCapOverride: number | null = null;
+export function __setExternalCapForTests(n: number | null): void { externalCapOverride = n; }
+export function externalSessionCap(): number { return externalCapOverride ?? positive(getHouseholdSettingValue("coding.max_external_sessions")) ?? DEFAULT_MAX_EXTERNAL_SESSIONS; }
+
+function runningTurns(): Turn[] { return [...turns.values()].filter((turn) => turn.state === "running" && turn.runsOn === "local"); }
+/** The wait the queue shows and acts on. A local turn keeps the reason `startTurn` last found (unchanged); an external turn always reads its lane fresh, so a turn passed over in one pass starts as soon as a slot frees. */
+const waitOf = (turn: Turn): WaitReason | null => turn.runsOn === "external" ? capReasonFor(turn) : turn.capReason ?? capReasonFor(turn);
 function capReasonFor(turn: Turn): WaitReason | null {
+  if (turn.runsOn === "external") {
+    const busy = [...turns.values()].filter((other) => other.state === "running" && other.runsOn === "external" && other.id !== turn.id).length;
+    return busy >= externalSessionCap() ? "coding.max_external_sessions" : null;
+  }
   const running = runningTurns().filter((other) => other.id !== turn.id);
   if (running.length >= householdSessionCap()) return "coding.max_sessions";
   const person = ownerOf(turn.personId);
@@ -136,9 +156,9 @@ export function codingRemainingSeconds(startedAt: number | null, now: number): n
 
 /** The household queue reads Code turns through this provider; tests that isolate the queue register it again. */
 const codingTurnEntries = () => [...turns.values()].filter((turn) => turn.state === "queued" || turn.state === "running").map((turn) => {
-  const wait = turn.state === "queued" ? turn.capReason ?? capReasonFor(turn) : null;
+  const wait = turn.state === "queued" ? waitOf(turn) : null;
   const job: QueueJob = {
-    id: turn.id, personId: turn.personId, jobClass: "other", category: "coding", tier: turn.tier, state: turn.state === "running" ? "running" : "queued",
+    id: turn.id, personId: turn.personId, jobClass: "other", category: "coding", runsOn: turn.runsOn, ...(turn.runsOn === "external" ? {} : { tier: turn.tier }), state: turn.state === "running" ? "running" : "queued",
     createdAt: turn.createdAt, position: turn.position, riseReason: wait ?? turn.queueReason, typicalSeconds: CODING_TYPICAL_SECONDS,
     // TIER-LEASE-02: a running turn always reports time left, so a job behind it gets a number (never below the floor: a turn past its typical time still has some left).
     ...(turn.state === "running" ? { remainingSeconds: codingRemainingSeconds(turn.startedAt, Date.now()) } : {}),
@@ -146,7 +166,7 @@ const codingTurnEntries = () => [...turns.values()].filter((turn) => turn.state 
   return {
     job,
     // A turn over a cap is not offered for release at all; `startTurn` checks again because two turns may be offered in one pass.
-    release: turn.state === "queued" && !(turn.capReason ?? capReasonFor(turn)) ? () => startTurn(turn) : undefined,
+    release: turn.state === "queued" && !waitOf(turn) ? () => startTurn(turn) : undefined,
     stop: turn.state === "running" ? async () => { turn.abort.abort(); } : undefined,
     save: () => { turn.position = job.position ?? null; turn.queueReason = job.riseReason && !String(job.riseReason).startsWith("coding.") ? job.riseReason : null; },
   };
@@ -230,9 +250,8 @@ async function startTurn(turn: Turn): Promise<void> {
     settle(turn, "cancelled"); clearQueue(turn.sessionId); refreshHouseholdQueue();
     return;
   }
-  // Every turn clamps again: the stored tier is a wish and the turn's tier is the truth (design 3.2).
-  const choice = correctStoredTier(session);
-  turn.tier = choice.tier;
+  // Every local turn clamps again: the stored tier is a wish and the turn's tier is the truth (design 3.2). An outside agent takes no model tier.
+  if (turn.runsOn === "local") turn.tier = correctStoredTier(session).tier;
   turn.state = "running"; turn.startedAt = Date.now();
   updateSession(session.id, { state: "starting" });
   void runTurn(turn, session.environmentId);
@@ -470,7 +489,7 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
 }
 
 /** The person sends a message: it becomes one turn in the household queue. One turn per session at a time; messages typed meanwhile belong to the message queue (UI slice). */
-export function submitTurn(person: PersonRow, sessionId: string, message: string, opts: { retry?: boolean } = {}): { turn_id: string; tier: Tier } {
+export function submitTurn(person: PersonRow, sessionId: string, message: string, opts: { retry?: boolean; runsOn?: RunsOn } = {}): { turn_id: string; tier: Tier } {
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!runtime) throw new CodingSessionError("not_allowed", "Code sessions are not available on this home yet. Try again after the next update.");
@@ -484,10 +503,11 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if ([...turns.values()].some((turn) => turn.sessionId === sessionId && (turn.state === "queued" || turn.state === "running"))) {
     throw new CodingSessionError("busy", "This session is still working on your last message. Wait for it, or stop it first.");
   }
-  const choice = correctStoredTier(session);
+  const runsOn: RunsOn = opts.runsOn ?? "local";
+  const choice = runsOn === "external" ? { tier: "standard" as Tier } : correctStoredTier(session);
   let finish = () => undefined as void;
   const done = new Promise<void>((resolve) => { finish = resolve; });
-  const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, tier: choice.tier, state: "queued", createdAt: Date.now(), capReason: null,
+  const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, tier: choice.tier, state: "queued", createdAt: Date.now(), runsOn, capReason: null,
     queueReason: null, position: null, startedAt: null, pauseAfter: false, sendNowPending: false, advanceOnCancel: false, stopReason: null, abort: new AbortController(), done, finish };
   turns.set(turn.id, turn);
   startTaint(sessionId, computerOfEnvironment(session.environmentId) ? "github" : (session.repo as { kind?: string }).kind ?? "none");
@@ -504,7 +524,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
 export function turnQueueLine(person: PersonRow, turnId: string): string | null {
   const turn = turns.get(turnId);
   if (!turn || turn.personId !== person.id || turn.state !== "queued") return null;
-  const reason = (turn.capReason ?? capReasonFor(turn) ?? turn.queueReason ?? "queue") as JobQueueReason;
+  const reason = (waitOf(turn) ?? turn.queueReason ?? "queue") as JobQueueReason;
   return jobQueueCopy("queued", reason, turn.position, null, audienceBand(person) === "adult" ? "adult" : "child");
 }
 
