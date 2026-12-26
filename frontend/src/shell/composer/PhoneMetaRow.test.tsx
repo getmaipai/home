@@ -10,14 +10,14 @@ import { ChatWorkspaceFooter } from "@/shell/ChatWorkspaceFooter";
 import { OPEN_WORKSPACE_CHANGES_EVENT } from "@/shell/workspacePaneSignal";
 import { PhoneMetaRow } from "./PhoneMetaRow";
 
-const original = { view: codeApi.view, context: codeApi.context, access: api.codingAccess, matchMedia: window.matchMedia };
+const original = { setMode: codeApi.setMode, view: codeApi.view, context: codeApi.context, access: api.codingAccess, matchMedia: window.matchMedia };
 const media = (phone: boolean) => ((query: string) => ({ matches: phone && /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
 
 afterEach(() => {
   cleanup();
   resetPickStore();
   setChatWorkspace(null);
-  Object.assign(codeApi, { view: original.view, context: original.context });
+  Object.assign(codeApi, { setMode: original.setMode, view: original.view, context: original.context });
   api.codingAccess = original.access;
   window.matchMedia = original.matchMedia;
 });
@@ -75,6 +75,8 @@ describe("ChatWorkspaceFooter on a phone", () => {
     codeApi.view = (async () => ({ session: { id: "s1", mode: "ask", changes: { files: 3, additions: 1, deletions: 0 }, repo: { kind: "hub_folder", path: "projects/bramble-notes" }, agent_kind: "codex" } })) as never;
     codeApi.context = (async () => ({ used_tokens: 10, window_tokens: 100, source: "engine" })) as never;
   });
+  const modeCalls: unknown[][] = [];
+  beforeEach(() => { modeCalls.length = 0; codeApi.setMode = (async (...args: unknown[]) => { modeCalls.push(args); return {}; }) as never; });
   const mount = (allowed: boolean, phone: boolean) => {
     window.matchMedia = media(phone);
     api.codingAccess = (async () => ({ allowed, can_create: allowed })) as never;
@@ -95,7 +97,8 @@ describe("ChatWorkspaceFooter on a phone", () => {
     expect(takeMenuRequest()).toBe(1);
     fireEvent.pointerDown(view.getByRole("button", { name: /session mode/i }), { button: 0, ctrlKey: false });
     fireEvent.click(await view.findByRole("menuitemradio", { name: /^Plan/ }));
-    expect(getPick().permission).toBe("plan");
+    await waitFor(() => expect(getPick().permission).toBe("plan"));
+    expect(modeCalls).toEqual([["s1", "plan", false]]);
   });
   test("a person with coding off gets no coding meta at all", async () => {
     const view = mount(false, true);
@@ -127,5 +130,39 @@ describe("ChatWorkspaceFooter on desktop", () => {
       expect(view.queryByRole("button", { name: /session mode/i }) !== null).toBe(allowed);
       cleanup();
     }
+  });
+});
+
+describe("ChatWorkspaceFooter mode reaches the hub", () => {
+  const person = { id: "p1" } as unknown as Roster;
+  const calls: unknown[][] = [];
+  beforeEach(() => {
+    calls.length = 0;
+    codeApi.setMode = (async (...args: unknown[]) => { calls.push(args); return {}; }) as never;
+    codeApi.view = (async () => ({ session: { id: "s1", mode: "ask", changes: { files: 1, additions: 1, deletions: 0 }, repo: { kind: "hub_folder", path: "projects/bramble-notes" }, agent_kind: "codex" } })) as never;
+    codeApi.context = (async () => ({ used_tokens: 10, window_tokens: 100, source: "engine" })) as never;
+    window.matchMedia = media(true);
+    api.codingAccess = (async () => ({ allowed: true, can_create: true })) as never;
+    setChatWorkspace("s1", "c1");
+  });
+  const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><WakeWordPersonContext.Provider value={person}><ChatAgeBandContext.Provider value="adult"><ChatWorkspaceFooter /></ChatAgeBandContext.Provider></WakeWordPersonContext.Provider></QueryClientProvider>);
+  test("Auto-accept edits asks for the hub's second yes, then sends the confirmed mode", async () => {
+    const view = mount();
+    await waitFor(() => expect(view.container.querySelector("[data-slot=phone-meta-row]")).not.toBeNull());
+    fireEvent.pointerDown(view.getByRole("button", { name: /session mode/i }), { button: 0, ctrlKey: false });
+    fireEvent.click(await view.findByRole("menuitemradio", { name: /Auto-accept edits/ }));
+    expect(calls).toEqual([]);
+    fireEvent.click(await view.findByRole("button", { name: "Allow" }));
+    await waitFor(() => expect(calls).toEqual([["s1", "auto_edit", true]]));
+    await waitFor(() => expect(getPick().permission).toBe("auto_edit"));
+  });
+  test("a mode the hub refuses leaves the pick alone", async () => {
+    codeApi.setMode = (async () => { throw new Error("no"); }) as never;
+    const view = mount();
+    await waitFor(() => expect(view.container.querySelector("[data-slot=phone-meta-row]")).not.toBeNull());
+    fireEvent.pointerDown(view.getByRole("button", { name: /session mode/i }), { button: 0, ctrlKey: false });
+    fireEvent.click(await view.findByRole("menuitemradio", { name: /^Plan/ }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(getPick().permission).toBe("ask");
   });
 });

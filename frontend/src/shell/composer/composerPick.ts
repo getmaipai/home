@@ -61,20 +61,24 @@ export function codeAgentFixtures(): readonly CodeAgentFixture[] {
   ];
 }
 
-/** The one list of session modes (plan, ask, auto_edit keep their wire names; full_access is the added value). Full access carries a warning and
- * needs a second tap; it is never the default and never restored from storage. */
+/** Full access waits on the hub (Phase 2): its mode-set route accepts only plan, ask, auto_edit and measure_first. While this is false the
+ * control does not offer it. The warning and second-tap path below stay, tested, behind this one constant. */
+export const FULL_ACCESS_AVAILABLE = false;
+
+/** The one list of session modes. plan, ask and auto_edit keep the hub's wire names. Each line says what the hub really does. */
 export interface PermissionDef { id: PermissionMode; label: string; line: string; warning?: string }
-export function permissionDefs(): readonly PermissionDef[] {
-  return [
+export function permissionDefs(fullAccess: boolean = FULL_ACCESS_AVAILABLE): readonly PermissionDef[] {
+  const all: PermissionDef[] = [
     { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), line: i18n._({ id: "The agent plans and makes no edits.", message: "The agent plans and makes no edits." }) },
     { id: "ask", label: i18n._({ id: "Asks first", message: "Asks first" }), line: i18n._({ id: "Asks before edits and commands.", message: "Asks before edits and commands." }) },
-    { id: "auto_edit", label: i18n._({ id: "Auto-accept edits", message: "Auto-accept edits" }), line: i18n._({ id: "Edits without asking; commands still ask.", message: "Edits without asking; commands still ask." }) },
+    { id: "auto_edit", label: i18n._({ id: "Auto-accept edits", message: "Auto-accept edits" }), line: i18n._({ id: "Edits files and runs commands without asking.", message: "Edits files and runs commands without asking." }) },
     { id: "full_access", label: i18n._({ id: "Full access", message: "Full access" }), line: i18n._({ id: "Does everything without asking.", message: "Does everything without asking." }),
       warning: i18n._({ id: "Full access lets the agent run any command without asking.", message: "Full access lets the agent run any command without asking." }) },
   ];
+  return fullAccess ? all : all.filter((def) => def.id !== "full_access");
 }
-export function permissionWords(mode: PermissionMode): string { return (permissionDefs().find((def) => def.id === mode) ?? permissionDefs()[1]!).label; }
-export const PERMISSION_MODES: readonly PermissionMode[] = ["plan", "ask", "auto_edit", "full_access"];
+export function permissionWords(mode: PermissionMode): string { return (permissionDefs(true).find((def) => def.id === mode) ?? permissionDefs(true)[1]!).label; }
+export const PERMISSION_MODES: readonly PermissionMode[] = permissionDefs().map((def) => def.id);
 
 export function defaultChoiceForAgent(agent: CodeAgentFixture): ComposerChoice {
   return { kind: "code", agent: agent.id, model: agent.defaultModel, effort: agent.defaultEffort };

@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { i18n } from "@lingui/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusFooter } from "@maipai/ui/src/elements/status-footer";
 import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
-import { codeApi } from "@/apps/code/codeApi";
+import { codeApi, type CodeSession } from "@/apps/code/codeApi";
+import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { useChatWorkspace } from "./chatWorkspacePane";
 import { useCodingOn } from "./composer/useCodingOn";
 import { ModeControl } from "./composer/ModeControl";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
-import { setPick, requestMenu, useComposerPick } from "./composer/composerPick";
+import { setPick, requestMenu, useComposerPick, PERMISSION_MODES, type PermissionMode } from "./composer/composerPick";
 import { useWorkerLocked } from "./composer/ComposerSlot";
 import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspaceFacts";
 
@@ -34,9 +35,20 @@ export function ChatWorkspaceFooter() {
   const codingOn = useCodingOn();
   const { permission } = useComposerPick();
   const workerLocked = useWorkerLocked(codingOn);
+  const queryClient = useQueryClient();
+  // The pick reaches the hub through the existing mode-set route (applies to the next turn). Auto-accept edits takes the hub's second yes first.
+  // A refusal leaves the pick as it was. The shown mode is the session's own when the composer lists it.
+  const apply = (next: CodeSession["mode"]) => {
+    if (!sessionId) return;
+    void codeApi.setMode(sessionId, next, next === "auto_edit").then(() => { setPick({ permission: next as PermissionMode }); return queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); }, () => undefined);
+  };
+  const confirm = useSelfEditConfirm(apply);
   if (!sessionId || !view.data) return null;
   const facts = workspaceFooterFacts(view.data, context.data);
+  const sessionMode = view.data.session.mode as PermissionMode;
+  const shown = PERMISSION_MODES.includes(sessionMode) ? sessionMode : permission;
+  const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
-  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col"><PhoneMetaRow facts={facts} mode={permission} onMode={(next) => setPick({ permission: next })} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} /></div> : null;
-  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{codingOn ? <div data-slot="chat-workspace-mode" className="flex px-3 pt-1"><ModeControl mode={permission} onMode={(next) => setPick({ permission: next })} /></div> : null}<ChatWorkspaceFooterView facts={facts} /></div>;
+  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}<PhoneMetaRow facts={facts} mode={shown} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} /></div> : null;
+  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{codingOn ? <div data-slot="chat-workspace-mode" className="flex px-3 pt-1"><ModeControl mode={shown} onMode={onMode} />{confirm.dialog}</div> : null}<ChatWorkspaceFooterView facts={facts} /></div>;
 }
