@@ -872,16 +872,16 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
 | `backend/src/lib/codingInstructions.ts` | MEASURE_FIRST_INSTRUCTIONS, voiceBlock, codingInstructions, measureFirstClosing |
 | `backend/src/lib/codingLedger.ts` | VERBS, emptyLedger, addEntry, notVerified, ledgerLines, parseLedgerLines |
-| `backend/src/lib/codingLocalAskTimeout.ts` | LOCAL_ASK_TIMEOUT_MS, __setLocalAskTimeoutForTests, ASK_TIMED_OUT_NOTICE, askTimeoutMs, startAskTimer, noteAskTimedOut |
+| `backend/src/lib/codingLocalAskTimeout.ts` | LOCAL_ASK_TIMEOUT_MS, __setLocalAskTimeoutForTests, askTimeoutOverride, ASK_TIMED_OUT_NOTICE, askTimeoutMs, startAskTimer |
 | `backend/src/lib/codingLocalCompact.ts` | LOCAL_COMPACT_REQUEST, LOCAL_COMPACT_COMMAND, LOCAL_COMPACT_EXTENSION, isLocalCompactRequest, withLocalCompact, markLocalCoder |
-| `backend/src/lib/codingLocalContext.ts` | recordLocalContext, localContextUsed, localContextMeter, __resetLocalContextForTests, observeLocal, mapLocalCompaction |
+| `backend/src/lib/codingLocalContext.ts` | recordLocalContext, localContextUsed, localContextMeter, forgetLocalContext, __resetLocalContextForTests, observeLocal |
 | `backend/src/lib/codingLocalFailureCopy.ts` | LOCAL_FAILURE_COPY, localFailureLine, agentVersionLine, fullFolderInText, fullFolderInLine, fullFolderError |
 | `backend/src/lib/codingLocalNames.ts` | localDisplayName |
-| `backend/src/lib/codingLocalOrphan.ts` | setOwedStore, oweLeftoverStops, endLeftoverRuns, assertLeftoverEnded, destroyOrOwe |
+| `backend/src/lib/codingLocalOrphan.ts` | setOwedStore, oweLeftoverStops, endLeftoverRuns, owesEnd, assertLeftoverEnded, destroyOrOwe |
 | `backend/src/lib/codingLocalTurnAttach.ts` | MAX_ATTACHMENTS, __setCodingImageInputForTests, codingModelReadsPictures, withLocalAttachments |
 | `backend/src/lib/codingLocalTurnMode.ts` | currentRoundMode, roundAllowances, localApprovalJson |
 | `backend/src/lib/codingLocalTurnSendNow.ts` | releaseAskForSendNow |
-| `backend/src/lib/codingLocalWatch.ts` | IDLE_REASON, DEFAULT_IDLE_MINUTES, __setIdleWatchForTests, idleMs, idleLine, runWithIdleWatch |
+| `backend/src/lib/codingLocalWatch.ts` | IDLE_REASON, DEFAULT_IDLE_MINUTES, __setIdleWatchForTests, idleMs, idleWatched, beat |
 | `backend/src/lib/codingMode.ts` | codingModeReadiness |
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
 | `backend/src/lib/codingNativeCommands.ts` | HOME_COMMANDS, recordNativeCommands, nativeCommandsOf, forgetNativeCommands, __resetNativeCommandsForTests, nativeCommandViews |
