@@ -69,6 +69,8 @@ import { i18n } from "@lingui/core";
 // much busier header slot is ever built here) - not re-litigated in
 // this comment a second time, see git history for the original.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { headerRoom, useParentWidth, type HeaderAction } from "@/apps/chat/chatHeaderRoom";
+import { CHAT_SETTINGS_PATH } from "@/shell/pages/ChatColumn";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@maipai/ui/src/ui/sheet";
 import { TitleSwitcher } from "@/shell/TitleSwitcher";
@@ -84,6 +86,9 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@maipai/ui/src/ui/dropdown-menu";
 import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
@@ -97,7 +102,7 @@ import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { ActivityGlyph } from "@maipai/ui/src/elements/activity-glyph";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CodingSessionDialogs, type SessionAction } from "@/apps/code/codingSessionDialogs";
 import { requestOpenWorkspacePane, useWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import type { PresenceRing } from "@/apps/chat/chatPresence";
@@ -205,6 +210,7 @@ function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { dat
 const PlusGlyph = getIcon("plus");
 const WorkspaceGlyph = getIcon("layout-grid");
 const CompactGlyph = getIcon("minimize");
+const SettingsGlyph = getIcon("settings");
 const HELPER_KINDS = [
   { id: "local", label: () => i18n._({ id: "Local", message: "Local" }) },
   { id: "claude-code", label: () => i18n._({ id: "Claude Code", message: "Claude Code" }) },
@@ -212,8 +218,10 @@ const HELPER_KINDS = [
   { id: "claude-api", label: () => i18n._({ id: "Claude API", message: "Claude API" }) },
 ] as const;
 
-export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMenu, menuExpanded, menuControls, onHistory, onCall }: { phoneRow?: boolean; trailing?: ReactNode } & ShellsProps = {}) {
+export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMenu, menuExpanded, menuControls, onHistory, onCall, chatSettings = false }: { phoneRow?: boolean; trailing?: ReactNode; chatSettings?: boolean } & ShellsProps = {}) {
   const ambient = useAmbientHeader();
+  const navigate = useNavigate();
+  const { probe, width: rowWidth } = useParentWidth();
   const onPhone = useIsPhoneLayout();
   const workspacePaneOpen = useWorkspacePaneOpen();
   const data = useChatHeaderData();
@@ -287,6 +295,20 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const openList = inBar ? data.onToggleSheet : onHistory;
   // S7: Compact conversation asks the open coding thread to compact itself (the thread listens for this event).
   const compactItem = data.codingSessionId ? <DropdownMenuItem onClick={() => window.dispatchEvent(new CustomEvent("maipai:compact-session", { detail: { sessionId: data.codingSessionId } }))}><CompactGlyph className="size-4" />{i18n._({ id: "Compact conversation", message: "Compact conversation" })}</DropdownMenuItem> : null;
+  // The room plan: the title always wins, so what the row cannot hold moves into the "..." menu (chatHeaderRoom.ts).
+  const present: HeaderAction[] = [];
+  if (data.codingSessionId) present.push("helper");
+  if (data.codingSessionId && !onPhone && !workspacePaneOpen) present.push("workspace");
+  if (chatSettings) present.push("settings");
+  const room = headerRoom(rowWidth, present, title.length, data.codingSessionId ? data.phoneSubline : undefined);
+  const helperItems = HELPER_KINDS.map((kind) => <DropdownMenuItem key={kind.id} onSelect={() => window.dispatchEvent(new CustomEvent("maipai:start-helper", { detail: { sessionId: data.codingSessionId, kind: kind.id } }))}>{kind.label()}</DropdownMenuItem>);
+  const settingsButton = <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })} onClick={() => navigate(CHAT_SETTINGS_PATH)}><SettingsGlyph className="size-[18px]" aria-hidden="true" /></Button>;
+  const overflowItems = room.overflow.length ? <>
+    {room.overflow.includes("helper") ? <DropdownMenuSub><DropdownMenuSubTrigger><PlusGlyph className="size-4" />{i18n._({ id: "Start a helper", message: "Start a helper" })}</DropdownMenuSubTrigger><DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent></DropdownMenuSub> : null}
+    {room.overflow.includes("workspace") ? <DropdownMenuItem onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" />{i18n._({ id: "Show workspace", message: "Show workspace" })}</DropdownMenuItem> : null}
+    {room.overflow.includes("settings") ? <DropdownMenuItem onClick={() => navigate(CHAT_SETTINGS_PATH)}><SettingsGlyph className="size-4" />{i18n._({ id: "Chat settings", message: "Chat settings" })}</DropdownMenuItem> : null}
+    <DropdownMenuSeparator />
+  </> : null;
   const exportItems = data.conversationExists === true && data.conversationId ? <>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "md")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as Markdown", message: "Export chat as Markdown" })}</DropdownMenuItem>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "txt")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as text", message: "Export chat as text" })}</DropdownMenuItem>
@@ -297,13 +319,13 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       {trailing}
       {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
       {data.companionRing === "working" || data.companionRing === "thinking" ? <ActivityGlyph variant="dots" label={data.companionActivityLine} /> : null}
-      {data.codingSessionId && !onPhone && !workspacePaneOpen ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Show workspace", message: "Show workspace" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show workspace", message: "Show workspace" })}</span></Button> : null}
-      {data.codingSessionId ? <DropdownMenu>
+      {room.inline.includes("workspace") ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Show workspace", message: "Show workspace" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show workspace", message: "Show workspace" })}</span></Button> : null}
+      {room.inline.includes("helper") ? <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Start a helper", message: "Start a helper" })}><PlusGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Helper", message: "Helper" })}</span></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" density="compact">
-          {HELPER_KINDS.map((kind) => <DropdownMenuItem key={kind.id} onSelect={() => window.dispatchEvent(new CustomEvent("maipai:start-helper", { detail: { sessionId: data.codingSessionId, kind: kind.id } }))}>{kind.label()}</DropdownMenuItem>)}
+          {helperItems}
         </DropdownMenuContent>
       </DropdownMenu> : null}
       <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -311,6 +333,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })}><MoreIcon className="size-[18px]" /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" density="compact">
+          {overflowItems}
           {onHistory ? <><DropdownMenuItem onClick={onHistory}><HistoryIcon className="size-4" />{i18n._({ id: "Chat history", message: "Chat history" })}</DropdownMenuItem><DropdownMenuSeparator /></> : null}
           <DropdownMenuItem onClick={() => setRenaming(true)}><PencilIcon className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
           {workspaceItems}{compactItem}
@@ -321,6 +344,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           {data.ttsAvailable ? <><DropdownMenuSeparator /><DropdownMenuCheckboxItem checked={data.autoReadReplies} onCheckedChange={data.onAutoReadRepliesChange}>{i18n._({ id: "Read replies aloud", message: "Read replies aloud" })}</DropdownMenuCheckboxItem></> : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      {room.inline.includes("settings") ? settingsButton : null}
       {workspacePicker}{sessionDialogs}
       <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
     </>
@@ -374,7 +398,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (shells || companionId) {
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? "" : data.title || name} media={newScreen ? null : media} mediaSize="md" activityLine={newScreen ? data.companionActivityLine : data.codingSessionId && data.phoneSubline ? data.phoneSubline : [name, data.companionActivityLine].filter(Boolean).join(" · ")} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} actions={<>{actions}{onCall ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Call {name}", message: "Call {name}", values: { name } })} onClick={onCall}><PhoneGlyph aria-hidden="true" /></Button> : null}</>} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <span ref={probe} hidden />
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? "" : data.title || name} media={newScreen ? null : media} mediaSize="md" activityLine={newScreen ? data.companionActivityLine : data.codingSessionId && data.phoneSubline ? room.subline : [name, data.companionActivityLine].filter(Boolean).join(" · ")} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} actions={<>{actions}{onCall ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Call {name}", message: "Call {name}", values: { name } })} onClick={onCall}><PhoneGlyph aria-hidden="true" /></Button> : null}</>} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>
@@ -457,6 +482,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
               ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
+          {chatSettings ? settingsButton : null}
         </>
       )}
       {workspacePicker}{sessionDialogs}

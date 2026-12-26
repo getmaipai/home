@@ -1243,12 +1243,6 @@ function ChatAmbientRing({ isSpeaking, voiceListening, wakeListening, person, co
   return null;
 }
 
-/** Chat settings sit in the header, left of the companion avatar, like every other section's settings. */
-function ChatHeaderActions() {
-  const navigate = useNavigate();
-  return <><Button type="button" variant="ghost" size="icon-lg" aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })} onClick={() => navigate(CHAT_SETTINGS_PATH)}><VoiceSettingsIcon aria-hidden="true" /></Button></>;
-}
-
 export function ChatPage({ person }: { person: Roster }) {
   // A phone keyboard lifts the composer in a populated thread too (tokens.css sizes the workspace by --keyboard-inset).
   useKeyboardInset();
@@ -2071,8 +2065,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   show control sits at this header's left edge, in flow. */}
               {companionShells ? (chatColumnBreakpoint.atLeast(960) ? <ChatHeaderBar shells onCall={callReady ? openVoiceFromHeader : undefined} /> : null) : <header data-slot="chat-header" className="hidden min-h-13 shrink-0 items-center gap-1 ps-5 pe-40 lg:flex">
                 {column.collapsed ? <SectionSidebarShowButton label={i18n._({ id: "Show conversations", message: "Show conversations" })} controls={CHAT_COLUMN_ID} onClick={() => column.setCollapsedPreference(false)} /> : null}
-                <ChatHeaderBar />
-                <ChatHeaderActions />
+                <ChatHeaderBar chatSettings />
               </header>}
           <ChatFindInSession onOpen={(hit) => setSearchOrigin({ conversationId: hit.conversation_id, turnId: hit.turn_id, role: hit.speaker === "user" ? "user" : "assistant", nonce: Date.now() })} />
           {bareMode ? (
