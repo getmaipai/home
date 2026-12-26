@@ -184,9 +184,10 @@ export function toSpecCredential(r: typeof codingCredentials.$inferSelect): Codi
 
 type Sum = { input_tokens: number; output_tokens: number; cached_tokens: number; cost_usd: number | null };
 const zero = (): Sum => ({ input_tokens: 0, output_tokens: 0, cached_tokens: 0, cost_usd: null });
-function add(into: Sum, r: { inputTokens: number; outputTokens: number; cachedTokens: number; costUsd: number | null }): void {
+function add(into: Sum, r: { agent?: string; inputTokens: number; outputTokens: number; cachedTokens: number; costUsd: number | null }): void {
   into.input_tokens += r.inputTokens; into.output_tokens += r.outputTokens; into.cached_tokens += r.cachedTokens;
-  if (r.costUsd != null) into.cost_usd = (into.cost_usd ?? 0) + r.costUsd;
+  // R6: the local coder runs on this home's own model, so a cost reported for it is never shown.
+  if (r.costUsd != null && r.agent !== "local") into.cost_usd = (into.cost_usd ?? 0) + r.costUsd;
 }
 const plus = (a: Sum, b: Sum): Sum => ({ input_tokens: a.input_tokens + b.input_tokens, output_tokens: a.output_tokens + b.output_tokens, cached_tokens: a.cached_tokens + b.cached_tokens, cost_usd: a.cost_usd == null && b.cost_usd == null ? null : (a.cost_usd ?? 0) + (b.cost_usd ?? 0) });
 export type UsageSummary = {

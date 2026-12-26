@@ -36,7 +36,7 @@ export type CodingPart =
   | { type: "attachment"; kind: "image" | "file"; name: string; mime?: string; bytes?: number; path?: string; sent_to: string | null }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
-  | { type: "usage"; input: number; output: number }
+  | { type: "usage"; input: number; output: number; /** R6: seconds the local coder ran this turn (idle time between turns is not counted). */ seconds?: number }
   | { type: "notice"; text: string }
   | { type: "compaction"; label: "Thread compacted"; text: string; keep_from_seq: number }
   /** The files a finished turn changed, read inside the sandbox after the turn (W1-E). `total` is every file the count saw; `files` holds at most the first 20. */

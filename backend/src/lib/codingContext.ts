@@ -43,7 +43,7 @@ export async function sessionContext(person: PersonRow, sessionId: string): Prom
   let used: SessionContext | null = null; let bytes = 0; let compacted: { text: string; keep_from_seq: number } | null = null;
   for (const m of messages) for (const part of m.parts) if (part.type === "compaction") compacted = { text: part.text, keep_from_seq: part.keep_from_seq };
   for (const m of messages) for (const part of m.parts) {
-    if (part.type === "usage") used = { used_tokens: part.input + part.output, window_tokens: null, source: "engine", model_name: null };
+    if (part.type === "usage") { if (part.input + part.output > 0) used = { used_tokens: part.input + part.output, window_tokens: null, source: "engine", model_name: null }; }
     else if (part.type === "text") { if (!compacted || m.seq >= compacted.keep_from_seq) bytes += Buffer.byteLength(part.text); }
     else if (part.type === "compaction") bytes += Buffer.byteLength(part.text);
     else if (part.type === "tool" && (!compacted || m.seq >= compacted.keep_from_seq)) bytes += Buffer.byteLength(part.summary) + Buffer.byteLength(part.output ?? "");
