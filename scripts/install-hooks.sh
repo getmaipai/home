@@ -14,6 +14,7 @@ if [ -f "$hook" ] && grep -q "$marker" "$hook"; then
   if [ "$(tail -n 5 "$hook")" = "$block" ]; then echo "already installed: $hook"; exit 0; fi
   # an older form: drop everything from the marker on, then rewrite the block
   tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
   sed "/^$marker\$/,\$d" "$hook" > "$tmp"
   cat "$tmp" > "$hook"; rm -f "$tmp"
 fi
