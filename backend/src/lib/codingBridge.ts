@@ -6,6 +6,7 @@
 //   - a session that has read content from outside the house is tainted, which only ever makes the brake stricter.
 // Rule 6a: household log lines written here carry ids, counts and reason codes only; the text, command, path and host stay in the person's own records.
 import { eq } from "drizzle-orm";
+import { CodingEventBody } from "@maipai/spec/gen/ts/coding-event-body.js";
 import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
@@ -55,7 +56,11 @@ let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
 export const __setComputerAskTimeoutForTests = (ms: number | null): void => { computerAskTimeoutMs = ms ?? COMPUTER_ASK_TIMEOUT_MS; };
 export type PermissionAnswer = "allow" | "deny";
 /** What the bridge gives the agent for one turn. */
-export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer> }
+/** P2-T3: one streamed spec event (CodingEvent kinds text_delta, tool_start, tool_end, approval_ask, question, plan_update, usage, state, helper_start, helper_end). */
+export type CodingStreamEvent = { kind: CodingStreamKind; detail: Record<string, unknown> };
+export const CODING_STREAM_KINDS = ["text_delta", "tool_start", "tool_end", "approval_ask", "question", "plan_update", "usage", "state", "helper_start", "helper_end"] as const;
+export type CodingStreamKind = (typeof CODING_STREAM_KINDS)[number];
+export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer>; /** Agents that speak the spec stream (ACP adapters, the fake agent in tests) report here. A body that does not match its kind is dropped. */ stream?(event: CodingStreamEvent): void }
 
 interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean }
 const pending = new Map<string, Pending>();
@@ -231,6 +236,12 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
   const owner = (): PersonRow | undefined => db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
 
   return {
+    stream(event) {
+      if (!CodingEventBody.safeParse(event).success) { appendLogLine(`coding stream_dropped session=${sessionId} kind=${String(event?.kind)}`); return; }
+      // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds.
+      if (event.kind === "text_delta") { if ((event.detail as { channel?: string }).channel !== "reasoning") this.emit({ kind: "text", text: String((event.detail as { text: string }).text) }); return; }
+      recordCodingEvent({ sessionId, personId, kind: event.kind, detail: event.detail });
+    },
     emit(event) {
       switch (event.kind) {
         case "text": {

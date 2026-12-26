@@ -2101,6 +2101,13 @@
       "when": 1798191859782,
       "tag": "0300_colorful_clint_barton",
       "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "6",
+      "when": 1798245116806,
+      "tag": "0301_dry_kid_colt",
+      "breakpoints": true
     }
   ]
 }
