@@ -375,3 +375,32 @@ describe("the news shelf row (KS-05)", () => {
     expect(row()).toBeUndefined();
   });
 });
+
+describe("git host rows (CODE-PR-02)", () => {
+  const ids = ["git-host:token-check", "git-host:push", "git-host:pull-request", "git-host:checks"];
+  const has = () => platformConnections().filter((r) => r.id.startsWith("git-host")).map((r) => r.id);
+  test("no connection, no rows; an active GitHub and Gitea connection add four rows naming both hosts; revoking removes them", async () => {
+    const { storeConnection, revokeGitConnection } = await import("@/lib/gitConnections");
+    const { db } = await import("@/db"); const { people } = await import("@/db/schema"); const { newPersonId } = await import("@/lib/id"); const { nextHlc } = await import("@/lib/hlc");
+    const id = newPersonId(); const at = new Date().toISOString();
+    db.insert(people).values({ id, displayName: "Willow", role: "owner", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+    expect(has()).toEqual([]);
+    const a = storeConnection(id, "github", "github.com", { account: "willow", expiresAt: null }, "tok-123456789", "test");
+    storeConnection(id, "gitea", "git.example.com", { account: "willow", expiresAt: null }, "tok-123456789", "test");
+    expect(has()).toEqual(ids);
+    const checks = platformConnections().find((r) => r.id === "git-host:checks")!;
+    expect(checks.destination).toBe("github.com, git.example.com"); expect(checks.what).toContain("Nothing anyone in the house said");
+    expect(JSON.stringify(platformConnections().filter((r) => r.id.startsWith("git-host")))).not.toContain("tok-123456789");
+    revokeGitConnection(id, a.id);
+    expect(platformConnections().find((r) => r.id === "git-host:push")!.destination).toBe("git.example.com");
+  });
+  test("a failing or expired connection reaches nothing and shows no row", async () => {
+    const { storeConnection, markGitConnectionFailing } = await import("@/lib/gitConnections");
+    const { db } = await import("@/db"); const { people } = await import("@/db/schema"); const { newPersonId } = await import("@/lib/id"); const { nextHlc } = await import("@/lib/hlc");
+    const id = newPersonId(); const at = new Date().toISOString();
+    db.insert(people).values({ id, displayName: "Willow", role: "owner", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+    const a = storeConnection(id, "github", "github.com", { account: "willow", expiresAt: null }, "tok-123456789", "test");
+    markGitConnectionFailing(id, a.id); expect(has()).toEqual([]);
+    storeConnection(id, "gitea", "git.example.com", { account: "willow", expiresAt: new Date(Date.now() - 1000).toISOString() }, "tok-123456789", "test"); expect(has()).toEqual([]);
+  });
+});

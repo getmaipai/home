@@ -29,7 +29,7 @@ import { ACOUSTID_HOST, acoustIdKey, identifyMode, shazamEnabled } from "@/lib/m
 import { webSourcesPicked } from "@/lib/retrieval/webSources";
 import { DDGS_DESTINATION_HOST } from "@/lib/retrieval/ddgsSource";
 import { db } from "@/db";
-import { priceWatches } from "@/db/schema";
+import { gitConnections, priceWatches } from "@/db/schema";
 import { isNull } from "drizzle-orm";
 import { ddgsConfigured } from "@/lib/retrieval/ddgsConfig";
 import { NEWS_FULL_TEXT_PREFETCH_KEY } from "@/settings/newsKeys";
@@ -44,6 +44,16 @@ import { isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
 import { hasBotReleaseAssets } from "@/lib/botRelease";
 import { listInstances } from "@/lib/connectors/instances";
 import { accountPrivacyRows } from "@/lib/accounts/privacyRows";
+
+/** The git hosts someone in the household has an active connection to (GitHub, and each Gitea server an adult connected), or null when there are none.
+ * "No host, no row": a revoked, expired or failing connection reaches nothing, so it adds nothing. */
+function gitHostsConnected(): string | null {
+  const now = Date.now();
+  const hosts = db.select().from(gitConnections).all()
+    .filter((c) => c.status === "active" && !c.revokedAt && c.tokenEncrypted && (!c.expiresAt || Date.parse(c.expiresAt) > now))
+    .map((c) => c.host);
+  return hostsOf(hosts.map((h) => `https://${h}`));
+}
 
 function ddgsPicked(): boolean {
   return webSourcesPicked().includes("ddgs");
@@ -115,6 +125,7 @@ export function platformConnections(): PrivacyConnection[] {
   // the household has a Stack with the coding feature available, these
   // install and inbound rows do not describe a connection it can make.
   const codingVisible = getHouseholdSettingValue("coding.enabled") === true || isStackConfigured();
+  const gitHosts = gitHostsConnected();
 
   const rows: (PrivacyConnection | null)[] = [
     !isRemoteStackSelected() ? {
@@ -175,6 +186,23 @@ export function platformConnections(): PrivacyConnection[] {
     row("platform:coding-engine-download", codingVisible ? "github.com" : null, {
       when: "once, when an admin installs the Splash coding engine",
       what: DOWNLOAD_CARRIES,
+    }),
+    // A person's own git host (CODE-PR-02): every call below carries that person's access token and names only the repository, never anything anyone said.
+    row("git-host:token-check", gitHosts, {
+      when: "once, when an adult connects a git host in Settings, Coding",
+      what: "one read of the account the access token belongs to. It carries the token, which proves who is asking, and your home's internet address. Nothing anyone in the house said, asked, or saved.",
+    }),
+    row("git-host:push", gitHosts, {
+      when: "when an adult confirms Push on a coding session",
+      what: "the session's branch and its files, after Home checks them for secrets, with the adult's access token and your home's internet address. Nothing anyone in the house said or asked.",
+    }),
+    row("git-host:pull-request", gitHosts, {
+      when: "when an adult confirms Open pull request on a coding session",
+      what: "the owner and repository name, the branch names, and the title and description the adult wrote, with their access token. Nothing else anyone in the house said or saved.",
+    }),
+    row("git-host:checks", gitHosts, {
+      when: "while a pull request opened from Home is open and its checks are still running, at most about once a minute, and when an adult presses Check again",
+      what: "the owner and repository name, the commit and the pull request number, with the adult's access token. It reads the checks and the pull request state and sends nothing else. Nothing anyone in the house said, asked, or saved.",
     }),
     // Home Assistant's own-LAN sensor stream gets its row below only when
     // the household has configured the existing URL and token. Telegram

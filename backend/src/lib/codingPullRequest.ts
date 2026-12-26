@@ -10,6 +10,7 @@ import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
 import { gitCredentialFor, markGitConnectionFailing } from "@/lib/gitConnections";
 import { HOME_USER_AGENT } from "@/lib/outbound";
+import { consumeGitHostBucket, safeLink } from "@/lib/codingChecks";
 import { CodingSessionError, getSessionRow, requireCodingAccess } from "@/lib/codingSessions";
 import { pushCodingSession } from "@/lib/codingShare";
 import { recordCodingEvent } from "@/lib/codingEvents";
@@ -42,6 +43,8 @@ export async function createCodingPullRequest(person: PersonRow, sessionId: stri
   const headers: Record<string, string> = { "user-agent": HOME_USER_AGENT, accept: credential.kind === "github" ? "application/vnd.github+json" : "application/json", "content-type": "application/json",
     authorization: credential.kind === "github" ? `Bearer ${credential.token}` : `token ${credential.token}` };
   const payload = credential.kind === "github" ? { title, head: repo.work_branch, base: repo.base_branch, body: BODY, draft } : { title: draft ? `WIP: ${title}` : title, head: repo.work_branch, base: repo.base_branch, body: BODY };
+  // One bucket per connection and host, shared with the check reads (lib/codingChecks.ts): a burst of reads cannot be followed by an unpaced POST.
+  if (!consumeGitHostBucket(credential.id, url.hostname)) throw new CodingSessionError("bad_input", "Home is pacing its requests to the git host. Wait a few seconds and try again; the branch is already pushed.");
   let res: Response;
   try {
     await assertNotPrivateHost(url.hostname, testDeps.dnsLookup);
@@ -67,6 +70,3 @@ export async function createCodingPullRequest(person: PersonRow, sessionId: stri
   return pr;
 }
 
-function safeLink(value: string, host: string): string | null {
-  try { const u = new URL(value); return u.protocol === "https:" && u.hostname.toLowerCase() === host.toLowerCase() && !u.username && !u.password ? u.href : null; } catch { return null; }
-}
