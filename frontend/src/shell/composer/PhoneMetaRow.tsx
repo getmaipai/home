@@ -17,7 +17,7 @@ export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onW
         <ModeControl mode={mode} {...(modeLabel ? { label: modeLabel } : {})} onMode={onMode} />
         {files !== undefined && files > 0 ? <Button variant="ghost" size="xs" data-fact="files" aria-label={filesLabel} className="text-muted-foreground" onClick={requestOpenWorkspaceChanges}><span className="tabular-nums">{filesLabel}</span></Button> : null}
         {activity ? <span data-slot="status-activity"><ActivityFact text={activity} /></span> : null}
-        {facts.model ? <Button variant="ghost" size="xs" data-fact="model" data-locked={workerLocked ? "true" : undefined} aria-label={i18n._({ id: "Who answers", message: "Who answers" })} className="ml-auto text-muted-foreground" onClick={onWorker}>{facts.model}</Button> : null}
+        {facts.model ? <span className="ml-auto"><Button variant="ghost" size="xs" data-fact="model" data-locked={workerLocked ? "true" : undefined} aria-label={i18n._({ id: "Who answers", message: "Who answers" })} className="text-muted-foreground" onClick={onWorker}>{facts.model}</Button></span> : null}
         {percent !== undefined ? <span data-fact="context" className={facts.model ? "flex items-center gap-1" : "ml-auto flex items-center gap-1"}>
           <span role="progressbar" aria-label={i18n._({ id: "Context used", message: "Context used" })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-[3px] w-10 overflow-hidden rounded-full bg-border"><span className="block h-full bg-muted-foreground" style={{ width: `${percent}%` }} /></span>
           <span className="font-mono tabular-nums">{percent}%</span>
