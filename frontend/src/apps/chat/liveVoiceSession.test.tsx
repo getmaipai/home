@@ -132,7 +132,7 @@ function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakin
               onInterrupt={session.onInterrupt}
               extra={(
                 <TooltipIconButton asChild tooltip="Voice settings">
-                  <Link to="/settings/voices" aria-label="Voice settings">
+                  <Link to="/settings/ai-media/voices" aria-label="Voice settings">
                     <SettingsIcon />
                   </Link>
                 </TooltipIconButton>
@@ -1744,6 +1744,6 @@ describe("live voice session", () => {
     const view = render(<Harness open={true} onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={fixture} sentTexts={[]} />);
     await waitFor(() => expect(view.getByText("Listening")).toBeTruthy());
     const gear = view.getByRole("link", { name: "Voice settings" });
-    expect(gear.getAttribute("href")).toBe("/settings/voices");
+    expect(gear.getAttribute("href")).toBe("/settings/ai-media/voices");
   });
 });

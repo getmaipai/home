@@ -15,6 +15,7 @@ import { SettingsRenderer } from "@maipai/ui/src/settings/SettingsRenderer";
 import { searchSettings, type ScopedValues } from "@maipai/ui/src/settings/searchSettings";
 import {
   areaAllows,
+  audienceAllows,
   resolveTab,
   firstVisibleSection,
   resolveHref,
@@ -46,7 +47,6 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 /** The kit's `lg` breakpoint: from here the column and the content sit side
  * by side; below it the shell drills in (the column alone, then a section). */
 const DESKTOP_MIN_WIDTH = 960;
-const CODING_GROUPS = ["household.coding", "household.coding_people", "household.coding_limits"];
 
 /** `/settings/:area/:section?`: one settings area in the kit's one settings
  * shell (RULES S4). This page holds data only: the area from the spec, who is
@@ -55,7 +55,7 @@ const CODING_GROUPS = ["household.coding", "household.coding_people", "household
  * their own Settings page before any household request is made. */
 export function SettingsAreaPage({ person, onPersonChange }: { person: Roster; onPersonChange: () => void | Promise<void> }) {
   useHeaderExtra(PageHeaderTitle);
-  const { section: areaId } = useParams();
+  const { section: areaId, detailId: detailParam } = useParams();
   const [search] = useSearchParams();
   const location = useLocation();
   const { areas: packageAreas, ready } = usePackageAreas();
@@ -67,34 +67,34 @@ export function SettingsAreaPage({ person, onPersonChange }: { person: Roster; o
     : homeArea ?? packageArea;
   // A package's area is known only once the app list has answered: wait for it, never bounce to Account first.
   // STACK-MENU-SYNC-01: an address that moved into Settings, Stack (the old AI and models section, the Styles tab of Media) goes to its new place.
-  const movedTo = movedSettingsTarget(areaId, search.get("tab") ?? undefined, location.hash.length > 1 ? location.hash.slice(1) : undefined);
+  const movedTo = movedSettingsTarget(areaId, search.get("tab") ?? undefined, location.hash.length > 1 ? location.hash.slice(1) : undefined, search.get("device") ?? detailParam);
   if (movedTo) return <Navigate to={movedTo} replace />;
   if (!area && !ready) return <Progress mode="spinner" label={i18n._({ id: "Loading settings", message: "Loading settings" })} />;
-  if (!area) return <Navigate to={settingsPath("profile")} replace />;
+  if (!area) return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
   const routeViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" as const : person.role as SettingsViewer["role"] };
   // UNSEEN-01 (C10): a child or teen has no household settings to see; the address sends them to their own settings without a word.
   const keepsOut = isMinor(person);
   if (!areaAllows(area, routeViewer)) {
-    if (keepsOut) return <Navigate to={settingsPath("profile")} replace />;
+    if (keepsOut) return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
     if (area.id === "settings" && area.sections.find((section) => section.id === areaId)?.scope === "household") return (
       <>
         <Empty>
           <EmptyHeader>
             <EmptyDescription>{i18n._({ id: "An owner or admin sets this.", message: "An owner or admin sets this." })}</EmptyDescription>
           </EmptyHeader>
-          <Button variant="link" nativeButton={false} role="link" render={<Link to={settingsPath("profile")} />}>{i18n._({ id: "Open your settings", message: "Open your settings" })}</Button>
+          <Button variant="link" nativeButton={false} role="link" render={<Link to={settingsPath("account", undefined, undefined, "profile")} />}>{i18n._({ id: "Open your settings", message: "Open your settings" })}</Button>
         </Empty>
       </>
     );
-    return <Navigate to={settingsPath("profile")} replace />;
+    return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
   }
   const requestedSection = area.id === "settings" ? area.sections.find((section) => section.id === areaId) : undefined;
-  if (requestedSection?.scope === "household" && keepsOut) return <Navigate to={settingsPath("profile")} replace />;
+  if (requestedSection?.scope === "household" && keepsOut) return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
   if (requestedSection?.scope === "household" && person.role !== "owner" && person.role !== "admin") return (
     <>
       <Empty>
         <EmptyHeader><EmptyDescription>{i18n._({ id: "An owner or admin sets this.", message: "An owner or admin sets this." })}</EmptyDescription></EmptyHeader>
-        <Button variant="link" nativeButton={false} role="link" render={<Link to={settingsPath("profile")} />}>{i18n._({ id: "Open your settings", message: "Open your settings" })}</Button>
+        <Button variant="link" nativeButton={false} role="link" render={<Link to={settingsPath("account", undefined, undefined, "profile")} />}>{i18n._({ id: "Open your settings", message: "Open your settings" })}</Button>
       </Empty>
     </>
   );
@@ -103,7 +103,10 @@ export function SettingsAreaPage({ person, onPersonChange }: { person: Roster; o
 
 function scopesOf(area: SettingsAreaDef, viewer: SettingsViewer): Scope[] {
   const scopes = new Set<Scope>();
-  for (const section of area.sections) for (const card of section.cards ?? []) if (card.scope) scopes.add(card.scope);
+  for (const section of area.sections) {
+    for (const card of section.cards ?? []) if (card.scope) scopes.add(card.scope);
+    for (const page of section.pages ?? []) for (const card of page.cards ?? []) if (card.scope) scopes.add(card.scope);
+  }
   // An adult may only load the household scope from an admin-visible page.
   if (viewer.role !== "owner" && viewer.role !== "admin") scopes.delete("household");
   return [...scopes];
@@ -112,7 +115,7 @@ function scopesOf(area: SettingsAreaDef, viewer: SettingsViewer): Scope[] {
 function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageArea }: { area: SettingsAreaDef; packageAreas: readonly SettingsAreaDef[]; person: Roster; onPersonChange: () => void | Promise<void>; packageArea: boolean }) {
   const routeParams = useParams();
   const sectionId = packageArea ? routeParams.detailId : routeParams.section;
-  const detailId = packageArea ? undefined : routeParams.detailId;
+  const routeDetailId = packageArea ? undefined : routeParams.detailId;
   const pagePath = (id?: string, pageTab?: string) => packageArea && area.id !== "clock"
     ? `/settings/${area.id}${id ? `/${id}` : ""}`
     : settingsPath(id, pageTab);
@@ -123,12 +126,12 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const desktop = useBreakpoint().atLeast(DESKTOP_MIN_WIDTH);
   const query = params.get("q") ?? "";
   const registryQuery = useQuery<SettingsKey[]>({ queryKey: ["settings-registry"], queryFn: () => api.settingsRegistry(), staleTime: Infinity });
-  const robotQuery = useQuery<DeviceInfo[]>({ queryKey: ["robot-devices"], queryFn: () => api.robotDevices(), enabled: area.id === "settings" && sectionId === "apps" && Boolean(detailId) });
+  const robotQuery = useQuery<DeviceInfo[]>({ queryKey: ["robot-devices"], queryFn: () => api.robotDevices(), enabled: area.id === "settings" && sectionId === "devices" && Boolean(routeDetailId) });
   const { capabilities, ready } = useSettingsCapabilities(person, true);
   const viewer: SettingsViewer = useMemo(() => ({ ...baseViewer(person), capabilities }), [person, capabilities]);
   const packageKeys = registryQuery.data ? packageAreaKeySet(packageAreas, registryQuery.data) : undefined;
   const registry = registryQuery.data
-    ? visibleRegistry(registryQuery.data, viewer.band, area.id === "settings" && sectionId === "advanced" ? registryQuery.data.filter((key) => key.level === "expert" && ["household.network_port", "household.ai_developer", "media.budget"].includes(key.lives_in)).map((key) => key.key) : [], packageKeys)
+    ? visibleRegistry(registryQuery.data, viewer.band, area.id === "settings" && sectionId === "system" ? registryQuery.data.filter((key) => key.level === "expert" && ["household.network_port", "household.ai_developer", "media.budget"].includes(key.lives_in)).map((key) => key.key) : [], packageKeys)
     : undefined;
 
   const scopes = scopesOf(area, viewer);
@@ -143,8 +146,11 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const policyViewer: SettingsViewer = useMemo(() => ({ ...viewer, role: person.role === "owner" ? "admin" : viewer.role, capabilities: ready ? capabilities : [] }), [viewer, person.role, ready, capabilities]);
   const groups = registry ? visibleGroups(area, policyViewer, registry, "home") : [];
   const active = groups.flatMap((group) => group.sections).find((section) => section.id === sectionId);
+  const activePage = area.id === "settings" ? active?.pages?.find((page) => page.id === routeDetailId) : undefined;
+  // A page of a section (`/settings/<section>/<page>`) is not a detail id.
+  const detailId = packageArea || activePage ? undefined : routeDetailId;
   const sectionDefinition = area.sections.find((section) => section.id === sectionId);
-  const tabs = useMemo(() => active ? (detailId && active.detail ? active.detail.tabs ?? [] : visibleTabs(active, policyViewer)) : [], [active, detailId, policyViewer]);
+  const tabs = useMemo(() => active ? (detailId && active.detail ? active.detail.tabs ?? [] : activePage ? [] : visibleTabs(active, policyViewer)) : [], [active, detailId, activePage, policyViewer]);
   const tab = resolveTab(tabs, params.get("tab") ?? undefined);
   const currentTab = params.get("tab") ?? tab;
   const first = registry ? firstVisibleSection(area, policyViewer, registry, "home") : undefined;
@@ -174,9 +180,10 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   if (sectionId && !active && !(sectionDefinition && sectionDefinition.needs && !ready)) {
     // AUDIT-UI-01: nothing to open here is a page that does not exist, never an empty shell.
     if (area.id === "settings" && !first) return <NotFoundPage />;
-    return <Navigate to={desktop && first ? pagePath(first.id) : settingsPath("profile")} replace />;
+    return <Navigate to={desktop && first ? pagePath(first.id) : settingsPath("account", undefined, undefined, "profile")} replace />;
   }
   if (detailId && !active?.detail) return <Navigate to={settingsPath(active?.id)} replace />;
+  if (activePage && !audienceAllows(policyViewer, activePage)) return <Navigate to={settingsPath(active?.id)} replace />;
   if (active?.detail && params.has("device") && !detailId) {
     const next = new URLSearchParams(params);
     const legacyId = next.get("device");
@@ -187,8 +194,8 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     return <Navigate to={`${detailPath}${next.size ? `&${next}` : ""}${location.hash}`} replace />;
   }
   // An arrow row asked for directly (`/settings/chat/voice`) goes where it points.
-  if (active?.kind === "link") return <Navigate to={resolveHref(active.href ?? settingsPath("profile"), viewer)} replace />;
-  if (!sectionId && !desktop && !first && area.id !== "settings") return <Navigate to={settingsPath("profile")} replace />;
+  if (active?.kind === "link") return <Navigate to={resolveHref(active.href ?? settingsPath("account", undefined, undefined, "profile"), viewer)} replace />;
+  if (!sectionId && !desktop && !first && area.id !== "settings") return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
 
   const focusKey = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : undefined;
   const values: ScopedValues = {};
@@ -196,7 +203,9 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
 
   let content: ReactNode = null;
   if (query.trim()) {
-    const results = searchSettings(area, registry, values, viewer, query, { honouredBy: "home" });
+    // The kit searches a section's own cards, so the cards of each page this viewer may open are searched with them.
+    const searchable: SettingsAreaDef = { ...area, sections: area.sections.map((section) => ({ ...section, cards: [...(section.cards ?? []), ...(section.pages ?? []).filter((page) => audienceAllows(policyViewer, page)).flatMap((page) => page.cards ?? [])] })) };
+    const results = searchSettings(searchable, registry, values, viewer, query, { honouredBy: "home" });
     const byCrumb = new Map<string, typeof results>();
     for (const result of results) byCrumb.set(result.breadcrumb, [...(byCrumb.get(result.breadcrumb) ?? []), result]);
     content = results.length === 0
@@ -227,7 +236,12 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
         </div>
       );
   } else if (active) {
-    content = detailId && active.detail
+    content = activePage
+      // Coding access draws its own admin cards, and the assistant keys sit with it.
+      ? area.id === "settings" && active.id === "ai-media" && activePage.id === "coding"
+        ? <><CodingAdminSettings viewer={person} /><AssistantKeysSettings viewer={person} /></>
+        : <>{activePage.view ? <SettingsView view={activePage.view} person={person} onPersonChange={onPersonChange} /> : null}{activePage.cards?.length || activePage.id === "memories" ? <SettingsSectionContent section={{ ...active, cards: activePage.cards, view: undefined, lead_view: undefined, trail_view: undefined, kind: "keys" }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={activePage.id} /> : null}</>
+      : detailId && active.detail
       ? <SettingsView view={active.detail.view} person={person} onPersonChange={onPersonChange} tab={tab} detailId={detailId} />
       : area.id === "podcasts" && active.id === "skip"
       ? <SettingsView view="podcasts.skip" person={person} onPersonChange={onPersonChange} />
@@ -235,19 +249,16 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       ? <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.media_online"]} includeKeys={["podcasts.directory.enabled", "podcasts.directory.teens"]} titleOverrides={{ "household.media_online": "Finding shows" }} />
       : active.kind === "view"
       ? <>{(active.tabs?.find((item) => item.id === currentTab)?.view ?? active.view) ? <SettingsView view={(active.tabs?.find((item) => item.id === currentTab)?.view ?? active.view)!} person={person} onPersonChange={onPersonChange} tab={currentTab} /> : null}</>
-      : area.id === "settings" && active.id === "stack" && currentTab === "maintain"
-        // STACK-MENU-SYNC-01: Maintain keeps the coding admin and the assistant keys that were tabs of AI and models; the coding cards are drawn by the admin page, not twice.
-        ? <><SettingsSectionContent section={{ ...active, cards: active.cards?.filter((card) => !CODING_GROUPS.includes(card.group ?? "")) }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={currentTab} /><CodingAdminSettings viewer={person} /><AssistantKeysSettings viewer={person} /></>
-          : <SettingsSectionContent section={active} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={currentTab} />;
+      : <SettingsSectionContent section={active} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={currentTab} />;
   }
 
-  const detailName = area.id === "settings" && active?.id === "apps" && detailId
+  const detailName = area.id === "settings" && active?.id === "devices" && detailId && !activePage
     ? robotQuery.data?.find((device) => device.id === detailId)?.name ?? active.label
     : undefined;
 
   const checklistItems = setupChecklist.checklist.data ?? [];
   const checklistOpenCount = checklistItems.filter((item) => !item.done).length;
-  if (area.id === "settings" && active?.id === "household" && tab === "general" && checklistOpenCount > 0) {
+  if (area.id === "settings" && active?.id === "system" && !activePage && (tab === undefined || tab === "general") && checklistOpenCount > 0) {
     content = <>
       <Card>
         <CardHeader>
@@ -283,13 +294,15 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     <SettingsShell
       layout={desktop ? "docked" : "default"}
       labels={{ columnTitle: "Settings" }}
-      trail={detailId ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "", tab) }, { label: detailName ?? active?.label ?? detailId }] : undefined}
+      trail={activePage ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "") }, { label: activePage.label }] : detailId ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "", tab) }, { label: detailName ?? active?.label ?? detailId }] : undefined}
       contentAs="section"
       area={area}
       viewer={viewer}
       registry={registry}
       honouredBy="home"
       activeSection={active?.id}
+      activePage={activePage?.id}
+      onOpenPage={(id) => { if (confirmRouteLeave()) navigate(`${pagePath(active?.id)}${active?.id ? `/${encodeURIComponent(id)}` : ""}`); }}
       tabs={tabs}
       tab={tab}
       onTabChange={(id) => { if (confirmRouteLeave()) setParams((current) => { const next = new URLSearchParams(current); if (id === tabs[0]?.id) next.delete("tab"); else next.set("tab", id); return next; }); }}
@@ -297,7 +310,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       onNavigate={(to) => { if (confirmRouteLeave()) navigate(to.kind === "link" ? to.href : pagePath(to.sectionId)); }}
       searchQuery={query}
       onSearchChange={(next) => setParams((current) => { const updated = new URLSearchParams(current); if (next) updated.set("q", next); else updated.delete("q"); return updated; }, { replace: true })}
-      onBack={() => { if (confirmRouteLeave()) navigate(packageArea ? `/settings/${area.id}` : settingsPath(detailId ? active?.id : undefined)); }}
+      onBack={() => { if (confirmRouteLeave()) navigate(packageArea ? `/settings/${area.id}` : settingsPath(activePage || detailId ? active?.id : undefined)); }}
     >
       {active?.scope === "household" && !detailId ? <p className="mb-4 text-supporting text-muted-foreground">{i18n._({ id: "Applies to everyone at home", message: "Applies to everyone at home" })}</p> : null}
       {content}

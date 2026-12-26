@@ -25,9 +25,7 @@ import { VoiceManagerSection } from "@/apps/settings/VoiceManagerSection";
 import { AiModelsPage } from "@/apps/settings/AiModelsPage";
 import { AiAlwaysOnView } from "@/apps/settings/AiJobCardView";
 import { withStackDown } from "@/apps/settings/stack/StackDown";
-import { StackGeneral } from "@/apps/settings/stack/StackGeneral";
 import { StackScreenStubs } from "@/apps/settings/stack/StackScreenStubs";
-import { StackEngines, StackMaintain, StackMonitor } from "@/apps/settings/stack/StackTabs";
 import type { Card as SpecCard } from "@maipai/ui/src/settings/settingsAudience";
 import { PeopleAccess } from "@/apps/settings/PeopleAccess";
 import { OwnMemories } from "@/apps/memory/PersonMemories";
@@ -58,6 +56,9 @@ import { useSettingsCapabilities } from "@/shell/pages/settings/useSettingsCapab
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import type { PersonRosterEntry, Roster } from "@/lib/api";
 import { PodcastSkipSettingsPage } from "@/shell/pages/PodcastSkipSettingsPage";
+import { StackAdminLink } from "@/apps/settings/StackAdminLink";
+import { EngineLinkCredentialSection } from "@/apps/settings/EngineLinkCredentialSection";
+import { HuggingFaceTokenSection } from "@/apps/settings/HuggingFaceTokenSection";
 
 export interface SettingsViewProps {
   person: Roster;
@@ -112,13 +113,13 @@ function DeviceAppearanceSettings() { return <DeviceAppearanceControl />; }
 function ChatSkillsSettings({ person }: SettingsViewProps) { return <ChatSkillsSection person={person} />; }
 function ChatShortcutsSettings() { return <ChatShortcutsView />; }
 function HomeCommandsSettings({ person }: SettingsViewProps) { return <CommandsSection person={person} management />; }
-function HomeVoiceCatalogSettings() { useTabItem(i18n._({ id: "Voices", message: "Voices" })); return <VoiceManagerSection />; }
+function HomeVoiceCatalogSettings() { useTabItem(i18n._({ id: "Voices", message: "Voices" })); return <div className="flex min-w-0 flex-col gap-14"><VoiceManagerSection /><HuggingFaceTokenSection /></div>; }
 
 // ADMIN-HOME-SETTINGS-01: the household admin sections that had no entry.
 // Each is a trail view of its Home settings section (spec/settings/areas.json),
 // so the area's min_role gate (admin) is the only one this layer needs; the
 // hub still gates every call these make.
-// STACK-MENU-SYNC-01: Settings, Stack, Models: the AI and models page (the Stack's shared Models page; each feature's drives, tools and settings are tabs of its
+// STACK-MENU-SYNC-01: Settings, AI and media, AI and models: the AI and models page (the Stack's shared Models page; each feature's drives, tools and settings are tabs of its
 // own sheet), then a stub for each Models screen the Stack has and Home has no page for yet (Modes). The engine link and the engines console moved to Maintain,
 // and the hosted browser to Monitor (2026-12-02).
 function HomeEngineAdminSettings({ person, tab }: SettingsViewProps) {
@@ -151,10 +152,6 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.commands": HomeCommandsSettings,
   "home.voice_catalog": HomeVoiceCatalogSettings,
   "home.engine_admin": withStackDown(HomeEngineAdminSettings),
-  "stack.general": StackGeneral,
-  "stack.monitor": withStackDown(StackMonitor),
-  "stack.engines": withStackDown(StackEngines),
-  "stack.maintain": withStackDown(StackMaintain),
   "ai.glance": AiModelsPage,
   "ai.always_on": AiAlwaysOnView,
   "home.users_admin": HomeUsersAdminSettings,
@@ -165,6 +162,8 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.routines": RoutinesView,
   "home.computers_admin": ComputersAdmin,
   "home.agent_admin_status": AgentAdminStatus,
+  // Pairing with the engine computer is Home's own credential, so it stays in Home beside the link to the Stack admin.
+  "home.stack_admin_link": () => <div className="flex min-w-0 flex-col gap-14"><StackAdminLink /><EngineLinkCredentialSection /></div>,
   "home.media_pictures": MediaPicturesView,
   "home.media_videos": MediaVideosView,
   "home.media_music": MediaMusicView,

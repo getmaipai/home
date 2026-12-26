@@ -30,13 +30,14 @@ export function getSettingsAreas(): AreasFile {
       if (section.cards) section.cards = section.cards.filter((card) => card.group !== "household.news");
     }
     // ACCT-UI-02, MAIL-SEND-ALLOWLIST-01: Home-owned cards on the Apps integrations tab until a shared spec tag carries them.
-    const appsSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "apps" && section.cards);
+    const appsSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "connections");
+    const page = (id: string) => appsSection?.pages?.find((candidate) => candidate.id === id);
     for (const card of [
       { label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", tab: "integrations", collapsed: true },
       { label: "Your connections", group: "person.integrations", scope: "person", tab: "integrations" },
     ]) {
-      if (appsSection?.cards && !appsSection.cards.some((existing) => existing.group === card.group)) {
-        appsSection.cards.push(card as NonNullable<typeof appsSection.cards>[number]);
+      if (page("mail-calendar") && !page("mail-calendar")!.cards?.some((existing) => existing.group === card.group)) {
+        page("mail-calendar")!.cards = [...(page("mail-calendar")!.cards ?? []), card as AreaCard];
       }
     }
     for (const card of [
@@ -46,23 +47,49 @@ export function getSettingsAreas(): AreasFile {
       { label: "Other services", group: "household.service_other" },
       { label: "Mail checks", group: "household.service_mail" },
     ]) {
-      if (appsSection?.cards && !appsSection.cards.some((existing) => existing.group === card.group)) {
-        appsSection.cards.push({ ...card, scope: "household", min_role: "admin", tab: "integrations" } as NonNullable<typeof appsSection.cards>[number]);
+      const pageId = ({ "household.service_cameras": "cameras", "household.service_media": "plex", "household.service_storage": "storage-files", "household.service_other": "other", "household.service_mail": "mail-checks" } as Record<string, string>)[card.group]!;
+      const target = page(pageId);
+      if (target && !target.cards?.some((existing) => existing.group === card.group)) {
+        target.cards = [...(target.cards ?? []), { ...card, scope: "household", min_role: "admin" } as NonNullable<typeof target.cards>[number]];
       }
     }
-    const privacySection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "privacy" && section.cards);
-    if (privacySection?.cards && !privacySection.cards.some((card) => card.group === "household.notice")) {
-      privacySection.cards.push({ label: "What Home may notice", group: "household.notice", scope: "household", min_role: "admin", tab: "privacy" } as NonNullable<typeof privacySection.cards>[number]);
+    const privacySection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "people-safety");
+    const notice = privacySection?.pages?.find((candidate) => candidate.id === "notice");
+    if (notice && !notice.cards?.some((card) => card.group === "household.notice")) {
+      notice.cards = [...(notice.cards ?? []), { label: "What Home may notice", group: "household.notice", scope: "household", min_role: "admin" } as NonNullable<typeof notice.cards>[number]];
     }
-    const dataSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "data" && section.cards);
-    if (dataSection?.cards && !dataSection.cards.some((card) => card.group === "person.memory")) {
-      dataSection.cards.push({ label: "Memory", group: "person.memory", scope: "person", tab: "data" } as NonNullable<typeof dataSection.cards>[number]);
+    const dataSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "privacy-memory");
+    const memories = dataSection?.pages?.find((candidate) => candidate.id === "memories");
+    if (memories && !memories.cards?.some((card) => card.group === "person.memory")) {
+      memories.cards = [...(memories.cards ?? []), { label: "Memory", group: "person.memory", scope: "person" } as NonNullable<typeof memories.cards>[number]];
     }
     // COMP-07: the household's companion-tone switch sits in the Chat section for owners and admins, until a spec tag carries it.
-    const chatSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "chat" && section.cards);
-    if (chatSection?.cards && !chatSection.cards.some((card) => card.group === "household.chat")) {
-      chatSection.cards.push({ label: "Companion tone", group: "household.chat", scope: "household", min_role: "admin", tab: "personalization" } as NonNullable<typeof chatSection.cards>[number]);
+    const chatSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "assistant");
+    const personality = chatSection?.pages?.find((candidate) => candidate.id === "personality");
+    if (personality && !personality.cards?.some((card) => card.group === "household.chat")) {
+      personality.cards = [...(personality.cards ?? []), { label: "Companion tone", group: "household.chat", scope: "household", min_role: "admin" } as NonNullable<typeof personality.cards>[number]];
     }
+    const settings = cached.areas.find((area) => area.id === "settings");
+    const section = (id: string) => settings?.sections.find((candidate) => candidate.id === id);
+    const ensurePage = (sectionId: string, id: string, label: string, min_role: Role = "admin") => {
+      const parent = section(sectionId);
+      if (!parent) return undefined;
+      let target = parent.pages?.find((candidate) => candidate.id === id);
+      if (!target) { target = { id, label, min_role, cards: [] }; parent.pages = [...(parent.pages ?? []), target]; }
+      return target;
+    };
+    const addPageCard = (sectionId: string, pageId: string, label: string, group: string, scope: "household" | "person", min_role: Role = "admin") => {
+      const target = ensurePage(sectionId, pageId, label, min_role);
+      if (target && !target.cards?.some((card) => card.group === group)) target.cards = [...(target.cards ?? []), { label, group, scope, min_role }];
+    };
+    for (const [id, label, group] of [
+      ["cameras", "Cameras (Frigate)", "household.service_cameras"], ["plex", "Plex and Overseerr", "household.service_media"],
+      ["storage-files", "Storage and files", "household.service_storage"], ["other", "Other services", "household.service_other"], ["mail-checks", "Mail checks", "household.service_mail"],
+    ]) addPageCard("connections", id!, label!, group!, "household");
+    addPageCard("people-safety", "notice", "What Home may notice", "household.notice", "household");
+    addPageCard("assistant", "personality", "Companion tone", "household.chat", "household");
+    addPageCard("privacy-memory", "memories", "Memory", "person.memory", "person", "guest");
+    addPageCard("connections", "mail-calendar", "Your connections", "person.integrations", "person", "guest");
     // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
     if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
       id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],
@@ -98,7 +125,7 @@ function allows(viewer: SettingsViewer, gate: Gate): boolean {
   return true;
 }
 
-export interface SettingPlace { area: string; section: string; card: string; tab?: string }
+export interface SettingPlace { area: string; section: string; card: string; page?: string; tab?: string }
 
 /** Where the viewer finds a registry key: the area, section and card whose
  * card draws its group at its scope, at the key's level, with every gate on
@@ -119,11 +146,19 @@ export function placeSetting(key: SettingsKey, viewer: SettingsViewer): SettingP
         if (card.levels && !card.levels.includes(key.level as never)) continue;
         return { area: area.id, section: section.id, card: card.label, ...(card.tab ? { tab: card.tab } : {}) };
       }
+      for (const page of section.pages ?? []) {
+        if (!allows(viewer, page)) continue;
+        for (const card of (page.cards ?? []) as AreaCard[]) {
+          if (card.group !== key.lives_in || card.scope !== key.scope || !allows(viewer, card)) continue;
+          if (card.levels && !card.levels.includes(key.level as never)) continue;
+          return { area: area.id, section: section.id, page: page.id, card: card.label };
+        }
+      }
     }
   }
   return undefined;
 }
 
 export function settingHref(place: SettingPlace, key: string): string {
-  return `/settings/${place.section}${place.tab ? `?tab=${encodeURIComponent(place.tab)}` : ""}#${key}`;
+  return `/settings/${place.section}${place.page ? `/${place.page}` : ""}${place.tab ? `?tab=${encodeURIComponent(place.tab)}` : ""}#${key}`;
 }

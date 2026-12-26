@@ -8,52 +8,70 @@ const clockArea: SettingsAreaDef = {
   sections: [{ id: "clock", label: "Clock", icon: "clock", kind: "keys", scope: "person", cards: [{ scope: "person", group: "person.clock", label: "Alarms" }] }],
 };
 
-export const SETTINGS_AREAS = [...(areasFile.areas as unknown as SettingsAreaDef[]), clockArea].map((area) => ({
+export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown as SettingsAreaDef[]), clockArea].map((area) => ({
   ...area,
-  sections: area.sections.map((section) => ({
+  sections: area.sections.map((section): SettingsAreaDef["sections"][number] => {
+    const pages = [...(section.pages ?? [])];
+    const addPage = (id: string, label: string, page: Record<string, unknown>) => {
+      const index = pages.findIndex((candidate) => candidate.id === id);
+      const value = { id, label, ...page } as NonNullable<typeof section.pages>[number];
+      if (index < 0) pages.push(value); else pages[index] = { ...pages[index]!, ...value };
+    };
+    if (area.id === "settings" && section.id === "assistant") {
+      const chatPage = pages.find((page) => page.id === "chat");
+      if (chatPage) chatPage.cards = (chatPage.cards ?? []).filter((card) => card.group !== "person.chat");
+      if (chatPage) chatPage.cards = [...(chatPage.cards ?? []), { label: "Chat", group: "person.chat", scope: "person", bands: ["teen", "adult"] }, { label: "Companion tone", group: "household.chat", scope: "household", min_role: "admin" }];
+    }
+    if (area.id === "settings" && section.id === "people-safety") {
+      addPage("without-asking", "What it may do without asking", { view: "home.without_asking", min_role: "adult" });
+      addPage("notice", "What Home may notice", { cards: [{ label: "What Home may notice", group: "household.notice", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("people", "People", { view: "home.users_admin", min_role: "admin" });
+    }
+    if (area.id === "settings" && section.id === "connections") {
+      addPage("home-assistant", "Home Assistant", { cards: [{ label: "Home Assistant", group: "household.integrations", scope: "household", min_role: "admin" }] });
+      addPage("cameras", "Cameras (Frigate)", { cards: [{ label: "Cameras (Frigate)", group: "household.service_cameras", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("plex", "Plex and Overseerr", { cards: [{ label: "Plex and Overseerr", group: "household.service_media", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("storage-files", "Storage and files", { cards: [{ label: "Storage and files", group: "household.service_storage", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("other", "Other services", { cards: [{ label: "Other services", group: "household.service_other", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("mail-checks", "Mail checks", { cards: [{ label: "Mail checks", group: "household.service_mail", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("telegram", "Telegram", { cards: [{ label: "Telegram", group: "household.notifications", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("mail-calendar", "Mail and calendar", { cards: [{ label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", min_role: "admin" }, { label: "Your connections", group: "person.integrations", scope: "person" }] });
+    }
+    if (area.id === "settings" && section.id === "privacy-memory") addPage("memories", "Memories", { view: "account.memories" });
+    if (area.id === "settings" && section.id === "devices") {
+      addPage("computers", "Computers", { view: "home.computers_admin", min_role: "admin" });
+      addPage("who-connected", "Who is connected", { view: "home.agent_admin_status", min_role: "admin" });
+      addPage("robots", "Robots", { view: "home.devices_admin", min_role: "admin" });
+    }
+    if (area.id === "settings" && section.id === "account") {
+      // The terminal switch sits with the coding keys, as it did on the old Coding tab.
+      const coding = pages.find((page) => page.id === "coding");
+      if (coding) coding.cards = [...(coding.cards ?? []), { label: "Terminal", group: "person.coding", scope: "person", needs: ["coding.allowed_for_me"] }];
+      addPage("agent-accounts", "Agent accounts", { view: "account.agent_accounts", min_role: "adult", needs: ["coding.allowed_for_me"] });
+      addPage("agent-usage", "Agent usage", { view: "account.agent_usage", min_role: "adult", needs: ["coding.allowed_for_me"] });
+    }
+    if (area.id === "settings" && section.id === "system") {
+      addPage("stack-admin", "Open Stack admin", { view: "home.stack_admin_link", min_role: "admin" });
+    }
+    return ({
     ...section,
-    ...(section.kind === "keys" && (!(section.cards?.length) && section.tabs?.some((tab) => tab.view)) ? { kind: "view" as const } : {}),
-    ...(section.id === "apps" && section.tabs ? { tabs: section.tabs.map((tab) => ({ ...tab, ...(tab.id === "robot" ? { view: "home.devices_admin" } : {}) })) } : {}),
-    ...(section.id === "household" && section.tabs ? { tabs: section.tabs.map((tab) => tab.id === "people" ? { ...tab, view: "home.users_admin" } : tab) } : {}),
-    ...(section.id === "advanced" ? { tabs: section.tabs?.map((tab) => tab.id === "developer" ? { ...tab, view: "home.routing_stats" } : tab) } : {}),
-    ...(section.id === "data" ? { tabs: section.tabs?.filter((tab) => tab.id !== "developer").map((tab) => tab.id === "data" ? { ...tab, view: "account.memories" } : tab) } : {}),
+    pages,
     // STACK-MENU-SYNC-01: the Models tab draws the AI and models page itself (`home.engine_admin`), so its glance and always-on cards are not drawn a second time.
-    ...(section.cards ? { cards: [...section.cards.filter((card) => card.group !== "household.news" && !(section.id === "stack" && ["ai.glance", "ai.always_on"].includes(card.view ?? ""))).map((card) => ({
+    ...(section.cards ? { cards: [...section.cards.filter((card) => card.group !== "household.news" && !(section.id === "ai-media" && ["ai.glance", "ai.always_on"].includes(card.view ?? ""))).map((card) => ({
       ...card,
-      ...(card.links ? { links: card.links.map((link) => link.label === "Memories" ? { ...link, href: "/settings/data?tab=data" } : link) } : {}),
-    })), ...(section.id === "apps" ? [
+      ...(card.links ? { links: card.links.map((link) => link.label === "Memories" ? { ...link, href: "/settings/privacy-memory/memories" } : link) } : {}),
+    })), ...(section.id === "connections" ? [
       { label: "Cameras (Frigate)", group: "household.service_cameras", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
       { label: "Plex and Overseerr", group: "household.service_media", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
       { label: "Storage and files", group: "household.service_storage", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
       { label: "Other services", group: "household.service_other", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
       { label: "Mail checks", group: "household.service_mail", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
     ] : [])] } : {}),
-    // ASSIST-SETTINGS-01: the do, ask or never rules sit where a person looks for limits, not only among the Stack's AI settings.
-    // COMP-07: the household's companion-tone switch, for owners and admins, beside the person's own companion choices.
-    ...(section.id === "chat" ? { cards: [...(section.cards ?? []), { label: "Companion tone", group: "household.chat", scope: "household" as const, min_role: "admin" as const, tab: "personalization" }, { label: "Terminal", group: "person.coding", scope: "person" as const, tab: "coding", needs: ["coding.allowed_for_me"] }] } : {}),
-    ...(section.id === "privacy" ? { cards: [...(section.cards ?? []), { label: "What Home may notice", group: "household.notice", scope: "household" as const, min_role: "admin" as const, tab: "privacy" }, { label: "What it may do without asking", view: "home.without_asking", tab: "privacy", min_role: "adult" as const }] } : {}),
-  })),
+    
+  }); }),
 }));
 
 SETTINGS_AREAS.push({ id: "house", title: "House", audience: { min_role: "admin" }, groups: [{ label: "House", sections: ["house"] }], sections: [{ id: "house", label: "House", icon: "house", kind: "view", view: "home.house_admin", min_role: "admin" }] } as SettingsAreaDef);
-
-// PC-GRANTS-01 slice 6: who may reach which computer, for owners and admins: a page of The home, after the household.
-for (const area of SETTINGS_AREAS.filter((candidate) => candidate.id === "settings")) {
-  area.sections.push({ id: "computers", label: "Computers", icon: "laptop", scope: "household", kind: "view", view: "home.computers_admin", min_role: "admin" } as SettingsAreaDef["sections"][number]);
-  area.sections.push({ id: "agent-admin-status", label: "Who is connected", icon: "users", scope: "household", kind: "view", view: "home.agent_admin_status", min_role: "admin" } as SettingsAreaDef["sections"][number]);
-  area.groups = area.groups.map((group) => ({ ...group, sections: group.sections.flatMap((id) => (id === "household" ? [id, "computers", "agent-admin-status"] : [id])) }));
-}
-
-// CODE-REVAMP-E: Accounts and Usage for the coding agents, in a group of their own. Both need the person's coding access (the same capability as the Terminal
-// tab) and an adult role, so a coding-off adult never sees them and a child or teen never does, with or without the capability. Phase 1 draws fixture data.
-for (const area of SETTINGS_AREAS.filter((candidate) => candidate.id === "settings")) {
-  const gate = { scope: "person" as const, kind: "view" as const, min_role: "adult" as const, needs: ["coding.allowed_for_me"] };
-  area.sections.push(
-    { id: "agent-accounts", label: "Accounts", icon: "key", view: "account.agent_accounts", ...gate } as SettingsAreaDef["sections"][number],
-    { id: "agent-usage", label: "Usage", icon: "gauge", view: "account.agent_usage", ...gate } as SettingsAreaDef["sections"][number],
-  );
-  area.groups = [...area.groups.slice(0, 1), { label: "Coding agents", sections: ["agent-accounts", "agent-usage"] }, ...area.groups.slice(1)];
-}
 
 // SCHEDULED-JOBS-01 part C: Routines, the person's own scheduled and standing jobs. For a household adult: a teen or
 // a child does not see the area at all (areaAllows reads `audience.min_role`).
@@ -78,10 +96,14 @@ export function settingsPath(section?: string, tab?: string, key?: string, detai
   return `${path}${query}${key ? `#${key}` : ""}`;
 }
 
-export function placeForGroup(group: string, scope: "household" | "person" | "device"): { area: string; section: string; tab?: string } | undefined {
+export function placeForGroup(group: string, scope: "household" | "person" | "device"): { area: string; section: string; page?: string; tab?: string } | undefined {
   for (const area of SETTINGS_AREAS) for (const section of area.sections) {
     const card = (section.cards ?? []).find((candidate) => candidate.group === group && candidate.scope === scope && !candidate.levels);
     if (card) return { area: area.id, section: section.id, tab: card.tab };
+    for (const page of section.pages ?? []) {
+      const pageCard = (page.cards ?? []).find((candidate) => candidate.group === group && candidate.scope === scope && !candidate.levels);
+      if (pageCard) return { area: area.id, section: section.id, page: page.id };
+    }
   }
   return undefined;
 }

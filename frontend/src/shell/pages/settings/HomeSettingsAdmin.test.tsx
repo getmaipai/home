@@ -69,41 +69,37 @@ afterEach(() => {
 
 describe("who may open Home settings", () => {
   test.each(["adult", "teen", "child", "guest"] as const)("a %s opening /settings/home gets a plain line or a quiet redirect, and no household request is made (UNSEEN-01)", async (role) => {
-    const view = open(makePerson(role), "/settings/household");
+    const view = open(makePerson(role), "/settings/people-safety/people");
     if (role === "adult") expect(await view.findByText("An owner or admin sets this.")).toBeTruthy();
-    else await waitFor(() => expect(where(view)).not.toBe("/settings/household"));
+    else await waitFor(() => expect(where(view)).not.toBe("/settings/people-safety/people"));
     expect(fixture!.requests.filter((r) => r.includes("scope=household"))).toEqual([]);
   });
 
-  test("Search and web exposes Offline books as a Search tab", async () => {
-    const view = open(makePerson("owner"), "/settings/search");
-    expect(await view.findByRole("tab", { name: "Offline books" })).toBeTruthy();
+  test("AI and media exposes Offline books as a page", async () => {
+    const view = open(makePerson("owner"), "/settings/ai-media");
+    expect(await view.findByRole("button", { name: /^Offline books/ })).toBeTruthy();
   });
 
   test.each(["owner", "admin"] as const)("an %s opens it", async (role) => {
-    const view = open(makePerson(role), "/settings/household");
-    await waitFor(() => expect(where(view)).toBe("/settings/household"));
+    const view = open(makePerson(role), "/settings/people-safety/people");
+    expect(await view.findByRole("heading", { name: "Users" })).toBeTruthy();
+    expect(where(view)).toBe("/settings/people-safety/people");
   });
 });
 
 describe("the sections that had no entry draw inside Home settings", () => {
-  test("tab views retain the old household page content", () => {
-    const tabViews = Object.fromEntries(homeArea().sections.map((section) => [section.id, Object.fromEntries((section.tabs ?? []).filter((tab) => tab.view).map((tab) => [tab.id, tab.view]))]));
-    expect(tabViews.stack).toMatchObject({ general: "stack.general", models: "home.engine_admin", engines: "stack.engines", monitor: "stack.monitor", maintain: "stack.maintain" });
-    // VIDEO-SETTINGS-04: the four tabs of Media have no tab view; their cards carry the views (see the next test).
-    expect(Object.keys(tabViews.media ?? {})).toEqual([]);
-    expect(homeArea().sections.find((section) => section.id === "media")?.tabs?.map((tab) => tab.id)).toEqual(["pictures", "videos", "music"]);
-    expect(tabViews.apps).toMatchObject({ robot: "home.devices_admin" });
-    expect(homeArea().sections.find((section) => section.id === "apps")?.tabs?.[0]?.id).toBe("robot");
-    expect(tabViews.advanced).toMatchObject({ developer: "home.routing_stats" });
-    expect(tabViews.advanced).toMatchObject({ developer: "home.routing_stats" });
-    expect(homeArea().sections.find((section) => section.id === "advanced")?.tabs?.map((tab) => tab.id)).toEqual(["network", "checks", "developer"]);
+  test("the pages retain the old household page content", () => {
+    const section = (id: string) => homeArea().sections.find((candidate) => candidate.id === id)!;
+    const views = (id: string) => Object.fromEntries((section(id).pages ?? []).filter((page) => page.view).map((page) => [page.id, page.view]));
+    expect(views("ai-media")).toMatchObject({ models: "home.engine_admin", voices: "home.voice_catalog", commands: "home.commands", books: "home.reference_library" });
+    expect(views("devices")).toMatchObject({ robots: "home.devices_admin", computers: "home.computers_admin", "who-connected": "home.agent_admin_status" });
+    expect(views("system")).toMatchObject({ developer: "home.routing_stats", "stack-admin": "home.stack_admin_link" });
+    expect(section("system").pages?.map((page) => page.id)).toEqual(expect.arrayContaining(["network", "checks", "developer"]));
   });
 
-
   const cases: Array<[string, string, string, { robots?: boolean }]> = [
-    ["robot passwords", "/settings/apps", "Robot password", { robots: true }],
-    ["plugin routing stats", "/settings/advanced?tab=developer", "Plugin routing", {}],
+    ["robot passwords", "/settings/devices/robots", "Robot password", { robots: true }],
+    ["plugin routing stats", "/settings/system/developer", "Plugin routing", {}],
   ];
   test.each(cases)("%s", async (_name, url, heading, home) => {
     const view = open(makePerson("owner"), url, home);
@@ -112,34 +108,35 @@ describe("the sections that had no entry draw inside Home settings", () => {
   });
 
   test("the Devices page has no inline add form and the add query opens its dialog", async () => {
-    const page = open(makePerson("owner"), "/settings/apps?tab=robot", { robots: true });
+    const page = open(makePerson("owner"), "/settings/devices/robots", { robots: true });
     await page.findByRole("button", { name: "Add a robot" });
     expect(page.queryByPlaceholderText("Six-digit code")).toBeNull();
-    const dialog = open(makePerson("owner"), "/settings/apps?tab=robot&addRobot=1", { robots: true });
+    const dialog = open(makePerson("owner"), "/settings/devices/robots?addRobot=1", { robots: true });
     expect(await dialog.findByRole("dialog")).toBeTruthy();
     expect(await dialog.findByPlaceholderText("Six-digit code")).toBeTruthy();
     expect(dialog.getByRole("heading", { name: "Add a robot" })).toBeTruthy();
   });
 
-  test("engine computer pairing is on Engines", async () => {
-    const view = open(makePerson("owner"), "/settings/stack?tab=engines");
+  test("engine computer pairing is on the Stack admin page", async () => {
+    const view = open(makePerson("owner"), "/settings/system/stack-admin");
     expect(await view.findByText("Engine computer link")).toBeTruthy();
   });
 
-  test("Hugging Face token is on Advanced", async () => {
-    const view = open(makePerson("owner"), "/settings/stack?tab=maintain");
+  test("Hugging Face token is on Voices", async () => {
+    const view = open(makePerson("owner"), "/settings/ai-media/voices");
     expect(await view.findByText("Hugging Face token (for voice cloning)")).toBeTruthy();
   });
 
   test("the robot add, install, and password sections stay hidden while Robots is off", async () => {
-    const view = open(makePerson("owner"), "/settings/apps?tab=robot", { robots: true, robotsEnabled: false });
-    await waitFor(() => expect(where(view)).toBe("/settings/apps"));
+    const view = open(makePerson("owner"), "/settings/devices/robots", { robots: true, robotsEnabled: false });
+    await waitFor(() => expect(fixture!.requests.some((r) => r.includes("/api/settings/capabilities"))).toBe(true));
+    await view.findByRole("heading", { level: 2, name: "Settings" });
     expect(view.queryByRole("button", { name: "Add a robot" })).toBeNull();
     expect(view.queryByRole("heading", { name: "Robot password" })).toBeNull();
   });
 
   test("an admin sees them too", async () => {
-    const view = open(makePerson("admin"), "/settings/stack?tab=engines");
+    const view = open(makePerson("admin"), "/settings/system/stack-admin");
     expect(await view.findByText("Engine computer link")).toBeTruthy();
   });
 });
@@ -151,14 +148,13 @@ describe("Home settings holds household scope only", () => {
     expect(scopes.every((scope) => scope === "household")).toBe(true);
   });
 
-  test("an owner opening every Home section reads the household scope and no person's", async () => {
-    for (const page of ["household", "privacy", "media", "home-voice", "apps", "backups"]) {
+  test("an owner opening every Home page reads the household scope and no person's", async () => {
+    for (const page of ["system", "people-safety/children", "people-safety/without-asking", "ai-media/videos", "ai-media/music", "connections/mail-calendar", "system/storage"]) {
       const view = open(makePerson("owner"), `/settings/${page}`);
       await waitFor(() => expect(where(view)).toBe(`/settings/${page}`));
-      await waitFor(() => expect(fixture!.scopes.length).toBeGreaterThan(0));
-      expect(fixture!.requests.some((r) => /scope=household/.test(r))).toBe(true);
-      // Privacy also lists the viewer's own written approval rules; nobody else's person scope is ever read.
-      expect(fixture!.requests.filter((r) => /scope=person/.test(r) && !(page === "privacy" && /scope=person%3Aperson-owner/.test(r)))).toEqual([]);
+      await waitFor(() => expect(fixture!.requests.some((r) => /scope=household/.test(r))).toBe(true));
+      // What it may do without asking and the connections page also list the viewer's own; nobody else's person scope is ever read.
+      expect(fixture!.requests.filter((r) => /scope=person/.test(r) && !((page === "people-safety/without-asking" || page === "connections/mail-calendar") && /scope=person%3Aperson-owner/.test(r)))).toEqual([]);
       cleanup();
       fixture!.restore();
       fixture = null;
@@ -167,34 +163,34 @@ describe("Home settings holds household scope only", () => {
 });
 
 describe("SETTINGS-RD-02 notice and service cards", () => {
-  test.each(["owner", "admin"] as const)("%s sees What Home may notice on Privacy", async (role) => {
-    const view = open(makePerson(role), "/settings/privacy?tab=privacy", { extraKeys: rd02Keys });
-    expect(await view.findByText("What Home may notice")).toBeTruthy();
+  test.each(["owner", "admin"] as const)("%s sees What Home may notice under People and safety", async (role) => {
+    const view = open(makePerson(role), "/settings/people-safety/notice", { extraKeys: rd02Keys });
+    expect(await view.findByText("RD02 notice")).toBeTruthy();
   });
 
   test.each(["teen", "child"] as const)("%s does not see What Home may notice", async (role) => {
-    const view = open(makePerson(role), "/settings/privacy?tab=privacy", { extraKeys: rd02Keys });
-    await waitFor(() => expect(view.queryByText("What Home may notice")).toBeNull());
+    const view = open(makePerson(role), "/settings/people-safety/notice", { extraKeys: rd02Keys });
+    await waitFor(() => expect(where(view)).toBe("/settings/account/profile"));
+    expect(view.queryByText("What Home may notice")).toBeNull();
+    expect(view.queryByText("RD02 notice")).toBeNull();
   });
 
-  test("Connections shows one card for each service group", async () => {
-    const view = open(makePerson("owner"), "/settings/apps?tab=integrations", { extraKeys: rd02Keys });
-    for (const label of ["Cameras (Frigate)", "Plex and Overseerr", "Storage and files", "Other services", "Mail checks"]) {
-      expect(await view.findByText(label)).toBeTruthy();
-    }
+  test.each([["cameras", "camera"], ["plex", "media"], ["storage-files", "storage"], ["other", "other"], ["mail-checks", "mail"]])("Connections, %s draws its service group", async (page, name) => {
+    const view = open(makePerson("owner"), `/settings/connections/${page}`, { extraKeys: rd02Keys });
+    expect(await view.findByText(`RD02 ${name}`)).toBeTruthy();
   });
 });
 
 describe("Media cards (VIDEO-SETTINGS-04)", () => {
-  const specCards = () => homeArea().sections.find((section) => section.id === "media")!.cards ?? [];
+  const specCards = () => homeArea().sections.find((section) => section.id === "ai-media")!.pages!.filter((page) => ["pictures", "videos", "music"].includes(page.id)).flatMap((page) => page.cards ?? []);
 
   test("every card the spec names by view has a view that draws, and none is left blank", () => {
     const named = specCards().filter((card) => card.view).map((card) => card.view);
-    expect(named).toEqual(["home.media_pictures", "home.media_kids", "home.media_videos", "home.media_music"]);
+    expect(named).toEqual(["home.media_pictures", "home.media_kids", "home.media_styles", "home.media_videos", "home.media_music"]);
   });
 
   test("the Pictures tab draws the picture keys and the Children and teens card with its four keys", async () => {
-    const view = open(makePerson("owner"), "/settings/media?tab=pictures");
+    const view = open(makePerson("owner"), "/settings/ai-media/pictures");
     expect(await view.findByText("Adults can make pictures")).toBeTruthy();
     expect(await view.findByText("Children and teens")).toBeTruthy();
     for (const label of ["Let children make cartoon pictures and videos", "Cartoon pictures a child can make each day", "Cartoon videos a child can make each day", "Family can make pictures, videos and songs of each other"]) {
@@ -203,40 +199,40 @@ describe("Media cards (VIDEO-SETTINGS-04)", () => {
   });
 
   test("the Videos, Music and Styles tabs draw their keys", async () => {
-    const videos = open(makePerson("owner"), "/settings/media?tab=videos");
+    const videos = open(makePerson("owner"), "/settings/ai-media/videos");
     expect(await videos.findByText("Video making")).toBeTruthy();
     cleanup();
-    const music = open(makePerson("owner"), "/settings/media?tab=music");
+    const music = open(makePerson("owner"), "/settings/ai-media/music");
     expect(await music.findByText("Adults can make songs")).toBeTruthy();
     expect(await music.findByText("Song length")).toBeTruthy();
     cleanup();
-    const styles = open(makePerson("owner"), "/settings/stack?tab=styles");
+    const styles = open(makePerson("owner"), "/settings/ai-media/pictures");
     expect(await styles.findByText("Adult-only styles")).toBeTruthy();
     expect(styles.queryByText("Use Civitai")).toBeNull();
   });
 
   test("each tab has its link rows from the spec copy, and no old style list or Quick and Detailed section", async () => {
-    const pictures = open(makePerson("owner"), "/settings/media?tab=pictures");
+    const pictures = open(makePerson("owner"), "/settings/ai-media/pictures");
     expect(await pictures.findByText("Picture models")).toBeTruthy();
     expect(pictures.getByText("Choose which models make Standard and Boost pictures.")).toBeTruthy();
     expect(pictures.queryByText("Quick and Detailed pictures")).toBeNull();
     expect(pictures.queryByText("Add a style")).toBeNull();
     cleanup();
-    const videos = open(makePerson("owner"), "/settings/media?tab=videos");
+    const videos = open(makePerson("owner"), "/settings/ai-media/videos");
     expect(await videos.findByText("Video models")).toBeTruthy();
     expect(videos.getByText(/Max is for the people you allow/)).toBeTruthy();
     expect(videos.getByRole("button", { name: "Open Styles" })).toBeTruthy();
     expect(videos.queryByText("Quick and Detailed videos")).toBeNull();
     expect(videos.queryByText("Video styles")).toBeNull();
     cleanup();
-    const music = open(makePerson("owner"), "/settings/media?tab=music");
+    const music = open(makePerson("owner"), "/settings/ai-media/music");
     expect(await music.findByText("Song models")).toBeTruthy();
   });
 
   test("Open Styles on the Videos tab opens the Styles tab", async () => {
-    const videos = open(makePerson("owner"), "/settings/media?tab=videos");
+    const videos = open(makePerson("owner"), "/settings/ai-media/videos");
     (await videos.findByRole("button", { name: "Open Styles" })).click();
-    await waitFor(() => expect(where(videos)).toBe("/settings/stack"));
+    await waitFor(() => expect(where(videos)).toBe("/settings/ai-media/pictures"));
     expect(await videos.findByText("Adult-only styles")).toBeTruthy();
   });
 

@@ -25,7 +25,7 @@ interface AdminGatedContentProps {
 // dropping `<Page>`'s h1 there loses nothing. The denied branch has no
 // such heading of its own (EmptyState is a bare icon/text/action
 // primitive, `kit/primitives/EmptyState.tsx`) - a code review (2026-09-06)
-// caught that a non-admin landing directly on /settings/backups or
+// caught that a non-admin landing directly on /settings/system/storage or
 // /settings/models saw a lock icon with no indication of which page they
 // were denied. `title` restores that, in the same `Section` card style
 // every other block on this page uses, rather than reintroducing `<Page>`.

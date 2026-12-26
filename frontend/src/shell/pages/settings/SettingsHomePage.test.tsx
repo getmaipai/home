@@ -15,10 +15,12 @@ function open(role: "owner" | "admin" | "adult" | "teen" | "child", attention: P
 }
 
 test("Settings home shows attention items and the empty state, with spec area links", async () => {
-  const view = open("owner", { items: [{ id: "search", kind: "missing", area: "search", title: "Web search has no address.", line: "Home cannot reach search.", action: { label: "Set up web search", href: "/settings/search?tab=search" } }], areas: { search: { state: "missing", summary: "Set up web search" } } });
+  const view = open("owner", { items: [{ id: "search", kind: "missing", area: "search", title: "Web search has no address.", line: "Home cannot reach search.", action: { label: "Set up web search", href: "/settings/ai-media/search" } }], areas: { search: { state: "missing", summary: "Set up web search" } } });
   expect(await view.findByText("Web search has no address.")).toBeTruthy();
   expect(view.getByText("Needs attention · 1")).toBeTruthy();
-  expect(view.getAllByRole("link", { name: "Search and web" })[0]!.getAttribute("href")).toBe("/settings/search");
+  const rowLinks = view.getAllByRole("link", { name: "AI and media" });
+  expect(rowLinks.every((link) => link.getAttribute("href") === "/settings/ai-media")).toBe(true);
+  expect(rowLinks.some((link) => link.textContent?.includes("Set up web search"))).toBe(true);
   cleanup(); fixture?.restore(); fixture = null;
   const empty = open("owner");
   expect(await empty.findByText("Everything is fine.")).toBeTruthy();
@@ -27,9 +29,9 @@ test("Settings home shows attention items and the empty state, with spec area li
 
 test("non-admin sees personal areas without the household group", async () => {
   const view = open("adult");
-  await waitFor(() => expect(view.getAllByRole("link", { name: "Profile" }).length).toBeGreaterThan(0));
-  expect(view.queryByRole("heading", { name: "The home" })).toBeNull();
-  expect(view.queryByRole("link", { name: "Household" })).toBeNull();
+  await waitFor(() => expect(view.getAllByRole("link", { name: "Account" }).length).toBeGreaterThan(0));
+  expect(view.queryByRole("heading", { name: "Home" })).toBeNull();
+  expect(view.queryByRole("link", { name: "People and safety" })).toBeNull();
 });
 
 test("attention items show three first and expand in place", async () => {
@@ -53,28 +55,29 @@ test("attention items show three first and expand in place", async () => {
 
 test("audience filtering hides empty spec groups", async () => {
   const view = open("child");
-  await waitFor(() => expect(view.getAllByRole("link", { name: "Profile" }).length).toBeGreaterThan(0));
-  expect(view.queryByRole("heading", { name: "The home" })).toBeNull();
+  await waitFor(() => expect(view.getAllByRole("link", { name: "Account" }).length).toBeGreaterThan(0));
+  expect(view.queryByRole("heading", { name: "Home" })).toBeNull();
   expect(view.queryByRole("heading", { name: "Maintenance" })).toBeNull();
+  expect(view.queryByRole("link", { name: "System" })).toBeNull();
 });
 
 
 test("Settings home section headings use the All apps section title style", async () => {
   const view = open("owner", { items: [], areas: {} });
   const attention = await view.findByRole("heading", { name: "Needs attention · 0" });
-  const group = await view.findByRole("heading", { name: "The home" });
+  const group = await view.findByRole("heading", { name: "Home" });
   expect(attention.className).toBe("text-section font-semibold");
   expect(group.className).toBe("text-section font-semibold");
 });
 
-const backupCard = { id: "backup-offmachine", kind: "problem" as const, area: "backups", title: "Your newest backup that is not on this computer is 9 days old.", line: "Run a backup now so a recent copy is safe away from this computer.", action: { label: "Run a backup now", href: "/settings/backups?tab=storage" } };
+const backupCard = { id: "backup-offmachine", kind: "problem" as const, area: "backups", title: "Your newest backup that is not on this computer is 9 days old.", line: "Run a backup now so a recent copy is safe away from this computer.", action: { label: "Run a backup now", href: "/settings/system/storage" } };
 
 test("the off-machine backup card shows the age and its button opens the backups page", async () => {
   localStorage.clear();
   const view = open("owner", { items: [backupCard], areas: {} });
   expect(await view.findByText("Your newest backup that is not on this computer is 9 days old.")).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: "Run a backup now" }));
-  await waitFor(() => expect(view.getByTestId("location").textContent).toBe("/settings/backups"));
+  await waitFor(() => expect(view.getByTestId("location").textContent).toBe("/settings/system/storage"));
 });
 
 test("Hide for a day removes the backup card and it stays hidden after a reload", async () => {

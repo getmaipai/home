@@ -2016,7 +2016,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   {replyLanguageChip(replyLanguage)}
                   {translateMenu(replyLanguage)}
                   <TooltipIconButton asChild tooltip={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
-                    <Link to="/settings/voices" aria-label={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
+                    <Link to="/settings/ai-media/voices" aria-label={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
                       <VoiceSettingsIcon />
                     </Link>
                   </TooltipIconButton>
@@ -2103,7 +2103,7 @@ export function ChatPage({ person }: { person: Roster }) {
                     onEditSend={(_messageId, turnId) => setPendingSupersedes(turnId ?? null)}
                     thinkingModeVisible={thinkingModeVisible}
                     canUseIncognito={!isMinor(person) && canHaveTemporaryChatRole(person.role)}
-                    onOpenSettings={() => navigate("/settings/chat")}
+                    onOpenSettings={() => navigate("/settings/assistant/chat")}
                     openingConversationId={openingConversationId}
                     originConversationId={requestedTurnId ? requestedConversationId : searchOrigin?.conversationId}
                     originTurnId={requestedTurnId ?? searchOrigin?.turnId}

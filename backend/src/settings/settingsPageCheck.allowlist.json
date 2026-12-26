@@ -5,64 +5,74 @@
     "detail": "robot.live_view.enabled contains robot.live_view.who"
   },
   {
-    "id": "row-cap:settings/appearance/tab:appearance",
+    "id": "row-cap:settings/ai-media/page:advanced",
     "rule": "row-cap",
-    "detail": "settings/appearance/tab:appearance has 16 setting rows"
+    "detail": "settings/ai-media/page:advanced has 31 setting rows"
   },
   {
-    "id": "row-cap:settings/chat/tab:personalization",
+    "id": "row-cap:settings/ai-media/page:coding",
     "rule": "row-cap",
-    "detail": "settings/chat/tab:personalization has 11 setting rows"
+    "detail": "settings/ai-media/page:coding has 31 setting rows"
   },
   {
-    "id": "row-cap:settings/apps/tab:robot",
+    "id": "row-cap:settings/ai-media/page:models",
     "rule": "row-cap",
-    "detail": "settings/apps/tab:robot has 14 setting rows"
+    "detail": "settings/ai-media/page:models has 20 setting rows"
   },
   {
-    "id": "row-cap:settings/apps/tab:integrations",
+    "id": "row-cap:settings/ai-media/page:music",
     "rule": "row-cap",
-    "detail": "settings/apps/tab:integrations has 43 setting rows"
+    "detail": "settings/ai-media/page:music has 38 setting rows"
   },
   {
-    "id": "row-cap:settings/backups/tab:storage",
+    "id": "row-cap:settings/ai-media/page:search",
     "rule": "row-cap",
-    "detail": "settings/backups/tab:storage has 21 setting rows"
+    "detail": "settings/ai-media/page:search has 27 setting rows"
   },
   {
-    "id": "row-cap:settings/media/tab:music",
+    "id": "row-cap:settings/assistant/page:personality",
     "rule": "row-cap",
-    "detail": "settings/media/tab:music has 38 setting rows"
+    "detail": "settings/assistant/page:personality has 11 setting rows"
   },
   {
-    "id": "row-cap:settings/notifications/tab:notifications",
+    "id": "row-cap:settings/connections/page:mail-calendar",
     "rule": "row-cap",
-    "detail": "settings/notifications/tab:notifications has 51 setting rows"
+    "detail": "settings/connections/page:mail-calendar has 15 setting rows"
   },
   {
-    "id": "row-cap:settings/privacy/tab:sites",
+    "id": "row-cap:settings/devices",
     "rule": "row-cap",
-    "detail": "settings/privacy/tab:sites has 12 setting rows"
+    "detail": "settings/devices has 14 setting rows"
   },
   {
-    "id": "row-cap:settings/privacy/tab:privacy",
+    "id": "row-cap:settings/look/page:ease",
     "rule": "row-cap",
-    "detail": "settings/privacy/tab:privacy has 20 setting rows"
+    "detail": "settings/look/page:ease has 11 setting rows"
   },
   {
-    "id": "row-cap:settings/search/tab:search",
+    "id": "row-cap:settings/notifications",
     "rule": "row-cap",
-    "detail": "settings/search/tab:search has 12 setting rows"
+    "detail": "settings/notifications has 26 setting rows"
   },
   {
-    "id": "row-cap:settings/stack/tab:maintain",
+    "id": "row-cap:settings/notifications/page:telegram",
     "rule": "row-cap",
-    "detail": "settings/stack/tab:maintain has 61 setting rows"
+    "detail": "settings/notifications/page:telegram has 25 setting rows"
   },
   {
-    "id": "row-cap:settings/stack/tab:models",
+    "id": "row-cap:settings/people-safety/page:blocked-sites",
     "rule": "row-cap",
-    "detail": "settings/stack/tab:models has 20 setting rows"
+    "detail": "settings/people-safety/page:blocked-sites has 12 setting rows"
+  },
+  {
+    "id": "row-cap:settings/people-safety/page:notice",
+    "rule": "row-cap",
+    "detail": "settings/people-safety/page:notice has 17 setting rows"
+  },
+  {
+    "id": "row-cap:settings/system/page:storage",
+    "rule": "row-cap",
+    "detail": "settings/system/page:storage has 21 setting rows"
   },
   {
     "id": "unplaced:household:companions",

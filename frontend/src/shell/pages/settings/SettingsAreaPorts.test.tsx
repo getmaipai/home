@@ -46,14 +46,14 @@ describe("ported from the old settings page", () => {
   });
 
   test("Profile does not render the registry voice print enrollment row", async () => {
-    const view = open(makePerson("adult"), "/settings/profile?tab=profile");
+    const view = open(makePerson("adult"), "/settings/account/profile");
     await waitFor(() => expect(view.getByLabelText("Name")).toBeTruthy());
     expect(view.queryByRole("switch", { name: "Voice print enrollment" })).toBeNull();
   });
 
   test("the enrollment sounds switch is on the Account face card and writes false", async () => {
     const owner = makePerson("owner");
-    const view = open(owner, "/settings/data?tab=data");
+    const view = open(owner, "/settings/privacy-memory/memories");
     const sounds = await view.findByRole("switch", { name: "Enrollment sounds" });
     expect(view.getAllByRole("switch", { name: "Enrollment sounds" })).toHaveLength(1);
     fireEvent.click(sounds);
@@ -62,26 +62,26 @@ describe("ported from the old settings page", () => {
 
   test("Data and privacy has face status and enrollment for the signed-in person", async () => {
     const adult = makePerson("adult");
-    const view = open(adult, "/settings/data?tab=data");
+    const view = open(adult, "/settings/privacy-memory/memories");
     expect(await view.findByText("Not set up yet")).toBeTruthy();
     expect(view.getByRole("link", { name: "Enroll" }).getAttribute("href")).toBe("/people/person-adult/enroll-face");
   });
 
   test("Data and privacy keeps child self-enrollment hidden and manager enrollment available", async () => {
     const child = makePerson("child");
-    const childView = open(child, "/settings/data?tab=data");
+    const childView = open(child, "/settings/privacy-memory/memories");
     expect(await childView.findByText("Ask an admin to set this up.")).toBeTruthy();
     expect(childView.queryByRole("link", { name: "Enroll" })).toBeNull();
     cleanup();
     fixture!.restore();
     const manager = makePerson("owner");
-    const managerView = open(manager, "/settings/data?tab=data");
+    const managerView = open(manager, "/settings/privacy-memory/memories");
     expect(await managerView.findByText("Not set up yet")).toBeTruthy();
     expect(managerView.getByRole("link", { name: "Enroll" }).getAttribute("href")).toBe("/people/person-owner/enroll-face");
   });
 
   test("Profile draws the profile form", async () => {
-    open(makePerson("adult"), "/settings/profile?tab=profile");
+    open(makePerson("adult"), "/settings/account/profile");
     await waitFor(() => expect(document.body.querySelector("input#profile-display-name")).not.toBeNull());
   });
 
@@ -117,10 +117,14 @@ describe("ported from the old settings page", () => {
   });
 
   test("the Telegram card stays folded until opened, then holds its rows", async () => {
-    const view = open(makePerson("adult"), "/settings/notifications?tab=notifications");
+    const view = open(makePerson("adult"), "/settings/notifications");
     await waitFor(() => expect(view.getByText("Show alerts on this device")).toBeTruthy());
     expect(view.queryByText("Telegram chat id")).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Telegram" }));
+    fireEvent.click(view.getByRole("button", { name: /^Telegram/ }));
+    // The Telegram page holds the card folded.
+    const fold = await view.findByRole("button", { name: "Telegram" });
+    expect(document.body.querySelector('[data-setting-key="notifications.telegram.chat_id"]')).toBeNull();
+    fireEvent.click(fold);
     await waitFor(() => expect(document.body.querySelector('[data-setting-key="notifications.telegram.chat_id"]')).not.toBeNull());
   });
 
@@ -151,7 +155,7 @@ describe("ported from the old settings page", () => {
   });
 
   test("Data and privacy links to devices, storage and the privacy page", async () => {
-    const view = open(makePerson("adult"), "/settings/data?tab=data");
+    const view = open(makePerson("adult"), "/settings/privacy-memory");
     await waitFor(() => expect(view.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/devices"));
     const links = view.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining(["/storage", "/privacy"]));
@@ -159,9 +163,9 @@ describe("ported from the old settings page", () => {
 
   test("Home settings links to every page it used to: users, family, engines, backups, storage, updates, repairs, performance, status, privacy", async () => {
     const owner = makePerson("owner");
-    const view = open(owner, "/settings/household?tab=people");
+    const view = open(owner, "/settings/people-safety/people");
     const hrefs = new Set<string>();
-    for (const path of ["/settings/household?tab=people", "/settings/stack?tab=models", "/settings/backups?tab=storage", "/settings/backups?tab=maintenance", "/settings/privacy?tab=privacy"]) {
+    for (const path of ["/settings/people-safety", "/settings/ai-media/models", "/settings/system/storage", "/settings/system/updates", "/settings/people-safety/children"]) {
       cleanup();
       fixture!.restore();
       open(owner, path);

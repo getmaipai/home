@@ -38,7 +38,7 @@ export function activeAppHref(pathname: string, packageAreaApps: Readonly<Record
   const app = areaId ? packageAreaApps[areaId] : undefined;
   if (app) return app;
   if (pathname.startsWith("/settings/")) {
-    if (pathname === "/settings/chat" || pathname.startsWith("/settings/chat/")) return "/chat";
+    if (pathname === "/settings/assistant" || pathname.startsWith("/settings/assistant/")) return "/chat";
     return appHrefForRoute(lastAppRoute());
   }
   return appHrefForRoute(pathname);

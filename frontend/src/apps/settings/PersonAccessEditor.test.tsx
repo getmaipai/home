@@ -148,7 +148,7 @@ describe("PeopleAccess", () => {
   test("a card opens one person's page and Back returns to the list; the viewer's own card says You", async () => {
     const s = stub();
     try {
-      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/household?tab=people"]}><PeopleAccess person={sage} /></MemoryRouter>);
+      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/people-safety/people"]}><PeopleAccess person={sage} /></MemoryRouter>);
       expect(await view.findByRole("button", { name: "Marlow, Teen" })).toBeTruthy();
       expect(view.getByRole("button", { name: "Sage, you" })).toBeTruthy();
       expect(view.getByText("You")).toBeTruthy();
@@ -165,8 +165,8 @@ describe("PeopleAccess", () => {
   test("your own card opens your own profile, never an access page for yourself", async () => {
     const s = stub();
     try {
-      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/household?tab=people"]}><Routes>
-        <Route path="/settings/household" element={<PeopleAccess person={sage} />} />
+      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/people-safety/people"]}><Routes>
+        <Route path="/settings/people-safety/people" element={<PeopleAccess person={sage} />} />
         <Route path="/people/:id" element={<p>Profile page</p>} />
       </Routes></MemoryRouter>);
       fireEvent.click(await view.findByRole("button", { name: "Sage, you" }));
@@ -178,7 +178,7 @@ describe("PeopleAccess", () => {
   test("opening your own id in the address bar shows the list, not your own access page", async () => {
     const s = stub();
     try {
-      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/household?tab=people&person=person-sage"]}><PeopleAccess person={sage} /></MemoryRouter>);
+      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/people-safety/people?person=person-sage"]}><PeopleAccess person={sage} /></MemoryRouter>);
       expect(await view.findByRole("button", { name: "Marlow, Teen" })).toBeTruthy();
       expect(view.queryByText("What Sage can use")).toBeNull();
     } finally { s.restore(); }

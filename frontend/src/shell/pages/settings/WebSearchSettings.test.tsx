@@ -152,7 +152,7 @@ describe("who sees it", () => {
       return base(input, init);
     }) as typeof fetch;
     const view = renderWithQueryClient(
-      <MemoryRouter initialEntries={["/settings/search?tab=search"]}>
+      <MemoryRouter initialEntries={["/settings/ai-media/search"]}>
         <Routes><Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={makePerson(role)} onPersonChange={() => {}} />} /></Routes>
       </MemoryRouter>,
     );

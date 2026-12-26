@@ -169,7 +169,7 @@ describe("DevicesSection", () => {
     const restore = settingsFetch(false);
     try {
       const view = renderWithQueryClient(<MemoryRouter><HouseholdRobotsSection /></MemoryRouter>);
-      expect(await view.findByRole("link", { name: "Riff settings" })).toHaveAttribute("href", "/settings/apps/robot-1?tab=overview");
+      expect(await view.findByRole("link", { name: "Riff settings" })).toHaveAttribute("href", "/settings/devices/robot-1?tab=overview");
     } finally { restore(); }
   });
   test("the household robot list shows the listening sign on a listening robot", async () => {
@@ -247,7 +247,7 @@ describe("DevicesSection", () => {
       const view = renderDetail("behaviour");
       expect(await view.findByRole("combobox", { name: "Controls" })).toHaveTextContent("Child controls");
       expect((view.getByRole("combobox", { name: "Companion" }) as HTMLInputElement).value).toBe("None (child controls)");
-      expect(await view.findByRole("link", { name: "Set it in Settings, Home, General." })).toHaveAttribute("href", "/settings/household?tab=general");
+      expect(await view.findByRole("link", { name: "Set it in Settings, Home, General." })).toHaveAttribute("href", "/settings/system");
     } finally { restore(); }
   });
   test("shows the duplicate robot name response under the name field", async () => {

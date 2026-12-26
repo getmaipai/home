@@ -34,7 +34,7 @@ export function GettingStarted({ person }: { person: Roster }) {
               </Item>
             ))}
           </ItemGroup>
-          {open.length > rows.length ? <Button variant="link" size="row" nativeButton={false} render={<Link to="/settings/household?tab=general" />}>{i18n._({ id: "Show {count} more", message: "Show {count} more", values: { count: open.length - rows.length } })}</Button> : null}
+          {open.length > rows.length ? <Button variant="link" size="row" nativeButton={false} render={<Link to="/settings/system" />}>{i18n._({ id: "Show {count} more", message: "Show {count} more", values: { count: open.length - rows.length } })}</Button> : null}
       </Section>
     </section>
   );

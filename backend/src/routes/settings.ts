@@ -169,7 +169,7 @@ settingsRoutes.openapi(attentionRoute, async (c) => {
   if (band === "child") return c.json({ items: [], areas: {} }, 200);
   const personalAreas = () => {
     const settings = getSettingsAreas().areas.find((area) => area.id === "settings");
-    const personalIds = settings?.groups.find((group) => group.label === "Yours")?.sections ?? [];
+    const personalIds = settings?.groups.find((group) => group.label === "You")?.sections ?? [];
     return Object.fromEntries(personalIds.map((id) => [id, { state: "ok" as const, summary: attentionCopy("personal") }]));
   };
   if (band === "teen" || actor.role === "guest") return c.json({ items: [], areas: personalAreas() }, 200);
@@ -194,39 +194,39 @@ settingsRoutes.openapi(attentionRoute, async (c) => {
     return row ? SetupState.parse(JSON.parse(row.value)) : null;
   }, (setup) => {
     const step = setup?.steps.find((row) => row.id === "backup_key");
-    if (step && step.status !== "done") items.push({ id: "backup-key", kind: "not_set_up", area: "backups", title: attentionCopy("backupKeyTitle"), line: attentionCopy("backupKeyLine"), action: { label: attentionCopy("backupKeyAction"), href: "/settings/backups?tab=storage" } });
+    if (step && step.status !== "done") items.push({ id: "backup-key", kind: "not_set_up", area: "backups", title: attentionCopy("backupKeyTitle"), line: attentionCopy("backupKeyLine"), action: { label: attentionCopy("backupKeyAction"), href: "/settings/system/storage" } });
     areas.household = { state: step?.status === "done" ? "ok" : "not_set_up", summary: step?.status === "done" ? attentionCopy("setupComplete") : attentionCopy("setupTodo") };
   });
   await source(() => cachedInstallStatus(), (install) => {
     if (!install) return;
-    if (["engine_failed", "failed", "stalled", "out_of_space"].includes(install.state)) items.push({ id: "install", kind: "problem", area: "ai", title: attentionCopy("installTitle"), line: install.problem ?? attentionCopy("installFailed"), action: { label: attentionCopy("aiOpen"), href: "/settings/stack?tab=models" } });
-    else if (install.state === "installing_engine" || install.state === "downloading") items.push({ id: "install-progress", kind: "not_set_up", area: "ai", title: attentionCopy("installRunningTitle"), line: attentionCopy("installRunningLine"), action: { label: attentionCopy("aiOpen"), href: "/settings/stack?tab=models" } });
+    if (["engine_failed", "failed", "stalled", "out_of_space"].includes(install.state)) items.push({ id: "install", kind: "problem", area: "ai", title: attentionCopy("installTitle"), line: install.problem ?? attentionCopy("installFailed"), action: { label: attentionCopy("aiOpen"), href: "/settings/ai-media/models" } });
+    else if (install.state === "installing_engine" || install.state === "downloading") items.push({ id: "install-progress", kind: "not_set_up", area: "ai", title: attentionCopy("installRunningTitle"), line: attentionCopy("installRunningLine"), action: { label: attentionCopy("aiOpen"), href: "/settings/ai-media/models" } });
     areas.ai = { state: install.state === "failed" || install.state === "engine_failed" || install.state === "stalled" || install.state === "out_of_space" ? "problem" : install.state === "none" || install.state === "ready" ? "ok" : "not_set_up", summary: install.state === "ready" ? attentionCopy("aiReady") : install.state === "none" ? attentionCopy("aiNoInstall") : attentionCopy("aiSetup") };
   });
   await source(() => cachedRoleHealth("chat"), (health) => {
     if (health?.availability === "unavailable") items.push({ id: "engine-health", kind: "problem", area: "ai", title: attentionCopy("healthTitle"), line: attentionCopy("healthLine"), action: { label: attentionCopy("repairsOpen"), href: "/repairs" } });
   });
   await source(() => ({ backups: listBackups(), saved: getHouseholdSettingValue("backups.emergency_kit_saved_at") }), ({ backups, saved }) => {
-    if (backups.length === 0) items.push({ id: "backups-empty", kind: "missing", area: "backups", title: attentionCopy("backupsEmptyTitle"), line: attentionCopy("backupsEmptyLine"), action: { label: attentionCopy("backupsOpen"), href: "/settings/backups?tab=storage" } });
+    if (backups.length === 0) items.push({ id: "backups-empty", kind: "missing", area: "backups", title: attentionCopy("backupsEmptyTitle"), line: attentionCopy("backupsEmptyLine"), action: { label: attentionCopy("backupsOpen"), href: "/settings/system/storage" } });
     areas.backups = { state: backups.length ? "ok" : "missing", summary: backups.length ? `${backups.length === 1 ? attentionCopy("backupsOne") : attentionCopy("backupsMany", { count: backups.length })}${saved ? attentionCopy("backupsKeySaved") : attentionCopy("backupsKeyMissing")}` : attentionCopy("backupsEmptySummary") };
   });
   await source(() => backupCardState(), (card) => {
-    if (card?.state === "none") items.push({ id: "backup-offmachine", kind: "missing", area: "backups", title: attentionCopy("backupCardNoneTitle"), line: attentionCopy("backupCardNoneLine"), action: { label: attentionCopy("backupCardNoneAction"), href: "/settings/backups?tab=storage" } });
-    if (card?.state === "overdue") items.push({ id: "backup-offmachine", kind: "problem", area: "backups", title: attentionCopy("backupCardOldTitle", { days: card.days }), line: attentionCopy("backupCardOldLine"), action: { label: attentionCopy("backupCardOldAction"), href: "/settings/backups?tab=storage" } });
+    if (card?.state === "none") items.push({ id: "backup-offmachine", kind: "missing", area: "backups", title: attentionCopy("backupCardNoneTitle"), line: attentionCopy("backupCardNoneLine"), action: { label: attentionCopy("backupCardNoneAction"), href: "/settings/system/storage" } });
+    if (card?.state === "overdue") items.push({ id: "backup-offmachine", kind: "problem", area: "backups", title: attentionCopy("backupCardOldTitle", { days: card.days }), line: attentionCopy("backupCardOldLine"), action: { label: attentionCopy("backupCardOldAction"), href: "/settings/system/storage" } });
   });
   await source(() => restoreCheckConcern(), (concern) => {
     if (!concern) return;
-    const href = "/settings/backups";
+    const href = "/settings/system/storage";
     if (concern.kind === "failed") items.push({ id: "restore-check", kind: "problem", area: "backups", title: attentionCopy("restoreCheckFailedTitle"), line: attentionCopy("restoreCheckFailedLine", { reason: concern.reason }), action: { label: attentionCopy("restoreCheckAction"), href } });
     else items.push({ id: "restore-check", kind: "problem", area: "backups", title: concern.days === null ? attentionCopy("restoreCheckNeverTitle") : attentionCopy("restoreCheckStaleTitle", { days: concern.days }), line: attentionCopy("restoreCheckStaleLine"), action: { label: attentionCopy("restoreCheckAction"), href } });
   });
   await source(() => ({ robots: listDevicesByKind("robot"), enabled: getHouseholdSettingValue("home.robots.enabled") === true }), ({ robots, enabled }) => {
     const connected = robots.filter((robot) => Boolean(robot.lastSeenAt));
-    if (enabled && robots.length && !connected.length) items.push({ id: "robots-never-connected", kind: "not_set_up", area: "apps", title: attentionCopy("robotsTitle"), line: attentionCopy("robotsLine"), action: { label: attentionCopy("appsOpen"), href: "/settings/apps?tab=robot" } });
+    if (enabled && robots.length && !connected.length) items.push({ id: "robots-never-connected", kind: "not_set_up", area: "apps", title: attentionCopy("robotsTitle"), line: attentionCopy("robotsLine"), action: { label: attentionCopy("appsOpen"), href: "/settings/devices/robots" } });
     areas.apps = { state: !enabled ? "off" : robots.length && !connected.length ? "not_set_up" : "ok", summary: !enabled ? attentionCopy("robotsOff") : robots.length ? `${robots.length === 1 ? attentionCopy("robotsOne") : attentionCopy("robotsMany", { count: robots.length })}${connected.length ? attentionCopy("robotsConnected") : attentionCopy("robotsWaiting")}` : attentionCopy("robotsEmpty") };
   });
   await source(() => ({ address: String(getHouseholdSettingValue("search.searxng_url") ?? "").trim(), enabled: effectiveMode("web", "adult") !== "offline" }), ({ address, enabled }) => {
-    if (!address && enabled) items.push({ id: "search-address", kind: "missing", area: "search", title: attentionCopy("searchTitle"), line: attentionCopy("searchLine"), action: { label: attentionCopy("searchOpen"), href: "/settings/search?tab=search" } });
+    if (!address && enabled) items.push({ id: "search-address", kind: "missing", area: "search", title: attentionCopy("searchTitle"), line: attentionCopy("searchLine"), action: { label: attentionCopy("searchOpen"), href: "/settings/ai-media/search" } });
     areas.search = { state: !enabled ? "off" : !address ? "missing" : "ok", summary: !enabled ? attentionCopy("searchOff") : !address ? attentionCopy("searchSetup") : attentionCopy("searchReady") };
   });
   return c.json({ items, areas }, 200);

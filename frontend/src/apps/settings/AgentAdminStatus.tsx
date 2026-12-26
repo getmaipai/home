@@ -30,7 +30,7 @@ export function AgentAdminStatus({ person }: { person: Pick<Roster, "role"> }) {
           <CardTitle>{t("Who is connected")}</CardTitle>
           <CardDescription>
             {t("Whether each adult has connected Claude Code and Codex.")}{" "}
-            <Link className="underline" to="/settings/computers">{t("See what was asked and run")}</Link>
+            <Link className="underline" to="/settings/devices/computers">{t("See what was asked and run")}</Link>
           </CardDescription>
         </CardHeader>
         <CardContent>

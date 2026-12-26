@@ -86,7 +86,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "urgent.self_harm", link: null, noLinkReason: "The line states the kind and who in full and never the content; no screen lists urgent events for others (rule 6a).", level: "immediate", audience: "adults", template: "{who} may be thinking of harming themselves. Please check in with {who}.", configurable: false, privacy: true, defaultChannels: ["in_app", "telegram"], toast: true },
   { id: "urgent.injury", link: null, noLinkReason: "The line states the kind and who in full and never the content; no screen lists urgent events for others (rule 6a).", level: "immediate", audience: "adults", template: "{who} may be hurt in {area}.", configurable: false, privacy: true, defaultChannels: ["in_app", "telegram"], toast: true },
   { id: "urgent.unlisted", link: null, noLinkReason: "The line states the kind and who in full and never the content; no screen lists urgent events for others (rule 6a).", level: "passive", audience: "adults", template: "Home noticed something that is not on the urgent list in {area}.", configurable: false, privacy: true, defaultChannels: ["in_app", "telegram"], toast: true },
-  { id: "storage.disk_warning", link: "/settings/backups?tab=storage", level: "passive", audience: "admins", template: "{title}", configurable: false, defaultChannels: ["in_app"], toast: true },
+  { id: "storage.disk_warning", link: "/settings/system/storage", level: "passive", audience: "admins", template: "{title}", configurable: false, defaultChannels: ["in_app"], toast: true },
   // INITIATIVE-01: a robot offer nobody answered in time lands here once, so the item is not lost.
   // The body never carries the prepared text, only the plain line the robot would have said.
   {
@@ -99,8 +99,8 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: false,
   },
-  { id: "robot.battery_low", link: "/settings/apps?tab=robot", level: "passive", audience: "person", template: "{robot}'s battery is low. Plug it in.", configurable: false, defaultChannels: ["in_app"], toast: false },
-  { id: "robot.notice", link: "/settings/apps?tab=robot", level: "passive", audience: "person", template: "{robot} has something to tell you.", configurable: false, defaultChannels: ["in_app"], toast: false },
+  { id: "robot.battery_low", link: "/settings/devices/robots", level: "passive", audience: "person", template: "{robot}'s battery is low. Plug it in.", configurable: false, defaultChannels: ["in_app"], toast: false },
+  { id: "robot.notice", link: "/settings/devices/robots", level: "passive", audience: "person", template: "{robot} has something to tell you.", configurable: false, defaultChannels: ["in_app"], toast: false },
   {
     id: "robot.offline",
     link: null, noLinkReason: "The line names the robot and its offline time; no screen has a per-robot status to open.",
@@ -113,7 +113,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "people.guests_without_controls",
-    link: "/settings/household?tab=people",
+    link: "/settings/people-safety/people",
     level: "passive",
     audience: "admins",
     template: "Guests with no controls chosen: {count}. They are on child controls until you choose. Check them in Settings, Users.",
@@ -200,7 +200,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "model.download_ready",
-    link: "/settings/stack?tab=models",
+    link: "/settings/ai-media/models",
     level: "time_sensitive",
     audience: "adults",
     template: "{modelName} finished downloading and is ready to use.",
@@ -210,7 +210,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   {
     id: "model.download_failed",
-    link: "/settings/stack?tab=models",
+    link: "/settings/ai-media/models",
     level: "time_sensitive",
     audience: "adults",
     template: "{modelName} failed to download: {error}",
@@ -324,7 +324,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // there is no invariant here that requires it stay on.
   {
     id: "memory.updated",
-    link: "/settings/data?tab=data",
+    link: "/settings/privacy-memory/memories",
     level: "passive",
     audience: "person",
     template: "I remembered: {summary}",
@@ -334,7 +334,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   },
   // MEM-09: one gentle follow-up a day about something the person said they would do. Passive, private, never configurable per channel; the person's own switch is `memory.follow_through.enabled`.
   { id: "memory.follow_through", link: "/settings/notifications", level: "passive", audience: "person", template: "{lead}Last time you mentioned {thing}. How is it going?", configurable: false, privacy: true, defaultChannels: ["in_app"], toast: false },
-  { id: "memory.quiet_off", link: "/settings/data?tab=data", level: "passive", audience: "person", template: "Memory saving is off because you removed several things it learned. Turn it back on in Memory settings.", configurable: false, defaultChannels: ["in_app"], toast: false },
+  { id: "memory.quiet_off", link: "/settings/privacy-memory/memories", level: "passive", audience: "person", template: "Memory saving is off because you removed several things it learned. Turn it back on in Memory settings.", configurable: false, defaultChannels: ["in_app"], toast: false },
   // The judge's own other terminal outcome (memoryJudge.ts's poison
   // guard: MAX_JUDGE_ATTEMPTS parse failures give up on a turn for
   // good, judge_status -> "failed"), fired once, the moment that
@@ -351,7 +351,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // record to find later, not something urgent.
   {
     id: "memory.judge_failed",
-    link: "/settings/data?tab=data",
+    link: "/settings/privacy-memory/memories",
     level: "passive",
     audience: "person",
     template: "I had trouble remembering something from our conversation.",
@@ -424,7 +424,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // error" gate does not fire on a severity change to an already-open row.
   {
     id: "backups.target_failing",
-    link: "/settings/backups",
+    link: "/settings/system/storage",
     level: "time_sensitive",
     audience: "adults",
     template: "Backups to {target} have failed {count} times in a row: {message}",
@@ -538,8 +538,8 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "watch.triggered", link: "/scheduled", level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.stuck", link: "/scheduled", level: "passive", audience: "person", template: "The price of {label} could not be read three times in a row.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "personal_watch.found", link: "/chat", level: "passive", audience: "person", template: "Your watch found a match: {finding}", configurable: false, defaultChannels: ["in_app"], toast: true },
-  { id: "personal_watch.auth", link: "/settings/profile?tab=accounts", level: "passive", audience: "person", template: "Your personal watch stopped because its account needs to be linked again.", configurable: false, defaultChannels: ["in_app"], toast: true },
-  { id: "personal_watch.error", link: "/settings/profile?tab=accounts", level: "passive", audience: "person", template: "A watch could not check: {next}", configurable: false, defaultChannels: ["in_app"], toast: true },
+  { id: "personal_watch.auth", link: "/settings/account/connected-accounts", level: "passive", audience: "person", template: "Your personal watch stopped because its account needs to be linked again.", configurable: false, defaultChannels: ["in_app"], toast: true },
+  { id: "personal_watch.error", link: "/settings/account/connected-accounts", level: "passive", audience: "person", template: "A watch could not check: {next}", configurable: false, defaultChannels: ["in_app"], toast: true },
   // ERRAND-01: fixed words, no goal or choice in the alert.
   { id: "errand.question", link: "/companions", level: "time_sensitive", audience: "person", template: "An errand has a question for you.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "errand.done", link: "/reminders", level: "passive", audience: "person", template: "An errand is finished.", configurable: true, defaultChannels: ["in_app"], toast: true },
@@ -559,7 +559,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // toggle key for this id is a settings-registry change; declaring it configurable here is what lets that key attach
   // when it lands). `{mailbox}` is the account's own label - the one thing this line may name; the provider's error
   // text stays out of it (rule 6a).
-  { id: "proactive.check_failed", link: "/settings/profile", level: "time_sensitive", audience: "person", template: "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "proactive.check_failed", link: "/settings/account/profile", level: "time_sensitive", audience: "person", template: "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // TIER-LEASE-04 (docs/design/tier-lease-2026-11-22.md sections 5 and 6, S6): the one away-notification of the shared tier lease: the holder was released for a waiting job while on
   // another page. Kinds only, no person, title or id (rule 6a); the notice line (backend/src/lib/tierLeaseCopy.ts) says the same words when they are back on the page.
   { id: "tier_lease.released", link: null, noLinkReason: "The same words show on the page the person is on when they return; there is no separate screen for a released lease.", level: "passive", audience: "person", template: "Max was released so a waiting job could run. It switches back when you type.", configurable: true, defaultChannels: ["in_app"], toast: true },
@@ -629,10 +629,10 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // fix it; it never names the provider's error or the secret.
   {
     id: "account.failing",
-    link: "/settings/profile?tab=accounts",
+    link: "/settings/account/connected-accounts",
     level: "time_sensitive",
     audience: "person",
-    template: "{label} could not sign in. Open Settings, Profile, Connected accounts to link it again.",
+    template: "{label} could not sign in. Open Settings, Account, Connected accounts to link it again.",
     configurable: false,
     privacy: true,
     defaultChannels: ["in_app"],

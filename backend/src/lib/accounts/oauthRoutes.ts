@@ -114,12 +114,12 @@ export function oauthMessage(kind: OAuthFailureKind, provider: OAuthProvider): s
   if (kind === "not_configured") return `Sign-in with ${name} is not set up for this household yet. Ask an admin to add the client ID and secret in Settings, Integrations.`;
   if (kind === "state_mismatch") return BELONGS_OR_EXPIRED;
   if (kind === "denied") return "The sign-in was cancelled. Nothing was linked.";
-  if (kind === "expired") return `That sign-in link expired. Start linking with ${name} again from Settings, Profile, Connected accounts.`;
+  if (kind === "expired") return `That sign-in link expired. Start linking with ${name} again from Settings, Account, Connected accounts.`;
   if (kind === "timed_out") return `${name} took too long to answer. Try again.`;
   return "The provider did not answer as expected. Try again in a minute.";
 }
 
-const BELONGS_OR_EXPIRED = "That sign-in link does not belong to you or has expired. Start again from Settings, Profile, Connected accounts.";
+const BELONGS_OR_EXPIRED = "That sign-in link does not belong to you or has expired. Start again from Settings, Account, Connected accounts.";
 
 /** Answers a thrown OAuthError: 409 for a household with no client, 400 for everything else, and never anything but our own copy. */
 function refuseOAuth(c: Context, err: unknown, provider: OAuthProvider) {

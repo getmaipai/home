@@ -33,8 +33,8 @@ describe("broken settings states", () => {
     expect(view.queryByText("Not supported in this hub version yet.")).toBeNull();
   });
 
-  test("Your data omits the empty Developer tools tab", () => {
-    const data = settingsArea("settings")?.sections.find((section) => section.id === "data");
-    expect(data?.tabs?.map((tab) => tab.label)).toEqual(["Data and privacy"]);
+  test("Privacy and memory has no empty Developer tools page", () => {
+    const data = settingsArea("settings")?.sections.find((section) => section.id === "privacy-memory");
+    expect(data?.pages?.map((page) => page.id)).toEqual(["enrollment", "advanced", "memories"]);
   });
 });

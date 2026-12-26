@@ -188,7 +188,7 @@ describe("ambient companion pane controls", () => {
       const view = render(<>{settings}</>, { wrapper });
       expect(view.getByText("Companion or bot")).toBeTruthy();
       const link = await view.findByRole("link", { name: "Robot settings" });
-      expect(link.getAttribute("href")).toBe("/settings/devices");
+      expect(link.getAttribute("href")).toBe("/settings/devices/robots");
       expect(view.getAllByRole("link")).toHaveLength(1);
       const adminPerson = { ...person, role: "admin" } as Roster;
       cleanup();
@@ -217,7 +217,7 @@ describe("ambient companion pane controls", () => {
       const view = render(<>{settings}</>, { wrapper });
       expect((await view.findByRole("link", { name: "Voice" })).getAttribute("href")).toBe("/companions/companion-1");
       expect(view.getByRole("link", { name: "Appearance" }).getAttribute("href")).toBe("/companions/companion-1");
-      expect(view.getByRole("link", { name: "Presence" }).getAttribute("href")).toBe("/settings/chat?tab=personalization");
+      expect(view.getByRole("link", { name: "Presence" }).getAttribute("href")).toBe("/settings/assistant/personality");
       fireEvent.click(view.getByRole("combobox", { name: "Choose companion" }));
       fireEvent.click(await view.findByRole("option", { name: "Another companion" }));
       await waitFor(() => expect(save).toHaveBeenCalledWith("person:person-1", "persona.active_id", "companion-2"));

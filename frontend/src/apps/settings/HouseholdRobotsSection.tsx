@@ -87,7 +87,7 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
       {(robots: DeviceInfo[]) => {
         const open = detailId ? robots.find((robot) => robot.id === detailId) : undefined;
         if (detailId && !open) {
-          navigate("/settings/apps?tab=robot", { replace: true });
+          navigate("/settings/devices", { replace: true });
           return null;
         }
         if (open) return <RobotDetail key={open.id} device={open} tab={tab} role={role} onClose={() => {}} />;
@@ -97,7 +97,7 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
             <CardContent>{robots.length === 0 ? <EmptyState icon="inbox" text={i18n._({ id: "No robots yet.", message: "No robots yet." })} /> : (
               <ItemGroup variant="card" aria-label={i18n._({ id: "Household robots", message: "Household robots" })}>
                 {robots.map((robot) => (
-                  <Item key={robot.id} size="setting" render={<Link to={`/settings/apps/${encodeURIComponent(robot.id)}?tab=overview`} aria-label={i18n._({ id: "{name} settings", message: "{name} settings", values: { name: robot.name } })} />}>
+                  <Item key={robot.id} size="setting" render={<Link to={`/settings/devices/${encodeURIComponent(robot.id)}?tab=overview`} aria-label={i18n._({ id: "{name} settings", message: "{name} settings", values: { name: robot.name } })} />}>
                     <ItemContent>
                       <ItemTitle>{robot.name}</ItemTitle>
                       <ItemDescription>{robot.area ? `${robot.area} · ` : ""}{robot.lastSeenAt ? robotOnline(robot) ? i18n._({ id: "Online", message: "Online" }) : i18n._({ id: "Offline, last seen {time}", message: "Offline, last seen {time}", values: { time: robotLastSeen(robot) } }) : i18n._({ id: "Never connected", message: "Never connected" })}</ItemDescription>

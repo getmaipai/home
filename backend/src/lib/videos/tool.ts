@@ -333,7 +333,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
   if (choice.maker === "h3" && adapters.length > 0) return styleRefusal(callId, args, LORAS_UNSUPPORTED_LINE, "loras_unsupported");
   const makerBase = ({ wan: "wan2.2-ti2v-5b", ltx25: "ltx-2.5", ltx25max: "ltx-2.5", h3: "minimax-h3" } as const)[choice.maker];
   if (adapters.length > 0) {
-    if (adapter?.base_model === "ltx-2.5" && choice.maker === "wan") return styleRefusal(callId, args, "That style needs the newer video model, which is not ready here. An admin can add it in Settings, Stack, Models.", "style_needs_model");
+    if (adapter?.base_model === "ltx-2.5" && choice.maker === "wan") return styleRefusal(callId, args, "That style needs the newer video model, which is not ready here. An admin can add it in Settings, AI and media, AI and models.", "style_needs_model");
     if (adapters.some((a) => !runsOn(a.lora, makerBase))) {
       const mixed = adapters.length > 1 && adapters.some((a) => runsOn(a.lora, makerBase));
       return styleRefusal(callId, args, mixed ? STYLE_MIXED_LEVELS_LINE : (ltx25Styles || choice.maker === "ltx25" || choice.maker === "ltx25max") ? LORAS_UNSUPPORTED_LINE : STYLE_NOT_AT_LEVEL_LINE, "style_not_at_level");

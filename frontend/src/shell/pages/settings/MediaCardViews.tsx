@@ -12,7 +12,6 @@ import { StylesTab } from "@/apps/settings/styles/StylesTab";
 import { AutoLocksSection } from "@/apps/settings/AutoLocksSection";
 import { useTabItem } from "@/shell/tabIdentity";
 import { scopeValueFor } from "@/shell/pages/settings/settingsViewer";
-import { settingsPath } from "@/shell/pages/settings/settingsAreas";
 import { api } from "@/lib/api";
 import { formatRelative } from "@/lib/format";
 import type { SettingsViewProps } from "@/shell/pages/settings/settingsViews";
@@ -51,7 +50,7 @@ function linkRows(rows: LinkSpec[], navigate: (to: string) => void) {
   ));
 }
 
-const CHOOSE_MODELS = settingsPath("stack", "models");
+const CHOOSE_MODELS = "/settings/ai-media/models";
 
 /** Children and teens: the kids switch and the two daily limits. Admin only (the area is). */
 export function MediaKidsView(props: SettingsViewProps) { return <MediaKeysList person={props.person} card={props.card} />; }
@@ -73,7 +72,7 @@ export function MediaVideosView(props: SettingsViewProps) {
       {copy.max_note ? <p className="text-sm text-muted-foreground">{copy.max_note}</p> : null}
       {linkRows([
         { title: copy.models_label, help: copy.models_help, button: copy.models_button, to: CHOOSE_MODELS },
-        { title: copy.styles_label, help: copy.styles_help, button: copy.styles_button, to: settingsPath("stack", "styles") },
+        { title: copy.styles_label, help: copy.styles_help, button: copy.styles_button, to: "/settings/ai-media/pictures" },
       ], navigate)}
     </>
   );

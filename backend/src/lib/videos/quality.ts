@@ -168,7 +168,7 @@ export function chooseVideoQuality(input: { requested?: VideoQuality | undefined
 
 /** The line the model relays for a quality note (plain words, no model names). */
 export const VIDEO_QUALITY_NOTE_LINE: Record<Exclude<VideoQualityNote, null>, string> = {
-  detailed_not_installed: "Videos with sound and speech need a newer video model. This one was made without sound. An admin can add that model in Settings, Stack, Models.",
+  detailed_not_installed: "Videos with sound and speech need a newer video model. This one was made without sound. An admin can add that model in Settings, AI and media, AI and models.",
   style_needs_quick: "That style only works with Quick videos, so this one was made Quick, with no sound.",
   picture_needs_quick: "A video that starts from a picture is always a Quick one for now, so it has no sound and is at most 5 seconds. If they want sound or speech, offer to make a video from words instead.",
 };

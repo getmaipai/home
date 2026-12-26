@@ -16,7 +16,7 @@ const CHAT_COLUMN_SLOT = "chat-rail";
 export const CHAT_COLUMN_AUTO_COLLAPSE_MAX_WIDTH = 1024;
 
 /** Where "Chat settings" goes: Settings, Me tab, Chat section. */
-export const CHAT_SETTINGS_PATH = "/settings/chat";
+export const CHAT_SETTINGS_PATH = "/settings/assistant/chat";
 
 // The shared sidebar owns focus behavior for its collapse and search controls.
 

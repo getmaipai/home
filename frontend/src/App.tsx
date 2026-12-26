@@ -207,7 +207,6 @@ export function App() {
                     <Route path="/settings/models" element={<AliasRedirect path="/settings/models" person={person} />} />
                     <Route path="/settings/voices" element={<AliasRedirect path="/settings/voices" person={person} />} />
                     <Route path="/settings/commands" element={<AliasRedirect path="/settings/commands" person={person} />} />
-                    <Route path="/settings/devices" element={<AliasRedirect path="/settings/devices" person={person} />} />
                     <Route path="/settings/repairs" element={<AliasRedirect path="/settings/repairs" person={person} />} />
                     <Route path="/settings/updates" element={<AliasRedirect path="/settings/updates" person={person} />} />
                     <Route path="/apps/radio" element={<AliasRedirect path="/apps/radio" person={person} />} />
