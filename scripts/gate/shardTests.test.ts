@@ -210,6 +210,33 @@ describe("run: the gate's pass/fail meaning", () => {
     }
   });
 
+  test("KIWIX-LEAK-01: a sidecar a test left running in its shard's temp folder does not outlive the run", async () => {
+    const pidFile = join(tmpdir(), `maipai-sidecar-pid-${process.pid}-${Date.now()}`);
+    const dir = fixture({
+      "sidecar.test.ts": `import {test} from "bun:test"; import {writeFileSync} from "node:fs";
+        test("starts a stand-in kiwix-serve and never stops it", () => {
+          const child = Bun.spawn(["sh", "-c", "sleep 20; :", "kiwix-serve", "--library", process.env.TMPDIR + "/reference/library.xml"], { detached: true, stdio: ["ignore", "ignore", "ignore"] });
+          child.unref();
+          writeFileSync(${JSON.stringify(pidFile)}, String(child.pid));
+        });`,
+    });
+    let pid = 0;
+    try {
+      expect(await quietRun({ dir, root: "tests", shards: 1, timingsPath: join(dir, "t.json") })).toBe(0);
+      pid = Number(readFileSync(pidFile, "utf8"));
+      expect(pid).toBeGreaterThan(0);
+      let alive = true;
+      for (let i = 0; i < 20 && alive; i += 1) {
+        try { process.kill(pid, 0); await Bun.sleep(100); } catch { alive = false; }
+      }
+      expect(alive).toBe(false);
+    } finally {
+      if (pid > 0) { try { process.kill(pid, "SIGKILL"); } catch { /* already gone */ } }
+      rmSync(pidFile, { force: true });
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   test("pressure level 2 with no room for two worker peaks pauses every new shard until pressure falls", async () => {
     const marker = join(tmpdir(), `maipai-pressure-${Date.now()}`);
     const dir = fixture(Object.fromEntries(Array.from({ length: 3 }, (_, index) => [`w${index}.test.ts`,
