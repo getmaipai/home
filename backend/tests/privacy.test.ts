@@ -390,6 +390,7 @@ describe("git host rows (CODE-PR-02)", () => {
     expect(has()).toEqual(ids);
     const checks = platformConnections().find((r) => r.id === "git-host:checks")!;
     expect(checks.destination).toBe("github.com, git.example.com"); expect(checks.what).toContain("Nothing anyone in the house said");
+    expect(`${checks.when} ${checks.what}`).not.toMatch(/minute|Check again|button|press/i); // true today and after the watcher lands
     expect(JSON.stringify(platformConnections().filter((r) => r.id.startsWith("git-host")))).not.toContain("tok-123456789");
     revokeGitConnection(id, a.id);
     expect(platformConnections().find((r) => r.id === "git-host:push")!.destination).toBe("git.example.com");

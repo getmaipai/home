@@ -201,7 +201,7 @@ export function platformConnections(): PrivacyConnection[] {
       what: "the owner and repository name, the branch names, and the title and description the adult wrote, with their access token. Nothing else anyone in the house said or saved.",
     }),
     row("git-host:checks", gitHosts, {
-      when: "while a pull request opened from Home is open and its checks are still running, at most about once a minute, and when an adult presses Check again",
+      when: "when Home reads the state and the checks of a pull request an adult opened from a coding session, from the host that holds the pull request",
       what: "the owner and repository name, the commit and the pull request number, with the adult's access token. It reads the checks and the pull request state and sends nothing else. Nothing anyone in the house said, asked, or saved.",
     }),
     // Home Assistant's own-LAN sensor stream gets its row below only when

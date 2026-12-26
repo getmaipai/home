@@ -25,6 +25,8 @@ export function consumeGitHostBucket(connectionId: string, host: string, nowMs?:
   return tryConsume(`net:${bucketPrefix(connectionId)}:${hostnameOf(host)}`, GIT_HOST_BUCKET, nowMs);
 }
 
+/** Why the caller should stop reading this pull request: the token cannot read checks, the connection is unusable, the host is rate limiting, or the pull request is gone or moved. */
+export type Stop = "scope" | "auth" | "rate" | "gone";
 export type CheckState = "none" | "pending" | "passing" | "failing" | "unknown";
 export type ItemState = "pending" | "passing" | "failing" | "skipped" | "unknown";
 export type PullState = "open" | "merged" | "closed";
@@ -34,28 +36,31 @@ export interface ChecksTarget { connectionId: string; hostKind: "github" | "gite
 /** When `notModified` is true every call answered 304: `state` and `items` are not recomputed (the caller keeps what it stored) and `pullState` is the stored one. */
 export interface ChecksResult {
   state: CheckState; items: CheckItem[]; pullState: PullState; etag: string | null; notModified: boolean;
-  retryAfterMs?: number; stop?: "scope" | "auth" | "rate"; message?: string;
+  retryAfterMs?: number; stop?: Stop; message?: string;
 }
 
 const MAX_ITEMS = 30; const MAX_ANNOTATIONS = 50; const MAX_DETAIL_CHARS = 20_000; const MAX_ANNOTATED_RUNS = 3;
-const DEFAULT_BACKOFF_MS = 15 * 60_000; const MAX_BACKOFF_MS = 2 * 60 * 60_000; const MAX_BODY_CHARS = 3_000_000;
+const DEFAULT_BACKOFF_MS = 15 * 60_000; const MAX_BACKOFF_MS = 2 * 60 * 60_000; const MAX_BODY_BYTES = 3_000_000; const MAX_PAGES = 3;
 const NAME = /^[A-Za-z0-9._-]{1,100}$/; const SHA = /^[0-9a-fA-F]{7,64}$/;
 
 const SCOPE_MESSAGE = "Home could not read the checks. Your token may need read access to checks.";
+const GITHUB_SCOPE_MESSAGE = "Home could not read the checks. Your token needs read access to Actions and Commit statuses.";
 const AUTH_MESSAGE = "The git host rejected your token. Replace the connection in Settings, Coding, then try again.";
 const RATE_MESSAGE = "The git host asked Home to slow down. Home will check again later.";
 const PACED_MESSAGE = "Home is pacing its requests to the git host. It will check again in a moment.";
 const DOWN_MESSAGE = "Home could not reach the git host to read the checks. Home will try again soon.";
 const PRIVATE_MESSAGE = "That address is not a public https host Home can reach. Check the connection's host in Settings, Coding.";
-const MISSING_MESSAGE = "The host does not have that pull request, or the token cannot see it. Check the token's access to the repository.";
+const MISSING_MESSAGE = "The host does not have that pull request, or the token cannot see it. Check the token's access to the repository, then open the pull request again from the session.";
+const MOVED_MESSAGE = "The host moved or renamed this repository. Open the pull request again from the session.";
 const ODD_MESSAGE = "The host answered, but not with a pull request or checks Home can read. Try again in a moment.";
 const NO_CONNECTION_MESSAGE = "This git connection is not available. Reconnect it in Settings, Coding, then try again.";
 const BAD_TARGET_MESSAGE = "Home could not tell which pull request to read. Open the pull request again from the session.";
 
-/** An https link on the connection's own host with no credentials, or null. The host's word is never trusted as an address. */
+const normHost = (host: string): string => { try { return new URL(`https://${host}`).host.toLowerCase(); } catch { return host.toLowerCase(); } };
+/** An https link on the connection's own host and port with no credentials, shown without its query or fragment; or null. The host's word is never trusted as an address. */
 export function safeLink(value: unknown, host: string): string | null {
   if (typeof value !== "string") return null;
-  try { const u = new URL(value); return u.protocol === "https:" && u.hostname.toLowerCase() === hostnameOf(host) && !u.username && !u.password ? u.href : null; } catch { return null; }
+  try { const u = new URL(value); return u.protocol === "https:" && u.host.toLowerCase() === normHost(host) && !u.username && !u.password ? u.origin + u.pathname : null; } catch { return null; }
 }
 
 // ---- the opaque etag the caller stores: one tag per call plus the pull request state a 304 cannot repeat ----
@@ -71,7 +76,7 @@ function readTag(raw: string | null | undefined): Tag {
 }
 function writeTag(tag: Tag): string | null { return tag.p || tag.r || tag.s ? JSON.stringify(tag) : null; }
 
-interface Failure { message: string; stop?: "scope" | "auth" | "rate"; retryAfterMs?: number }
+interface Failure { message: string; stop?: Stop; retryAfterMs?: number }
 type Outcome = { ok: true; res: Response } | { ok: false; fail: Failure };
 
 function giveUp(target: ChecksTarget, fail: Failure): ChecksResult {
@@ -79,11 +84,26 @@ function giveUp(target: ChecksTarget, fail: Failure): ChecksResult {
   return { state: "unknown", items: [], pullState: tag.u ?? "open", etag: target.etag ?? null, notModified: false, ...fail };
 }
 
-async function bodyText(res: Response, limit: number): Promise<string> {
-  try { return (await res.text()).slice(0, limit); } catch { return ""; }
+/** Reads at most `limit` bytes. Past the limit the stream is cancelled and the answer is null (`truncate` keeps what was read instead). A declared size over the limit is refused before any byte is read. */
+async function readBounded(res: Response, limit: number, truncate = false): Promise<string | null> {
+  const declared = Number(res.headers.get("content-length"));
+  if (!truncate && Number.isFinite(declared) && declared > limit) { await res.body?.cancel().catch(() => undefined); return null; }
+  if (!res.body) return "";
+  const reader = res.body.getReader(); const decoder = new TextDecoder(); let out = ""; let bytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      bytes += value.byteLength;
+      if (bytes > limit) { await reader.cancel().catch(() => undefined); return truncate ? out + decoder.decode(value.subarray(0, Math.max(0, limit - (bytes - value.byteLength)))) : null; }
+      out += decoder.decode(value, { stream: true });
+    }
+  } catch { return null; }
+  return out + decoder.decode();
 }
+async function bodyText(res: Response, limit: number): Promise<string> { return (await readBounded(res, limit, true)) ?? ""; }
 async function bodyJson(res: Response): Promise<unknown> {
-  try { const text = await res.text(); return text.length > MAX_BODY_CHARS ? null : JSON.parse(text); } catch { return null; }
+  const text = await readBounded(res, MAX_BODY_BYTES); if (text === null) return null;
+  try { return JSON.parse(text); } catch { return null; }
 }
 function retryAfter(res: Response): number {
   const after = Number(res.headers.get("retry-after"));
@@ -107,7 +127,7 @@ async function get(person: PersonRow, credential: GitCredential, url: string, et
   } catch (e) {
     if (e instanceof RateLimited) return { ok: false, fail: { message: PACED_MESSAGE, retryAfterMs: 5000 } };
     if (e instanceof SsrfBlockedError) return { ok: false, fail: { message: PRIVATE_MESSAGE } };
-    if (e instanceof RedirectLimitError) return { ok: false, fail: { message: ODD_MESSAGE } };
+    if (e instanceof RedirectLimitError) return { ok: false, fail: { message: MOVED_MESSAGE, stop: "gone" } };
     return { ok: false, fail: { message: DOWN_MESSAGE } };
   }
   if (res.status === 200 || res.status === 304) return { ok: true, res };
@@ -120,7 +140,7 @@ async function get(person: PersonRow, credential: GitCredential, url: string, et
     return { ok: false, fail: { message: SCOPE_MESSAGE, stop: "scope" } };
   }
   await res.body?.cancel().catch(() => undefined);
-  return { ok: false, fail: { message: res.status === 404 ? MISSING_MESSAGE : DOWN_MESSAGE } };
+  return { ok: false, fail: res.status === 404 ? { message: MISSING_MESSAGE, stop: "gone" } : { message: DOWN_MESSAGE } };
 }
 
 // ---- folding ----
@@ -146,24 +166,30 @@ function statusState(value: unknown): ItemState {
   switch (value) { case "success": return "passing"; case "pending": return "pending"; case "failure": case "error": return "failing"; case "skipped": return "skipped"; default: return "unknown"; }
 }
 const RANK: Record<ItemState, number> = { failing: 0, pending: 1, unknown: 2, passing: 3, skipped: 4 };
-function fold(items: CheckItem[]): CheckState {
-  if (items.length === 0) return "none";
-  if (items.some((i) => i.state === "failing")) return "failing";
-  if (items.some((i) => i.state === "pending")) return "pending";
-  if (items.some((i) => i.state === "unknown")) return "unknown";
+/** `combined` is the host's own combined commit status, which covers every status even when the list was cut; `incomplete` means some check runs were not read; `unreadable` means no source of check runs answered. */
+function fold(items: CheckItem[], combined: ItemState | null, incomplete: boolean, unreadable: boolean): CheckState {
+  const states = items.map((i) => i.state); if (combined) states.push(combined);
+  if (states.includes("failing")) return "failing";
+  if (unreadable) return "unknown";
+  if (incomplete) return "pending";
+  if (states.length === 0) return "none";
+  if (states.includes("pending")) return "pending";
+  if (states.includes("unknown")) return "unknown";
   return "passing";
 }
 
-/** The host's own words for a failing check, scrubbed and held to one budget for the whole read. */
+/** Host text is outside text: the person's own token is removed by value first (a host that echoes it back), then the household's credential detector runs. */
+function scrub(token: string, value: unknown, max: number): string {
+  const text = str(value).slice(0, max);
+  return redactCredentials(token ? text.split(token).join("[credential removed]") : text).text.slice(0, max);
+}
+/** The host's own words for a failing check, held to one budget for the whole read. */
 class Budget {
   left = MAX_DETAIL_CHARS;
   constructor(private readonly token: string) {}
   take(value: unknown, max: number): string {
     if (this.left <= 0) return "";
-    // The person's own token is removed by value first (a host that echoes it back), then the household's credential detector runs.
-    const own = this.token ? str(value).split(this.token).join("[credential removed]") : str(value);
-    const clean = redactCredentials(own.slice(0, max)).text.slice(0, Math.min(max, this.left));
-    this.left -= clean.length; return clean;
+    const clean = scrub(this.token, value, Math.min(max, this.left)); this.left -= clean.length; return clean;
   }
 }
 
@@ -174,12 +200,12 @@ export async function readChecks(person: PersonRow, target: ChecksTarget): Promi
 
 async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResult> {
   const refusal = gitConnectionRefusal(person);
-  if (refusal) return giveUp(target, { message: refusal });
+  if (refusal) return giveUp(target, { message: refusal, stop: "auth" });
   if (!NAME.test(target.owner) || !NAME.test(target.repo) || !SHA.test(target.headSha) || !Number.isInteger(target.number) || target.number < 1 || (target.hostKind !== "github" && target.hostKind !== "gitea"))
-    return giveUp(target, { message: BAD_TARGET_MESSAGE });
+    return giveUp(target, { message: BAD_TARGET_MESSAGE, stop: "gone" });
   const credential = gitCredentialFor(person.id, target.connectionId);
-  if (!credential) return giveUp(target, { message: NO_CONNECTION_MESSAGE });
-  if (credential.kind !== target.hostKind || credential.host.toLowerCase() !== String(target.host).toLowerCase()) return giveUp(target, { message: BAD_TARGET_MESSAGE });
+  if (!credential) return giveUp(target, { message: NO_CONNECTION_MESSAGE, stop: "auth" });
+  if (credential.kind !== target.hostKind || credential.host.toLowerCase() !== String(target.host).toLowerCase()) return giveUp(target, { message: BAD_TARGET_MESSAGE, stop: "gone" });
 
   const github = credential.kind === "github";
   const base = github ? "https://api.github.com" : `https://${credential.host}/api/v1`;
@@ -201,56 +227,86 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
   out.u = pullState;
   if (pullState !== "open") return { state: "none", items: [], pullState, etag: writeTag(out), notModified: prUnchanged };
 
-  // 2. the check runs (GitHub) and the combined commit status
+  // 2. the check runs (GitHub; Actions runs when the token cannot read check runs) and the combined commit status
   type Page = { unchanged: boolean; body: Record<string, unknown> | null; etag: string | null };
-  const fetchPage = async (url: string, etag: string | undefined): Promise<Page | Failure> => {
+  interface Runs { unchanged: boolean; list: unknown[]; complete: boolean; etag: string | null }
+  const fetchPage = async (url: string, etag: string | null | undefined): Promise<Page | Failure> => {
     const o = await get(person, credential, url, etag ?? null);
     if (!o.ok) return o.fail;
     if (o.res.status === 304) return { unchanged: true, body: null, etag: etag ?? null };
     const body = await bodyJson(o.res); if (!body || typeof body !== "object") return { message: ODD_MESSAGE };
     return { unchanged: false, body: asObject(body), etag: o.res.headers.get("etag") };
   };
-  const isFail = (v: Page | Failure): v is Failure => "message" in v;
+  const isFail = (v: object): v is Failure => "message" in v;
+  /** The first page (conditional), then at most two more while the host's own total says there are more runs than were read. */
+  const collect = async (url: string, key: string, etag: string | null | undefined): Promise<Runs | Failure> => {
+    const first = await fetchPage(url, etag); if (isFail(first)) return first;
+    if (first.unchanged) return { unchanged: true, list: [], complete: true, etag: first.etag };
+    let list = asArray(first.body![key]); const total = Number(first.body!.total_count); const wanted = Number.isFinite(total) ? total : list.length;
+    for (let page = 2; list.length < wanted && page <= MAX_PAGES; page++) {
+      const next = await fetchPage(`${url}&page=${page}`, null);
+      if (isFail(next)) { if (next.stop) return next; break; }
+      const more = asArray(next.body![key]); if (more.length === 0) break; list = list.concat(more);
+    }
+    return { unchanged: false, list, complete: list.length >= wanted, etag: first.etag };
+  };
   const runsUrl = `${repoBase}/commits/${target.headSha}/check-runs?per_page=100&filter=latest`;
+  const actionsUrl = `${repoBase}/actions/runs?head_sha=${target.headSha}&per_page=100`;
   const statusUrl = github ? `${repoBase}/commits/${target.headSha}/status?per_page=100` : `${repoBase}/commits/${target.headSha}/status`;
-  let runs: Page | null = null;
-  if (github) { const r = await fetchPage(runsUrl, tag.r); if (isFail(r)) return giveUp(target, r); runs = r; }
-  let status = await fetchPage(statusUrl, tag.s); if (isFail(status)) return giveUp(target, status);
-  if (prUnchanged && (runs?.unchanged ?? true) && status.unchanged) return { state: "unknown", items: [], pullState, etag: target.etag ?? writeTag({ ...tag, u: pullState }), notModified: true };
+  let runs: Runs | null = null; let source: "checks" | "actions" = "checks"; let unreadable = false;
+  if (github) {
+    const r = await collect(runsUrl, "check_runs", tag.r);
+    if (!isFail(r)) runs = r;
+    else if (r.stop === "scope") {
+      // A fine-grained token may not read check runs (they are not on the permissions page); Actions runs and commit statuses are the other two sources.
+      const a = await collect(actionsUrl, "workflow_runs", null);
+      if (!isFail(a)) { runs = a; source = "actions"; }
+      else if (a.stop === "auth" || a.stop === "rate") return giveUp(target, a);
+      else unreadable = true;
+    } else return giveUp(target, r);
+  }
+  let status = await fetchPage(statusUrl, tag.s);
+  if (isFail(status)) return giveUp(target, unreadable && status.stop === "scope" ? { message: GITHUB_SCOPE_MESSAGE, stop: "scope" } : status);
+  if (prUnchanged && !unreadable && source === "checks" && (runs?.unchanged ?? true) && status.unchanged) return { state: "unknown", items: [], pullState, etag: target.etag ?? writeTag({ ...tag, u: pullState }), notModified: true };
   // Some answers changed and some did not: the unchanged ones are read again whole, so nothing returned is stale.
-  if (runs?.unchanged) { const r = await fetchPage(runsUrl, undefined); if (isFail(r)) return giveUp(target, r); runs = r; }
-  if (status.unchanged) { const r = await fetchPage(statusUrl, undefined); if (isFail(r)) return giveUp(target, r); status = r; }
-  if (runs?.etag) out.r = runs.etag; if (status.etag) out.s = status.etag;
+  if (runs?.unchanged) { const r = await collect(runsUrl, "check_runs", null); if (isFail(r)) return giveUp(target, r); runs = r; }
+  if (status.unchanged) { const r = await fetchPage(statusUrl, null); if (isFail(r)) return giveUp(target, r); status = r; }
+  if (source === "checks" && runs?.etag) out.r = runs.etag; if (status.etag) out.s = status.etag;
 
   const items: CheckItem[] = []; const budget = new Budget(credential.token); const annotate: Array<{ item: CheckItem; id: number }> = [];
-  for (const raw of asArray(runs?.body?.check_runs)) {
-    const run = asObject(raw); const name = str(run.name).slice(0, 200) || "Check";
+  for (const raw of asArray(runs?.list)) {
+    const run = asObject(raw); const name = scrub(credential.token, run.name || run.display_title, 200) || "Check";
     const item: CheckItem = { name, state: runState(run), link: safeLink(run.html_url, linkHost) };
     if (item.state === "failing") {
       const output = asObject(run.output);
-      item.detail = { title: budget.take(output.title, 500), summary: budget.take(output.summary, 4000), annotations: [] };
-      if (github && typeof run.id === "number" && Number.isInteger(run.id) && Number(output.annotations_count) > 0 && annotate.length < MAX_ANNOTATED_RUNS) annotate.push({ item, id: run.id });
+      item.detail = source === "checks"
+        ? { title: budget.take(output.title, 500), summary: budget.take(output.summary, 4000), annotations: [] }
+        : { title: budget.take(run.display_title ?? run.name, 500), summary: "", annotations: [] };
+      if (source === "checks" && typeof run.id === "number" && Number.isInteger(run.id) && Number(output.annotations_count) > 0 && annotate.length < MAX_ANNOTATED_RUNS) annotate.push({ item, id: run.id });
     }
     items.push(item);
   }
-  for (const raw of asArray(status.body?.statuses)) {
-    const s = asObject(raw); const state = statusState(s.status ?? s.state);
-    const item: CheckItem = { name: str(s.context).slice(0, 200) || "Status", state, link: safeLink(s.target_url, linkHost) };
-    if (state === "failing") item.detail = { title: budget.take(s.description, 500), summary: "", annotations: [] };
+  const statuses = asArray(status.body?.statuses); const statusTotal = Number(status.body?.total_count);
+  for (const raw of statuses) {
+    const sv = asObject(raw); const state = statusState(sv.status ?? sv.state);
+    const item: CheckItem = { name: scrub(credential.token, sv.context, 200) || "Status", state, link: safeLink(sv.target_url, linkHost) };
+    if (state === "failing") item.detail = { title: budget.take(sv.description, 500), summary: "", annotations: [] };
     items.push(item);
   }
-  // 3. the host's annotations for the first few failing runs (GitHub only; one call each, same bucket)
+  // The host's combined state covers every status even when the list was cut at one page; GitHub reports "pending" for a commit with no statuses at all, which is nothing.
+  const combined = statuses.length > 0 || statusTotal > 0 ? statusState(status.body?.state) : null;
+  // 3. the host's annotations for the first few failing runs (GitHub check runs only; one call each, same bucket)
   for (const { item, id } of annotate) {
     const o = await get(person, credential, `${repoBase}/check-runs/${id}/annotations?per_page=${MAX_ANNOTATIONS}`, null);
-    if (!o.ok) { if (o.fail.stop) return giveUp(target, o.fail); continue; }
+    if (!o.ok) { if (o.fail.stop === "auth" || o.fail.stop === "rate") return giveUp(target, o.fail); continue; }
     const list = asArray(await bodyJson(o.res)).slice(0, MAX_ANNOTATIONS);
     for (const raw of list) {
       if (budget.left <= 0) break;
       const a = asObject(raw);
-      item.detail!.annotations.push({ path: budget.take(a.path, 300), line: Number.isInteger(a.start_line) ? Number(a.start_line) : 0, level: str(a.annotation_level).slice(0, 20), title: budget.take(a.title, 200), message: budget.take(a.message, 1000) });
+      item.detail!.annotations.push({ path: budget.take(a.path, 300), line: Number.isInteger(a.start_line) ? Number(a.start_line) : 0, level: scrub(credential.token, a.annotation_level, 20), title: budget.take(a.title, 200), message: budget.take(a.message, 1000) });
     }
   }
-  const state = fold(items);
+  const state = fold(items, combined, runs ? !runs.complete : false, unreadable);
   const shown = items.length > MAX_ITEMS ? [...items].sort((a, b) => RANK[a.state] - RANK[b.state]).slice(0, MAX_ITEMS) : items;
-  return { state, items: shown, pullState, etag: writeTag(out), notModified: false };
+  return { state, items: shown, pullState, etag: writeTag(out), notModified: false, ...(unreadable ? { message: GITHUB_SCOPE_MESSAGE } : {}) };
 }
