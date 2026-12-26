@@ -108,14 +108,22 @@ export function defaultChoiceForAgent(agent: CodeAgentFixture): ComposerChoice {
   return { kind: "code", agent: agent.id, model: agent.defaultModel, effort: agent.defaultEffort };
 }
 
-/** The words the closed control shows: "Auto", the chat style, or the worker with its model and effort. */
-export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "thinking") => string): string {
+/** How much the closed picker says. One definition of where the level shows: a phone has room for the worker name only (the sheet holds the
+ * rest); where a Level control sits beside the mode (a session is open on a wider screen) the label leaves the level out; otherwise it is whole. */
+export type PickerLabelDetail = "full" | "no-level" | "name";
+export function pickerLabelDetail({ phone, levelControlVisible }: { phone: boolean; levelControlVisible: boolean }): PickerLabelDetail {
+  return phone ? "name" : levelControlVisible ? "no-level" : "full";
+}
+
+/** The words the closed control shows: "Auto", the chat style, or the worker with its model and effort (less, per `detail`). */
+export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "thinking") => string, detail: PickerLabelDetail = "full"): string {
   if (choice.kind === "auto") return i18n._({ id: "Auto", message: "Auto" });
   if (choice.kind === "chat") return chatWord(choice.id);
   const agent = codeAgentFixtures().find((entry) => entry.id === choice.agent);
   if (!agent) return i18n._({ id: "Auto", message: "Auto" });
+  if (detail === "name") return agent.name;
   const model = agent.models.find((entry) => entry.value === choice.model)?.label ?? choice.model;
-  if (agent.id === "local") return `${agent.name} \u00b7 ${model}`;
+  if (agent.id === "local") return detail === "no-level" ? agent.name : `${agent.name} \u00b7 ${model}`;
   return `${agent.name} \u00b7 ${model} \u00b7 ${choice.effort}`;
 }
 

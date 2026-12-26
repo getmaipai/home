@@ -9,7 +9,8 @@ import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext 
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
 import { useLiveAgents } from "@/shell/composer/useWorkerOptions";
-import { defaultChoiceForAgent, pickLabel, setPick, workerRoute, takeMenuRequest, type CodeAgentId, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
+import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
+import { defaultChoiceForAgent, pickLabel, pickerLabelDetail, setPick, workerRoute, takeMenuRequest, type CodeAgentId, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
 
 // Built on the kit's ComposerAgentPicker: no Home look, only data, handlers and copy. Phase 1 data is fixture (composerPick.ts).
 
@@ -35,11 +36,14 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   const [open, setOpen] = useRequestedOpen(1);
   const chat = !adult ? [] : MODE_CHOICES.filter((c) => (c.id === "instant" ? capability === "switchable" : capability !== "none")).map((c) => ({ id: c.id, word: c.word, line: c.line }));
   const chatWord = (id: "instant" | "thinking") => MODE_CHOICES.find((c) => c.id === id)?.word ?? id;
+  const phone = useIsPhoneLayout();
+  const { sessionId } = useChatWorkspace();
+  // The Level control sits beside the mode once a session is open on a wider screen; a phone keeps the level in the sheet.
+  const detail = pickerLabelDetail({ phone, levelControlVisible: Boolean(sessionId) });
   const fullLabel = pickLabel(choice, chatWord);
-  const label = fullLabel;
+  const label = pickLabel(choice, chatWord, detail);
   const agents = useLiveAgents(codingOn);
   // With a coding session open, a model, effort or Level pick on its own worker reaches that session (the next message uses it); the pick is kept when the hub refuses.
-  const { sessionId } = useChatWorkspace();
   const queryClient = useQueryClient();
   const applyLive = (agent: { id: CodeAgentId }, change: { model?: string; effort?: string }) => {
     if (!sessionId || choice.kind !== "code" || choice.agent !== agent.id) return;

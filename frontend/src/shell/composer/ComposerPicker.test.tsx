@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ChatAgeBandContext, ThinkingModeCapabilityContext, ThinkingModeContext } from "@/apps/chat/chatThreadContexts";
 import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
-import { getPick, resetPickStore, setPick } from "@/shell/composer/composerPick";
+import { getPick, resetPickStore, setPick, pickerLabelDetail } from "@/shell/composer/composerPick";
+import { setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 let modes: string[] = [];
@@ -104,4 +105,26 @@ describe("Picker label stays on one line (M2)", () => {
     expect(last.label).not.toContain("\u00a0");
     expect(last.label).not.toContain("\u2026");
   });
+});
+
+describe("The level shows once (P3, P5)", () => {
+  const realMatchMedia = window.matchMedia;
+  const media = (phone: boolean) => { window.matchMedia = ((query: string) => ({ matches: phone && query.includes("max-width: 639"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia; };
+  afterEach(() => { window.matchMedia = realMatchMedia; setChatWorkspace(null); });
+  const labelAt = (phone: boolean, session: boolean) => {
+    media(phone); setChatWorkspace(session ? "s1" : null, null);
+    const seen: string[] = [];
+    function Probe() { seen.push(useComposerPickerProps(true, false).label); return null; }
+    act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "" } as never }));
+    renderWithQueryClient(<MemoryRouter><Probe /></MemoryRouter>);
+    return seen[seen.length - 1]!;
+  };
+  test("the detail rule is one function", () => {
+    expect(pickerLabelDetail({ phone: true, levelControlVisible: false })).toBe("name");
+    expect(pickerLabelDetail({ phone: false, levelControlVisible: true })).toBe("no-level");
+    expect(pickerLabelDetail({ phone: false, levelControlVisible: false })).toBe("full");
+  });
+  test("phone: the worker name only, never a cut word", () => { expect(labelAt(true, false)).toBe("Local coder"); expect(labelAt(true, true)).toBe("Local coder"); });
+  test("wide with a Level control beside the mode (a session is open): no level in the label", () => { expect(labelAt(false, true)).toBe("Local coder"); });
+  test("wide with no Level control: the level stays in the label", () => { expect(labelAt(false, false)).toBe("Local coder \u00b7 Standard"); });
 });
