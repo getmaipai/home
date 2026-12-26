@@ -127,6 +127,25 @@ bash scripts/jobs/lease.sh run --slots suite:2 --what "backend suite" -- bun tes
 - **Not the dev checkout:** a slot only limits load. It does not take the one dev checkout (above). The watcher and lander have their own caps and do not use it.
 - Code: `scripts/jobs/slots.ts`; test: `scripts/jobs/slots.test.ts`. State: `~/.local/state/maipai/jobs/slots/<class>/`.
 
+## Run a suite on a second machine
+
+Summary: `bash scripts/jobs/remote-test.sh backend` copies this worktree to a second machine you own, runs the suite there and prints one result line. Use it for ordinary test runs so they do not load the dev machine. It is never a gate result.
+
+```bash
+bash scripts/jobs/remote-test.sh setup                          # once: puts this machine's Bun and Deno versions on the remote
+bash scripts/jobs/remote-test.sh backend                        # or frontend, scripts
+bash scripts/jobs/remote-test.sh backend/tests/app.test.ts      # named files of one workspace
+```
+
+- **Name the remote outside the repo:** set `MAIPAI_REMOTE_TEST_HOST` to an SSH alias, or put that line in `~/.config/maipai/remote-test.env`. The same file takes `MAIPAI_REMOTE_TEST_TEMP_FILE` (the remote's CPU temperature file) and `MAIPAI_REMOTE_TEST_MAX_C` (default 85).
+- **What is copied:** only files git lists, without `node_modules`, data folders, `.env*` files or key files, plus the pinned `commons-tags` folders. No token, key or household data goes to the remote. Each worktree gets its own folder under `~/maipai-remote-test/trees/`.
+- **Limits:** 6 shards by default and at most 8 (`--shards`), 40 minutes by default and at most 90 (`--minutes`), two runs at a time through the suite slots above (class `remote-test`). The run stops when the remote's CPU reaches the temperature limit.
+- **Result line:** `remote-test: PASS backend (remote, not a gate result) 612s peak 72 C log data-scratch/runs/remote-test-...log`. Exit 0 is a pass, 1 a failure, 124 the time limit. Exit 75 means it did not run (remote unreachable, busy, not set up or too hot); that is never a test failure.
+- **Not the gate:** `scripts/check.sh` and `scripts/land.sh --checked` run on the dev machine only. The script refuses `--checked`, `--gate` and `--stamp`, and writes no gate stamp.
+- **Trust:** a file that passes or fails on both machines means the same thing. Files that behave differently on Linux are listed in `scripts/jobs/remote-test-untrusted.txt`; do not read a remote result for those.
+- **Remove it from the remote:** `rm -rf ~/maipai-remote-test` there. Nothing else is installed.
+- Code: `scripts/jobs/remote-test.sh`; test: `scripts/jobs/remoteTest.test.ts`.
+
 ## Voice first (VOICE-FIRST-01, 2026-12-22)
 
 Why: three robot turns on the live hub were silent for 12 s to 74 s while ten test shards shared the machine (load 8, low-memory reports).

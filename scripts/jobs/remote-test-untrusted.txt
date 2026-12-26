@@ -1,0 +1,2 @@
+# Test files whose result on the remote test machine (scripts/jobs/remote-test.sh) does not mean the same as on the dev machine.
+# One path per line, then the cause. Do not read a remote pass or fail for these.
