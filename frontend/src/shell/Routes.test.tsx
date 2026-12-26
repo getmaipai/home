@@ -1,6 +1,7 @@
+import { isWorkspacePaneOpen, requestOpenWorkspacePane } from "@/shell/workspacePaneSignal";
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes as RouterRoutes, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { UpdatesPage } from "@/shell/pages/UpdatesPage";
 import { RepairsPage } from "@/shell/pages/RepairsPage";
@@ -971,7 +972,11 @@ describe("coding chat right pane", () => {
       fireEvent.click(await view.findByRole("button", { name: "Close pane" }));
       await waitFor(() => expect(view.queryByRole("tab", { name: "Changes" })).toBeNull());
       expect(window.localStorage.getItem("maipai.coding.pane")).toBe("closed");
-      expect(view.getByRole("button", { name: "Show workspace" })).toBeTruthy();
+      // The "Show workspace" control now lives in the chat header's action row (chatHeaderHelper.test.tsx); the shell publishes the closed state it reads.
+      expect(isWorkspacePaneOpen()).toBe(false);
+      // ...and opens the pane again when the header asks.
+      act(() => requestOpenWorkspacePane());
+      await waitFor(() => expect(view.getByRole("button", { name: "Close pane" })).toBeTruthy());
     } finally { restore(); }
   });
 

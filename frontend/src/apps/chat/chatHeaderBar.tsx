@@ -98,6 +98,7 @@ import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { ActivityGlyph } from "@maipai/ui/src/elements/activity-glyph";
+import { requestOpenWorkspacePane, useWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import type { PresenceRing } from "@/apps/chat/chatPresence";
 import { companionImageUrl } from "@/apps/chat/companionImage";
 import { useAmbientHeader } from "@/shell/ambientHeaderContext";
@@ -176,8 +177,8 @@ function WithCompanion({ companionId, fallbackName, portrait, speaking, ring, ch
   // A companion with only a portrait still gets the kit avatar (a one-frame idle clip), so its state ring shows too.
   const stillClips = useMemo(() => imageUrl ? { idle: { still: imageUrl, loop: true } } : null, [imageUrl]);
   const media = avatar && clips
-    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring ?? null} size="header" />
-    : stillClips ? <CompanionAvatar name={name} clips={stillClips} state="idle" ring={ring ?? null} size="header" />
+    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring ?? null} size="xs" />
+    : stillClips ? <CompanionAvatar name={name} clips={stillClips} state="idle" ring={ring ?? null} size="xs" />
     : <SeededAvatar name={name} seed={companionId ?? "default"} />;
   return children(name, media);
 }
@@ -196,6 +197,7 @@ function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { dat
 /** DECISION-26: a coding chat can start a helper (a sub-session) of any kind. Phase 1 only announces the choice on the page (the sub-session cards in the thread listen);
  * routing is Phase 2. The menu is for coding chats only, so a plain chat never shows it. */
 const PlusGlyph = getIcon("plus");
+const WorkspaceGlyph = getIcon("layout-grid");
 const HELPER_KINDS = [
   { id: "local", label: () => i18n._({ id: "Local", message: "Local" }) },
   { id: "claude-code", label: () => i18n._({ id: "Claude Code", message: "Claude Code" }) },
@@ -206,6 +208,7 @@ const HELPER_KINDS = [
 export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMenu, menuExpanded, menuControls, onHistory, onCall }: { phoneRow?: boolean; trailing?: ReactNode } & ShellsProps = {}) {
   const ambient = useAmbientHeader();
   const onPhone = useIsPhoneLayout();
+  const workspacePaneOpen = useWorkspacePaneOpen();
   const data = useChatHeaderData();
   const [renaming, setRenaming] = useState(false);
   const [open, setOpen] = useState(false);
@@ -297,9 +300,10 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       {trailing}
       {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
       {data.companionRing === "working" || data.companionRing === "thinking" ? <ActivityGlyph variant="dots" label={data.companionActivityLine} /> : null}
+      {data.codingSessionId && !onPhone && !workspacePaneOpen ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Show workspace", message: "Show workspace" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show workspace", message: "Show workspace" })}</span></Button> : null}
       {data.codingSessionId ? <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Start a helper", message: "Start a helper" })}><PlusGlyph className="size-4" />{i18n._({ id: "Helper", message: "Helper" })}</Button>
+          <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Start a helper", message: "Start a helper" })}><PlusGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Helper", message: "Helper" })}</span></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" density="compact">
           {HELPER_KINDS.map((kind) => <DropdownMenuItem key={kind.id} onSelect={() => window.dispatchEvent(new CustomEvent("maipai:start-helper", { detail: { sessionId: data.codingSessionId, kind: kind.id } }))}>{kind.label()}</DropdownMenuItem>)}
