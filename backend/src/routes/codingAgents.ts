@@ -1,4 +1,4 @@
-// The outside coding agents, read only: /api/code/agents. Says where each program stands (installed, not installed yet, broken) and what to do. Home installs nothing:
+// The outside coding agents, read only: /api/code/agents. Says where each program stands (found, not installed yet, incomplete) and what to do. Home installs nothing:
 // an admin installs the parts with the Stack. Anyone signed in may read it (the Code app says why an agent is unavailable).
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";

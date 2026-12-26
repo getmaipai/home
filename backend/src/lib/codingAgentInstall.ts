@@ -5,7 +5,7 @@
 // The Studio's dev setup keeps working: MAIPAI_ACP_DIR names the folder, MAIPAI_GITLEAKS_BIN or a program on PATH is used as it is.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { ACP_ADAPTERS, ACP_WORKERS, acpRoot, type AcpWorker } from "@/lib/codingAcp";
+import { ACP_WORKERS, CODING_COMPONENT_MISSING_LINE, acpInstalled, acpRoot, type AcpWorker } from "@/lib/codingAcp";
 
 export type AgentPart = AcpWorker | "fence" | "gitleaks";
 const PARTS: AgentPart[] = [...ACP_WORKERS, "fence", "gitleaks"];
@@ -72,13 +72,13 @@ const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Cod
 export function agentInstallStatus(deps: AgentLookupDeps = {}): AgentInstallStatus {
   const probe: Record<AgentPart, AgentProgram> = { codex: "codex", "claude-code": "claude", fence: "srt", gitleaks: "gitleaks" };
   const workers = PARTS.map((part) => {
-    const found = agentProgramPath(probe[part], { root: deps.root ?? partFolderFor(part), ...(deps.path !== undefined ? { path: deps.path } : {}) });
-    // An adapter is found by its launcher; its program and the adapter must both be there.
-    const adapterOk = part === "codex" || part === "claude-code" ? existsSync(join(deps.root ?? partFolderFor(part), "node_modules", ".bin", ACP_ADAPTERS[part].bin)) : true;
-    return { worker: part, name: NAMES[part], installed: found !== null && adapterOk };
+    const root = deps.root ?? partFolderFor(part);
+    // An adapter is installed when acpInstalled says so (the same check session start makes); the other programs are looked up.
+    if (part === "codex" || part === "claude-code") return { worker: part, name: NAMES[part], installed: acpInstalled(part, root) };
+    return { worker: part, name: NAMES[part], installed: agentProgramPath(probe[part], { root, ...(deps.path !== undefined ? { path: deps.path } : {}) }) !== null };
   });
   const base = { workers, root: deps.root ?? partFolderFor("codex"), description: DESCRIPTION, action: null } as const;
-  if (workers.every((w) => !w.installed)) return { ...base, state: "not_installed", line: "The coding component is not installed on this home yet, so Codex and Claude Code are off. Ask an admin to install the coding component with the Stack, then check again." };
+  if (workers.every((w) => !w.installed)) return { ...base, state: "not_installed", line: CODING_COMPONENT_MISSING_LINE };
   const missing = workers.filter((w) => !w.installed).map((w) => w.name);
   if (missing.length) return { ...base, state: "incomplete", line: `The coding component is incomplete here: the ${missing.join(" and the ")} ${missing.length === 1 ? "is" : "are"} missing. Ask an admin to repair the coding component with the Stack.` };
   return { ...base, state: "ready", line: null };
