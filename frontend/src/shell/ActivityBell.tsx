@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { isChildBand } from "@/lib/audience";
 import { useQueryClient } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
-import type { ActivityPopoverItem, ActivityNotice } from "@maipai/ui/src/elements/activity-popover";
+import type { ActivityPopoverItem, ActivityNotice, ActivityPopoverProps } from "@maipai/ui/src/elements/activity-popover";
 import { ACTIVITY_KEY, ACTIVITY_PATH } from "@/shell/activity";
 import { useActivityFeed, withSenderStills, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, lineOf, stateWord } from "@/shell/activityRows";
@@ -136,4 +136,10 @@ export function useActivityPopoverProps(enabled: boolean, ageBand?: string) {
     footerHref: "/status",
     footerLabel: "System status",
   };
+}
+
+/** The kit capsule (Paused, Making) replaces the bell while it shows. The bell stays on every chat page, so a capsule is followed by a plain bell on the same feed. */
+export function activityTriggers<P extends Pick<ActivityPopoverProps, "items" | "trigger" | "blocked">>(props: P): P[] {
+  const capsule = props.trigger === "capsule" && (props.blocked === true || props.items.some((item) => item.state === "running"));
+  return capsule ? [props, { ...props, trigger: "bell" }] : [props];
 }
