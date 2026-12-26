@@ -34,6 +34,8 @@ export function codexRig(name: string, over: Partial<AcpAgentDeps> & { proc?: nu
   return {
     agent, host, streamed, asked, emitted,
     sent: () => lines().filter((l) => l.pid === undefined), pid: () => lines().find((l) => l.pid !== undefined)?.pid as number | undefined,
+    /** What the stand-in adapter process was started with: its Codex home, HOME and the names of its environment variables. */
+    startedWith: () => lines().find((l) => l.pid !== undefined) as { codex_home: string | null; home: string | null; env_keys: string[] } | undefined,
     turn: (message: string, signal: AbortSignal = new AbortController().signal, sessionId = "csess-codex1") => agent.runTurn({ sessionId, turnId: "turn-1", tier: "standard", message, signal, host }),
   };
 }

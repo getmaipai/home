@@ -12,7 +12,7 @@ const log = readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JS
 const used = new Set();
 // REPLAY_LOG=<file>: this process writes its pid and every line the client sent, so a test can see what Home really asked for.
 const seen = (o) => { if (process.env.REPLAY_LOG) appendFileSync(process.env.REPLAY_LOG, JSON.stringify(o) + "\n"); };
-seen({ pid: process.pid });
+seen({ pid: process.pid, codex_home: process.env.CODEX_HOME ?? null, home: process.env.HOME ?? null, env_keys: Object.keys(process.env).sort() });
 const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 let waiting = null; // { kind: "response" | "notify", method?, resume }
 let nextAskId = 9000;

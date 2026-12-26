@@ -3,7 +3,8 @@
 // Shapes were recorded from the real adapter (tests/fixtures/codex-acp, made by scripts/bench/codexRealCheck.mjs). Home never holds the Codex login:
 // it starts the unmodified adapter, which uses the login the person made on this computer.
 
-import { existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dataDir } from "@/lib/paths";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -213,4 +214,32 @@ export async function readCodexOffer(personId: string, input: { launch?: () => A
   } catch (error) {
     return fail(error instanceof AcpError && error.code === -32000 ? "not_signed_in" : "not_installed");
   } finally { await client.close(); }
+}
+
+// ---- One Codex account per person ----
+// Measured on the real adapter: Codex keeps its login, history and sessions only in its config home (`CODEX_HOME`); with an empty one it answers
+// "Authentication required" even when the computer's own user is signed in (no keychain, no home folder fallback). So each person gets their own.
+
+const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+/** The person's own Codex config home under the hub's data folder, readable by the hub's user only. Home never reads what Codex keeps in it. */
+export function codexHomeFor(personId: string, root: string = dataDir): string {
+  if (!SAFE_ID.test(personId)) throw new Error("bad_person_id");
+  const base = join(root, "coding-accounts"); const mine = join(base, personId); const home = join(mine, "codex");
+  mkdirSync(home, { recursive: true, mode: 0o700 });
+  for (const dir of [base, mine, home]) chmodSync(dir, 0o700);
+  return home;
+}
+/** The environment one person's Codex adapter runs with: their own config home, and nothing of the hub's or the computer user's own Codex or provider settings. */
+export function codexEnvFor(personId: string, source: NodeJS.ProcessEnv = process.env, root: string = dataDir): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of ["PATH", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "TERM", "SSL_CERT_FILE", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"]) if (typeof source[key] === "string") out[key] = source[key]!;
+  const home = codexHomeFor(personId, root);
+  // HOME is the person's folder too, so nothing in the computer user's home (dotfiles, other tools' logins) is in reach by default.
+  return { ...out, HOME: join(home, ".."), CODEX_HOME: home };
+}
+/** Disconnect: removes this person's Codex home and nothing else. */
+export function removeCodexHome(personId: string, root: string = dataDir): void {
+  if (!SAFE_ID.test(personId)) throw new Error("bad_person_id");
+  rmSync(join(root, "coding-accounts", personId, "codex"), { recursive: true, force: true });
+  lastLimits.delete(personId); offers.delete(personId);
 }
