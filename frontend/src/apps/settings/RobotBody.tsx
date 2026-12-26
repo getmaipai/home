@@ -150,16 +150,20 @@ export function RobotBody({
       setLiveStarting(false);
     }
   }
+  function reportStopFailed(): void {
+    setLiveError(i18n._({ id: "Could not stop the live view. Open the robot again and press Stop.", message: "Could not stop the live view. Open the robot again and press Stop." }));
+  }
   function stopLive(): void {
     const id = liveViewId;
     setLiveView(null);
-    if (id) void stopRef.current(id).catch(() => undefined);
+    setLiveError(null);
+    if (id) void stopRef.current(id).catch(reportStopFailed);
   }
   useEffect(() => {
     if (!liveViewId) return;
     const timer = setTimeout(() => {
       setLiveView(null);
-      void stopRef.current(liveViewId).catch(() => undefined);
+      void stopRef.current(liveViewId).catch(reportStopFailed);
     }, 10 * 60_000);
     return () => clearTimeout(timer);
   }, [liveViewId]);

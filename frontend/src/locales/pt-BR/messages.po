@@ -11074,6 +11074,11 @@ msgid "Could not stop that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotBody.tsx:154
+msgid "Could not stop the live view. Open the robot again and press Stop."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:63
 msgid "Could not stop the training. Try again."
 msgstr ""

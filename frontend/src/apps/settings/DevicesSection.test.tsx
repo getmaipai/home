@@ -656,6 +656,17 @@ describe("DevicesSection", () => {
     expect(stopped).toEqual(["view-10"]);
   });
 
+  test("a live view that cannot be stopped says so with a next step", async () => {
+    const view = liveCard(
+      async () => ({ view_id: "view-11", stream: "/api/devices/live-view/view-11" }),
+      async () => { throw new Error("network down"); },
+    );
+    fireEvent.click(view.getByRole("button", { name: "Live view" }));
+    await view.findByTestId("robot-live-view");
+    fireEvent.click(view.getByRole("button", { name: "Stop live view" }));
+    expect((await view.findByRole("alert")).textContent).toContain("Could not stop the live view. Open the robot again and press Stop.");
+  });
+
   test("a refused live view shows the hub's own reason and no image", async () => {
     const view = liveCard(
       async () => { throw new ApiError("Live view is off. An admin can turn it on in the robot settings.", 403); },
