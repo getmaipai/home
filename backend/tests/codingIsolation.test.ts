@@ -138,7 +138,6 @@ const ROUTES: Record<string, Route> = {
   "POST /api/code/projects/:id/worktrees/:wid/finish": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
   "POST /api/code/projects/:id/worktrees/:wid/pull-request": own("own rows only: a project or worktree id of another person is a 404 (tests/codingPullRequestStore.test.ts)"),
   "POST /api/code/projects/:id/worktrees/:wid/push": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
-  "POST /api/code/projects/:id/worktrees/:wid/pull-request": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
   "GET /api/code/projects/:id/worktrees/:wid/sync": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
   "POST /api/code/projects/:id/worktrees/:wid/sync/abort": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
   "POST /api/code/projects/:id/worktrees/:wid/sync/fetch": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
