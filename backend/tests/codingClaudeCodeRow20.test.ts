@@ -12,7 +12,7 @@ describe("Claude Code row 20: install and update", () => {
   test("on a hub with nothing installed the session says so and where to fix it, before any turn", () => {
     const empty = mkdtempSync(join(tmpdir(), "acp-empty-"));
     const agent = createAcpAgent({ worker: "claude-code", workspaceOf: () => "/tmp", personOf: () => "p1", mayUseOutside: () => true, env: { MAIPAI_ACP_DIR: empty } });
-    expect(agent.ready?.("csess-aaaaaa")).toMatch(/not installed.*Settings, Accounts/);
+    expect(agent.ready?.("csess-aaaaaa")).toMatch(/not installed.*coding component.*Stack/);
   });
   test("the pin for Claude Code is the adapter version Home checks at every turn, and an empty hub folder reads as not installed with no install action (Home installs nothing)", async () => {
     const lib = (await import(INSTALLER)) as { agentInstallStatus(deps: { root: string }): { state: string; line: string | null; action: string | null; root: string; workers: { worker: string; pinned: string | null; installed: string | null; ok: boolean }[] } };

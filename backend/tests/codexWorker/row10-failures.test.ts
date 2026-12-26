@@ -40,6 +40,6 @@ describe("Codex row 10: failures", () => {
   test("adapter program missing: the session says so before any send", () => {
     const agent = createAcpAgent({ worker: "codex", workspaceOf: () => "/tmp", personOf: () => "p1", mayUseOutside: () => true, env: { MAIPAI_ACP_DIR: "/nonexistent" } });
     const line = agent.ready?.("csess-missing");
-    expect(line).toMatch(/not installed.*Settings, Accounts/);
+    expect(line).toMatch(/not installed.*coding component.*Stack/);
   });
 });

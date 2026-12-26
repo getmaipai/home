@@ -22,7 +22,7 @@ describe("Claude Code row 10: failures", () => {
     const missing = createAcpAgent({ worker: "claude-code", launch: () => ({ cmd: "/nonexistent/claude-agent-acp", args: [] }), workspaceOf: () => "/tmp", personOf: () => "p1", mayUseOutside: () => true, store: { get: () => null, set: () => undefined }, hooks });
     await expect(missing.runTurn({ sessionId: "csess-aaaaaa", turnId: "t", tier: "standard", message: "go", signal: new AbortController().signal, host: seenHost().host })).rejects.toMatchObject({ reason: "outside_version" });
     const notInstalled = createAcpAgent({ worker: "claude-code", workspaceOf: () => "/tmp", personOf: () => "p1", mayUseOutside: () => true, env: { MAIPAI_ACP_DIR: "/nonexistent" } });
-    expect(notInstalled.ready?.("csess-aaaaaa")).toMatch(/not installed.*Settings, Accounts/);
+    expect(notInstalled.ready?.("csess-aaaaaa")).toMatch(/not installed.*coding component.*Stack/);
     expect(codingFailureLine("outside_version")).toMatch(/does not match.*reinstall.*Retry/);
   });
   test("a wrong adapter version is refused before any work: the recording's version changed to an older one", async () => {

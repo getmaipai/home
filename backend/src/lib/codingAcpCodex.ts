@@ -205,9 +205,9 @@ export interface CodexOffer { options: CodexOptions; limits: CodexLimits | null;
 const OFFER_LINES = {
   not_signed_in: "Codex is not signed in on this home's computer. Sign in to Codex there (Settings, Accounts shows how), then try again.",
   offline: "Home could not reach Codex's online service. Check the internet connection, then try again.",
-  not_installed: "Codex is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts, then try again.",
+  not_installed: "Codex is not installed on this home yet. Ask an admin to install the coding component with the Stack, then try again.",
   not_responding: "Codex did not answer in time. Try again in a moment. If it keeps happening, ask an admin to check the setup in Settings, Accounts.",
-  wrong_version: "The installed Codex program does not match what Home expects. Ask an admin to reinstall it in Settings, Accounts, then try again.",
+  wrong_version: "The installed Codex program does not match what Home expects. Ask an admin to update the coding component with the Stack, then try again.",
 } as const;
 const NO_OPTIONS: CodexOptions = { models: [], efforts: [], modes: [], speeds: [], current: { model: null, effort: null, mode: null, speed: null } };
 /** Which login a remembered offer belongs to: the creation time of the person's config home. Disconnect removes that folder and a new connect makes a new one,

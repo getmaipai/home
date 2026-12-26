@@ -32,7 +32,7 @@ export function __setLoginSpawnerForTests(s: Spawner | null): void {
 const URL_DONE = /https:\/\/[^\s"'<>)]+(?=\s)/; const CODE_DONE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}(?=\s)/;
 const URL_LOOSE = /https:\/\/[^\s"'<>)]+/; const CODE_LOOSE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b/;
 const M = {
-  notInstalled: "That program is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts, then try again.",
+  notInstalled: "That program is not installed on this home yet. Ask an admin to install the coding component with the Stack, then try again.",
   noLink: "The sign-in did not start. Check the internet connection on this home, then tap Connect again.",
   timedOut: "The sign-in was not finished in time. Tap Connect to get a new link, then finish it within 10 minutes.",
   failed: "The sign-in did not finish. Tap Connect to try again, and make sure you approve it on the page the link opens.",

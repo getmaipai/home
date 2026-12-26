@@ -27,7 +27,7 @@ export const CODING_FAILURE_COPY = {
   hub_data_refused: "That folder holds Home's own data, so nothing ran. Pick another folder and tap Retry, or ask an admin to allow Home's data.",
   agent_config: "That folder has its own agent settings (a .pi folder), so nothing ran. Remove them or pick another folder, then tap Retry.",
   outside_quota: "This agent has reached its usage limit. Wait for the limit to reset (Settings, Accounts shows when), then tap Retry.",
-  outside_version: "The installed agent program does not match what Home expects. Ask an admin to reinstall it in Settings, Accounts, then tap Retry.",
+  outside_version: "The installed agent program does not match what Home expects. Ask an admin to update the coding component with the Stack, then tap Retry.",
   outside_network: "Home could not reach the agent's online service. Check the internet connection, then tap Retry.",
   outside_login: "Your account was signed out, so the agent stopped. Your work is saved. Reconnect your account in Settings, Accounts, then tap Retry to carry on.",
   quiet_stop: "The agent went quiet for too long, so Home stopped it. Nothing is running. Tap Retry, or send a message to carry on.",

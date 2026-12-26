@@ -267,7 +267,7 @@ describe("the ACP agent against a stub adapter", () => {
   });
   test("not installed is a plain line that says what to do", () => {
     const agent = createAcpAgent({ worker: "claude-code", workspaceOf: () => "/tmp", personOf: () => "p1", mayUseOutside: () => true });
-    expect(agent.ready?.("csess-aaaaaa")).toMatch(/not installed.*Settings, Accounts/);
+    expect(agent.ready?.("csess-aaaaaa")).toMatch(/not installed.*coding component.*Stack/);
   });
 });
 
