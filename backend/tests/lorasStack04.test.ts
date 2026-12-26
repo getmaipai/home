@@ -14,6 +14,7 @@ import { loraUsable, readLoras } from "@/lib/loras/access";
 import { usesAdultOnlyStyle } from "@/lib/videos/adultStyle";
 import { patchLoraOnStack } from "@/lib/loras/stackAdmin";
 import { app } from "@/app";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { household, unlock, unlockHeader } from "./fixtures/adultLock";
 import { putLora, secretLora, SECRET_STRINGS } from "./fixtures/lora";
 import { fakeLoraStack } from "./helpers/fakeLoraStack";
@@ -200,6 +201,7 @@ describe("lowering the Stack's nsfw tag from Home", () => {
 describe("installing as All ages needs the open Adult lock", () => {
   const body = { media: "picture", source: "civitai", url: "https://civitai.com/models/1", name: "Paper boat", audience: "all-ages" };
   test("a signed-in admin with the lock closed is refused before anything reaches the Stack; with it open the request goes through", async () => {
+    setHouseholdSettingValue("generation.styles.civitai", true);
     const { owner } = await household();
     const closed = await owner.request(`${STYLES}/install`, { method: "POST", body });
     expect(closed.status).toBe(403);
@@ -207,6 +209,33 @@ describe("installing as All ages needs the open Adult lock", () => {
     const proof = unlockHeader(await unlock(owner, "correcthorse"));
     const open = await owner.request(`${STYLES}/install`, { method: "POST", body, headers: proof });
     expect(open.status).not.toBe(403);
+  });
+});
+
+describe("Use Civitai (generation.styles.civitai) gates browse and install", () => {
+  const LINE = "Civitai is switched off. Turn on Use Civitai in Settings, Pictures, videos and music, Styles.";
+  const install = { media: "picture", source: "civitai", url: "https://civitai.com/models/1", name: "Paper boat" };
+  test("while the switch is off (the default) Civitai search and install refuse with 403 and nothing reaches the Stack", async () => {
+    const { owner } = await household();
+    const before = fakeLoraStack().calls.length;
+    const search = await owner.get(`${STYLES}/sources/civitai/search?q=boat`);
+    expect(search.status).toBe(403);
+    expect(((await search.json()) as { error: string }).error).toBe(LINE);
+    const put = await owner.request(`${STYLES}/install`, { method: "POST", body: install });
+    expect(put.status).toBe(403);
+    expect(((await put.json()) as { error: string }).error).toBe(LINE);
+    expect(fakeLoraStack().calls.length).toBe(before);
+  });
+  test("with the switch on the gate lets both through, and Hugging Face is never gated", async () => {
+    const { owner } = await household();
+    setHouseholdSettingValue("generation.styles.civitai", true);
+    const search = await owner.get(`${STYLES}/sources/civitai/search?q=boat`);
+    expect(search.status).not.toBe(403);
+    const put = await owner.request(`${STYLES}/install`, { method: "POST", body: install });
+    expect(put.status).not.toBe(403);
+    setHouseholdSettingValue("generation.styles.civitai", false);
+    const hf = await owner.get(`${STYLES}/sources/huggingface/search?q=boat`);
+    expect(hf.status).not.toBe(403);
   });
 });
 

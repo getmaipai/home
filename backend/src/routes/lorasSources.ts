@@ -16,6 +16,7 @@ import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth, requireRole } from "@/middleware/auth";
 import { requestProof, sessionKeyOf, unlockedFor } from "@/lib/adultLock";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { getHouseholdSettingValue } from "@/lib/settings";
 import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { loraAccess, type LoraSurface } from "@/lib/loras/access";
 import { callStack, getLibraryRecord, listStackViews, LorasStackError, refreshLoras, stackPreview, type StackLoraView } from "@/lib/loras/stackLibrary";
@@ -45,6 +46,9 @@ const refuse = (c: Ctx, error: unknown): Response => {
   throw error;
 };
 const denied = (c: Ctx): Response | null => (laneOfPerson(person(c)) === "adult" ? null : c.json({ error: NOT_ADULT_LINE, code: "adult_only" }, 403));
+const CIVITAI_OFF_LINE = "Civitai is switched off. Turn on Use Civitai in Settings, Pictures, videos and music, Styles.";
+/** The privacy switch (default off): while it is not on, Home sends nothing to Civitai, so browse and install refuse before any call to the Stack. */
+const civitaiOff = (c: Ctx): Response | null => (getHouseholdSettingValue("generation.styles.civitai") === true ? null : c.json({ error: CIVITAI_OFF_LINE, code: "civitai_off" }, 403));
 const notHere = (c: Ctx): Response => c.json({ error: NOT_HERE_LINE, code: "unknown_lora" }, 404);
 
 /** Everything but the spec record Home sent on import: that is Home's own copy of the shape, not for a page. */
@@ -140,6 +144,7 @@ lorasSourceRoutes.openapi(createRoute({
 }), async (c) => {
   const no = denied(c); if (no) return no as never;
   if (surfaceOf(c) !== "own_written") return c.json({ error: OWN_SCREEN_LINE, code: "own_screen" }, 403) as never;
+  if (c.req.valid("json").source === "civitai") { const off = civitaiOff(c); if (off) return off as never; }
   // Choosing All ages at install lowers what the source may have called adult: it needs the admin's own open Adult lock, as the old install flow did.
   if (c.req.valid("json").audience === "all-ages" && !unlockedFor(person(c), requestProof())) return c.json({ error: "Unlock adult items first to choose All ages for this style.", code: "unlock_needed" }, 403) as never;
   try {
@@ -167,6 +172,7 @@ lorasSourceRoutes.openapi(createRoute({
   request: { params: siteParams, query: z.object({ q: z.string().max(200) }) }, responses: ok("Hits."),
 }), async (c) => {
   const no = denied(c); if (no) return no as never;
+  if (c.req.valid("param").site === "civitai") { const off = civitaiOff(c); if (off) return off as never; }
   try {
     const out = await callStack("GET", `/stack/v1/loras/sources/${c.req.valid("param").site}/search?q=${encodeURIComponent(c.req.valid("query").q)}`);
     const hits = ((out.body as { hits?: Array<{ audience_hint?: string }> }).hits ?? []);
