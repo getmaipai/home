@@ -71,6 +71,8 @@ export const CreateCodingSessionInput = z.object({
   /** The folder name on a paired computer. Never a path. */
   folder: z.string().max(100).optional(),
   mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]).default("ask"),
+  /** Who does the work; absent means the local coder. Fixed for the life of the session. */
+  worker: z.enum(["local", "claude-code", "codex", "claude-api"]).optional(),
   /** Absent means the tier the person used last in Code (design 3.2), clamped to what they may run now. */
   tier: z.enum(["standard", "boost", "max"]).optional(),
   network: CodingSession.shape.network.default({ policy: "none", hosts: [] }),
@@ -177,7 +179,7 @@ const KNOWN_STATES: readonly string[] = ["queued", "starting", "working", "needs
 function wire(stored: Row, ctx?: ListReadContext): CodingSessionWire {
   const row: Row = KNOWN_STATES.includes(stored.state) ? stored : { ...stored, state: "archived" };
   const spec = CodingSessionHomeWire.parse({
-    id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier,
+    id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier, ...(row.worker ? { worker: row.worker } : {}),
     network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
     created_at: row.createdAt, last_activity_at: row.lastActivityAt, ...(row.deletedAt ? { deleted_at: row.deletedAt, trash_until: row.trashUntil } : {}),
     provenance: row.provenance, hlc: row.hlc,
@@ -227,6 +229,9 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const parsed = CreateCodingSessionInput.safeParse(input);
   if (!parsed.success) throw new CodingSessionError("bad_input", "The session details are invalid. Give it a title, a repository choice and an environment, then try again.");
   const body = parsed.data;
+  // Architect condition: an outside agent is for adults. A child or teen never starts a session on one, whatever the client sent.
+  if (body.worker && body.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  if (body.worker === "claude-api") throw new CodingSessionError("not_allowed", "The Claude API agent is not available on this home yet. Pick the local coder, Claude Code or Codex.");
   // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
   if (body.repo.kind === "hub_folder" && !parseStoredRepoPath(body.repo.path)) {
     throw new CodingSessionError("bad_input", "That folder path is not valid. Pick a folder inside your projects folder, then start the session again.");
@@ -256,7 +261,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
   const at = new Date().toISOString();
   const row = db.insert(codingSessions).values({
-    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, mode: body.mode, ledger: { entries: [] }, state: "idle", tier,
+    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, ...(body.worker && body.worker !== "local" ? { worker: body.worker } : {}), mode: body.mode, ledger: { entries: [] }, state: "idle", tier,
     network: body.network, mounts: body.mounts ?? null, usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 },
     createdAt: at, lastActivityAt: at, lastOpenedAt: at, provenance: "Started in the Code app", hlc: nextHlc(), updatedAt: at,
   }).returning().get();

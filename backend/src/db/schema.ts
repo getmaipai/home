@@ -291,6 +291,8 @@ export const codingSessions = sqliteTable("coding_sessions", {
   title: text("title").notNull(),
   repo: text("repo", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
   environmentId: text("environment_id").notNull(),
+  /** P2-T3: who does the work (spec coding-session.worker). Fixed for the life of the session; null means local. */
+  worker: text("worker", { enum: ["local", "claude-code", "codex", "claude-api"] }),
   /** The folder name on a paired computer this session works in (never a path). Null for a session on this hub. */
   computerFolder: text("computer_folder"),
   mode: text("mode", { enum: ["plan", "ask", "auto_edit", "unattended", "measure_first"] }).notNull(),
