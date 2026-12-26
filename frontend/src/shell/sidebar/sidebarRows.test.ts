@@ -99,6 +99,10 @@ describe("coding rows", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "done", changes: { files: 2, additions: 1, deletions: 1 } })], codingOn: true, now });
     expect(rows.t?.line).toBe("clover-site · 2 files changed");
   });
+  test("a session with no folder of its own leads with its chat project", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1", projectName: "notes-app" })], sessions: [session("s1", { state: "done", repo: { kind: "none", base_branch: "main", work_branch: "w" }, changes: { files: 2, additions: 1, deletions: 1 } })], codingOn: true, now });
+    expect(rows.t?.line).toBe("notes-app · 2 files changed");
+  });
   test("a needs-you row with no ask falls back to the last line, never the word Needs you", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1", preview: "Can I install it?" })], sessions: [session("s1", { state: "needs_you" })], codingOn: true, now });
     expect(rows.t?.line).toBe("Can I install it?");

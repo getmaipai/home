@@ -101,7 +101,7 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
     const waitFact = s.changes.files > 0 ? rowLine({ ...s, state: "idle" }, 0) : stateWord("paused");
     const activity = withoutTitle(rowLine(s, helpers.length), t.title) || rowLine(s, helpers.length);
     // A top-level row leads with its project, then the activity (one fact); a nested helper sits under its parent, so the project would only repeat.
-    const line = lifted ? ask || said || waitFact : join(!nested && whereWords(s.repo), activity);
+    const line = lifted ? ask || said || waitFact : join(!nested && (whereWords(s.repo) || t.projectName), activity);
     // The time waited is the one short fact beside a needs-you row: the longest wait among the session and its waiting helpers.
     const since = [s, ...waitingKids].filter(waitsOnOwner).map((x) => x.last_activity_at).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
     out[t.id] = {
