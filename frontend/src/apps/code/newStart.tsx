@@ -23,7 +23,7 @@ export function ProjectList({ rows, onPick }: { rows: readonly ProjectRow[]; onP
   return <section data-slot="new-projects" aria-label={i18n._({ id: "Pick up in a project", message: "Pick up in a project" })} className="mx-auto mt-8 w-full max-w-xl text-body">
     <h3 className="mb-1 px-2 text-supporting text-muted-foreground">{i18n._({ id: "Pick up in a project", message: "Pick up in a project" })}</h3>
     <ItemGroup>{rows.map((row) => (
-      <Item key={row.key} size="sm" render={<button type="button" onClick={() => onPick?.(row)} />}>
+      <Item key={row.key} size="sm" role="button" tabIndex={0} onClick={() => onPick?.(row)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick?.(row); } }}>
         <ItemMedia variant="icon"><FolderGlyph aria-hidden="true" /></ItemMedia>
         <ItemContent><ItemTitle>{row.project}</ItemTitle></ItemContent>
         <ItemActions><ItemDescription>{row.computer}{row.branch ? ` \u00b7 ${row.branch}` : ""}</ItemDescription></ItemActions>
