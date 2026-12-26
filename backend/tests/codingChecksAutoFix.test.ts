@@ -278,3 +278,35 @@ describe("it cannot push or merge", () => {
     expect([...src.matchAll(/^import .* from "([^"]+)"/gm)].map((m) => m[1]).sort()).toEqual(["@/db", "@/db/schema", "@/lib/codingBridge", "@/lib/codingPullRequestStore", "@/lib/codingSessions", "@/lib/codingTranscript", "@/lib/hlc", "@/lib/id", "@/types", "drizzle-orm"].sort());
   });
 });
+
+// CODE-REWIND readers: turns a rewind hides are not live. Their open question and their failure card must not block or suppress anything; Undo makes them live again.
+describe("rewound turns are not live (checks readers)", () => {
+  const { appendCodingMessage } = require("@/lib/codingTranscript") as typeof import("@/lib/codingTranscript");
+  const rewind = (who: { id: string }, sid: string, from: number, undoOf?: string) =>
+    appendCodingMessage({ sessionId: sid, personId: who.id, role: "system", parts: [{ type: "rewind", from_seq: from, to_seq: from, checkpoint_id: null, safety_checkpoint_id: null, ...(undoOf ? { undo_of: undoOf } : {}) }] });
+  const lastSeq = (who: { id: string }, sid: string) => listCodingMessages(who.id, sid).at(-1)?.seq ?? 0;
+  const askQuestion = (who: { id: string }, sid: string) => appendCodingMessage({ sessionId: sid, personId: who.id, role: "agent", parts: [{ type: "question", request_id: "q-rw-1", question: "Which room?", options: ["Kitchen", "Den"] }] });
+  test("a rewound turn that ended on an unanswered question does not block Fix by itself; after Undo it does", async () => {
+    const { client, person, session } = setup();
+    await client.post(auto(session.id), { confirm: true });
+    const asked = askQuestion(person, session.id);
+    const marker = rewind(person, session.id, asked.seq);
+    await pushed(person, session.id, 1);
+    expect(users(person, session.id)).toHaveLength(1); // the fix turn started: the question is rewound, so nothing is asking
+    await finishTurn(person, session.id);
+    rewind(person, session.id, asked.seq, marker.id); // Undo: the question is live again
+    await pushed(person, session.id, 2);
+    expect(users(person, session.id)).toHaveLength(1); // blocked again: no second fix turn
+  });
+  test("a failure card a rewind hides does not stop the same failure being reported again", async () => {
+    const { person, session } = setup();
+    await pushed(person, session.id, 1);
+    const cards = () => checksParts(person, session.id).filter((p) => p.status === "waiting").length;
+    expect(cards()).toBe(1);
+    const card = listCodingMessages(person.id, session.id).find((m) => m.parts.some((p) => p.type === "checks"))!;
+    rewind(person, session.id, card.seq);
+    await pushed(person, session.id, 1);
+    expect(cards()).toBe(2); // the hidden card still exists; a live one was written
+    void lastSeq;
+  });
+});

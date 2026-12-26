@@ -10,7 +10,7 @@ import { codingEvents, codingPullRequests, codingWorktrees, people } from "@/db/
 import { consumeGitHostBucket, readChecks, type CheckItem, type CheckState, type ItemState, type ChecksResult } from "@/lib/codingChecks";
 import { pullRequestForSession, pullRequestForWorktree, requirePullRequestAccess, upsertPullRequest } from "@/lib/codingPullRequestStore";
 import { CodingSessionError, getSessionRow, updateSession } from "@/lib/codingSessions";
-import { appendCodingMessage, listCodingMessages, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
+import { appendCodingMessage, listCodingMessages, replaceCodingMessageParts, type CodingPart, liveCodingMessages } from "@/lib/codingTranscript";
 import { markSessionTainted, pendingRequestsFor } from "@/lib/codingBridge";
 import { redactCredentials } from "@/lib/codingRedact";
 import { renderDataContextLine } from "@/lib/turnMachine/messages";
@@ -69,7 +69,7 @@ function addressOf(row: Row): { host: string; owner: string; repo: string } | nu
 }
 
 const find = (personId: string, sessionId: string, pick: (p: ChecksPart) => boolean): { messageId: string; parts: CodingPart[]; part: ChecksPart; at: string } | null => {
-  for (const m of listCodingMessages(personId, sessionId).reverse()) {
+  for (const m of liveCodingMessages(listCodingMessages(personId, sessionId)).reverse()) { // turns a rewind hides are not live
     const hit = parts(m).find((p): p is ChecksPart => p.type === "checks" && pick(p));
     if (hit) return { messageId: m.id, parts: m.parts, part: hit, at: m.created_at };
   }

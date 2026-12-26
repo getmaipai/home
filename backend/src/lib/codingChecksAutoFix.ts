@@ -10,7 +10,7 @@ import { db } from "@/db";
 import { codingPullRequests, codingWorktrees, people } from "@/db/schema";
 import { getPullRequest, pullRequestForSession, requirePullRequestAccess, upsertPullRequest, type PullRequestRow } from "@/lib/codingPullRequestStore";
 import { CodingSessionError, getSessionRow } from "@/lib/codingSessions";
-import { appendCodingMessage, listCodingMessages } from "@/lib/codingTranscript";
+import { appendCodingMessage, listCodingMessages, liveCodingMessages } from "@/lib/codingTranscript";
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { nextHlc } from "@/lib/hlc";
 import { newCodingRequestId } from "@/lib/id";
@@ -106,7 +106,7 @@ export function sweepAutoFix(): void {
 }
 
 const asking = (personId: string, sessionId: string): boolean =>
-  listCodingMessages(personId, sessionId).some((m) => m.parts.some((p) => p.type === "question" && p.answered === undefined)) || pendingRequestsFor(personId, sessionId).length > 0;
+  liveCodingMessages(listCodingMessages(personId, sessionId)).some((m) => m.parts.some((p) => p.type === "question" && p.answered === undefined)) || pendingRequestsFor(personId, sessionId).length > 0;
 
 /** A failure card was just written for this session. If the switch is on and every limit holds, start the one fix turn (`start` is the Fix it tap's own function); otherwise leave the card to
  *  the person. Never throws. Returns true when a turn was started. */
