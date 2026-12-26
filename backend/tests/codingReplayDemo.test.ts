@@ -7,7 +7,7 @@ import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
-import { listConversationPage } from "@/lib/conversationHistory";
+import { listConversationPage, listConversationTurnsPage } from "@/lib/conversationHistory";
 import { seedCodeDemoSessions, seedDemoChats } from "../../scripts/seedCodeDemo";
 import { fakeSandbox } from "./codingFakes";
 import { input, owner, person, settled, startRig } from "./codingRig";
@@ -266,5 +266,27 @@ describe("the demo project with real worktrees to sync", () => {
     const saved = process.env.MAIPAI_CODING_ROOT; process.env.MAIPAI_CODING_ROOT = other;
     try { seedCodeDemoProject(sqlite, sage.id, dataDir); expect((sqlite.query("SELECT count(*) AS n FROM coding_projects").get() as { n: number }).n).toBe(0); }
     finally { if (saved === undefined) delete process.env.MAIPAI_CODING_ROOT; else process.env.MAIPAI_CODING_ROOT = saved; }
+  });
+});
+
+describe("the demo chats open", () => {
+  test("every seeded chat's turns route answers 200 with its seeded turns for its own person, with no engine (the film chat has none by design)", async () => {
+    rig = startRig(); const sage = owner(); const teen = person("teen"); const kid = person("child"); process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id, "clover");
+    seedDemoChats(sqlite, { sage: sage.id, marlow: teen.id, nova: kid.id }, { id: "clover", name: "Clover" });
+    const { OpenAPIHono } = await import("@hono/zod-openapi"); const { conversationsRoutes } = await import("@/routes/conversations"); const { createHash } = await import("node:crypto");
+    const { sessions } = await import("@/db/schema"); const { db } = await import("@/db");
+    const app = new OpenAPIHono(); app.route("/api/conversations", conversationsRoutes);
+    const chats = sqlite.query("SELECT id, person_id AS p FROM conversations WHERE id LIKE 'conv-demochat%'").all() as { id: string; p: string }[];
+    expect(chats.length).toBeGreaterThanOrEqual(15);
+    for (const who of [sage, teen, kid]) db.insert(sessions).values({ id: `auth-${who.id}`, personId: who.id, tokenHash: createHash("sha256").update(`tok-${who.id}`).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString() } as never).run();
+    for (const chat of chats) {
+      const res = await app.request(`/api/conversations/${chat.id}/turns?limit=50`, { headers: { cookie: `session=tok-${chat.p}` } });
+      const body = await res.text();
+      expect([chat.id, res.status, res.status === 200 ? "" : body]).toEqual([chat.id, 200, ""]);
+      const turns = (JSON.parse(body) as { turns: unknown[] }).turns;
+      const film = (sqlite.query("SELECT count(*) AS n FROM conversation_turns WHERE conversation_id = ? AND plugin_id = 'film'").get(chat.id) as { n: number }).n > 0;
+      if (!film) expect(turns.length).toBeGreaterThan(0);
+    }
   });
 });
