@@ -166,27 +166,24 @@ describe("P2-T9-5 a companion answer never touches the running agent", () => {
   });
 });
 
-describe("P2-T9-2 Add to project (only on that action, only from the media folder)", () => {
-  test("copies one picture into assets/, never overwrites, and refuses a path outside the media folder", async () => {
-    const { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync } = await import("node:fs");
+describe("P2-T9-2 Add to project (only on that action, only from the media store)", () => {
+  test("a companion picture of the demo data is copied into the workspace, never overwritten, and a path outside the media store is refused", async () => {
+    const { mkdtempSync, readFileSync, existsSync } = await import("node:fs");
     const { join } = await import("node:path"); const { tmpdir } = await import("node:os");
-    const { addMediaToProject } = await import("@/lib/codingRouting"); const { __setWorkspaceRootForTests, codingWorkspace } = await import("@/lib/codingShare");
-    const root = mkdtempSync(join(tmpdir(), "t9-ws-")); __setWorkspaceRootForTests(root);
+    const { addMediaToProject } = await import("@/lib/codingRouting"); const { __setWorkspaceRootForTests, codingWorkspace } = await import("@/lib/codingShare"); const { repoRoot } = await import("@/lib/paths");
+    __setWorkspaceRootForTests(mkdtempSync(join(tmpdir(), "t9-ws-")));
     setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
     const a = person(); const s = createCodingSession(a, input());
-    const media = mkdtempSync(join(tmpdir(), "t9-media-")); mkdirSync(join(media, "one"), { recursive: true }); mkdirSync(join(media, "two"), { recursive: true });
-    writeFileSync(join(media, "one", "cat.png"), "AAA"); writeFileSync(join(media, "two", "cat.png"), "BBB");
-    const m = appendCodingMessage({ sessionId: s.id, personId: a.id, role: "agent", parts: [
-      { type: "image", src: "one/cat.png", alt: "a cat", author: { kind: "companion", id: "juniper" }, action: "add_to_project" },
-      { type: "image", src: "two/cat.png", alt: "a cat", author: { kind: "companion", id: "juniper" }, action: "add_to_project" },
-      { type: "image", src: "../../etc/passwd", alt: "x", author: { kind: "companion", id: "juniper" }, action: "add_to_project" }] });
-    const resolve = (src: string) => (src.startsWith("..") ? null : join(media, src));
+    // The same part the demo seed (scripts/seedCodeDemo.ts, csess-demoactive) writes for Clover's sketch.
+    const demo = { type: "image" as const, alt: "A sketch of how the sorted notes list could look", author: { kind: "companion" as const, id: "clover" }, action: "add_to_project" as const };
+    const m = appendCodingMessage({ sessionId: s.id, personId: a.id, role: "agent", parts: [{ ...demo, src: "/chat-art/music.webp" }, { ...demo, src: "/chat-art/../../package.json" }, { ...demo, src: "/etc/passwd" }, { ...demo, src: "/chat-art/nope.webp" }, { ...demo, src: "/api/media/items/not-a-real-item/content" }, { ...demo, src: "/api/data/home.sqlite" }] });
     expect(existsSync(join(codingWorkspace(a.id, s.id), "assets"))).toBe(false); // nothing is copied until the action
-    const first = addMediaToProject(a, s.id, { message_id: m.id, part_index: 0 }, resolve);
-    const second = addMediaToProject(a, s.id, { message_id: m.id, part_index: 1 }, resolve);
-    expect(first.path).toBe("assets/cat.png"); expect(second.path).toBe("assets/cat-2.png");
-    expect(readFileSync(join(codingWorkspace(a.id, s.id), first.path), "utf8")).toBe("AAA"); expect(readFileSync(join(codingWorkspace(a.id, s.id), second.path), "utf8")).toBe("BBB");
-    expect(() => addMediaToProject(a, s.id, { message_id: m.id, part_index: 2 }, resolve)).toThrow(/no longer available/);
-    expect(() => addMediaToProject(a, s.id, { message_id: m.id, part_index: 2 })).toThrow(/no longer available/); // the default resolver stays inside the media folder
+    const first = await addMediaToProject(a, s.id, { message_id: m.id, part_index: 0 });
+    const again = await addMediaToProject(a, s.id, { message_id: m.id, part_index: 0 });
+    expect(first.path).toBe("assets/music.webp"); expect(again.path).toBe("assets/music-2.webp");
+    const real = readFileSync(join(repoRoot, "frontend", "public", "chat-art", "music.webp"));
+    expect(Buffer.compare(readFileSync(join(codingWorkspace(a.id, s.id), first.path)), real)).toBe(0);
+    for (const i of [1, 2, 3, 4, 5]) await expect(addMediaToProject(a, s.id, { message_id: m.id, part_index: i })).rejects.toThrow(/no longer available/);
+    expect(existsSync(join(codingWorkspace(a.id, s.id), "assets", "package.json"))).toBe(false);
   });
 });

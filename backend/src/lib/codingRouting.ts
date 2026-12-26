@@ -5,10 +5,12 @@
 //  - appendCompanionAnswer: a companion reply is its own marked message in the thread. It never starts, queues behind, or cancels the agent's turn.
 //  - sendToAgent: the person's explicit "Send to agent" on one companion answer: that text, labeled, goes as the person's message (queued if the agent is busy).
 //  - addMediaToProject: copies one shared picture into the session's workspace, only when the person presses Add to project.
-import { copyFileSync, existsSync, mkdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { audienceBand } from "@/lib/audience";
-import { dataDir } from "@/lib/paths";
+import { repoRoot } from "@/lib/paths";
+import { readableItem } from "@/lib/media/access";
+import { serveItemArtwork, serveItemBytes } from "@/lib/media/serve";
 import { codingWorkspace } from "@/lib/codingShare";
 import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import { appendCodingMessage, listCodingMessagesByIds } from "@/lib/codingTranscript";
@@ -61,27 +63,36 @@ export function sendToAgent(person: PersonRow, sessionId: string, choice: { mess
   return sendMessage(person, sessionId, `${SEND_TO_AGENT_LABEL}\n${text}`);
 }
 
-/** The only folder a shared picture may come from: `media/` under the data folder. Open wiring point: the media library's own resolver replaces this through the `resolve` argument. */
-export const sharedMediaRoot = (): string => path.join(dataDir, "media");
-/** Resolves a shared picture's site path to a regular file under the media folder (symlinks resolved); null when it is missing, not a file, or points outside it. */
-export function resolveSharedMedia(src: string): string | null {
-  try {
-    const root = realpathSync(sharedMediaRoot());
-    const file = realpathSync(path.resolve(root, src.replace(/^\/+(media\/)?/, "")));
-    return file.startsWith(root + path.sep) && statSync(file).isFile() ? file : null;
-  } catch { return null; }
+/** The picture's bytes and a file name, or null. `src` is what a companion part carries: a library item (`/api/media/items/<id>/content` or `/artwork`, read through the library's own gate and server) or the app's bundled art (`/chat-art/<name>`). Nothing else resolves. */
+export type SharedMedia = { bytes: Uint8Array; name: string };
+const EXT: Record<string, string> = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif", "image/svg+xml": ".svg", "video/mp4": ".mp4", "video/webm": ".webm" };
+const ART_NAME = /^[\w.-]+\.(webp|png|jpe?g|gif|svg)$/i;
+export async function readSharedMedia(person: PersonRow, src: string): Promise<SharedMedia | null> {
+  const art = /^\/chat-art\/([^/]+)$/.exec(src);
+  if (art && ART_NAME.test(art[1]!) && art[1] !== "." && art[1] !== "..") {
+    const file = path.join(repoRoot, "frontend", "public", "chat-art", art[1]!);
+    return existsSync(file) && statSync(file).isFile() ? { bytes: new Uint8Array(readFileSync(file)), name: art[1]! } : null;
+  }
+  const item = /^\/api\/media\/items\/([\w-]{1,64})\/(content|artwork)$/.exec(src);
+  if (!item) return null;
+  const row = readableItem(person, item[1]!); if (!row) return null;
+  const served = item[2] === "content" ? await serveItemBytes(person, row, undefined) : await serveItemArtwork(person, row);
+  if (!(served instanceof Response) || !served.ok) return null;
+  const type = (served.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  const stem = (row.title ?? row.id).replace(/[^\w-]+/g, "_").slice(0, 60) || row.id;
+  return { bytes: new Uint8Array(await served.arrayBuffer()), name: `${stem}${EXT[type] ?? ""}` };
 }
 
 /** "Add to project": copies one companion picture into the session's workspace under assets/. Only this action puts media there. Returns the project-relative path. */
-export function addMediaToProject(person: PersonRow, sessionId: string, choice: { message_id: string; part_index: number }, resolve: (src: string) => string | null = resolveSharedMedia): { path: string } {
+export async function addMediaToProject(person: PersonRow, sessionId: string, choice: { message_id: string; part_index: number }, read: (person: PersonRow, src: string) => Promise<SharedMedia | null> = readSharedMedia): Promise<{ path: string }> {
   const refusal = codingSessionRefusal(person); if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const part = listCodingMessagesByIds(person.id, sessionId, [choice.message_id])[0]?.parts[choice.part_index];
   if (!part || part.type !== "image" || part.action !== "add_to_project") throw new CodingSessionError("bad_input", "That picture cannot be added to the project.");
-  const from = resolve(part.src); if (!from) throw new CodingSessionError("not_found", "That picture is no longer available, so it could not be added. Ask your companion to make it again.");
+  const media = await read(person, part.src); if (!media) throw new CodingSessionError("not_found", "That picture is no longer available, so it could not be added. Ask your companion to make it again.");
   const dir = path.join(codingWorkspace(person.id, sessionId), "assets"); mkdirSync(dir, { recursive: true });
-  const clean = path.basename(from).replace(/[^\w.-]/g, "_"); const ext = path.extname(clean); const stem = clean.slice(0, clean.length - ext.length);
+  const clean = path.basename(media.name).replace(/[^\w.-]/g, "_"); const ext = path.extname(clean); const stem = clean.slice(0, clean.length - ext.length);
   let name = clean; for (let n = 2; existsSync(path.join(dir, name)); n++) name = `${stem}-${n}${ext}`; // never overwrite a different file
-  copyFileSync(from, path.join(dir, name));
+  writeFileSync(path.join(dir, name), media.bytes);
   return { path: `assets/${name}` };
 }

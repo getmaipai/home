@@ -332,8 +332,8 @@ const addToProjectR = createRoute({
   request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ message_id: z.string().min(1).max(64), part_index: z.number().int().min(0).max(200) }).strict() } } } },
   responses: { 200: { content: { "application/json": { schema: z.object({ path: z.string() }) } }, description: "The project-relative path of the copied file." }, ...errorResponses(errors) },
 });
-codingSessionsRoutes.openapi(addToProjectR, (c) => {
-  try { return c.json(addMediaToProject(c.get("person"), c.req.valid("param").id, c.req.valid("json")), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+codingSessionsRoutes.openapi(addToProjectR, async (c) => {
+  try { return c.json(await addMediaToProject(c.get("person"), c.req.valid("param").id, c.req.valid("json")), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const transcriptR = createRoute({
