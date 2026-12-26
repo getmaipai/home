@@ -9,7 +9,7 @@ import { codingSessions } from "@/db/schema";
 import { createCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
-import { checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, restoreCheckpoint } from "@/lib/codingCheckpoints";
+import { checkpointBefore, checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, restoreCheckpoint } from "@/lib/codingCheckpoints";
 import { fakeAgent } from "./codingFakes";
 import { startRig, input, owner, settled } from "./codingRig";
 import type { ExecChunk, ExecInput } from "@/lib/codingSandbox";
@@ -34,8 +34,9 @@ function workspace() {
   // A session other than the first gets its own clone of the repository, as a fresh sandbox would.
   const start = async ({ sessionId }: { sessionId: string }) => { if (others.has(sessionId) || sessionId === first.id) return; const d = mkdtempSync(join(tmpdir(), "cp-fork-")); dirs.push(d); spawnSync("git", ["clone", "-q", dir, d]); others.set(sessionId, d); };
   const first = { id: "" };
-  const sandbox = { start, stop: async () => undefined, destroy: async () => undefined, exec } as never;
-  return { dir, sh, sandbox, first, others, file: (f: string, d = dir) => readFileSync(join(d, f), "utf8") };
+  const destroyed: string[] = []; const failApply = { on: false };
+  const sandbox = { start, stop: async () => undefined, destroy: async (id: string) => { destroyed.push(id); }, exec } as never;
+  return { dir, sh, sandbox, first, others, destroyed, failApply, file: (f: string, d = dir) => readFileSync(join(d, f), "utf8") };
 }
 // The stubbed turn: the "agent" edits files in the workspace.
 function setup(worker?: string) {
@@ -151,5 +152,42 @@ describe("turn-end checkpoints", () => {
     expect(ws.file("a.txt", d)).toBe("two\n"); expect(ws.file("new.txt", d)).toBe("n\n"); expect(existsSync(join(d, "b.txt"))).toBe(false);
     expect(ws.file("a.txt")).toBe("three\n"); // the original is untouched
     expect(forked.mode).toBe("ask"); expect(forked.network).toEqual({ policy: "none", hosts: [] }); expect(forked.mounts ?? []).toEqual([]);
+  });
+  test("checkpointBefore finds the nearest earlier restore point for a quiet turn", async () => {
+    const { ws, session, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    await send("quiet", () => undefined);
+    const users = listAll(session.id).filter((m) => m.role === "user");
+    const cp = listCheckpoints(session.id)[0]!;
+    expect(checkpointBefore(session.id, users[1]!.id)?.id).toBe(cp.id);
+    expect(checkpointBefore(session.id, users[0]!.id)?.id).toBe(cp.id);
+    expect(checkpointBefore(session.id, "cmsg-nope")).toBeNull();
+  });
+  test("inHold runs after the files are back and before the hold is released; a throw puts the files back as they were", async () => {
+    const { ws, session, who, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    const cp = listCheckpoints(session.id)[0]!;
+    writeFileSync(join(ws.dir, "a.txt"), "later\n");
+    let seen = ""; let held = false;
+    await restoreCheckpoint(session.id, cp.id, { confirm: true, inHold: async () => { seen = ws.file("a.txt"); held = isRestoring(session.id); expect(() => submitTurn(who, session.id, "x")).toThrow(/restore is running/); } });
+    expect(seen).toBe("two\n"); expect(held).toBe(true); expect(isRestoring(session.id)).toBe(false);
+    writeFileSync(join(ws.dir, "a.txt"), "later2\n");
+    await expect(restoreCheckpoint(session.id, cp.id, { confirm: true, inHold: async () => { throw new Error("marker failed"); } })).rejects.toThrow(/did not finish/);
+    expect(ws.file("a.txt")).toBe("later2\n"); expect(isRestoring(session.id)).toBe(false);
+    const undo = listCheckpoints(session.id).filter((c) => c.label === "Before going back");
+    expect(undo.length).toBeGreaterThan(0);
+  });
+  test("a failed fork leaves no new session behind", async () => {
+    const { ws, session, who, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    const cp = listCheckpoints(session.id)[0]!;
+    const before = db.select().from(codingSessions).all().length;
+    const real = ws.sandbox as never as { start: (x: { sessionId: string }) => Promise<void> };
+    const orig = real.start; real.start = async () => { throw new Error("no sandbox"); };
+    await expect(forkFromCheckpoint(who, session.id, cp.id)).rejects.toThrow(/made none/);
+    real.start = orig;
+    const rows = db.select().from(codingSessions).all();
+    expect(rows.filter((r) => !r.deletedAt).length).toBe(before);
+    expect(ws.destroyed.length).toBe(1);
   });
 });
