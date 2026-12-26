@@ -22,15 +22,19 @@ export class AcpClient {
   private closed = false;
   stderrTail = "";
   readonly exited: Promise<number | null>;
+  private settleExit: (code: number | null) => void = () => undefined;
   handlers: AcpHandlers;
 
   constructor(launch: AcpLaunch, opts: { cwd: string; env?: Record<string, string | undefined>; handlers?: AcpHandlers }) {
     this.handlers = opts.handlers ?? {};
     this.child = spawn(launch.cmd, launch.args, { cwd: opts.cwd, env: { ...(opts.env ?? process.env), ...(launch.env ?? {}) } as NodeJS.ProcessEnv, stdio: ["pipe", "pipe", "pipe"] });
+    this.child.stdout.setEncoding("utf8"); this.child.stderr.setEncoding("utf8");
+    this.child.stdin.on("error", () => { /* a dead child is reported through its exit or spawn error */ });
     this.child.stderr.on("data", (d) => { this.stderrTail = (this.stderrTail + String(d)).slice(-2000); });
     this.child.stdout.on("data", (d) => this.feed(String(d)));
-    this.exited = new Promise((resolve) => this.child.on("exit", (code) => { this.closed = true; for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new AcpError("The agent program stopped.")); } this.pending.clear(); this.handlers.onExit?.(code); resolve(code); }));
-    this.child.on("error", () => { /* surfaced through the exit and the pending requests */ });
+    this.exited = new Promise((resolve) => { this.settleExit = resolve; this.child.on("exit", (code) => { this.closed = true; for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new AcpError("The agent program stopped.")); } this.pending.clear(); this.handlers.onExit?.(code); resolve(code); }); });
+    // A failed spawn (no program, no folder) never emits `exit`: close the client and fail whatever waits.
+    this.child.on("error", () => { this.closed = true; for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new AcpError("The agent program could not start.")); } this.pending.clear(); this.handlers.onExit?.(null); this.settleExit(null); });
   }
 
   private feed(chunk: string): void {

@@ -6,6 +6,7 @@
 // ACP_WORKERS below and pinned by tests/codingAcp.test.ts).
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { dataDir } from "@/lib/paths";
 import { AcpClient, AcpError, type AcpLaunch, type AcpPermissionAsk } from "@/lib/codingAcpClient";
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWorker } from "@/lib/codingTurns";
@@ -28,7 +29,7 @@ export const MCP_PASSTHROUGH_WORKERS: readonly CodingWorker[] = ["claude-code", 
 export const usesAcp = (worker: string): worker is AcpWorker => (ACP_WORKERS as readonly string[]).includes(worker);
 
 /** Where the adapters are installed: `<root>/node_modules/.bin/<bin>`. Home downloads them at install time, never at turn time. */
-export function acpRoot(env: NodeJS.ProcessEnv = process.env): string { return env.MAIPAI_ACP_DIR?.trim() || join(process.cwd(), "data", "acp"); }
+export function acpRoot(env: NodeJS.ProcessEnv = process.env): string { return env.MAIPAI_ACP_DIR?.trim() || join(dataDir, "acp"); }
 export function acpLaunchFor(worker: AcpWorker, root: string = acpRoot()): AcpLaunch { return { cmd: join(root, "node_modules", ".bin", ACP_ADAPTERS[worker].bin), args: [] }; }
 export const acpInstalled = (worker: AcpWorker, root: string = acpRoot()): boolean => existsSync(acpLaunchFor(worker, root).cmd);
 
@@ -106,6 +107,14 @@ export interface AcpAgentDeps {
   env?: NodeJS.ProcessEnv;
 }
 
+/** What an adapter program may see: no hub secrets, only what a command line tool and its own login need. */
+const ENV_KEEP = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "TERM", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "SSL_CERT_FILE", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"];
+export function adapterEnv(source: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of ENV_KEEP) if (typeof source[key] === "string") out[key] = source[key]!;
+  return out;
+}
+
 export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
   const adapter = ACP_ADAPTERS[deps.worker];
   const launch = deps.launch ?? (() => acpLaunchFor(deps.worker));
@@ -123,11 +132,11 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       const cwd = deps.workspaceOf({ personId, sessionId: input.sessionId });
       const open = new Set<string>();
       const host: CodingHost = input.host;
-      let asks = 0;
+      let asks = 0; let acpId = ""; let live = false;
       const client = new AcpClient(launch(), {
-        cwd, env: deps.env ?? process.env,
+        cwd, env: adapterEnv(deps.env ?? process.env),
         handlers: {
-          onUpdate: (u) => { for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
+          onUpdate: (u) => { if (!live) return; for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
           onPermission: async (ask) => {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
             host.stream?.({ kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } });
@@ -137,16 +146,18 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
           },
         },
       });
-      const stop = (): void => { client.notify("session/cancel", { sessionId: acpId }); };
-      let acpId = "";
+      const stop = (): void => { if (acpId) client.notify("session/cancel", { sessionId: acpId }); else void client.close(); };
+      input.signal.addEventListener("abort", stop, { once: true });
       try {
         const init = await client.initialize();
         const prior = store.get(personId, input.sessionId);
-        if (prior && init.agentCapabilities?.loadSession) { await client.request("session/load", { sessionId: prior, cwd, mcpServers: [] }, 120_000); acpId = prior; }
-        else { const made = await client.request<{ sessionId: string }>("session/new", { cwd, mcpServers: [] }, 120_000); acpId = made.sessionId; store.set(personId, input.sessionId, acpId); }
+        let loaded = false;
+        // A load replays the old conversation as updates: they are ignored (`live` is still false), and a session the adapter no longer has starts a new one.
+        if (prior && init.agentCapabilities?.loadSession) { try { await client.request("session/load", { sessionId: prior, cwd, mcpServers: [] }, 120_000); acpId = prior; loaded = true; } catch { /* fall through to a new session */ } }
+        if (!loaded) { const made = await client.request<{ sessionId: string }>("session/new", { cwd, mcpServers: [] }, 120_000); acpId = made.sessionId; store.set(personId, input.sessionId, acpId); }
+        live = true;
         open.clear();
         if (input.signal.aborted) return {};
-        input.signal.addEventListener("abort", stop, { once: true });
         const response = await client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] });
         const usage = usageOfResponse(response);
         if (usage) host.stream?.({ kind: "usage", detail: usage });

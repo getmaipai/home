@@ -13,7 +13,7 @@ rl.on("line", async (line) => {
   const reply = (result) => out({ jsonrpc: "2.0", id: m.id, result });
   if (m.method === "initialize") return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [] });
   if (m.method === "session/new") { method = "new"; return reply({ sessionId: sid }); }
-  if (m.method === "session/load") { method = "load"; sid = m.params.sessionId; upd({ sessionUpdate: "user_message_chunk", content: { type: "text", text: "old" } }); return reply({}); }
+  if (m.method === "session/load") { if (m.params.sessionId === "gone") return out({ jsonrpc: "2.0", id: m.id, error: { code: -32002, message: "no such session" } }); method = "load"; sid = m.params.sessionId; upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "OLD ANSWER" } }); upd({ sessionUpdate: "tool_call", toolCallId: "old", title: "old", kind: "execute", status: "completed" }); upd({ sessionUpdate: "user_message_chunk", content: { type: "text", text: "old" } }); return reply({}); }
   if (m.method === "session/prompt") {
     const text = m.params.prompt[0].text;
     if (text.includes("auth")) return out({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "Authentication required" } });
