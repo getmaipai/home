@@ -92942,6 +92942,781 @@
         }
       }
     },
+    "/api/code/accounts": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "My Code accounts: which agents are ready (never a key or token)",
+        "responses": {
+          "200": {
+            "description": "Account states.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "claude_code",
+                              "codex",
+                              "claude_api",
+                              "openai_api"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "login",
+                              "api_key"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "not_set_up",
+                              "not_installed",
+                              "not_checked"
+                            ]
+                          },
+                          "hint": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "state"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "allowed",
+                    "agents"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/accounts/{provider}/key": {
+      "put": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Save my API key for a provider (stored encrypted, shown back only as a hint)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "anthropic",
+                "openai"
+              ]
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved; the new states.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "claude_code",
+                              "codex",
+                              "claude_api",
+                              "openai_api"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "login",
+                              "api_key"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "not_set_up",
+                              "not_installed",
+                              "not_checked"
+                            ]
+                          },
+                          "hint": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "state"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "allowed",
+                    "agents"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a key of that provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Remove my API key for a provider",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "anthropic",
+                "openai"
+              ]
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed; the new states.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "claude_code",
+                              "codex",
+                              "claude_api",
+                              "openai_api"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "login",
+                              "api_key"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "not_set_up",
+                              "not_installed",
+                              "not_checked"
+                            ]
+                          },
+                          "hint": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "state"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "allowed",
+                    "agents"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/accounts/{agent}/check": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Check whether the claude or codex program on this computer is signed in (a yes or no; Home never reads the login)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "claude_code",
+                "codex"
+              ]
+            },
+            "required": true,
+            "name": "agent",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "claude_code",
+                        "codex",
+                        "claude_api",
+                        "openai_api"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "login",
+                        "api_key"
+                      ]
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "not_set_up",
+                        "not_installed",
+                        "not_checked"
+                      ]
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/accounts/usage": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "My Code usage: tokens and cost by agent, worker and session, helpers rolled up to their parent",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        },
+                        "cached_tokens": {
+                          "type": "number"
+                        },
+                        "cost_usd": {
+                          "type": "number",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens",
+                        "cached_tokens",
+                        "cost_usd"
+                      ]
+                    },
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "input_tokens": {
+                            "type": "number"
+                          },
+                          "output_tokens": {
+                            "type": "number"
+                          },
+                          "cached_tokens": {
+                            "type": "number"
+                          },
+                          "cost_usd": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "agent": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "input_tokens",
+                          "output_tokens",
+                          "cached_tokens",
+                          "cost_usd",
+                          "agent"
+                        ]
+                      }
+                    },
+                    "workers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "input_tokens": {
+                            "type": "number"
+                          },
+                          "output_tokens": {
+                            "type": "number"
+                          },
+                          "cached_tokens": {
+                            "type": "number"
+                          },
+                          "cost_usd": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "worker": {
+                            "type": "string"
+                          },
+                          "agent": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "input_tokens",
+                          "output_tokens",
+                          "cached_tokens",
+                          "cost_usd",
+                          "worker",
+                          "agent"
+                        ]
+                      }
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "session_id": {
+                            "type": "string"
+                          },
+                          "parent_session_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "own": {
+                            "type": "object",
+                            "properties": {
+                              "input_tokens": {
+                                "type": "number"
+                              },
+                              "output_tokens": {
+                                "type": "number"
+                              },
+                              "cached_tokens": {
+                                "type": "number"
+                              },
+                              "cost_usd": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "input_tokens",
+                              "output_tokens",
+                              "cached_tokens",
+                              "cost_usd"
+                            ]
+                          },
+                          "with_children": {
+                            "type": "object",
+                            "properties": {
+                              "input_tokens": {
+                                "type": "number"
+                              },
+                              "output_tokens": {
+                                "type": "number"
+                              },
+                              "cached_tokens": {
+                                "type": "number"
+                              },
+                              "cost_usd": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "input_tokens",
+                              "output_tokens",
+                              "cached_tokens",
+                              "cost_usd"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "session_id",
+                          "parent_session_id",
+                          "own",
+                          "with_children"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "totals",
+                    "agents",
+                    "workers",
+                    "sessions"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/accounts/limits": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Limits the agents reported (an agent that did not report is null, so the screen hides its meter)",
+        "responses": {
+          "200": {
+            "description": "Limits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "claude_code": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "five_hour": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "used_percent": {
+                              "type": "number"
+                            },
+                            "resets_at": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "used_percent",
+                            "resets_at"
+                          ]
+                        },
+                        "seven_day": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "used_percent": {
+                              "type": "number"
+                            },
+                            "resets_at": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "used_percent",
+                            "resets_at"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "five_hour",
+                        "seven_day"
+                      ]
+                    },
+                    "codex": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "windows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "used_percent": {
+                                "type": "number"
+                              },
+                              "window_minutes": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "resets_at": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "used_percent",
+                              "window_minutes",
+                              "resets_at"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "windows"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "claude_code",
+                    "codex"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/projects": {
       "get": {
         "tags": [
