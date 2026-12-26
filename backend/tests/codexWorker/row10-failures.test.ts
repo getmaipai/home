@@ -33,13 +33,13 @@ describe("Codex row 10: failures", () => {
     const rig = codexRig("start", { hooks: { installedVersion: () => "0.0.1" } });
     expect(await reasonOf(rig.turn("hi"))).toBe("outside_version");
     expect(rig.sent().some((m) => m.method === "session/prompt")).toBe(false);
-    expect(plain("outside_version")).toMatch(/does not match.*reinstall/);
+    expect(plain("outside_version")).toMatch(/does not match.*update the coding component/);
     const ok = codexRig("start", { hooks: { installedVersion: () => ACP_ADAPTERS.codex.version } });
     expect(await reasonOf(ok.turn("hi"))).toBe("no failure");
   }, 30_000);
   test("adapter program missing: the session says so before any send", () => {
     const agent = createAcpAgent({ worker: "codex", workspaceOf: () => "/tmp", personOf: () => "p1", mayUseOutside: () => true, env: { MAIPAI_ACP_DIR: "/nonexistent" } });
     const line = agent.ready?.("csess-missing");
-    expect(line).toMatch(/not installed.*Settings, Accounts/);
+    expect(line).toMatch(/coding component is not installed.*with the Stack/);
   });
 });
