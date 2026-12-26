@@ -327,6 +327,8 @@ describe("ChatThread", () => {
         expect(typeof markdown.components?.a).toBe("function");
       } else if (name === "composerDensity") {
         expect(slot).toBe("compact");
+      } else if (name === "assistantListen") {
+        expect(slot).toBe("always");
       } else {
         const marker = typeof slot === "object" && slot !== null ? (slot as { $$typeof?: unknown }).$$typeof : undefined;
         const isValidComponentType = typeof slot === "function" || [

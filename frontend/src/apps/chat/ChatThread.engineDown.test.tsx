@@ -66,6 +66,7 @@ function button(root: ParentNode, label: string): HTMLButtonElement {
   if (!found) throw new Error(`no button starting with "${label}"`);
   return found as HTMLButtonElement;
 }
+const listen = (view: ReturnType<typeof renderThread>) => view.container.querySelector<HTMLButtonElement>('[data-slot="aui_assistant-listen"]')!;
 const isDisabled = (el: HTMLElement) => (el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true";
 async function rows(view: ReturnType<typeof renderThread>) {
   await waitFor(() => expect(view.container.querySelector(ASSISTANT_ROW)).not.toBeNull());
@@ -171,19 +172,21 @@ describe("Send", () => {
 });
 
 describe("offline controls stay enabled while chat is paused", () => {
-  test("Copy (reply and prompt), Read aloud, thumbs and More are enabled", async () => {
+  test("Copy (reply and prompt), Listen, thumbs and More are enabled", async () => {
     const view = renderThread("unavailable");
     const { assistant, user } = await rows(view);
-    for (const name of ["Copy", "Read aloud", "Helpful", "Not helpful", "More"]) {
+    for (const name of ["Copy", "Helpful", "Not helpful", "More"]) {
       expect(isDisabled(button(assistant, name))).toBe(false);
     }
+    // The quiet "Listen" sits beside the action bar, not in it.
+    expect(isDisabled(listen(view))).toBe(false);
     expect(isDisabled(button(user, "Copy"))).toBe(false);
   });
 
-  test("Read aloud speaks the reply while chat is paused (it depends on voice, not chat)", async () => {
+  test("Listen speaks the reply while chat is paused (it depends on voice, not chat)", async () => {
     const view = renderThread("unavailable");
-    const { assistant } = await rows(view);
-    act(() => { fireEvent.click(button(assistant, "Read aloud")); });
+    await rows(view);
+    act(() => { fireEvent.click(listen(view)); });
     expect(speak).toHaveBeenCalledWith("First answer.");
   });
 
