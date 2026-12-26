@@ -41,3 +41,10 @@ test("Show workspace sits in the header action row of a coding chat, and goes aw
   expect(view.queryByRole("button", { name: "Show workspace" })).toBeNull();
   act(() => setWorkspacePaneOpen(false));
 });
+
+test("the header reserves room for the bell only, so the action group sits beside it and the companion keeps its width", async () => {
+  const view = show({ ...base });
+  const header = (await view.findAllByRole("banner")).find((node) => node.className.includes("grid-cols"))!;
+  expect(header.className).toContain("pe-20");
+  expect(header.className).not.toContain("pe-28");
+});
