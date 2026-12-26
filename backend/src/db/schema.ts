@@ -3528,6 +3528,18 @@ export const codingUsage = sqliteTable("coding_usage", {
   hlc: text("hlc").notNull(),
 }, (table) => [index("coding_usage_person_at_idx").on(table.personId, table.at), index("coding_usage_session_idx").on(table.sessionId)]);
 
+/** P2-T3: sandbox ends the local coder owes (a stop or a destroy that has not finished). Hub-only operational queue, never synced, no person content. No foreign key and no cascade on purpose: a destroy must outlive the session purge. Destroy wins over stop. `lastError` is a short code only. */
+export const codingSandboxEnds = sqliteTable("coding_sandbox_ends", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull().unique(),
+  action: text("action", { enum: ["stop", "destroy"] }).notNull(),
+  since: text("since").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  lastError: text("last_error"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+});
+
 /** PRICEWATCH-01 (spec price-watch): one page one person watches for a price at or below their number. */
 export const priceWatches = sqliteTable("price_watches", {
   id: text("id").primaryKey(),
