@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ACP_ADAPTERS } from "@/lib/codingAcp";
-import { agentInstallStatus, agentPins, installAgents, platformKey, type AgentInstallDeps } from "@/lib/codingAgentInstall";
+import { FENCE_PART, agentInstallStatus, agentPins, agentProgramPath, installAgents, platformKey, type AgentInstallDeps } from "@/lib/codingAgentInstall";
 
 let work = "";
 beforeEach(() => { work = mkdtempSync(join(tmpdir(), "agent-install-")); });
@@ -13,12 +13,14 @@ afterEach(() => { rmSync(work, { recursive: true, force: true }); });
 
 /** A fixture archive holding what the real install leaves: both adapters at a version, their bins, and the two platform programs. */
 let fixtureCount = 0;
-function fixtureArchive(versions: { codex: string; claude: string }): string {
+function fixtureArchive(versions: { codex: string; claude: string; fence?: string }): string {
   const n = ++fixtureCount;
   const src = join(work, `fixture-src-${n}`);
   const put = (rel: string, body: string) => { mkdirSync(join(src, rel, ".."), { recursive: true }); writeFileSync(join(src, rel), body); };
   put("node_modules/@agentclientprotocol/codex-acp/package.json", JSON.stringify({ name: "@agentclientprotocol/codex-acp", version: versions.codex, bin: { "codex-acp": "dist/index.js" } }));
   put("node_modules/@agentclientprotocol/codex-acp/dist/index.js", "#!/usr/bin/env node\n");
+  put("node_modules/@anthropic-ai/sandbox-runtime/package.json", JSON.stringify({ name: FENCE_PART.pkg, version: versions.fence ?? FENCE_PART.version, bin: { srt: "dist/cli.js" } }));
+  put("node_modules/@anthropic-ai/sandbox-runtime/dist/cli.js", "#!/usr/bin/env node\n");
   put("node_modules/@agentclientprotocol/claude-agent-acp/package.json", JSON.stringify({ name: "@agentclientprotocol/claude-agent-acp", version: versions.claude, bin: { "claude-agent-acp": "dist/index.js" } }));
   put("node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js", "#!/usr/bin/env node\n");
   const key = platformKey();
@@ -35,11 +37,31 @@ const unpackRunner = (tgz: string): AgentInstallDeps["run"] => async (dir) => {
 const goodVersions = () => ({ codex: ACP_ADAPTERS.codex.version, claude: ACP_ADAPTERS["claude-code"].version });
 const deps = (over: Partial<AgentInstallDeps> = {}): AgentInstallDeps => ({ root: join(work, "data", "acp"), runtime: () => process.execPath, ...over, run: over.run ?? unpackRunner(fixtureArchive(goodVersions())) });
 
+describe("finding the claude and codex programs", () => {
+  test("a computer with neither on PATH still finds the ones this hub installed, and says null before the install", async () => {
+    const d = deps();
+    const bare = { root: d.root, path: "/nonexistent-bin" };
+    expect(agentProgramPath("codex", bare)).toBeNull();
+    expect(agentProgramPath("claude", bare)).toBeNull();
+    expect(agentProgramPath("srt", bare)).toBeNull();
+    await installAgents(d);
+    expect(agentProgramPath("srt", bare)).toBe(join(d.root, "node_modules", ".bin", "srt"));
+    expect(agentProgramPath("codex", bare)).toContain(join(d.root, "node_modules", "@openai", `codex-${platformKey()}`));
+    expect(agentProgramPath("claude", bare)).toContain(join(d.root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${platformKey()}`, "claude"));
+  });
+  test("with nothing installed here, a program on PATH is still used", () => {
+    const dir = join(work, "bin"); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "codex"), "#!/bin/sh\n", { mode: 0o755 });
+    expect(agentProgramPath("codex", { root: join(work, "none"), path: dir })).toBe(join(dir, "codex"));
+  });
+});
+
 describe("pins", () => {
   test("the pinned versions are the ones the ACP launcher names, and the lock matches its recorded hash", () => {
     const pins = agentPins();
     expect(pins.codex.version).toBe(ACP_ADAPTERS.codex.version);
     expect(pins["claude-code"].version).toBe(ACP_ADAPTERS["claude-code"].version);
+    expect(pins.fence.version).toBe(FENCE_PART.version);
     expect(pins.lockMatches).toBe(true);
     expect(readFileSync(join(import.meta.dir, "..", "src", "lib", "acpPins", "bun.lock"), "utf8")).toContain(`${ACP_ADAPTERS.codex.pkg}@${ACP_ADAPTERS.codex.version}`);
   });
@@ -90,6 +112,13 @@ describe("install", () => {
     expect(existsSync(join(d.root, "node_modules", "@agentclientprotocol", "codex-acp", "package.json"))).toBe(true);
     const fixed = await installAgents(deps({ root: d.root }));
     expect(fixed.state).toBe("ready");
+  });
+
+  test("the sandbox runtime is part of the add-on: a missing or older one is not ready", async () => {
+    const d = deps({ run: unpackRunner(fixtureArchive({ ...goodVersions(), fence: "0.0.1" })) });
+    const failed = await installAgents(d);
+    expect(failed.state).toBe("failed");
+    expect(failed.line).toContain(FENCE_PART.version);
   });
 
   test("a lock that no longer matches the recorded hash is refused before anything runs", async () => {

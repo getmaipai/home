@@ -14,7 +14,12 @@ import { appendLogLine } from "@/lib/log";
 import { ACP_ADAPTERS, ACP_WORKERS, acpRoot, type AcpWorker } from "@/lib/codingAcp";
 
 const PINS_DIR = join(import.meta.dir, "acpPins");
-const NAMES: Record<AcpWorker, string> = { codex: "Codex", "claude-code": "Claude Code" };
+/** The sandbox runtime that fences the outside agents (docs/dev/coding-fence.md). It is part of the same add-on: without it the outside agents are off. */
+export const FENCE_PART = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
+export type AgentPart = AcpWorker | "fence";
+const PARTS: AgentPart[] = [...ACP_WORKERS, "fence"];
+const META = (part: AgentPart): { pkg: string; version: string; bin: string } => part === "fence" ? FENCE_PART : ACP_ADAPTERS[part];
+const NAMES: Record<AgentPart, string> = { codex: "Codex", "claude-code": "Claude Code", fence: "sandbox" };
 
 export type AgentInstallState = "not_installed" | "ready" | "wrong_version" | "broken" | "installing" | "failed";
 export interface AgentInstallStatus {
@@ -23,7 +28,7 @@ export interface AgentInstallStatus {
   line: string | null;
   /** The button to show, if any. */
   action: "install" | "update" | null;
-  workers: { worker: AcpWorker; name: string; pinned: string; installed: string | null; ok: boolean }[];
+  workers: { worker: AgentPart; name: string; pinned: string; installed: string | null; ok: boolean }[];
   root: string;
   /** Where the files go and how it is checked, for the add-on row. */
   description: string;
@@ -43,12 +48,12 @@ export interface AgentInstallDeps {
 /** "darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64": the platform suffix of the program packages. */
 export function platformKey(platform: string = process.platform, arch: string = process.arch): string { return `${platform}-${arch}`; }
 
-export function agentPins(pinsDir: string = PINS_DIR): Record<AcpWorker, { pkg: string; version: string }> & { lockMatches: boolean } {
+export function agentPins(pinsDir: string = PINS_DIR): Record<AgentPart, { pkg: string; version: string }> & { lockMatches: boolean } {
   const pkg = JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8")) as { dependencies: Record<string, string> };
   const recorded = (JSON.parse(readFileSync(join(pinsDir, "pins.json"), "utf8")) as { lockSha256: string }).lockSha256;
   const lock = readFileSync(join(pinsDir, "bun.lock"));
-  const out = {} as Record<AcpWorker, { pkg: string; version: string }>;
-  for (const worker of ACP_WORKERS) out[worker] = { pkg: ACP_ADAPTERS[worker].pkg, version: pkg.dependencies[ACP_ADAPTERS[worker].pkg] ?? "" };
+  const out = {} as Record<AgentPart, { pkg: string; version: string }>;
+  for (const part of PARTS) out[part] = { pkg: META(part).pkg, version: pkg.dependencies[META(part).pkg] ?? "" };
   return { ...out, lockMatches: createHash("sha256").update(lock).digest("hex") === recorded };
 }
 
@@ -56,16 +61,30 @@ function installedVersion(root: string, pkg: string): string | null {
   try { return (JSON.parse(readFileSync(join(root, "node_modules", pkg, "package.json"), "utf8")) as { version?: string }).version ?? null; } catch { return null; }
 }
 /** The Claude Code and Codex programs for this platform that the adapters bring. */
-function programPaths(root: string, worker: AcpWorker): string[] {
+function programPaths(root: string, worker: AgentPart): string[] {
+  if (worker === "fence") return [];
   const key = platformKey();
   if (worker === "claude-code") return [join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}`, "claude"), join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}-musl`, "claude")];
   const base = join(root, "node_modules", "@openai", `codex-${key}`, "vendor");
   try { return (require("node:fs").readdirSync(base) as string[]).map((triple) => join(base, triple, "bin", "codex")); } catch { return []; }
 }
-const programOk = (root: string, worker: AcpWorker) => programPaths(root, worker).some((path) => existsSync(path));
-const binOk = (root: string, worker: AcpWorker) => existsSync(join(root, "node_modules", ".bin", ACP_ADAPTERS[worker].bin));
+const programOk = (root: string, worker: AgentPart) => worker === "fence" || programPaths(root, worker).some((path) => existsSync(path));
+const binOk = (root: string, worker: AgentPart) => existsSync(join(root, "node_modules", ".bin", META(worker).bin));
 
-const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Code app, using your own ChatGPT or Claude sign-in. Home downloads the two helper programs and the Codex and Claude Code programs they use (about 800 MB) into its own data folder, checked against fixed checksums. Nothing is installed anywhere else on this computer.";
+export type AgentProgram = "claude" | "codex" | "srt";
+const PROGRAM_WORKER: Record<AgentProgram, AgentPart> = { claude: "claude-code", codex: "codex", srt: "fence" };
+/** The one place that answers "where is the claude or codex program": this hub's own install folder first (the program the adapter brought, for this platform),
+ * then the .bin entry there, then the PATH the caller gives (a computer where the person installed it themselves). A fresh hub with nothing on PATH still finds it. */
+export function agentProgramPath(program: AgentProgram, opts: { root?: string; path?: string } = {}): string | null {
+  const root = opts.root ?? acpRoot();
+  const bundled = programPaths(root, PROGRAM_WORKER[program]).find((candidate) => existsSync(candidate));
+  if (bundled) return bundled;
+  const shim = join(root, "node_modules", ".bin", program);
+  if (existsSync(shim)) return shim;
+  return Bun.which(program, { PATH: opts.path ?? process.env.PATH ?? "" } as never);
+}
+
+const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Code app, using your own ChatGPT or Claude sign-in, fenced to their own folders. Home downloads the two helper programs, the Codex and Claude Code programs they use and the sandbox that fences them (about 800 MB) into its own data folder, checked against fixed checksums. Nothing is installed anywhere else on this computer.";
 
 let running: Promise<AgentInstallStatus> | null = null;
 let lastFailure: string | null = null;
@@ -77,8 +96,8 @@ export function agentInstallStatus(deps: AgentInstallDeps = {}): AgentInstallSta
 function computeStatus(deps: AgentInstallDeps): AgentInstallStatus {
   const root = deps.root ?? acpRoot();
   const pins = agentPins(deps.pinsDir);
-  const workers = ACP_WORKERS.map((worker) => {
-    const installed = installedVersion(root, ACP_ADAPTERS[worker].pkg);
+  const workers = PARTS.map((worker) => {
+    const installed = installedVersion(root, META(worker).pkg);
     return { worker, name: NAMES[worker], pinned: pins[worker].version, installed, ok: installed === pins[worker].version && binOk(root, worker) && programOk(root, worker) };
   });
   const base = { workers, root, description: DESCRIPTION };
@@ -114,8 +133,8 @@ async function bunInstall(dir: string, env: Record<string, string>): Promise<{ o
 
 /** Replaces the symlink bun leaves in .bin with a launcher that names the runtime, so the adapters start without a global Node. */
 function writeLaunchers(root: string, runtime: string): void {
-  for (const worker of ACP_WORKERS) {
-    const meta = ACP_ADAPTERS[worker];
+  for (const worker of PARTS) {
+    const meta = META(worker);
     const pkgJson = JSON.parse(readFileSync(join(root, "node_modules", meta.pkg, "package.json"), "utf8")) as { bin?: Record<string, string> | string };
     const rel = typeof pkgJson.bin === "string" ? pkgJson.bin : pkgJson.bin?.[meta.bin] ?? "dist/index.js";
     // Relative to the launcher itself: the folder is built in a staging place and renamed into position.
@@ -149,8 +168,8 @@ export function installAgents(deps: AgentInstallDeps = {}): Promise<AgentInstall
         appendLogLine(`coding agents install failed: ${result.detail ?? "unknown"}`);
         return fail("Home could not download the coding agents. Check that this computer is online, then press Install again.");
       }
-      for (const worker of ACP_WORKERS) {
-        const found = installedVersion(staging, ACP_ADAPTERS[worker].pkg);
+      for (const worker of PARTS) {
+        const found = installedVersion(staging, META(worker).pkg);
         if (found !== pins[worker].version) return fail(`The downloaded ${NAMES[worker]} helper is version ${found ?? "unknown"}, not the ${pins[worker].version} this Home needs. Nothing was changed. Press Install again; if it keeps happening, update Home.`);
         if (!programOk(staging, worker)) return fail(`The ${NAMES[worker]} program for this computer (${platformKey()}) was not in the download. Nothing was changed. This kind of computer may not be supported yet.`);
       }
