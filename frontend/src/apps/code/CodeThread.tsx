@@ -9,7 +9,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
-import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
@@ -43,6 +42,7 @@ import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
 import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
+import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
@@ -391,7 +391,6 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const { session } = state;
   const phone = useIsPhoneLayout();
   const sessionId = session.id;
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const attachments = useMemo<AttachmentAdapter>(() => ({
     accept: ".txt,.md,.json,.csv,.log,.yml,.yaml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.rb,.go,.rs,.java,.kt,.swift,.c,.h,.cpp,.cs,.php,.sh,.sql,.png,.jpg,.jpeg,.gif,.webp,.pdf",
@@ -481,7 +480,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   return <AssistantRuntimeProvider runtime={runtime}>
     <StateContext.Provider value={state}><WaitingContext.Provider value={waiting}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
-      <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : navigate("/apps/code"))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
+      <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
         {plan?.type === "plan" && plan.items.length > 0 ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })} data-slot="code-plan-strip" className="relative z-10 mx-auto flex w-full max-w-3xl flex-col gap-1 border-b border-border bg-background px-4 py-1">

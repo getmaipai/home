@@ -1,10 +1,11 @@
 // CODE-UI-04: the small New session card over a session (friend's design, reference 2 panel 7). Command N opens it. It shows where the new session
-// runs and what the agent may do, starting from this session's own choices; Start opens the new-session page with them, so the first message is typed
+// runs and what the agent may do, starting from this session's own choices; Start opens the new-session page with them (in chat, its dialog), so the first message is typed
 // there and this chat stays as it is.
 import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CHAT_COMMAND_SHORTCUTS } from "@/apps/chat/chatCommands";
 import { getIcon } from "@maipai/ui/src/icons";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -35,6 +36,8 @@ export function newSessionChoicesHref(id: string, mode: CodeSession["mode"], fol
 /** The card's inside; SessionView draws the kit Dialog around it (rule 9: no Home wrapper whose root is a kit Element). */
 export function NewSessionChoices({ session, computer, speaker, onClose }: { session: CodeSession; computer?: string | undefined; speaker?: string | undefined; onClose: () => void }) {
   const navigate = useNavigate();
+  // In chat the dialog opens right there; the old Code screen (which has no chat dialog) still goes to the new-session page.
+  const inChat = useLocation().pathname.startsWith("/chat");
   const [mode, setMode] = useState<CodeSession["mode"]>(session.mode);
   const confirmMode = useSelfEditConfirm(setMode);
   const hubFolder = session.repo.kind === "hub_folder";
@@ -82,7 +85,11 @@ export function NewSessionChoices({ session, computer, speaker, onClose }: { ses
       {confirmMode.dialog}
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>{i18n._({ id: "Not now", message: "Not now" })}</Button>
-        <Button onClick={() => { onClose(); navigate(newSessionChoicesHref(session.id, mode, hubFolder ? folder : "", options.length > 1 ? environment : undefined)); }}>{i18n._({ id: "Start", message: "Start" })}</Button>
+        <Button onClick={() => {
+          onClose();
+          if (inChat) openNewSessionLike({ sessionId: session.id, mode, ...(hubFolder && folder ? { folder } : {}), ...(options.length > 1 ? { environment } : {}) });
+          else navigate(newSessionChoicesHref(session.id, mode, hubFolder ? folder : "", options.length > 1 ? environment : undefined));
+        }}>{i18n._({ id: "Start", message: "Start" })}</Button>
       </DialogFooter>
       <p className="text-muted-foreground text-supporting text-center">{i18n._({ id: "Also: {keys}", message: "Also: {keys}", values: { keys: NEW_KEYS } })}</p>
   </div>;

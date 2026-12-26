@@ -9,6 +9,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { getIcon } from "@maipai/ui/src/icons";
 import type { Roster } from "@/lib/api";
 import { formatRelative } from "@/lib/time";
+import { oldCodeAddressOf, useOpenCodeSession } from "@/lib/openCodeSession";
 import { useTabItem } from "@/shell/tabIdentity";
 import { refusal } from "./projectErrors";
 import { projectsApi, type CleanupWire } from "./projectsApi";
@@ -43,6 +44,7 @@ function Branches({ project }: { project: Project }) {
 }
 
 export function ProjectDetailPage({ person: _person }: { person: Roster }) {
+  const openSession = useOpenCodeSession();
   const { id = "" } = useParams();
   const client = useQueryClient();
   const { groups, loading, error, retry } = useProjects();
@@ -74,7 +76,7 @@ export function ProjectDetailPage({ person: _person }: { person: Roster }) {
               ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "No sessions in this project yet. Start one from a chat and it appears here.", message: "No sessions in this project yet. Start one from a chat and it appears here." })}</p>
               : <ul className="flex flex-col divide-y rounded-xl border">{found.sessions.map((session) => (
                 <li key={session.id}>
-                  <Link to={`/apps/code/${encodeURIComponent(session.id)}`} className="flex flex-wrap items-center justify-between gap-2 p-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                  <Link to={oldCodeAddressOf(session.id)} onClick={(event) => { if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); openSession(session.id); }} className="flex flex-wrap items-center justify-between gap-2 p-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
                     <span className="flex min-w-0 flex-col"><span className="truncate text-row font-medium">{session.title}</span><span className="text-supporting text-muted-foreground">{formatRelative(session.lastActivityAt)}</span></span>
                     <Badge {...stateBadgeProps(session.state)}>{stateWords(session.state)}</Badge>
                   </Link>

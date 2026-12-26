@@ -5,7 +5,7 @@ import { i18n } from "@lingui/core";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { DataMessagePartComponent } from "@assistant-ui/react";
-import { useNavigate } from "react-router-dom";
+import { useOpenCodeSession } from "@/lib/openCodeSession";
 import { notify } from "@/lib/notify";
 import { getIcon } from "@maipai/ui/src/icons";
 import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
@@ -108,15 +108,15 @@ export const CodeChangesRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   const view = useSession(data.session_id);
   const session = view.data?.session;
   const changes = useQuery({ queryKey: ["code-chat-changes", data.session_id, session?.last_activity_at], queryFn: () => codeApi.changes(data.session_id), retry: false, enabled: session !== undefined && session.changes.files > 0 && !session.environment_id?.startsWith("cenv-pc") });
-  const navigate = useNavigate();
+  const openSession = useOpenCodeSession();
   if (!changes.data?.files.length) return null;
-  return <ChangedFiles files={changes.data.files} onOpen={() => navigate(`/apps/code/${data.session_id}`)} />;
+  return <ChangedFiles files={changes.data.files} onOpen={() => openSession(data.session_id)} />;
 };
 
 export const CodeActionsRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
   const view = useSession(data.session_id);
   const refresh = useRefresh(data.session_id);
-  const navigate = useNavigate();
+  const openSession = useOpenCodeSession();
   const session = view.data?.session;
   const confirm = useSelfEditConfirm((mode) => { void codeApi.setMode(data.session_id, mode, mode === "auto_edit").then(refresh, failed); });
   const onHub = session !== undefined && !session.environment_id?.startsWith("cenv-pc");
@@ -130,7 +130,7 @@ export const CodeActionsRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   }
   if (isBusy(session.state) || session.state === "needs_you") run(i18n._({ id: "Stop", message: "Stop" }), () => codeApi.stop(data.session_id));
   if (session.mode !== "auto_edit") run(i18n._({ id: "Use Auto edit", message: "Use Auto edit" }), async () => confirm.pick("auto_edit"), "ghost");
-  actions.push({ label: i18n._({ id: "Open in Code", message: "Open in Code" }), variant: "ghost", onSelect: () => navigate(`/apps/code/${data.session_id}`) });
+  actions.push({ label: i18n._({ id: "Open in Code", message: "Open in Code" }), variant: "ghost", onSelect: () => openSession(data.session_id) });
   return <><PendingActions actions={actions} />{confirm.dialog}</>;
 };
 
@@ -144,7 +144,7 @@ export const CodeAttachedRender: DataMessagePartComponent<CodeSessionPart> = ({ 
 
 /** The sessions this one started as helpers, one card each (decision 26). A helper that waits shows its held request on its card, answered with the same Code route its own screen calls. */
 export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
-  const navigate = useNavigate();
+  const openSession = useOpenCodeSession();
   const client = useQueryClient();
   const list = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 30_000 });
   const helpers = (Array.isArray(list.data) ? list.data : []).filter((s) => s.parent_session_id === data.session_id);
@@ -162,7 +162,7 @@ export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   };
   return <HelpersList cards={helpers.map((h) => ({
     helper: { id: h.id, title: h.title, state: h.state, worker: workerWords(h.agent_kind), model: h.model, effort: h.effort, branch: h.repo.work_branch },
-    onOpen: () => navigate(`/apps/code/${h.id}`),
+    onOpen: () => openSession(h.id),
     request: requestOf(h.id),
   }))} />;
 };

@@ -29,6 +29,7 @@ import { tierWord } from "./codeTranscript";
 import { ModelWords, RunsOnFacts, codeComposerModes } from "./CodeThread";
 import { CodeComposerContexts, codeErrorLine } from "./codeShared";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
+import type { NewSessionLike } from "@/lib/newSessionLike";
 
 export const CODE_TIERS_KEY = ["code-tiers"];
 export const CODE_SESSIONS_KEY = ["code-sessions"];
@@ -87,7 +88,7 @@ function StartingIdeas() {
   </>;
 }
 
-export function NewSession({ conversationId, onStarted }: { conversationId?: string; onStarted?: (sessionId: string) => void } = {}) {
+export function NewSession({ conversationId, onStarted, like }: { conversationId?: string; onStarted?: (sessionId: string) => void; like?: NewSessionLike } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   // Opened as a dialog from the chat list (onStarted, no conversation) it always starts a NEW session: an open chat's address never turns it into a workspace for that chat.
@@ -118,18 +119,20 @@ export function NewSession({ conversationId, onStarted }: { conversationId?: str
   const [folder, setFolder] = useState("");
   // W1-C (N2): ?like=<id> starts a new session with the same folder, branch, mode and level. The choices are applied once per navigation key, so a choice
   // the person already made is never overwritten.
-  const likeId = new URLSearchParams(location.search).get("like");
+  // Phase 3 port P3: the chat's dialog passes the same values as a prop (`like`), since it has no address of its own to carry them.
+  const likeId = like?.sessionId ?? new URLSearchParams(location.search).get("like");
+  const likeKey = like ? `dialog:${like.sessionId}:${like.mode ?? ""}:${like.folder ?? ""}:${like.environment ?? ""}` : location.key;
   const cachedSessions = queryClient.getQueryData<CodeSession[]>(CODE_SESSIONS_KEY);
   const listQuery = useQuery({ queryKey: CODE_SESSIONS_KEY, queryFn: codeApi.list, enabled: Boolean(likeId) && !cachedSessions, retry: false });
   const hereApplied = useRef<string | null>(null);
   useEffect(() => {
-    if (!likeId || hereApplied.current === location.key) return;
+    if (!likeId || hereApplied.current === likeKey) return;
     const list = cachedSessions ?? listQuery.data;
     const source = list?.find((s) => s.id === likeId);
     if (!source || !connections.data) return;
     const choices = startingChoicesFrom(source, connections.data.connections);
     // CODE-UI-04: the small New session card carries its own picks (?mode=, ?folder=) over the source session's.
-    const params = new URLSearchParams(location.search);
+    const params = like ? new URLSearchParams([...(like.mode ? [["mode", like.mode]] : []), ...(like.folder !== undefined ? [["folder", like.folder]] : []), ...(like.environment ? [["env", like.environment]] : [])]) : new URLSearchParams(location.search);
     const pickedMode = params.get("mode");
     setMode(pickedMode === "ask" || pickedMode === "auto_edit" || pickedMode === "plan" || pickedMode === "measure_first" ? pickedMode : choices.mode);
     if (choices.tier) setTier(choices.tier);
@@ -139,8 +142,8 @@ export function NewSession({ conversationId, onStarted }: { conversationId?: str
     const pickedEnvironment = params.get("env");
     if (pickedEnvironment) setEnvironmentId(pickedEnvironment);
     setFolder(params.get("folder") ?? (source.repo.kind === "hub_folder" ? (source.repo.path ?? "").replace(/^projects\//, "") : ""));
-    hereApplied.current = location.key;
-  }, [likeId, location.key, cachedSessions, listQuery.data, connections.data]);
+    hereApplied.current = likeKey;
+  }, [likeId, likeKey, cachedSessions, listQuery.data, connections.data]);
   const chosen = active.find((c) => c.id === connectionId);
   const repoOk = !chosen || /^[\w.-]+\/[\w.-]+$/.test(fullName.trim());
   const offered = tiers.data?.tiers ?? [];

@@ -150,7 +150,8 @@ function rowFor(job: HomeJobView, viewer: RunningNowViewer, now: number): Runnin
   if (job.kind === "chat_ask") detail = "Waiting for your answer in this chat";
   let href: string | undefined;
   if (job.kind === "coding_session") {
-    href = `/apps/code/${encodeURIComponent(job.id.replace(/^code:/, ""))}`;
+    // The chat that holds the session when the job names it; otherwise the old address, which redirects to that chat.
+    href = job.conversationId ? `/chat?conversation=${encodeURIComponent(job.conversationId)}` : `/apps/code/${encodeURIComponent(job.id.replace(/^code:/, ""))}`;
     actions.push("open");
   } else if ((state === "done" || job.actions?.includes("open")) && job.conversationId) {
     href = `/chat?conversation=${encodeURIComponent(job.conversationId)}`;

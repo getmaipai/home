@@ -65,6 +65,7 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { cn } from "@maipai/ui/src/utils";
 import { api, isOwnerOrAdminRole, canHaveTemporaryChatRole, readBareCompareStream, type BareCompareTrace, type ChatModelsResponse, type ChatSearchMessage, type EnginesOverview, type InstalledPackage, type Roster } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
+import { NEW_SESSION_LIKE_EVENT, type NewSessionLike } from "@/lib/newSessionLike";
 import { CHAT_CAPABILITIES_QUERY_KEY, chatCapabilitiesFrom, modelThinks, NO_CHAT_PICTURES } from "@/apps/chat/visionCapability";
 import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
 import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
@@ -1638,8 +1639,16 @@ export function ChatPage({ person }: { person: Roster }) {
   // Shown where the person already has Code (a coding chat or the Code filter open), so a chat list that never used Code gains nothing.
   const notReady = person.age_band === "adult" && !temporaryNext && startAccess.data?.allowed === true && startReadiness.data?.ready === false ? startReadiness.data : null;
   const [newSessionOpen, setNewSessionOpen] = useState(false);
+  // Phase 3 port P3: "New session like this one" opens this dialog with the other session's folder, mode and place already filled.
+  const [newSessionLike, setNewSessionLike] = useState<NewSessionLike | undefined>(undefined);
+  useEffect(() => {
+    const onLike = (event: Event) => { setNewSessionLike((event as CustomEvent<NewSessionLike>).detail); setNewSessionOpen(true); };
+    window.addEventListener(NEW_SESSION_LIKE_EVENT, onLike);
+    return () => window.removeEventListener(NEW_SESSION_LIKE_EVENT, onLike);
+  }, []);
   const openStartedSession = useCallback(async (sessionId: string) => {
     setNewSessionOpen(false);
+    setNewSessionLike(undefined);
     setCodeOnly(true);
     setCodeSub(undefined);
     try {
@@ -1688,7 +1697,7 @@ export function ChatPage({ person }: { person: Roster }) {
           <Button type="button" size="sm" variant={codeSub === "archived" ? "secondary" : "ghost"} aria-pressed={codeSub === "archived"} onClick={() => setCodeSub(codeSub === "archived" ? undefined : "archived")}>{i18n._({ id: "Archived ({count})", message: "Archived ({count})", values: { count: codeTotals.archived } })}</Button>
         </div>
       ) : null}
-      <Dialog open={newSessionOpen} onOpenChange={setNewSessionOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession onStarted={(id) => void openStartedSession(id)} /></DialogContent></Dialog>
+      <Dialog open={newSessionOpen} onOpenChange={(open) => { setNewSessionOpen(open); if (!open) setNewSessionLike(undefined); }}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession {...(newSessionLike ? { like: newSessionLike } : {})} onStarted={(id) => void openStartedSession(id)} /></DialogContent></Dialog>
       <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} rows={sidebarRows} visibleIds={visibleIds} labels={{ needsYou: i18n._({ id: "Needs you", message: "Needs you" }) }} />
       {hasThreads ? <ChatSearchResults query={column.search} onOpen={openSearchHit} /> : null}
       {archivedChats.length > 0 ? (
