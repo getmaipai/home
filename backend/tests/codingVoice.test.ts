@@ -8,7 +8,7 @@ import { settingsValues } from "@/db/schema";
 import { loadManifestOnly } from "@/lib/plugins";
 import { codingInstructions, voiceBlock } from "@/lib/codingInstructions";
 import { codingVoiceFor } from "@/lib/codingVoice";
-import { createOpenCodeAgent, openCodeConfig, SANDBOX_PROMPT } from "@/lib/codingOpencode";
+import { createPiAgent, SANDBOX_PROMPT } from "@/lib/codingPi";
 import { createCodingSession } from "@/lib/codingSessions";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
@@ -33,7 +33,15 @@ const pick = (p: PersonRow, id: string) => { const r = setValue(p, `person:${p.i
 const on = () => setHouseholdSettingValue("coding.companion_tone", true);
 const named = () => PERSONAS.find((p) => p.id !== DEFAULT_PERSONA.id && p.floor === "child")!;
 const base = { gatewayUrl: "http://192.0.2.1:3000/code/v1", key: "k", tier: "standard" as const, allowEdit: false, allowBash: false };
-const promptOf = (config: string) => JSON.parse(config).agent.build.prompt as string;
+/** The system prompt the Pi driver hands one exec for this person (the env value Pi reads as --system-prompt). */
+async function promptFor(person: PersonRow): Promise<string> {
+  const execs: ExecInput[] = [];
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { execs.push(i); return (async function* () { yield { exit: 0 }; })(); } };
+  const agent = createPiAgent({ sandbox, gatewayUrl: () => base.gatewayUrl, canMintKeys: () => true, sessionKey: async () => "k" });
+  const s = createCodingSession(person, input({ mode: "plan" }));
+  await agent.runTurn({ sessionId: s.id, turnId: "t", tier: "standard", message: "look", signal: new AbortController().signal, host: { emit: () => undefined, permit: async () => "deny" } });
+  return execs[0]!.env!.MAIPAI_SYSTEM_PROMPT!;
+}
 
 function companion(name: string, author: PersonRow, audience: "adult" | "all" = "all") {
   const source = loadManifestOnly("rivet"); if (!source.ok || !source.value.companion) throw new Error("rivet fixture is unavailable");
@@ -64,20 +72,19 @@ describe("the voice block", () => {
 });
 
 describe("the household setting", () => {
-  test("is off by default, and off means no block and byte-identical instructions", () => {
+  test("is off by default, and off means no block and byte-identical instructions", async () => {
     rig = startRig();
     const a = owner(); pick(a, named().id);
     expect(getHouseholdSettingValue("coding.companion_tone")).toBe(false);
     expect(codingVoiceFor(a)).toBeNull();
-    expect(promptOf(openCodeConfig({ ...base, voice: codingVoiceFor(a) }))).toBe(codingInstructions());
-    expect(openCodeConfig({ ...base, voice: codingVoiceFor(a) })).toBe(openCodeConfig(base));
+    expect(await promptFor(a)).toBe(codingInstructions());
   });
-  test("on, the block follows the rules and the rest is unchanged", () => {
+  test("on, the block follows the rules and the rest is unchanged", async () => {
     rig = startRig(); on();
     const a = owner(); pick(a, named().id);
     const block = codingVoiceFor(a)!;
     expect(block).toContain(`Your name is ${named().display_name}.`);
-    expect(promptOf(openCodeConfig({ ...base, voice: block }))).toBe(`${SANDBOX_PROMPT}\n${block}`);
+    expect(await promptFor(a)).toBe(`${SANDBOX_PROMPT}\n${block}`);
   });
   test("companions off for the person, or the plain default picked, gives no block", () => {
     rig = startRig(); on();
@@ -124,19 +131,21 @@ describe("the household setting", () => {
   test("the block reaches the run's instructions and the continue message carries no voice", async () => {
     rig = startRig(); on();
     const execs: ExecInput[] = []; let round = 0;
-    const refused = `${JSON.stringify({ type: "tool_use", part: { tool: "bash", state: { status: "error", error: "permission denied", input: { command: "npm install left-pad" } } } })}\n`;
+    const refused = `${JSON.stringify({ type: "tool_execution_end", toolName: "bash", args: { command: "npm install left-pad" }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "bash", command: "npm install left-pad" })}` }] } })}\n`;
     const sandbox: ExecSandbox = {
       start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
       snapshot: async () => ({ id: "snap-1", files: 0 }), restoreCheckpoint: async () => undefined,
-      exec: (i) => (async function* () { if (i.argv[0] === "sh") { yield { exit: 1 }; return; } execs.push(i); if (round++ === 0) yield { stream: "stdout" as const, text: refused }; yield { exit: 0 }; })(),
+      exec: (i) => (async function* () { execs.push(i); if (round++ === 0) yield { stream: "stdout" as const, text: refused }; yield { exit: 0 }; })(),
     };
-    setCodingRuntime({ agent: createOpenCodeAgent({ sandbox, gatewayUrl: () => base.gatewayUrl, canMintKeys: () => true, sessionKey: async () => "k" }), sandbox });
+    setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => base.gatewayUrl, canMintKeys: () => true, sessionKey: async () => "k" }), sandbox });
     const a = owner(); pick(a, named().id);
     const s = createCodingSession(a, input({ mode: "ask" }));
     const t = submitTurn(a, s.id, "list");
     for (let i = 0; i < 400 && pendingRequestsFor(a.id, s.id).length === 0; i++) await settled();
     answerHostRequest(a, s.id, pendingRequestsFor(a.id, s.id)[0]!.request_id, "allow"); await turnFinished(t.turn_id);
-    expect(promptOf(execs[1]!.env!.OPENCODE_CONFIG_CONTENT!)).toBe(`${SANDBOX_PROMPT}\n${codingVoiceFor(a)}`);
-    expect(execs[1]!.argv.at(-1)).toBe("You now have the permission you asked for. What was refused did not happen: do it now, then continue the task.\n- run the command npm install left-pad");
+    expect(execs[0]!.env!.MAIPAI_SYSTEM_PROMPT).toBe(`${SANDBOX_PROMPT}\n${codingVoiceFor(a)}`);
+    expect(execs[1]!.env!.MAIPAI_SYSTEM_PROMPT).toBe(`${SANDBOX_PROMPT}\n${codingVoiceFor(a)}`);
+    expect(execs[1]!.argv.at(-1)).toBe("The exact action you requested is now permitted once. Continue the task and do that action: run npm install left-pad.");
+    expect(execs[1]!.argv.at(-1)).not.toContain(codingVoiceFor(a)!);
   });
 });

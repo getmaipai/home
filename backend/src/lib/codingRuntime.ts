@@ -1,4 +1,4 @@
-// CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the OpenCode driver. Until the gateway address for
+// CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the Pi driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";

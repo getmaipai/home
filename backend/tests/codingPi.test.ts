@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { mapPiEvent, piCommand, piModelsJson, PI_SESSION_DIR, PI_EXTENSION, SANDBOX_PROMPT } from "@/lib/codingPi";
 import { createPiAgent, piTools } from "@/lib/codingPi";
-import { createCodingSession } from "@/lib/codingSessions";
-import { startRig, input, owner } from "./codingRig";
+import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
+import { setCodingRuntime, submitTurn, stopCodingSession, turnFinished, turnState } from "@/lib/codingTurns";
+import { listCodingMessages } from "@/lib/codingTranscript";
+import { logsDir } from "@/lib/paths";
+import { startRig, input, owner, settled } from "./codingRig";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import { afterEach } from "bun:test";
 import { mkdtempSync, existsSync, readFileSync, rmSync } from "node:fs";
@@ -235,5 +238,62 @@ describe("the approval mode Home passes to the pinned code agent", () => {
       rig.restore();
     }
     expect(sent).toMatchObject({ ask: "ask", auto_edit: "auto_edit", plan: "plan", measure_first: "ask" });
+  });
+});
+
+describe("a Pi turn that fails or stops says why", () => {
+  const piDeps = (sandbox: ExecSandbox) => ({ sandbox, gatewayUrl: () => "http://192.0.2.1:3000/code/v1", canMintKeys: () => true, sessionKey: async () => "session-key-for-test" });
+  const play = (chunks: ExecChunk[]) => (async function* () { for (const c of chunks) yield c; })();
+  async function failureReason(chunks: ExecChunk[]): Promise<unknown> {
+    const sbx = fakeSandbox(() => play(chunks));
+    setCodingRuntime({ agent: createPiAgent(piDeps(sbx.sandbox)), sandbox: sbx.sandbox });
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
+    const t = submitTurn(a, s.id, "go"); await turnFinished(t.turn_id); await new Promise((r) => setTimeout(r, 50));
+    const log = readFileSync(join(logsDir, "hub.log"), "utf8").split("\n").filter((l) => l.includes("turn_failed") && l.includes(`session=${s.id}`));
+    return log.at(-1)?.match(/reason=(\w+)/)?.[1];
+  }
+  test("a non-zero exit is agent_exit and a refused or empty gateway connection is gateway_unreachable", async () => {
+    rig = startRig();
+    expect(await failureReason([{ stream: "stderr", text: "boom" }, { exit: 1 }])).toBe("agent_exit");
+    expect(await failureReason([{ stream: "stderr", text: "Error: connect ECONNREFUSED 192.0.2.1:3100" }, { exit: 1 }])).toBe("gateway_unreachable");
+    expect(await failureReason([{ stream: "stderr", text: "fetch failed" }, { exit: 1 }])).toBe("gateway_unreachable");
+  });
+  test("a non-zero exit fails the turn with a stopped-run and no text in the log", async () => {
+    rig = startRig();
+    const sbx = fakeSandbox(() => play([{ stream: "stderr", text: "SECRET-IN-STDERR" }, { exit: 3 }]));
+    setCodingRuntime({ agent: createPiAgent(piDeps(sbx.sandbox)), sandbox: sbx.sandbox });
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
+    const t = submitTurn(a, s.id, "x"); await turnFinished(t.turn_id);
+    expect(turnState(t.turn_id)).toBe("failed"); expect(getCodingSession(a, s.id)!.state).toBe("failed");
+    expect(listCodingMessages(a.id, s.id).at(-1)!.parts[0]).toEqual({ type: "stopped", reason: "error", code: "agent_exit" });
+    expect(JSON.stringify(listCodingMessages(a.id, s.id))).not.toContain("SECRET-IN-STDERR");
+  });
+  test("Stop ends the exec and the turn is cancelled; an aborted signal returns an empty result", async () => {
+    rig = startRig(); let ended = 0;
+    const sbx = fakeSandbox((i) => (async function* () { await new Promise<void>((r) => i.signal.addEventListener("abort", () => r())); ended += 1; })());
+    setCodingRuntime({ agent: createPiAgent(piDeps(sbx.sandbox)), sandbox: sbx.sandbox });
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
+    const t = submitTurn(a, s.id, "x"); await settled(); stopCodingSession(a, s.id); await turnFinished(t.turn_id);
+    expect(ended).toBe(1); expect(turnState(t.turn_id)).toBe("cancelled");
+    const aborted = new AbortController(); aborted.abort();
+    const agent = createPiAgent(piDeps(fakeSandbox(() => play([{ exit: 0 }])).sandbox));
+    const s2 = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow", title: "Two" }));
+    expect(await agent.runTurn({ sessionId: s2.id, turnId: "t2", tier: "standard", message: "x", signal: aborted.signal, host: { emit: () => undefined, permit: async () => "allow" } })).toEqual({});
+  });
+  test("a message too long for the command line fails the turn instead of being cut", async () => {
+    rig = startRig(); const sbx = fakeSandbox(() => play([{ exit: 0 }]));
+    setCodingRuntime({ agent: createPiAgent(piDeps(sbx.sandbox)), sandbox: sbx.sandbox });
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
+    const t = submitTurn(a, s.id, "x".repeat(100_001)); await turnFinished(t.turn_id);
+    expect(turnState(t.turn_id)).toBe("failed"); expect(sbx.calls.filter((c) => c.argv[0] === "sh" && c.argv[3] === "pi")).toEqual([]);
+  });
+  test("plan mode never asks", async () => {
+    rig = startRig(); const asked: unknown[] = [];
+    const sbx = fakeSandbox(() => play([{ exit: 0 }]));
+    const agent = createPiAgent(piDeps(sbx.sandbox));
+    const a = owner(); const s = createCodingSession(a, input({ mode: "plan" }));
+    await agent.runTurn({ sessionId: s.id, turnId: "t", tier: "standard", message: "look", signal: new AbortController().signal, host: { emit: () => undefined, permit: async (r) => { asked.push(r); return "deny"; } } });
+    expect(asked).toEqual([]);
+    expect(sbx.calls[0]!.env!.PI_TOOLS).not.toMatch(/\b(bash|edit|write)\b/);
   });
 });

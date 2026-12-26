@@ -185,7 +185,7 @@ async function computer(p: PersonRow) {
   ws.onmessage = (m) => frames.push(JSON.parse(String(m.data)));
   ws.onclose = (e) => closed.push(e.code);
   await new Promise<void>((resolve, reject) => { ws.onopen = () => resolve(); ws.onerror = () => reject(new Error("refused")); });
-  ws.send(JSON.stringify({ t: "hello", folders: ["site"] }));
+  ws.send(JSON.stringify({ t: "hello", protocol: 2, folders: ["site"] }));
   await until(() => computerById(id)!.offeredFolders?.length);
   grantAccess(boss, computerById(id)!, { person_id: p.id, level: "folders", folders: ["site"] });
   return { id, frames, closed, send: (frame: object) => ws.send(JSON.stringify(frame)) };
@@ -348,10 +348,10 @@ describe("another person's computer", () => {
     const s = createCodingSession(willow, input({ environment_id: `computer:${pc.id}` }));
     const { turn_id } = submitTurn(willow, s.id, "go");
     await until(() => pc.frames.length);
-    other.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "text", part: { text: "from the wrong computer" } }) });
+    other.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "from the wrong computer" } }) });
     other.send({ t: "done", session_id: s.id, exit: 0 });
     other.send({ t: "stopped", session_id: s.id });
-    other.send({ t: "hello", folders: ["marker"] });
+    other.send({ t: "hello", protocol: 2, folders: ["marker"] });
     await until(() => computerById(other.id)!.offeredFolders?.includes("marker")); // every frame before this one has been read
     expect(db.select().from(codingSessions).where(eq(codingSessions.id, s.id)).get()!.state).not.toBe("idle");
     expect(other.frames).toEqual([]);

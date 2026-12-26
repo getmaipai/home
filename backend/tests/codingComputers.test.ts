@@ -46,7 +46,7 @@ async function connect(key: string, folders = ["site"]) {
   ws.onmessage = (m) => frames.push(JSON.parse(String(m.data)));
   ws.onclose = (e) => closed.push(e.code);
   await new Promise<void>((resolve, reject) => { ws.onopen = () => resolve(); ws.onerror = () => reject(new Error("refused")); });
-  ws.send(JSON.stringify({ t: "hello", folders }));
+  ws.send(JSON.stringify({ t: "hello", protocol: 2, folders }));
   return { ws, frames, closed, send: (frame: object) => ws.send(JSON.stringify(frame)) };
 }
 
@@ -105,13 +105,13 @@ describe("the helper key", () => {
     const b = pair(a.p); const second = await connect(b.key);
     await until(() => computerById(b.id)!.offeredFolders?.length);
     revokeApiKey(a.p.id, db.select().from((await import("@/db/schema")).codingComputers).all().find((c) => c.id === b.id)!.keyId);
-    second.send({ t: "hello", folders: ["other"] });
+    second.send({ t: "hello", protocol: 2, folders: ["other"] });
     await until(() => second.closed.includes(4401));
   });
   test("losing the grant ends the channel", async () => {
     const a = pair(); const c = await connect(a.key);
     writeLayerRow(a.p.id, "coding.person.api_keys", "false");
-    c.send({ t: "hello", folders: ["site"] });
+    c.send({ t: "hello", protocol: 2, folders: ["site"] });
     await until(() => c.closed.includes(4401));
   });
 });
@@ -121,7 +121,7 @@ describe("an open channel and the household's switches", () => {
     test(`${name} closes it without unpairing, and no new one opens`, async () => {
       const a = pair(); const c = await connect(a.key);
       setHouseholdSettingValue(key, value);
-      c.send({ t: "hello", folders: ["site"] });
+      c.send({ t: "hello", protocol: 2, folders: ["site"] });
       await until(() => c.closed.includes(4403));
       await expect(connect(a.key)).rejects.toThrow();
       expect(resolveApiKeyOutcome(a.key, "helper").ok).toBe(true);
@@ -133,7 +133,7 @@ describe("an open channel and the household's switches", () => {
     const a = pair(); const c = await connect(a.key);
     await until(() => computerById(a.id)!.offeredFolders?.length);
     setHouseholdSettingValue("coding.api.away", false);
-    c.send({ t: "hello", folders: ["site"] });
+    c.send({ t: "hello", protocol: 2, folders: ["site"] });
     await until(() => c.closed.includes(4403));
   });
 });
@@ -159,12 +159,13 @@ describe("a session on a paired computer", () => {
     const { turn_id } = submitTurn(p, s.id, "say hello");
     await until(() => c.frames.length);
     const run = c.frames[0]!;
-    expect(Object.keys(run).sort()).toEqual(["config", "continue", "folder", "hub_data", "level", "message", "protected", "session_id", "t"]);
+    expect(Object.keys(run).sort()).toEqual(["continue", "engine", "env", "folder", "hub_data", "level", "message", "protected", "protocol", "session_id", "t"]);
     expect(run).toMatchObject({ t: "run", session_id: s.id, folder: "site", continue: false });
-    const options = JSON.parse(String(run.config)).provider.maipai.options;
-    expect(options.baseURL).toBe(`http://127.0.0.1:${home!.port}/code/v1`);
+    const env = run.env as Record<string, string>;
+    expect(JSON.parse(env.MAIPAI_MODELS_JSON!).providers.maipai.baseUrl).toBe(`http://127.0.0.1:${home!.port}/code/v1`);
+    const options = { apiKey: env.MAIPAI_KEY! };
     expect(resolveApiKeyOutcome(options.apiKey, "code").ok).toBe(true);
-    c.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "text", part: { text: "hello from the computer" } }) });
+    c.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "hello from the computer" } }) });
     c.send({ t: "done", session_id: s.id, exit: 0 });
     await turnFinished(turn_id);
     expect(JSON.stringify(listCodingMessages(p.id, s.id))).toContain("hello from the computer");
@@ -197,7 +198,7 @@ describe("a session on a paired computer", () => {
     const { p, c, s } = await session();
     submitTurn(p, s.id, "go");
     await until(() => c.frames.length);
-    const key = JSON.parse(String(c.frames[0]!.config)).provider.maipai.options.apiKey;
+    const key = (c.frames[0]!.env as Record<string, string>).MAIPAI_KEY!;
     expect(resolveApiKeyOutcome(key, "code").ok).toBe(true);
     settleSessionsAtStartup();
     expect(resolveApiKeyOutcome(key, "code").ok).toBe(false);

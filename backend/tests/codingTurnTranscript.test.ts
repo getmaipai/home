@@ -182,7 +182,7 @@ describe("the gates are unchanged", () => {
     const importers: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".ts") && readFileSync(p, "utf8").includes("codingTurnTranscript")) importers.push(p.slice(root.length + 1)); } };
     walk(root);
-    expect(importers.sort()).toEqual(["lib/codingOpencode.ts", "lib/codingPi.ts", "lib/codingTurnTranscript.ts", "lib/codingTurns.ts"]);
+    expect(importers.sort()).toEqual(["lib/codingPi.ts", "lib/codingTurnTranscript.ts", "lib/codingTurns.ts"]);
   });
 });
 
@@ -304,7 +304,7 @@ describe("only these fields of a part are read from the copy", () => {
   test("the five sites read only the fields in TURN_READS_PART_FIELDS", () => {
     const root = join(import.meta.dir, "..", "src", "lib");
     const used = new Set<string>();
-    for (const f of ["codingTurns.ts", "codingOpencode.ts", "codingPi.ts", "codingTurnTranscript.ts"]) {
+    for (const f of ["codingTurns.ts", "codingPi.ts", "codingTurnTranscript.ts"]) {
       const lines = readFileSync(join(root, f), "utf8").split("\n");
       // The 16 lines after each read of the transcript are where its parts are used (the live engine events elsewhere in these files are another thing).
       lines.forEach((l, i) => { if (!/readCodingTranscriptForTurn\(|compactionContextOf\(transcript/.test(l) || l.startsWith("export function")) return; for (const w of lines.slice(i, i + 16)) for (const m of w.matchAll(/\b(?:p|part|marker|lastPart)\.(\w+)\b/g)) used.add(m[1]!); });

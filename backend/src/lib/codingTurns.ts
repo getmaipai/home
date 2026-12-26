@@ -1,7 +1,7 @@
 // CODE-TIER-03 and CODE-AGENT-01 (first slice): a turn of a Code session is a household job (docs/design/code-session-tiers-2026-11-21.md 3.3 and 3.4).
 // A turn is one run of the agent, from the person's message until it stops. Each turn enters lib/jobs/householdQueue.ts with category `coding`; the two
 // session caps are admission reasons there (no second waiting list); `clampTier` runs on every turn and corrects the stored tier (Code has the Standard level only).
-// The agent and the sandbox are interfaces: the real OpenCode bridge and the Stack's /stack/v1/sandboxes come later and plug in through
+// The agent and the sandbox are interfaces: the real Pi bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
 import { readFileSync } from "node:fs";
@@ -40,7 +40,7 @@ import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
-/** The agent bridge (CODE-AGENT-01, later: OpenCode events to message parts). It runs at the tier it is given; Home maps no tier to a model. */
+/** The agent bridge (CODE-AGENT-01, later: Pi events to message parts). It runs at the tier it is given; Home maps no tier to a model. */
 export interface CodingAgent {
   /** A plain sentence when the agent cannot run now (no gateway key, no driver), else null. Checked before a turn is queued, so nothing starts that cannot finish. */
   ready?(sessionId?: string): string | null;
