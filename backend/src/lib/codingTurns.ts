@@ -15,6 +15,7 @@ import { randomSuffix } from "@/lib/id";
 import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrite } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
 import { audienceBand } from "@/lib/audience";
+import { outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { jobQueueCopy, type JobQueueReason } from "@/lib/jobQueueCopy";
 import { refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQueue, type QueueJob } from "@/lib/jobs/householdQueue";
 import type { Tier } from "@/lib/tiers";
@@ -517,6 +518,8 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (session?.state === "blocked") throw new CodingSessionError("busy", "This unattended run is blocked after repeated failing test cycles. Review the test results before starting another turn.");
   // Architect condition: the adult check stands at every send, on the server, whatever the agent itself says.
   if (session?.worker && session.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  // Off by default and per person: an outside agent runs only for a person who set up their own account for it, checked at every send.
+  if (session?.worker && session.worker !== "local" && !outsideCredentialReady(person.id, session.worker as CodingWorker)) throw new CodingSessionError("not_allowed", outsideSetupLine(session.worker as CodingWorker));
   const notReady = runtimeFor(runtime, session ?? undefined).agent.ready?.(sessionId);
   if (notReady) throw new CodingSessionError("not_allowed", notReady);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");

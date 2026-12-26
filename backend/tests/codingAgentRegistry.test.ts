@@ -14,6 +14,7 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingQueueProvider, __resetCodingTurnsForTests, getCodingAgent, listCodingAgents, registerCodingAgent, setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { resetDb } from "./reset-db";
 import { fakeAgent, fakeSandbox } from "./codingFakes";
+import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import type { PersonRow } from "@/types";
 
 const ENV = "cenv-abcdef12";
@@ -26,9 +27,9 @@ let restore: () => void = () => undefined;
 beforeEach(() => {
   resetDb(); restore = isolateQueueProvidersForTests(); __resetCodingTurnsForTests();
   setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); __setMissingCodingPieceForTests(null);
-  registerQueueProvider(codingQueueProvider);
+  registerQueueProvider(codingQueueProvider); setOutsideCredentialCheck(() => true);
 });
-afterEach(() => { restore(); __resetCodingTurnsForTests(); });
+afterEach(() => { setOutsideCredentialCheck(null); restore(); __resetCodingTurnsForTests(); });
 
 describe("the agent registry", () => {
   test("setCodingRuntime puts the agent on worker local and the computer agent on computer; register, get and list work", () => {
