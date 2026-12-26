@@ -6,7 +6,7 @@ import { composePersonaPrompt } from "@/lib/persona";
 import type { AgeBand } from "@/lib/ageBand";
 import { contentChecksForFold } from "@/lib/pictures/minorLine";
 import { foldForSafety } from "@maipai/spec/safety/ts/fold.js";
-import { OutlineSchema, SegmentScriptSchema, type Brief, type Line, type Outline, type Script } from "./types";
+import { OutlineSchema, SegmentScriptSchema, type Brief, type Line, type Outline } from "./types";
 
 export class TalentWriteError extends Error { constructor(message: string) { super(message); this.name = "TalentWriteError"; } }
 export type Complete = typeof completeBackground;
@@ -93,14 +93,4 @@ export async function writeSegment(brief: Brief, outline: Outline, index: number
   const checked = checkLines(parsed.lines, brief.audience, { minorInCast: brief.cast.some((member) => member.minor) });
   if (checked.kept.length === 0) throw new TalentWriteError("This segment could not be written for this audience. Pick other sources or a different format.");
   return checked.kept;
-}
-export async function writeScript(brief: Brief, complete: Complete = completeBackground): Promise<Script> {
-  const outline = await writeOutline(brief, complete), segments: Script["segments"] = []; let previous: Line[] = [];
-  for (let index = 0; index < outline.segments.length; index++) {
-    const plan = outline.segments[index]!;
-    const lines = await writeSegment(brief, outline, index, complete, previous);
-    segments.push({ kind: plan.kind, goal: plan.goal, lines });
-    previous = [...previous, ...lines].slice(-6);
-  }
-  return { title: outline.title, segments };
 }
