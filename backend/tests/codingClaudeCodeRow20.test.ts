@@ -15,9 +15,9 @@ describe("Claude Code row 20: install and update", () => {
     expect(agent.ready?.("csess-aaaaaa")).toMatch(/coding component is not installed.*with the Stack/);
   });
   test("the pin for Claude Code is the adapter version Home checks at every turn, and an empty hub folder reads as not installed with no install action (Home installs nothing)", async () => {
-    const lib = (await import(INSTALLER)) as { codingProgramsMissing(opts: { root: string; path: string }): string | null };
+    const lib = (await import(INSTALLER)) as { codingProgramPath(name: string, opts: { root: string; path: string }): string | null };
     const root = mkdtempSync(join(tmpdir(), "acp-install-"));
-    expect(lib.codingProgramsMissing({ root, path: "" })).toMatch(/install the coding component with the Stack/i);
+    expect(lib.codingProgramPath("claude", { root, path: "" })).toBeNull(); // an empty hub folder: nothing found, and Home has no install action
     expect(typeof ACP_ADAPTERS["claude-code"].version).toBe("string");
     expect(acpLaunchFor("claude-code", root).cmd.startsWith(root)).toBe(true);
   });
