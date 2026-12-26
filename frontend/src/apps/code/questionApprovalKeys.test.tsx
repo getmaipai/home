@@ -94,3 +94,17 @@ test("M3: at 375 the plan is one thin row: a heading and a button, with the task
     expect(strip.children.length).toBeLessThanOrEqual(2);
   } finally { restoreWidth(); }
 });
+
+// M5-PHONEQ: the pinned question sits in the kit's capped queue; the last answer must not stay clipped under the composer.
+test("M5-PHONEQ: a waiting question scrolls itself into view in the queue and keeps room under its last answer", async () => {
+  const original = Element.prototype.scrollIntoView;
+  const scrolled: Element[] = [];
+  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this); };
+  try {
+    const view = open([msg(1, [{ type: "question", request_id: "creq-p", question: "Pin the starred ones first?", options: ["Yes, pinned first", "No, sort everything by date"] }])]);
+    await waitFor(() => expect(view.container.querySelector('[data-waiting="true"]')).not.toBeNull());
+    const wrapper = view.container.querySelector('[data-waiting="true"]')!;
+    expect(scrolled).toContain(wrapper);
+    expect(wrapper.className.split(/\s+/)).toContain("pb-2");
+  } finally { Element.prototype.scrollIntoView = original; }
+});

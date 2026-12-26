@@ -181,6 +181,12 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
   return out;
 }
 
+/** M5-PHONEQ: a question that waits sits in the kit's capped queue above the box; it scrolls itself into view and keeps a little room under its last answer so the answer clears the composer. */
+function WaitingQuestion({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: "nearest" }); }, []);
+  return <div ref={ref} data-waiting="true" className="pb-2">{children}</div>;
+}
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
 function NumberedQuestion({ requestId, question, options, suggested, answered, fill = false }: { requestId: string; question: string; options: readonly string[]; suggested?: number; answered?: string; fill?: boolean }) {
   const s = useState_();
@@ -282,7 +288,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "question": {
       const answered = typeof result?.answered === "string" ? result.answered : undefined;
       const card = <NumberedQuestion fill={fill} requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} {...(typeof args.suggested === "number" ? { suggested: args.suggested } : {})} answered={answered} />;
-      return answered === undefined ? <div data-waiting="true">{card}</div> : card;
+      return answered === undefined ? <WaitingQuestion>{card}</WaitingQuestion> : card;
     }
     case "review": {
       const done = result?.done === true;
