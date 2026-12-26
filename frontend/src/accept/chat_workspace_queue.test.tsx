@@ -7,22 +7,25 @@ import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { ChatWorkspaceQueue } from "@/shell/ChatWorkspaceQueue";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
 import { setChatWorkspace } from "@/shell/chatWorkspacePane";
+import { ChatAgeBandContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { FakeAudioContext } from "../../tests/fakeAudioContext";
 
 type Call = { path: string; method: string; body: unknown };
 let calls: Call[] = [];
 let queue: { id: string; text: string }[] = [];
 let ready = true;
+let codingAllowed = true;
 let sendReply: Record<string, unknown> = { turn_id: "turn-1", tier: "standard" };
 const realFetch = globalThis.fetch;
 
 beforeEach(() => {
   (globalThis as unknown as { AudioContext: unknown }).AudioContext = FakeAudioContext;
-  calls = []; queue = []; ready = true; sendReply = { turn_id: "turn-1", tier: "standard" };
+  calls = []; queue = []; ready = true; codingAllowed = true; sendReply = { turn_id: "turn-1", tier: "standard" };
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
     const method = init?.method ?? "GET";
     calls.push({ path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (path.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: codingAllowed, can_create: codingAllowed }));
     if (path.endsWith("/api/code/readiness")) return Promise.resolve(Response.json({ ready, line: null, can_fix: false }));
     if (path.includes("/workspace/queue") && method === "GET") return Promise.resolve(Response.json({ queued: queue, waiting: null }));
     if (path.endsWith("/workspace/queue") && method === "POST") return Promise.resolve(Response.json(sendReply, { status: 202 }));
@@ -70,7 +73,7 @@ const NOOP: ChatModelAdapter = { run: async function* () {} };
 function Harness() {
   const runtime = useLocalRuntime(NOOP);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}><AssistantRuntimeProvider runtime={runtime}><ChatWorkspaceQueue /><Probe /></AssistantRuntimeProvider></QueryClientProvider>;
+  return <QueryClientProvider client={client}><WakeWordPersonContext.Provider value={{ id: "viewer" } as never}><ChatAgeBandContext.Provider value="adult"><AssistantRuntimeProvider runtime={runtime}><ChatWorkspaceQueue /><Probe /></AssistantRuntimeProvider></ChatAgeBandContext.Provider></WakeWordPersonContext.Provider></QueryClientProvider>;
 }
 
 describe("the queued list", () => {
@@ -96,6 +99,13 @@ describe("the queued list", () => {
     await waitFor(() => expect(v.getByTestId("composer").textContent).toBe("first thing"));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.path.endsWith("/workspace/queue/qm-1"))).toBe(true));
     await waitFor(() => expect(v.queryByRole("button", { name: 'Remove "first thing" from the queue' })).toBeNull());
+  });
+  test("a person whose coding is off sees no chips and no queue is read", async () => {
+    codingAllowed = false;
+    const v = render(<Harness />);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(v.queryByText("first thing")).toBeNull();
+    expect(calls.filter((c) => c.path.includes("/workspace/queue"))).toHaveLength(0);
   });
   test("a plain chat shows no list and asks for none", async () => {
     act(() => setChatWorkspace(null));
