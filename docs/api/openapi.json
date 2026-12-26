@@ -96017,6 +96017,619 @@
         }
       }
     },
+    "/api/code/projects/{id}/worktrees/{wid}/sync": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Ahead and behind versus the base branch, and any merge waiting to be resolved (reads the local repository only)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^proj-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^wtree-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "wid",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sync state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "base_branch": {
+                      "type": "string"
+                    },
+                    "ahead": {
+                      "type": "number"
+                    },
+                    "behind": {
+                      "type": "number"
+                    },
+                    "has_remote": {
+                      "type": "boolean"
+                    },
+                    "fetched": {
+                      "type": "boolean"
+                    },
+                    "remote_ahead": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "remote_behind": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "uncommitted": {
+                      "type": "boolean"
+                    },
+                    "in_progress": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "merge",
+                        "rebase",
+                        null
+                      ]
+                    },
+                    "conflict_files": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "base_branch",
+                    "ahead",
+                    "behind",
+                    "has_remote",
+                    "fetched",
+                    "remote_ahead",
+                    "remote_behind",
+                    "uncommitted",
+                    "in_progress",
+                    "conflict_files"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/projects/{id}/worktrees/{wid}/sync/fetch": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Fetch the base branch from the repository's own remote (the person's confirmation, like a push)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^proj-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^wtree-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "wid",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fetched; the new sync state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "base_branch": {
+                      "type": "string"
+                    },
+                    "ahead": {
+                      "type": "number"
+                    },
+                    "behind": {
+                      "type": "number"
+                    },
+                    "has_remote": {
+                      "type": "boolean"
+                    },
+                    "fetched": {
+                      "type": "boolean"
+                    },
+                    "remote_ahead": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "remote_behind": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "uncommitted": {
+                      "type": "boolean"
+                    },
+                    "in_progress": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "merge",
+                        "rebase",
+                        null
+                      ]
+                    },
+                    "conflict_files": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "base_branch",
+                    "ahead",
+                    "behind",
+                    "has_remote",
+                    "fetched",
+                    "remote_ahead",
+                    "remote_behind",
+                    "uncommitted",
+                    "in_progress",
+                    "conflict_files"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/projects/{id}/worktrees/{wid}/sync/update": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Bring the base branch into the worktree branch: merge by default, rebase only when asked; conflicts are listed and aborted unless keep_conflicts is set (merge only)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^proj-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^wtree-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "wid",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "strategy": {
+                    "type": "string",
+                    "enum": [
+                      "merge",
+                      "rebase"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "base",
+                      "remote"
+                    ]
+                  },
+                  "keep_conflicts": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated, already up to date, or conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "updated",
+                        "already_up_to_date",
+                        "conflicts"
+                      ]
+                    },
+                    "strategy": {
+                      "type": "string",
+                      "enum": [
+                        "merge",
+                        "rebase"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "base",
+                        "remote"
+                      ]
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "aborted": {
+                      "type": "boolean"
+                    },
+                    "head": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "result",
+                    "strategy",
+                    "source",
+                    "files",
+                    "aborted",
+                    "head"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/projects/{id}/worktrees/{wid}/sync/abort": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Abandon a kept merge or stopped rebase and put the worktree back as it was",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^proj-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^wtree-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "wid",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aborted; the new sync state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "base_branch": {
+                      "type": "string"
+                    },
+                    "ahead": {
+                      "type": "number"
+                    },
+                    "behind": {
+                      "type": "number"
+                    },
+                    "has_remote": {
+                      "type": "boolean"
+                    },
+                    "fetched": {
+                      "type": "boolean"
+                    },
+                    "remote_ahead": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "remote_behind": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "uncommitted": {
+                      "type": "boolean"
+                    },
+                    "in_progress": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "merge",
+                        "rebase",
+                        null
+                      ]
+                    },
+                    "conflict_files": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "base_branch",
+                    "ahead",
+                    "behind",
+                    "has_remote",
+                    "fetched",
+                    "remote_ahead",
+                    "remote_behind",
+                    "uncommitted",
+                    "in_progress",
+                    "conflict_files"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/projects/{id}/worktrees/{wid}/finish": {
       "post": {
         "tags": [
