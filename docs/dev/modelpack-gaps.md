@@ -44,7 +44,7 @@ Home queues a song, shows its position and progress, and lets the person cancel 
 - `backend/src/lib/music/ready.ts`: `musicMaxInstalled` reads `max_model`; the sound-effects status builder holds a model id and licence text (the sound-effects job, `sound_effect`, is not wired on the make door yet).
 - `backend/src/lib/music/models.ts`: `KNOWN_MUSIC_MODELS`, the licence and commercial-use table keyed by part id (5).
 - Comments naming ACE-Step, XL SFT or the sound-effects model in `types.ts`, `sections.ts`, `soundMaker.ts`, `tool.ts` and `ready.ts`.
-- Outside `lib/music`: `routes/aiChoices.ts` (the `htdemucs` alias), `shared/diskPlanMath.ts`, `shared/tierSlotOptions.ts`, `shared/licensedRows.ts`, `frontend/src/apps/settings/aiTierSlots.ts`, and the music pages (`WaveformSeek.tsx`, `MusicSongDetails.tsx`, `MusicLibrary.tsx`).
+- Outside `lib/music`: `routes/aiChoices.ts` (removed in commit 0d8e01f3e; it held the `htdemucs` alias), `shared/diskPlanMath.ts`, `shared/tierSlotOptions.ts`, `shared/licensedRows.ts`, `frontend/src/apps/settings/aiTierSlots.ts` (removed in commit 0d8e01f3e, when AI and models moved to the Stack's page), and the music pages (`WaveformSeek.tsx`, `MusicSongDetails.tsx`, `MusicLibrary.tsx`).
 
 ## MODELPACK-HOME-04: style bases (rechecked 2026-11-19 against Stack `f5a696b`, spec-v0.1.424)
 

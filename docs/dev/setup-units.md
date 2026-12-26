@@ -11,7 +11,7 @@ per-model radio and no per-feature table in code.
 - The picture model, the video level and music on or off are Stack level choices set after setup (Settings, AI and models). Setup writes no
   household setting; the four old keys keep their stored values (the picture and video slots are already Stack tiers).
 
-Ported from the old job cards (`shared/aiChoices.ts`, deleted) before removal:
+Ported from the old job cards (`shared/aiChoices.ts`, deleted in commit 7e8fbb60f) before removal:
 
 | Old behavior | Now |
 |---|---|
