@@ -44,7 +44,7 @@ import { sessionHandoff } from "@/lib/codingHandoff";
 import { forkFromMessage, previewRewind, rewindToMessage, undoRewind } from "@/lib/codingRewind";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { exportCodingSession } from "@/lib/codingTranscriptExport";
-import { noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
+import { dismissChecksCard, fixFailedChecks, noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -754,6 +754,24 @@ codingSessionsRoutes.openapi(noteRemoveR, (c) => {
   if (!view) return c.json({ error: "That session was not found." }, 404);
   if (view.project) removeProjectNote(personId, view.project);
   return c.json(noteViewFor(personId, id)!, 200);
+});
+
+// CODE-PR-05: the two taps on a failed-checks card. Fix it needs `confirm: true` (only a person's own request starts the fix turn, through submitTurn); both are the owner's, adults only.
+const checksFixR = createRoute({
+  method: "post", path: "/{id}/checks/fix", tags: ["Code"], summary: "Fix it: send the failing checks to the session as one normal turn (the person's confirmation)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ confirm: z.literal(true) }).strict() } }, required: true } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ turn_id: z.string() }) } }, description: "The fix turn was queued." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(checksFixR, (c) => {
+  try { return c.json(fixFailedChecks(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const checksDismissR = createRoute({
+  method: "post", path: "/{id}/checks/dismiss", tags: ["Code"], summary: "Not now: keep the failed-checks card and clear the waiting state", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "The card was set aside." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(checksDismissR, (c) => {
+  try { dismissChecksCard(c.get("person"), c.req.valid("param").id); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const prR = createRoute({

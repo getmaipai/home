@@ -14,6 +14,7 @@ import { getPullRequest, upsertPullRequest } from "@/lib/codingPullRequestStore"
 import { listCodingMessages, type CodingPart } from "@/lib/codingTranscript";
 import { isSessionTainted } from "@/lib/codingBridge";
 import { submitTurn, turnFinished } from "@/lib/codingTurns";
+import { recordCodingEvent } from "@/lib/codingEvents";
 import { listPending } from "@/lib/notifications";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import {
@@ -174,6 +175,19 @@ describe("limits and gates", () => {
     expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).not.toBe("needs_you");
   });
 });
+
+describe("a restart", () => {
+  test("the 6-hour stop is measured from the stored push event, so a push 7 hours ago is not resumed after a restart", async () => {
+    const { who, session } = setup(); githubHost({ runs: [run({ status: "in_progress", conclusion: null })] });
+    recordCodingEvent({ sessionId: session.id, personId: who.id, kind: "push", detail: { branch: "maipai/fix" } }); // the push event is stored with its own time
+    const pushed = Date.now();
+    __resetChecksWatchForTests(); // the restart: the in-memory schedule is gone
+    await tick2(pushed + 7 * 3_600_000); expect(prCalls()).toBe(0);
+    __resetChecksWatchForTests();
+    await tick2(pushed + 3_600_000); expect(prCalls()).toBe(1); // one hour after the push it picks up again
+  });
+});
+const tick2 = async (ms: number) => { __resetRateLimiterForTests(); return runChecksWatch(ms); };
 
 describe("a failure comes back as needs you", () => {
   test("it raises coding.needs_you once, the model does not start the fix, and the log holds no names", async () => {

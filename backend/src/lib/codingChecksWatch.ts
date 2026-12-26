@@ -4,9 +4,9 @@
 // starts a fix by itself here (auto-fix is CODE-PR-07).
 // Rules this file keeps: adults who may still use Code, own sessions only, rechecked at every poll (`requirePullRequestAccess`, no second copy); every host call is the reader's
 // (guarded fetch, the person's token, redirectCap 0, one pacing bucket); a failed poll never throws; log lines carry counts only (rule 6a: no title, link, id or check name).
-import { eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { codingPullRequests, codingWorktrees, people } from "@/db/schema";
+import { codingEvents, codingPullRequests, codingWorktrees, people } from "@/db/schema";
 import { readChecks, type CheckItem, type CheckState, type ItemState, type ChecksResult } from "@/lib/codingChecks";
 import { pullRequestForSession, pullRequestForWorktree, requirePullRequestAccess, upsertPullRequest } from "@/lib/codingPullRequestStore";
 import { CodingSessionError, getSessionRow, updateSession } from "@/lib/codingSessions";
@@ -14,6 +14,7 @@ import { appendCodingMessage, listCodingMessages, replaceCodingMessageParts, typ
 import { markSessionTainted, pendingRequestsFor } from "@/lib/codingBridge";
 import { redactCredentials } from "@/lib/codingRedact";
 import { submitTurn } from "@/lib/codingTurns";
+import { recordCodingEvent } from "@/lib/codingEvents";
 import { newCodingRequestId } from "@/lib/id";
 import { appendLogLine } from "@/lib/log";
 import { trigger } from "@/lib/notifications";
@@ -82,6 +83,8 @@ export function noteBranchPushed(person: PersonRow, ref: { sessionId?: string | 
       if (!row) { const wt = db.select().from(codingWorktrees).where(eq(codingWorktrees.sessionId, ref.sessionId)).get(); row = wt && wt.personId === person.id ? pullRequestForWorktree(person, wt.id) : null; }
     } else if (ref.worktreeId) row = pullRequestForWorktree(person, ref.worktreeId);
     if (!row || row.state !== "open") return false;
+    // A session push already wrote its own event; a worktree push has none, so the stored push time the restart reads is written here.
+    if (ref.worktreeId && !ref.sessionId) { const sid = sessionIdOf(row); if (sid) recordCodingEvent({ sessionId: sid, personId: person.id, kind: "push", detail: { branch: "worktree" } }); }
     upsertPullRequest(person, { url: row.url, number: row.number, draft: row.draft, connectionId: row.connectionId, hostKind: row.hostKind, checks: { state: "pending", items: [] }, checkedAt: null });
     entries.set(row.id, { pushedAt: now, step: 1, nextAt: now + SCHEDULE_MS[0]!, etag: null, done: false, owed: null });
     return true;
@@ -145,12 +148,16 @@ export async function runChecksWatch(now: number = Date.now()): Promise<{ idle: 
   return { idle: counts.polled + counts.stopped + counts.raised === 0 };
 }
 
-/** After a restart the in-memory schedule is gone: a pull request whose last read or change is under six hours old and is not finished picks up again. */
+/** After a restart the in-memory schedule is gone. The six-hour deadline comes from the stored push time, not from the restart: the newest `push` or `pull_request` event of the session
+ *  (`coding_events.at`, written when the branch was pushed). No such event, or one older than six hours, means the watch is not resumed. Unfinished pull requests only; a failed one is re-raised if the card was never written. */
 function adopt(row: Row, now: number): void {
-  const last = Date.parse(row.checkedAt ?? row.updatedAt);
-  if (!Number.isFinite(last) || now - last > WATCH_LIMIT_MS || !["pending", "none", "unknown", "failing"].includes(row.checks.state)) return;
+  const sessionId = sessionIdOf(row);
+  if (!sessionId || !["pending", "none", "unknown", "failing"].includes(row.checks.state)) return;
+  const event = db.select({ at: codingEvents.at }).from(codingEvents).where(and(eq(codingEvents.sessionId, sessionId), inArray(codingEvents.kind, ["push", "pull_request"]))).orderBy(desc(codingEvents.at)).limit(1).get();
+  const pushedAt = event ? Date.parse(event.at) : NaN;
+  if (!Number.isFinite(pushedAt) || now - pushedAt > WATCH_LIMIT_MS) return;
   const failing = row.checks.state === "failing";
-  entries.set(row.id, { pushedAt: last, step: 1, nextAt: now, etag: null, done: failing, owed: failing && row.headSha ? { head: row.headSha, items: row.checks.items.map((i) => ({ name: i.name, state: i.state, link: i.link ?? null })) } : null });
+  entries.set(row.id, { pushedAt, step: 1, nextAt: now, etag: null, done: failing, owed: failing && row.headSha ? { head: row.headSha, items: row.checks.items.map((i) => ({ name: i.name, state: i.state, link: i.link ?? null })) } : null });
 }
 
 async function tickOne(row: Row, entry: Entry | undefined, now: number, counts: Counts): Promise<void> {
