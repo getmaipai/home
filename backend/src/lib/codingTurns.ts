@@ -4,6 +4,7 @@
 // The agent and the sandbox are interfaces: the real Pi bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
+import { stopLocalChildren } from "@/lib/codingLocalChildren";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
@@ -842,6 +843,7 @@ export function stopCodingSession(person: Pick<PersonRow, "id">, sessionId: stri
   denyPendingFor(sessionId);
   revokeSessionKeys(sessionId);
   updateSession(sessionId, { state: "idle" });
+  stopLocalChildren(person, sessionId, stopCodingSession); // R9: the parent's local helpers end with it
   refreshHouseholdQueue();
   return true;
 }

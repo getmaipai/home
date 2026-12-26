@@ -1,0 +1,189 @@
+// Local coder, row R9 (sub-sessions): helpers of a local session are real `local` sessions nested under it through /api/code/sessions/{id}/children, capped by
+// coding.max_children_per_session, one level deep, owner-only, ended with the parent, and their tokens roll up to it. An outside agent (Codex, Claude Code) that calls the Home tool
+// start_local_helper gets a `local` child that runs on the local coder and takes a local queue slot. The Pi driver and the turn queue are the real ones over a scripted sandbox.
+import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { db } from "@/db";
+import { sessions } from "@/db/schema";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { setOutsideCredentialCheck } from "@/lib/codingOutside";
+import { createCodingSession, getCodingSession, listCodingSessions } from "@/lib/codingSessions";
+import { __setExternalCapForTests, __setSessionCapForTests, registerCodingAgent, submitTurn, turnFinished } from "@/lib/codingTurns";
+import { callHomeTool, childrenOf, usageWithChildren } from "@/lib/codingChildren";
+import type { ExecChunk, ExecSandbox } from "@/lib/codingSandbox";
+import type { PersonRow } from "@/types";
+import { TestClient } from "../client";
+import { fakeAgent } from "../codingFakes";
+import { input, person as makePerson, settled } from "../codingRig";
+import { isPiRound, line, localRig, said, usageLine, until } from "./codeLocalRig";
+
+setDefaultTimeout(30_000);
+
+interface PiRound { sessionId: string; message: string; aborted: boolean; ended: boolean }
+/** A sandbox whose Pi rounds either hang until their request is aborted (like a Pi that is still working) or answer at once with 100 tokens in and 40 out. */
+function sandboxWith(state: { hold: boolean }) {
+  const rounds: PiRound[] = [];
+  const sandbox: ExecSandbox = {
+    start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined,
+    exec: (i) => (async function* (): AsyncIterable<ExecChunk> {
+      if (isPiRound(i)) {
+        const round: PiRound = { sessionId: i.sessionId, message: i.argv[4] ?? "", aborted: false, ended: false }; rounds.push(round);
+        if (state.hold) {
+          await new Promise<void>((resolve) => { if (i.signal.aborted) resolve(); i.signal.addEventListener("abort", () => { round.aborted = true; resolve(); }); });
+          round.ended = true; yield { exit: 130 }; return;
+        }
+        yield { stream: "stdout", text: said("Done.") }; yield { stream: "stdout", text: usageLine(100, 40) };
+        round.ended = true;
+      }
+      yield { exit: 0 };
+    })(),
+  };
+  return { sandbox, rounds };
+}
+
+let rig: Awaited<ReturnType<typeof localRig>>; let state = { hold: true }; let pi = sandboxWith(state);
+async function start(hold = true) {
+  state = { hold }; pi = sandboxWith(state);
+  rig = await localRig(() => [], { sandbox: pi.sandbox });
+  __setSessionCapForTests(10);
+}
+afterEach(() => { setOutsideCredentialCheck(null); __setExternalCapForTests(null); __setSessionCapForTests(null); rig?.restore(); });
+
+const clientFor = (who: PersonRow): TestClient => {
+  const token = `t-${crypto.randomUUID()}`;
+  db.insert(sessions).values({ id: token, personId: who.id, tokenHash: createHash("sha256").update(token).digest("hex"), createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString() }).run();
+  const client = new TestClient(); client.setCookieForTests(token); return client;
+};
+type Spawned = { child: { id: string; worker?: string | null; agent_kind: string; parent: { session_id: string; kind: string } | null; parent_session_id: string | null }; turn_id: string };
+const spawn = (id: string, brief: string, client = rig.client) => client.post(`/api/code/sessions/${id}/children`, { worker: "local", brief });
+const roundOf = (sessionId: string) => pi.rounds.find((r) => r.sessionId === sessionId);
+
+describe("R9 helpers of a local session", () => {
+  beforeEach(() => start());
+
+  test("a_local_helper_started_through_the_route_is_a_real_local_session_listed_by_the_parent", async () => {
+    const parent = await rig.create();
+    const res = await spawn(parent, "Write the parser tests");
+    expect(res.status).toBe(201);
+    const made = await res.json() as Spawned;
+    expect(made.child.parent).toEqual({ session_id: parent, kind: "delegate" }); expect(made.child.parent_session_id).toBe(parent);
+    expect(made.child.agent_kind).toBe("local"); expect(made.child.worker ?? "local").toBe("local");
+    expect(made.child.id).not.toBe(parent);
+    await until(() => roundOf(made.child.id), "the helper's Pi round");
+    expect(roundOf(made.child.id)!.message).toContain("Write the parser tests"); // the local coder's agent received the brief
+    const view = await (await rig.client.get(`/api/code/sessions/${parent}`)).json() as { children: { session_id: string; worker: string; kind: string; state: string }[] };
+    expect(view.children.map((c) => [c.session_id, c.worker, c.kind])).toEqual([[made.child.id, "local", "delegate"]]);
+    const listed = await (await rig.client.get(`/api/code/sessions/${parent}/children`)).json() as { children: { session_id: string }[] };
+    expect(listed.children.map((c) => c.session_id)).toEqual([made.child.id]);
+    expect(getCodingSession(rig.owner, made.child.id)).not.toBeNull(); // it opens as a session of its own
+  });
+
+  test("the_cap_from_the_household_setting_refuses_the_next_helper_in_plain_words", async () => {
+    setHouseholdSettingValue("coding.max_children_per_session", 2);
+    const parent = await rig.create();
+    expect((await spawn(parent, "one")).status).toBe(201); expect((await spawn(parent, "two")).status).toBe(201);
+    const before = listCodingSessions(rig.owner).length;
+    const third = await spawn(parent, "three");
+    expect(third.status).toBe(409);
+    const message = ((await third.json()) as { error: string }).error;
+    expect(message).toMatch(/at most 2 helpers/i); expect(message).toMatch(/delete one/i); expect(message).toMatch(/Settings, Coding/);
+    expect(listCodingSessions(rig.owner).length).toBe(before); // a refused helper leaves no empty row behind
+    // A helper that is deleted frees its place.
+    const [first] = childrenOf(rig.owner, parent);
+    expect((await rig.client.delete(`/api/code/sessions/${first!.session_id}`)).status).toBeLessThan(300);
+    expect((await spawn(parent, "three")).status).toBe(201);
+  });
+
+  test("a_helpers_helper_is_refused_because_helpers_do_not_nest", async () => {
+    const parent = await rig.create();
+    const made = await (await spawn(parent, "part one")).json() as Spawned;
+    const before = listCodingSessions(rig.owner).length;
+    const nested = await spawn(made.child.id, "nested");
+    expect(nested.status).toBe(403);
+    expect(((await nested.json()) as { error: string }).error).toMatch(/cannot start helpers of its own.*main session/i);
+    expect(listCodingSessions(rig.owner).length).toBe(before);
+  });
+
+  test("another_person_cannot_see_or_start_helpers_on_the_session", async () => {
+    const parent = await rig.create();
+    const made = await (await spawn(parent, "part one")).json() as Spawned;
+    const other = clientFor(makePerson("adult"));
+    expect((await other.get(`/api/code/sessions/${parent}/children`)).status).toBe(404);
+    expect((await spawn(parent, "sneak in", other)).status).toBe(404);
+    expect(childrenOf(rig.owner, parent).map((c) => c.session_id)).toEqual([made.child.id]);
+  });
+
+  test("stop_on_the_parent_aborts_a_running_helper_and_cancels_a_waiting_one", async () => {
+    const parent = await rig.create();
+    const a = await (await spawn(parent, "part a")).json() as Spawned; const b = await (await spawn(parent, "part b")).json() as Spawned;
+    await until(() => roundOf(a.child.id), "helper a running"); // the local lane runs one round at a time: helper b waits its turn
+    expect((await rig.view(b.child.id)).session.state).toBe("queued");
+    expect((await rig.client.post(`/api/code/sessions/${parent}/stop`, {})).status).toBe(200);
+    await until(() => roundOf(a.child.id)!.ended, "helper a's round ended");
+    expect(roundOf(a.child.id)!.aborted).toBe(true);
+    await settled(); await settled();
+    expect(roundOf(b.child.id)).toBeUndefined(); // the waiting helper never starts after its parent was stopped
+    for (const id of [a.child.id, b.child.id]) expect((await rig.view(id)).session.state).toBe("idle");
+  });
+  test("stop_on_a_busy_parent_leaves_no_helper_to_start_behind_it", async () => {
+    const parent = await rig.create();
+    await rig.say(parent, "main work"); await until(() => roundOf(parent), "the parent's own round");
+    const a = await (await spawn(parent, "part a")).json() as Spawned;
+    expect((await rig.view(a.child.id)).session.state).toBe("queued");
+    expect((await rig.client.post(`/api/code/sessions/${parent}/stop`, {})).status).toBe(200);
+    await until(() => roundOf(parent)!.ended, "the parent's round ended"); await settled(); await settled();
+    expect(roundOf(a.child.id)).toBeUndefined();
+    expect((await rig.view(a.child.id)).session.state).toBe("idle");
+  });
+
+  test("deleting_the_parent_ends_its_helpers_rounds", async () => {
+    const parent = await rig.create();
+    const a = await (await spawn(parent, "part a")).json() as Spawned;
+    await until(() => roundOf(a.child.id), "the helper running");
+    expect((await rig.client.delete(`/api/code/sessions/${parent}`)).status).toBeLessThan(300);
+    await until(() => roundOf(a.child.id)!.ended, "the helper's round ended");
+    expect(roundOf(a.child.id)!.aborted).toBe(true);
+  });
+
+  test("the_parents_usage_rolls_up_the_helpers_tokens", async () => {
+    state.hold = false;
+    const parent = await rig.create();
+    const one = await (await spawn(parent, "part 1")).json() as Spawned; const two = await (await spawn(parent, "part 2")).json() as Spawned;
+    await turnFinished(one.turn_id); await turnFinished(two.turn_id);
+    expect(childrenOf(rig.owner, parent).map((c) => c.usage)).toEqual([{ input_tokens: 100, output_tokens: 40 }, { input_tokens: 100, output_tokens: 40 }]);
+    expect(usageWithChildren(rig.owner, parent)).toEqual({ own: { input_tokens: 0, output_tokens: 0 }, children: { input_tokens: 200, output_tokens: 80 }, with_children: { input_tokens: 200, output_tokens: 80 } });
+    expect(getCodingSession(rig.owner, parent)!.usage_with_children).toEqual({ input_tokens: 200, output_tokens: 80 });
+  });
+
+  test("the_local_coders_own_agent_is_offered_no_home_tool_so_it_cannot_start_a_helper_by_itself", async () => {
+    const parent = await rig.create();
+    await expect(callHomeTool(rig.owner, parent, "start_local_helper", { brief: "x" })).rejects.toThrow(/not offered/i); // homeToolsFor("local") is [] in lib/codingChildren.ts: Pi has no MCP
+  });
+  test.todo("the local coder's agent starts a helper by itself: Pi has no MCP, so it needs a Home-side hook Pi can call (a command in its sandbox that posts to /children) before this can be proven");
+});
+
+describe("R9 an outside agent asks for a local helper", () => {
+  let codex: ReturnType<typeof fakeAgent>;
+  beforeEach(async () => { await start(); codex = fakeAgent(); registerCodingAgent("codex", codex.agent); setOutsideCredentialCheck(() => true); });
+
+  test("the_helper_is_local_runs_on_the_local_coder_and_takes_a_local_slot_not_an_outside_one", async () => {
+    __setExternalCapForTests(1);
+    const parent = createCodingSession(rig.owner, input({ worker: "codex" }));
+    submitTurn(rig.owner, parent.id, "main work"); await settled();
+    expect(codex.calls.length).toBe(1); // the outside agent holds the only outside slot
+    const made = await callHomeTool(rig.owner, parent.id, "start_local_helper", { brief: "Grep for TODOs" });
+    const child = getCodingSession(rig.owner, made.child_session_id)!;
+    expect(child.parent).toEqual({ session_id: parent.id, kind: "delegate" }); expect(child.agent_kind).toBe("local"); expect(child.worker ?? "local").toBe("local");
+    await until(() => roundOf(made.child_session_id), "the fake Pi receives the helper's round");
+    expect(roundOf(made.child_session_id)!.message).toContain("Grep for TODOs");
+    expect(codex.calls.length).toBe(1); // nothing new went to the outside agent
+    expect(getCodingSession(rig.owner, made.child_session_id)!.state).toBe("working"); // not queued behind the full outside lane
+    // With one local slot, the next helper waits for the local lane, while the outside agent keeps its own slot.
+    __setSessionCapForTests(1);
+    const second = await callHomeTool(rig.owner, parent.id, "start_local_helper", { brief: "Second task" }); await settled();
+    expect(getCodingSession(rig.owner, second.child_session_id)!.state).toBe("queued");
+    expect(roundOf(second.child_session_id)).toBeUndefined();
+    expect(getCodingSession(rig.owner, parent.id)!.state).toBe("working");
+    codex.finishAll();
+  });
+});
