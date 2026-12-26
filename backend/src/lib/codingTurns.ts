@@ -30,7 +30,7 @@ import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, replaceCodingMessageParts } from "@/lib/codingTranscript";
-import { agentVisibleThread } from "@/lib/codingBoundary";
+import { agentVisibleLine, agentVisibleThread } from "@/lib/codingBoundary";
 import { compactionContextOf, readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { readLastErrorStopFromParts, readLastUserTextFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { recordCodingEvent } from "@/lib/codingEvents";
@@ -699,7 +699,7 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
   if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "Wait for the current step to finish, then compact.");
   const messages = readCodingTranscriptForTurn(person.id, sessionId);
   const keep = Math.max(1, Math.min(20, Math.floor(keepLast)));
-  const earlier = messages.slice(0, -keep);
+  const earlier = messages.slice(0, -keep).filter((m) => agentVisibleLine(m.parts));
   if (earlier.length < 2) return { message: "There is too little thread to compact yet." };
   const agent = runtimeFor(runtime!, row).agent;
   if (!agent.compact) throw new CodingSessionError("bad_input", "This engine cannot compact yet.");

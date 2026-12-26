@@ -165,3 +165,28 @@ describe("P2-T9-5 a companion answer never touches the running agent", () => {
     expect(turnState(t.turn_id)).toBe("done");
   });
 });
+
+describe("P2-T9-2 Add to project (only on that action, only from the media folder)", () => {
+  test("copies one picture into assets/, never overwrites, and refuses a path outside the media folder", async () => {
+    const { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync } = await import("node:fs");
+    const { join } = await import("node:path"); const { tmpdir } = await import("node:os");
+    const { addMediaToProject } = await import("@/lib/codingRouting"); const { __setWorkspaceRootForTests, codingWorkspace } = await import("@/lib/codingShare");
+    const root = mkdtempSync(join(tmpdir(), "t9-ws-")); __setWorkspaceRootForTests(root);
+    setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
+    const a = person(); const s = createCodingSession(a, input());
+    const media = mkdtempSync(join(tmpdir(), "t9-media-")); mkdirSync(join(media, "one"), { recursive: true }); mkdirSync(join(media, "two"), { recursive: true });
+    writeFileSync(join(media, "one", "cat.png"), "AAA"); writeFileSync(join(media, "two", "cat.png"), "BBB");
+    const m = appendCodingMessage({ sessionId: s.id, personId: a.id, role: "agent", parts: [
+      { type: "image", src: "one/cat.png", alt: "a cat", author: { kind: "companion", id: "juniper" }, action: "add_to_project" },
+      { type: "image", src: "two/cat.png", alt: "a cat", author: { kind: "companion", id: "juniper" }, action: "add_to_project" },
+      { type: "image", src: "../../etc/passwd", alt: "x", author: { kind: "companion", id: "juniper" }, action: "add_to_project" }] });
+    const resolve = (src: string) => (src.startsWith("..") ? null : join(media, src));
+    expect(existsSync(join(codingWorkspace(a.id, s.id), "assets"))).toBe(false); // nothing is copied until the action
+    const first = addMediaToProject(a, s.id, { message_id: m.id, part_index: 0 }, resolve);
+    const second = addMediaToProject(a, s.id, { message_id: m.id, part_index: 1 }, resolve);
+    expect(first.path).toBe("assets/cat.png"); expect(second.path).toBe("assets/cat-2.png");
+    expect(readFileSync(join(codingWorkspace(a.id, s.id), first.path), "utf8")).toBe("AAA"); expect(readFileSync(join(codingWorkspace(a.id, s.id), second.path), "utf8")).toBe("BBB");
+    expect(() => addMediaToProject(a, s.id, { message_id: m.id, part_index: 2 }, resolve)).toThrow(/no longer available/);
+    expect(() => addMediaToProject(a, s.id, { message_id: m.id, part_index: 2 })).toThrow(/no longer available/); // the default resolver stays inside the media folder
+  });
+});
