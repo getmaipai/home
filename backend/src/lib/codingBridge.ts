@@ -21,6 +21,7 @@ import { saveProjectNote } from "@/lib/codingProjectNotes";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
+import { askExpireMs, watchClear, watchTimer } from "@/lib/codingWatchdog";
 import type { PersonRow } from "@/types";
 
 /** What the agent reports while it works. The OpenCode adapter (later) maps its own event stream onto these. */
@@ -60,7 +61,9 @@ export type PermissionAnswer = "allow" | "deny";
 export type CodingStreamEvent = { kind: CodingStreamKind; detail: Record<string, unknown> };
 export const CODING_STREAM_KINDS = ["text_delta", "tool_start", "tool_end", "approval_ask", "question", "plan_update", "usage", "state", "helper_start", "helper_end"] as const;
 export type CodingStreamKind = (typeof CODING_STREAM_KINDS)[number];
-export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer>; /** Agents that speak the spec stream (ACP adapters, the fake agent in tests) report here. A body that does not match its kind is dropped. */ stream?(event: CodingStreamEvent): void }
+export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer>; /** Agents that speak the spec stream (ACP adapters, the fake agent in tests) report here. A body that does not match its kind is dropped. */ stream?(event: CodingStreamEvent): void;
+  /** P2 gap C: any sign of life from the agent (a raw protocol update that maps to no event, a heartbeat). It only tells the quiet-turn watchdog the agent is not stuck. */
+  alive?(): void }
 
 interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean }
 const pending = new Map<string, Pending>();
@@ -121,6 +124,12 @@ export function startTaint(sessionId: string, repoKind: string): void { if (repo
 /** Held host requests for a session, for the approval card. Ids and the effect class only. */
 export function pendingRequestsFor(personId: string, sessionId: string): { request_id: string; effect: CodeEffect }[] {
   return [...pending.values()].filter((p) => p.personId === personId && p.sessionId === sessionId).map((p) => ({ request_id: p.requestId, effect: p.effect }));
+}
+
+/** True while the session has an approval nobody answered. Such a turn is waiting for a person, not working: it holds no queue slot and the quiet-turn watchdog leaves it alone. */
+export function hasPendingAsk(sessionId: string): boolean {
+  for (const p of pending.values()) if (p.sessionId === sessionId) return true;
+  return false;
 }
 
 function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "session" = "once"): void {
@@ -332,8 +341,15 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
-        const timer = computer ? setTimeout(() => { if (pending.has(requestId)) settleRequest(held, "deny"); }, computerAskTimeoutMs) : null;
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { if (timer) clearTimeout(timer); resolve(answer); }, ...(computer ? { once: true } : {}) };
+        // P2 gap C: every ask, not only a computer's, expires to a no after `coding.ask_expire_minutes` (a computer's own shorter limit still applies). Nobody answering never holds the turn forever.
+        const wait = computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs();
+        const timer = watchTimer(() => {
+          if (!pending.has(requestId)) return;
+          settleRequest(held, "deny");
+          appendLogLine(`coding ask_expired request=${requestId} session=${sessionId} effect=${request.effect}`);
+          write({ type: "notice", text: "Nobody answered that request in time, so Home said no and carried on. Ask again if you still want it." });
+        }, wait);
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { watchClear(timer); resolve(answer); }, ...(computer ? { once: true } : {}) };
         pending.set(requestId, held);
         signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });
       });

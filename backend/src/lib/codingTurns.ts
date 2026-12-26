@@ -21,7 +21,8 @@ import { refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQ
 import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
-import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type CodingHost } from "@/lib/codingBridge";
+import { createTurnHost, denyAllPending, denyPendingFor, hasPendingAsk, startTaint, type CodingHost } from "@/lib/codingBridge";
+import { dueSessions, liveSessionIds, quietWatch, raceAfterAbort, sessionActive, sessionReleased, sessionWentLive, SESSION_SWEEP_MS, StopGraceExpired, turnQuietMs, watchNow, type WatchStop } from "@/lib/codingWatchdog";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
@@ -125,7 +126,7 @@ interface Turn {
   keepQueue?: boolean;
   /** W2-F: when set, a cancelled turn still hands its session to the front of the message queue instead of clearing it. */
   advanceOnCancel: boolean;
-  stopReason: "user" | "wall_clock" | "denied" | null; abort: AbortController; done: Promise<void>; finish: () => void;
+  stopReason: "user" | "wall_clock" | "denied" | WatchStop | null; abort: AbortController; done: Promise<void>; finish: () => void;
 }
 const turns = new Map<string, Turn>();
 const collectedAssistantText = new Map<string, string[]>();
@@ -157,12 +158,14 @@ let externalCapOverride: number | null = null;
 export function __setExternalCapForTests(n: number | null): void { externalCapOverride = n; }
 export function externalSessionCap(): number { return externalCapOverride ?? positive(getHouseholdSettingValue("coding.max_external_sessions")) ?? DEFAULT_MAX_EXTERNAL_SESSIONS; }
 
-function runningTurns(): Turn[] { return [...turns.values()].filter((turn) => turn.state === "running" && turn.runsOn === "local"); }
+/** P2 gap C: a running turn that waits on an unanswered approval is waiting for a person, not working, so it holds no slot (it never blocks another session). When the answer comes it carries on; the cap may be passed by one until something finishes. */
+const holdsSlot = (turn: Turn): boolean => turn.state === "running" && !hasPendingAsk(turn.sessionId);
+function runningTurns(): Turn[] { return [...turns.values()].filter((turn) => holdsSlot(turn) && turn.runsOn === "local"); }
 /** The wait the queue shows and acts on. A local turn keeps the reason `startTurn` last found (unchanged); an external turn always reads its lane fresh, so a turn passed over in one pass starts as soon as a slot frees. */
 const waitOf = (turn: Turn): WaitReason | null => turn.runsOn === "external" ? capReasonFor(turn) : turn.capReason ?? capReasonFor(turn);
 function capReasonFor(turn: Turn): WaitReason | null {
   if (turn.runsOn === "external") {
-    const busy = [...turns.values()].filter((other) => other.state === "running" && other.runsOn === "external" && other.id !== turn.id).length;
+    const busy = [...turns.values()].filter((other) => holdsSlot(other) && other.runsOn === "external" && other.id !== turn.id).length;
     return busy >= externalSessionCap() ? "coding.max_external_sessions" : null;
   }
   const running = runningTurns().filter((other) => other.id !== turn.id);
@@ -381,15 +384,20 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
   const owner = ownerOf(turn.personId);
   const timer = owner ? setTimeout(() => { turn.stopReason ??= "wall_clock"; turn.abort.abort(); }, budgetMs(owner)) : null;
   timer?.unref?.();
+  // P2 gap C: no sign of life for `coding.turn_quiet_seconds` stops the turn. Waiting on an unanswered approval is not silence (the ask has its own expiry).
+  const quiet = quietWatch({ quietMs: turnQuietMs(), paused: () => hasPendingAsk(turn.sessionId), onQuiet: () => { turn.stopReason ??= "quiet_stop"; log("turn_quiet", turn); turn.abort.abort(); } });
+  sessionWentLive(turn.sessionId);
   const stopped = (): void => {
     const reason = turn.stopReason ?? "user";
-    appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason }] });
-    recordCodingEvent({ sessionId: turn.sessionId, personId: turn.personId, kind: "stopped", detail: { reason } });
+    // The watchdog's own reasons are stored as an error with its code, so the person reads the plain sentence for that code (lib/codingFailureCopy.ts).
+    const part = reason === "quiet_stop" || reason === "session_max_time" || reason === "session_idle_stop" ? { type: "stopped" as const, reason: "error" as const, code: reason } : { type: "stopped" as const, reason };
+    appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [part] });
+    recordCodingEvent({ sessionId: turn.sessionId, personId: turn.personId, kind: "stopped", detail: part.type === "stopped" && "code" in part ? { reason: part.reason, code: part.code } : { reason } });
     log("turn_stopped", turn, `reason=${reason}`);
   };
   // Stage timings (milliseconds only, rule 6a): where a turn's time goes, in the log as one `coding stages` line per turn.
   const t0 = Date.now(); const marks: string[] = [`queue=${t0 - turn.createdAt}`];
-  const mark = (name: string, from: number): number => { const now = Date.now(); marks.push(`${name}=${now - from}`); return now; };
+  const mark = (name: string, from: number): number => { quiet.touch(); sessionActive(turn.sessionId); const now = Date.now(); marks.push(`${name}=${now - from}`); return now; };
   const logStages = (): void => log("stages", turn, marks.join(" "));
   // What happens to the session's message queue when the turn ends (W2-F: a Send now stop hands the session to the front of the queue).
   const endOfTurn = (): void => {
@@ -402,6 +410,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     else if (!turn.keepQueue) clearQueue(turn.sessionId);
     refreshHouseholdQueue();
   };
+  let abandoned = false;
   try {
     let at = Date.now();
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
@@ -423,7 +432,10 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     const inner = timedHost(createTurnHost({ sessionId: turn.sessionId, personId: turn.personId, signal: turn.abort.signal }), (kind) => { mark(kind, at); });
     let wroteFile = false;
     // W2-F: the tool-step boundary. The event is written first (the step ends), then the turn is stopped; the promoted message runs next.
-    const host: CodingHost = { ...inner, emit(event) {
+    const host: CodingHost = { ...inner, alive: () => { quiet.touch(); sessionActive(turn.sessionId); },
+      ...(inner.stream ? { stream(event) { quiet.touch(); sessionActive(turn.sessionId); inner.stream!(event); } } : {}),
+      emit(event) {
+      quiet.touch(); sessionActive(turn.sessionId);
       if (event.kind === "file_write") wroteFile = true;
       const current = collectedAssistantText.get(turn.id) ?? [];
       if (event.kind === "text") current.push(event.text);
@@ -438,7 +450,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     } };
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
-    const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host });
+    // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.
+    const result = await raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host }), turn.abort.signal);
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {
@@ -498,6 +511,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     log("turn_done", turn, `in=${result.usage?.input_tokens ?? 0} out=${result.usage?.output_tokens ?? 0}`);
     settle(turn, "done");
   } catch (e) {
+    if (e instanceof StopGraceExpired) { abandoned = true; log("turn_abandoned", turn, `reason=${turn.stopReason ?? "user"}`); }
     // Reason code only: the error text can hold a path or a repository name (rule 6a).
 const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown }).name ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "error";
     updateSession(turn.sessionId, { state: turn.abort.signal.aborted ? "idle" : "failed", lastActivityAt: new Date().toISOString() });
@@ -506,6 +520,9 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
   } finally {
     collectedAssistantText.delete(turn.id);
     if (timer) clearTimeout(timer);
+    quiet.stop(); sessionActive(turn.sessionId);
+    // An agent that never answered its stop: its sandbox is stopped so nothing keeps running for a turn that has ended.
+    if (abandoned) void rt.sandbox.stop(turn.sessionId).catch(() => undefined);
     // The kill switch may have stopped the sandbox while this turn was still starting it: stop it again so nothing is left running.
     if (turn.stopReason === "denied") void rt.sandbox.stop(turn.sessionId).catch(() => undefined);
     // The sandbox listener lives only while a turn runs: the last one out lets it go.
@@ -774,6 +791,30 @@ export async function enforceCodingKillSwitch(): Promise<number> {
   await Promise.allSettled(rows.map((row) => sandbox.stop(row.id)));
   return rows.length;
 }
+/**
+ * P2 gap C: the session caps. A session's agent lives from its first turn; past `coding.session_max_hours` it is stopped even mid-turn, and past `coding.session_idle_minutes`
+ * with no turn running and no activity it is stopped quietly. The session record and its worktree stay; only the running turn, the process and the slot go. Returns how many were stopped.
+ */
+export async function sweepCodingSessionCaps(now: number = watchNow()): Promise<number> {
+  const due = dueSessions((id) => [...turns.values()].some((t) => t.sessionId === id && t.state === "running"), now);
+  for (const { sessionId, why } of due) {
+    sessionReleased(sessionId);
+    for (const turn of turns.values()) if (turn.sessionId === sessionId && turn.state === "running") { turn.stopReason ??= why; turn.keepQueue = true; turn.advanceOnCancel = false; turn.abort.abort(); }
+    appendLogLine(`coding session_cap session=${sessionId} why=${why}`);
+    try { await runtime?.sandbox.stop(sessionId); } catch { /* the sandbox reaper removes what is left */ }
+  }
+  if (due.length) refreshHouseholdQueue();
+  return due.length;
+}
+let capSweep: ReturnType<typeof setInterval> | null = null;
+/** Starts the once-a-minute cap sweep. Safe to call twice. */
+export function startCodingWatchdog(): void {
+  if (capSweep) return;
+  capSweep = setInterval(() => { void sweepCodingSessionCaps().catch(() => undefined); }, SESSION_SWEEP_MS);
+  (capSweep as { unref?: () => void }).unref?.();
+}
+export function __stopCodingWatchdogForTests(): void { if (capSweep) clearInterval(capSweep); capSweep = null; for (const id of liveSessionIds()) sessionReleased(id); }
+
 let unwatch: (() => void) | null = null;
 /** Wires the kill switch to the settings: any write of `coding.enabled` or `coding.paused` enforces it. Safe to call twice. */
 export function watchCodingKillSwitch(): void {

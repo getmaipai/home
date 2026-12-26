@@ -12,7 +12,7 @@ import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { codingWorkspace } from "@/lib/codingShare";
 import { audienceBand } from "@/lib/audience";
 import { codingSessions } from "@/db/schema";
-import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
+import { setCodingRuntime, startCodingWatchdog, watchCodingKillSwitch } from "@/lib/codingTurns";
 import { notifyExpiringWorkspaces, settleSessionsAtStartup } from "@/lib/codingSessions";
 import { ensureSandboxListener, stopSandboxListener } from "@/lib/codingSandboxListener";
 import { getStackClient } from "@/lib/stackEngine";
@@ -36,6 +36,7 @@ export function mintSessionKeyFor(input: { personId: string; sessionId: string; 
 
 export function startCodingRuntime(): void {
   settleSessionsAtStartup();
+  startCodingWatchdog();
   const sweep = (): void => { try { notifyExpiringWorkspaces(); } catch { /* a courtesy sweep never stops startup */ } };
   sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
