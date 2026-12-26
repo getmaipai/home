@@ -4,10 +4,10 @@
 // (it is the part most likely to hold paths and secrets); the command or file line, its result and its exit code stay.
 import path from "node:path";
 import { sqlite } from "@/db";
-import { codingTranscriptAdultBand } from "@/lib/codingTranscriptAccess";
+import { codingTranscriptReadable } from "@/lib/codingTranscriptAccess";
 import { codingWorkspace, codingWorkspaceRoot } from "@/lib/codingShare";
 import { redactCredentials } from "@/lib/codingRedact";
-import { codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
+import { getSessionRow } from "@/lib/codingSessions";
 import { listCodingMessages, type CodingMessageWire, type CodingPart } from "@/lib/codingTranscript";
 import { exportFilename } from "@/lib/conversationExport";
 import type { PersonRow } from "@/types";
@@ -15,7 +15,7 @@ import type { PersonRow } from "@/types";
 export const CODING_EXPORT_MAX_BYTES = 5 * 1024 * 1024;
 export type CodingExport =
   | { ok: true; filename: string; contentType: string; body: string }
-  | { ok: false; status: 403 | 404 | 413; error: string };
+  | { ok: false; status: 404 | 413; error: string };
 
 const NOT_FOUND = "That session was not found. It may have been deleted.";
 const TOO_LARGE = { ok: false as const, status: 413 as const, error: "This session is too large to export (over 5 MB). Start a new session for the next piece of work, or delete the oldest messages, then export again." };
@@ -76,12 +76,10 @@ export function renderCodingExport(opts: { title: string; startedAt: string; per
 }
 
 export function exportCodingSession(person: PersonRow, sessionId: string): CodingExport {
-  // The same answer as an unknown id for anyone below the adult band (one definition: codingTranscriptAccess.ts); coding off or paused keeps the household's copy for an adult.
-  if (!codingTranscriptAdultBand(person)) return { ok: false, status: 404, error: NOT_FOUND };
-  const refusal = codingSessionRefusal(person);
-  if (refusal) return { ok: false, status: 403, error: refusal };
-  const row = getSessionRow(person.id, sessionId); // own, live sessions only: another person's id and an unknown one answer alike
-  if (!row) return { ok: false, status: 404, error: NOT_FOUND };
+  // One answer for every refusal and for an unknown id (the one gate is codingTranscriptAccess.ts): another person's session, a child, a guest, an ungranted teen,
+  // a teen on an outside-agent session, and Coding off or paused say the same thing, so nothing can be probed.
+  const row = getSessionRow(person.id, sessionId);
+  if (!row || !codingTranscriptReadable(person, row)) return { ok: false, status: 404, error: NOT_FOUND };
   // Size is summed in the database before any message is loaded or rendered.
   const stored = sqlite.query("SELECT COALESCE(SUM(LENGTH(parts)), 0) AS n FROM coding_messages WHERE session_id = ? AND person_id = ?").get(sessionId, person.id) as { n: number };
   if (stored.n > CODING_EXPORT_MAX_BYTES) return TOO_LARGE;

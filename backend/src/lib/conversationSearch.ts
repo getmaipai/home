@@ -7,7 +7,8 @@ import { conversations } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
 import { matchQueryFor } from "@/lib/conversationHistory";
 import { workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
-import { codingSearchAdmitted, searchCodingTurns } from "@/lib/codingTranscriptSearch";
+import { codingTranscriptReader } from "@/lib/codingTranscriptAccess";
+import { searchCodingTurns } from "@/lib/codingTranscriptSearch";
 import type { PersonRow } from "@/types";
 
 export const CHAT_SEARCH_MAX_RESULTS = 30;
@@ -57,7 +58,8 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
   // Titles: only on the first page, every typed word must be in the title.
   let chats: ChatSearchChat[] = [];
   // P3-FO-16: coding sessions are searched only for a person Code admits now (an adult); a coding-off household, a denied person, a teen and a child get no coding hits and no error.
-  const codeOk = codingSearchAdmitted(actor);
+  const reader = codingTranscriptReader(actor);
+  const codeOk = reader === "adult"; // title rows and the full-text copy: adults only (a teen has no workspace chat)
   const only = options.conversationId; // CODE-09: find in session, one of the caller's own chats; no title rows
   if (offset === 0 && !only) {
     const words = fold(text).split(/\s+/).filter(Boolean);
@@ -118,7 +120,7 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
       };
     });
   // P3-FO-16: the first page also lists coding turns the copy has not reached yet, merged by time; later pages come from the full-text index alone.
-  const uncopied = codeOk && offset === 0 ? searchCodingTurns(actor, text, { ...(only ? { conversationId: only } : {}), maxResults: Math.max(0, limit - messages.length) }) : [];
+  const uncopied = reader !== null && offset === 0 ? searchCodingTurns(actor, text, { ...(only ? { conversationId: only } : {}), maxResults: Math.max(0, limit - messages.length) }) : [];
   const merged = uncopied.length ? [...messages, ...uncopied].sort((a, b) => b.created_at.localeCompare(a.created_at)) : messages;
   return { chats, messages: merged, next_offset: more ? offset + limit : null };
 }

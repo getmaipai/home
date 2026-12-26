@@ -4,7 +4,7 @@
 // Owner only, adult band and a Code admission (the gate of requireCodingAccess), live sessions only. Bounded: at most CODING_SEARCH_SCAN_ROWS newest message rows are
 // read and at most CODING_SEARCH_MAX_RESULTS turns come back. No index table, no write.
 import { sqlite } from "@/db";
-import { codingTranscriptReadable } from "@/lib/codingTranscriptAccess";
+import { codingTranscriptReader, sessionRunsLocally } from "@/lib/codingTranscriptAccess";
 import { mapTranscriptToTurns } from "@/lib/codingTranscriptTurns";
 import type { CodingMessageWire, CodingPart } from "@/lib/codingTranscript";
 import type { ChatSearchMessage, SnippetPart } from "@/lib/conversationSearchTypes";
@@ -17,8 +17,6 @@ const SNIPPET_AFTER = 90;
 
 const fold = (text: string): string => text.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
 const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-export const codingSearchAdmitted = codingTranscriptReadable;
 
 function snippetOf(text: string, words: string[]): SnippetPart[] {
   const lower = text.toLowerCase();
@@ -34,7 +32,8 @@ interface Row { sid: string; seq: number; role: "user" | "agent" | "system"; par
 
 /** The person's own coding turns that the copy does not hold yet and that contain every typed word, newest first. */
 export function searchCodingTurns(actor: PersonRow, query: string, options: { conversationId?: string; scanCap?: number; maxResults?: number } = {}): ChatSearchMessage[] {
-  if (!codingSearchAdmitted(actor)) return [];
+  const reader = codingTranscriptReader(actor);
+  if (reader === null) return [];
   const words = fold(query).split(/\s+/).filter((word) => word.length >= 2);
   if (words.length === 0) return [];
   const cap = Math.max(1, Math.floor(options.scanCap ?? CODING_SEARCH_SCAN_ROWS));
@@ -55,6 +54,7 @@ export function searchCodingTurns(actor: PersonRow, query: string, options: { co
 
   const bySession = new Map<string, { chat: { id: string; title: string | null; archived: boolean }; messages: CodingMessageWire[] }>();
   for (const row of rows) {
+    if (reader === "teen" && !sessionRunsLocally(row.sid)) continue; // a teen reads only their own local-coder sessions
     const entry = bySession.get(row.sid) ?? { chat: { id: row.cid, title: row.title, archived: Boolean(row.archived) }, messages: [] };
     if (!entry.messages.some((m) => m.seq === row.seq)) {
       entry.messages.push({ id: `${row.sid}:${row.seq}`, session_id: row.sid, seq: row.seq, role: row.role, parts: JSON.parse(row.parts) as CodingPart[], created_at: row.createdAt });
