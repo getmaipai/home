@@ -16,6 +16,8 @@ let credentialCheck: OutsideCredentialCheck | null = null;
 export function setOutsideCredentialCheck(next: OutsideCredentialCheck | null): void { credentialCheck = next; }
 /** P2-GAPB: the file and network fence outside agents run inside. When it cannot run, Claude Code and Codex are neither offered nor started; the line is what the person reads. */
 let fenceCheck: (() => string | null) | null = null;
+/** P2-GAPB: the ask-layer check that a file read, file write or command stays inside the session's own folder; a plain line when it does not, otherwise null. */
+export { fenceRefusalOf as outsideFenceRefusal } from "@/lib/codingFence";
 export function setOutsideFenceCheck(next: (() => string | null) | null): void { fenceCheck = next; }
 const fenceLine = (worker: CodingWorker): string | null => (fenceCheck && (worker === "claude-code" || worker === "codex") ? fenceCheck() : null);
 /** Off by default: with no credential source wired, no outside worker is allowed for anyone. */

@@ -8,7 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { platform, tmpdir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { personAgentEnv } from "@/lib/codingPersonHome";
 import { codingWorkspaceRoot } from "@/lib/codingShare";
@@ -54,7 +54,9 @@ const uniq = (xs: string[]): string[] => [...new Set(xs)];
 
 /** Pure: the runtime settings for one launch. Reads are denied under every user home and Home's own folders and re-opened only for what the session owns. */
 export function fenceSettings(i: FenceInput): FenceSettings {
-  const own = [i.workspace, i.personBase];
+  // The person's own config home, precisely: the three folders Home creates for them (HOME, Claude's, Codex's). The program needs its login files there, and a command
+  // the program starts shares its fence, so the operating system cannot tell the two apart: the ask check below (fenceRefusalOf) is what keeps the agent from asking for them.
+  const own = [i.workspace, ...["home", "claude", "codex"].map((d) => join(i.personBase, d))];
   return {
     network: { allowedDomains: [...PROVIDER_HOSTS[i.worker]], deniedDomains: [] },
     filesystem: {
@@ -131,6 +133,46 @@ export function createFence(opts: FenceOptions): CodingFence {
       };
     },
   };
+}
+
+/** What the person reads when Home refuses an ask for a path outside their session. */
+export const OUTSIDE_FOLDER_LINE = "Home said no: that is outside this session's folder. The agent can only use this session's own work folder.";
+export const SIGN_IN_FOLDER_LINE = "Home said no: that is your sign-in folder. The agent works with it, but cannot read or change it by request.";
+
+const inside = (root: string, path: string): boolean => { const r = relative(root, path); return r === "" || (!r.startsWith("..") && !isAbsolute(r)); };
+/** Resolves a path as the program would see it: relative to the workspace, ~ as the person's own HOME, symlinks followed as far as the path exists. */
+function resolveAsk(raw: string, workspace: string, home: string): { path: string; escapes: boolean } {
+  const expanded = raw === "~" || raw.startsWith("~/") ? join(home, raw.slice(1)) : raw;
+  const abs = resolve(workspace, expanded);
+  let probe = abs; const tail: string[] = [];
+  while (!existsSync(probe) && dirname(probe) !== probe) { tail.unshift(probe.slice(dirname(probe).length + 1)); probe = dirname(probe); }
+  const resolved = tail.length || probe !== abs ? join(real(probe), ...tail) : real(abs);
+  return { path: resolved, escapes: raw.split(/[\\/]/).includes("..") && !inside(real(workspace), resolved) };
+}
+/** Words in a command that name a place: absolute, ~, ./, ../ or any path with a .. step. Quotes, redirects and `=` are word breaks. */
+function pathWords(command: string): string[] {
+  return command.split(/[\s"'`;&|<>()=,]+/).filter((w) => w && (w.startsWith("/") || w.startsWith("~") || w.startsWith("./") || w.startsWith("../") || w.split("/").includes("..")));
+}
+/**
+ * The ask-layer second check for outside agents (the first is the operating system fence). Returns the plain line when a file read, file write or command names
+ * Home's data folder, any config home (the person's own sign-in folder too), another work folder or a way out with `..`; null otherwise. The session's own work folder is inside.
+ */
+export function fenceRefusalOf(ctx: { personId: string; workspace: string }, ask: { effect: string; detail?: { path?: string; command?: string } | Record<string, string> }): string | null {
+  const detail = (ask.detail ?? {}) as Record<string, string | undefined>;
+  const words = ask.effect === "command" ? pathWords(detail.command ?? "") : ask.effect === "file_read" || ask.effect === "file_write" ? (detail.path ? [detail.path] : []) : [];
+  if (!words.length) return null;
+  const env = personAgentEnv(ctx.personId);
+  const base = dirname(env.CODEX_HOME!);
+  const workspace = real(ctx.workspace);
+  const own = [env.HOME!, env.CLAUDE_CONFIG_DIR!, env.CODEX_HOME!].map(real);
+  const denied = ["/Users", "/Volumes", "/home", dataDir, codingWorkspaceRoot(), repoRoot(), dirname(base), dirname(dirname(dirname(ctx.workspace)))].flatMap((r) => [r, real(r)]);
+  for (const word of words) {
+    const { path, escapes } = resolveAsk(word, ctx.workspace, env.HOME!);
+    if (inside(workspace, path) && !escapes) continue;
+    if (own.some((o) => inside(o, path))) return SIGN_IN_FOLDER_LINE;
+    if (escapes || denied.some((d) => inside(d, path))) return OUTSIDE_FOLDER_LINE;
+  }
+  return null;
 }
 
 // The one fence the running hub uses for every real adapter launch (set at startup by the coding runtime). Null until set, which means "not available".

@@ -7,8 +7,9 @@ import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createAcpAgent } from "@/lib/codingAcp";
 import { FENCE_PART } from "@/lib/codingAgentInstall";
-import { FENCE_RUNTIME, assertConfigAllowed, assertModeAllowed, createFence, FENCE_UNAVAILABLE_LINE, fenceSettings, PROVIDER_HOSTS, srtPath } from "@/lib/codingFence";
+import { FENCE_RUNTIME, OUTSIDE_FOLDER_LINE, SIGN_IN_FOLDER_LINE, fenceRefusalOf, assertConfigAllowed, assertModeAllowed, createFence, FENCE_UNAVAILABLE_LINE, fenceSettings, PROVIDER_HOSTS, srtPath } from "@/lib/codingFence";
 import { __resetOutsideForTests, outsideCredentialReady, outsideSetupLine, setOutsideCredentialCheck, setOutsideFenceCheck } from "@/lib/codingOutside";
+import { dataDir } from "@/lib/paths";
 import { __setPersonHomeRootForTests, personAgentEnv } from "@/lib/codingPersonHome";
 
 const BACKEND = join(import.meta.dir, "..");
@@ -84,6 +85,54 @@ describe("pin", () => {
     expect(pins.dependencies[FENCE_PART.pkg]).toBe(FENCE_PART.version);
     const dev = JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8"));
     expect(dev.devDependencies[FENCE_PART.pkg]).toBe(FENCE_PART.version);
+  });
+});
+
+describe("ask check", () => {
+  const ctx = () => ({ personId: "alice", workspace: ws });
+  test("a read, write or command naming Home's data, any config home, another work folder or a way out with .. is refused; the own work folder is not", () => {
+    personAgentEnv("bob");
+    const other = join(hubData, "coding", "bob", "sess9", "work", "x.txt");
+    for (const path of [join(dataDir, "home.db"), join(homes, "bob", "claude"), other, join(ws, "..", "..", "etc", "passwd"), `${ws}/../../../maipai.db`, "../../../maipai.db", join(personAgentEnv("alice").HOME!, "..", "..", "bob")]) {
+      for (const effect of ["file_read", "file_write"]) expect(fenceRefusalOf(ctx(), { effect, detail: { path } })).toBe(OUTSIDE_FOLDER_LINE);
+      expect(fenceRefusalOf(ctx(), { effect: "command", detail: { command: `cat ${path}` } })).toBe(OUTSIDE_FOLDER_LINE);
+    }
+    expect(fenceRefusalOf(ctx(), { effect: "command", detail: { command: `cat "${dataDir}/home.db" | head` } })).toBe(OUTSIDE_FOLDER_LINE);
+    expect(fenceRefusalOf(ctx(), { effect: "file_read", detail: { path: join(ws, "notes.txt") } })).toBeNull();
+    expect(fenceRefusalOf(ctx(), { effect: "file_write", detail: { path: "new/dir/a.ts" } })).toBeNull();
+    expect(fenceRefusalOf(ctx(), { effect: "command", detail: { command: "bun test && git status" } })).toBeNull();
+    expect(fenceRefusalOf(ctx(), { effect: "command", detail: { command: `cat ${ws}/notes.txt` } })).toBeNull();
+    expect(fenceRefusalOf(ctx(), { effect: "network", detail: { host: "example.com" } })).toBeNull();
+  });
+  test("the person's own sign-in folder gets its own plain line", () => {
+    const env = personAgentEnv("alice");
+    for (const path of [join(env.CLAUDE_CONFIG_DIR!, ".credentials.json"), join(env.CODEX_HOME!, "auth.json"), "~/.claude.json"]) expect(fenceRefusalOf(ctx(), { effect: "file_read", detail: { path } })).toBe(SIGN_IN_FOLDER_LINE);
+    expect(fenceRefusalOf(ctx(), { effect: "command", detail: { command: `cat ${env.CODEX_HOME}/auth.json` } })).toBe(SIGN_IN_FOLDER_LINE);
+    expect(SIGN_IN_FOLDER_LINE).toMatch(/sign-in/i);
+  });
+  test.skipIf(!haveRuntime)("the operating system fence lets the program read and write its own sign-in folders (it needs them) and nothing else of the person's home", () => {
+    const env = personAgentEnv("alice");
+    writeFileSync(join(env.CLAUDE_CONFIG_DIR!, "login"), "ALICE-LOGIN");
+    expect(run(`cat '${env.CLAUDE_CONFIG_DIR}/login' && echo x > '${env.CODEX_HOME}/state' && echo wrote`).stdout).toContain("wrote");
+    writeFileSync(join(homes, "alice", "stray.txt"), "not a config folder");
+    expect(run(`cat '${homes}/alice/stray.txt'`).status).not.toBe(0);
+  });
+});
+
+describe("ask check in the agent", () => {
+  const STUB = join(import.meta.dir, "fixtures", "acp-stub.mjs");
+  const pass = { unavailable: () => null, wrap: (l: any) => ({ launch: l, dispose() {} }) };
+  const turn = async (message: string) => {
+    const asked: unknown[] = []; const streamed: any[] = [];
+    const agent = createAcpAgent({ worker: "codex", fence: pass, launch: () => ({ cmd: process.execPath, args: [STUB] }), workspaceOf: () => ws, personOf: () => "alice", mayUseOutside: () => true, store: { get: () => null, set: () => undefined } });
+    await agent.runTurn({ sessionId: "csess-aaaaaa", turnId: "t1", tier: "standard", message, signal: new AbortController().signal, host: { emit() {}, stream: (e: any) => streamed.push(e), permit: async (r: unknown) => { asked.push(r); return "allow"; } } } as any);
+    return { asked, streamed };
+  };
+  test("an ask naming Home's data is answered no without a card; an ask inside the work folder reaches the person", async () => {
+    const bad = await turn(`askpath ${join(dataDir, "home.db")}`);
+    expect(bad.asked).toEqual([]); expect(String(bad.streamed.find((e) => e.kind === "tool_end")?.detail.output)).toBe("picked r1");
+    const good = await turn(`askpath ${ws}/notes.txt`);
+    expect(good.asked.length).toBe(1);
   });
 });
 
