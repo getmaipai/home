@@ -169,7 +169,9 @@ describe("turn-end checkpoints", () => {
     const cp = listCheckpoints(session.id)[0]!;
     writeFileSync(join(ws.dir, "a.txt"), "later\n");
     let seen = ""; let held = false;
-    await restoreCheckpoint(session.id, cp.id, { confirm: true, inHold: async () => { seen = ws.file("a.txt"); held = isRestoring(session.id); expect(() => submitTurn(who, session.id, "x")).toThrow(/restore is running/); } });
+    let ids: { restored_id: string | null; before_restore_id: string } | null = null;
+    const done = await restoreCheckpoint(session.id, cp.id, { confirm: true, inHold: async (got) => { ids = got; seen = ws.file("a.txt"); held = isRestoring(session.id); expect(() => submitTurn(who, session.id, "x")).toThrow(/restore is running/); } });
+    expect(ids).toEqual({ restored_id: cp.id, before_restore_id: done.before_restore_id! }); expect(listCheckpoints(session.id).some((c) => c.id === ids!.before_restore_id)).toBe(true);
     expect(seen).toBe("two\n"); expect(held).toBe(true); expect(isRestoring(session.id)).toBe(false);
     writeFileSync(join(ws.dir, "a.txt"), "later2\n");
     await expect(restoreCheckpoint(session.id, cp.id, { confirm: true, inHold: async () => { throw new Error("marker failed"); } })).rejects.toThrow(/did not finish/);

@@ -197,7 +197,7 @@ export async function previewRestore(sessionId: string, id: string, opts: { to?:
 }
 
 /** Puts the session's worktree back to a checkpoint. Needs `confirm: true`. Refuses while a turn runs; holds the session for the whole restore; saves the state before the restore as its own pinned checkpoint first (undo = restore that one). Only /workspace is touched, never a protected path. */
-export async function restoreCheckpoint(sessionId: string, id: string, opts: { to?: "after" | "before"; confirm?: boolean; inHold?: () => Promise<void> } = {}): Promise<{ restored_id: string | null; before_restore_id: string | null; files: number }> {
+export async function restoreCheckpoint(sessionId: string, id: string, opts: { to?: "after" | "before"; confirm?: boolean; inHold?: (ids: { restored_id: string | null; before_restore_id: string }) => Promise<void> } = {}): Promise<{ restored_id: string | null; before_restore_id: string | null; files: number }> {
   const { session, exec } = needRestorable(sessionId);
   if (bound!.turnActive(sessionId)) throw new CodingSessionError("busy", "The agent is still working. Stop it or wait for it to finish, then go back to that message.");
   if (restoring.has(sessionId)) throw new CodingSessionError("busy", RESTORE_RUNNING_LINE);
@@ -215,7 +215,7 @@ export async function restoreCheckpoint(sessionId: string, id: string, opts: { t
     if (r.exit !== 0 || r.out !== "RESTORED") throw new CodingSessionError(r.out === "MISSING" ? "not_found" : "busy", r.out === "MISSING" ? "That restore point is no longer in the repository. Pick a newer one." : "Going back did not finish. Your work before this attempt is saved as \"Before going back\"; try again.");
     if (opts.inHold) {
       // The caller's step (a thread marker) runs while the session is still held, so no message can slip in first. If it fails, the files go back as they were.
-      try { await opts.inHold(); }
+      try { await opts.inHold({ restored_id: t.restoredId, before_restore_id: beforeId }); }
       catch {
         await run(exec, sessionId, RESTORE, [saved.tree, saved.head ?? "-"]).catch(() => undefined);
         throw new CodingSessionError("busy", "Going back did not finish, so nothing was changed. Try again.");
