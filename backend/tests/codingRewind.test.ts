@@ -166,6 +166,25 @@ describe("rewind to here (CODE-REWIND-RW-01)", () => {
     expect(textOf(session.id)).not.toContain("sneaky");
     expect(listCodingMessages(sage.id, session.id)).toHaveLength(before + 1); // only the marker
   });
+  test("a message sent between the restore and the marker is refused, never hidden", async () => {
+    const { ws, session, send } = await setup();
+    const m1 = await send("first task", put(ws, "a.txt", "two\n"));
+    const real = transcript.appendCodingMessage; let said: unknown = null;
+    const spy = spyOn(transcript, "appendCodingMessage").mockImplementation((a: any) => {
+      if (a.parts.some((p: any) => p.type === "rewind")) { try { submitTurn(sage, session.id, "sneaky"); } catch (e) { said = e; } } // the files are back and the marker is being written
+      return real(a);
+    });
+    try { await rewindToMessage(sage, session.id, m1.id, { confirm: true }); } finally { spy.mockRestore(); }
+    expect(said).toBeInstanceOf(CodingSessionError);
+    expect(textOf(session.id)).not.toContain("sneaky");
+  });
+  test("a first turn that changed nothing, before a turn that did, rewinds to the starting files", async () => {
+    const { ws, session, send } = await setup();
+    const quiet = await send("just a question", () => undefined);
+    await send("second task", put(ws, "a.txt", "two\n"));
+    await rewindToMessage(sage, session.id, quiet.id, { confirm: true });
+    expect(ws.file("a.txt")).toBe("one\n");
+  });
   test("a failed marker write puts the files back and leaves the thread as it was", async () => {
     const { ws, session, send } = await setup();
     await send("first task", put(ws, "a.txt", "two\n"));
@@ -173,7 +192,7 @@ describe("rewind to here (CODE-REWIND-RW-01)", () => {
     const before = listCodingMessages(sage.id, session.id);
     const real = transcript.appendCodingMessage;
     const spy = spyOn(transcript, "appendCodingMessage").mockImplementation((a: any) => { if (a.parts.some((p: any) => p.type === "rewind")) throw new Error("disk full"); return real(a); });
-    try { await expect(rewindToMessage(sage, session.id, m2.id, { confirm: true })).rejects.toThrow(/disk full/); } finally { spy.mockRestore(); }
+    try { await expect(rewindToMessage(sage, session.id, m2.id, { confirm: true })).rejects.toThrow(/nothing was changed/); } finally { spy.mockRestore(); }
     expect(ws.file("a.txt")).toBe("three\n");
     expect(listCodingMessages(sage.id, session.id)).toEqual(before);
   });
