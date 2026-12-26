@@ -6,7 +6,19 @@
 import { audienceBand } from "@/lib/audience";
 import { hubFenceLine, fenceRefusalOf } from "@/lib/codingFence";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import * as outside from "@/lib/codingOutside";
 import type { PersonRow } from "@/types";
+
+/** The admin's per-person ceiling (lib/codingOutsideAdmin.ts, wired as `outsidePolicyRefusal` in codingOutside.ts) also applies to this level: a person whose ceiling is below
+ *  Full access cannot choose it, and lowering the ceiling later drops a running session back to asking at its next ask. Looked up by name so this file stands alone until both
+ *  branches are merged; a test sets it directly. */
+type PolicyCheck = (personId: string, worker: string, mode: string) => string | null;
+let policyOverride: PolicyCheck | null = null;
+export function __setFullAccessPolicyForTests(next: PolicyCheck | null): void { policyOverride = next; }
+const policyLine = (personId: string, worker: string): string | null => {
+  const check = policyOverride ?? ((outside as Record<string, unknown>).outsidePolicyRefusal as PolicyCheck | undefined);
+  return check ? check(personId, worker, "full_access") : null;
+};
 
 export const FULL_ACCESS_WARNING = "Full access: this agent stops asking before it changes files or runs commands in this session's folder. It cannot leave the folder, and pushes and new websites still ask.";
 export const FULL_ACCESS_OFF_LINE = "Full access is turned off for this home. Ask an admin to turn it on in Settings, Code, then try again.";
@@ -23,10 +35,10 @@ export function fullAccessRefusal(person: PersonRow, worker: string | null | und
   if (worker !== "claude-code" && worker !== "codex") return FULL_ACCESS_WORKER_LINE;
   if (!fullAccessSwitchedOn()) return FULL_ACCESS_OFF_LINE;
   if (hubFenceLine()) return FULL_ACCESS_FENCE_LINE;
-  return null;
+  return policyLine(person.id, worker);
 }
 /** Whether the level is listed for this person at all (hidden, not greyed, when the switch is off or the fence is not passing). */
-export const fullAccessOffered = (person: PersonRow): boolean => audienceBand(person) === "adult" && fullAccessSwitchedOn() && hubFenceLine() === null;
+export const fullAccessOffered = (person: PersonRow): boolean => audienceBand(person) === "adult" && fullAccessSwitchedOn() && hubFenceLine() === null && (policyLine(person.id, "claude-code") === null || policyLine(person.id, "codex") === null);
 
 /** The brake's answer for one ask in a Full access session: inside the folder it is `do`; outside it is never (denied, not asked). */
 export function fullAccessBrake(ctx: { personId: string; workspace: string }, request: { effect: string; detail?: { path?: string; command?: string } }): "do" | "never" {

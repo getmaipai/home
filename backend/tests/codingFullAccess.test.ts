@@ -9,7 +9,7 @@ import { registerCodingAgent, submitTurn, turnFinished } from "@/lib/codingTurns
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { setHubFence, FENCE_UNAVAILABLE_LINE } from "@/lib/codingFence";
-import { FULL_ACCESS_ADULT_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WARNING, FULL_ACCESS_WORKER_LINE } from "@/lib/codingFullAccess";
+import { __setFullAccessPolicyForTests, FULL_ACCESS_ADULT_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WARNING, FULL_ACCESS_WORKER_LINE } from "@/lib/codingFullAccess";
 import { codexModeFor } from "@/lib/codingAcpCodex";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { getRegistryKey } from "@/lib/settingsRegistry";
@@ -59,6 +59,27 @@ describe("choosing it", () => {
     const demoted = db.select().from(people).where(eq(people.id, owner.id)).get() as typeof owner;
     expect(() => setSessionMode(demoted, s.id, "full_access", "allow")).toThrow();
     expect(getSessionRow(owner.id, s.id)!.mode).toBe("ask"); void teen; void FULL_ACCESS_ADULT_LINE;
+  });
+});
+
+describe("the admin's per-person ceiling", () => {
+  afterEach(() => __setFullAccessPolicyForTests(null));
+  test("a ceiling below Full access refuses the choice, and lowering it later drops a running session back to asking", async () => {
+    const line = "The person who manages Home limits outside agents to \"Edit on its own\" for you. Pick that level or a lower one, or ask them to raise it.";
+    const a = person("adult"); const s = createCodingSession(a, input({ worker: "codex" }));
+    __setFullAccessPolicyForTests(() => line);
+    expect(() => setSessionMode(a, s.id, "full_access", "allow")).toThrow(/limits outside agents/);
+    __setFullAccessPolicyForTests(null);
+    setSessionMode(a, s.id, "full_access", "allow");
+    let answer: Promise<string> | null = null;
+    rig = startRig({ script: async (host) => { __setFullAccessPolicyForTests(() => line); answer = host.permit({ effect: "command", detail: { command: "bun test" } }); } });
+    registerCodingAgent("codex", rig.agent.agent);
+    const b = person("adult"); const t = createCodingSession(b, input({ worker: "codex" }));
+    setSessionMode(b, t.id, "full_access", "allow");
+    const turn = submitTurn(b, t.id, "go"); await settled();
+    expect(pendingRequestsFor(b.id, t.id).map((r) => r.effect)).toEqual(["command"]);
+    expect(getCodingSession(b, t.id)!.mode).toBe("ask");
+    void answer; rig.agent.finishAll(); await turnFinished(turn.turn_id).catch(() => undefined);
   });
 });
 
