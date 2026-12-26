@@ -35,6 +35,19 @@ export function acpRoot(env: NodeJS.ProcessEnv = process.env): string { return e
 export function acpLaunchFor(worker: AcpWorker, root: string = acpRoot()): AcpLaunch { return { cmd: join(root, "node_modules", ".bin", ACP_ADAPTERS[worker].bin), args: [] }; }
 export const acpInstalled = (worker: AcpWorker, root: string = acpRoot()): boolean => existsSync(acpLaunchFor(worker, root).cmd);
 
+type Diff = { path: string; added: number; removed: number };
+/** Diffs a turn has seen on a tool call, by call id (Codex puts the diff on the first `tool_call`; the completed update carries none). Kept per `open` set. */
+const seenDiffs = new WeakMap<Set<string>, Map<string, Diff[]>>();
+function rememberDiffs(open: Set<string>, id: string, update: Record<string, any>): void {
+  const found = diffsOf(update); if (!found.length) return;
+  let m = seenDiffs.get(open); if (!m) { m = new Map(); seenDiffs.set(open, m); }
+  m.set(id, found);
+}
+/** The diffs of a call that completed: its own, else the ones seen earlier. Does not forget them; the tool end does. */
+export function completedDiffs(open: Set<string>, update: Record<string, any>): Diff[] {
+  const own = diffsOf(update);
+  return own.length ? own : seenDiffs.get(open)?.get(String(update.toolCallId ?? "")) ?? [];
+}
 /** ACP `session/update` to spec stream events. Pure; `open` keeps the tool calls a turn has started. */
 export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = new Set()): CodingStreamEvent[] {
   switch (update.sessionUpdate) {
@@ -53,12 +66,13 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
         return [started];
       }
       const parent = typeof meta.parentToolUseId === "string" && open.has(`helper:${meta.parentToolUseId}`) ? meta.parentToolUseId : null;
-      open.add(id);
+      open.add(id); rememberDiffs(open, id, update);
       const start: CodingStreamEvent = { kind: "tool_start", detail: { tool_call_id: id.slice(0, 200), name: String(update.kind ?? update.title ?? "tool").slice(0, 200), ...(update.title ? { title: String(update.title).slice(0, 300) } : {}), ...(update.rawInput && typeof update.rawInput === "object" && !Array.isArray(update.rawInput) ? { input: update.rawInput } : {}), ...(parent ? { helper_id: parent.slice(0, 200) } : {}) } };
       return update.status === "completed" || update.status === "failed" ? [start, toolEnd(update, id, open)] : [start];
     }
     case "tool_call_update": {
-      const id = String(update.toolCallId ?? ""); if (!id || (update.status !== "completed" && update.status !== "failed")) return [];
+      const id = String(update.toolCallId ?? ""); if (!id) return [];
+      if (update.status !== "completed" && update.status !== "failed") { if (open.has(id)) rememberDiffs(open, id, update); return []; }
       if (open.has(`helper:${id}`)) {
         open.delete(`helper:${id}`);
         const summary = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n").slice(-2000);
@@ -75,8 +89,10 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
 }
 function toolEnd(update: Record<string, any>, id: string, open: Set<string>): CodingStreamEvent {
   open.delete(id);
+  const diffs = update.status === "failed" ? [] : completedDiffs(open, update);
+  seenDiffs.get(open)?.delete(id);
   const output = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n");
-  const changed = diffsOf(update).map((d) => `edited ${d.path} (+${d.added} -${d.removed})`).join("\n");
+  const changed = diffs.map((d) => `edited ${d.path} (+${d.added} -${d.removed})`).join("\n");
   const shown = [changed, output].filter(Boolean).join("\n");
   return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(shown ? { output: shown.slice(-4000) } : {}) } };
 }
@@ -226,7 +242,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             const up = u as Record<string, any>;
             if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) limits = found; if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
             // A file is recorded as written only when its tool call completed, never while the ask is still open or after a deny.
-            if (up.sessionUpdate === "tool_call_update" && up.status === "completed") for (const d of diffsOf(up)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
+            if ((up.sessionUpdate === "tool_call_update" || up.sessionUpdate === "tool_call") && up.status === "completed") for (const d of completedDiffs(open, up)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
             for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
           onPermission: async (ask) => {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
