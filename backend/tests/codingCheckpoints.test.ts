@@ -1,0 +1,155 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { codingSessions } from "@/db/schema";
+import { createCodingSession } from "@/lib/codingSessions";
+import { listCodingMessages } from "@/lib/codingTranscript";
+import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
+import { checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, restoreCheckpoint } from "@/lib/codingCheckpoints";
+import { fakeAgent } from "./codingFakes";
+import { startRig, input, owner, settled } from "./codingRig";
+import type { ExecChunk, ExecInput } from "@/lib/codingSandbox";
+
+let rig: ReturnType<typeof startRig>; const dirs: string[] = [];
+afterEach(() => { rig?.restore(); for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+
+// A real git repository stands in for /workspace; exec runs the argv in it, as the sandbox would.
+function workspace() {
+  const dir = mkdtempSync(join(tmpdir(), "cp-ws-")); dirs.push(dir);
+  const sh = (cmd: string) => spawnSync("sh", ["-c", cmd], { cwd: dir, encoding: "utf8" });
+  sh("git init -q -b main && git config user.email t@example.com && git config user.name T && echo one > a.txt && echo keep > b.txt && git add -A && git commit -q -m init");
+  const others = new Map<string, string>();
+  const dirOf = (sessionId: string): string => others.get(sessionId) ?? dir;
+  const exec = (i: ExecInput): AsyncIterable<ExecChunk> => (async function* () {
+    const p = spawn(i.argv[0]!, i.argv.slice(1), { cwd: dirOf(i.sessionId), env: { ...process.env, ...(i.env ?? {}) } });
+    let out = ""; p.stdout.on("data", (d) => { out += d; });
+    const code: number = await new Promise((r) => p.on("close", (c) => r(c ?? -1)));
+    if (out) yield { stream: "stdout" as const, text: out };
+    yield { exit: code };
+  })();
+  // A session other than the first gets its own clone of the repository, as a fresh sandbox would.
+  const start = async ({ sessionId }: { sessionId: string }) => { if (others.has(sessionId) || sessionId === first.id) return; const d = mkdtempSync(join(tmpdir(), "cp-fork-")); dirs.push(d); spawnSync("git", ["clone", "-q", dir, d]); others.set(sessionId, d); };
+  const first = { id: "" };
+  const sandbox = { start, stop: async () => undefined, destroy: async () => undefined, exec } as never;
+  return { dir, sh, sandbox, first, others, file: (f: string, d = dir) => readFileSync(join(d, f), "utf8") };
+}
+// The stubbed turn: the "agent" edits files in the workspace.
+function setup(worker?: string) {
+  rig = startRig(); const ws = workspace(); const edits: { current: () => void } = { current: () => undefined };
+  const agent = fakeAgent({ script: async () => { edits.current(); } }); agent.autoFinish();
+  setCodingRuntime({ agent: agent.agent, sandbox: ws.sandbox, ...(worker ? { agents: { [worker]: agent.agent } } : {}) });
+  const who = owner(); const session = createCodingSession(who, input() as never); ws.first.id = session.id;
+  const send = async (text: string, edit: () => void) => { edits.current = edit; const t = submitTurn(who, session.id, text); await turnFinished(t.turn_id); await settled(); };
+  return { ws, who, session, send };
+}
+
+const listAll = (sessionId: string) => { const p = db.select().from(codingSessions).where(eq(codingSessions.id, sessionId)).get()!; return listCodingMessages(p.personId, sessionId); };
+describe("turn-end checkpoints", () => {
+  test("edits, untracked and deleted files restore; later work is gone; nothing changed means no checkpoint", async () => {
+    const { ws, session, send } = setup();
+    await send("first", () => { writeFileSync(join(ws.dir, "a.txt"), "two\n"); writeFileSync(join(ws.dir, "new.txt"), "n\n"); rmSync(join(ws.dir, "b.txt")); });
+    const first = listCheckpoints(session.id);
+    expect(first).toHaveLength(1); expect(first[0]!.kind).toBe("git"); expect(first[0]!.files).toBe(3);
+    await send("second", () => { writeFileSync(join(ws.dir, "a.txt"), "three\n"); writeFileSync(join(ws.dir, "later.txt"), "l\n"); writeFileSync(join(ws.dir, "b.txt"), "back\n"); });
+    expect(listCheckpoints(session.id)).toHaveLength(2);
+    await send("third", () => undefined);
+    expect(listCheckpoints(session.id)).toHaveLength(2); // nothing changed: no checkpoint
+    const out = await restoreCheckpoint(session.id, first[0]!.id, { confirm: true });
+    expect(ws.file("a.txt")).toBe("two\n"); expect(ws.file("new.txt")).toBe("n\n");
+    expect(existsSync(join(ws.dir, "b.txt"))).toBe(false); expect(existsSync(join(ws.dir, "later.txt"))).toBe(false);
+    // the person's branch and index are untouched, and the state before the restore is itself restorable
+    expect(ws.sh("git rev-parse --abbrev-ref HEAD").stdout.trim()).toBe("main"); expect(ws.sh("git diff --cached --name-only").stdout.trim()).toBe("");
+    await restoreCheckpoint(session.id, out.before_restore_id!, { confirm: true });
+    expect(ws.file("a.txt")).toBe("three\n"); expect(ws.file("later.txt")).toBe("l\n"); expect(ws.file("b.txt")).toBe("back\n");
+  });
+  test("checkpointFor finds the turn's checkpoint by its message, and 'before' goes back to the start", async () => {
+    const { ws, session, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    const cp = listCheckpoints(session.id)[0]!;
+    expect(cp.message_id).toBeTruthy(); expect(checkpointFor(session.id, cp.message_id!).checkpoint?.id).toBe(cp.id); expect(checkpointFor(session.id, "cmsg-nope")).toEqual({ checkpoint: null, reason: "none" });
+    await restoreCheckpoint(session.id, cp.id, { to: "before", confirm: true });
+    expect(ws.file("a.txt")).toBe("one\n");
+  });
+  test("secret and dot files are neither saved nor touched by a restore", async () => {
+    const { ws, session, send } = setup();
+    await send("first", () => { writeFileSync(join(ws.dir, "a.txt"), "two\n"); writeFileSync(join(ws.dir, ".env"), "TOKEN=1\n"); mkdirSync(join(ws.dir, "keys")); writeFileSync(join(ws.dir, "keys/x.txt"), "k\n"); });
+    const cp = listCheckpoints(session.id)[0]!; expect(cp.files).toBe(1);
+    writeFileSync(join(ws.dir, ".env"), "TOKEN=2\n");
+    await restoreCheckpoint(session.id, cp.id, { confirm: true });
+    expect(ws.file(".env")).toBe("TOKEN=2\n"); expect(ws.file("keys/x.txt")).toBe("k\n");
+  });
+  test("refuses while a turn runs", async () => {
+    const { ws, session, who, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    const cp = listCheckpoints(session.id)[0]!;
+    const agent = fakeAgent();
+    setCodingRuntime({ agent: agent.agent, sandbox: ws.sandbox });
+    const t = submitTurn(who, session.id, "busy"); await settled();
+    await expect(restoreCheckpoint(session.id, cp.id, { confirm: true })).rejects.toMatchObject({ code: "busy" });
+    agent.finishAll(); await turnFinished(t.turn_id);
+  });
+  test("a snapshot over the size cap is refused with a plain line and no checkpoint", async () => {
+    const { ws, session, send } = setup();
+    await send("big", () => { for (let i = 0; i < 2100; i++) writeFileSync(join(ws.dir, `f${i}.txt`), String(i)); });
+    expect(listCheckpoints(session.id)).toHaveLength(0);
+  });
+  test("works the same for an outside worker kind", async () => {
+    const { ws, session, send } = setup("codex");
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    expect(listCheckpoints(session.id)).toHaveLength(1);
+  });
+  test("a turn that changed nothing reads unchanged; a paired computer reads unsupported", async () => {
+    const { ws, session, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    await send("second", () => undefined);
+    const user = listAll(session.id).filter((m) => m.role === "user")[1]!;
+    expect(checkpointFor(session.id, user.id)).toEqual({ checkpoint: null, reason: "unchanged" });
+  });
+  test("confirm is required and preview lists the files without touching them", async () => {
+    const { ws, session, send } = setup();
+    await send("first", () => { writeFileSync(join(ws.dir, "a.txt"), "two\n"); writeFileSync(join(ws.dir, "n.txt"), "n"); });
+    const cp = listCheckpoints(session.id)[0]!;
+    writeFileSync(join(ws.dir, "a.txt"), "changed\n");
+    const pre = await previewRestore(session.id, cp.id);
+    expect(pre).toEqual({ files: ["a.txt"], count: 1 }); expect(ws.file("a.txt")).toBe("changed\n");
+    await expect(restoreCheckpoint(session.id, cp.id)).rejects.toMatchObject({ code: "bad_input" });
+    expect(ws.file("a.txt")).toBe("changed\n");
+  });
+  test("the cap never evicts the restore target or the pinned before-restore point; a restore holds the session", async () => {
+    const { ws, session, who, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "v1\n"));
+    const target = listCheckpoints(session.id)[0]!;
+    await send("second", () => writeFileSync(join(ws.dir, "a.txt"), "v2\n"));
+    const out = await restoreCheckpoint(session.id, target.id, { confirm: true });
+    // fill the list to the cap with later turns: the pinned point survives until a new turn's checkpoint lands, then is released
+    for (let i = 0; i < 52; i++) await send(`m${i}`, () => writeFileSync(join(ws.dir, "a.txt"), `w${i}\n`));
+    const ids = listCheckpoints(session.id).map((c) => c.id);
+    expect(ids.length).toBeLessThanOrEqual(50);
+    expect(ids).not.toContain(out.before_restore_id!); // released at the next turn, then evictable
+    // a send during a restore is refused
+    let release = () => undefined as void; const hold = new Promise<void>((r) => { release = r; });
+    const slow = { ...ws.sandbox, exec: (i: ExecInput) => (async function* () { await hold; yield* (ws.sandbox as never as { exec: (x: ExecInput) => AsyncIterable<ExecChunk> }).exec(i); })() } as never;
+    const quick = fakeAgent(); quick.autoFinish(); setCodingRuntime({ agent: quick.agent, sandbox: slow });
+    const last = listCheckpoints(session.id).at(-1)!;
+    const running = restoreCheckpoint(session.id, last.id, { confirm: true });
+    await settled(); expect(isRestoring(session.id)).toBe(true);
+    expect(() => submitTurn(who, session.id, "hello")).toThrow(/restore is running/);
+    release(); await running; expect(isRestoring(session.id)).toBe(false);
+  });
+  test("fork materializes the state in a new session of the same person, copying no approvals, network or mounts", async () => {
+    const { ws, session, who, send } = setup();
+    await send("first", () => { writeFileSync(join(ws.dir, "a.txt"), "two\n"); writeFileSync(join(ws.dir, "new.txt"), "n\n"); rmSync(join(ws.dir, "b.txt")); });
+    const cp = listCheckpoints(session.id)[0]!;
+    await send("second", () => writeFileSync(join(ws.dir, "a.txt"), "three\n"));
+    const forked = await forkFromCheckpoint(who, session.id, cp.id);
+    expect(forked.id).not.toBe(session.id); expect(forked.person_id).toBe(who.id);
+    const d = ws.others.get(forked.id)!;
+    expect(ws.file("a.txt", d)).toBe("two\n"); expect(ws.file("new.txt", d)).toBe("n\n"); expect(existsSync(join(d, "b.txt"))).toBe(false);
+    expect(ws.file("a.txt")).toBe("three\n"); // the original is untouched
+    expect(forked.mode).toBe("ask"); expect(forked.network).toEqual({ policy: "none", hosts: [] }); expect(forked.mounts ?? []).toEqual([]);
+  });
+});

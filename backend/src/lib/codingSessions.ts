@@ -203,7 +203,7 @@ function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, Child
   const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier, ...(row.worker ? { worker: row.worker } : {}), ...(row.workerModel && /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/.test(row.workerModel) ? { model: row.workerModel } : {}), ...(row.effort && (EFFORT_LEVELS as readonly string[]).includes(row.effort) ? { effort: row.effort as (typeof EFFORT_LEVELS)[number] } : {}),
     ...(link.parent ? { parent: link.parent } : {}),
-    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
+    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
     created_at: row.createdAt, last_activity_at: row.lastActivityAt, ...(row.deletedAt ? { deleted_at: row.deletedAt, trash_until: row.trashUntil } : {}),
     provenance: row.provenance, hlc: row.hlc,
   });

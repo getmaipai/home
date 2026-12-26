@@ -30,6 +30,7 @@ import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
+import { bindCheckpointSeam, isGitCheckpoint, isRestoring, RESTORE_RUNNING_LINE, recordTurnCheckpoint, restoreCheckpoint } from "@/lib/codingCheckpoints";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
@@ -109,7 +110,7 @@ export function runsOnForWorker(worker: CodingWorker): RunsOn { return worker ==
 let runtime: CodingRuntime | null = null;
 /** Wires the agent and the sandbox. Until the real ones exist nothing calls this outside tests, so no turn can start in production. */
 export function setCodingRuntime(next: CodingRuntime | null): void {
-  runtime = next; agentRegistry.clear();
+  runtime = next; agentRegistry.clear(); bindCheckpointSeam(next?.sandbox ?? null, activeTurnOf);
   if (!next) return;
   agentRegistry.set("local", next.agent);
   if (next.computerAgent) agentRegistry.set("computer", next.computerAgent);
@@ -508,7 +509,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // Only the ACP workers take prompt blocks; any other agent (the local coder, Claude API on the Pi path) is told the file names in the message instead.
     const blocks = takesBlocks(getSessionRow(turn.personId, turn.sessionId)?.worker);
     const result = await runWithIdleWatch({ sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
-    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
+    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); await recordTurnCheckpoint(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {
       const segments = collectedAssistantText.get(turn.id);
@@ -542,6 +543,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     if (!computerOfEnvironment(environmentId)) {
       await recordChanges(rt, turn.sessionId, turn.personId);
       await recordTests(rt, turn.sessionId, turn.personId, wroteFile);
+      await recordTurnCheckpoint(turn.sessionId, turn.personId, turn.id); // P2 rewind: one restore point per turn that changed files
       const afterTests = getSessionRow(turn.personId, turn.sessionId);
       if (afterTests?.mode === "unattended" && wroteFile && afterTests.tests) {
         const cycles = [...(afterTests.unattendedCycles ?? []), { passed: afterTests.tests.exit === 0 }].slice(-10);
@@ -605,6 +607,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (notReady) throw new CodingSessionError("not_allowed", notReady);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (agentInTerminal(sessionId)) throw new CodingSessionError("busy", AGENT_IN_TERMINAL);
+  if (isRestoring(sessionId)) throw new CodingSessionError("busy", RESTORE_RUNNING_LINE);
   if (!message.trim() || message.length > 200_000) throw new CodingSessionError("bad_input", "Write a message first, and keep it under 200,000 characters.");
   if ([...turns.values()].some((turn) => turn.sessionId === sessionId && (turn.state === "queued" || turn.state === "running"))) {
     throw new CodingSessionError("busy", "This session is still working on your last message. Wait for it, or stop it first.");
@@ -897,6 +900,7 @@ export function __unwatchCodingKillSwitchForTests(): void { unwatch?.(); unwatch
 export async function undoToCheckpoint(person: PersonRow, sessionId: string, checkpointId: string): Promise<void> {
   requireCodingAccess(person);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  if (isGitCheckpoint(sessionId, checkpointId)) { await restoreCheckpoint(sessionId, checkpointId, { confirm: true }); await recordChanges(runtime!, sessionId, person.id); return; }
   if (!runtime?.sandbox.restoreCheckpoint) throw new CodingSessionError("not_allowed", "Undo is not available for this session yet.");
   const known = (getSessionRow(person.id, sessionId)?.checkpoints ?? []).some((c) => c.id === checkpointId);
   if (!/^[A-Za-z0-9_.-]{1,80}$/.test(checkpointId) || !known) throw new CodingSessionError("bad_input", "That checkpoint is not valid. Pick one from the session's history.");
