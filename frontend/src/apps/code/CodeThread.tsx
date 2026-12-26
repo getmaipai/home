@@ -4,7 +4,7 @@
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
 import { i18n } from "@lingui/core";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
-import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
@@ -29,7 +29,7 @@ import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/eleme
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
-import { CODE_UNGROUPED, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
+import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "./codeCommands";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
@@ -90,7 +90,12 @@ export interface CodeThreadState {
   restarted: boolean;
   /** W1-E: a row of the files-changed strip was pressed, or its "All N files" button with a null path. */
   onOpenChanges: (path: string | null) => void;
-  onCompact?: () => Promise<void>;
+  /** S7: compact the conversation; resolves to the hub's one-line answer, which is drawn as a quiet line. */
+  onCompact?: () => Promise<string | void>;
+  /** S5: the one quiet activity line (Working 2:40, or turns, tokens, time and when it was last active). */
+  activity?: string | null;
+  /** S7: the output of /compact and /status, or the line for a compact that failed. */
+  commandNotice?: string | null;
 }
 const StateContext = createContext<CodeThreadState | null>(null);
 const WaitingContext = createContext<ReturnType<typeof pendingCards>>([]);
@@ -111,6 +116,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
     return [];
   }));
 }
+const KNOWN_PARTS: ReadonlySet<string> = new Set(["text", "image", "plan", "compaction", "search", "subagent", "tool", "approval", "question", "review", "stopped", "usage", "notice", "changes"]);
 export function toThreadMessages(messages: readonly CodeMessage[], _running: boolean, hideErrorStop = false, helpersOf?: string): ThreadMessageLike[] {
   const out: ThreadMessageLike[] = [];
   const lastReal = messages.reduce((at, m, i) => (m.role === "system" ? at : i), -1);
@@ -137,6 +143,9 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
     };
     m.parts.forEach((p, i) => {
       const id = `${m.id}:${i}`;
+      // S8: a part kind this screen does not know is kept as a collapsed Details row, never dropped and never a crash.
+      if (!KNOWN_PARTS.has(p.type)) { const { type, ...rest } = p as unknown as Record<string, unknown>; content.push({ type: "tool-call", toolCallId: id, toolName: "details", args: { kind: String(type), body: JSON.stringify(rest, null, 2) }, result: {} }); return; }
+      if (p.type === "usage") return;
       const by = (p.type === "text" || p.type === "image") && p.author?.kind === "companion" ? `companion:${p.author.id}` : "agent";
       if (by !== author && (p.type === "text" || p.type === "image")) { flush(false); author = by; }
       else if (by === "agent" && author !== "agent" && p.type !== "text" && p.type !== "image") { flush(false); author = "agent"; }
@@ -149,7 +158,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
       else if (p.type === "compaction") content.push({ type: "tool-call", toolCallId: id, toolName: "compaction", args: { label: p.label, text: p.text }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
-      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
+      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { answer: (p as { answer?: string }).answer ?? "", request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
       else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: p.answered ?? null } });
       else if (p.type === "review") content.push({ type: "tool-call", toolCallId: id, toolName: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: p.done === true } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
@@ -238,7 +247,10 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
     case "subagent": return <div className="text-body text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
     case "plan": return <p className="text-body text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
-    case "compaction": return <details className="text-body text-muted-foreground"><summary>{String(args.label ?? i18n._({ id: "Thread compacted", message: "Thread compacted" }))}</summary><p className="whitespace-pre-wrap">{String(args.text ?? "")}</p></details>;
+    // S9: its own quiet line (never folded into a tool burst); the summary the agent kept opens on a click.
+    case "compaction": return <details data-slot="code-compaction" className="text-body text-muted-foreground"><summary>{i18n._({ id: "Conversation compacted", message: "Conversation compacted" })}</summary><p className="whitespace-pre-wrap">{String(args.text ?? "") || String(args.label ?? "")}</p></details>;
+    // S8: a part kind this screen has no card for.
+    case "details": return <details data-slot="code-details" className="text-body text-muted-foreground"><summary>{i18n._({ id: "Details: {kind}", message: "Details: {kind}", values: { kind: String(args.kind ?? "").replace(/_/g, " ") } })}</summary><pre className="whitespace-pre-wrap break-words text-supporting">{String(args.body ?? "")}</pre></details>;
     case "approval": {
       const words = approvalWords(String(args.effect ?? ""));
       const status = String(result?.status ?? "pending");
@@ -248,7 +260,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const where = args.where as { computer: string; level: string; folder: string } | undefined;
       const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
         {...(detail ? { detail } : {})} numbered
-        statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
+        statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope) } : {})} />;
       // CODE-NOTIFY-01: a held request is a waiting card, so the screen that opens from the alert can bring it to the middle.
       return status === "pending" ? <div data-waiting="true">{card}</div> : card;
@@ -284,6 +296,8 @@ const Queue = () => {
   const waiting = useContext(WaitingContext);
   return <>
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
+    {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
+    {s.activity ? <p data-slot="code-activity" className="text-center text-supporting text-muted-foreground">{s.activity}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
     {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
     {s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt) : null}
@@ -448,13 +462,26 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const [findQuery, setFindQuery] = useState("");
   // One quiet line by default ("Plan 2 of 4"); the steps open on a click or /todo.
   const [todoVisible, setTodoVisible] = useState(false);
-  const [, setCommandNotice] = useState<string | null>(null);
+  const [commandNotice, setCommandNotice] = useState<string | null>(null);
+  // S7: Compact from the slash command or the thread's overflow menu runs here; the hub's one-line answer (or its failure line) is drawn quietly above the box.
+  const compact = useCallback(async () => {
+    try {
+      const line = await (state.onCompact ? state.onCompact() : codeApi.compact(sessionId).then((r) => r.message));
+      setCommandNotice(line || i18n._({ id: "Compacting this conversation.", message: "Compacting this conversation." }));
+      void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] });
+    } catch { setCommandNotice(compactFailureLine()); }
+  }, [state.onCompact, sessionId, queryClient]);
+  useEffect(() => {
+    const onEvent = (event: Event) => { if ((event as CustomEvent<{ sessionId?: string }>).detail?.sessionId === sessionId) void compact(); };
+    window.addEventListener("maipai:compact-session", onEvent);
+    return () => window.removeEventListener("maipai:compact-session", onEvent);
+  }, [compact, sessionId]);
   const plan = [...messages].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan");
   const slashCommands = useMemo<ThreadSlashCommand[]>(() => [
-    { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: async () => { try { const result = await codeApi.compact(sessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); } catch { setCommandNotice(compactFailureLine()); } } },
+    { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: () => compact() },
     { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => setTodoVisible((shown) => !shown) },
     { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: () => setCommandNotice(codeStatusLine(session, state.context?.model_name)) },
-  ], [queryClient, session, sessionId, state.context?.model_name]);
+  ], [compact, session, state.context?.model_name]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const key = event.key.toLowerCase();
@@ -478,7 +505,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     document.querySelector<HTMLInputElement>('[data-slot="aui_thread-find"] input')?.focus();
   }, [findOpen]);
   return <AssistantRuntimeProvider runtime={runtime}>
-    <StateContext.Provider value={state}><WaitingContext.Provider value={waiting}>
+    <StateContext.Provider value={commandNotice ? { ...state, commandNotice } : state}><WaitingContext.Provider value={waiting}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <MentionsContext.Provider value={mentions}>

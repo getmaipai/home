@@ -20,7 +20,8 @@ import { unsettled, withPending, type PendingMessage } from "./threadWindow";
 import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
-import { stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
+import { activityLine } from "./codeActivity";
+import { freeSlotWords, pausedWords, stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_ENVIRONMENTS_KEY, CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
 import { NewSessionChoices } from "./NewSessionChoices";
@@ -204,6 +205,13 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
 
   const useStandard = waiting?.offers_standard ? [{ label: i18n._({ id: "Use Standard for this message", message: "Use Standard for this message" }), onSelect: () => void run(() => codeApi.useStandard(id, waiting.turn_id), i18n._({ id: "That message is not waiting for Max any more.", message: "That message is not waiting for Max any more." })) }] : [];
   const statusLine = waiting?.line ?? view.data.coding_notice ?? (session.state === "needs_you" ? waitingWords() : stateWord(session.state));
+  // S14: a quiet notice when Coding is paused (nothing runs, and where to resume) or the message waits for a free slot; Coding that is off adds nothing here.
+  const paused = session.state === "paused" || readiness.reason === "not_paused";
+  const waitReason = (waiting as { reason?: string } | null)?.reason ?? "";
+  const freeSlot = waiting !== null && (!waiting.line || /^coding\..*sessions$/.test(waitReason));
+  const quietNotices = [...notices.map((n) => n.text), ...(paused ? [pausedWords()] : []), ...(freeSlot ? [freeSlotWords()] : [])];
+  // S5: only the newest page of a long transcript is loaded, so its counts would be too small; the line then says only when the session was last active.
+  const activity = activityLine({ messages: own, running: busyNow, now: busyNow ? now : Date.now(), lastActivityAt: session.last_activity_at, partial: messages.data?.hasEarlier === true });
   const [first, ...rest] = tabs;
   const pane = <RightPane open={paneOpen} onOpenChange={setPaneOpen} pinned={phone ? false : pinned} onPinnedChange={setPinned} companionTab={first!} tabs={rest} activeTab={paneTab} onActiveTabChange={setPaneTab} avatar={null} pinLabel={i18n._({ id: "Keep open", message: "Keep open" })} closeLabel={i18n._({ id: "Close", message: "Close" })} label={i18n._({ id: "Session details", message: "Session details" })} />;
 
@@ -237,7 +245,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
             onSend={(message) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
               return run(async () => { try { await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
-            state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
+            state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: quietNotices, activity, onCompact: async () => { const answer = await codeApi.compact(id); await refresh(); return answer.message; }, held: useStandard, speaker: view.data.speaker,
               notice: embedded ? <ComputerNotice quiet level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: stageStart(list, now) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),

@@ -202,6 +202,7 @@ function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { dat
  * routing is Phase 2. The menu is for coding chats only, so a plain chat never shows it. */
 const PlusGlyph = getIcon("plus");
 const WorkspaceGlyph = getIcon("layout-grid");
+const CompactGlyph = getIcon("minimize");
 const HELPER_KINDS = [
   { id: "local", label: () => i18n._({ id: "Local", message: "Local" }) },
   { id: "claude-code", label: () => i18n._({ id: "Claude Code", message: "Claude Code" }) },
@@ -281,6 +282,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const selectedName = data.companions.find(({ id }) => id === companionId)?.name ?? data.companionName;
   // CHAT-16: a phone has no column beside the chat, so the list opens from a visible button (the same sheet the desktop column becomes).
   const openList = inBar ? data.onToggleSheet : onHistory;
+  // S7: Compact conversation asks the open coding thread to compact itself (the thread listens for this event).
+  const compactItem = data.codingSessionId ? <DropdownMenuItem onClick={() => window.dispatchEvent(new CustomEvent("maipai:compact-session", { detail: { sessionId: data.codingSessionId } }))}><CompactGlyph className="size-4" />{i18n._({ id: "Compact conversation", message: "Compact conversation" })}</DropdownMenuItem> : null;
   const exportItems = data.conversationExists === true && data.conversationId ? <>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "md")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as Markdown", message: "Export chat as Markdown" })}</DropdownMenuItem>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "txt")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as text", message: "Export chat as text" })}</DropdownMenuItem>
@@ -307,7 +310,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
         <DropdownMenuContent align="end" density="compact">
           {onHistory ? <><DropdownMenuItem onClick={onHistory}><HistoryIcon className="size-4" />{i18n._({ id: "Chat history", message: "Chat history" })}</DropdownMenuItem><DropdownMenuSeparator /></> : null}
           <DropdownMenuItem onClick={() => setRenaming(true)}><PencilIcon className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
-          {workspaceItems}
+          {workspaceItems}{compactItem}
           {data.pinnable ? <DropdownMenuItem onClick={() => void data.onPinChange(!data.pinned)}>{data.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}{data.pinned ? "Unpin" : "Pin"}</DropdownMenuItem> : null}
           <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
           {exportItems}
@@ -347,7 +350,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" density="compact">
                 <DropdownMenuItem onClick={() => setRenaming(true)}><PencilIcon className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
-                {workspaceItems}
+                {workspaceItems}{compactItem}
                 <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
                 {exportItems}
                 {data.codingSessionId ? sessionItems : <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>}
@@ -423,7 +426,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
               <DropdownMenuItem onClick={() => setRenaming(true)}>
                 <PencilIcon className="size-4" />
                 {i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
-              {workspaceItems}
+              {workspaceItems}{compactItem}
               {data.pinnable ? (
                 <DropdownMenuItem onClick={() => void data.onPinChange(!data.pinned)}>
                   {data.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}

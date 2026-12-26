@@ -60,7 +60,7 @@ test("S8 an unknown part kind is a collapsed Details row with its kind, and does
   const view = render([msg(1, [{ type: "text", text: "Before." }, part])]);
   await waitFor(() => expect(view.getByText("Details: mystery kind")).toBeTruthy());
   expect(view.getByText("Details: mystery kind").closest("details")?.hasAttribute("open")).toBe(false);
-  expect(view.getByText("Before.")).toBeTruthy();
+  await waitFor(() => expect(view.getByText("Before.")).toBeTruthy());
 });
 
 test("S8 usage parts stay out of the thread", async () => {
