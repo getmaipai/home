@@ -48,7 +48,7 @@ export function ReviewComments({ data, path, lines }: { data: ReviewCommentsData
   const loose = (data?.comments ?? []).filter((c) => c.path === path && !shown(c)).sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   if (!data || (loose.length === 0 && !partial)) return null;
   return <ul className="flex flex-col gap-2 px-4 pt-2" data-slot="review-comments" aria-label={i18n._({ id: "Review comments", message: "Review comments" })}>
-    {partial ? <li className="text-body text-muted-foreground" data-slot="review-comments-partial">{i18n._({ id: "Some comments could not be read. Try again.", message: "Some comments could not be read. Try again." })}</li> : null}
+    {partial ? <li className="text-body text-muted-foreground" data-slot="review-comments-partial">{i18n._({ id: "Some comments did not load. Try again.", message: "Some comments did not load. Try again." })}</li> : null}
     {loose.map((c, i) => <li key={`${c.line}-${c.created_at}-${i}`}><CommentRow c={c} withLine /></li>)}
   </ul>;
 }
