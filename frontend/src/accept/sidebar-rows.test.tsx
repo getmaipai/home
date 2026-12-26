@@ -50,6 +50,8 @@ function mount(codingOn: boolean) {
     if (path === "/api/settings/coding-access") return Promise.resolve(Response.json({ allowed: codingOn, can_create: codingOn }));
     if (path === "/api/code/sessions") return Promise.resolve(Response.json(codingOn ? SESSIONS : []));
     if (path.includes("/turns")) return Promise.resolve(Response.json([]));
+    // The usage meter shows only what the hub reports (4c51404ae): the options route carries Claude Code's weekly window.
+    if (path === "/api/code/workers/claude-code/options") return Promise.resolve(Response.json({ state: "ready", line: null, models: [], efforts: [], current: { model: null, effort: null }, limits: { windows: [{ window: "weekly", label: "Weekly limit", used_percent: 23 }], exhausted: false } }));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
   window.history.replaceState({}, "", "/chat");
