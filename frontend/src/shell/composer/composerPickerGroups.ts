@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import type { ComposerPickerGroup, ComposerPickerItem } from "@maipai/ui/src/elements/composer-agent-picker";
 import { workerUsage, type WorkerUsage } from "@/shell/composer/workerUsage";
-import { codeAgentFixtures, PERMISSION_MODES, permissionWords, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
+import { codeAgentFixtures, mergeLiveAgents, PERMISSION_MODES, permissionWords, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
 export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
 export interface PickerHandlers { permission: PermissionMode; onPermission: (mode: PermissionMode) => void; onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void }
@@ -45,9 +45,9 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
 }
 
 /** The picker's groups: Auto; "On this Home" (the Answer style choices and the local coder); "Outside agents". Code rows only for coding-on people. */
-export function buildPickerGroups(opts: { codingOn: boolean; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers }): ComposerPickerGroup[] {
+export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly CodeAgentFixture[]; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers }): ComposerPickerGroup[] {
   const { codingOn, choice, chat, handlers } = opts;
-  const agents = codingOn ? codeAgentFixtures() : [];
+  const agents = codingOn ? opts.agents ?? mergeLiveAgents(codeAgentFixtures(), {}) : [];
   const usage = workerUsage(codingOn);
   const local = agents.find((agent) => agent.id === "local");
   const outside = agents.filter((agent) => agent.id !== "local");

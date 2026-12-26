@@ -80,6 +80,30 @@ export function permissionDefs(fullAccess: boolean = FULL_ACCESS_AVAILABLE): rea
 export function permissionWords(mode: PermissionMode): string { return (permissionDefs(true).find((def) => def.id === mode) ?? permissionDefs(true)[1]!).label; }
 export const PERMISSION_MODES: readonly PermissionMode[] = permissionDefs().map((def) => def.id);
 
+/** What a worker's options route reported (same shape for every worker); the local coder's levels are the tier names the hub returns. */
+export interface LiveWorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string }[]; current: { model: string | null; effort: string | null } }
+export interface LiveAgentData { codex?: LiveWorkerOptions; "claude-code"?: LiveWorkerOptions; tiers?: readonly string[] }
+const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** S1: the picker's agent list. The lists come from the programs (a route that answers); a route that does not answer keeps the fixture.
+ * A worker that is not ready shows the route's own line and no lists. The Claude API row stays hidden (not available on this home). */
+export function mergeLiveAgents(fixtures: readonly CodeAgentFixture[], live: LiveAgentData): readonly CodeAgentFixture[] {
+  return fixtures.filter((agent) => agent.id !== "claude-api").map((agent): CodeAgentFixture => {
+    if (agent.id === "local") {
+      if (!live.tiers || live.tiers.length === 0) return agent;
+      const models = live.tiers.map((tier) => agent.models.find((m) => m.value === tier) ?? { value: tier, label: cap(tier) });
+      return { ...agent, models, defaultModel: models.some((m) => m.value === agent.defaultModel) ? agent.defaultModel : models[0]!.value };
+    }
+    const options = agent.id === "codex" ? live.codex : agent.id === "claude-code" ? live["claude-code"] : undefined;
+    if (!options || !Array.isArray(options.models) || !Array.isArray(options.efforts)) return agent;
+    if (options.state !== "ready") return { ...agent, ready: false, note: options.line ?? agent.note, usage: "", models: [], efforts: [], meters: [] };
+    const models = options.models.map((m) => ({ value: m.id, label: m.name, ...(m.description ? { detail: m.description } : {}) }));
+    const efforts = options.efforts.map((e) => e.id as Effort);
+    return { ...agent, ready: true, models, efforts, meters: [],
+      defaultModel: options.current.model ?? models[0]?.value ?? agent.defaultModel, defaultEffort: (options.current.effort ?? efforts[0] ?? agent.defaultEffort) as Effort };
+  });
+}
+
 export function defaultChoiceForAgent(agent: CodeAgentFixture): ComposerChoice {
   return { kind: "code", agent: agent.id, model: agent.defaultModel, effort: agent.defaultEffort };
 }

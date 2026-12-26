@@ -1,10 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { codeApi, type WorkerOptions } from "@/apps/code/codeApi";
-import { workerRoute, type CodeAgentId } from "./composerPick";
+import { codeAgentFixtures, mergeLiveAgents, workerRoute, type CodeAgentFixture, type CodeAgentId } from "./composerPick";
 
 /** S1: the one worker-agnostic options hook. A worker is a route name; the lists are whatever the program reports, never hard-coded.
  * The local coder has no route (its levels come from /api/code/sessions/tiers), so it stays disabled here. */
 export function useWorkerOptions(agent: CodeAgentId) {
   const route = workerRoute(agent);
   return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: route !== null, staleTime: 60_000, retry: false });
+}
+
+/** S1: the picker's agent list with the live lists merged in; a 404 or an error on any route keeps that agent's fixture. */
+export function useLiveAgents(codingOn: boolean): readonly CodeAgentFixture[] {
+  const codex = useWorkerOptions("codex").data;
+  const claude = useWorkerOptions("claude-code").data;
+  const tiers = useQuery({ queryKey: ["code-tiers"], queryFn: () => codeApi.tiers(), staleTime: 60_000, retry: false }).data;
+  return mergeLiveAgents(codingOn ? codeAgentFixtures() : [], { ...(codex ? { codex } : {}), ...(claude ? { "claude-code": claude } : {}), ...(tiers ? { tiers: tiers.tiers } : {}) });
 }

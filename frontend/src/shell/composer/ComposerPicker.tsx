@@ -5,7 +5,8 @@ import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-pick
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
-import { codeAgentFixtures, defaultChoiceForAgent, pickLabel, setPick, takeMenuRequest, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
+import { useLiveAgents } from "@/shell/composer/useWorkerOptions";
+import { defaultChoiceForAgent, pickLabel, setPick, takeMenuRequest, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
 
 // Built on the kit's ComposerAgentPicker: no Home look, only data, handlers and copy. Phase 1 data is fixture (composerPick.ts).
 
@@ -32,13 +33,13 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   const chat = !adult ? [] : MODE_CHOICES.filter((c) => (c.id === "instant" ? capability === "switchable" : capability !== "none")).map((c) => ({ id: c.id, word: c.word, line: c.line }));
   const chatWord = (id: "instant" | "thinking") => MODE_CHOICES.find((c) => c.id === id)?.word ?? id;
   const label = pickLabel(choice, chatWord);
-  const agents = codeAgentFixtures();
+  const agents = useLiveAgents(codingOn);
   const accessible = i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: label } });
   return {
     label, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? (agents.find((a) => a.id === choice.agent)?.name ?? "") : "" } }) } : {}),
     groups: buildPickerGroups({
-      codingOn, choice, chat,
+      codingOn, agents, choice, chat,
       handlers: {
         permission, onPermission: (mode) => setPick({ permission: mode }),
         onModel: (agent, model) => setPick({ choice: { kind: "code", agent: agent.id, model, effort: choice.kind === "code" && choice.agent === agent.id ? choice.effort : agent.defaultEffort } }),

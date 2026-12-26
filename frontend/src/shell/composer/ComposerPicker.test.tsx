@@ -29,7 +29,7 @@ beforeEach(() => { resetPickStore(); modes = []; });
 afterEach(cleanup);
 
 describe("Auto picker", () => {
-  test("closed it says Auto; open it lists On this Home and Outside agents with usage and a Set up row", () => {
+  test("closed it says Auto; open it lists On this Home and Outside agents with usage (Claude API is hidden: not available on this home)", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     expect(view.getByRole("button", { name: "Who answers: Auto" }).textContent).toContain("Auto");
     open(view, /^Who answers/);
@@ -39,7 +39,7 @@ describe("Auto picker", () => {
     expect(view.getByRole("menuitemradio", { name: /Codex, 41% of the 5 hour limit used/ })).toBeTruthy();
     expect(view.getByText("stays home").className).not.toContain("font-mono");
     expect(view.container.querySelectorAll('[data-slot="composer-agent-icon"] svg').length).toBeGreaterThanOrEqual(5);
-    expect(view.getByRole("menuitem", { name: /Claude API.*Set up/ })).toBeTruthy();
+    expect(view.queryByRole("menuitem", { name: /Claude API/ })).toBeNull();
   });
 
   test("a coding-off person sees only Auto and the chat choices: no outside agent, no local coder, no Set up, no permissions", () => {
