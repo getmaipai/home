@@ -29,6 +29,9 @@ export const CODING_FAILURE_COPY = {
   outside_version: "The installed agent program does not match what Home expects. Ask an admin to reinstall it in Settings, Accounts, then tap Retry.",
   outside_network: "Home could not reach the agent's online service. Check the internet connection, then tap Retry.",
   outside_login: "The agent is not signed in. Sign in again in Settings, Accounts, then tap Retry.",
+  quiet_stop: "The agent went quiet for too long, so Home stopped it. Nothing is running. Tap Retry, or send a message to carry on.",
+  session_max_time: "This session reached its time limit, so its agent was stopped. Your files are kept. Tap Retry to start it again, or ask an admin to raise the limit in Settings, Coding.",
+  session_idle_stop: "This session sat unused for a while, so its agent was stopped. Your files are kept. Tap Retry to start it again.",
   agent_unverified: "The computer's helper could not check its coding agent, so nothing ran. Install the agent again on that computer, then tap Retry.",
 } as const;
 
