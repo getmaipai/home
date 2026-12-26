@@ -63,7 +63,7 @@ describe("the import upload route", () => {
       const res = await upload("noscan", [{ name: "README.md", body: "# hi\n" }]);
       expect(res.status).toBe(503);
       expect(((await res.json()) as { error: string }).error).toBe(GITLEAKS_MISSING_LINE);
-      expect(GITLEAKS_MISSING_LINE).toContain("Ask an admin");
+      expect(GITLEAKS_MISSING_LINE).toContain("coding component");
       expect(readdirSync(ensureProjectsRoot(actor.id))).not.toContain("noscan");
     } finally { setImportScanner(null); }
   });

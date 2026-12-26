@@ -1,4 +1,0 @@
-{
-  "_note": "lockSha256 is the SHA-256 of bun.lock beside it. The lock carries the registry's SHA-512 for every package, including the Claude and Codex programs the two adapters bring. After changing package.json run: bash scripts/acp-pins.sh refresh",
-  "lockSha256": "b2dee585ac9e300c7b982232b4e10146a352c5c3aa26712343deeaf19bc3b3e2"
-}

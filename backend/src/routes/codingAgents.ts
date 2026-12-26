@@ -1,29 +1,24 @@
-// The outside coding agents add-on, /api/code/agents. Thin: status and the one install/update action, both from lib/codingAgentInstall.ts.
-// Anyone signed in may read the status (the Code app says why an agent is unavailable); only an owner or admin may install, because it downloads files to the hub.
+// The outside coding agents, read only: /api/code/agents. Says where each program stands (installed, not installed yet, broken) and what to do. Home installs nothing:
+// an admin installs the parts with the Stack. Anyone signed in may read it (the Code app says why an agent is unavailable).
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
-import { requireAuth, requireRole } from "@/middleware/auth";
-import { agentInstallStatus, installAgents, syncAgentsIssue } from "@/lib/codingAgentInstall";
+import { requireAuth } from "@/middleware/auth";
+import { agentInstallStatus, syncAgentsIssue } from "@/lib/codingAgentInstall";
 
 export const codingAgentsRoutes = apiRouter();
 const Status = z.object({
-  state: z.enum(["not_installed", "ready", "wrong_version", "broken", "installing", "failed"]),
+  state: z.enum(["not_installed", "ready", "wrong_version", "broken"]),
   line: z.string().nullable(),
-  action: z.enum(["install", "update"]).nullable(),
+  action: z.null(),
   description: z.string(),
-  workers: z.array(z.object({ worker: z.enum(["claude-code", "codex", "fence", "gitleaks"]), name: z.string(), pinned: z.string(), installed: z.string().nullable(), ok: z.boolean() })),
+  workers: z.array(z.object({ worker: z.enum(["claude-code", "codex", "fence", "gitleaks"]), name: z.string(), pinned: z.string().nullable(), installed: z.string().nullable(), ok: z.boolean() })),
 });
-const view = (s: ReturnType<typeof agentInstallStatus>) => ({ state: s.state, line: s.line, action: s.action, description: s.description, workers: s.workers });
-const errors = { 401: "Not signed in", 403: "Not allowed" };
-
 const statusR = createRoute({
-  method: "get", path: "/", tags: ["Code"], summary: "Whether the Codex and Claude Code helpers are installed on this home, and the one action that fixes it", middleware: [requireAuth] as const,
-  responses: { 200: { content: { "application/json": { schema: Status } }, description: "Status in plain words; line says what to do when not ready." }, ...errorResponses(errors) },
+  method: "get", path: "/", tags: ["Code"], summary: "Whether the Codex and Claude Code helpers, their sandbox and the secret check are installed on this home", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: Status } }, description: "Status in plain words; line says what to do when not ready." }, ...errorResponses({ 401: "Not signed in" }) },
 });
-codingAgentsRoutes.openapi(statusR, (c) => { const status = agentInstallStatus(); syncAgentsIssue(status); return c.json(view(status), 200); });
-
-const installR = createRoute({
-  method: "post", path: "/install", tags: ["Code"], summary: "Install or update the Codex and Claude Code helpers into the hub's own folder", middleware: [requireRole("owner", "admin")] as const,
-  responses: { 200: { content: { "application/json": { schema: Status } }, description: "The status after the install finished (or failed, with a line saying what to do)." }, ...errorResponses(errors) },
+codingAgentsRoutes.openapi(statusR, (c) => {
+  const status = agentInstallStatus();
+  syncAgentsIssue(status);
+  return c.json({ state: status.state, line: status.line, action: null, description: status.description, workers: status.workers }, 200);
 });
-codingAgentsRoutes.openapi(installR, async (c) => { const status = await installAgents(); syncAgentsIssue(status); return c.json(view(status), 200); });

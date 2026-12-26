@@ -60,11 +60,6 @@ export interface InstallStatus {
 let robotReleaseInstall: { state: "running"; completedBytes: number; totalBytes: number } | null = null;
 export function setRobotReleaseInstall(value: typeof robotReleaseInstall): void { robotReleaseInstall = value; cache = null; }
 
-/** The outside coding agents add-on (lib/codingAgentInstall.ts) while it installs: one item on the strip, like the robot app. It never changes `state` or `chatReady`. */
-let agentsInstalling = false;
-export function setAgentsInstall(running: boolean): void { agentsInstalling = running; cache = null; }
-export const agentsInstallRunning = (): boolean => agentsInstalling;
-
 export const EMPTY_INSTALL: InstallStatus = {
   state: "none", chatReady: false, complete: false, percent: 0, completedBytes: 0, totalBytes: 0,
   bytesPerSecond: null, etaSeconds: null, items: [], problem: null, stage: null, stageLabel: null, background: null,
@@ -189,10 +184,6 @@ export async function getInstallStatus(): Promise<InstallStatus> {
   }
   if (robotReleaseInstall) {
     const item: InstallItem = { id: "robot-app", model: "robot-app", role: null, label: "Robot app", state: "running", completedBytes: robotReleaseInstall.completedBytes, totalBytes: robotReleaseInstall.totalBytes, reason: null };
-    value = { ...value, items: [...value.items, item] };
-  }
-  if (agentsInstalling) {
-    const item: InstallItem = { id: "coding-agents", model: "coding-agents", role: null, label: "Coding agents", state: "running", completedBytes: 0, totalBytes: 0, reason: null };
     value = { ...value, items: [...value.items, item] };
   }
   cache = { at: Date.now(), value };

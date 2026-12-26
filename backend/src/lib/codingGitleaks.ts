@@ -16,7 +16,7 @@ export interface GitleaksRun { code: number; stderr: string }
 export type GitleaksRunner = (args: string[], cwd: string) => Promise<GitleaksRun | "missing">;
 
 const ISSUE = { source: "coding", key: "gitleaks_missing" } as const;
-export const GITLEAKS_MISSING_LINE = "The secret check tool is not installed on this home. Ask an admin to install it in Settings, Coding agents.";
+export const GITLEAKS_MISSING_LINE = "The secret check tool is not installed on this home yet. It comes with the coding component, so ask an admin to install the coding component with the Stack.";
 
 /** A CodingSessionError that says the secret check could not run, so a caller can tell it from any other session error: "unavailable" (not installed) or "failed" (ran but gave no answer). */
 export type SecretCheckTrouble = CodingSessionError & { secretCheck: "unavailable" | "failed" };
@@ -53,7 +53,7 @@ export function createGitleaksScanner(run: GitleaksRunner = realGitleaksRunner):
       // Scans the commits reachable from the branch, in the clean copy only; never the agent's workspace.
       const out = await run(["git", "--no-banner", "--redact", "--exit-code", "1", "--report-format", "json", "--report-path", report, "--log-opts", ref, dir], dir);
       if (out === "missing") {
-        await raiseIssue({ source: ISSUE.source, key: ISSUE.key, severity: "warning", title: "The secret check for Code sessions is not installed", detail: "Home checks a session's changes with gitleaks before it pushes. Ask an admin to install it in Settings, Coding agents, then push again." }).catch(() => undefined);
+        await raiseIssue({ source: ISSUE.source, key: ISSUE.key, severity: "warning", title: "The secret check for Code sessions is not installed", detail: "Home checks a session's changes with gitleaks before it pushes. Ask an admin to install the coding component with the Stack, then push again." }).catch(() => undefined);
         throw trouble("unavailable", GITLEAKS_MISSING_LINE);
       }
       try { await resolveIssue(ISSUE.source, ISSUE.key, { suppressNotification: true }); } catch { /* the row closes on the next good run */ }
