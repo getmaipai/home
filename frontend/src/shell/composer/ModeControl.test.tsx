@@ -15,12 +15,12 @@ describe("ModeControl", () => {
     for (const label of ["Plan", "Asks first", "Auto-accept edits"]) expect(await view.findByRole("menuitemradio", { name: new RegExp(label) })).toBeTruthy();
     expect(view.getAllByRole("menuitemradio").length).toBe(3);
     expect(view.queryByRole("menuitemradio", { name: /Full access/ })).toBeNull();
-    expect(view.getByText(/plans and makes no edits/i)).toBeTruthy();
+    expect(view.getByText(/plans only/i)).toBeTruthy();
   });
   test("each description says what the hub really does: Auto-accept edits also runs commands", async () => {
     const view = render(<ModeControl mode="ask" onMode={() => {}} />);
     open(view);
-    expect(await view.findByText("Edits files and runs commands without asking.")).toBeTruthy();
+    expect(await view.findByText("Edits, runs commands, no asking.")).toBeTruthy();
     expect(view.queryByText(/commands still ask/i)).toBeNull();
   });
   test("Full access is never the default and never restored from storage", () => {

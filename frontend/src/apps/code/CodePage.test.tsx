@@ -303,7 +303,7 @@ describe("the Code app page", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyDown(window, { key: "o", ctrlKey: true, shiftKey: true });
     // CODE-UI-04: in a session the keys open the small New session card; Start goes to the new-session page.
-    expect(await within(document.body).findByText("Starts fresh. This chat stays as it is.")).toBeTruthy();
+    expect(await within(document.body).findByText("Starts fresh. This chat stays.")).toBeTruthy();
     fireEvent.click(within(document.body).getByRole("button", { name: "Start" }));
     expect(await within(document.body).findByText("What should we build?")).toBeTruthy();
   });
@@ -351,7 +351,7 @@ describe("the Code app page", () => {
     const base = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith("/api/code/sessions") && (init?.method ?? "GET") === "GET" ? Promise.resolve(Response.json([])) : base(input, init)) as unknown as typeof fetch;
     open("/apps/code");
-    expect(await within(document.body).findByText(/Your sessions will show up here/)).toBeTruthy();
+    expect(await within(document.body).findByText(/No sessions yet/)).toBeTruthy();
   });
   test("the composer and the session list are reachable by their names", async () => {
     open("/apps/code/csess-abc123");

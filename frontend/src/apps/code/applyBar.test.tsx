@@ -73,7 +73,7 @@ describe("the apply bar", () => {
     planBody = { added: [], modified: [], deleted: [], applied: false };
     open("hub_folder");
     fireEvent.click(await within(document.body).findByRole("button", { name: "Apply to my folder" }));
-    await within(document.body).findByText("There is nothing new to apply.");
+    await within(document.body).findByText("Nothing new to apply.");
   });
   test("Undo posts and restores the folder", async () => {
     open("hub_folder");
@@ -81,7 +81,7 @@ describe("the apply bar", () => {
     fireEvent.click(await within(document.body).findByRole("button", { name: "Apply" }));
     await within(document.body).findByText("Applied to your folder.");
     fireEvent.click(within(document.body).getByRole("button", { name: "Undo" }));
-    await within(document.body).findByText("Your folder is back the way it was.");
+    await within(document.body).findByText("Folder restored.");
     expect(calls).toContain("POST /api/code/sessions/csess-abc123/apply/undo");
   });
 });

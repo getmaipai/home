@@ -29,7 +29,7 @@ export const ChatWorkspaceTabs = memo(function ChatWorkspaceTabs({ sessionId }: 
   // Offered only when the hub lets this person open the live terminal (a person who may not never sees the tab).
   const terminalTab = useMemo(() => terminalAllowed ? { id: "code-terminal", label: i18n._({ id: "Terminal", message: "Terminal" }), content: <TerminalPane id={sessionId} /> } : null, [terminalAllowed, sessionId]);
   // No preview source exists yet, so the tab says so plainly.
-  const previewTab = useMemo(() => ({ id: "code-preview", label: i18n._({ id: "Preview", message: "Preview" }), content: <EmptyState icon="monitor" text={i18n._({ id: "No preview running. A page the agent starts shows here.", message: "No preview running. A page the agent starts shows here." })} /> }), []);
+  const previewTab = useMemo(() => ({ id: "code-preview", label: i18n._({ id: "Preview", message: "Preview" }), content: <EmptyState icon="monitor" text={i18n._({ id: "No preview running.", message: "No preview running." })} /> }), []);
   // Offered only for an unattended session or one that already holds cycles; the branch is the workspace's real git branch from the same view.
   const cycles = view.data?.session.unattended_cycles;
   const unattended = view.data?.session.mode === "unattended" || (cycles?.length ?? 0) > 0;

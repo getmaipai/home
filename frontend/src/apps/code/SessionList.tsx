@@ -48,13 +48,13 @@ export function CodeSidebar({ sessions, currentId, column, mobile = false, filte
   const open = (id: string) => { if (filtered) { filtered.open(id); return; } navigate(`/apps/code/${id}`); column.setSearch(""); if (mobile) column.setSheetOpen(false); };
   const go = (to: string) => { navigate(to); if (mobile) column.setSheetOpen(false); };
   const newSession = () => { if (filtered) { filtered.onNew(); if (mobile) column.setSheetOpen(false); } else go("/apps/code"); };
-  const first = i18n._({ id: "Your sessions will show up here. Start one with New session.", message: "Your sessions will show up here. Start one with New session." });
-  const noMatch = i18n._({ id: "No session matches that. Clear the search to see them all.", message: "No session matches that. Clear the search to see them all." });
+  const first = i18n._({ id: "No sessions yet. Start one.", message: "No sessions yet. Start one." });
+  const noMatch = i18n._({ id: "No match. Clear the search.", message: "No match. Clear the search." });
   const empty = filtered
-    ? (shown.length > 0 ? null : query ? noMatch : filtered.needsYouOnly ? i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." }) : archivedCount > 0 && !showArchived ? i18n._({ id: "Every session is archived. Show archived sessions to see them.", message: "Every session is archived. Show archived sessions to see them." }) : first)
+    ? (shown.length > 0 ? null : query ? noMatch : filtered.needsYouOnly ? i18n._({ id: "Nothing needs you right now.", message: "Nothing needs you right now." }) : archivedCount > 0 && !showArchived ? i18n._({ id: "All archived. Show archived.", message: "All archived. Show archived." }) : first)
     : sessions.length === 0
     ? first
-    : shown.length === 0 ? (query ? noMatch : i18n._({ id: "Every session is archived. Show archived sessions to see them.", message: "Every session is archived. Show archived sessions to see them." })) : null;
+    : shown.length === 0 ? (query ? noMatch : i18n._({ id: "All archived. Show archived.", message: "All archived. Show archived." })) : null;
   const searchable = filtered ? sessions.length > 0 || query !== "" || filtered.needsYouOnly || archivedCount > 0 : sessions.length > 0;
   // One list for the wide column and the phone sheet: pinned first, then the day groups, archived behind a toggle. A phone row is 48 px tall and shows its menu button always.
   const list = <div data-slot="code-session-list" className="flex flex-col">

@@ -37,14 +37,14 @@ describe("S11: the footer tells the truth about the mode", () => {
   test("a change during a running turn says it applies from the next step; none while idle", async () => {
     const view = mount("ask", "working");
     await waitFor(() => expect(view.container.querySelector("[data-fact=mode]")).not.toBeNull());
-    expect(view.queryByText("A change applies from the next step")).toBeNull();
+    expect(view.queryByText("Applies from the next step")).toBeNull();
     act(() => noteModeChange("s1", true));
-    expect(view.getByText("A change applies from the next step")).toBeTruthy();
+    expect(view.getByText("Applies from the next step")).toBeTruthy();
     view.unmount();
     clearModeChange();
     const idle = mount("ask", "idle");
     await waitFor(() => expect(idle.container.querySelector("[data-fact=mode]")).not.toBeNull());
     act(() => noteModeChange("s1", false));
-    expect(idle.queryByText("A change applies from the next step")).toBeNull();
+    expect(idle.queryByText("Applies from the next step")).toBeNull();
   });
 });

@@ -53,7 +53,7 @@ export function NewSessionChoices({ session, computer, speaker, onClose }: { ses
   return <div data-slot="code-new-session-card" className="flex flex-col gap-4">
       <DialogHeader>
         <DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle>
-        <DialogDescription>{i18n._({ id: "Starts fresh. This chat stays as it is.", message: "Starts fresh. This chat stays as it is." })}</DialogDescription>
+        <DialogDescription>{i18n._({ id: "Starts fresh. This chat stays.", message: "Starts fresh. This chat stays." })}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-2">
         {computer ? <div className={row} data-slot="code-new-computer"><span>{i18n._({ id: "Computer", message: "Computer" })}</span><span className={value}>{computer}</span></div> : null}

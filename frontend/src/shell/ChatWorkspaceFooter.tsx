@@ -56,7 +56,7 @@ export function ChatWorkspaceFooter() {
   const listed = PERMISSION_MODES.includes(sessionMode);
   const shown = listed ? sessionMode : permission;
   const modeLabel = listed ? undefined : modeName(sessionMode);
-  const hintLine = hint ? <p role="status" data-slot="mode-hint" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "A change applies from the next step", message: "A change applies from the next step" })}</p> : null;
+  const hintLine = hint ? <p role="status" data-slot="mode-hint" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "Applies from the next step", message: "Applies from the next step" })}</p> : null;
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
   if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} /></div> : null;

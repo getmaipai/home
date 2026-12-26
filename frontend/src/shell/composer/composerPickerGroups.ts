@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import type { ComposerPickerGroup, ComposerPickerItem } from "@maipai/ui/src/elements/composer-agent-picker";
+import { WORKER_ICON } from "@/shell/composer/workerIcons";
 import { workerUsage, type WorkerUsage } from "@/shell/composer/workerUsage";
 import { codeAgentFixtures, mergeLiveAgents, PERMISSION_MODES, permissionWords, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
@@ -8,7 +9,6 @@ export interface PickerHandlers { permission: PermissionMode; onPermission: (mod
 
 const EFFORT_WORDS: Record<Effort, string> = { low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" };
 
-const AGENT_ICONS: Record<CodeAgentFixture["id"], string> = { local: "cpu", "claude-code": "terminal", codex: "code", "claude-api": "key-round" };
 
 /** A usage figure says what it measures: "41% used" at the end of the row, "41% of the 5 hour limit used" for the tooltip. A worker with no meter (the local coder) says where it runs instead. All figures come from workerUsage(). */
 function usageWords(agent: CodeAgentFixture, usage: WorkerUsage | undefined): Pick<ComposerPickerItem, "meta" | "metaHint" | "description"> {
@@ -24,13 +24,13 @@ function detailMeters(agent: CodeAgentFixture, usage: WorkerUsage | undefined): 
 }
 
 function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers, usage: readonly WorkerUsage[]): ComposerPickerItem {
-  if (!agent.ready) return { id: `code:${agent.id}`, name: agent.name, icon: AGENT_ICONS[agent.id], actionLabel: i18n._({ id: "Set up", message: "Set up" }) };
+  if (!agent.ready) return { id: `code:${agent.id}`, name: agent.name, icon: WORKER_ICON[agent.id], actionLabel: i18n._({ id: "Set up", message: "Set up" }) };
   const on = choice.kind === "code" && choice.agent === agent.id;
   const model = on ? choice.model : agent.defaultModel;
   const effort = on ? choice.effort : agent.defaultEffort;
   const isLocal = agent.id === "local";
   return {
-    id: `code:${agent.id}`, name: agent.name, icon: AGENT_ICONS[agent.id], selected: on, ...usageWords(agent, usage.find((u) => u.id === agent.id)),
+    id: `code:${agent.id}`, name: agent.name, icon: WORKER_ICON[agent.id], selected: on, ...usageWords(agent, usage.find((u) => u.id === agent.id)),
     detail: {
       title: agent.name, note: agent.note,
       sections: [
@@ -56,7 +56,7 @@ export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly C
     ...(local ? [agentItem(local, choice, handlers, usage)] : []),
   ];
   return [
-    { id: "auto", items: [{ id: "auto", name: i18n._({ id: "Auto", message: "Auto" }), icon: "sparkles", description: i18n._({ id: "your companion decides", message: "your companion decides" }), selected: choice.kind === "auto" }] },
+    { id: "auto", items: [{ id: "auto", name: i18n._({ id: "Auto", message: "Auto" }), icon: "sparkles", description: i18n._({ id: "companion decides", message: "companion decides" }), selected: choice.kind === "auto" }] },
     ...(home.length > 0 ? [{ id: "home", label: i18n._({ id: "On this Home", message: "On this Home" }), items: home }] : []),
     ...(outside.length > 0 ? [{ id: "outside", label: i18n._({ id: "Outside agents", message: "Outside agents" }), items: outside.map((agent) => agentItem(agent, choice, handlers, usage)) }] : []),
   ];

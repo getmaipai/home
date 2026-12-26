@@ -6,6 +6,7 @@ import type { CodeSession } from "@/apps/code/codeApi";
 import { waitsOnOwner } from "@/apps/code/codeList";
 import { whereWords } from "@/apps/code/SessionRow";
 import { stateWord } from "@/apps/code/codeTranscript";
+import { workerIconOfKind } from "@/shell/composer/workerIcons";
 
 export type RowKind = "chat" | "code" | "picture" | "video" | "song" | "voice";
 /** The kit icon for the kind of the last activity. */
@@ -80,7 +81,7 @@ export function buildSidebarRows({ threads, sessions, codingOn }: { threads: rea
     const nested = parentThread !== undefined && kids.get(s.parent_session_id!)?.some((k) => k.id === s.id) === true;
     const line = rowLine(s, helpers.length, lifted);
     out[t.id] = {
-      icon: KIND_ICON.code,
+      icon: workerIconOfKind(s.agent_kind),
       line,
       ...(running(s) ? { running: true } : {}),
       ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : {}),

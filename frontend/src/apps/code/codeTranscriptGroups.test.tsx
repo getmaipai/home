@@ -35,9 +35,9 @@ describe("what never folds", () => {
 
 describe("mode help and the footer", () => {
   test("each mode has one line of help", () => {
-    expect(modeHelp("ask")).toBe("Asks before it changes a file or runs a command.");
-    expect(modeHelp("auto_edit")).toBe("Edits files and runs commands by itself.");
-    expect(modeHelp("plan")).toBe("Reads and proposes a plan. Changes nothing.");
+    expect(modeHelp("ask")).toBe("Asks before edits or commands.");
+    expect(modeHelp("auto_edit")).toBe("Edits and runs commands alone.");
+    expect(modeHelp("plan")).toBe("Plans only. Changes nothing.");
   });
   const session = (repo: CodeSession["repo"]) => ({ repo }) as CodeSession;
   test("the footer says where the session runs", () => {

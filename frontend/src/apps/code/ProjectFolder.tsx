@@ -21,7 +21,7 @@ const parentOf = (path: string): string => { const parts = path.split("/").filte
 const lastPart = (path: string): string => path.split("/").filter(Boolean).pop() ?? path;
 /** An archive's own name without its extension: thermostat.tar.gz names the folder thermostat. */
 const stemOf = (name: string): string => name.replace(/\.tar\.gz$/i, "").replace(/\.(zip|tar)$/i, "") || name;
-const browseFailed = () => i18n._({ id: "Home couldn't open that folder. Go up a level or pick another folder, then try again.", message: "Home couldn't open that folder. Go up a level or pick another folder, then try again." });
+const browseFailed = () => i18n._({ id: "Could not open that folder. Go up or pick another.", message: "Could not open that folder. Go up or pick another." });
 
 const pickerCopy = (): FolderPickerCopy => ({
   title: i18n._({ id: "My projects", message: "My projects" }),
@@ -31,11 +31,11 @@ const pickerCopy = (): FolderPickerCopy => ({
   newFolderNameLabel: i18n._({ id: "Name for the new folder", message: "Name for the new folder" }),
   createLabel: i18n._({ id: "Create folder", message: "Create folder" }),
   cancelLabel: i18n._({ id: "Cancel", message: "Cancel" }),
-  emptyText: i18n._({ id: "There are no folders in here yet. Use this folder, or upload one below.", message: "There are no folders in here yet. Use this folder, or upload one below." }),
+  emptyText: i18n._({ id: "No folders here yet.", message: "No folders here yet." }),
   errorText: browseFailed(),
   retryLabel: i18n._({ id: "Try again", message: "Try again" }),
   loadingLabel: i18n._({ id: "Loading folders", message: "Loading folders" }),
-  freeSpaceLabel: (formatted) => i18n._({ id: "{formatted} free on this drive", message: "{formatted} free on this drive", values: { formatted } }),
+  freeSpaceLabel: (formatted) => i18n._({ id: "{formatted} free", message: "{formatted} free", values: { formatted } }),
 });
 
 /** A hub answer missing a field reads as an empty projects folder rather than breaking the popover. */
@@ -80,7 +80,7 @@ export function ProjectFolder({ value, onChange, label, extra }: { value: string
     try {
       const landed = await codeApi.uploadProject(root, { files: picked });
       choose(landed.path.replace(/^projects\//, ""));
-    } catch (reason) { setError(codeErrorLine(reason, i18n._({ id: "The upload did not land. Try again.", message: "The upload did not land. Try again." }))); }
+    } catch (reason) { setError(codeErrorLine(reason, i18n._({ id: "Upload failed. Try again.", message: "Upload failed. Try again." }))); }
     finally { setLoading(false); }
   }
 
@@ -89,7 +89,7 @@ export function ProjectFolder({ value, onChange, label, extra }: { value: string
     try {
       const landed = await codeApi.uploadProject(stemOf(file.name), { archive: file });
       choose(landed.path.replace(/^projects\//, ""));
-    } catch (reason) { setError(codeErrorLine(reason, i18n._({ id: "The upload did not land. Try again.", message: "The upload did not land. Try again." }))); }
+    } catch (reason) { setError(codeErrorLine(reason, i18n._({ id: "Upload failed. Try again.", message: "Upload failed. Try again." }))); }
     finally { setLoading(false); }
   }
 
@@ -108,7 +108,7 @@ export function ProjectFolder({ value, onChange, label, extra }: { value: string
       <Stack data-slot="code-project-folder-panel" className="w-80 max-w-[calc(100vw-2rem)]">
         <PopoverHeader>
           <PopoverTitle>{i18n._({ id: "Where this session runs", message: "Where this session runs" })}</PopoverTitle>
-          <PopoverDescription>{i18n._({ id: "Pick a projects folder on this hub, or upload one.", message: "Pick a projects folder on this hub, or upload one." })}</PopoverDescription>
+          <PopoverDescription>{i18n._({ id: "Pick or upload a folder.", message: "Pick or upload a folder." })}</PopoverDescription>
         </PopoverHeader>
         {extra ? <>{extra}<Separator /></> : null}
         <FolderPicker

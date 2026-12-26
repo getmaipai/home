@@ -268,7 +268,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{i18n._({ id: "Choose a workspace", message: "Choose a workspace" })}</DialogTitle>
-          <DialogDescription>{i18n._({ id: "Choose one of your coding sessions to attach to this chat.", message: "Choose one of your coding sessions to attach to this chat." })}</DialogDescription>
+          <DialogDescription>{i18n._({ id: "Attach a coding session.", message: "Attach a coding session." })}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1">
           {data.codingSessions?.map((session) => <Button key={session.id} type="button" variant="ghost" onClick={() => void selectWorkspace(session.id)}>{session.title}</Button>)}

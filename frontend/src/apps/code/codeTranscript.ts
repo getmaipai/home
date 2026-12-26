@@ -255,11 +255,11 @@ export function groupWords(parts: readonly { type: string; toolName?: string }[]
 /** One line of help for what the mode does before it touches the workspace. */
 export function modeHelp(mode: CodeSession["mode"]): string {
   switch (mode) {
-    case "ask": return i18n._({ id: "Asks before it changes a file or runs a command.", message: "Asks before it changes a file or runs a command." });
-    case "auto_edit": return i18n._({ id: "Edits files and runs commands by itself.", message: "Edits files and runs commands by itself." });
-    case "unattended": return i18n._({ id: "Works through small steps alone and stops when tests keep failing.", message: "Works through small steps alone and stops when tests keep failing." });
-    case "measure_first": return i18n._({ id: "Measures the problem first, fixes it, then checks each fix with proof.", message: "Measures the problem first, fixes it, then checks each fix with proof." });
-    default: return i18n._({ id: "Reads and proposes a plan. Changes nothing.", message: "Reads and proposes a plan. Changes nothing." });
+    case "ask": return i18n._({ id: "Asks before edits or commands.", message: "Asks before edits or commands." });
+    case "auto_edit": return i18n._({ id: "Edits and runs commands alone.", message: "Edits and runs commands alone." });
+    case "unattended": return i18n._({ id: "Works alone, stops on failures.", message: "Works alone, stops on failures." });
+    case "measure_first": return i18n._({ id: "Measures, fixes, then proves.", message: "Measures, fixes, then proves." });
+    default: return i18n._({ id: "Plans only. Changes nothing.", message: "Plans only. Changes nothing." });
   }
 }
 

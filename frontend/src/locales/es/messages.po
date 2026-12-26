@@ -317,7 +317,7 @@ msgstr "{count, plural, one {# muestra facial guardada.} other {# muestras facia
 
 #. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:17
-#: src/shell/sidebar/sidebarRows.ts:53
+#: src/shell/sidebar/sidebarRows.ts:54
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# archivo cambiado} other {# archivos cambiados}}"
 
@@ -346,7 +346,7 @@ msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# archivo} other {# archivos}}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:52
+#: src/shell/sidebar/sidebarRows.ts:53
 msgid "{count, plural, one {# helper working} other {# helpers working}}"
 msgstr ""
 
@@ -767,6 +767,10 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:38
+msgid "{formatted} free"
+msgstr "{formatted} libres"
+
+#. js-lingui-explicit-id
 #: src/apps/setup/StorageStep.tsx:37
 #, needs-review
 msgid "{formatted} free on this drive"
@@ -1182,13 +1186,13 @@ msgid "{n} turns"
 msgstr "{n} turnos"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:42
+#: src/shell/sidebar/sidebarRows.ts:43
 #, needs-review
 msgid "{n}d"
 msgstr "{n} d"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:41
+#: src/shell/sidebar/sidebarRows.ts:42
 #, needs-review
 msgid "{n}h"
 msgstr "{n} h"
@@ -1199,7 +1203,7 @@ msgid "{n}k tokens"
 msgstr "{n} mil tokens"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:40
+#: src/shell/sidebar/sidebarRows.ts:41
 #, needs-review
 msgid "{n}m"
 msgstr "{n} min"
@@ -1462,6 +1466,11 @@ msgid "{name} taken out of the bar."
 msgstr "{name} quitado de la barra."
 
 #. js-lingui-explicit-id
+#: src/apps/code/codingSessionDialogs.tsx:67
+msgid "{name} takes a side task, reports back."
+msgstr "{name} toma una tarea aparte e informa."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:20
 #, needs-review
 msgid "notification.engines.update_applied"
@@ -1528,11 +1537,6 @@ msgstr "{name} se volverá a abrir cuando termine la tarea."
 #, needs-review
 msgid "{name} will stay closed when the job is done."
 msgstr "{name} seguirá cerrado cuando termine la tarea."
-
-#. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:67
-msgid "{name} works on its own task beside this session and reports back here."
-msgstr "{name} trabaja en su propia tarea junto a esta sesión y informa aquí."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:192
@@ -2351,11 +2355,6 @@ msgstr ""
 #, needs-review
 msgid "setting.ease.preset.help"
 msgstr "Un paquete de ajustes de comodidad: tamaño de texto, espaciado, tamaño de botones, contraste, calma y asistentes. Elige uno y luego cambia cualquier ajuste individual abajo. Se trata de comodidad, no de edad, y nunca cambia lo que es seguro o permitido."
-
-#. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:59
-msgid "A change applies from the next step"
-msgstr "Un cambio se aplica desde el siguiente paso"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:113
@@ -4277,6 +4276,12 @@ msgid "All apps"
 msgstr "Todas las apps"
 
 #. js-lingui-explicit-id
+#: src/apps/code/SessionList.tsx:54
+#: src/apps/code/SessionList.tsx:57
+msgid "All archived. Show archived."
+msgstr "Todo archivado. Muestra los archivados."
+
+#. js-lingui-explicit-id
 #: src/shell/TitleSwitcher.tsx:46
 msgid "All chats"
 msgstr "Todos los chats"
@@ -4455,6 +4460,11 @@ msgstr ""
 #, needs-review
 msgid "setting.vision.on_request.enabled.label"
 msgstr "Permitir visión cuando se solicite"
+
+#. js-lingui-explicit-id
+#: src/apps/code/PermissionSheet.tsx:52
+msgid "Allowance not removed. Try again."
+msgstr "No se quitó el permiso. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:34
@@ -5052,6 +5062,11 @@ msgid "Applied."
 msgstr "Aplicado."
 
 #. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceFooter.tsx:59
+msgid "Applies from the next step"
+msgstr "Se aplica en el siguiente paso"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:302
 msgid "Applies to everyone at home"
 msgstr ""
@@ -5100,6 +5115,11 @@ msgstr ""
 #: src/shell/pages/MusicStudioView.tsx:205
 msgid "Apply EQ"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:23
+msgid "Apply failed. Check the session is running, then try again."
+msgstr "No se aplicó. Comprueba que la sesión sigue activa y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/HostTuneStep.tsx:112
@@ -5454,14 +5474,10 @@ msgid "Asks before each command"
 msgstr "Pregunta antes de cada comando"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:73
-msgid "Asks before edits and commands."
-msgstr "Pregunta antes de editar o ejecutar comandos."
-
-#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:258
-msgid "Asks before it changes a file or runs a command."
-msgstr ""
+#: src/shell/composer/composerPick.ts:73
+msgid "Asks before edits or commands."
+msgstr "Pregunta antes de editar o ejecutar."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:14
@@ -5524,6 +5540,11 @@ msgstr ""
 #: src/apps/reminders/PriceWatchesView.tsx:17
 msgid "At your price"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:268
+msgid "Attach a coding session."
+msgstr "Adjunta una sesión de código."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:197
@@ -7211,11 +7232,6 @@ msgid "Change companion"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:189
-msgid "Change how much the agent asks first"
-msgstr "Cambia cuánto pregunta el agente antes de actuar"
-
-#. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:235
 msgid "Change how this voice sounds. You can leave a box empty to keep it as it is."
 msgstr ""
@@ -7463,7 +7479,7 @@ msgstr "Charles"
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
 #: src/shell/Routes.tsx:734
-#: src/shell/sidebar/sidebarRows.ts:123
+#: src/shell/sidebar/sidebarRows.ts:124
 #, needs-review
 msgid "Chat"
 msgstr "Chat"
@@ -8478,11 +8494,6 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Elige un ordenador o añade uno mayor para la IA."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:268
-msgid "Choose one of your coding sessions to attach to this chat."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/mediaHost.tsx:663
 msgid "Choose one of your own pictures, or add a new one."
 msgstr ""
@@ -9254,7 +9265,7 @@ msgid "setting.robot.face.color.option_label.cloud"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:123
+#: src/shell/sidebar/sidebarRows.ts:124
 msgid "Code"
 msgstr ""
 
@@ -9652,6 +9663,11 @@ msgstr ""
 #: src/apps/settings/RobotCompanionChoices.tsx:58
 msgid "Companion and controls"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:59
+msgid "companion decides"
+msgstr "decide tu compañero"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:207
@@ -10804,6 +10820,11 @@ msgid "Could not load alarms. Check your connection and try again."
 msgstr "No se pudieron cargar las alarmas. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/apps/code/PermissionSheet.tsx:46
+msgid "Could not load allowances. Check your connection, then retry."
+msgstr "No se cargaron los permisos. Revisa tu conexión y reintenta."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:63
 #, needs-review
 msgid "Could not load assistant keys."
@@ -11353,6 +11374,11 @@ msgid "Could not open that file. Pick it again, or open another file."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/ProjectFolder.tsx:24
+msgid "Could not open that folder. Go up or pick another."
+msgstr "No se pudo abrir esa carpeta. Sube un nivel o elige otra."
+
+#. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:76
 msgid "Could not open that note."
 msgstr ""
@@ -11476,12 +11502,6 @@ msgstr "No se pudo leer el registro de la sesión. Inténtalo de nuevo."
 #: src/apps/settings/VoiceSamplePicker.tsx:60
 msgid "Could not read the words. Type them in, or leave this empty."
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/PermissionSheet.tsx:46
-#, needs-review
-msgid "Could not read what this session allows. Check your connection, then open the sheet again."
-msgstr "No se pudo leer lo que permite esta sesión. Revisa tu conexión y vuelve a abrir el panel."
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteSuggestions.tsx:24
@@ -13867,7 +13887,7 @@ msgstr "No me notifiques sobre compartidos de"
 #: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/settings/SettingsAreaPage.tsx:267
 #: src/shell/pages/status/StatusBoard.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:128
+#: src/shell/sidebar/sidebarRows.ts:129
 #: src/shell/workStateWords.ts:17
 msgid "Done"
 msgstr "Hecho"
@@ -14429,20 +14449,20 @@ msgid "Edit skill"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:259
+msgid "Edits and runs commands alone."
+msgstr "Edita y ejecuta comandos solo."
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:15
 #, needs-review
 msgid "Edits by itself"
 msgstr "Edita por su cuenta"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:259
-msgid "Edits files and runs commands by itself."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:74
-msgid "Edits files and runs commands without asking."
-msgstr "Edita archivos y ejecuta comandos sin preguntar."
+msgid "Edits, runs commands, no asking."
+msgstr "Edita y ejecuta sin preguntar."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:186
@@ -15016,12 +15036,6 @@ msgid "Every school morning at 7:15 remind Mia to pack her bag; Fridays also rem
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:54
-#: src/apps/code/SessionList.tsx:57
-msgid "Every session is archived. Show archived sessions to see them."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1409
 msgid "setting.notifications.read_aloud.option.all-brief"
 msgstr ""
@@ -15420,7 +15434,7 @@ msgstr "falló"
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
-#: src/shell/sidebar/sidebarRows.ts:128
+#: src/shell/sidebar/sidebarRows.ts:129
 #: src/shell/workStateWords.ts:20
 msgid "Failed"
 msgstr ""
@@ -15996,6 +16010,11 @@ msgstr "Nombre de la carpeta (opcional)"
 #, needs-review
 msgid "Folder on that computer"
 msgstr "Carpeta en ese equipo"
+
+#. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:83
+msgid "Folder restored."
+msgstr "Carpeta restaurada."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StorageMove.tsx:80
@@ -17399,6 +17418,11 @@ msgid "setting.search.source_mode.web.option.live"
 msgstr "Va a internet incluso cuando la biblioteca ya tiene una coincidencia."
 
 #. js-lingui-explicit-id
+#: src/apps/code/codingSessionDialogs.tsx:53
+msgid "Goes to Trash with its changes. The chat stays."
+msgstr "Va a la papelera con sus cambios. El chat se queda."
+
+#. js-lingui-explicit-id
 #: src/shell/RailProfile.tsx:43
 #, needs-review
 msgid "Good"
@@ -18647,7 +18671,6 @@ msgid "Home couldn't make your backup key. Press Download again. If it fails aga
 msgstr "Home no pudo crear tu clave de copia de seguridad. Pulsa Descargar otra vez. Si falla de nuevo, Home mostrará una solución en Ajustes de Home, Reparaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:24
 #: src/apps/setup/StorageStep.tsx:20
 #, needs-review
 msgid "Home couldn't open that folder. Go up a level or pick another folder, then try again."
@@ -20725,11 +20748,6 @@ msgid "It may have finished already. Refresh the page and try again."
 msgstr "Puede que ya haya terminado. Actualiza la página y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:53
-msgid "It moves to Trash with its changes and notes, and the chat stays without a workspace."
-msgstr "Va a la Papelera con sus cambios y notas, y el chat queda sin espacio de trabajo."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:247
 #, needs-review
 msgid "It replaces the current starting picture, and the animations made from the old one are made again."
@@ -21464,7 +21482,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:46
 #: src/shell/pages/performance/LabelsBody.tsx:28
-#: src/shell/sidebar/sidebarRows.ts:138
+#: src/shell/sidebar/sidebarRows.ts:139
 #, needs-review
 msgid "Kind"
 msgstr "Tipo"
@@ -25178,8 +25196,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:261
-msgid "Measures the problem first, fixes it, then checks each fix with proof."
-msgstr ""
+msgid "Measures, fixes, then proves."
+msgstr "Mide, corrige y comprueba."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:165
@@ -26347,11 +26365,6 @@ msgid "Name the album and say how it sounds. Home adds the cover and the songs i
 msgstr "Nombra el álbum y di cómo suena. Home añade la portada y las canciones en el chat."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatProjects.tsx:145
-msgid "Name the project and set its icon and instructions."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:214
 #, needs-review
 msgid "setting.coding.network_allowlist.help"
@@ -26397,6 +26410,11 @@ msgstr ""
 #: src/shell/pages/settings/RuntimeSkills.tsx:64
 msgid "Name, for example Bedtime story"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatProjects.tsx:145
+msgid "Name, icon, instructions."
+msgstr "Nombre, icono, instrucciones."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1136
@@ -26589,7 +26607,7 @@ msgstr "Necesita configuración"
 #: src/shell/pages/CompanionsPage.tsx:346
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/CompanionsPage.tsx:349
-#: src/shell/sidebar/sidebarRows.ts:127
+#: src/shell/sidebar/sidebarRows.ts:128
 #: src/shell/TitleSwitcher.tsx:43
 #: src/shell/workStateWords.ts:12
 #: src/shell/workStateWords.ts:13
@@ -26640,9 +26658,8 @@ msgstr "Nombre de la red"
 
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:44
-#, needs-review
-msgid "Network: only the hosts you allow"
-msgstr "Red: solo los servidores que permitas"
+msgid "Network: allowed hosts only"
+msgstr "Red: solo hosts permitidos"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2512
@@ -26801,6 +26818,7 @@ msgstr "Nueva clave de Coding"
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:414
 #: src/shell/AmbientCompanionPane.tsx:414
+#: src/shell/composer/composerPick.ts:192
 #, needs-review
 msgid "New conversation"
 msgstr "Nueva conversación"
@@ -27445,6 +27463,11 @@ msgid "No fixes yet. Add a word below, like Nguyen said as win."
 msgstr "Aún no hay correcciones. Agrega una palabra abajo, como Nguyen que se diga win."
 
 #. js-lingui-explicit-id
+#: src/apps/code/ProjectFolder.tsx:34
+msgid "No folders here yet."
+msgstr "Aún no hay carpetas."
+
+#. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:53
 #, needs-review
 msgid "No goals yet. Add one, or ask in chat: \"I want to learn guitar\"."
@@ -27481,6 +27504,11 @@ msgstr ""
 #, needs-review
 msgid "No maintenance is scheduled."
 msgstr "No hay mantenimiento programado."
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionList.tsx:52
+msgid "No match. Clear the search."
+msgstr "Sin resultados. Borra la búsqueda."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MediaSearchPage.tsx:30
@@ -27630,8 +27658,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/ChatWorkspaceTabs.tsx:32
-msgid "No preview running. A page the agent starts shows here."
-msgstr "No hay ninguna vista previa en marcha. Una página que inicie el agente aparece aquí."
+msgid "No preview running."
+msgstr "Sin vista previa activa."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/PriceWatchesView.tsx:57
@@ -27801,14 +27829,14 @@ msgid "No saved versions yet. Each save of this note adds one here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:52
-msgid "No session matches that. Clear the search to see them all."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/projects/ProjectDetailPage.tsx:76
 msgid "No sessions in this project yet. Start one from a chat and it appears here."
 msgstr "Todavía no hay sesiones en este proyecto. Inicia una desde un chat y aparecerá aquí."
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionList.tsx:51
+msgid "No sessions yet. Start one."
+msgstr "Aún no hay sesiones. Inicia una."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:206
@@ -28643,6 +28671,11 @@ msgid "Nothing needs you right now."
 msgstr "Nada necesita de ti ahora mismo."
 
 #. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:69
+msgid "Nothing new to apply."
+msgstr "Nada nuevo que aplicar."
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/ListMain.tsx:57
 #, needs-review
 msgid "Nothing on the list yet"
@@ -28808,7 +28841,7 @@ msgid "setting.companion.voice.lively_adult.label"
 msgstr "Voz de Nova"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:39
+#: src/shell/sidebar/sidebarRows.ts:40
 #, needs-review
 msgid "now"
 msgstr "ahora"
@@ -31229,11 +31262,6 @@ msgid "Pick a person to see or change their voice."
 msgstr "Elige una persona para ver o cambiar su voz."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:111
-msgid "Pick a projects folder on this hub, or upload one."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:73
 msgid "Pick a song and the second where the sound starts. Home makes a new version of the song and keeps the first one."
 msgstr ""
@@ -31303,6 +31331,11 @@ msgstr "Elige uno y se pone en la barra de arriba."
 #, needs-review
 msgid "Pick one of your own clips to put after this one."
 msgstr "Elige uno de tus clips para ponerlo después de este."
+
+#. js-lingui-explicit-id
+#: src/apps/code/ProjectFolder.tsx:111
+msgid "Pick or upload a folder."
+msgstr "Elige o sube una carpeta."
 
 #. js-lingui-explicit-id
 #: src/apps/code/newStart.tsx:24
@@ -31533,7 +31566,7 @@ msgstr ""
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:32
 #: src/shell/pages/settings/MediaCardViews.tsx:60
-#: src/shell/sidebar/sidebarRows.ts:123
+#: src/shell/sidebar/sidebarRows.ts:124
 #, needs-review
 msgid "Pictures"
 msgstr "Imágenes"
@@ -31802,14 +31835,14 @@ msgid "Plan {done} of {total}"
 msgstr "Plan {done} de {total}"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:193
-msgid "Plan first, change nothing yet"
-msgstr "Primero el plan, sin cambiar nada todavía"
-
-#. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:255
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:193
+msgid "Plan, change nothing"
+msgstr "Planifica, no cambia nada"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/statusAppHistory.ts:44
@@ -31823,6 +31856,16 @@ msgstr "mantenimiento programado por {time}"
 #, needs-review
 msgid "Plans only"
 msgstr "Solo planifica"
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:262
+msgid "Plans only. Changes nothing."
+msgstr "Solo planifica. No cambia nada."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:72
+msgid "Plans only. No edits."
+msgstr "Solo planifica. Sin ediciones."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:46
@@ -32268,6 +32311,11 @@ msgid "Preview again"
 msgstr "Otra vista previa"
 
 #. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:67
+msgid "Preview first. You can undo."
+msgstr "Vista previa primero. Se puede deshacer."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:45
 #, needs-review
 msgid "Preview not available in this browser."
@@ -32404,7 +32452,7 @@ msgid "Progress"
 msgstr "Progreso"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:139
+#: src/shell/sidebar/sidebarRows.ts:140
 #, needs-review
 msgid "Project"
 msgstr "Proyecto"
@@ -33063,11 +33111,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1406
 msgid "setting.notifications.read_aloud.does"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:262
-msgid "Reads and proposes a plan. Changes nothing."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -36406,11 +36449,6 @@ msgid "see the live roster"
 msgstr "ver la lista en vivo"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ApplyBar.tsx:67
-msgid "See what changes first. You can undo it."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:50
 msgid "See what was made for you"
 msgstr ""
@@ -36847,6 +36885,11 @@ msgstr "Configurado para todo el hogar por {admin}."
 #: src/shell/pages/personAccessCopy.ts:18
 msgid "Set for this person"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:189
+msgid "Set how much it asks"
+msgstr "Ajusta cuánto pregunta"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotCompanionChoices.tsx:100
@@ -38777,7 +38820,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:142
-#: src/shell/sidebar/sidebarRows.ts:124
+#: src/shell/sidebar/sidebarRows.ts:125
 #, needs-review
 msgid "Songs"
 msgstr "Canciones"
@@ -39373,11 +39416,6 @@ msgid "Start a new chat"
 msgstr "Empezar un chat nuevo"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:192
-msgid "Start a new conversation"
-msgstr "Empezar una conversación nueva"
-
-#. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:197
 msgid "Start a workspace"
 msgstr ""
@@ -39650,11 +39688,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:56
-msgid "Starts fresh. This chat stays as it is."
-msgstr ""
+msgid "Starts fresh. This chat stays."
+msgstr "Empieza de cero. Este chat se queda."
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:140
+#: src/shell/sidebar/sidebarRows.ts:141
 #, needs-review
 msgid "State"
 msgstr "Estado"
@@ -39923,8 +39961,8 @@ msgstr "Detener la tarea"
 
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:191
-msgid "Stop the answer in progress"
-msgstr "Detener la respuesta en curso"
+msgid "Stop the answer"
+msgstr "Detener la respuesta"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:239
@@ -41113,12 +41151,6 @@ msgid "api.error.alarm_invalid"
 msgstr "Esa alarma no es válida. Revisa la hora y los días, e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/PermissionSheet.tsx:52
-#, needs-review
-msgid "That allowance is still on the list. Open the sheet again to see what stands."
-msgstr "Ese permiso sigue en la lista. Vuelve a abrir el panel para ver qué queda."
-
-#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:40
 #, needs-review
 msgid "api.error.backup_unreadable"
@@ -41797,11 +41829,6 @@ msgid "The agent may"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:72
-msgid "The agent plans and makes no edits."
-msgstr "El agente planea y no hace ediciones."
-
-#. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:313
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
@@ -41934,12 +41961,6 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:1144
 msgid "setting.integrations.microsoft_client_id.help"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/ApplyBar.tsx:23
-#, needs-review
-msgid "The apply did not go through. Check the session is still running, then try again."
-msgstr "No se pudo aplicar. Comprueba que la sesión siga activa e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:197
@@ -43149,8 +43170,8 @@ msgstr "No se silenció al remitente"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codingSessionDialogs.tsx:46
-msgid "The session did not end. Try again in a moment."
-msgstr "La sesión no terminó. Inténtalo de nuevo en un momento."
+msgid "The session did not end. Try again."
+msgstr "La sesión no terminó. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:184
@@ -43159,8 +43180,8 @@ msgstr "Se creó la sesión, pero su primer mensaje no salió. Envíalo de nuevo
 
 #. js-lingui-explicit-id
 #: src/apps/code/codingSessionDialogs.tsx:58
-msgid "The session was not deleted. Try again in a moment."
-msgstr "La sesión no se eliminó. Inténtalo de nuevo en un momento."
+msgid "The session was not deleted. Try again."
+msgstr "No se eliminó la sesión. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1108
@@ -43420,13 +43441,6 @@ msgid "The update did not finish"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:83
-#: src/apps/code/ProjectFolder.tsx:92
-#, needs-review
-msgid "The upload did not land. Try again."
-msgstr "La subida no llegó. Inténtalo de nuevo."
-
-#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:115
 #, needs-review
 msgid "api.error.upload_interrupted"
@@ -43571,11 +43585,6 @@ msgid "The weather needs a Home location."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:41
-msgid "The work in progress stops now. The chat and its files stay, and you can start a new session in this chat."
-msgstr "El trabajo en curso se detiene ahora. El chat y sus archivos se quedan, y puedes iniciar una sesión nueva en este chat."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:199
 #, needs-review
 msgid "The work was not stopped"
@@ -43595,11 +43604,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:245
 msgid "them"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:34
-msgid "There are no folders in here yet. Use this folder, or upload one below."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -43630,12 +43634,6 @@ msgstr "No hay suficiente espacio"
 #, needs-review
 msgid "api.error.list_restore_none"
 msgstr "No queda nada para restaurar. Actualiza la lista e inténtalo de nuevo."
-
-#. js-lingui-explicit-id
-#: src/apps/code/ApplyBar.tsx:69
-#, needs-review
-msgid "There is nothing new to apply."
-msgstr "No hay nada nuevo que aplicar."
 
 #. js-lingui-explicit-id
 #: src/apps/scheduled/ScheduledPage.tsx:44
@@ -46111,6 +46109,12 @@ msgid "Upload failed. Choose the file and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/ProjectFolder.tsx:83
+#: src/apps/code/ProjectFolder.tsx:92
+msgid "Upload failed. Try again."
+msgstr "Falló la subida. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:279
 #, needs-review
 msgid "Upload Photo"
@@ -46724,7 +46728,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:33
 #: src/shell/pages/settings/MediaCardViews.tsx:67
-#: src/shell/sidebar/sidebarRows.ts:124
+#: src/shell/sidebar/sidebarRows.ts:125
 #, needs-review
 msgid "Videos"
 msgstr "Vídeos"
@@ -46862,7 +46866,7 @@ msgstr ""
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/settings/settingsViews.tsx:200
 #: src/shell/pages/status/StatusComponents.tsx:30
-#: src/shell/sidebar/sidebarRows.ts:124
+#: src/shell/sidebar/sidebarRows.ts:125
 #, needs-review
 msgid "Voice"
 msgstr "Voz"
@@ -48168,6 +48172,11 @@ msgid "Where it runs"
 msgstr "Dónde se ejecuta"
 
 #. js-lingui-explicit-id
+#: src/apps/code/PermissionSheet.tsx:39
+msgid "Where it runs and what it may do."
+msgstr "Dónde corre y qué puede hacer."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2163
 #, needs-review
 msgid "setting.search.source_mode.help"
@@ -48197,12 +48206,6 @@ msgstr "Dónde guarda el Stack sus archivos y qué tan llena está cada unidad."
 #: src/apps/code/ProjectFolder.tsx:110
 msgid "Where this session runs"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/PermissionSheet.tsx:39
-#, needs-review
-msgid "Where this session works and what it may do without asking again."
-msgstr "Dónde trabaja esta sesión y qué puede hacer sin volver a preguntar."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:256
@@ -48770,6 +48773,11 @@ msgid "setting.learning.curiosity.label"
 msgstr "Descubrir qué están haciendo las personas"
 
 #. js-lingui-explicit-id
+#: src/apps/code/codingSessionDialogs.tsx:41
+msgid "Work stops now. Chat and files stay."
+msgstr "El trabajo se detiene ya. El chat y los archivos se quedan."
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:525
 #, needs-review
 msgid "Worked for {minutes, plural, one {# minute} other {# minutes}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
@@ -48793,7 +48801,7 @@ msgstr "Trabajó durante {seconds, plural, one {# segundo} other {# segundos}}, 
 #: src/shell/pages/status/StatusApps.tsx:51
 #: src/shell/pages/status/StatusComponents.tsx:159
 #: src/shell/pages/StatusPage.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:127
+#: src/shell/sidebar/sidebarRows.ts:128
 #: src/shell/statusApps.ts:6
 #: src/shell/workStateWords.ts:9
 #, needs-review
@@ -48839,8 +48847,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:260
-msgid "Works through small steps alone and stops when tests keep failing."
-msgstr ""
+msgid "Works alone, stops on failures."
+msgstr "Trabaja solo, se detiene si falla."
 
 #. js-lingui-explicit-id
 #: src/shell/Routes.tsx:132
@@ -49692,11 +49700,6 @@ msgid "setting.notifications.read_aloud.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:59
-msgid "your companion decides"
-msgstr "lo decide tu compañero"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:218
 #, needs-review
 msgid "Your companion will not ask about that again."
@@ -49822,12 +49825,6 @@ msgstr "La IA privada de tu familia, en tu propio hogar."
 #: src/shell/InstallDock.tsx:126
 msgid "Your film is ready."
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/ApplyBar.tsx:83
-#, needs-review
-msgid "Your folder is back the way it was."
-msgstr "Tu carpeta vuelve a estar como antes."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:50
@@ -50125,11 +50122,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1372
 msgid "setting.notifications.bark.server.help"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:51
-msgid "Your sessions will show up here. Start one with New session."
 msgstr ""
 
 #. js-lingui-explicit-id
