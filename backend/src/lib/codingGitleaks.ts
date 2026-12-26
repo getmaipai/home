@@ -23,8 +23,11 @@ export type SecretCheckTrouble = CodingSessionError & { secretCheck: "unavailabl
 const trouble = (kind: "unavailable" | "failed", message: string): SecretCheckTrouble => Object.assign(new CodingSessionError("not_allowed", message), { secretCheck: kind });
 export const secretCheckTrouble = (e: unknown): SecretCheckTrouble | null => e instanceof CodingSessionError && "secretCheck" in e ? (e as SecretCheckTrouble) : null;
 
+/** The secret scanner program: MAIPAI_GITLEAKS_BIN (when that file exists), then the Stack's folder, then PATH. The readiness item and the scanner both ask here. */
+export const secretScannerPath = (): string | null => codingProgramPath("gitleaks", { override: process.env.MAIPAI_GITLEAKS_BIN });
+
 export const realGitleaksRunner: GitleaksRunner = async (args, cwd) => {
-  const bin = codingProgramPath("gitleaks");
+  const bin = secretScannerPath();
   if (!bin) return "missing";
   try {
     const child = Bun.spawn([bin, ...args], { cwd, stdout: "ignore", stderr: "pipe", env: { PATH: process.env.PATH ?? "", HOME: cwd } });

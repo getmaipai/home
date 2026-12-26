@@ -4,7 +4,8 @@
 import { accessSync, constants, existsSync } from "node:fs";
 import path from "node:path";
 import { codingPausedByAdmin } from "@/lib/codingPause";
-import { codingProgramsMissing } from "@/lib/codingAgentInstall";
+import { ACP_WORKERS, CODING_COMPONENT_MISSING_LINE, acpInstalled } from "@/lib/codingAcp";
+import { GITLEAKS_MISSING_LINE, secretScannerPath } from "@/lib/codingGitleaks";
 import { codingWorkspaceRoot } from "@/lib/codingShare";
 import { sandboxGatewayUrl } from "@/lib/codingGatewayAddress";
 import { sandboxBridgeAddress, sandboxBridgePort, sandboxListenerFailure } from "@/lib/codingSandboxListener";
@@ -18,7 +19,7 @@ import { replayAgentServing } from "@/lib/codingReplay";
 import { networkAllowlistReading, parseNetworkAllowlist, NETWORK_ALLOWLIST_KEY, type NetworkAllowlistReading } from "@/lib/codingNetworkAllowlist";
 
 export type CodeReadyId = "coding_on" | "not_paused" | "engine" | "model" | "folder" | "sandbox" | "exec" | "gateway" | "agents";
-export interface CodeReadyItem { id: CodeReadyId; ok: boolean; say: string; who: "an admin" | "the computer's owner" | "nobody" }
+export interface CodeReadyItem { id: CodeReadyId; ok: boolean; say: string; who: "an admin" | "the computer's owner" | "nobody"; /** True for an item that is advisory: red here never keeps Code from being ready. */ optional?: true }
 export interface CodeReady {
   ready: boolean;
   /** The first thing missing, as one sentence and who does it; null when Code can run. */
@@ -110,7 +111,7 @@ const realDeps: CodeReadyDeps = {
   sandboxUrl: () => sandboxGatewayUrl(),
   port: () => homePort(),
   replayServes: replayAgentServing,
-  programsMissing: () => codingProgramsMissing(),
+  programsMissing: () => (!ACP_WORKERS.every((worker) => acpInstalled(worker)) ? CODING_COMPONENT_MISSING_LINE : secretScannerPath() === null ? GITLEAKS_MISSING_LINE : null),
 };
 
 let runtimeCache: { at: number; reading: RuntimeReading } | null = null;
@@ -173,6 +174,7 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
   // but never keeps Code from being ready.
   const programs = deps.programsMissing?.() ?? null;
   add("agents", programs === null, programs ?? "The coding component is installed: the outside agents and the secret check are found.");
+  items[items.length - 1]!.optional = true;
 
   const parsedHosts = parseNetworkAllowlist(deps.setting(NETWORK_ALLOWLIST_KEY) ?? "");
   const listedHosts = parsedHosts.ok ? parsedHosts.hosts : [];
@@ -180,7 +182,7 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
   // The workbench's replay agent serves every turn itself: the pieces a real engine needs are not missing, they are not used.
   if (deps.replayServes?.() === true) for (const item of items) if (!item.ok) { item.ok = true; item.say = "The demo agent plays this turn, so nothing here is needed."; item.who = "nobody"; }
 
-  const firstBad = items.find((item) => !item.ok && item.id !== "agents");
+  const firstBad = items.find((item) => !item.ok && item.optional !== true);
   return {
     ready: !firstBad,
     first_missing: firstBad ? { id: firstBad.id, say: firstBad.say, who: firstBad.who } : null,

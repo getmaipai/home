@@ -33,6 +33,7 @@ describe("codeReady: the coding component", () => {
     expect(item.ok).toBe(false);
     expect(item.say).toBe(CODING_COMPONENT_MISSING_LINE);
     expect(item.who).toBe("an admin");
+    expect(item.optional).toBe(true);
     expect(r.ready).toBe(true);
     expect(r.first_missing).toBeNull();
   });
