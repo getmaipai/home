@@ -7,6 +7,8 @@ const fill = (text) => text.split("{{CWD}}").join(process.cwd()).split("{{HOME}}
 const records = readFileSync(process.argv[2], "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(fill(l)));
 let at = 0; const ids = new Map();
 if (process.env.REPLAY_PID) appendFileSync(process.env.REPLAY_PID, `${process.pid}\n`);
+// REPLAY_ENV names a file that gets what this process was started with: the config home it was pointed at, and whether any provider key or token reached it (names only, never a value).
+if (process.env.REPLAY_ENV) appendFileSync(process.env.REPLAY_ENV, `${JSON.stringify({ pid: process.pid, cwd: process.cwd(), HOME: process.env.HOME ?? null, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR ?? null, secrets: Object.keys(process.env).filter((k) => /KEY|TOKEN|SECRET/.test(k)) })}\n`);
 const pump = () => {
   while (at < records.length && records[at].d === "a") {
     const m = { ...records[at++].m };

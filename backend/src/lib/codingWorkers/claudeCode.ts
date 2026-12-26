@@ -16,6 +16,9 @@ export const CLAUDE_OPTION = { model: "model", effort: "effort", mode: "mode" } 
  * reaches Home's own brake, which decides by the session's level: Asks first shows the card, Edits by itself answers file changes itself,
  * Works alone follows its own rules. `auto`, `acceptEdits` and `bypassPermissions` are never used: they would act with no ask.
  */
+/** What "send now" does for Claude Code, said plainly (the adapter can queue prompts itself, but Home starts one program per turn and keeps its own queue). */
+export const CLAUDE_SEND_NOW = "Claude Code takes one message at a time here: send now stops the run in flight and sends your message on the same session.";
+
 export function claudeModeFor(homeMode: string | null | undefined): "default" | "plan" { return homeMode === "plan" ? "plan" : "default"; }
 
 type Option = { id?: unknown; currentValue?: unknown; options?: { value?: unknown; name?: unknown }[] };

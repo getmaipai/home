@@ -32,7 +32,7 @@ describe("Claude Code row 10: failures", () => {
   });
   test("network down: the real program goes silent and retries without an error, so Home ends a silent turn itself and says to check the connection", async () => {
     const started = Date.now();
-    await expect(runTurn(claudeRig("quiet"), seenHost().host)).rejects.toMatchObject({ reason: "outside_network" });
+    await expect(runTurn(claudeRig("quiet", { quietMs: 400 }), seenHost().host)).rejects.toMatchObject({ reason: "outside_network" });
     expect(Date.now() - started).toBeLessThan(15_000);
     expect(codingFailureLine("outside_network")).toMatch(/could not reach.*internet connection.*Retry/);
   }, 20_000);

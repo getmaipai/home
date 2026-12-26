@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { createAcpAgent, type AcpMcpServer } from "@/lib/codingAcp";
 import { claudeCodeHooks } from "@/lib/codingWorkers/claudeCode";
+import { __setPersonHomeRootForTests } from "@/lib/codingPersonHome";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { registerCodingAgent } from "@/lib/codingTurns";
 import type { AgentEvent, CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
@@ -17,8 +18,12 @@ import type { PersonRow } from "@/types";
 
 const DIR = join(import.meta.dir, "fixtures", "acp-claude");
 export const REPLAY = join(DIR, "replay.mjs");
-export type Fixture = "start" | "deny" | "resume" | "cancel" | "helper" | "signedout" | "quiet" | "limit" | "oldversion";
+export type Fixture = "start" | "deny" | "resume" | "cancel" | "helper" | "signedout" | "quiet" | "limit" | "oldversion" | "expired" | "authnote";
 export const fixturePath = (name: Fixture): string => join(DIR, `${name}.ndjson`);
+
+/** Every person's private config home in these tests lives under this throwaway folder, never the real data folder. */
+export const HOMES = mkdtempSync(join(tmpdir(), "claude-homes-"));
+export const useTestHomes = (): void => __setPersonHomeRootForTests(HOMES);
 
 export interface ClaudeRig {
   agent: ReturnType<typeof createAcpAgent>;
@@ -28,26 +33,30 @@ export interface ClaudeRig {
   sent(): { method?: string; params?: any; result?: any }[];
   /** The process ids of every stand-in adapter this rig started. */
   pids(): number[];
+  /** What each stand-in adapter was started with: its config home, and the names of any key or token variable that reached it. */
+  envs(): { pid: number; cwd: string; HOME: string | null; CLAUDE_CONFIG_DIR: string | null; secrets: string[] }[];
   choice: { model: string | null; effort: string | null; mode: string };
   use(fixture: Fixture): void;
 }
 /** Home's ACP agent for Claude Code over a replayed recording. `prior` makes the next turn load a stored session (every recording but `start` begins with a load). */
-export function claudeRig(fixture: Fixture, over: { personId?: string; prior?: boolean; mcpServers?: () => AcpMcpServer[]; mayUseOutside?: () => boolean; /** Keep the adapter's session id in the person's trail, as Home does for real. */ trail?: boolean } = {}): ClaudeRig {
+export function claudeRig(fixture: Fixture, over: { personId?: string; prior?: boolean; mcpServers?: () => AcpMcpServer[]; mayUseOutside?: () => boolean; /** Keep the adapter's session id in the person's trail, as Home does for real. */ trail?: boolean; /** A short silence limit for the watchdog rows. */ quietMs?: number; env?: NodeJS.ProcessEnv } = {}): ClaudeRig {
+  useTestHomes();
   const workspace = mkdtempSync(join(tmpdir(), "claude-row-")); writeFileSync(join(workspace, "hello.txt"), "hello from the check\n");
   const log = join(mkdtempSync(join(tmpdir(), "claude-sent-")), "sent.ndjson");
-  const pidFile = `${log}.pid`;
+  const pidFile = `${log}.pid`; const envFile = `${log}.env`;
   const memory = new Map<string, string>(); let current = fixture; let prior = over.prior ?? fixture !== "start";
   const choice = { model: "haiku" as string | null, effort: "low" as string | null, mode: "ask" };
   const agent = createAcpAgent({
     worker: "claude-code",
-    launch: () => ({ cmd: process.execPath, args: [REPLAY, fixturePath(current)], env: { REPLAY_LOG: log, REPLAY_PID: pidFile } }),
+    launch: () => ({ cmd: process.execPath, args: [REPLAY, fixturePath(current)], env: { REPLAY_LOG: log, REPLAY_PID: pidFile, REPLAY_ENV: envFile } }),
+    ...(over.quietMs ? { quietMs: over.quietMs } : {}), ...(over.env ? { env: over.env } : {}),
     workspaceOf: () => workspace, personOf: () => over.personId ?? "p1", mayUseOutside: over.mayUseOutside ?? (() => true),
     ...(over.trail ? {} : { store: { get: (_p: string, s: string) => memory.get(s) ?? (prior ? "recorded-session" : null), set: (_p: string, s: string, id: string) => { memory.set(s, id); } } }),
     choices: () => (choice.effort ? { effort: choice.effort } : {}),
     hooks: claudeCodeHooks({ modelOf: () => choice.model, modeOf: () => choice.mode, remoteControlWaitMs: 5 }),
     ...(over.mcpServers ? { mcpServers: over.mcpServers } : {}),
   });
-  return { agent, workspace, choice, pids: () => (existsSync(pidFile) ? readFileSync(pidFile, "utf8").split("\n").filter(Boolean).map(Number) : []), use: (next) => { current = next; prior = next !== "start"; }, sent: () => (existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []) };
+  return { agent, workspace, choice, envs: () => (existsSync(envFile) ? readFileSync(envFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []), pids: () => (existsSync(pidFile) ? readFileSync(pidFile, "utf8").split("\n").filter(Boolean).map(Number) : []), use: (next) => { current = next; prior = next !== "start"; }, sent: () => (existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []) };
 }
 
 export interface Seen { streamed: CodingStreamEvent[]; emitted: AgentEvent[]; asked: PermissionRequest[]; text(): string }
@@ -60,12 +69,12 @@ export const SESSION = "csess-aaaaaa";
 export const runTurn = (rig: ClaudeRig, host: CodingHost, message = "go", signal: AbortSignal = new AbortController().signal) => rig.agent.runTurn({ sessionId: SESSION, turnId: "turn-1", tier: "standard", message, signal, host });
 
 /** The same agent behind Home's own routes: a signed-in adult (Sage) with their own account set up, and the Claude Code worker registered. */
-export async function claudeApi(fixture: Fixture): Promise<{ client: TestClient; actor: PersonRow; rig: ClaudeRig; restore(): void }> {
+export async function claudeApi(fixture: Fixture, over: { quietMs?: number } = {}): Promise<{ client: TestClient; actor: PersonRow; rig: ClaudeRig; restore(): void }> {
   const base = startRig(); const client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get() as PersonRow;
   setOutsideCredentialCheck(() => true);
-  const rig = claudeRig(fixture, { personId: actor.id, trail: true });
+  const rig = claudeRig(fixture, { personId: actor.id, trail: true, ...over });
   registerCodingAgent("claude-code", rig.agent);
   return { client, actor, rig, restore: () => { setOutsideCredentialCheck(null); base.restore(); } };
 }
