@@ -75,6 +75,12 @@ export function CodeAuthorMark({ companionName, agentName }: { companionName: st
   return <AuthorMark author={author} companionName={companionName} agentName={agentName} avatar={clips ? <CompanionAvatar name={companionName} clips={clips} size="xs" animated={false} /> : undefined} />;
 }
 
+/** The level dot beside the status word above the composer: attention (needs you), trouble (failed or blocked), calm (everything else). Kit status tokens only. */
+export function StatusLevelDot({ state }: { state: string }) {
+  const tone = state === "needs_you" ? "bg-status-warning" : state === "failed" || state === "blocked" ? "bg-destructive" : "bg-status-ok";
+  return <span data-slot="status-dot" aria-hidden className={`${tone} mr-1.5 inline-block size-2 rounded-full align-middle`} />;
+}
+
 export const PrivacyLine = () => <p data-slot="code-privacy" className="text-supporting text-muted-foreground">{i18n._({ id: "Only what you send to the agent leaves this chat. Everything else stays on this hub.", message: "Only what you send to the agent leaves this chat. Everything else stays on this hub." })}</p>;
 
 /** A picture the companion made: kept on the hub until the person adds it to the project or sends it on. */
@@ -85,9 +91,9 @@ export function CompanionPicture({ src, alt, onAdd, onSend }: { src: string; alt
     <img src={src} alt={alt} className="rounded-lg border border-border" />
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" disabled={added} onClick={() => { setAdded(true); onAdd?.(); }}>{added ? i18n._({ id: "Added to project", message: "Added to project" }) : i18n._({ id: "Add to project", message: "Add to project" })}</Button>
-      <Button variant="ghost" size="sm" disabled={sent} onClick={() => { setSent(true); onSend?.(); }}>{sent ? i18n._({ id: "Sent to agent", message: "Sent to agent" }) : i18n._({ id: "Send to agent", message: "Send to agent" })}</Button>
+      <Button variant="outline" size="sm" disabled={sent} onClick={() => { setSent(true); onSend?.(); }}>{sent ? i18n._({ id: "Sent to agent", message: "Sent to agent" }) : i18n._({ id: "Send to agent", message: "Send to agent" })}</Button>
     </div>
-    <p className="text-supporting text-muted-foreground">{i18n._({ id: "Made by your companion; it stays on this hub until you add or send it.", message: "Made by your companion; it stays on this hub until you add or send it." })}</p>
+    <p data-slot="code-companion-note" className="bg-card border-border text-supporting text-muted-foreground rounded-lg border px-3 py-2">{i18n._({ id: "Made by your companion; it stays on this hub until you add or send it.", message: "Made by your companion; it stays on this hub until you add or send it." })}</p>
     <PrivacyLine />
   </figure>;
 }
@@ -97,7 +103,7 @@ export function CompanionFooter({ onSend }: { onSend?: () => void }) {
   const mine = useAuiState((s) => s.message.role === "assistant" && authorOf(s.message).startsWith("companion:") && !s.message.content.some((p) => p.type === "tool-call"));
   const [sent, setSent] = useState(false);
   if (!mine) return null;
-  return <div data-slot="code-companion-footer" className="mt-1 flex flex-col items-start gap-1"><Button variant="ghost" size="sm" disabled={sent} onClick={() => { setSent(true); onSend?.(); }}>{sent ? i18n._({ id: "Sent to agent", message: "Sent to agent" }) : i18n._({ id: "Send to agent", message: "Send to agent" })}</Button><PrivacyLine /></div>;
+  return <div data-slot="code-companion-footer" className="mt-1 flex flex-col items-start gap-1"><Button variant="outline" size="sm" disabled={sent} onClick={() => { setSent(true); onSend?.(); }}>{sent ? i18n._({ id: "Sent to agent", message: "Sent to agent" }) : i18n._({ id: "Send to agent", message: "Send to agent" })}</Button><PrivacyLine /></div>;
 }
 
 /** Decision 26: "Project attached", the line where a plain chat became a coding chat. The pane and footer appear beside it (their owner reads the same session). */
