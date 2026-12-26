@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { codeApi, type CodeSession, type CodeState } from "@/apps/code/codeApi";
-import { projectsApi, type ProjectWire, type WorktreeWire } from "./projectsApi";
+import { projectsApi, type ProjectWire, type SyncWire, type WorktreeWire } from "./projectsApi";
 
 export interface ProjectWorktree extends WorktreeWire { title: string | null; sessionState: CodeState | null; sessionChanges: CodeSession["changes"] | null }
 export interface ProjectSessionRow { id: string; title: string; state: CodeState; changes: CodeSession["changes"]; lastActivityAt: string; branch: string }
@@ -59,4 +59,10 @@ export function useProjects() {
   }, [projects.data, sessions.data, treesKey]);
   const refetchAll = () => { void projects.refetch(); void sessions.refetch(); trees.forEach((t) => void t.refetch()); };
   return { groups, loading: projects.isPending || treesLoading || sessions.isPending, error: projects.isError || trees.some((t) => t.isError), retry: refetchAll };
+}
+
+/** How far one worktree is from its base branch. Read once when the row mounts and again after each action (the row's actions invalidate ["projects", id]); no polling. */
+export function useWorktreeSync(projectId: string, worktreeId: string, enabled: boolean): SyncWire | null {
+  const sync = useQuery({ queryKey: ["projects", projectId, "worktrees", worktreeId, "sync"], queryFn: () => projectsApi.sync(projectId, worktreeId), enabled, retry: false });
+  return sync.data && typeof sync.data.ahead === "number" ? sync.data : null;
 }
