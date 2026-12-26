@@ -4,10 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenu
 import type { CodeSession } from "@/apps/code/codeApi";
 import { modeName } from "@/apps/code/codeWords";
 import type { WorkspaceFooterFacts } from "../chatWorkspaceFacts";
-
-/** Asks the shell to open the workspace pane sheet on its Changes tab. The shell's pane listens for this name. */
-export const OPEN_WORKSPACE_CHANGES_EVENT = "maipai:open-workspace-changes";
-export const requestOpenWorkspaceChanges = (): void => { window.dispatchEvent(new Event(OPEN_WORKSPACE_CHANGES_EVENT)); };
+import { requestOpenWorkspaceChanges } from "../workspacePaneSignal";
 
 const CHOICES: CodeSession["mode"][] = ["ask", "plan", "auto_edit"];
 

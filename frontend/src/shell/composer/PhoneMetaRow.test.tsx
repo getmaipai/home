@@ -6,7 +6,8 @@ import { api, type Roster } from "@/lib/api";
 import { ChatAgeBandContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceFooter } from "@/shell/ChatWorkspaceFooter";
-import { OPEN_WORKSPACE_CHANGES_EVENT, PhoneMetaRow } from "./PhoneMetaRow";
+import { OPEN_WORKSPACE_CHANGES_EVENT } from "@/shell/workspacePaneSignal";
+import { PhoneMetaRow } from "./PhoneMetaRow";
 
 const original = { view: codeApi.view, context: codeApi.context, access: api.codingAccess, matchMedia: window.matchMedia };
 const media = (phone: boolean) => ((query: string) => ({ matches: phone && /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
