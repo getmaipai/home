@@ -14,10 +14,14 @@ export function outsideNoticeFor(worker: CodingWorker | string | null | undefine
 export type OutsideCredentialCheck = (personId: string, worker: CodingWorker) => boolean;
 let credentialCheck: OutsideCredentialCheck | null = null;
 export function setOutsideCredentialCheck(next: OutsideCredentialCheck | null): void { credentialCheck = next; }
+/** P2-GAPB: the file and network fence outside agents run inside. When it cannot run, Claude Code and Codex are neither offered nor started; the line is what the person reads. */
+let fenceCheck: (() => string | null) | null = null;
+export function setOutsideFenceCheck(next: (() => string | null) | null): void { fenceCheck = next; }
+const fenceLine = (worker: CodingWorker): string | null => (fenceCheck && (worker === "claude-code" || worker === "codex") ? fenceCheck() : null);
 /** Off by default: with no credential source wired, no outside worker is allowed for anyone. */
-export const outsideCredentialReady = (personId: string, worker: CodingWorker): boolean => (credentialCheck ? credentialCheck(personId, worker) : false);
+export const outsideCredentialReady = (personId: string, worker: CodingWorker): boolean => (fenceLine(worker) ? false : credentialCheck ? credentialCheck(personId, worker) : false);
 const NAME: Record<Exclude<CodingWorker, "local">, string> = { "claude-code": "Claude Code", codex: "Codex", "claude-api": "the Claude API" };
-export const outsideSetupLine = (worker: CodingWorker): string => `Not connected. Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Accounts: connect your own account first. Nothing is sent to it until you do.`;
+export const outsideSetupLine = (worker: CodingWorker): string => fenceLine(worker) ?? `Not connected. Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Accounts: connect your own account first. Nothing is sent to it until you do.`;
 
 /** The adapter's last context-window reading for a session (`usage_update {used, size}`): memory only, shown as the context meter. */
 const meters = new Map<string, { used: number; size: number }>();
@@ -28,4 +32,4 @@ export interface AcpChoices { models: { id: string; name: string }[]; efforts: {
 const choices = new Map<string, AcpChoices>();
 export function recordAcpChoices(sessionId: string, value: AcpChoices): void { choices.set(sessionId, value); }
 export const acpChoicesOf = (sessionId: string): AcpChoices | null => choices.get(sessionId) ?? null;
-export function __resetOutsideForTests(): void { meters.clear(); choices.clear(); credentialCheck = null; }
+export function __resetOutsideForTests(): void { meters.clear(); choices.clear(); credentialCheck = null; fenceCheck = null; }

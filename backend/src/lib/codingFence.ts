@@ -1,0 +1,138 @@
+// P2-GAPB: the fence for outside coding agents (Claude Code, Codex). The adapter process and every command it runs read and write only the session's
+// workspace and the person's own config home (<data dir>/coding-accounts/<personId>/), and reach the network only at the provider the person signed in to.
+// The engine is the maintained @anthropic-ai/sandbox-runtime (`srt`, pinned, downloaded into the ACP adapter root, never vendored): sandbox-exec on macOS,
+// bubblewrap on Linux. Home writes one settings file per launch and wraps the launch; it builds no profile or proxy of its own.
+// The CLIs' own OS sandboxes cannot nest inside this one (measured: sandbox_apply fails), so the second layer is Home's own approval gate and the default
+// permission mode. Claude's bypass modes and Codex's full-access modes are never allowed (assertModeAllowed), and no setting turns that on.
+// Nothing here logs a host or a person id; the adapter's stderr stays in memory (AcpClient.stderrTail) and is never written anywhere.
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { platform, tmpdir } from "node:os";
+import { delimiter, dirname, join, resolve } from "node:path";
+import { dataDir } from "@/lib/paths";
+import { personAgentEnv } from "@/lib/codingPersonHome";
+import { codingWorkspaceRoot } from "@/lib/codingShare";
+import type { AcpLaunch } from "@/lib/codingAcpClient";
+
+export const FENCE_RUNTIME = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
+export type FenceWorker = "claude-code" | "codex";
+
+/** The only hosts each worker may reach: the provider the person signed in to. Anything else is refused by the runtime's proxy. */
+export const PROVIDER_HOSTS: Record<FenceWorker, string[]> = {
+  "claude-code": ["api.anthropic.com", "claude.ai", "platform.claude.com", "console.anthropic.com"],
+  codex: ["api.openai.com", "chatgpt.com", "auth.openai.com"],
+};
+
+/** Shown when the fence cannot run. States only what is happening and what to do. */
+export const FENCE_UNAVAILABLE_LINE = "This coding agent is not available on this computer right now. Ask an admin to check Settings, Accounts, then try again.";
+
+// Modes that skip the ask or the OS sandbox. Never allowed for any worker, any person, admin included: there is no setting for them.
+const FORBIDDEN_MODES = new Set(["bypasspermissions", "bypass", "dontask", "acceptedits_bypass", "danger-full-access", "dangerfullaccess", "full-access", "fullaccess", "agent-full-access", "never", "yolo"]);
+const FORBIDDEN_CONFIG_IDS = new Set(["sandbox_mode", "sandbox", "approval_policy", "approval"]);
+const norm = (v: string): string => v.trim().toLowerCase().replace(/[\s_]+/g, "").replace(/-+/g, "-");
+
+/** Throws when a caller asks an adapter for a mode that would run commands with no ask or no sandbox. */
+export function assertModeAllowed(worker: string, modeId: string): void {
+  if (FORBIDDEN_MODES.has(norm(modeId)) || FORBIDDEN_MODES.has(norm(modeId).replace(/-/g, ""))) throw new Error(`mode_refused:${worker}`);
+}
+/** Throws when a caller tries to set an adapter's own sandbox or approval option to anything but its asking default (Home sends model and effort only). */
+export function assertConfigAllowed(worker: string, configId: string, value: string): void {
+  if (FORBIDDEN_CONFIG_IDS.has(norm(configId))) throw new Error(`option_refused:${worker}`);
+  assertModeAllowed(worker, value);
+}
+
+export interface FenceSettings {
+  network: { allowedDomains: string[]; deniedDomains: string[] };
+  filesystem: { denyRead: string[]; allowRead: string[]; allowWrite: string[]; denyWrite: string[] };
+}
+export interface FenceInput { worker: FenceWorker; workspace: string; personBase: string; acpRoot: string; denyRoots: string[]; readExtras?: string[] }
+
+const real = (p: string): string => { try { return realpathSync(p); } catch { return resolve(p); } };
+const uniq = (xs: string[]): string[] => [...new Set(xs)];
+
+/** Pure: the runtime settings for one launch. Reads are denied under every user home and Home's own folders and re-opened only for what the session owns. */
+export function fenceSettings(i: FenceInput): FenceSettings {
+  const own = [i.workspace, i.personBase];
+  return {
+    network: { allowedDomains: [...PROVIDER_HOSTS[i.worker]], deniedDomains: [] },
+    filesystem: {
+      denyRead: uniq(["/Users", "/Volumes", "/home", ...i.denyRoots.flatMap((r) => [r, real(r)])]),
+      allowRead: uniq([...own.flatMap((p) => [p, real(p)]), i.acpRoot, real(i.acpRoot), ...(i.readExtras ?? [])]),
+      allowWrite: uniq(own.flatMap((p) => [p, real(p)])),
+      denyWrite: [],
+    },
+  };
+}
+
+/** Where the `node` program the adapters run on lives, so a node under a user home can still be read. */
+function nodePrefix(env: NodeJS.ProcessEnv): string | null {
+  for (const d of (env.PATH ?? "").split(delimiter)) { const p = join(d, "node"); if (d && existsSync(p)) { const r = real(p); return dirname(dirname(r)); } }
+  return null;
+}
+
+const repoRoot = (): string => resolve(import.meta.dir, "..", "..", "..");
+export const srtPath = (acpRoot: string): string => join(acpRoot, "node_modules", ".bin", FENCE_RUNTIME.bin);
+
+export interface CodingFence {
+  /** null when the fence can run; otherwise the plain line to show. */
+  unavailable(): string | null;
+  /** The launch the adapter must use for this person and session; call dispose when the process has ended. */
+  wrap(launch: AcpLaunch, ctx: { worker: FenceWorker; personId: string; cwd: string }): { launch: AcpLaunch; dispose(): void };
+}
+
+export interface FenceOptions { acpRoot: () => string; env?: NodeJS.ProcessEnv; denyRoots?: () => string[]; platformName?: string; selfTest?: boolean }
+
+/**
+ * Proves the runtime works here before any outside agent starts: a real sandboxed child reads a file it was given and fails to read a canary beside it.
+ * Success is remembered for the life of the process; a failure is rechecked after a minute.
+ */
+export function runSelfTest(srt: string): boolean {
+  const root = mkdtempSync(join(real(tmpdir()), "fence-selftest-"));
+  const settings = join(root, "settings.json");
+  try {
+    const ok = join(root, "own"); const other = join(root, "other"); mkdirSync(ok); mkdirSync(other);
+    writeFileSync(join(ok, "f"), "mine"); writeFileSync(join(other, "canary"), "secret");
+    writeFileSync(settings, JSON.stringify({ network: { allowedDomains: [], deniedDomains: [] }, filesystem: { denyRead: [root], allowRead: [ok], allowWrite: [], denyWrite: [] } }));
+    const own = spawnSync(srt, ["-s", settings, "--", "/bin/cat", join(ok, "f")], { encoding: "utf8", timeout: 20_000 });
+    const out = spawnSync(srt, ["-s", settings, "--", "/bin/cat", join(other, "canary")], { encoding: "utf8", timeout: 20_000 });
+    return own.status === 0 && own.stdout === "mine" && out.status !== 0 && !String(out.stdout).includes("secret");
+  } catch { return false; } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+export function createFence(opts: FenceOptions): CodingFence {
+  const env = opts.env ?? process.env;
+  const plat = opts.platformName ?? platform();
+  let verdict: { ok: boolean; at: number } | null = null;
+  const unavailable = (): string | null => {
+    if (plat !== "darwin" && plat !== "linux") return FENCE_UNAVAILABLE_LINE;
+    const srt = srtPath(opts.acpRoot());
+    if (!existsSync(srt)) return FENCE_UNAVAILABLE_LINE;
+    if (opts.selfTest === false) return null;
+    if (!verdict || (!verdict.ok && Date.now() - verdict.at > 60_000)) verdict = { ok: runSelfTest(srt), at: Date.now() };
+    return verdict.ok ? null : FENCE_UNAVAILABLE_LINE;
+  };
+  return {
+    unavailable,
+    wrap(launch, ctx) {
+      if (unavailable()) throw new Error("fence_unavailable");
+      const acpRoot = opts.acpRoot();
+      const personBase = dirname(personAgentEnv(ctx.personId).CODEX_HOME!);
+      const prefix = nodePrefix(env);
+      const denyRoots = opts.denyRoots?.() ?? [dataDir, codingWorkspaceRoot(), repoRoot()];
+      const settings = fenceSettings({ worker: ctx.worker, workspace: ctx.cwd, personBase, acpRoot, denyRoots, readExtras: prefix ? [prefix] : [] });
+      const dir = mkdtempSync(join(real(tmpdir()), "fence-"));
+      const file = join(dir, "settings.json");
+      writeFileSync(file, JSON.stringify(settings), { mode: 0o600 }); chmodSync(file, 0o600);
+      return {
+        launch: { cmd: srtPath(acpRoot), args: ["-s", file, "--", launch.cmd, ...launch.args], ...(launch.env ? { env: launch.env } : {}) },
+        dispose: () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* a leftover settings file holds only paths */ } },
+      };
+    },
+  };
+}
+
+// The one fence the running hub uses for every real adapter launch (set at startup by the coding runtime). Null until set, which means "not available".
+let hubFence: CodingFence | null = null;
+export function setHubFence(next: CodingFence | null): void { hubFence = next; }
+export const hubFenceLine = (): string | null => (hubFence ? hubFence.unavailable() : FENCE_UNAVAILABLE_LINE);
+export const hubFenceOrNull = (): CodingFence | null => hubFence;

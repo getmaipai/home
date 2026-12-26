@@ -11,6 +11,7 @@ import { codingSessions } from "@/db/schema";
 import { personAgentEnv } from "@/lib/codingPersonHome";
 import { ACP_ADAPTERS, acpInstalled, acpLaunchFor, acpRoot, adapterEnv, type AcpWorkerHooks } from "@/lib/codingAcp";
 import { AcpClient, AcpError, type AcpLaunch } from "@/lib/codingAcpClient";
+import { hubFenceLine, hubFenceOrNull } from "@/lib/codingFence";
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { CodingTurnError } from "@/lib/codingTurns";
 
@@ -195,8 +196,10 @@ export async function readCodexOffer(personId: string, input: { launch?: () => A
     const installed = (input.installedVersion ?? codexInstalledVersion)();
     if (installed === null || !acpInstalled("codex")) return fail("not_installed");
     if (installed !== ACP_ADAPTERS.codex.version) return fail("wrong_version");
+    if (hubFenceLine()) return fail("not_installed"); // the real adapter never starts outside the fence
   }
-  const client = new AcpClient((input.launch ?? (() => acpLaunchFor("codex")))(), { cwd: input.cwd, env: adapterEnv(input.env ?? process.env, personAgentEnv(personId)) });
+  const fenced = !input.launch ? hubFenceOrNull()?.wrap(acpLaunchFor("codex"), { worker: "codex", personId, cwd: input.cwd }) ?? null : null;
+  const client = new AcpClient(fenced?.launch ?? (input.launch ?? (() => acpLaunchFor("codex")))(), { cwd: input.cwd, env: adapterEnv(input.env ?? process.env, personAgentEnv(personId)) });
   try {
     await client.initialize();
     let limits: CodexLimits | null = null;
@@ -209,5 +212,5 @@ export async function readCodexOffer(personId: string, input: { launch?: () => A
     return offer;
   } catch (error) {
     return fail(error instanceof AcpError && error.code === -32000 ? "not_signed_in" : "not_installed");
-  } finally { await client.close(); }
+  } finally { await client.close(); fenced?.dispose(); }
 }

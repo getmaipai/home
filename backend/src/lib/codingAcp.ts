@@ -14,6 +14,7 @@ import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWo
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
 import { acpChoicesOf, recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
+import { FENCE_UNAVAILABLE_LINE, assertConfigAllowed, assertModeAllowed, type CodingFence } from "@/lib/codingFence";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -201,6 +202,8 @@ export const trailSessionStore: AcpSessionStore = {
 export interface AcpAgentDeps {
   worker: AcpWorker;
   launch?: () => AcpLaunch;
+  /** P2-GAPB: the file, folder and network fence the adapter runs inside. The real adapter never starts without it; a test that passes its own `launch` may leave it out. */
+  fence?: CodingFence;
   /** The folder the agent works in for a session. */
   workspaceOf(input: { personId: string; sessionId: string }): string;
   /** Who owns a session; null when it is gone. */
@@ -236,18 +239,23 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
     ready: (sessionId) => {
       const person = sessionId ? deps.personOf(sessionId) : null;
       if (person && !deps.mayUseOutside(person)) return "Only adults can use this coding agent. Ask an adult in your home to start the session.";
+      if (!deps.launch && !deps.fence) return FENCE_UNAVAILABLE_LINE;
+      const fenceLine = deps.fence?.unavailable(); if (fenceLine) return fenceLine;
       if (!deps.launch && !acpInstalled(deps.worker)) return `This coding agent is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts, then try again (it needs ${adapter.needs}).`;
       return null;
     },
     async runTurn(input): Promise<CodingTurnResult> {
       const personId = deps.personOf(input.sessionId); if (!personId) throw new Error("session_missing");
       if (!deps.mayUseOutside(personId)) throw new CodingTurnError("no_access");
+      if (!deps.launch && !deps.fence) throw new CodingTurnError("no_access");
+      const fenceLine = deps.fence?.unavailable(); if (fenceLine) throw new CodingTurnError("no_access");
       const cwd = deps.workspaceOf({ personId, sessionId: input.sessionId });
+      const fenced = deps.fence ? deps.fence.wrap(launch(), { worker: deps.worker, personId, cwd }) : null;
       const open = new Set<string>();
       const host: CodingHost = input.host;
       const known = new Map<string, Record<string, any>>(); let pendingAsks = 0; let lastActive = Date.now();
       const wrote = new Set<string>(); let asks = 0; let acpId = ""; let live = false; let limits: ReturnType<typeof limitsOfUpdate> = [];
-      const client = new AcpClient(launch(), {
+      const client = new AcpClient(fenced?.launch ?? launch(), {
         cwd, env: adapterEnv(deps.env ?? process.env, { ...personAgentEnv(personId), ...(deps.envFor?.(personId) ?? {}) }),
         handlers: {
           onUpdate: (u) => {
@@ -300,10 +308,10 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         {
           if (want.model && (offered.models.length || acpChoicesOf(input.sessionId)?.models.length)) { try { await client.request("session/set_model", { sessionId: acpId, modelId: want.model }, 20_000); } catch { /* an adapter without model choice keeps its own */ } }
           const effortOption = offered.efforts[0]?.id ?? "reasoning_effort";
-          if (want.effort) { try { await client.request("session/set_config_option", { sessionId: acpId, configId: effortOption, value: want.effort }, 20_000); } catch { /* same */ } }
+          if (want.effort) { assertConfigAllowed(deps.worker, effortOption, want.effort); try { await client.request("session/set_config_option", { sessionId: acpId, configId: effortOption, value: want.effort }, 20_000); } catch { /* same */ } }
         }
         // Claude Code asks for permission only in its default mode; the auto mode would run commands with no ask.
-        if (deps.worker === "claude-code") { try { await client.request("session/set_mode", { sessionId: acpId, modeId: "default" }, 20_000); } catch { /* an adapter without modes already asks */ } }
+        if (deps.worker === "claude-code") { assertModeAllowed(deps.worker, "default"); try { await client.request("session/set_mode", { sessionId: acpId, modeId: "default" }, 20_000); } catch { /* an adapter without modes already asks */ } }
         await deps.hooks?.onSessionReady?.(client, acpId, { personId, sessionId: input.sessionId, worker: deps.worker, host });
         live = true;
         open.clear();
@@ -332,6 +340,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       } finally {
         input.signal.removeEventListener("abort", stop);
         await client.close();
+        fenced?.dispose();
       }
     },
   };

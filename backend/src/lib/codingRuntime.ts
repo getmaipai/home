@@ -6,9 +6,10 @@ import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { createCodexHooks, codexChoiceOf, codexInstalledVersion } from "@/lib/codingAcpCodex";
 import { recordLimits } from "@/lib/codingAccounts";
-import { ACP_WORKERS, createAcpAgent } from "@/lib/codingAcp";
+import { ACP_WORKERS, acpRoot, createAcpAgent } from "@/lib/codingAcp";
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
-import { setOutsideCredentialCheck } from "@/lib/codingOutside";
+import { setOutsideCredentialCheck, setOutsideFenceCheck } from "@/lib/codingOutside";
+import { createFence, setHubFence } from "@/lib/codingFence";
 import { codingWorkspace } from "@/lib/codingShare";
 import { audienceBand } from "@/lib/audience";
 import { codingSessions } from "@/db/schema";
@@ -51,8 +52,11 @@ export function startCodingRuntime(): void {
   const agent = createPiAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
   const computerAgent = createComputerCodingAgent(async (who) => mintSessionKeyFor(who));
   // Claude Code and Codex run through one ACP client; an adult check stands before every turn (a child or teen never reaches an outside agent).
+  const fence = createFence({ acpRoot });
+  setHubFence(fence);
+  setOutsideFenceCheck(() => fence.unavailable());
   const agents = Object.fromEntries(ACP_WORKERS.map((worker) => [worker, createAcpAgent({
-    worker,
+    worker, fence,
     ...(worker === "codex" ? { hooks: createCodexHooks({ installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", Object.fromEntries(limits.windows.map((w, i) => [i === 0 ? "primary" : "secondary", { used_percent: w.used_percent, window_minutes: w.window_minutes, resets_at: w.resets_at }]))); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => codexChoiceOf(personId, sessionId) } : {}),
     workspaceOf: ({ personId, sessionId }) => codingWorkspace(personId, sessionId),
     personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
