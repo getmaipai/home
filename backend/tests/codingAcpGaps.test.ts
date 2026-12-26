@@ -7,9 +7,9 @@ import { createAcpAgent } from "@/lib/codingAcp";
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 
 const STUB = join(import.meta.dir, "fixtures", "acp-stub.mjs");
-function setup(message: string, over: Partial<Parameters<typeof createAcpAgent>[0]> = {}, args: string[] = [], answers: ("allow" | "deny")[] = ["allow"]) {
+function setup(message: string, over: Partial<Parameters<typeof createAcpAgent>[0]> = {}, args: string[] = [], answers: ("allow" | "deny")[] = ["allow"], immediate = false) {
   const streamed: CodingStreamEvent[] = []; const emitted: any[] = []; const asked: PermissionRequest[] = [];
-  const host: CodingHost = { emit: (e) => { emitted.push(e); }, stream: (e) => streamed.push(e), permit: async (r) => { asked.push(r); return answers.shift() ?? "allow"; } };
+  const host: CodingHost = { emit: (e) => { emitted.push(e); }, stream: (e) => streamed.push(e), permit: async (r) => { asked.push(r); if (!immediate) await new Promise((res) => setTimeout(res, 15)); return answers.shift() ?? "allow"; } };
   const agent = createAcpAgent({ worker: "claude-code", launch: () => ({ cmd: process.execPath, args: [STUB, ...args] }), workspaceOf: () => mkdtempSync(join(tmpdir(), "gap-ws-")), personOf: () => "p1", mayUseOutside: () => true, store: { get: () => null, set: () => undefined }, ...over });
   const run = () => agent.runTurn({ sessionId: "csess-gapaaa", turnId: "t1", tier: "standard", message, signal: new AbortController().signal, host });
   return { run, streamed, emitted, asked };
@@ -52,5 +52,20 @@ describe("ask details come from the earlier tool call of the same id", () => {
     const t = setup("mcpping"); await t.run();
     expect(t.asked[0]).toMatchObject({ effect: "command", detail: { command: "home: home_ping" } });
     expect(String(t.streamed.find((e) => e.kind === "approval_ask")!.detail.what)).toContain("home_ping");
+  }, 30_000);
+});
+
+describe("the card shows only when the brake holds", () => {
+  test("an ask the brake answers at once (an allowance for this session) streams no approval_ask", async () => {
+    const t = setup("mcpping", {}, [], ["allow"], true); await t.run();
+    expect(t.asked.length).toBe(1);
+    expect(t.streamed.some((e) => e.kind === "approval_ask")).toBe(false);
+  }, 30_000);
+});
+describe("a tool call that runs silently is not a lost network", () => {
+  test("with a tool call in progress the quiet limit is the long one: the turn is not cancelled at the short limit", async () => {
+    const t = setup("slowtool", { quietMs: 200, quietToolMs: 5_000 });
+    await t.run();
+    expect(t.streamed.some((e) => e.kind === "tool_end")).toBe(true);
   }, 30_000);
 });

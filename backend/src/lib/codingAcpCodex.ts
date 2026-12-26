@@ -155,6 +155,9 @@ export function createCodexHooks(deps: CodexHookDeps = {}): AcpWorkerHooks {
         if (error instanceof AcpError && error.code === -32603) throw new CodingTurnError("outside_network");
       }
       if (limits?.exhausted) throw new CodingTurnError("outside_quota");
+      // Codex's model is a config option (it offers no session/set_model): sent at every turn, since each turn starts a fresh adapter process.
+      const chosen = codexChoiceOf(ctx.personId, ctx.sessionId).model;
+      if (chosen) { try { await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.model, value: chosen }, 20_000); } catch { /* a model the adapter does not offer keeps its own */ } }
       const want = codexModeFor((deps.modeOf ?? storedMode)(ctx.sessionId));
       // Home's mode decides Codex's approval preset on every turn; without this Codex keeps the computer's own default, which may ask for nothing.
       await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.mode, value: want.mode }, 20_000);

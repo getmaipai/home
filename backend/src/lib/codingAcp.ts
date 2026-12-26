@@ -238,6 +238,8 @@ export interface AcpAgentDeps {
   envFor?(personId: string): Record<string, string>;
   /** Seconds of silence (no update, no open ask) after which a turn is cancelled as a lost network. Default 90 s. */
   quietMs?: number;
+  /** The longer quiet limit while a tool call is running (a silent test run or build). Default 30 min. */
+  quietToolMs?: number;
   hooks?: AcpWorkerHooks;
   /** The person's model and effort choice for a session, read at every turn so a change mid-session applies from the next message. */
   choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
@@ -297,9 +299,13 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             const ask = seen ? { ...rawAsk, toolCall: { ...seen, ...Object.fromEntries(Object.entries(rawAsk.toolCall ?? {}).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0))) } } as typeof rawAsk : rawAsk;
             try {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
-            host.stream?.({ kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: request.effect === "command" || request.effect === "file_write" ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } });
+            const askEvent: CodingStreamEvent = { kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: request.effect === "command" || request.effect === "file_write" ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } };
             // The ask goes through Home's own brake and card. "For this session" is Home's own allowance (the bridge auto-allows the same command or path again); the adapter's `allow_always` is never sent back.
-            const answer = await host.permit(request);
+            const answerP = host.permit(request);
+            // The ask is shown only when the brake holds for the person: an allowance or a plain yes answers at once and shows no card.
+            const held = await Promise.race([answerP.then(() => false), new Promise<boolean>((r) => setTimeout(() => r(true), 0))]);
+            if (held) host.stream?.(askEvent);
+            const answer = await answerP;
             return optionFor(ask.options, answer === "allow");
             } finally { pendingAsks--; lastActive = Date.now(); }
           },
@@ -338,7 +344,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         // A turn that goes quiet (no update, no open ask) for too long is a lost network: the program retries silently, so cancel and say so.
         lastActive = Date.now();
         const quietMs = deps.quietMs ?? 90_000;
-        const watchdog = new Promise<never>((_, reject) => { quietTimer = setInterval(() => { if (pendingAsks === 0 && Date.now() - lastActive > quietMs) { clearInterval(quietTimer); stop(); reject(new CodingTurnError("outside_network")); } }, Math.max(20, Math.min(1000, quietMs / 3))); });
+        const watchdog = new Promise<never>((_, reject) => { quietTimer = setInterval(() => { const toolRunning = [...open].some((k) => !k.startsWith("helper:") && !k.startsWith("async:")); if (pendingAsks === 0 && Date.now() - lastActive > (toolRunning ? (deps.quietToolMs ?? 30 * 60_000) : quietMs)) { clearInterval(quietTimer); stop(); reject(new CodingTurnError("outside_network")); } }, Math.max(20, Math.min(1000, quietMs / 3))); });
         const response = await Promise.race([client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] }), watchdog]);
         clearInterval(quietTimer);
         for (const e of closeOpenHelpers(open, "done")) host.stream?.(e);
