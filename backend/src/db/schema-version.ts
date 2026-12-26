@@ -47,7 +47,8 @@ import type { Database } from "bun:sqlite";
 // PM-L2: inferred_likes table (rule I22)
 // CL-FOUNDATION: fact_type, belief_status, origin, cardinality, derived_from, blocked_until on memory_records
 // TRACKER-TICK: tracker_ticks table (who ticked a tracker check, and when; append-only)
-export const CURRENT_SCHEMA_VERSION = 243;
+// P2-T6: coding_credentials and coding_usage tables (per-person Code accounts)
+export const CURRENT_SCHEMA_VERSION = 244;
 
 export class SchemaTooNewError extends Error {
   constructor(
