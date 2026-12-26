@@ -786,10 +786,10 @@ body {
 }
 @media (max-width: 639.98px) {
   /* Nothing sits under the home indicator; with the keyboard open the indicator is covered, so the padding goes. */
-  [data-slot="rail-workspace"]:has([data-slot="chat-shell"]) {
+  [data-slot="chat-shell"] {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  html[data-keyboard="open"] [data-slot="rail-workspace"]:has([data-slot="chat-shell"]) {
+  html[data-keyboard="open"] [data-slot="chat-shell"] {
     padding-bottom: 0;
   }
 }
