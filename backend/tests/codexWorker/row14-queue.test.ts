@@ -3,11 +3,25 @@
 // a running turn (the adapter answers one prompt at a time), so "send now" is cancel, then prompt: the session's history is kept, the rest of the stopped turn is not done.
 // Recordings: `stop` (a real turn that runs until cancelled), `permission` (a real turn held at an ask), `start`.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { alive, codexRoutes } from "./fixture";
+import { alive, codexRoutes, recorded } from "./fixture";
 
 const promptsOf = (sent: any[]): string[] => sent.filter((m) => m.method === "session/prompt").map((m) => JSON.stringify(m.params.prompt));
 
 describe("Codex row 14: a message while Codex works", () => {
+  test("what Codex itself does (recording `steer`): a second prompt sent during a running turn is held by the adapter and answered only after the first turn is cancelled, so there is no steering inside a turn", () => {
+    const log = recorded("steer");
+    const prompts = log.filter((e) => e.dir === "out" && e.msg.method === "session/prompt");
+    const answerAt = (id: number): number => log.findIndex((e) => e.dir === "in" && e.msg.id === id && !e.msg.method);
+    const cancelAt = log.findIndex((e) => e.dir === "out" && e.msg.method === "session/cancel");
+    expect(log.indexOf(prompts[1]!)).toBeLessThan(cancelAt); // the second prompt went out while the first ran
+    expect(answerAt(prompts[0]!.msg.id)).toBeGreaterThan(cancelAt);
+    expect(log[answerAt(prompts[0]!.msg.id)]!.msg.result.stopReason).toBe("cancelled");
+    expect(answerAt(prompts[1]!.msg.id)).toBeGreaterThan(answerAt(prompts[0]!.msg.id));
+    // Cancel, then prompt, in the same session keeps the history: the third answer names the command from the first message.
+    const third = answerAt(prompts[2]!.msg.id);
+    const said = log.slice(answerAt(prompts[1]!.msg.id), third).filter((e) => e.dir === "in" && e.msg.params?.update?.sessionUpdate === "agent_message_chunk").map((e) => e.msg.params.update.content.text).join("");
+    expect(said).toContain("sleep 25");
+  });
   describe("queued and taken back", () => {
     const home = codexRoutes(() => ({ name: "stop" }));
     beforeAll(() => home.open()); afterAll(() => home.close());

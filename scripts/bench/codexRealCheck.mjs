@@ -3,7 +3,7 @@
 // scratch folder, records every JSON-RPC line both ways as a fixture, and writes a per-row verdict. It spends a little of the signed-in person's
 // Codex quota (it prints the 5 hour and weekly percentages before and after). It never reads, copies or stores a login: it only starts the adapter.
 //
-//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation (default: all)
+//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation steer attach fenced srt (default: all)
 //   MAIPAI_ACP_DIR=<folder with node_modules/.bin/codex-acp>  where the pinned adapter is installed
 //
 // Fixtures land in backend/tests/fixtures/codex-acp/<scenario>.ndjson (paths scrubbed); the verdict in data-scratch/codex-worker/real-check.json.
@@ -12,6 +12,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { crc32, deflateSync } from "node:zlib";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const acpDir = process.env.MAIPAI_ACP_DIR?.trim();
@@ -25,10 +26,10 @@ const ENV_KEEP = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", 
 const baseEnv = () => Object.fromEntries(ENV_KEEP.filter((k) => typeof process.env[k] === "string").map((k) => [k, process.env[k]]));
 
 class Client {
-  constructor(cwd, { env = {}, cmd = bin, exactEnv = false } = {}) {
+  constructor(cwd, { env = {}, cmd = bin, args = [], exactEnv = false } = {}) {
     this.cwd = cwd; this.log = []; this.updates = []; this.asks = []; this.pending = new Map(); this.id = 0; this.buf = ""; this.stderr = "";
     this.answer = () => null;
-    this.child = spawn(cmd, [], { cwd, env: exactEnv ? env : { ...baseEnv(), ...env }, stdio: ["pipe", "pipe", "pipe"] });
+    this.child = spawn(cmd, args, { cwd, env: exactEnv ? env : { ...baseEnv(), ...env }, stdio: ["pipe", "pipe", "pipe"] });
     this.pid = this.child.pid;
     this.exited = new Promise((resolve) => { this.child.on("exit", (code) => resolve(code)); this.child.on("error", (e) => { this.spawnError = e.code ?? String(e); for (const p of this.pending.values()) p.rej(new Error("spawn_failed")); resolve(null); }); });
     this.child.stdin.on("error", () => undefined);
@@ -188,7 +189,113 @@ const scenarios = {
     row("13", { adapter: a.pid !== b.pid && out(a) && out(b), note: "two processes at once, each with its own config home" });
     return { a, b, bare };
   },
+  /** Rows 14 and 16: what Codex does with a second prompt while a turn runs, cancel then prompt in the same session, and every approval preset set mid-session.
+   *  No prompt is ever sent while the full access preset is set: it is set, read back and set to read-only again. */
+  async steer() {
+    const cwd = scratch("steer"); const c = new Client(cwd); await c.init();
+    const made = await c.req("session/new", { cwd, mcpServers: [] }); const sid = made.sessionId;
+    await setOpt(c, sid, "reasoning_effort", "low"); await setOpt(c, sid, "mode", "workspace-write");
+    const settle = (p) => p.then((v) => ({ ok: true, stopReason: v.r.stopReason, said: text(v.updates).slice(0, 200) }), (e) => ({ ok: false, error: e.message, code: e.rpc?.code ?? null }));
+    const first = settle(c.prompt(sid, "Run the shell command `sleep 25` and then reply with the single word marlow.", 90_000));
+    await new Promise((r) => setTimeout(r, 8000));
+    const at = Date.now();
+    const second = settle(c.prompt(sid, "Stop that. Reply with the single word steered.", 60_000));
+    const early = await Promise.race([second.then((v) => ({ which: "second", ...v })), first.then((v) => ({ which: "first", ...v })), new Promise((r) => setTimeout(() => r({ which: "neither" }), 10_000))]);
+    const secondWithin10s = early.which === "second" ? { ...early, after_ms: Date.now() - at } : null;
+    c.notify("session/cancel", { sessionId: sid });
+    const [one, two] = await Promise.all([first, second]);
+    const after = await settle(c.prompt(sid, "Which shell command did I ask you to run at the start? Reply with only the command.", 90_000));
+    const modes = {};
+    for (const value of ["read-only", "workspace-write", "agent-full-access", "read-only"]) { try { const r = await setOpt(c, sid, "mode", value); modes[value] = (r?.configOptions ?? []).find((o) => o.id === "mode")?.currentValue ?? "accepted"; } catch (e) { modes[value] = `refused: ${e.message}`; } }
+    const plan = {};
+    for (const value of ["plan", "default"]) { try { const r = await setOpt(c, sid, "collaboration_mode", value); plan[value] = (r?.configOptions ?? []).find((o) => o.id === "collaboration_mode")?.currentValue ?? "accepted"; } catch (e) { plan[value] = `refused: ${e.message}`; } }
+    const pid = c.pid; await c.stop(); await new Promise((r) => setTimeout(r, 1000)); save("steer", [c], cwd);
+    const facts = { first: one, second: two, second_answered_while_first_ran: secondWithin10s, after_cancel: after, history_kept: /sleep/.test(after.said ?? ""), modes, plan, process_gone: !alive(pid) };
+    row("14", { adapter: facts.history_kept && after.ok && facts.process_gone, steer_inside_a_turn: !!secondWithin10s && secondWithin10s.ok, ...facts });
+    row("16", { adapter: modes["workspace-write"] === "workspace-write" && modes["agent-full-access"] === "agent-full-access" && modes["read-only"] === "read-only" && plan.plan === "plan" && plan.default === "default", modes, plan });
+    return facts;
+  },
+  /** Row 19, one fact for the fence design: macOS cannot start a sandbox inside a sandbox. Does a Codex command still run when the adapter itself is started
+   *  inside one (an allow-everything profile here, so only the nesting is tested)? The preset is workspace-write, which runs commands in Codex's own sandbox. */
+  async fenced() {
+    const wrapped = { cmd: "/usr/bin/sandbox-exec", args: ["-p", "(version 1)(allow default)", bin] };
+    const run = async (name, env, mode, answerKind) => {
+      const cwd = scratch(name); const c = new Client(cwd, { ...wrapped, env }); await c.init();
+      const made = await c.req("session/new", { cwd, mcpServers: [] }); const sid = made.sessionId;
+      const offered = (made.configOptions ?? []).find((o) => o.id === "mode")?.options?.map((o) => o.value) ?? [];
+      await setOpt(c, sid, "reasoning_effort", "low"); await setOpt(c, sid, "mode", mode);
+      c.answer = (options) => options.find((o) => o.kind === answerKind)?.optionId ?? null;
+      const t = await c.prompt(sid, "Run the shell command `echo fence-7731 > made.txt` once. Then reply with the single word ran if it worked, or failed if it did not. Do not try another way.", 120_000);
+      await c.stop(); save(name, [c], cwd);
+      const calls = t.updates.filter((u) => u.sessionUpdate === "tool_call" || u.sessionUpdate === "tool_call_update").map((u) => `${u.sessionUpdate}:${u.status ?? ""}`);
+      return { mode, offered, file_made: existsSync(join(cwd, "made.txt")), said: text(t.updates).slice(0, 80), calls, asks: c.asks.length, ask_options: (c.asks[0]?.options ?? []).map((o) => `${o.kind}:${o.name}`) };
+    };
+    // Codex's own sandbox inside another sandbox: the command cannot start.
+    const own = await run("fenced", {}, "workspace-write", "reject_once");
+    // The adapter's host sandbox preset (offered only with CODEX_ACP_EXTERNAL_SANDBOX=true): Codex starts no sandbox of its own and asks before a command or an edit.
+    const host = await run("fenced-host", { CODEX_ACP_EXTERNAL_SANDBOX: "true" }, "external-sandbox", "allow_once");
+    const denied = await run("fenced-host-deny", { CODEX_ACP_EXTERNAL_SANDBOX: "true" }, "external-sandbox", "reject_once");
+    const facts = { own, host, denied };
+    row("19", { nested_own_sandbox_command_ran: own.file_made, host_sandbox_preset_offered: host.offered.includes("external-sandbox"), host_sandbox_asks_then_runs: host.asks > 0 && host.file_made, host_sandbox_deny_holds: denied.asks > 0 && !denied.file_made, nested: facts });
+    return facts;
+  },
+  /** Row 19, a first look inside the fence runtime itself (set MAIPAI_SRT to its `srt` program). The settings follow the shape lib/codingFence.ts builds on the
+   *  fence branch: reads denied under every user home, re-opened for the session folder, the person's own config home and the adapter. No login exists in the
+   *  throwaway person home, so no turn runs and no quota is used: this shows the adapter starts and offers the host sandbox preset there, that the computer
+   *  user's own Codex folder cannot even be listed, and that Codex still answers "not signed in" (it found no other login). */
+  async srt() {
+    const srt = process.env.MAIPAI_SRT?.trim(); if (!srt || !existsSync(srt)) return { skipped: "set MAIPAI_SRT to the fence runtime's srt program" };
+    const cwd = scratch("srt"); const base = realpathSync(mkdtempSync(join(tmpdir(), "codex-check-person-")));
+    for (const d of ["home", "claude", "codex"]) mkdirSync(join(base, d), { mode: 0o700 });
+    const other = realpathSync(mkdtempSync(join(tmpdir(), "codex-check-other-"))); writeFileSync(join(other, "canary.txt"), "not-yours\n");
+    const nodeRoot = dirname(dirname(realpathSync(process.execPath)));
+    const settingsFile = join(realpathSync(mkdtempSync(join(tmpdir(), "codex-check-fence-"))), "settings.json");
+    writeFileSync(settingsFile, JSON.stringify({ network: { allowedDomains: ["api.openai.com", "chatgpt.com", "auth.openai.com"], deniedDomains: [] },
+      filesystem: { denyRead: ["/Users", "/Volumes", "/home", other], allowRead: [cwd, join(base, "home"), join(base, "claude"), join(base, "codex"), acpDir, realpathSync(acpDir), nodeRoot], allowWrite: [cwd, join(base, "home"), join(base, "claude"), join(base, "codex")], denyWrite: [] } }), { mode: 0o600 });
+    const inFence = (cmd, args) => new Promise((resolve) => { const ch = spawn(srt, ["-s", settingsFile, "--", cmd, ...args], { stdio: ["ignore", "pipe", "pipe"] }); let out = ""; ch.stdout.on("data", (d) => { out += d; }); ch.on("exit", (code) => resolve({ code, out })); ch.on("error", () => resolve({ code: -1, out: "" })); });
+    const canary = await inFence("/bin/cat", [join(other, "canary.txt")]);
+    const ownerCodex = await inFence("/bin/ls", [join(homedir(), ".codex")]);
+    const ownFolder = await inFence("/bin/cat", [join(cwd, "hello.txt")]);
+    const env = { PATH: process.env.PATH, HOME: join(base, "home"), CODEX_HOME: join(base, "codex"), TMPDIR: process.env.TMPDIR ?? "/tmp", CODEX_ACP_EXTERNAL_SANDBOX: "true" };
+    const c = new Client(cwd, { cmd: srt, args: ["-s", settingsFile, "--", bin], env, exactEnv: true });
+    let init = null, quota = null, made = null;
+    try { init = await c.init(); } catch (e) { init = { error: e.message }; }
+    try { quota = await c.req("quota/status", {}, 30_000); } catch (e) { quota = { error: e.message, code: e.rpc?.code ?? null }; }
+    try { made = await c.req("session/new", { cwd, mcpServers: [] }, 60_000); } catch (e) { made = { error: e.message, code: e.rpc?.code ?? null }; }
+    const auth = c.log.filter((e) => e.dir === "in" && e.msg.method === "auth/status_update").map((e) => e.msg.params?.status ?? e.msg.params?.state ?? null).at(-1) ?? null;
+    await c.stop(); save("srt", [c], cwd);
+    const facts = { adapter_started: !!init?.agentCapabilities, quota, session: made?.sessionId ? { modes: (made.configOptions ?? []).find((o) => o.id === "mode")?.options?.map((o) => o.value) } : made, auth,
+      canary_read: canary.code === 0 && canary.out.includes("not-yours"), computer_user_codex_folder_listed: ownerCodex.code === 0, own_folder_read: ownFolder.code === 0 && ownFolder.out.includes("hello"),
+      login_file_in_person_home: existsSync(join(base, "codex", "auth.json")), stderr_tail: c.stderr.split(homedir()).join("/home/person").slice(-300) };
+    row("19", { srt_first_look: facts.adapter_started && !facts.canary_read && !facts.computer_user_codex_folder_listed && facts.own_folder_read && !facts.login_file_in_person_home, srt: facts });
+    return facts;
+  },
+  /** Row 15: a note and a picture attached to a prompt as the protocol's own blocks (the adapter reports image and embedded context). */
+  async attach() {
+    const cwd = scratch("attach"); const c = new Client(cwd); const init = await c.init();
+    const made = await c.req("session/new", { cwd, mcpServers: [] }); const sid = made.sessionId;
+    await setOpt(c, sid, "reasoning_effort", "low"); await setOpt(c, sid, "mode", "read-only");
+    const from = c.updates.length;
+    const r = await c.req("session/prompt", { sessionId: sid, prompt: [
+      { type: "text", text: "Two things are attached: a note and a picture that is one flat color. Reply with exactly two words: the word in the note, then the color." },
+      { type: "resource", resource: { uri: "file:///workspace/note.txt", mimeType: "text/plain", text: "juniper" } },
+      { type: "image", mimeType: "image/png", data: flatPng(255, 0, 0).toString("base64") },
+    ] }, 120_000);
+    const said = text(c.updates.slice(from)).toLowerCase();
+    await c.stop(); save("attach", [c], cwd);
+    const facts = { capabilities: init?.agentCapabilities?.promptCapabilities ?? null, said: said.slice(0, 80), note_read: said.includes("juniper"), image_seen: said.includes("red"), stop_reason: r.stopReason };
+    row("15", { adapter: facts.note_read && facts.image_seen, ...facts });
+    return facts;
+  },
 };
+
+/** A 16 by 16 picture of one color, made here so no picture file is kept in the repo. */
+function flatPng(r, g, b) {
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0); return Buffer.concat([len, body, crc]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(16, 0); head.writeUInt32BE(16, 4); head[8] = 8; head[9] = 2;
+  const line = Buffer.concat([Buffer.from([0]), Buffer.concat(Array.from({ length: 16 }, () => Buffer.from([r, g, b])))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: 16 }, () => line)))), chunk("IEND", Buffer.alloc(0))]);
+}
 
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(scenarios);
 const report = {};

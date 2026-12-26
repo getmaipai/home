@@ -22,6 +22,7 @@ import { codexChoiceOf, codexHomeFor, codexInstalledVersion, createCodexHooks, t
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
 import { __setPersonHomeRootForTests } from "@/lib/codingPersonHome";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
+import { createFence } from "@/lib/codingFence";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime } from "@/lib/codingTurns";
 import { codingCodexRoutes } from "@/routes/codingCodex";
@@ -84,7 +85,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     who = db.insert(people).values({ id, displayName: "Willow", role: "adult", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
     const token = "token-codex-real";
     db.insert(sessions).values({ id: "auth-codex-real", personId: who.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: at } as never).run();
-    api = (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } });
+    api = async (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } });
     wire();
   });
   afterAll(() => { setOutsideCredentialCheck(null); restore(); __resetCodingTurnsForTests(); });
@@ -189,7 +190,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       const id = newPersonId(); const at = new Date().toISOString(); const token = `token-${id}`;
       const row = db.insert(people).values({ id, displayName: name, role: "adult", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
       db.insert(sessions).values({ id: `auth-${id}`, personId: id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: at } as never).run();
-      return { row, api: (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } }) };
+      return { row, api: async (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } }) };
     };
     const a = adult("Juniper"); const b = adult("Marlow");
     const body = { title: "Mine", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: "cenv-abcdef12", worker: "codex" };
@@ -215,5 +216,24 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       row(13, { api: codeA === "outside_login" && codeB === "outside_login" && usedOwnHome(a) && usedOwnHome(b) && facts.homesDiffer && cross.every((st) => st === 403 || st === 404) });
       expect(codeA).toBe("outside_login");
     } finally { __setPersonHomeRootForTests(null); setOutsideCredentialCheck(() => true); wire(); }
+  }, 300_000);
+
+  test("row 19, signed out: the turn runs through Home's own fence launcher; the fenced adapter starts, uses only the person's own home and finds no login", async () => {
+    // Needs the fence runtime beside the adapter (MAIPAI_ACP_DIR/node_modules/.bin/srt). No quota: nobody has signed in inside the throwaway person home.
+    __setPersonHomeRootForTests(realpathSync(mkdtempSync(join(tmpdir(), "codex-fenced-people-"))));
+    const fence = createFence({ acpRoot: () => ACP_DIR });
+    try {
+      const unavailable = fence.unavailable();
+      wire({ fence }, { fenced: () => true });
+      const id = await start("ask", "Codex fenced");
+      const ended = await settledAfter(id, "Reply with the single word ok. Use no tools.");
+      const code = /"code":"([a-z_]+)"/.exec(await said(id))?.[1] ?? "";
+      const home = codexHomeFor(who.id);
+      const facts = { fence_ready: unavailable === null, state: ended.v.session.state, code, wrote_own_home: existsSync(join(home, "installation_id")), login_file: existsSync(join(home, "auth.json")), adapters_left: adapters() };
+      row(19, { api_signed_out_fenced: facts.fence_ready && code === "outside_login" && facts.wrote_own_home && !facts.login_file && facts.adapters_left === 0, api_fenced_facts: facts, api_note: "a signed-in turn that tries to read outside the fence still needs a person-home sign-in" });
+      expect(unavailable).toBeNull();
+      expect(code).toBe("outside_login");
+      expect(facts.wrote_own_home).toBe(true);
+    } finally { __setPersonHomeRootForTests(null); wire(); }
   }, 300_000);
 });
