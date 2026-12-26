@@ -82,6 +82,7 @@ if [ "$("$R/bin/bun" --version 2>/dev/null || true)" != "$BUNV" ]; then
   grep " bun-linux-$b.zip\$" bun.sums | sed "s/bun-linux-$b.zip/bun.zip/" | sha256sum -c - >/dev/null
   unzip -oq bun.zip && mv "bun-linux-$b/bun" "$R/bin/bun"
 fi
+ln -sf bun "$R/bin/bunx"   # tests call bunx (lingui extract, the bundle check); the release zip ships only bun
 if [ -n "$DENOV" ] && [ "$("$R/bin/deno" --version 2>/dev/null | awk 'NR==1{print $2}')" != "$DENOV" ]; then
   curl -fsSL --max-time 300 -o deno.zip "https://github.com/denoland/deno/releases/download/v$DENOV/deno-$d-unknown-linux-gnu.zip"
   curl -fsSL --max-time 60 -o deno.sum "https://github.com/denoland/deno/releases/download/v$DENOV/deno-$d-unknown-linux-gnu.zip.sha256sum"

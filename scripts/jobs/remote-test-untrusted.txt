@@ -1,6 +1,6 @@
 # Test files whose result on the remote test machine (scripts/jobs/remote-test.sh) does not mean the same as on the dev machine.
 # One path per line, then the cause. Do not read a remote pass or fail for these.
-# Checked 2026-12-25 against the dev machine at the same commit, one file at a time. Fixed on the remote, so not listed: gitleaks, the Deno cache.
+# Checked 2026-12-25 against the dev machine at the same commit, one file at a time. Fixed on the remote, so not listed: gitleaks, the Deno cache, bunx.
 # Format: path, a tab, the cause. scripts/jobs/remote-test.sh prints a warning when a listed file is in a failing named-file run.
 backend/tests/accept/care_sensors.test.ts	runs past 240 s on the slower remote CPU; cause not yet named
 backend/tests/accept/face_persist.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
@@ -29,4 +29,9 @@ backend/tests/codingTurnPartsSweepBudget.test.ts	runs past 120 s on the slower r
 backend/tests/installPreflight.test.ts	macOS-only expectation: the system check fixture returns 'error' on Linux
 backend/tests/localStackService.test.ts	macOS-only expectation: the default install root is /opt/maipai-home on Linux, the test expects /usr/local/maipai-home
 backend/tests/perception/alertRules.test.ts	reads a fixture from an older pinned spec folder (commons-tags spec-v0.1.593) that is not a current pin, so it is not copied
-backend/tests/safety.test.ts	timing: one stress case took 55 s on the slower remote CPU inside a full shard (passes alone on the dev machine)
+backend/tests/referencePresets.test.ts	Linux path: the free-space refusal is tested against /dev, which reports no size on Linux
+backend/tests/repairs.test.ts	macOS-only: the host guard issue is never raised on Linux
+backend/tests/statusBoardRoutes.test.ts	Linux folder order: the app list comes back in directory order, which is not sorted on Linux (the test expects the macOS order)
+frontend/src/shell/pages/ChatPage.calmErrors.test.tsx	fails only on Linux (a focus check: 'search icon did not regain focus'); cause not yet named
+frontend/src/shell/pages/ChatPage.test.tsx	Bun 1.4.3 crashes on Linux x64 in this file (segmentation fault after about 60 s)
+frontend/src/shell/pages/PackageAppPage.test.tsx	passes 4 GB of memory on Linux and is stopped (15 s and well under the cap on macOS); this one file is what stops a whole frontend suite run
