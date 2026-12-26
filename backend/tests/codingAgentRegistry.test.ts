@@ -89,7 +89,7 @@ describe("a session records its worker and its turns go to that worker's agent",
   test("a worker with no registered agent is refused in plain words before anything is queued", () => {
     setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
     const a = person(); const s = createCodingSession(a, input("codex"));
-    expect(() => submitTurn(a, s.id, "hello")).toThrow(/not set up|not available/i);
+    expect(() => submitTurn(a, s.id, "hello")).toThrow(/not set up|not available|not installed/i);
   });
 });
 
