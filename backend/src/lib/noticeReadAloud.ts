@@ -27,7 +27,7 @@ export type ReadAloudResult = "spoken" | "off" | "not_urgent" | "quiet_hours" | 
 export type NoticeSpeaker = (call: { deviceId: string; text: string; voiceId: string; urgent: boolean }) => void;
 
 const defaultSpeaker: NoticeSpeaker = ({ deviceId, text, urgent }) => {
-  void import("@/lib/proactive/propose").then(({ propose }) => propose({ deviceId, label: "Notice", plain: text, verbatim: true, urgent, item: { source: urgent ? "notice.read_aloud_urgent" : "notice.read_aloud", fingerprint: `${deviceId}|${new Bun.CryptoHasher("sha1").update(text).digest("hex").slice(0, 16)}`, stateKey: "first", expiresAt: Date.now() + 10 * 60_000 } })).catch(() => undefined);
+  void import("@/lib/proactive/propose").then(({ propose }) => propose({ deviceId, label: "Notice", plain: text, verbatim: true, urgent, item: { source: urgent ? "notice.read_aloud_urgent" : "notice.read_aloud", fingerprint: `${deviceId}|${new Bun.CryptoHasher("sha1").update(text).digest("hex").slice(0, 16)}`, stateKey: "first", expiresAt: Date.now() + 10 * 60_000 } })).catch((error) => { console.warn("[notifications] read aloud proposal failed: " + (error instanceof Error ? error.message : String(error))); });
 };
 let speaker: NoticeSpeaker = defaultSpeaker;
 const spokenAt = new Map<string, number[]>();

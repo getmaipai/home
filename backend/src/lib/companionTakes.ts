@@ -296,7 +296,7 @@ async function runTakes(run: TakeRun, count: number, actor: PersonRow, motionOve
           writeFileSync(sourcePath, clip);
           await cancelOrDeleteVideo(completedStackJob); run.stackJob = null; stackJob = null;
           // finishTake records its own failure on the take; a finishing failure never stops the run.
-          finishing.push(finishTake(run.companionId, state, take.id, { alpha: false, actor, ...(run.pack ? { pack: run.packFrame ? { crop: packCrop(run, { width: shape.width ?? 0, height: shape.height ?? 0 }, clipSize), restReference: await packRestReference(run, { width: shape.width ?? 0, height: shape.height ?? 0 }, clipSize) } : true } : {}) }).catch(() => undefined));
+          finishing.push(finishTake(run.companionId, state, take.id, { alpha: false, actor, ...(run.pack ? { pack: run.packFrame ? { crop: packCrop(run, { width: shape.width ?? 0, height: shape.height ?? 0 }, clipSize), restReference: await packRestReference(run, { width: shape.width ?? 0, height: shape.height ?? 0 }, clipSize) } : true } : {}) }).catch((error) => { console.warn("[companion-takes] finishing a take failed: " + (error instanceof Error ? error.message : String(error))); }));
           // Pack clips finish (vision check, picture tools) one at a time: the Stack was killed when a vision load paused a running clip (getmaipai/stack#11), so the next clip never starts while this one is still being checked.
           if (run.pack) await finishing[finishing.length - 1];
           consecutiveEngineFailures = 0;
@@ -366,7 +366,7 @@ export async function startStateTakes(input: { actor: PersonRow; companionId: st
     const id = crypto.randomUUID();
     const run: TakeRun = { id, companionId: input.companionId, personId: input.actor.id, states: input.states, current: null, state: "queued", phase: "queued", percent: 0, label: "Getting ready to make animations", cancelled: false, error: null, takesMade: 0, stackJob: null, ...(input.pack ? { pack: true, packJob: input.pack.job, ...(input.pack.gesture ? { packGesture: input.pack.gesture } : {}), ...(input.pack.frame ? { packFrame: input.pack.frame, ...(input.pack.frameSource ? { packFrameSource: input.pack.frameSource } : {}) } : {}) } : {}) };
     runs.set(id, run); activeByCompanion.set(input.companionId, id);
-    run.settled = runTakes(run, input.count, input.actor, input.motion).catch(() => undefined).then(() => undefined);
+    run.settled = runTakes(run, input.count, input.actor, input.motion).catch((error) => { console.warn("[companion-takes] take run failed: " + (error instanceof Error ? error.message : String(error))); }).then(() => undefined);
     return id;
   } finally { starting.delete(input.companionId); }
 }

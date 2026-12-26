@@ -80,7 +80,7 @@ export function lastReminderIdFor(personId: string): string | undefined {
       const reminderKinds = ["cancel_reminder", "restore_reminder", "reschedule_reminder"];
       if (inverse.kind && reminderKinds.includes(inverse.kind) && typeof inverse.id === "string") return inverse.id;
     } catch {
-      continue;
+      continue; // a row with unreadable inverse data is skipped; later rows may still match
     }
   }
   return undefined;

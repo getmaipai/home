@@ -279,6 +279,6 @@ export function queueLookups(placeId: string, things: SurveyThing[], deps?: Look
     }
     // Counts and milliseconds only (P2).
     console.info(`[place-lookup] candidates=${candidates.length} done=${done} ms=${Date.now() - started}`);
-  })().catch(() => undefined));
+  })().catch((error) => { console.warn("[place-lookup] lookup run failed: " + (error instanceof Error ? error.message : String(error))); }));
   void job;
 }
