@@ -188,6 +188,8 @@ const loadPackageAppPage = () => import("@/shell/pages/PackageAppPage");
 const PackageAppPage = lazyNamed(loadPackageAppPage, "PackageAppPage");
 const loadCodePage = () => import("@/apps/code/CodePage");
 const CodePage = lazyNamed(loadCodePage, "CodePage");
+const loadCodeProjectsRoutes = () => import("@/apps/projects/ProjectsRoutes");
+const CodeProjectsRoutes = lazyNamed(loadCodeProjectsRoutes, "ProjectsRoutes");
 const loadMediaHomePage = () => import("@/shell/pages/MediaHomePage");
 const MediaHomePage = lazyNamed(loadMediaHomePage, "MediaHomePage");
 const loadMediaSearchPage = () => import("@/shell/pages/MediaSearchPage");
@@ -255,6 +257,7 @@ registerRoutePreloaders({
   "/apps/audio/like-this": loadMusicLikeThisPage,
   "/apps/news/discuss": loadNewsDiscussPage,
   "/apps/code/*": loadCodePage,
+  "/projects/*": loadCodeProjectsRoutes,
   "/apps/*": loadPackageAppPage,
   "/media": loadMediaHomePage,
   "/media/search": loadMediaSearchPage,
@@ -744,6 +747,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="chat" element={<ChatPage person={person} />} />
           <Route path="chat/projects" element={<ProjectsPage person={person} />} />
           <Route path="chat/projects/:id" element={<ChatPage person={person} />} />
+          {/* J-ui: the coding Projects screens (computers, repositories, worktrees). A person with coding off is sent home inside the route. */}
+          <Route path="projects/*" element={<Suspense fallback={<RouteFallback variant="list" />}><CodeProjectsRoutes person={person} /></Suspense>} />
           {/* Like Chat, Library owns its page header and leaves FullLayout's phone menu clearance intact. */}
           <Route path="files" element={<FilesPage person={person} />} />
           <Route path="media" element={<MediaHomePage />} />
