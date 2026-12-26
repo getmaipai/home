@@ -5285,7 +5285,7 @@ msgstr "Backup storage limit (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:210
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:317
+#: src/shell/Routes.tsx:318
 msgid "Backups"
 msgstr "Backups"
 
@@ -6707,7 +6707,7 @@ msgstr "Charles"
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:729
+#: src/shell/Routes.tsx:732
 #: src/shell/sidebar/sidebarRows.ts:140
 msgid "Chat"
 msgstr "Chat"
@@ -6902,7 +6902,7 @@ msgstr "Chat settings"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:320
+#: src/shell/Routes.tsx:321
 msgid "Chat showcase"
 msgstr "Chat showcase"
 
@@ -8308,7 +8308,7 @@ msgid "Close other big jobs, then choose Try again."
 msgstr "Close other big jobs, then choose Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:672
+#: src/shell/Routes.tsx:675
 msgid "Close pane"
 msgstr "Close pane"
 
@@ -8602,7 +8602,7 @@ msgstr "Command"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:108
-#: src/shell/Routes.tsx:318
+#: src/shell/Routes.tsx:319
 msgid "Commands"
 msgstr "Commands"
 
@@ -9612,7 +9612,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:714
+#: src/shell/Routes.tsx:717
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -10307,7 +10307,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:366
-#: src/shell/Routes.tsx:543
+#: src/shell/Routes.tsx:546
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -14227,7 +14227,7 @@ msgstr "Find in this session"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:311
-#: src/shell/Routes.tsx:543
+#: src/shell/Routes.tsx:546
 msgid "Find me"
 msgstr "Find me"
 
@@ -16276,8 +16276,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:728
-#: src/shell/Routes.tsx:789
+#: src/shell/Routes.tsx:731
+#: src/shell/Routes.tsx:792
 msgid "Home"
 msgstr "Home"
 
@@ -20270,7 +20270,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:731
+#: src/shell/Routes.tsx:734
 msgid "Library"
 msgstr "Library"
 
@@ -22804,8 +22804,8 @@ msgstr "Measures the problem first, fixes it, then checks each fix with proof."
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:730
-#: src/shell/Routes.tsx:789
+#: src/shell/Routes.tsx:733
+#: src/shell/Routes.tsx:792
 msgid "Media"
 msgstr "Media"
 
@@ -24256,10 +24256,11 @@ msgstr "New alarm"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:315
+#: src/apps/chat/chatHeaderBar.tsx:360
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1729
 #: src/shell/pages/ChatPage.tsx:1733
-#: src/shell/Routes.tsx:580
+#: src/shell/Routes.tsx:583
 msgid "New chat"
 msgstr "New chat"
 
@@ -27187,8 +27188,8 @@ msgid "Open {title}"
 msgstr "Open {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:584
-#: src/shell/Routes.tsx:585
+#: src/shell/Routes.tsx:587
+#: src/shell/Routes.tsx:588
 msgid "Open a clip in the Studio first"
 msgstr "Open a clip in the Studio first"
 
@@ -27203,7 +27204,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Open a song from your list, then choose Studio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:582
+#: src/shell/Routes.tsx:585
 msgid "Open Activity"
 msgstr "Open Activity"
 
@@ -27302,7 +27303,7 @@ msgid "Open in Studio"
 msgstr "Open in Studio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:581
+#: src/shell/Routes.tsx:584
 msgid "Open Library"
 msgstr "Open Library"
 
@@ -27365,7 +27366,7 @@ msgstr "Open selected source"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:583
+#: src/shell/Routes.tsx:586
 msgid "Open Settings"
 msgstr "Open Settings"
 
@@ -28094,7 +28095,7 @@ msgstr "Percent of the normal text size. \"Preset\" follows your ease of use cho
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:313
+#: src/shell/Routes.tsx:314
 msgid "Performance"
 msgstr "Performance"
 
@@ -28777,7 +28778,7 @@ msgid "PIN or password (required for {role})"
 msgstr "PIN or password (required for {role})"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:671
+#: src/shell/Routes.tsx:674
 msgid "Pin pane"
 msgstr "Pin pane"
 
@@ -30258,7 +30259,7 @@ msgstr "Red"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:585
+#: src/shell/Routes.tsx:588
 msgid "Redo"
 msgstr "Redo"
 
@@ -30810,7 +30811,7 @@ msgstr "Repair issues"
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:315
+#: src/shell/Routes.tsx:316
 msgid "Repairs"
 msgstr "Repairs"
 
@@ -33854,7 +33855,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:52
-#: src/shell/Routes.tsx:789
+#: src/shell/Routes.tsx:792
 msgid "Settings"
 msgstr "Settings"
 
@@ -34148,7 +34149,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:690
+#: src/shell/Routes.tsx:693
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -36086,7 +36087,7 @@ msgstr "State"
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:316
+#: src/shell/Routes.tsx:317
 msgid "Status"
 msgstr "Status"
 
@@ -36443,7 +36444,7 @@ msgstr "Stopwatch running"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:312
+#: src/shell/Routes.tsx:313
 msgid "Storage"
 msgstr "Storage"
 
@@ -37646,7 +37647,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:269
 #: src/shell/pages/UpdatesPage.tsx:302
 #: src/shell/pages/UpdatesPage.tsx:305
-#: src/shell/Routes.tsx:543
+#: src/shell/Routes.tsx:546
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -41225,7 +41226,7 @@ msgstr "Turn this on only when sign-in is turned off in Frigate itself. Home the
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:424
-#: src/shell/Routes.tsx:364
+#: src/shell/Routes.tsx:365
 msgid "Turn trace"
 msgstr "Turn trace"
 
@@ -41533,7 +41534,7 @@ msgstr "Understood the request"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:584
+#: src/shell/Routes.tsx:587
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Undo"
@@ -41849,7 +41850,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
-#: src/shell/Routes.tsx:789
+#: src/shell/Routes.tsx:792
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -41895,7 +41896,7 @@ msgstr "Updated {when}"
 #: src/shell/pageHeaderTitle.tsx:104
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:90
-#: src/shell/Routes.tsx:314
+#: src/shell/Routes.tsx:315
 msgid "Updates"
 msgstr "Updates"
 
@@ -42302,7 +42303,7 @@ msgstr "Used the skill"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:110
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:319
+#: src/shell/Routes.tsx:320
 msgid "Users"
 msgstr "Users"
 
@@ -44466,9 +44467,9 @@ msgid "Works through small steps alone and stops when tests keep failing."
 msgstr "Works through small steps alone and stops when tests keep failing."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:130
-#: src/shell/Routes.tsx:665
-#: src/shell/Routes.tsx:673
+#: src/shell/Routes.tsx:131
+#: src/shell/Routes.tsx:668
+#: src/shell/Routes.tsx:676
 msgid "Workspace"
 msgstr "Workspace"
 
