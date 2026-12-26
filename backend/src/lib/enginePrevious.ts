@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { dataDir } from "@/lib/paths";
-import { makeDir } from "@/lib/classFolders";
+import { ClassUnavailableError, makeDir } from "@/lib/classFolders";
 
 function file(): string {
   return join(dataDir, "updates", "engine-previous.json");
@@ -22,8 +22,15 @@ function readAll(): Record<string, string> {
   }
 }
 
+// Called after the Stack already applied or rolled back the engine, so a records folder that is away (its drive is not
+// connected, or it is being moved) must not turn that finished request into an error: only the "Go back" note is lost.
 function writeAll(all: Record<string, string>): void {
-  makeDir(dirname(file()), { recursive: true });
+  try {
+    makeDir(dirname(file()), { recursive: true });
+  } catch (error) {
+    if (error instanceof ClassUnavailableError) return;
+    throw error;
+  }
   const tmp = `${file()}.tmp`;
   writeFileSync(tmp, JSON.stringify(all));
   renameSync(tmp, file());

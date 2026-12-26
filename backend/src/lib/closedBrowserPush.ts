@@ -19,9 +19,11 @@ function keys() {
   const file = join(classDir("credentials"), "closed-browser-push-vapid.enc");
   try { cachedKeys = JSON.parse(decryptSecret(readFileSync(file, "utf8"))); }
   catch {
-    cachedKeys = generateVapidKeys();
+    // Kept only once it is saved: a pair that could not be written (the credentials drive is away) would be handed to browsers and lost at the next restart.
+    const fresh = generateVapidKeys();
     makeDir(classDir("credentials"), { recursive: true, mode: 0o700 });
-    writeFileSync(file, encryptSecret(JSON.stringify(cachedKeys)), { mode: 0o600 });
+    writeFileSync(file, encryptSecret(JSON.stringify(fresh)), { mode: 0o600 });
+    cachedKeys = fresh;
   }
   return cachedKeys!;
 }
