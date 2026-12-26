@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createAcpAgent } from "@/lib/codingAcp";
-import { assertConfigAllowed, assertModeAllowed, createFence, FENCE_UNAVAILABLE_LINE, fenceSettings, PROVIDER_HOSTS, srtPath } from "@/lib/codingFence";
+import { FENCE_PART } from "@/lib/codingAgentInstall";
+import { FENCE_RUNTIME, assertConfigAllowed, assertModeAllowed, createFence, FENCE_UNAVAILABLE_LINE, fenceSettings, PROVIDER_HOSTS, srtPath } from "@/lib/codingFence";
 import { __resetOutsideForTests, outsideCredentialReady, outsideSetupLine, setOutsideCredentialCheck, setOutsideFenceCheck } from "@/lib/codingOutside";
 import { __setPersonHomeRootForTests, personAgentEnv } from "@/lib/codingPersonHome";
 
@@ -73,6 +74,16 @@ describe("network", () => {
       const other = run(`/usr/bin/curl -sS -f -m 8 http://example.com/`);
       expect(other.stdout).not.toContain("Example Domain"); expect(other.status).not.toBe(0);
     } finally { server.stop(true); }
+  });
+});
+
+describe("pin", () => {
+  test("the runtime the fence names is the one the install pins, in the add-on and in the dev dependency", () => {
+    expect(FENCE_RUNTIME).toEqual({ ...FENCE_PART });
+    const pins = JSON.parse(readFileSync(join(import.meta.dir, "..", "src", "lib", "acpPins", "package.json"), "utf8"));
+    expect(pins.dependencies[FENCE_PART.pkg]).toBe(FENCE_PART.version);
+    const dev = JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8"));
+    expect(dev.devDependencies[FENCE_PART.pkg]).toBe(FENCE_PART.version);
   });
 });
 

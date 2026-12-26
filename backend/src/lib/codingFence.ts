@@ -14,6 +14,8 @@ import { personAgentEnv } from "@/lib/codingPersonHome";
 import { codingWorkspaceRoot } from "@/lib/codingShare";
 import type { AcpLaunch } from "@/lib/codingAcpClient";
 
+// Kept as a literal on purpose: lib/codingAgentInstall.ts imports codingAcp, which imports this file, so importing FENCE_PART here would be a load cycle
+// (a const read before it is set). tests/codingFence.test.ts asserts this equals FENCE_PART and the pin in lib/acpPins/package.json.
 export const FENCE_RUNTIME = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
 export type FenceWorker = "claude-code" | "codex";
 
