@@ -183,6 +183,33 @@ describe("a hung turn", () => {
     expect(await host!.permit({ effect: "command", detail: { command: "ls" } })).toBe("deny");
     expect(JSON.stringify(listCodingMessages(a.id, s.id))).toBe(before);
   });
+  test("a cold start longer than the quiet limit is not silence: the clock starts with the agent", async () => {
+    const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60);
+    let release: () => void = () => undefined;
+    const slow = { ...sandbox.sandbox, start: () => new Promise<void>((r) => { release = r; }) };
+    let ran = false;
+    setCodingRuntime({ agent: stuckAgent(async () => { ran = true; }), sandbox: slow });
+    const a = person(); const s = createCodingSession(a, input(13)); const t = submitTurn(a, s.id, "cold"); await settled();
+    await clock.advance(5 * 60_000); expect(turnState(t.turn_id)).toBe("running"); expect(ran).toBe(false); // still starting
+    release(); await settled(); expect(ran).toBe(true);
+    await clock.advance(59_000); expect(turnState(t.turn_id)).toBe("running"); // the quiet clock only began with the agent
+    await clock.advance(2_000); await clock.advance(21_000); await turnFinished(t.turn_id); expect(turnState(t.turn_id)).toBe("cancelled");
+  });
+  test("an ask answered just before the quiet limit does not stop the turn right after", async () => {
+    const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60); setHouseholdSettingValue("coding.ask_expire_minutes", 30);
+    let answered = ""; let again = "";
+    const asker: CodingAgent = { runTurn: async (i) => { answered = await i.host.permit({ effect: "command", detail: { command: "ls" } }); again = "ran"; await new Promise<never>(() => undefined); } };
+    setCodingRuntime({ agent: asker, sandbox: sandbox.sandbox });
+    const a = person(); const s = createCodingSession(a, input(14)); const t = submitTurn(a, s.id, "ask"); await settled();
+    await clock.advance(50_000); // the quiet clock is nearly out when the person answers
+    const card = listCodingMessages(a.id, s.id).flatMap((m) => m.parts).find((x) => x.type === "approval") as { request_id: string };
+    answerHostRequest(a, s.id, card.request_id, "allow"); await settled();
+    expect(answered).toBe("allow");
+    await clock.advance(30_000); // 80 s since the ask opened: past the limit measured from before the ask, inside it measured from the answer
+    expect(turnState(t.turn_id)).toBe("running");
+    await clock.advance(31_000); await clock.advance(21_000); await turnFinished(t.turn_id); expect(turnState(t.turn_id)).toBe("cancelled");
+    expect(again).toBe("ran");
+  });
   test("a turn that keeps reporting is never called quiet", async () => {
     const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60);
     let beat: () => void = () => undefined;

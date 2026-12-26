@@ -386,7 +386,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
   timer?.unref?.();
   // P2 gap C: no sign of life for `coding.turn_quiet_seconds` stops the turn. Waiting on an unanswered approval is not silence (the ask has its own expiry).
   const toolsInFlight = new Set<string>();
-  const quiet = quietWatch({ quietMs: () => (toolsInFlight.size > 0 ? toolQuietMs() : turnQuietMs()), paused: () => hasPendingAsk(turn.sessionId), onQuiet: () => { turn.stopReason ??= "quiet_stop"; log("turn_quiet", turn); turn.abort.abort(); } });
+  let agentRunning = false; // the clock starts when the agent does: a cold sandbox or gateway start is not silence from the agent
+  const quiet = quietWatch({ quietMs: () => (toolsInFlight.size > 0 ? toolQuietMs() : turnQuietMs()), paused: () => !agentRunning || hasPendingAsk(turn.sessionId), onQuiet: () => { turn.stopReason ??= "quiet_stop"; log("turn_quiet", turn); turn.abort.abort(); } });
   sessionWentLive(turn.sessionId);
   const stopped = (): void => {
     const reason = turn.stopReason ?? "user";
@@ -435,7 +436,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // W2-F: the tool-step boundary. The event is written first (the step ends), then the turn is stopped; the promoted message runs next.
     // After a stop the agent never answered (`abandoned`), the turn is over: anything it still reports is dropped, and a late ask is a no.
     const host: CodingHost = { ...inner, alive: () => { quiet.touch(); sessionActive(turn.sessionId); },
-      permit: (request) => (abandoned ? Promise.resolve("deny") : inner.permit(request)),
+      // The clock restarts when an ask is answered: the time spent waiting for the person is not silence from the agent.
+      permit: async (request) => { if (abandoned) return "deny"; quiet.touch(); try { return await inner.permit(request); } finally { quiet.touch(); sessionActive(turn.sessionId); } },
       ...(inner.stream ? { stream(event: CodingStreamEvent) {
         if (abandoned) return;
         quiet.touch(); sessionActive(turn.sessionId);
@@ -466,6 +468,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.
+    agentRunning = true; quiet.touch();
     const result = await raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host }), turn.abort.signal);
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
