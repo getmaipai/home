@@ -74,6 +74,9 @@ export const CreateCodingSessionInput = z.object({
   mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]).default("ask"),
   /** Who does the work; absent means the local coder. Fixed for the life of the session. */
   worker: z.enum(["local", "claude-code", "codex", "claude-api"]).optional(),
+  /** The model and effort the person picked for an outside worker; absent keeps the program's own default. */
+  model_id: z.string().max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*$/).optional(),
+  effort: z.string().max(60).regex(/^[A-Za-z0-9_-]+$/).optional(),
   /** Absent means the tier the person used last in Code (design 3.2), clamped to what they may run now. */
   tier: z.enum(["standard", "boost", "max"]).optional(),
   network: CodingSession.shape.network.default({ policy: "none", hosts: [] }),
@@ -197,6 +200,17 @@ export interface CodingSessionAdminWire { id: string; person_id: string; state: 
 export function getSessionRow(personId: string, id: string): Row | null {
   return db.select().from(codingSessions).where(and(eq(codingSessions.id, id), eq(codingSessions.personId, personId), isNull(codingSessions.deletedAt))).get() ?? null;
 }
+/** The model and effort chosen for a session (null: the program's own default). Read at every turn. */
+export function workerChoiceOf(sessionId: string): { model_id: string | null; effort: string | null } {
+  const row = db.select({ workerModel: codingSessions.workerModel, effort: codingSessions.effort }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
+  return { model_id: row?.workerModel ?? null, effort: row?.effort ?? null };
+}
+/** Changes the choice of one of the person's own outside sessions; applies from the next message. */
+export function setWorkerChoice(personId: string, id: string, choice: { model_id?: string | null; effort?: string | null }): boolean {
+  const row = getSessionRow(personId, id); if (!row || !row.worker || row.worker === "local") return false;
+  db.update(codingSessions).set({ ...("model_id" in choice ? { workerModel: choice.model_id ?? null } : {}), ...("effort" in choice ? { effort: choice.effort ?? null } : {}), updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
+  return true;
+}
 const ownerOf = (personId: string): PersonRow | undefined => db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
 
 /** The tier a new session starts on: the one the person's latest session holds, else Standard (a stored preference of its own is not needed: the record is the memory). */
@@ -263,7 +277,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
   const at = new Date().toISOString();
   const row = db.insert(codingSessions).values({
-    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, ...(body.worker && body.worker !== "local" ? { worker: body.worker } : {}), mode: body.mode, ledger: { entries: [] }, state: "idle", tier,
+    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, ...(body.worker && body.worker !== "local" ? { worker: body.worker } : {}), ...(body.worker && body.worker !== "local" && body.model_id ? { workerModel: body.model_id } : {}), ...(body.worker && body.worker !== "local" && body.effort ? { effort: body.effort } : {}), mode: body.mode, ledger: { entries: [] }, state: "idle", tier,
     network: body.network, mounts: body.mounts ?? null, usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 },
     createdAt: at, lastActivityAt: at, lastOpenedAt: at, provenance: "Started in the Code app", hlc: nextHlc(), updatedAt: at,
   }).returning().get();
