@@ -1436,18 +1436,13 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:42
-msgid "{percent}% of the {window} limit used"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:13
-msgid "{percent}% weekly"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/sidebar/SidebarUsage.tsx:13
 msgid "{percent}% 5 hour"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/workerUsage.ts:44
+msgid "{percent}% of the {window} limit used"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1460,6 +1455,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPickerGroups.ts:17
 msgid "{percent}% used"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/sidebar/SidebarUsage.tsx:13
+msgid "{percent}% weekly"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1989,7 +1989,7 @@ msgid "setting.alarms.snooze_minutes.option_label.5"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:42
+#: src/shell/composer/workerUsage.ts:44
 msgid "5 hour"
 msgstr ""
 
@@ -31029,7 +31029,7 @@ msgid "Reset to the synth"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:43
+#: src/shell/composer/workerUsage.ts:45
 msgid "Resets {when}"
 msgstr ""
 
@@ -43199,7 +43199,7 @@ msgid "Weekends"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:42
+#: src/shell/composer/workerUsage.ts:44
 msgid "weekly"
 msgstr ""
 
