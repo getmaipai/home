@@ -302,6 +302,13 @@ html.dark body {
 .aui-thread-viewport-footer.sticky {
   border-top: 1px solid var(--shell-divider);
 }
+/* The stack above the composer (waiting requests, queued messages) takes at most 40% of the height and scrolls inside itself, so a strip of
+ * transcript stays above the dock at every width (a phone showed none). Its first row is the Jump band, which stays put while the rest scrolls. */
+.aui-thread-viewport-footer.sticky [data-slot="aui_composer-queue"] {
+  max-height: 40dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 /* Other pages sit on --page, so their title bar is a touch apart from it. */
 [data-slot="rail-page-header"] {
   background: var(--page);

@@ -46,3 +46,10 @@ test("the footer dock has a visible top edge while it floats over the transcript
   const css = readFileSync(new URL("../../shell/tokens.css", import.meta.url), "utf8");
   expect(css).toMatch(/\.aui-thread-viewport-footer\.sticky\s*\{[^}]*border-top:\s*1px solid var\(--shell-divider\)/);
 });
+
+test("the stack above the composer is capped and scrolls inside itself, with the jump band kept at its top, so transcript stays above the dock", () => {
+  const css = readFileSync(new URL("../../shell/tokens.css", import.meta.url), "utf8");
+  expect(css).toMatch(/\.aui-thread-viewport-footer\.sticky \[data-slot="aui_composer-queue"\]\s*\{[^}]*max-height:\s*40dvh;[^}]*overflow-y:\s*auto/);
+  const band = readFileSync(new URL("../chat/threadJumpBand.tsx", import.meta.url), "utf8");
+  expect(band).toMatch(/className="sticky top-0[^"]*h-11/);
+});
