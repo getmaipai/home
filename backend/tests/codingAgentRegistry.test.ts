@@ -1,5 +1,6 @@
 // P2-T3 stage A: the agent registry (a map keyed by worker id), the session's worker, and the spec stream events an agent emits.
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import * as apiKeys from "@/lib/apiKeys";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
@@ -70,12 +71,19 @@ describe("a session records its worker and its turns go to that worker's agent",
     await turnFinished(submitTurn(a, l.id, "hi").turn_id);
     expect(local.calls.length).toBe(1);
   });
-  test("a child never starts a session on an outside worker, and may on the local one", () => {
+  test("a minor who passes Coding admission still never starts a session on an outside worker (the create-time check, not the admission gate)", () => {
     setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
-    const id = newPersonId(); const at = new Date().toISOString();
-    const kid = db.insert(people).values({ id, displayName: "Clover", role: "child", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
-    setHouseholdSettingValue("coding.children", true);
-    expect(() => createCodingSession(kid, input("codex"))).toThrow(/Only adults|not_allowed|not allowed/i);
+    // The admission gate is bypassed on purpose (a minor with a Coding grant), so only the create-time worker check can refuse.
+    const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+    try {
+    for (const role of ["teen", "child"] as const) {
+      const id = newPersonId(); const at = new Date().toISOString();
+      const kid = db.insert(people).values({ id, displayName: "Clover", role, avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
+      // Proof the admission gate lets this person in: a local session is created.
+      expect(createCodingSession(kid, input()).id).toMatch(/^csess-/);
+      for (const worker of ["claude-code", "codex"] as const) expect(() => createCodingSession(kid, input(worker))).toThrow(/Only adults can use an outside coding agent/);
+    }
+    } finally { admit.mockRestore(); }
   });
   test("a worker with no registered agent is refused in plain words before anything is queued", () => {
     setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
