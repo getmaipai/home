@@ -162,7 +162,7 @@ describe("rewind to here (CODE-REWIND-RW-01)", () => {
     await send("first task", put(ws, "a.txt", "two\n"));
     for (const role of ["teen", "child"] as const) {
       const minor = person(role); const at = new Date().toISOString();
-      db.insert(grants).values({ id: `grant-${role}-rw`, person: minor.id, action: "use:code", effect: "allow", grantedByPersonId: sage.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+      db.insert(grants).values({ id: `grant-${role}rw0001`, person: minor.id, action: "use:code", effect: "allow", grantedByPersonId: sage.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
       invalidatePass(minor.id);
       const own = createCodingSession(minor, input() as never);
       const m = appendCodingMessage({ sessionId: own.id, personId: minor.id, role: "user", parts: [{ type: "text", text: "hello" }] });

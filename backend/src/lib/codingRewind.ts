@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingEvents, codingMessages } from "@/db/schema";
 import { checkpointBefore, checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, RESTORE_RUNNING_LINE, restoreCheckpoint } from "@/lib/codingCheckpoints";
+import { codingTranscriptAdultBand } from "@/lib/codingTranscriptAccess";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { CodingSessionError, createCodingSession, getSessionRow, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
 import { activeTurnOf, deleteCodingSession } from "@/lib/codingTurns";
@@ -23,6 +24,7 @@ const CAP = 40_000;
 
 type RewindPart = Extract<CodingPart, { type: "rewind" }>;
 /** What puts the files where they were before a message: a restore point and which side of it, or nothing (no turn ever changed a file around it). */
+const NOT_FOUND = "That session was not found. It may have been deleted.";
 type Plan = { files: true; id: string; to: "after" | "before" } | { files: false };
 
 const rewindOf = (m: CodingMessageWire): RewindPart | undefined => m.parts.find((p): p is RewindPart => p.type === "rewind");
@@ -62,9 +64,11 @@ interface Found { session: NonNullable<ReturnType<typeof getSessionRow>>; messag
 /** The one gate: Code admits the person, the session is theirs (an unknown and a foreign id read the same), no turn runs and no restore runs. `confirm` is checked for the changing calls only. */
 function open(person: PersonRow, sessionId: string, confirm: boolean | null): Found {
   requireCodingAccess(person);
+  // Rule 12 (fourth amendment): a workspace transcript is adult band only, so a teen or child with a use:code grant reads as an unknown id.
+  if (!codingTranscriptAdultBand(person)) throw new CodingSessionError("not_found", NOT_FOUND);
   if (confirm === false) throw new CodingSessionError("bad_input", CONFIRM_FIRST);
   const session = getSessionRow(person.id, sessionId);
-  if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  if (!session) throw new CodingSessionError("not_found", NOT_FOUND);
   if (isRestoring(sessionId)) throw new CodingSessionError("busy", RESTORE_RUNNING_LINE);
   if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "This chat is still working. Stop it first, then try again.");
   return { session, messages: listCodingMessages(person.id, sessionId) };
@@ -100,16 +104,13 @@ export async function previewRewind(person: PersonRow, sessionId: string, messag
   return { ...out, thread_only: false };
 }
 
-/** The restore point the library has just saved of the state a restore replaces (pinned, so the 50-point cap cannot drop it). Read inside the hold, where the library has not returned its id yet. */
-function savedBeforeRestore(sessionId: string): string | null { return listCheckpoints(sessionId).findLast((c) => c.label === "Before going back")?.id ?? null; }
-
 /** Files go back to before the message; the thread keeps every turn and the later ones show as rewound. The state it replaces is saved by the restore itself (pinned), so the rewind can be undone. */
 export async function rewindToMessage(person: PersonRow, sessionId: string, messageId: string, opts: { confirm: boolean }): Promise<RewindResult> {
   const found = open(person, sessionId, opts.confirm === true);
   const { message, plan } = target(found, sessionId, messageId);
   let marker = null as { id: string; seq: number } | null;
-  const write = async (): Promise<void> => {
-    const saved = plan.files ? savedBeforeRestore(sessionId) : null;
+  const write = async (ids?: { before_restore_id: string }): Promise<void> => {
+    const saved = ids?.before_restore_id ?? null;
     const messages = listCodingMessages(person.id, sessionId); // read again now that the session is held
     const kept = liveMessages(messages).filter((m) => m.seq < message.seq);
     marker = appendMarker(person, sessionId, { type: "rewind", from_seq: message.seq, to_seq: messages.at(-1)!.seq, checkpoint_id: plan.files ? plan.id : null, safety_checkpoint_id: saved }, kept);
@@ -119,7 +120,7 @@ export async function rewindToMessage(person: PersonRow, sessionId: string, mess
   if (plan.files) before = (await restoreCheckpoint(sessionId, plan.id, { to: plan.to, confirm: true, inHold: write })).before_restore_id;
   else {
     await write();
-    recordCodingEvent({ sessionId, personId: person.id, kind: "checkpoint_restored", detail: { message_id: messageId, via: "rewind_thread_only" } });
+    recordCodingEvent({ sessionId, personId: person.id, kind: "checkpoint_restored", detail: { via: "rewind_thread_only" } });
   }
   appendLogLine("coding rewind_done");
   return { marker_id: marker!.id, prefill: firstTextOf(message.parts) ?? "", safety_checkpoint_id: before };
@@ -183,6 +184,8 @@ export async function forkFromMessage(person: PersonRow, sessionId: string, mess
     const seq = nextCodingSeq(created.id);
     const last = appendCodingMessage({ sessionId: created.id, personId: person.id, role: "system", parts: [{ type: "compaction", label: "Thread compacted", text, keep_from_seq: seq }] });
     if (last.seq !== seq) replaceCodingMessageParts(person.id, last.id, [{ type: "compaction", label: "Thread compacted", text, keep_from_seq: last.seq }]);
+    recordCodingEvent({ sessionId: created.id, personId: person.id, kind: "checkpoint_restored", detail: { via: "fork" } }); // inside the try: a throw here leaves no live fork
+    appendLogLine("coding fork_done");
   } catch (e) {
     // A throw part way leaves no half-made chat: its messages go, and the session goes to the trash with its sandbox ended.
     db.delete(codingMessages).where(eq(codingMessages.sessionId, created.id)).run();
@@ -190,7 +193,5 @@ export async function forkFromMessage(person: PersonRow, sessionId: string, mess
     await deleteCodingSession(person, created.id).catch(() => false);
     throw e;
   }
-  recordCodingEvent({ sessionId: created.id, personId: person.id, kind: "checkpoint_restored", detail: { message_id: messageId, via: "fork" } });
-  appendLogLine("coding fork_done");
   return { session_id: created.id, prefill: firstTextOf(message.parts) ?? "" };
 }
