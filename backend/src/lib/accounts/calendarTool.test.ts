@@ -91,6 +91,7 @@ function fakeSession(over: { events?: CalendarEvent[]; calendars?: CalendarInfo[
       return written();
     },
     async applyUndo() {},
+    async rsvp() { return written(); },
     async close() { fake.closed += 1; },
   };
   return fake;
@@ -181,7 +182,7 @@ test("list returns at most 20 events as e1..e20 and redacts hostile cells", asyn
   expect(data.rows).toHaveLength(20);
   const lines = textOf(outcome).split("\n");
   expect(lines).toHaveLength(20);
-  expect(lines[0]!.startsWith("e1 | 2026-12-09 14:00-15:00 | Topic 1")).toBe(true);
+  expect(lines[0]!.startsWith("e1 | Wed 2026-12-09 14:00-15:00 | Topic 1")).toBe(true);
   expect(lines[19]!.startsWith("e20 |")).toBe(true);
   expect(many.closed).toBe(1);
   // Built from parts so gitleaks sees no literal api-key style query parameter.
@@ -192,6 +193,44 @@ test("list returns at most 20 events as e1..e20 and redacts hostile cells", asyn
   const text = textOf(hostileOut.outcome);
   expect(text).toContain("[L1 meet.example.com]");
   expect(text).not.toContain(TAIL);
+});
+
+test("every date the model sees carries its local weekday", async () => {
+  const p = person("owner");
+  link(p.id);
+  const mixed = fakeSession({ events: [
+    { ...events(1)[0]!, start: "2026-12-09T18:00:00", end: "2026-12-09T22:00:00" },
+    { ...events(2)[0]!, title: "All day thing", start: "2026-12-10", end: "2026-12-11", allDay: true },
+  ] });
+  const listed = await invoke({ actor: p, args: { action: "list" }, fake: mixed }).promise;
+  const lines = textOf(listed.outcome).split("\n");
+  expect(lines[0]).toContain("Wed 2026-12-09 18:00-22:00");
+  expect(lines[1]).toContain("Thu 2026-12-10");
+  const free = await invoke({ actor: p, args: { action: "free", from: "2026-12-09" }, fake: mixed }).promise;
+  expect(textOf(free.outcome)).toContain("Wed 2026-12-09");
+  const askRun = {};
+  await invoke({ actor: p, args: { action: "list" }, run: askRun, fake: mixed }).promise;
+  const removeAsk = await invoke({ actor: p, args: { action: "remove", id: "e1" }, callId: "call-wd", run: askRun, fake: mixed }).promise;
+  expect(removeAsk.parked?.prompt).toContain("Wed 2026-12-09 18:00-22:00");
+  const fresh = fakeSession({ events: [
+    { ...events(1)[0]!, start: "2026-12-09T18:00:00", end: "2026-12-09T22:00:00" },
+    { ...events(2)[0]!, title: "All day thing", start: "2026-12-10", end: "2026-12-11", allDay: true },
+  ] });
+  const rsvpRun = {};
+  await invoke({ actor: p, args: { action: "list" }, run: rsvpRun, fake: fresh }).promise;
+  const rsvpAsk = await invoke({ actor: p, args: { action: "rsvp", id: "e1", response: "accept" }, callId: "call-wd2", run: rsvpRun, fake: fresh }).promise;
+  expect(rsvpAsk.parked?.prompt).toContain("Wed 2026-12-09 18:00-22:00");
+});
+
+test("list ends the window at local midnight of the next calendar day across a fall-back clock change", async () => {
+  const p = person("owner");
+  link(p.id);
+  // On 2026-11-01 in America/New_York the clocks go back, so that day is 25 hours long: adding 86_400_000 ms
+  // would still land inside 2026-11-01 and leave an empty window.
+  const fake = fakeSession({ events: events(1) });
+  const listed = await invoke({ actor: p, args: { action: "list", from: "2026-11-01", to: "2026-11-01" }, fake }).promise;
+  expect(listed.outcome.status).toBe("succeeded");
+  expect(fake.lists[0]).toEqual({ from: "2026-11-01T00:00:00", to: "2026-11-02T00:00:00" });
 });
 
 test("short ids resolve to real refs; an unknown id fails closed with no write", async () => {
