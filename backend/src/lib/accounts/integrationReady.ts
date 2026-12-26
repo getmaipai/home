@@ -56,27 +56,27 @@ const VERB: Record<"mail" | "calendar" | "contacts", LinkedAccountVerb> = {
 /** Fixed words per state, keyed by display name. No template beyond the account name in needs_reconnect. */
 const WORDS: Record<IntegrationKind, { not_set_up: string; needs_reconnect: string }> = {
   mail: {
-    not_set_up: "Mail is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
-    needs_reconnect: "Your Mail account expired. Open Settings, Account, Connected accounts and reconnect it, and do not try again.",
+    not_set_up: "Mail is not set up for you yet. Open Settings, Profile, Connected accounts to add it.",
+    needs_reconnect: "Your Mail account expired. Open Settings, Profile, Connected accounts and reconnect it, and do not try again.",
   },
   calendar: {
-    not_set_up: "Calendar is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
-    needs_reconnect: "Your Calendar account expired. Open Settings, Account, Connected accounts and reconnect it, and do not try again.",
+    not_set_up: "Calendar is not set up for you yet. Open Settings, Profile, Connected accounts to add it.",
+    needs_reconnect: "Your Calendar account expired. Open Settings, Profile, Connected accounts and reconnect it, and do not try again.",
   },
   contacts: {
-    not_set_up: "Contacts is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
-    needs_reconnect: "Your Contacts account expired. Open Settings, Account, Connected accounts and reconnect it, and do not try again.",
+    not_set_up: "Contacts is not set up for you yet. Open Settings, Profile, Connected accounts to add it.",
+    needs_reconnect: "Your Contacts account expired. Open Settings, Profile, Connected accounts and reconnect it, and do not try again.",
   },
   smart_home: {
-    not_set_up: "Smart home is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
+    not_set_up: "Smart home is not set up for you yet. Open Settings, Profile, Connected accounts to add it.",
     needs_reconnect: "",
   },
   photos: {
-    not_set_up: "Photos is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
+    not_set_up: "Photos is not set up for you yet. Open Settings, Profile, Connected accounts to add it.",
     needs_reconnect: "",
   },
   media: {
-    not_set_up: "Media is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
+    not_set_up: "Media is not set up for you yet. Open Settings, Profile, Connected accounts to add it.",
     needs_reconnect: "",
   },
   camera_events: {
@@ -102,10 +102,10 @@ const WORDS: Record<IntegrationKind, { not_set_up: string; needs_reconnect: stri
 };
 
 /** The generic words a tool error uses when the account was ready on record but did not answer. */
-const NOT_CONNECTED_WORDS = "That account did not answer. Open Settings, Account, Connected accounts to reconnect it.";
+const NOT_CONNECTED_WORDS = "That account did not answer. Open Settings, Profile, Connected accounts to reconnect it.";
 
 /** The one closing instruction of the capability note; fixed text, no dates, counts or randomness. */
-const NOTE_CLOSING = "If the request needs one of these, say in your own words that it is not set up, or that it expired and which account, point to Settings, Account, Connected accounts, never guess its content and never pretend to search it.";
+const NOTE_CLOSING = "If the request needs one of these, say in your own words that it is not set up, or that it expired and which account, point to Settings, Profile, Connected accounts, never guess its content and never pretend to search it.";
 
 /** Collapse all whitespace to single spaces, one line, capped. Used for stored account names so a label can never carry an instruction. */
 function sanitizeOneLine(text: string, max = 60): string {

@@ -18,18 +18,23 @@ import { accountsApi, PROVIDERS, providerInfo, providerName, statusLine, verbWor
 import { IntegrationReadinessRows } from "@/apps/settings/IntegrationReadiness";
 
 const LINKED_ACCOUNTS = ["linked-accounts"] as const;
+/** The readiness card's query key, shared with IntegrationReadiness.tsx so a refresh reaches both lists. */
+const READINESS = ["accounts-readiness"] as const;
 /** A revoked row stays out of the list: Home already dropped its copy of the secret. */
 const isRevoked = (account: LinkedAccount): boolean => account.status === "revoked";
 /** A failed or expired sign-in needs a new password before Home can read again. */
 const needsNewSecret = (status: AccountStatus): boolean => status === "failing" || status === "expired";
 const badgeVariant = (status: AccountStatus): "secondary" | "destructive" | "outline" => status === "active" ? "secondary" : needsNewSecret(status) ? "destructive" : "outline";
 const line = (error: unknown, fallback: string): string => errorLine(error, fallback);
-/** The four switches the link form draws, in the order a person reads them. */
-const VERB_ROWS: { verb: AccountVerb; label: string }[] = [
+/** The six switches the link form draws, in the order a person reads them. Every provider Home can link has a CardDAV
+ * or Graph contacts path (carddavPresetFor covers icloud, fastmail and google; microsoft uses Graph), so all six show. */
+const VERB_ROWS: { verb: AccountVerb | "contacts_read" | "contacts_write"; label: string }[] = [
   { verb: "mail_read", label: "Read mail" },
   { verb: "mail_send", label: "Send mail" },
   { verb: "calendar_read", label: "Read calendar" },
   { verb: "calendar_write", label: "Change calendar" },
+  { verb: "contacts_read", label: "Read contacts" },
+  { verb: "contacts_write", label: "Change contacts" },
 ];
 
 /** Settings > My account > Connected accounts. The hub keeps the only copy of each secret; this view never sees one. */
@@ -44,12 +49,16 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
   const [address, setAddress] = useState("");
   const [name, setName] = useState("");
   const [secret, setSecret] = useState("");
-  const [verbs, setVerbs] = useState<Set<AccountVerb>>(() => new Set<AccountVerb>(["mail_read"]));
+  const [verbs, setVerbs] = useState<Set<AccountVerb | "contacts_read" | "contacts_write">>(() => new Set<AccountVerb | "contacts_read" | "contacts_write">(["mail_read"]));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [device, setDevice] = useState<{ handle: string; userCode: string; verificationUri: string } | null>(null);
   const info = providerInfo(provider);
-  const refresh = useCallback(() => client.invalidateQueries({ queryKey: LINKED_ACCOUNTS }), [client]);
+  // A change to the list also changes what Home can reach for, so the readiness card refetches with it.
+  const refresh = useCallback(async () => {
+    await client.invalidateQueries({ queryKey: LINKED_ACCOUNTS });
+    await client.invalidateQueries({ queryKey: READINESS });
+  }, [client]);
   const replace = async () => {
     const account = replacing;
     if (!account) return;
@@ -77,7 +86,7 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
       await refresh().catch(() => undefined);
     }
   };
-  const toggleVerb = (verb: AccountVerb, on: boolean) => setVerbs((current) => {
+  const toggleVerb = (verb: AccountVerb | "contacts_read" | "contacts_write", on: boolean) => setVerbs((current) => {
     const next = new Set(current);
     if (on) next.add(verb); else next.delete(verb);
     return next;
@@ -86,7 +95,7 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
     setBusy(true);
     setError(null);
     try {
-      await accountsApi.link({ provider, account: address.trim(), label: name.trim() || undefined, secret: secret.trim(), verbs: [...verbs] });
+      await accountsApi.link({ provider, account: address.trim(), label: name.trim() || undefined, secret: secret.trim(), verbs: [...verbs] as AccountVerb[] });
       await refresh();
     } catch (reason) {
       setError(line(reason, i18n._({ id: "Home could not link this account. Check the address and the password, then try again.", message: "Home could not link this account. Check the address and the password, then try again." })));
@@ -97,7 +106,7 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
     setError(null);
     setNote(null);
     try {
-      const started = await accountsApi.oauthStart({ provider: "google", account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] });
+      const started = await accountsApi.oauthStart({ provider: "google", account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] as AccountVerb[] });
       window.open(started.url, "_blank", "noopener");
       setNote(i18n._({ id: "Finish signing in in the new tab, then press Refresh list.", message: "Finish signing in in the new tab, then press Refresh list." }));
     } catch (reason) {
@@ -109,7 +118,7 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
     setError(null);
     setNote(null);
     try {
-      const started = await accountsApi.deviceStart({ account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] });
+      const started = await accountsApi.deviceStart({ account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] as AccountVerb[] });
       setDevice({ handle: started.handle, userCode: started.userCode, verificationUri: started.verificationUri });
     } catch (reason) {
       setError(line(reason, i18n._({ id: "Home could not start the Microsoft sign-in. Try again.", message: "Home could not start the Microsoft sign-in. Try again." })));

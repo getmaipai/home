@@ -7,8 +7,8 @@ import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(cleanup);
 
-const MAIL_WORDS = "Mail is not set up for you yet. Open Settings, Account, Connected accounts to add it.";
-const CAL_WORDS = "The iCloud Calendar account expired. Open Settings, Account, Connected accounts and reconnect it, and do not try again.";
+const MAIL_WORDS = "Mail is not set up for you yet. Open Settings, Profile, Connected accounts to add it.";
+const CAL_WORDS = "The iCloud Calendar account expired. Open Settings, Profile, Connected accounts and reconnect it, and do not try again.";
 const rows = [
   { kind: "mail", state: "NOT_SET_UP", words: MAIL_WORDS },
   { kind: "calendar", state: "NEEDS_RECONNECT", words: CAL_WORDS, account: "iCloud" },

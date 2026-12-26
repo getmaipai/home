@@ -93,9 +93,12 @@ describe("connected accounts settings", () => {
       expect(await view.findByText(/remove MaiPai/)).toBeTruthy();
       expect(stub.calls.some((call) => call.startsWith("DELETE"))).toBe(false);
       const getsBefore = stub.calls.filter((call) => call === "GET /api/accounts").length;
+      const readinessBefore = stub.calls.filter((call) => call === "GET /api/accounts/readiness").length;
       await click(alertBox().getByRole("button", { name: "Disconnect" }));
       await waitFor(() => expect(stub.calls).toContain("DELETE /api/accounts/acct_icloud01"));
       await waitFor(() => expect(stub.calls.filter((call) => call === "GET /api/accounts").length).toBeGreaterThan(getsBefore));
+      // The readiness card reads its own query; a refresh must invalidate it too, or it keeps showing the old state.
+      await waitFor(() => expect(stub.calls.filter((call) => call === "GET /api/accounts/readiness").length).toBeGreaterThan(readinessBefore));
     } finally { stub.restore(); }
   });
 

@@ -144,9 +144,26 @@ test("the verb switches default to Read mail only and the all-or-nothing note is
     await view.findByRole("button", { name: "Link account" });
     const read = document.getElementById("linked-verb-mail_read") as HTMLButtonElement;
     expect(read.getAttribute("aria-checked")).toBe("true");
-    for (const id of ["linked-verb-mail_send", "linked-verb-calendar_read", "linked-verb-calendar_write"]) {
+    for (const id of ["linked-verb-mail_send", "linked-verb-calendar_read", "linked-verb-calendar_write", "linked-verb-contacts_read", "linked-verb-contacts_write"]) {
       expect((document.getElementById(id) as HTMLButtonElement).getAttribute("aria-checked")).toBe("false");
     }
     expect(await view.findByText(/An app password and Google's mail permission are all or nothing/)).toBeTruthy();
+  } finally { stub.restore(); }
+});
+
+test("the contacts switches post contacts_read and contacts_write when turned on", async () => {
+  const hub: Hub = { accounts: [] };
+  const stub = stubFetch(hub);
+  try {
+    const view = mount();
+    await view.findByRole("button", { name: "Link account" });
+    expect(await view.findByText("Read contacts")).toBeTruthy();
+    expect(view.getByText("Change contacts")).toBeTruthy();
+    await type(view.getByLabelText("Address"), "sage@example.com");
+    await type(document.getElementById("linked-secret"), SECRET);
+    await click(document.getElementById("linked-verb-contacts_read"));
+    await click(document.getElementById("linked-verb-contacts_write"));
+    await click(view.getByRole("button", { name: "Link account" }));
+    expect(hub.linked!.body).toEqual({ provider: "icloud", account: "sage@example.com", secret: SECRET, verbs: ["mail_read", "contacts_read", "contacts_write"] });
   } finally { stub.restore(); }
 });

@@ -19,6 +19,8 @@ describe("states", () => {
     expect(r.state).toBe("NOT_SET_UP");
     expect(r.words).toContain("Settings");
     expect(r.words).toContain("Connected accounts");
+    // There is no "Account" item in Settings; the route is Settings > Profile > Connected accounts.
+    expect(r.words).toContain("Settings, Profile, Connected accounts");
   });
   test("expired iCloud login: NEEDS_RECONNECT, names the account, says expired, says do not retry", () => {
     const r = readinessOf("mail", adult, ready([acct({ status: "expired" })]));
@@ -178,7 +180,7 @@ describe("the offer gate and readiness agree", () => {
 
 describe("the turn's capability note", () => {
   test("adult asks to search email with nothing linked: the model sees the note, no mail tool, and a reply naming Settings is kept as written", async () => {
-    const reply = "Mail is not set up for you yet. Open Settings, Account, Connected accounts to add it.";
+    const reply = "Mail is not set up for you yet. Open Settings, Profile, Connected accounts to add it.";
     await withEngine(() => reply, async (seen) => {
       const out = await drainStream(await runTurnNextStream(who.owner, "chat", "search my email for the message about Saturday", {}));
       expect(out.value.reply.text).toBe(reply);
