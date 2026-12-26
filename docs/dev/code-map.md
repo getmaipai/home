@@ -215,6 +215,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/PermissionSheet.tsx` | PermissionSheet |
 | `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
 | `frontend/src/apps/code/PullRequestChecks.tsx` | PullRequestChecks |
+| `frontend/src/apps/code/ReviewComments.tsx` | ReviewComments |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
 | `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab, PlanTab |
@@ -862,7 +863,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingChatAddress.ts` | codingChatConversation, codingChatAddress |
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, bindCheckpointSeam, CHECKPOINT_MAX_FILES, CHECKPOINT_MAX_BYTES, TOO_BIG_LINE |
-| `backend/src/lib/codingChecks.ts` | __setChecksDepsForTests, GIT_HOST_BUCKET, consumeGitHostBucket, safeLink, readChecks |
+| `backend/src/lib/codingChecks.ts` | __setChecksDepsForTests, GIT_HOST_BUCKET, consumeGitHostBucket, safeLink, readChecks, hostRead |
 | `backend/src/lib/codingChecksAutoFix.ts` | MAX_AUTO_FIX_ATTEMPTS, __resetAutoFixForTests, enableAutoFix, disableAutoFix, autoFixState, turnOffAutoFix |
 | `backend/src/lib/codingChecksWatch.ts` | WATCH_LIMIT_MS, NONE_GRACE_MS, checkAppearance, __resetChecksWatchForTests, noteBranchPushed, checkAgain |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
@@ -923,6 +924,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingReplay.ts` | REPLAY_SCRIPT, replayAgentServing, markReplayServing, createReplayAgent |
 | `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayChangesOf |
+| `backend/src/lib/codingReviewComments.ts` | readReviewComments |
 | `backend/src/lib/codingRewind.ts` | previewRewind, rewindToMessage, undoRewind, forkFromMessage |
 | `backend/src/lib/codingRouting.ts` | SEND_TO_AGENT_LABEL, mayRouteToCode, defaultDecide, forcedRouteOf, routeMessage, appendCompanionAnswer |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
