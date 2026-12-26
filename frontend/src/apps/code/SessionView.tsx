@@ -24,6 +24,7 @@ import { activityLine } from "./codeActivity";
 import { freeSlotWords, pausedWords, stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_ENVIRONMENTS_KEY, CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
+import { OPEN_SESSION_ALLOWANCES_EVENT } from "@/shell/workspacePaneSignal";
 import { NewSessionChoices } from "./NewSessionChoices";
 import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
 import { TerminalPane } from "./TerminalPane";
@@ -126,6 +127,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const [paneTab, setPaneTab] = useState("changes");
   /** W3-G: the "Runs in" sheet, open from the header. */
   const [permissionsOpen, setPermissionsOpen] = useState(false);
+  useEffect(() => { if (!embedded) return; const open = () => setPermissionsOpen(true); window.addEventListener(OPEN_SESSION_ALLOWANCES_EVENT, open); return () => window.removeEventListener(OPEN_SESSION_ALLOWANCES_EVENT, open); }, [embedded]);
   const [newOpen, setNewOpen] = useState(false);
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
 

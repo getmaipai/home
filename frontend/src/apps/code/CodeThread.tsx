@@ -38,6 +38,9 @@ import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
+import { ComposerSlot } from "@/shell/composer/ComposerSlot";
+import { setPick } from "@/shell/composer/composerPick";
+import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
 import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
@@ -376,6 +379,8 @@ export function threadComponents(embedded: boolean, phone = false): typeof THREA
   delete rest.ComposerFooterEnd;
   // On a phone the one quiet meta row under the composer carries the folder, the mode chooser, the files and the context, so the composer draws no row of its own.
   if (phone) delete rest.ComposerFooterStart;
+  // The one composer picker (the same ComposerSlot Chat uses): worker, model, effort and mode, with the worker locked once the session has started.
+  rest.ComposerExtraEnd = ComposerSlot;
   return rest as typeof THREAD_COMPONENTS_ALL;
 }
 
@@ -434,6 +439,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // P2-T5-F3: only the newest rows are drawn; "earlier" first widens this window, then asks the hub for an older page.
   const [rowBudget, setRowBudget] = useState(THREAD_ROW_BUDGET);
   useEffect(() => { setRowBudget(THREAD_ROW_BUDGET); }, [sessionId]);
+  // Embedded in a chat, the composer picker shows this session's own worker, model and effort (the worker is locked once it has started).
+  const { agent_kind: pickKind, model: pickModel, effort: pickEffort, tier: pickTier } = session;
+  useEffect(() => { if (!embedded) return; const choice = choiceForSession({ agent_kind: pickKind, model: pickModel, effort: pickEffort, tier: pickTier }); if (choice) setPick({ choice }); }, [embedded, pickKind, pickModel, pickEffort, pickTier]);
   const allRows = useMemo(() => toThreadMessages(messages, running, state.failure !== null, hasHelpers ? sessionId : undefined), [messages, running, state.failure, sessionId, hasHelpers]);
   const windowed = useMemo(() => windowThreadMessages(allRows, rowBudget), [allRows, rowBudget]);
   const shownRows = windowed.rows;

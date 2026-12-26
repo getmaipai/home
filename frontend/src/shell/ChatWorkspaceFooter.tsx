@@ -33,6 +33,7 @@ export function ChatWorkspaceFooter() {
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: Boolean(sessionId), retry: false, refetchInterval: false });
   const context = useQuery({ queryKey: ["code-context", sessionId], queryFn: () => codeApi.context(sessionId!), enabled: Boolean(sessionId), retry: false, refetchInterval: false });
   const phone = useIsPhoneLayout();
+  const allowances = useQuery({ queryKey: ["code-allowances", sessionId], queryFn: () => codeApi.allowances(sessionId!), enabled: Boolean(sessionId) && phone, retry: false, refetchInterval: false });
   const codingOn = useCodingOn();
   const { permission } = useComposerPick();
   const workerLocked = useWorkerLocked(codingOn);
@@ -50,6 +51,6 @@ export function ChatWorkspaceFooter() {
   const shown = PERMISSION_MODES.includes(sessionMode) ? sessionMode : permission;
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
-  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}<PhoneMetaRow facts={facts} mode={shown} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} /></div> : null;
+  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}<PhoneMetaRow facts={facts} mode={shown} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} /></div> : null;
   return <div data-slot="chat-workspace-footer" className="relative flex flex-col"><ChatWorkspaceFooterView facts={facts} /></div>;
 }

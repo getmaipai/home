@@ -1,12 +1,15 @@
 import { i18n } from "@lingui/core";
 import { useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { codeApi } from "@/apps/code/codeApi";
+import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-picker";
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
 import { useLiveAgents } from "@/shell/composer/useWorkerOptions";
-import { defaultChoiceForAgent, pickLabel, setPick, takeMenuRequest, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
+import { defaultChoiceForAgent, pickLabel, setPick, workerRoute, takeMenuRequest, type CodeAgentId, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
 
 // Built on the kit's ComposerAgentPicker: no Home look, only data, handlers and copy. Phase 1 data is fixture (composerPick.ts).
 
@@ -34,6 +37,15 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   const chatWord = (id: "instant" | "thinking") => MODE_CHOICES.find((c) => c.id === id)?.word ?? id;
   const label = pickLabel(choice, chatWord);
   const agents = useLiveAgents(codingOn);
+  // With a coding session open, a model, effort or Level pick on its own worker reaches that session (the next message uses it); the pick is kept when the hub refuses.
+  const { sessionId } = useChatWorkspace();
+  const queryClient = useQueryClient();
+  const applyLive = (agent: { id: CodeAgentId }, change: { model?: string; effort?: string }) => {
+    if (!sessionId || choice.kind !== "code" || choice.agent !== agent.id) return;
+    const route = workerRoute(agent.id);
+    const done = route ? codeApi.setWorkerChoice(route, sessionId, change) : change.model ? codeApi.setTier(sessionId, change.model as never) : undefined;
+    void done?.then(() => Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }), queryClient.invalidateQueries({ queryKey: ["code-tiers"] })]), () => undefined);
+  };
   const accessible = i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: label } });
   return {
     label, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
@@ -42,8 +54,8 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
       codingOn, agents, choice, chat,
       handlers: {
         permission, onPermission: (mode) => setPick({ permission: mode }),
-        onModel: (agent, model) => setPick({ choice: { kind: "code", agent: agent.id, model, effort: choice.kind === "code" && choice.agent === agent.id ? choice.effort : agent.defaultEffort } }),
-        onEffort: (agent, effort) => setPick({ choice: { kind: "code", agent: agent.id, model: choice.kind === "code" && choice.agent === agent.id ? choice.model : agent.defaultModel, effort } }),
+        onModel: (agent, model) => { applyLive(agent, { model }); setPick({ choice: { kind: "code", agent: agent.id, model, effort: choice.kind === "code" && choice.agent === agent.id ? choice.effort : agent.defaultEffort } }); },
+        onEffort: (agent, effort) => { applyLive(agent, { effort }); setPick({ choice: { kind: "code", agent: agent.id, model: choice.kind === "code" && choice.agent === agent.id ? choice.model : agent.defaultModel, effort } }); },
       },
     }),
     onSelect: (id: string) => {

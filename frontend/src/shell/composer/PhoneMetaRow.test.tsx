@@ -59,13 +59,14 @@ describe("PhoneMetaRow bottom edge (N4)", () => {
 });
 
 describe("PhoneMetaRow triggers", () => {
-  test("tapping the worker name asks the composer to open its picker; a locked worker is plain text", () => {
+  test("tapping the worker name asks the composer to open its picker; a locked worker still opens it (the sheet fixes the worker, model and effort stay editable)", () => {
     let taps = 0;
     const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => { taps += 1; }} />);
     fireEvent.click(view.getByRole("button", { name: /who answers/i }));
     expect(taps).toBe(1);
     view.rerender(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked onWorker={() => { taps += 1; }} />);
-    expect(view.queryByRole("button", { name: /who answers/i })).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: /who answers/i }));
+    expect(taps).toBe(2);
     expect(view.container.querySelector("[data-fact=model]")?.textContent).toBe("Codex");
   });
   test("the mode chooser offers the composer's own modes and reports the pick", () => {
