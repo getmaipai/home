@@ -280,6 +280,11 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr "{count, plural, one {# face sample saved.} other {# face samples saved.}}"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:66
+msgid "{count, plural, one {# file changed} other {# files changed}}"
+msgstr "{count, plural, one {# file changed} other {# files changed}}"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/PersonMore.tsx:135
 msgid "{count, plural, one {# file only {name} could see will be deleted too. Download it first if you want to keep it.} other {# files only {name} could see will be deleted too. Download them first if you want to keep them.}}"
 msgstr "{count, plural, one {# file only {name} could see will be deleted too. Download it first if you want to keep it.} other {# files only {name} could see will be deleted too. Download them first if you want to keep them.}}"
@@ -331,6 +336,11 @@ msgid "{count, plural, one {# picture} other {# pictures}}"
 msgstr "{count, plural, one {# picture} other {# pictures}}"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/projectWords.ts:7
+msgid "{count, plural, one {# project} other {# projects}}"
+msgstr "{count, plural, one {# project} other {# projects}}"
+
+#. js-lingui-explicit-id
 #: src/shell/reader/SearchResults.tsx:36
 msgid "{count, plural, one {# result} other {# results}}"
 msgstr "{count, plural, one {# result} other {# results}}"
@@ -349,6 +359,11 @@ msgstr "{count, plural, one {# schedule belongs to another person.} other {# sch
 #: src/shell/pages/settings/RoutinesView.tsx:36
 msgid "{count, plural, one {# scheduled job belongs to another person in your household.} other {# scheduled jobs belong to other people in your household.}}"
 msgstr "{count, plural, one {# scheduled job belongs to another person in your household.} other {# scheduled jobs belong to other people in your household.}}"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/projectWords.ts:6
+msgid "{count, plural, one {# session} other {# sessions}}"
+msgstr "{count, plural, one {# session} other {# sessions}}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:221
@@ -385,6 +400,11 @@ msgstr "{count, plural, one {# video} other {# videos}}"
 #: src/apps/people/VoiceEnrollmentBody.tsx:96
 msgid "{count, plural, one {# voice sample saved} other {# voice samples saved}}"
 msgstr "{count, plural, one {# voice sample saved} other {# voice samples saved}}"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/projectWords.ts:5
+msgid "{count, plural, one {# worktree} other {# worktrees}}"
+msgstr "{count, plural, one {# worktree} other {# worktrees}}"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:86
@@ -2048,6 +2068,12 @@ msgid "A few things to pick up"
 msgstr "A few things to pick up"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:41
+#: src/apps/projects/ProjectsPage.tsx:34
+msgid "A folder with no repository"
+msgstr "A folder with no repository"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1094
 msgid "setting.household.frigate.login.help"
 msgstr "A Frigate user with the viewer role, written as name:password. Home signs in with it to watch camera events and read pictures. It cannot change anything in Frigate. Create one in Frigate under Settings, Users."
@@ -2251,6 +2277,11 @@ msgstr "A parent must agree before a child's voice pattern is saved."
 #: src/shell/coreLabels.ts:42
 msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
 msgstr "A private browser that runs on your hub. Watch it, or take over to sign in."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:48
+msgid "A project is a folder or repository on one of your computers. Sessions work in their own copy of it, so your files stay as they are until you apply a change."
+msgstr "A project is a folder or repository on one of your computers. Sessions work in their own copy of it, so your files stay as they are until you apply a change."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2555
@@ -2806,6 +2837,11 @@ msgid "Add a few more descriptors, such as the mood or the genre."
 msgstr "Add a few more descriptors, such as the mood or the genre."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:52
+msgid "Add a folder"
+msgstr "Add a folder"
+
+#. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:42
 msgid "Add a goal"
 msgstr "Add a goal"
@@ -2829,6 +2865,11 @@ msgstr "Add a picture"
 #: src/apps/clock/WorldClocksTab.tsx:162
 msgid "Add a place"
 msgstr "Add a place"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:47
+msgid "Add a project"
+msgstr "Add a project"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:96
@@ -2949,6 +2990,11 @@ msgid "Add connector"
 msgstr "Add connector"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:80
+msgid "Add folder"
+msgstr "Add folder"
+
+#. js-lingui-explicit-id
 #: src/apps/goals/GoalForm.tsx:32
 msgid "Add goal"
 msgstr "Add goal"
@@ -2974,6 +3020,11 @@ msgstr "Add one audio file under 40 MB: mp3, m4a, wav, aac, ogg or flac."
 #: src/apps/settings/VoiceManagerSection.tsx:139
 msgid "Add or replace recordings, add a whisper or angry one, or clean the sound. The voice keeps its name and everyone and every robot using it keeps it."
 msgstr "Add or replace recordings, add a whisper or angry one, or clean the sound. The voice keeps its name and everyone and every robot using it keeps it."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectsPage.tsx:77
+msgid "Add project"
+msgstr "Add project"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/ClockHeaderTitle.tsx:22
@@ -3682,6 +3733,11 @@ msgstr "All good"
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:19
 msgid "All good."
 msgstr "All good."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:26
+msgid "All projects"
+msgstr "All projects"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:316
@@ -5112,7 +5168,7 @@ msgstr "Backup storage limit (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:210
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:311
+#: src/shell/Routes.tsx:314
 msgid "Backups"
 msgstr "Backups"
 
@@ -5416,6 +5472,7 @@ msgstr "Blends the end of one song into the start of the next."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:64
+#: src/apps/projects/projectWords.ts:14
 #: src/shell/pages/status/StatusComponents.tsx:39
 msgid "Blocked"
 msgstr "Blocked"
@@ -5671,6 +5728,11 @@ msgstr "Bots"
 #: src/shell/pages/status/StatusComponents.tsx:27
 msgid "Brain"
 msgstr "Brain"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:73
+msgid "Branch"
+msgstr "Branch"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:276
@@ -5997,6 +6059,7 @@ msgstr "Can use it now"
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
+#: src/apps/projects/AddProjectForm.tsx:79
 #: src/apps/reminders/ErrandsView.tsx:88
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
@@ -6510,7 +6573,7 @@ msgstr "Charles"
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:683
+#: src/shell/Routes.tsx:686
 msgid "Chat"
 msgstr "Chat"
 
@@ -6706,7 +6769,7 @@ msgstr "Chat settings"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:314
+#: src/shell/Routes.tsx:317
 msgid "Chat showcase"
 msgstr "Chat showcase"
 
@@ -8010,6 +8073,16 @@ msgid "Clone"
 msgstr "Clone"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:53
+msgid "Clone a repository"
+msgstr "Clone a repository"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:80
+msgid "Clone project"
+msgstr "Clone project"
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:170
 msgid "Clone settings"
 msgstr "Clone settings"
@@ -8335,7 +8408,7 @@ msgstr "Command"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:312
+#: src/shell/Routes.tsx:315
 msgid "Commands"
 msgstr "Commands"
 
@@ -8451,6 +8524,7 @@ msgstr "Complexity"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:56
+#: src/apps/projects/AddProjectForm.tsx:36
 #: src/apps/settings/ComputersAdmin.tsx:105
 msgid "Computer"
 msgstr "Computer"
@@ -9314,7 +9388,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:668
+#: src/shell/Routes.tsx:671
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -10009,7 +10083,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:366
-#: src/shell/Routes.tsx:536
+#: src/shell/Routes.tsx:539
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -12171,6 +12245,7 @@ msgstr "Don't notify me about shares from"
 #: src/apps/code/codeTranscript.ts:62
 #: src/apps/goals/GoalItem.tsx:13
 #: src/apps/people/FaceEnrollmentPage.tsx:603
+#: src/apps/projects/projectWords.ts:16
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:23
@@ -12579,6 +12654,11 @@ msgstr "Each reported reply becomes a draft with the message, the reply, the kin
 #: src/apps/settings/PerformanceCustomize.tsx:110
 msgid "Each row is a big job. Each column says what that category does while the job runs. Chat is never paused, only made simpler."
 msgstr "Each row is a big job. Each column says what that category does while the job runs. Chat is never paused, only made simpler."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:60
+msgid "Each session works on its own branch in its own copy of the project."
+msgstr "Each session works on its own branch in its own copy of the project."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:329
@@ -13587,6 +13667,7 @@ msgid "failure.tool.errored.verb"
 msgstr "failed"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/projectWords.ts:13
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
@@ -13903,7 +13984,7 @@ msgstr "Find in this session"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:311
-#: src/shell/Routes.tsx:536
+#: src/shell/Routes.tsx:539
 msgid "Find me"
 msgstr "Find me"
 
@@ -14093,6 +14174,12 @@ msgstr "Folder"
 #: src/apps/code/codeTranscript.ts:168
 msgid "Folder {path}"
 msgstr "Folder {path}"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:58
+#: src/apps/projects/AddProjectForm.tsx:69
+msgid "Folder name"
+msgstr "Folder name"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:58
@@ -14889,6 +14976,11 @@ msgstr "Games, teams, athletes, scores, seasons and tournaments."
 #: src/lib/settingCopy.generated.ts:1296
 msgid "setting.news.default_topics.teen.option.sports"
 msgstr "Games, teams, athletes, scores, seasons and tournaments."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:59
+msgid "garden-log"
+msgstr "garden-log"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:150
@@ -15909,8 +16001,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:682
-#: src/shell/Routes.tsx:743
+#: src/shell/Routes.tsx:685
+#: src/shell/Routes.tsx:746
 msgid "Home"
 msgstr "Home"
 
@@ -16462,6 +16554,12 @@ msgstr "Home couldn't check your computers. Check the engine connection, then tr
 #: src/apps/setup/SetupReviewPage.tsx:43
 msgid "Home couldn't load these setup choices. Refresh this page and try again."
 msgstr "Home couldn't load these setup choices. Refresh this page and try again."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:32
+#: src/apps/projects/ProjectsPage.tsx:81
+msgid "Home couldn't load your projects. Check that the hub is running, then try again."
+msgstr "Home couldn't load your projects. Check that the hub is running, then try again."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:498
@@ -17464,6 +17562,11 @@ msgid "https://example.com/mcp"
 msgstr "https://example.com/mcp"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:66
+msgid "https://github.com/example/garden-log.git"
+msgstr "https://github.com/example/garden-log.git"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/McpConnectorsSection.tsx:71
 msgid "https://pve.example.test:8006"
 msgstr "https://pve.example.test:8006"
@@ -17770,6 +17873,7 @@ msgid "setting.person.vision.watch.help"
 msgstr "Identity is used only for enrolled people. Children stay at presence until a parent chooses; teens control their own setting. The stricter person and robot levels apply."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/projectWords.ts:17
 #: src/shell/workStateWords.ts:15
 msgid "Idle"
 msgstr "Idle"
@@ -19878,7 +19982,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:685
+#: src/shell/Routes.tsx:688
 msgid "Library"
 msgstr "Library"
 
@@ -21357,6 +21461,7 @@ msgstr "Mail and calendar sign-in"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:205
+#: src/apps/projects/AddProjectForm.tsx:74
 msgid "main"
 msgstr "main"
 
@@ -22375,8 +22480,8 @@ msgstr "Measures the problem first, fixes it, then checks each fix with proof."
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:684
-#: src/shell/Routes.tsx:743
+#: src/shell/Routes.tsx:687
+#: src/shell/Routes.tsx:746
 msgid "Media"
 msgstr "Media"
 
@@ -23656,6 +23761,8 @@ msgstr "Needs setup"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:59
+#: src/apps/projects/ProjectsPage.tsx:42
+#: src/apps/projects/projectWords.ts:11
 #: src/shell/companionWork.tsx:57
 #: src/shell/pages/ChatPage.tsx:1605
 #: src/shell/pages/CompanionsPage.tsx:346
@@ -23819,7 +23926,7 @@ msgstr "New alarm"
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1713
 #: src/shell/pages/ChatPage.tsx:1717
-#: src/shell/Routes.tsx:573
+#: src/shell/Routes.tsx:576
 msgid "New chat"
 msgstr "New chat"
 
@@ -24317,6 +24424,11 @@ msgid "No companion matches. Try a person's name or a synth's name."
 msgstr "No companion matches. Try a person's name or a synth's name."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectsPage.tsx:82
+msgid "No computer is paired for coding yet. Pair one in Settings, then add a project here."
+msgstr "No computer is paired for coding yet. Pair one in Settings, then add a project here."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:70
 msgid "No computer is paired yet. Pair one in Settings, under Coding, then give access here."
 msgstr "No computer is paired yet. Pair one in Settings, under Coding, then give access here."
@@ -24625,6 +24737,11 @@ msgid "No project"
 msgstr "No project"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectsPage.tsx:63
+msgid "No projects on this computer yet. Add a folder or clone a repository."
+msgstr "No projects on this computer yet. Add a folder or clone a repository."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ProjectsPage.tsx:152
 msgid "No projects yet"
 msgstr "No projects yet"
@@ -24757,6 +24874,11 @@ msgstr "No saved versions yet. Each save of this note adds one here."
 #: src/apps/code/SessionList.tsx:52
 msgid "No session matches that. Clear the search to see them all."
 msgstr "No session matches that. Clear the search to see them all."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:49
+msgid "No sessions in this project yet. Start one from a chat and it appears here."
+msgstr "No sessions in this project yet. Start one from a chat and it appears here."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:206
@@ -24934,6 +25056,11 @@ msgstr "No voices match. Clear the search or a filter and try again."
 #: src/apps/settings/VoiceLibraryBrowser.tsx:184
 msgid "No voices to browse yet. Install the Voice library from Apps, or make a voice from a recording on the Clone tab."
 msgstr "No voices to browse yet. Install the Voice library from Apps, or make a voice from a recording on the Clone tab."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:62
+msgid "No worktrees yet."
+msgstr "No worktrees yet."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:977
@@ -25152,6 +25279,8 @@ msgid "Not connected"
 msgstr "Not connected"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:43
+#: src/apps/projects/ProjectsPage.tsx:43
 #: src/shell/pages/StatusPage.tsx:84
 msgid "Not connected yet"
 msgstr "Not connected yet"
@@ -25338,6 +25467,7 @@ msgid "Not used in your chats"
 msgstr "Not used in your chats"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectsPage.tsx:41
 #: src/shell/pages/StorageLocationsSection.tsx:38
 msgid "Not used yet"
 msgstr "Not used yet"
@@ -26043,6 +26173,7 @@ msgid "setting.robot.initiative.accept_phrases.label"
 msgstr "Offer acceptance phrases"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectsPage.tsx:59
 #: src/apps/settings/HouseholdRobotsSection.tsx:196
 #: src/apps/settings/HouseholdRobotsSection.tsx:216
 #: src/apps/settings/robotLink.ts:18
@@ -26489,6 +26620,7 @@ msgid "Ongoing since {time} · {duration}"
 msgstr "Ongoing since {time} · {duration}"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectsPage.tsx:59
 #: src/apps/settings/HouseholdRobotsSection.tsx:103
 #: src/apps/settings/HouseholdRobotsSection.tsx:106
 #: src/apps/settings/HouseholdRobotsSection.tsx:196
@@ -26704,8 +26836,8 @@ msgid "Open {title}"
 msgstr "Open {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:577
-#: src/shell/Routes.tsx:578
+#: src/shell/Routes.tsx:580
+#: src/shell/Routes.tsx:581
 msgid "Open a clip in the Studio first"
 msgstr "Open a clip in the Studio first"
 
@@ -26720,7 +26852,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr "Open a song from your list, then choose Studio."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:575
+#: src/shell/Routes.tsx:578
 msgid "Open Activity"
 msgstr "Open Activity"
 
@@ -26819,7 +26951,7 @@ msgid "Open in Studio"
 msgstr "Open in Studio"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:574
+#: src/shell/Routes.tsx:577
 msgid "Open Library"
 msgstr "Open Library"
 
@@ -26882,7 +27014,7 @@ msgstr "Open selected source"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:576
+#: src/shell/Routes.tsx:579
 msgid "Open Settings"
 msgstr "Open Settings"
 
@@ -27489,6 +27621,7 @@ msgstr "Pause coding requests until you resume. This does not delete keys."
 #: src/apps/chat/guidedSessionChip.tsx:52
 #: src/apps/code/codeTranscript.ts:61
 #: src/apps/goals/GoalItem.tsx:12
+#: src/apps/projects/projectWords.ts:15
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
 #: src/apps/reminders/ErrandsView.tsx:22
 #: src/apps/scheduled/PersonalWatchRows.tsx:53
@@ -27600,7 +27733,7 @@ msgstr "Percent of the normal text size. \"Preset\" follows your ease of use cho
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:307
+#: src/shell/Routes.tsx:310
 msgid "Performance"
 msgstr "Performance"
 
@@ -28924,6 +29057,9 @@ msgid "Project for the result"
 msgstr "Project for the result"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:25
+#: src/apps/projects/ProjectsPage.tsx:70
+#: src/apps/projects/ProjectsPage.tsx:76
 #: src/shell/pages/ProjectsPage.tsx:59
 #: src/shell/pages/ProjectsPage.tsx:135
 msgid "Projects"
@@ -29702,7 +29838,7 @@ msgstr "Red"
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:578
+#: src/shell/Routes.tsx:581
 msgid "Redo"
 msgstr "Redo"
 
@@ -30247,7 +30383,7 @@ msgstr "Repair issues"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:309
+#: src/shell/Routes.tsx:312
 msgid "Repairs"
 msgstr "Repairs"
 
@@ -30393,6 +30529,11 @@ msgstr "Reporting now"
 #: src/apps/code/NewSession.tsx:201
 msgid "Repository"
 msgstr "Repository"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:65
+msgid "Repository address"
+msgstr "Repository address"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:204
@@ -32837,6 +32978,7 @@ msgstr "Session record"
 #: src/apps/code/SessionList.tsx:77
 #: src/apps/code/SessionList.tsx:82
 #: src/apps/code/SessionList.tsx:89
+#: src/apps/projects/ProjectDetailPage.tsx:47
 #: src/apps/settings/DevicesSection.tsx:191
 msgid "Sessions"
 msgstr "Sessions"
@@ -33254,7 +33396,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:49
-#: src/shell/Routes.tsx:743
+#: src/shell/Routes.tsx:746
 msgid "Settings"
 msgstr "Settings"
 
@@ -33553,7 +33695,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:644
+#: src/shell/Routes.tsx:647
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -35458,7 +35600,7 @@ msgstr "Starts fresh. This chat stays as it is."
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:310
+#: src/shell/Routes.tsx:313
 msgid "Status"
 msgstr "Status"
 
@@ -35813,7 +35955,7 @@ msgstr "Stopwatch running"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:306
+#: src/shell/Routes.tsx:309
 msgid "Storage"
 msgstr "Storage"
 
@@ -37008,7 +37150,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:269
 #: src/shell/pages/UpdatesPage.tsx:302
 #: src/shell/pages/UpdatesPage.tsx:305
-#: src/shell/Routes.tsx:536
+#: src/shell/Routes.tsx:539
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -37215,6 +37357,11 @@ msgstr "That place is not there any more. Refresh the list and try again."
 #: ../backend/src/lib/apiErrorCopy.ts:52
 msgid "api.error.world_place_invalid"
 msgstr "That place is not valid. Enter a name and a time zone, then try again."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:33
+msgid "That project is not on this list."
+msgstr "That project is not on this list."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:82
@@ -40573,7 +40720,7 @@ msgstr "Turn this on only when sign-in is turned off in Frigate itself. Home the
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:456
-#: src/shell/Routes.tsx:358
+#: src/shell/Routes.tsx:361
 msgid "Turn trace"
 msgstr "Turn trace"
 
@@ -40881,7 +41028,7 @@ msgstr "Understood the request"
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:577
+#: src/shell/Routes.tsx:580
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Undo"
@@ -41192,7 +41339,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
-#: src/shell/Routes.tsx:743
+#: src/shell/Routes.tsx:746
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -41238,7 +41385,7 @@ msgstr "Updated {when}"
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:90
-#: src/shell/Routes.tsx:308
+#: src/shell/Routes.tsx:311
 msgid "Updates"
 msgstr "Updates"
 
@@ -41640,7 +41787,7 @@ msgstr "Used the skill"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:313
+#: src/shell/Routes.tsx:316
 msgid "Users"
 msgstr "Users"
 
@@ -43707,6 +43854,7 @@ msgstr "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, 
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:58
+#: src/apps/projects/projectWords.ts:12
 #: src/apps/settings/CodingSettings.tsx:76
 #: src/shell/companionWork.tsx:58
 #: src/shell/pages/ActivityPage.tsx:188
@@ -43788,6 +43936,11 @@ msgstr "Workspace: needs attention"
 #: src/apps/code/CodeNotReadyNote.tsx:11
 msgid "Workspace: ready"
 msgstr "Workspace: ready"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:59
+msgid "Worktrees"
+msgstr "Worktrees"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1273
