@@ -50,7 +50,8 @@ import { ActivityFact, CodeAuthorMark, CodeToolGroup, CompanionFooter, Companion
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
-import { CodeRewindActions, RewindMarker, pushRewindRow } from "./CodeRewind";
+import { Badge } from "@maipai/ui/src/ui/badge";
+import { CodeRewindItems, RewindHost, RewindMarker, markRewound, useIsRewound, pushRewindRow } from "./CodeRewind";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
 const ShieldIcon = getIcon("shield-check");
@@ -178,7 +179,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
   });
   // Decision 26: the sessions this one started, as cards at the end of its thread.
   if (helpersOf) out.push({ id: `helpers-${helpersOf}`, role: "assistant", createdAt: new Date(), content: [{ type: "tool-call", toolCallId: `helpers-${helpersOf}`, toolName: "helpers", args: { session_id: helpersOf }, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } });
-  return out;
+  return markRewound(out, messages);
 }
 
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
@@ -296,8 +297,8 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
 };
 
 const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => { const s = useState_(); return <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, s)}</>; };
-const AuthorMarkSlot = () => { const s = useState_(); return <CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} />; };
-const RewindSlot = () => { const s = useState_(); return <CodeRewindActions session={s.session} />; };
+const AuthorMarkSlot = () => { const s = useState_(); const rewound = useIsRewound(); return <>{rewound ? <Badge variant="outline">{i18n._({ id: "Rewound", message: "Rewound" })}</Badge> : null}<CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} /></>; };
+const RewindItemsSlot = () => { const s = useState_(); return <CodeRewindItems sessionId={s.session.id} />; };
 const Welcome = () => <p className="p-6 text-center text-body text-muted-foreground">{i18n._({ id: "Nothing yet. Tell the agent what to do.", message: "Nothing yet. Tell the agent what to do." })}</p>;
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
@@ -385,7 +386,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, assistantListen: THREAD_SLOTS.assistantListen, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, SelectionToolbar: RewindSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, assistantListen: THREAD_SLOTS.assistantListen, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
@@ -553,6 +554,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body">
         <Thread scrollToBottomOffset={JUMP_BAND_OFFSET} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
+        <RewindHost sessionId={sessionId} />
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>
     </WaitingContext.Provider></StateContext.Provider>

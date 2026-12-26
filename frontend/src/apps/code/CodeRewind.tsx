@@ -1,17 +1,18 @@
 // CODE-REWIND-03: rewind and fork in a coding chat. A quiet pair of actions beside a person's own message (Go back to here, Branch from here), each behind a
 // confirm Dialog; the marker row a rewind leaves, with Undo. Kit parts as they ship (rules 9 and 9b): Dialog, Button, TooltipIconButton, no className on them.
 import { i18n } from "@lingui/core";
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import { useAui, useAuiState, type ThreadMessageLike } from "@assistant-ui/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ActionBarMorePrimitive, useAui, useAuiState, type ThreadMessageLike } from "@assistant-ui/react";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
-import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
 import { getIcon } from "@maipai/ui/src/icons";
-import type { CodeMessage, CodeSession } from "./codeApi";
+import type { CodeMessage } from "./codeApi";
 import { rewindApi, type RewindPreview } from "./codeRewindApi";
 import { CODE_SESSIONS_KEY } from "./NewSession";
+import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { saveDraft } from "@/apps/chat/draftStore";
 
 const GoBackIcon = getIcon("rotate-ccw");
 const BranchIcon = getIcon("git-branch");
@@ -19,9 +20,6 @@ const LIST_CAP = 20;
 
 type RewindPart = { type: "rewind"; from_seq: number; to_seq: number; undo_of?: string };
 const rewindPartOf = (m: CodeMessage): RewindPart | undefined => m.parts.find((p) => (p.type as string) === "rewind") as unknown as RewindPart | undefined;
-
-/** A session on a person's own computer has no restore points the hub can use; the hub refuses it, so the actions are not offered. */
-export const rewindSupported = (session: Pick<CodeSession, "environment_id">): boolean => session.environment_id?.startsWith("cenv-pc") !== true;
 
 const lineOf = (e: unknown, fallback: string): string => (e instanceof Error && e.message ? e.message : fallback);
 
@@ -67,6 +65,7 @@ type Phase = { at: "loading" } | { at: "ready"; preview: RewindPreview | null } 
 function RewindDialog({ sessionId, messageId, kind, onClose }: { sessionId: string; messageId: string; kind: Kind; onClose: () => void }) {
   const navigate = useNavigate();
   const aui = useAui();
+  const personId = useContext(WakeWordPersonContext)?.id;
   const refresh = useRefresh(sessionId);
   const [phase, setPhase] = useState<Phase>(kind === "rewind" ? { at: "loading" } : { at: "ready", preview: null });
   const [busy, setBusy] = useState(false);
@@ -82,8 +81,8 @@ function RewindDialog({ sessionId, messageId, kind, onClose }: { sessionId: stri
   const confirm = () => {
     setBusy(true); setProblem(null);
     const work = kind === "rewind"
-      ? rewindApi.rewind(sessionId, messageId, true).then((done) => { refresh(); try { aui.composer().setText(done.prefill); } catch { /* the composer is not mounted: the words stay in the thread */ } })
-      : rewindApi.fork(sessionId, messageId, true).then((done) => { refresh(); navigate(`/apps/code/${done.session_id}`); });
+      ? rewindApi.rewind(sessionId, messageId, true).then((done) => { refresh(); try { aui.composer.setText(done.prefill); } catch { /* the composer is not mounted: the words stay in the thread */ } })
+      : rewindApi.fork(sessionId, messageId, true).then((done) => { refresh(); if (done.prefill) saveDraft(personId, `code-${done.session_id}`, done.prefill); navigate(`/apps/code/${done.session_id}`); });
     void work.then(onClose).catch((e: unknown) => setProblem(lineOf(e, i18n._({ id: "That did not work. Nothing was changed. Try again.", message: "That did not work. Nothing was changed. Try again." })))).finally(() => setBusy(false));
   };
 
@@ -120,22 +119,49 @@ function RewindDialog({ sessionId, messageId, kind, onClose }: { sessionId: stri
   </>;
 }
 
-/** Where the two actions sit: just left of the bubble, shown on hover or focus (always on a touch screen). It draws no kit part of its own; it only places what it is given. */
-function ActionRow({ children }: { children: ReactNode }) {
-  return <div data-slot="code-rewind-actions" className="absolute end-full top-0 flex pe-1 opacity-0 transition-opacity peer-hover:opacity-100 hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">{children}</div>;
+export const REWIND_EVENT = "maipai:code-rewind";
+type RewindAsk = { sessionId: string; messageId: string; kind: Kind };
+
+/** Mounted once beside the thread: opens the confirm Dialog when a message menu item asks (the menu closes on select, so the Dialog cannot live inside it). */
+export function RewindHost({ sessionId }: { sessionId: string }) {
+  const [ask, setAsk] = useState<RewindAsk | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<RewindAsk>).detail; if (d?.sessionId === sessionId) setAsk(d); };
+    window.addEventListener(REWIND_EVENT, on);
+    return () => window.removeEventListener(REWIND_EVENT, on);
+  }, [sessionId]);
+  return ask ? <RewindDialog sessionId={sessionId} messageId={ask.messageId} kind={ask.kind} onClose={() => setAsk(null)} /> : null;
 }
 
-/** Beside a person's own message: two quiet icon actions that show on hover or focus (always on a touch screen). Rendered by the thread's per-message slot. */
-export function CodeRewindActions({ session }: { session: Pick<CodeSession, "id" | "environment_id"> }) {
-  const role = useAuiState((s) => s.message.role);
-  const messageId = useAuiState((s) => s.message.id);
-  const [open, setOpen] = useState<Kind | null>(null);
-  if (role !== "user" || !rewindSupported(session)) return null;
+const ITEM = "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-body outline-none select-none disabled:pointer-events-none disabled:opacity-50 [@media(pointer:fine)]:min-h-0";
+
+/** The assistant reply's "..." menu (the slot "Branch in new chat" uses in ordinary chats): the two actions on the person's message this reply answers.
+ * The hub is asked once per menu opening (preview, read only); a refusal (a session on the person's own computer, a turn running) disables both and shows the hub's sentence. */
+export function CodeRewindItems({ sessionId }: { sessionId: string }) {
+  const userId = useAuiState((s) => { for (let i = s.message.index - 1; i >= 0; i -= 1) { const m = s.thread.messages[i]; if (m?.role === "user") return m.id; } return undefined; });
+  const check = useQuery({ queryKey: ["code-rewind-check", sessionId, userId], queryFn: () => rewindApi.preview(sessionId, userId!), enabled: userId !== undefined, retry: false, gcTime: 0, staleTime: 0 });
+  if (userId === undefined) return null;
+  const refused = check.isError ? lineOf(check.error, i18n._({ id: "Home could not check this message. Try again.", message: "Home could not check this message. Try again." })) : null;
+  const ask = (kind: Kind) => window.dispatchEvent(new CustomEvent<RewindAsk>(REWIND_EVENT, { detail: { sessionId, messageId: userId, kind } }));
   return <>
-    <ActionRow>
-      <TooltipIconButton tooltip={i18n._({ id: "Go back to here", message: "Go back to here" })} onClick={() => setOpen("rewind")}><GoBackIcon /></TooltipIconButton>
-      <TooltipIconButton tooltip={i18n._({ id: "Branch from here", message: "Branch from here" })} onClick={() => setOpen("fork")}><BranchIcon /></TooltipIconButton>
-    </ActionRow>
-    {open ? <RewindDialog sessionId={session.id} messageId={messageId} kind={open} onClose={() => setOpen(null)} /> : null}
+    <ActionBarMorePrimitive.Item className={ITEM} disabled={!check.isSuccess} onSelect={() => ask("rewind")}>
+      <GoBackIcon className="size-4" />{i18n._({ id: "Go back to here", message: "Go back to here" })}</ActionBarMorePrimitive.Item>
+    <ActionBarMorePrimitive.Item className={ITEM} disabled={!check.isSuccess} onSelect={() => ask("fork")}>
+      <BranchIcon className="size-4" />{i18n._({ id: "Branch from here", message: "Branch from here" })}</ActionBarMorePrimitive.Item>
+    {refused ? <p role="note" className="max-w-64 px-2.5 py-1 text-supporting text-muted-foreground">{refused}</p> : null}
   </>;
+}
+
+/** True on a turn the thread went back past (the hub's own marker names the range): the thread slot draws the kit's Badge for it. */
+export const useIsRewound = (): boolean => useAuiState((s) => s.message.metadata?.custom?.rewound === true);
+
+/** The turns inside an active rewind (from the marker's range, until it is undone) carry `rewound` in their metadata. */
+export function markRewound(rows: ThreadMessageLike[], all: readonly CodeMessage[]): ThreadMessageLike[] {
+  const ranges = all.flatMap((m) => { const part = rewindPartOf(m); return part && part.undo_of === undefined && !all.some((x) => rewindPartOf(x)?.undo_of === m.id) ? [{ from: part.from_seq, to: m.seq }] : []; });
+  if (ranges.length === 0) return rows;
+  const seqOf = new Map(all.map((m) => [m.id, m.seq]));
+  return rows.map((r) => {
+    const seq = seqOf.get(r.id?.split("~")[0] ?? "");
+    return seq !== undefined && ranges.some((x) => seq >= x.from && seq < x.to) ? { ...r, metadata: { ...r.metadata, custom: { ...r.metadata?.custom, rewound: true } } } : r;
+  });
 }
