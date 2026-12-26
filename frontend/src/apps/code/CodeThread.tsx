@@ -453,7 +453,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section> : null}
-        <div className="flex min-h-0 flex-1 flex-col" data-slot="code-thread-body">
+        <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body">
         <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded), composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />
         </div>
       </MentionsContext.Provider>

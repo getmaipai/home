@@ -39,9 +39,10 @@ export function CodeToolGroup({ group, children }: { group: { indices: readonly 
   const calls = group.indices.map((i) => parts[i]).filter((p): p is Extract<typeof p, { type: "tool-call" }> => p?.type === "tool-call");
   const tools = calls.map((p) => ({ name: p.toolName, summary: String((p.args as { summary?: unknown } | undefined)?.summary ?? (p.args as { pattern?: unknown } | undefined)?.pattern ?? p.toolName), running: p.result === undefined, failed: typeof (p.result as { exit_code?: unknown } | undefined)?.exit_code === "number" && (p.result as { exit_code: number }).exit_code !== 0 }));
   const hasOutput = tools.some((t) => t.name === "command");
-  return <div data-slot="code-tool-group">
+  // One row per step: the output sits inside the burst's own disclosure (shown only while its "Ran 1 command" row is open), never a second "Show output" row.
+  return <div data-slot="code-tool-group" className="group/tools">
     {toolBurstNode(tools)}
-    {hasOutput ? <details className="ms-2 text-body text-muted-foreground"><summary className="cursor-pointer">{i18n._({ id: "Show output", message: "Show output" })}</summary>{children}</details> : null}
+    {hasOutput ? <div data-slot="code-tool-output" className="ms-2 hidden text-body text-muted-foreground group-has-[[aria-expanded=true]]/tools:block">{children}</div> : null}
   </div>;
 }
 

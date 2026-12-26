@@ -81,4 +81,12 @@ describe("the chat view of a coding conversation", () => {
     expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeNull();
     window.localStorage.removeItem("maipai.code.admin-note-dismissed");
   });
+  test("a command step is one disclosure row, not two; its output follows the same row", async () => {
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
+    expect(document.body.textContent).not.toContain("Show output");
+    const group = document.querySelector('[data-slot="code-tool-group"]');
+    if (group?.querySelector('[data-slot="code-tool-output"]')) expect(group.querySelector('[data-slot="code-tool-output"]')!.className).toContain("group-has-[[aria-expanded=true]]/tools:block");
+    expect(document.querySelector('[data-slot="code-thread-body"]')!.className).toContain("scroll-pt-16");
+  });
 });

@@ -48,6 +48,13 @@ export function leadingMessages(turns: readonly { id: string; userText: string; 
 }
 
 /** `embedded`: the chat page already draws the header and the workspace pane, so only the thread and its composer are drawn, led by the chat turns `lead`. */
+/** When the running line's timer starts: the latest message in the thread (time on this step), so a session left over from long ago never shows a clock of hours. A step older than 30 minutes shows no clock. */
+export function stageStart(list: readonly { created_at: string }[], now: number): number | undefined {
+  const last = list.at(-1);
+  const at = last ? Date.parse(last.created_at) : now;
+  return Number.isFinite(at) && now - at < 30 * 60_000 ? at : undefined;
+}
+
 export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }: { id: string; onOpenSessions?: () => void; embedded?: boolean; lead?: readonly CodeMessage[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -225,7 +232,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
             onSend={(message) => run(() => codeApi.send(id, message), i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." }))}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
             state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
-              stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString()) } : null,
+              stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: stageStart(list, now) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),
               onWhere: () => setPermissionsOpen(true), onNewSession: () => setNewOpen(true), ...(view.data.runs_on ? { runsOn: view.data.runs_on } : {}),
               onRetry: () => void run(() => codeApi.retry(id), i18n._({ id: "Could not retry. Try again.", message: "Could not retry. Try again." })),
