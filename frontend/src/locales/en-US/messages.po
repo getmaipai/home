@@ -290,7 +290,7 @@ msgstr "{count, plural, one {# face sample saved.} other {# face samples saved.}
 
 #. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:17
-#: src/shell/sidebar/sidebarRows.ts:62
+#: src/shell/sidebar/sidebarRows.ts:53
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# file changed} other {# files changed}}"
 
@@ -315,9 +315,9 @@ msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# file} other {# files}}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:91
-msgid "{count, plural, one {# helper} other {# helpers}}"
-msgstr "{count, plural, one {# helper} other {# helpers}}"
+#: src/shell/sidebar/sidebarRows.ts:52
+msgid "{count, plural, one {# helper working} other {# helpers working}}"
+msgstr "{count, plural, one {# helper working} other {# helpers working}}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:75
@@ -6797,7 +6797,7 @@ msgstr "Charles"
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
 #: src/shell/Routes.tsx:734
-#: src/shell/sidebar/sidebarRows.ts:140
+#: src/shell/sidebar/sidebarRows.ts:123
 msgid "Chat"
 msgstr "Chat"
 
@@ -8127,7 +8127,6 @@ msgstr "Claude API"
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:208
 #: src/apps/code/codeThreadParts.tsx:121
-#: src/shell/sidebar/sidebarRows.ts:48
 msgid "Claude Code"
 msgstr "Claude Code"
 
@@ -8138,7 +8137,6 @@ msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:122
-#: src/shell/sidebar/sidebarRows.ts:49
 msgid "Claude Code helper"
 msgstr "Claude Code helper"
 
@@ -8417,7 +8415,7 @@ msgid "setting.robot.face.color.option_label.cloud"
 msgstr "Cloud"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:140
+#: src/shell/sidebar/sidebarRows.ts:123
 msgid "Code"
 msgstr "Code"
 
@@ -8430,17 +8428,6 @@ msgstr "Open coding work in chat"
 #: src/apps/code/CodePage.tsx:95
 msgid "Code is not available for you. Open Chat to keep going."
 msgstr "Code is not available for you. Open Chat to keep going."
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeNotReadyNote.tsx:23
-msgid "Code is not ready"
-msgstr "Code is not ready"
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeNotReadyNote.tsx:18
-#: src/apps/code/useCodeReadiness.ts:18
-msgid "Code is not ready. Ask an admin to check it in Settings, Coding."
-msgstr "Code is not ready. Ask an admin to check it in Settings, Coding."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:198
@@ -8460,7 +8447,6 @@ msgstr "Code sessions now open as chats."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:209
 #: src/apps/code/codeThreadParts.tsx:120
-#: src/shell/sidebar/sidebarRows.ts:47
 msgid "Codex"
 msgstr "Codex"
 
@@ -8553,6 +8539,11 @@ msgid "failure.coding.restarting"
 msgstr "Coding is getting ready. Back soon."
 
 #. js-lingui-explicit-id
+#: src/apps/code/useCodeReadiness.ts:14
+msgid "Coding is not ready"
+msgstr "Coding is not ready"
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeShared.tsx:12
 msgid "Coding is not turned on for you. Ask a household admin to turn Coding on for you in Settings, then open Code again."
 msgstr "Coding is not turned on for you. Ask a household admin to turn Coding on for you in Settings, then open Code again."
@@ -8561,6 +8552,11 @@ msgstr "Coding is not turned on for you. Ask a household admin to turn Coding on
 #: src/apps/settings/CodingSettings.tsx:94
 msgid "Coding is on"
 msgstr "Coding is on"
+
+#. js-lingui-explicit-id
+#: src/apps/code/useCodeReadiness.ts:14
+msgid "Coding is paused"
+msgstr "Coding is paused"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:288
@@ -12641,7 +12637,7 @@ msgstr "Don't notify me about shares from"
 #: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/settings/SettingsAreaPage.tsx:267
 #: src/shell/pages/status/StatusBoard.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:145
+#: src/shell/sidebar/sidebarRows.ts:128
 #: src/shell/workStateWords.ts:17
 msgid "Done"
 msgstr "Done"
@@ -13308,11 +13304,6 @@ msgstr "Engagement"
 #: src/shell/pages/performance/TurnsByEngineBody.tsx:34
 msgid "Engine"
 msgstr "Engine"
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeNotReadyNote.tsx:10
-msgid "Engine and model need attention"
-msgstr "Engine and model need attention"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/statusTimelineEvents.ts:8
@@ -14052,7 +14043,7 @@ msgstr "failed"
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
-#: src/shell/sidebar/sidebarRows.ts:145
+#: src/shell/sidebar/sidebarRows.ts:128
 #: src/shell/workStateWords.ts:20
 msgid "Failed"
 msgstr "Failed"
@@ -14523,6 +14514,7 @@ msgid "Fits in {time}."
 msgstr "Fits in {time}."
 
 #. js-lingui-explicit-id
+#: src/apps/code/useCodeReadiness.ts:15
 #: src/shell/pages/RepairsPage.tsx:67
 msgid "Fix"
 msgstr "Fix"
@@ -19543,7 +19535,7 @@ msgstr "Kids' news"
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:46
 #: src/shell/pages/performance/LabelsBody.tsx:28
-#: src/shell/sidebar/sidebarRows.ts:155
+#: src/shell/sidebar/sidebarRows.ts:138
 msgid "Kind"
 msgstr "Kind"
 
@@ -21403,12 +21395,6 @@ msgid "setting.coding.enabled.does"
 msgstr "Loads a model on demand so you can write programs with Home."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:207
-#: src/shell/sidebar/sidebarRows.ts:46
-msgid "Local"
-msgstr "Local"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1280
 msgid "setting.news.default_topics.adult.option_label.local"
 msgstr "Local"
@@ -21416,6 +21402,11 @@ msgstr "Local"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1306
 msgid "setting.news.default_topics.teen.option_label.local"
+msgstr "Local"
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:207
+msgid "Local"
 msgstr "Local"
 
 #. js-lingui-explicit-id
@@ -24236,11 +24227,6 @@ msgid "Needs setup"
 msgstr "Needs setup"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:57
-msgid "needs you"
-msgstr "needs you"
-
-#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:59
 #: src/apps/projects/ProjectsPage.tsx:42
 #: src/apps/projects/projectWords.ts:11
@@ -24249,7 +24235,7 @@ msgstr "needs you"
 #: src/shell/pages/CompanionsPage.tsx:346
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/CompanionsPage.tsx:349
-#: src/shell/sidebar/sidebarRows.ts:144
+#: src/shell/sidebar/sidebarRows.ts:127
 #: src/shell/TitleSwitcher.tsx:43
 #: src/shell/workStateWords.ts:12
 #: src/shell/workStateWords.ts:13
@@ -27500,8 +27486,6 @@ msgstr "Open Repairs"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/useChatAvailability.ts:136
-#: src/apps/code/CodeNotReadyNote.tsx:26
-#: src/apps/code/useCodeReadiness.ts:19
 msgid "Open Repairs"
 msgstr "Open Repairs"
 
@@ -28806,7 +28790,7 @@ msgstr "pictures"
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:32
 #: src/shell/pages/settings/MediaCardViews.tsx:60
-#: src/shell/sidebar/sidebarRows.ts:140
+#: src/shell/sidebar/sidebarRows.ts:123
 msgid "Pictures"
 msgstr "Pictures"
 
@@ -29594,7 +29578,7 @@ msgid "Progress"
 msgstr "Progress"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:156
+#: src/shell/sidebar/sidebarRows.ts:139
 msgid "Project"
 msgstr "Project"
 
@@ -32277,11 +32261,6 @@ msgstr "Sample {number}"
 #: src/shell/pages/MusicSpeechPage.tsx:89
 msgid "Sample: {name}"
 msgstr "Sample: {name}"
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeNotReadyNote.tsx:12
-msgid "Sandbox needs attention"
-msgstr "Sandbox needs attention"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:236
@@ -35436,7 +35415,7 @@ msgstr "songs"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:142
-#: src/shell/sidebar/sidebarRows.ts:141
+#: src/shell/sidebar/sidebarRows.ts:124
 msgid "Songs"
 msgstr "Songs"
 
@@ -36126,7 +36105,6 @@ msgstr "Starter voices"
 #. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:115
 #: src/shell/pages/MusicSongDetails.tsx:177
-#: src/shell/sidebar/sidebarRows.ts:60
 msgid "starting"
 msgstr "starting"
 
@@ -36240,7 +36218,7 @@ msgid "Starts fresh. This chat stays as it is."
 msgstr "Starts fresh. This chat stays as it is."
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:157
+#: src/shell/sidebar/sidebarRows.ts:140
 msgid "State"
 msgstr "State"
 
@@ -42706,7 +42684,7 @@ msgstr "videos"
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:33
 #: src/shell/pages/settings/MediaCardViews.tsx:67
-#: src/shell/sidebar/sidebarRows.ts:141
+#: src/shell/sidebar/sidebarRows.ts:124
 msgid "Videos"
 msgstr "Videos"
 
@@ -42832,7 +42810,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/settings/settingsViews.tsx:200
 #: src/shell/pages/status/StatusComponents.tsx:30
-#: src/shell/sidebar/sidebarRows.ts:141
+#: src/shell/sidebar/sidebarRows.ts:124
 msgid "Voice"
 msgstr "Voice"
 
@@ -43142,11 +43120,6 @@ msgstr "Waiting in line"
 #: src/shell/pages/status/StatusComponents.tsx:152
 msgid "Waiting in line: chat and voice {reserved}, pictures and tools {warm}, big jobs {burst}"
 msgstr "Waiting in line: chat and voice {reserved}, pictures and tools {warm}, big jobs {burst}"
-
-#. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:61
-msgid "waiting its turn"
-msgstr "waiting its turn"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:56
@@ -44603,11 +44576,6 @@ msgid "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, p
 msgstr "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:59
-msgid "working"
-msgstr "working"
-
-#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:58
 #: src/apps/projects/projectWords.ts:12
 #: src/apps/settings/CodingSettings.tsx:76
@@ -44619,7 +44587,7 @@ msgstr "working"
 #: src/shell/pages/status/StatusApps.tsx:51
 #: src/shell/pages/status/StatusComponents.tsx:159
 #: src/shell/pages/StatusPage.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:144
+#: src/shell/sidebar/sidebarRows.ts:127
 #: src/shell/statusApps.ts:6
 #: src/shell/workStateWords.ts:9
 msgid "Working"
@@ -44672,11 +44640,6 @@ msgstr "Works through small steps alone and stops when tests keep failing."
 #: src/shell/Routes.tsx:678
 msgid "Workspace"
 msgstr "Workspace"
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeNotReadyNote.tsx:11
-msgid "Workspace needs attention"
-msgstr "Workspace needs attention"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:131
