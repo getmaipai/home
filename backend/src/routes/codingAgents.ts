@@ -3,15 +3,15 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { agentInstallStatus, syncAgentsIssue } from "@/lib/codingAgentInstall";
+import { agentInstallStatus } from "@/lib/codingAgentInstall";
 
 export const codingAgentsRoutes = apiRouter();
 const Status = z.object({
-  state: z.enum(["not_installed", "ready", "wrong_version", "broken"]),
+  state: z.enum(["not_installed", "ready", "incomplete"]),
   line: z.string().nullable(),
   action: z.null(),
   description: z.string(),
-  workers: z.array(z.object({ worker: z.enum(["claude-code", "codex", "fence", "gitleaks"]), name: z.string(), pinned: z.string().nullable(), installed: z.string().nullable(), ok: z.boolean() })),
+  workers: z.array(z.object({ worker: z.enum(["claude-code", "codex", "fence", "gitleaks"]), name: z.string(), installed: z.boolean() })),
 });
 const statusR = createRoute({
   method: "get", path: "/", tags: ["Code"], summary: "Whether the Codex and Claude Code helpers, their sandbox and the secret check are installed on this home", middleware: [requireAuth] as const,
@@ -19,6 +19,5 @@ const statusR = createRoute({
 });
 codingAgentsRoutes.openapi(statusR, (c) => {
   const status = agentInstallStatus();
-  syncAgentsIssue(status);
   return c.json({ state: status.state, line: status.line, action: null, description: status.description, workers: status.workers }, 200);
 });

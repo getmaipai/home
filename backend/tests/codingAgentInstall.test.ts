@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { ACP_ADAPTERS } from "@/lib/codingAcp";
 import { CodingSessionError } from "@/lib/codingSessions";
 import { secretCheckTrouble } from "@/lib/codingGitleaks";
-import { FENCE_PART, type AgentIssueSink, agentInstallStatus, agentProgramPath, partFolderFor, platformKey, syncAgentsIssue } from "@/lib/codingAgentInstall";
+import { agentInstallStatus, agentProgramPath, partFolderFor, platformKey } from "@/lib/codingAgentInstall";
 
 let work = "";
 beforeEach(() => { delete process.env.MAIPAI_GITLEAKS_BIN; work = mkdtempSync(join(tmpdir(), "agent-lookup-")); });
@@ -15,13 +15,13 @@ afterEach(() => { rmSync(work, { recursive: true, force: true }); });
 
 const put = (root: string, rel: string, body: string, mode?: number) => { mkdirSync(join(root, rel, ".."), { recursive: true }); writeFileSync(join(root, rel), body, mode ? { mode } : undefined); };
 /** What the Stack leaves in the folder: both adapters, the fence, the platform programs, and gitleaks. */
-function stackLayout(root: string, over: { codex?: string; gitleaks?: boolean } = {}): void {
+function stackLayout(root: string, over: { gitleaks?: boolean; noCodexLauncher?: boolean } = {}): void {
   const key = platformKey();
-  put(root, "node_modules/@agentclientprotocol/codex-acp/package.json", JSON.stringify({ version: over.codex ?? ACP_ADAPTERS.codex.version }));
-  put(root, "node_modules/.bin/codex-acp", "#!/bin/sh\n", 0o755);
+  put(root, "node_modules/@agentclientprotocol/codex-acp/package.json", JSON.stringify({ version: ACP_ADAPTERS.codex.version }));
+  if (!over.noCodexLauncher) put(root, "node_modules/.bin/codex-acp", "#!/bin/sh\n", 0o755);
   put(root, "node_modules/@agentclientprotocol/claude-agent-acp/package.json", JSON.stringify({ version: ACP_ADAPTERS["claude-code"].version }));
   put(root, "node_modules/.bin/claude-agent-acp", "#!/bin/sh\n", 0o755);
-  put(root, "node_modules/@anthropic-ai/sandbox-runtime/package.json", JSON.stringify({ version: FENCE_PART.version }));
+  put(root, "node_modules/@anthropic-ai/sandbox-runtime/package.json", JSON.stringify({ version: "0.0.84" }));
   put(root, "node_modules/.bin/srt", "#!/bin/sh\n", 0o755);
   put(root, `node_modules/@anthropic-ai/claude-agent-sdk-${key}/claude`, "claude", 0o755);
   put(root, `node_modules/@openai/codex-${key}/vendor/x/bin/codex`, "codex", 0o755);
@@ -45,6 +45,11 @@ describe("finding the programs", () => {
     process.env.MAIPAI_GITLEAKS_BIN = "/opt/somewhere/gitleaks";
     expect(agentProgramPath("gitleaks", bare(join(work, "none")))).toBe("/opt/somewhere/gitleaks");
   });
+  test("the MAIPAI_GITLEAKS_BIN path wins over the hub folder, as the scanner has always read it", () => {
+    const root = join(work, "acp"); stackLayout(root);
+    process.env.MAIPAI_GITLEAKS_BIN = "/opt/x/gitleaks";
+    expect(agentProgramPath("gitleaks", bare(root))).toBe("/opt/x/gitleaks");
+  });
   test("the folder comes from one function that follows MAIPAI_ACP_DIR", () => {
     expect(partFolderFor("codex", { MAIPAI_ACP_DIR: "/srv/parts" })).toBe("/srv/parts");
   });
@@ -66,41 +71,27 @@ describe("the status", () => {
     expect(s.line).toBeNull();
     expect(s.workers.map((w) => w.worker).sort()).toEqual(["claude-code", "codex", "fence", "gitleaks"]);
   });
-  test("an older adapter says an update is available", () => {
-    const root = join(work, "acp"); stackLayout(root, { codex: "1.0.0" });
-    const s = agentInstallStatus(bare(root));
-    expect(s.state).toBe("wrong_version");
-    expect(s.line).toContain("update to the coding component is available");
-    expect(s.line).toContain("1.0.0");
-    expect(s.line).toContain(ACP_ADAPTERS.codex.version);
-  });
-  test("a missing secret check, or a missing program file, says the component is incomplete", () => {
+  test("a missing secret check, or one adapter missing, says the component is incomplete and names it", () => {
     const root = join(work, "acp"); stackLayout(root, { gitleaks: false });
     const s = agentInstallStatus(bare(root));
-    expect(s.state).toBe("broken");
+    expect(s.state).toBe("incomplete");
     expect(s.line).toContain("incomplete");
     expect(s.line).toContain("secret check");
+    const half = join(work, "half"); stackLayout(half, { noCodexLauncher: true });
+    const h = agentInstallStatus(bare(half));
+    expect(h.state).toBe("incomplete");
+    expect(h.line).toContain("Codex");
+    expect(h.line).not.toContain("Claude Code");
+  });
+  test("a version is not judged here: any version on disk reads as installed", () => {
+    const root = join(work, "acp"); stackLayout(root);
+    put(root, "node_modules/@agentclientprotocol/codex-acp/package.json", JSON.stringify({ version: "1.0.0" }));
+    expect(agentInstallStatus(bare(root)).state).toBe("ready");
   });
   test("a secret check the person put on PATH counts as present", () => {
     const root = join(work, "acp"); stackLayout(root, { gitleaks: false });
     const dir = join(work, "mybin"); put(dir, "gitleaks", "#!/bin/sh\n", 0o755);
     expect(agentInstallStatus({ root, path: dir }).state).toBe("ready");
-  });
-});
-
-describe("the Repairs item", () => {
-  const sink = (): AgentIssueSink & { open: string | null } => { const s = { open: null as string | null, raise(line: string) { s.open = line; }, resolve() { s.open = null; } }; return s; };
-  test("raised for an incomplete or out-of-date component, closed when ready, and never for a hub that has not added it", () => {
-    const issues = sink();
-    const root = join(work, "acp");
-    syncAgentsIssue(agentInstallStatus(bare(root)), issues);
-    expect(issues.open).toBeNull();
-    stackLayout(root, { gitleaks: false });
-    syncAgentsIssue(agentInstallStatus(bare(root)), issues);
-    expect(issues.open).toContain("incomplete");
-    stackLayout(root);
-    syncAgentsIssue(agentInstallStatus(bare(root)), issues);
-    expect(issues.open).toBeNull();
   });
 });
 

@@ -18,7 +18,7 @@ const URL_RE = /https:\/\/[^\s"'<>)]+/; const CODE_RE = /\b[A-Z0-9]{4,5}-[A-Z0-9
 export async function startConnect(personId: string, agent: LoginAgent): Promise<ConnectStart> {
   running.get(key(personId, agent))?.kill();
   const bin = agentProgramPath(ARGS[agent][0] as AgentProgram, { path: [process.env.PATH ?? "", `${process.env.HOME ?? ""}/.local/bin`, "/opt/homebrew/bin", "/usr/local/bin"].join(":") });
-  if (!bin) return { ok: false, message: "That program is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts." };
+  if (!bin) return { ok: false, message: "That program is part of the coding component, which is not installed on this home yet. Ask an admin to install the coding component with the Stack." };
   const env = { PATH: process.env.PATH ?? "", NO_COLOR: "1", BROWSER: "/usr/bin/true", ...personAgentEnv(personId) };
   const proc = spawner([bin, ...ARGS[agent].slice(1)], env);
   running.set(key(personId, agent), proc);
