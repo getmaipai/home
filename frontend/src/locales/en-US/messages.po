@@ -4182,6 +4182,11 @@ msgid "An app password and Google's mail permission are all or nothing. Home can
 msgstr "An app password and Google's mail permission are all or nothing. Home cannot limit them at the provider, so Home enforces these switches itself."
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:176
+msgid "setting.coding.ask_expire_minutes.help"
+msgstr "An approval or question nobody answers for this long counts as a no. Other sessions are never held up while it waits."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiMigrationNotice.tsx:31
 msgid "An earlier choice"
 msgstr "An earlier choice"
@@ -5018,7 +5023,7 @@ msgid "setting.chat.kv_cache_override.option_label.auto"
 msgstr "Auto"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:191
+#: src/lib/settingCopy.generated.ts:194
 msgid "setting.coding.engine.option_label.auto"
 msgstr "Auto"
 
@@ -6303,6 +6308,11 @@ msgid "Cancelling…"
 msgstr "Cancelling…"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:274
+msgid "setting.coding.turn_quiet_seconds.does"
+msgstr "Cancels a coding turn that has gone silent, so a stuck agent cannot hold a slot."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:81
 msgid "cannot be undone"
 msgstr "cannot be undone"
@@ -6368,7 +6378,7 @@ msgid "setting.coding.requests_per_minute_per_key.does"
 msgstr "Caps how often each key can call Home."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:179
+#: src/lib/settingCopy.generated.ts:182
 msgid "setting.coding.daily_tokens_per_person.does"
 msgstr "Caps use each day, with zero for no cap."
 
@@ -7574,7 +7584,7 @@ msgid "setting.ui.home_layout.help"
 msgstr "Choose how Home is arranged; this only changes its layout."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:187
+#: src/lib/settingCopy.generated.ts:190
 msgid "setting.coding.engine.does"
 msgstr "Choose how Home runs the coding model."
 
@@ -7816,7 +7826,7 @@ msgid "Choose whether to set up Coding on this computer."
 msgstr "Choose whether to set up Coding on this computer."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:186
+#: src/lib/settingCopy.generated.ts:189
 msgid "setting.coding.engine.help"
 msgstr "Choose which engine runs coding. Auto picks the best engine for this computer."
 
@@ -8339,7 +8349,7 @@ msgid "Code"
 msgstr "Code"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:197
+#: src/lib/settingCopy.generated.ts:200
 msgid "setting.coding.legacy_redirect.label"
 msgstr "Open coding work in chat"
 
@@ -8360,7 +8370,7 @@ msgid "Code is not ready. Ask an admin to check it in Settings, Coding."
 msgstr "Code is not ready. Ask an admin to check it in Settings, Coding."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:198
+#: src/lib/settingCopy.generated.ts:201
 msgid "setting.coding.legacy_redirect.help"
 msgstr "Code links go to the chat that holds the session, and Code leaves the sidebar. Your sessions are in the chat list's Code filter."
 
@@ -8392,7 +8402,7 @@ msgid "setting.access.tier.max.option_label.coding"
 msgstr "Coding"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:182
+#: src/lib/settingCopy.generated.ts:185
 msgid "setting.coding.enabled.label"
 msgstr "Coding"
 
@@ -8455,7 +8465,7 @@ msgid "Coding checklist"
 msgstr "Coding checklist"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:185
+#: src/lib/settingCopy.generated.ts:188
 msgid "setting.coding.engine.label"
 msgstr "Coding engine"
 
@@ -8708,7 +8718,7 @@ msgid "area.Companion tone"
 msgstr "Companion tone"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:175
+#: src/lib/settingCopy.generated.ts:178
 msgid "setting.coding.companion_tone.label"
 msgstr "Companion tone in coding replies"
 
@@ -11364,7 +11374,7 @@ msgid "setting.coding.person.daily_tokens.label"
 msgstr "Daily tokens"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:177
+#: src/lib/settingCopy.generated.ts:180
 msgid "setting.coding.daily_tokens_per_person.label"
 msgstr "Daily tokens per person"
 
@@ -11933,7 +11943,7 @@ msgid "Deleting"
 msgstr "Deleting"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:180
+#: src/lib/settingCopy.generated.ts:183
 msgid "setting.coding.deletion_follows_conversation.label"
 msgstr "Deleting a chat also deletes its coding workspace"
 
@@ -13169,6 +13179,11 @@ msgstr "Ending"
 #: src/shell/pages/status/StatusBoard.tsx:110
 msgid "Ends"
 msgstr "Ends"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:259
+msgid "setting.coding.session_max_hours.help"
+msgstr "Ends a coding session's running agent after this many hours of work. Its files stay and you can start it again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingNetworkLine.tsx:15
@@ -14968,6 +14983,11 @@ msgstr "Freeing"
 #: src/shell/pages/StoragePage.tsx:206
 msgid "Frees"
 msgstr "Frees"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:257
+msgid "setting.coding.session_idle_minutes.does"
+msgstr "Frees the agent of a coding session nobody is using, keeping its files."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:47
@@ -17139,7 +17159,7 @@ msgid "Home picks one if you leave this empty"
 msgstr "Home picks one if you leave this empty"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:188
+#: src/lib/settingCopy.generated.ts:191
 msgid "setting.coding.engine.option.auto"
 msgstr "Home picks the best engine for this computer."
 
@@ -19253,7 +19273,7 @@ msgid "setting.resources.quiet_timeout.option_label.keep_waiting"
 msgstr "Keep Waiting"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:194
+#: src/lib/settingCopy.generated.ts:197
 msgid "setting.coding.keep_warm_minutes.label"
 msgstr "Keep warm minutes"
 
@@ -19851,7 +19871,7 @@ msgid "setting.coding.api.enabled.help"
 msgstr "Let people use their own coding tools with API keys."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:183
+#: src/lib/settingCopy.generated.ts:186
 msgid "setting.coding.enabled.help"
 msgstr "Let people write code with Home's AI. Loads the coding model only when needed."
 
@@ -20051,7 +20071,7 @@ msgid "setting.podcasts.directory.teens.help"
 msgstr "Lets teens search the podcast directory too, once finding podcasts is on. Children never can."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:176
+#: src/lib/settingCopy.generated.ts:179
 msgid "setting.coding.companion_tone.help"
 msgstr "Lets the coding helper use each person's companion name and tone in its written replies. It does not change what the helper does or asks first. Off by default."
 
@@ -20474,7 +20494,7 @@ msgid "area.Limits"
 msgstr "Limits"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:178
+#: src/lib/settingCopy.generated.ts:181
 msgid "setting.coding.daily_tokens_per_person.help"
 msgstr "Limits coding tokens each day. Zero means no cap."
 
@@ -20788,7 +20808,7 @@ msgid "setting.persona.active_id.option_label.lively-teen"
 msgstr "Lively-teen"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:193
+#: src/lib/settingCopy.generated.ts:196
 msgid "setting.coding.engine.option_label.llama-server"
 msgstr "Llama-server"
 
@@ -21280,7 +21300,7 @@ msgid "Loading…"
 msgstr "Loading…"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:184
+#: src/lib/settingCopy.generated.ts:187
 msgid "setting.coding.enabled.does"
 msgstr "Loads a model on demand so you can write programs with Home."
 
@@ -27444,7 +27464,7 @@ msgid "Open the Browser app"
 msgstr "Open the Browser app"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:200
+#: src/lib/settingCopy.generated.ts:203
 msgid "setting.coding.legacy_redirect.option_label.redirect"
 msgstr "Open the chat"
 
@@ -27464,7 +27484,7 @@ msgid "Open the note to read its new text."
 msgstr "Open the note to read its new text."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:203
+#: src/lib/settingCopy.generated.ts:206
 msgid "setting.coding.legacy_redirect.option_label.off"
 msgstr "Open the old Code screens"
 
@@ -28512,7 +28532,7 @@ msgid "setting.generation.video_tier.does"
 msgstr "Picks how chat makes a video if no level is named."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:199
+#: src/lib/settingCopy.generated.ts:202
 msgid "setting.coding.legacy_redirect.does"
 msgstr "Picks what an old Code link does: open its chat, show a page that says Code moved, or open the old Code screens."
 
@@ -33461,6 +33481,11 @@ msgid "Session record"
 msgstr "Session record"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:258
+msgid "setting.coding.session_max_hours.label"
+msgstr "Session time cap (hours)"
+
+#. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:112
 #: src/apps/code/SessionList.tsx:77
 #: src/apps/code/SessionList.tsx:82
@@ -34088,7 +34113,7 @@ msgid "Show {title} on Home"
 msgstr "Show {title} on Home"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:201
+#: src/lib/settingCopy.generated.ts:204
 msgid "setting.coding.legacy_redirect.option_label.moved_page"
 msgstr "Show a page that says it moved"
 
@@ -34217,7 +34242,7 @@ msgid "Show more sessions"
 msgstr "Show more sessions"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:202
+#: src/lib/settingCopy.generated.ts:205
 msgid "setting.coding.legacy_redirect.option_label.filtered_view"
 msgstr "Show my coding chats as a list"
 
@@ -35578,7 +35603,7 @@ msgid "setting.audio.speed.spoken_reply.does"
 msgstr "Speeds up or slows down spoken replies."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:192
+#: src/lib/settingCopy.generated.ts:195
 msgid "setting.coding.engine.option_label.splash"
 msgstr "Splash"
 
@@ -41536,6 +41561,11 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr "Typical reply ({turns, plural, one {# recent reply} other {# recent replies}})"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:175
+msgid "setting.coding.ask_expire_minutes.label"
+msgstr "Unanswered ask limit (minutes)"
+
+#. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:123
 #: src/apps/code/SessionView.tsx:216
 msgid "Unarchive"
@@ -41706,12 +41736,12 @@ msgid "Unloaded {count, plural, one {# idle model} other {# idle models}}, about
 msgstr "Unloaded {count, plural, one {# idle model} other {# idle models}}, about {size} GB."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:195
+#: src/lib/settingCopy.generated.ts:198
 msgid "setting.coding.keep_warm_minutes.help"
 msgstr "Unloads the coding model after this many quiet minutes. Chat stays loaded."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:196
+#: src/lib/settingCopy.generated.ts:199
 msgid "setting.coding.keep_warm_minutes.does"
 msgstr "Unloads the model after this many quiet minutes."
 
@@ -42165,7 +42195,7 @@ msgid "Use in a video"
 msgstr "Use in a video"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:190
+#: src/lib/settingCopy.generated.ts:193
 msgid "setting.coding.engine.option.llama-server"
 msgstr "Use llama-server, an engine that works on more computers."
 
@@ -42186,7 +42216,7 @@ msgid "Use SearXNG"
 msgstr "Use SearXNG"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:189
+#: src/lib/settingCopy.generated.ts:192
 msgid "setting.coding.engine.option.splash"
 msgstr "Use Splash, a fast engine for some Apple computers."
 
@@ -43867,7 +43897,7 @@ msgid "setting.robot.attentive.who_counts.option.facing_or_close"
 msgstr "When you are looking at it, or when someone it knows is right next to it."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:181
+#: src/lib/settingCopy.generated.ts:184
 msgid "setting.coding.deletion_follows_conversation.help"
 msgstr "When you delete a chat that holds a coding workspace, the workspace goes to the trash with it. Deleting the workspace hides its chat. Both come back together."
 

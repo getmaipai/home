@@ -4197,6 +4197,11 @@ msgid "An app password and Google's mail permission are all or nothing. Home can
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:176
+msgid "setting.coding.ask_expire_minutes.help"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiMigrationNotice.tsx:31
 msgid "An earlier choice"
 msgstr ""
@@ -5037,7 +5042,7 @@ msgid "setting.chat.kv_cache_override.option_label.auto"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:191
+#: src/lib/settingCopy.generated.ts:194
 msgid "setting.coding.engine.option_label.auto"
 msgstr ""
 
@@ -6327,6 +6332,11 @@ msgid "Cancelling…"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:274
+msgid "setting.coding.turn_quiet_seconds.does"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:81
 msgid "cannot be undone"
 msgstr ""
@@ -6392,7 +6402,7 @@ msgid "setting.coding.requests_per_minute_per_key.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:179
+#: src/lib/settingCopy.generated.ts:182
 msgid "setting.coding.daily_tokens_per_person.does"
 msgstr ""
 
@@ -7608,7 +7618,7 @@ msgid "setting.ui.home_layout.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:187
+#: src/lib/settingCopy.generated.ts:190
 msgid "setting.coding.engine.does"
 msgstr ""
 
@@ -7854,7 +7864,7 @@ msgid "Choose whether to set up Coding on this computer."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:186
+#: src/lib/settingCopy.generated.ts:189
 msgid "setting.coding.engine.help"
 msgstr ""
 
@@ -8383,7 +8393,7 @@ msgid "Code"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:197
+#: src/lib/settingCopy.generated.ts:200
 msgid "setting.coding.legacy_redirect.label"
 msgstr ""
 
@@ -8404,7 +8414,7 @@ msgid "Code is not ready. Ask an admin to check it in Settings, Coding."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:198
+#: src/lib/settingCopy.generated.ts:201
 msgid "setting.coding.legacy_redirect.help"
 msgstr ""
 
@@ -8437,7 +8447,7 @@ msgid "setting.access.tier.max.option_label.coding"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:182
+#: src/lib/settingCopy.generated.ts:185
 msgid "setting.coding.enabled.label"
 msgstr ""
 
@@ -8500,7 +8510,7 @@ msgid "Coding checklist"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:185
+#: src/lib/settingCopy.generated.ts:188
 msgid "setting.coding.engine.label"
 msgstr ""
 
@@ -8754,7 +8764,7 @@ msgid "area.Companion tone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:175
+#: src/lib/settingCopy.generated.ts:178
 msgid "setting.coding.companion_tone.label"
 msgstr ""
 
@@ -11431,7 +11441,7 @@ msgid "setting.coding.person.daily_tokens.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:177
+#: src/lib/settingCopy.generated.ts:180
 msgid "setting.coding.daily_tokens_per_person.label"
 msgstr ""
 
@@ -12001,7 +12011,7 @@ msgid "Deleting"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:180
+#: src/lib/settingCopy.generated.ts:183
 msgid "setting.coding.deletion_follows_conversation.label"
 msgstr ""
 
@@ -13249,6 +13259,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:110
 msgid "Ends"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:259
+msgid "setting.coding.session_max_hours.help"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15057,6 +15072,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:206
 msgid "Frees"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:257
+msgid "setting.coding.session_idle_minutes.does"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -17241,7 +17261,7 @@ msgid "Home picks one if you leave this empty"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:188
+#: src/lib/settingCopy.generated.ts:191
 msgid "setting.coding.engine.option.auto"
 msgstr ""
 
@@ -19371,7 +19391,7 @@ msgid "setting.resources.quiet_timeout.option_label.keep_waiting"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:194
+#: src/lib/settingCopy.generated.ts:197
 msgid "setting.coding.keep_warm_minutes.label"
 msgstr ""
 
@@ -19969,7 +19989,7 @@ msgid "setting.coding.api.enabled.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:183
+#: src/lib/settingCopy.generated.ts:186
 msgid "setting.coding.enabled.help"
 msgstr ""
 
@@ -20169,7 +20189,7 @@ msgid "setting.podcasts.directory.teens.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:176
+#: src/lib/settingCopy.generated.ts:179
 msgid "setting.coding.companion_tone.help"
 msgstr ""
 
@@ -20592,7 +20612,7 @@ msgid "area.Limits"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:178
+#: src/lib/settingCopy.generated.ts:181
 msgid "setting.coding.daily_tokens_per_person.help"
 msgstr ""
 
@@ -20906,7 +20926,7 @@ msgid "setting.persona.active_id.option_label.lively-teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:193
+#: src/lib/settingCopy.generated.ts:196
 msgid "setting.coding.engine.option_label.llama-server"
 msgstr ""
 
@@ -21400,7 +21420,7 @@ msgid "Loading…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:184
+#: src/lib/settingCopy.generated.ts:187
 msgid "setting.coding.enabled.does"
 msgstr ""
 
@@ -27583,7 +27603,7 @@ msgid "Open the Browser app"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:200
+#: src/lib/settingCopy.generated.ts:203
 msgid "setting.coding.legacy_redirect.option_label.redirect"
 msgstr ""
 
@@ -27603,7 +27623,7 @@ msgid "Open the note to read its new text."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:203
+#: src/lib/settingCopy.generated.ts:206
 msgid "setting.coding.legacy_redirect.option_label.off"
 msgstr ""
 
@@ -28653,7 +28673,7 @@ msgid "setting.generation.video_tier.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:199
+#: src/lib/settingCopy.generated.ts:202
 msgid "setting.coding.legacy_redirect.does"
 msgstr ""
 
@@ -33630,6 +33650,11 @@ msgid "Session record"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:258
+msgid "setting.coding.session_max_hours.label"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:112
 #: src/apps/code/SessionList.tsx:77
 #: src/apps/code/SessionList.tsx:82
@@ -34260,7 +34285,7 @@ msgid "Show {title} on Home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:201
+#: src/lib/settingCopy.generated.ts:204
 msgid "setting.coding.legacy_redirect.option_label.moved_page"
 msgstr ""
 
@@ -34391,7 +34416,7 @@ msgid "Show more sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:202
+#: src/lib/settingCopy.generated.ts:205
 msgid "setting.coding.legacy_redirect.option_label.filtered_view"
 msgstr ""
 
@@ -35756,7 +35781,7 @@ msgid "setting.audio.speed.spoken_reply.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:192
+#: src/lib/settingCopy.generated.ts:195
 msgid "setting.coding.engine.option_label.splash"
 msgstr ""
 
@@ -41755,6 +41780,11 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:175
+msgid "setting.coding.ask_expire_minutes.label"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:123
 #: src/apps/code/SessionView.tsx:216
 msgid "Unarchive"
@@ -41926,12 +41956,12 @@ msgid "Unloaded {count, plural, one {# idle model} other {# idle models}}, about
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:195
+#: src/lib/settingCopy.generated.ts:198
 msgid "setting.coding.keep_warm_minutes.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:196
+#: src/lib/settingCopy.generated.ts:199
 msgid "setting.coding.keep_warm_minutes.does"
 msgstr ""
 
@@ -42386,7 +42416,7 @@ msgid "Use in a video"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:190
+#: src/lib/settingCopy.generated.ts:193
 msgid "setting.coding.engine.option.llama-server"
 msgstr ""
 
@@ -42407,7 +42437,7 @@ msgid "Use SearXNG"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:189
+#: src/lib/settingCopy.generated.ts:192
 msgid "setting.coding.engine.option.splash"
 msgstr ""
 
@@ -44101,7 +44131,7 @@ msgid "setting.robot.attentive.who_counts.option.facing_or_close"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:181
+#: src/lib/settingCopy.generated.ts:184
 msgid "setting.coding.deletion_follows_conversation.help"
 msgstr ""
 

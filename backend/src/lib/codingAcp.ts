@@ -14,6 +14,7 @@ import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWo
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
 import { acpChoicesOf, recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
+import { closeAfterAbort, quietWatch } from "@/lib/codingWatchdog";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -281,7 +282,11 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       const cwd = deps.workspaceOf({ personId, sessionId: input.sessionId });
       const open = new Set<string>();
       const host: CodingHost = input.host;
-      const known = new Map<string, Record<string, any>>(); let pendingAsks = 0; let lastActive = Date.now();
+      const known = new Map<string, Record<string, any>>(); let pendingAsks = 0;
+      // The lost-network watch (G3) on the shared watchdog: silence for `quietMs` (90 s) cancels the turn as outside_network; while a tool call is open (a silent build or test run) the longer `quietToolMs` applies; an open ask pauses it.
+      const toolRunning = (): boolean => [...open].some((k) => !k.startsWith("helper:") && !k.startsWith("async:"));
+      let net: ReturnType<typeof quietWatch> | undefined; let toolWas = false;
+      const sign = (): void => { net?.touch(); const now = toolRunning(); if (now !== toolWas) { toolWas = now; net?.recheck(); } };
       const wrote = new Set<string>(); let asks = 0; let acpId = ""; let live = false; let limits: ReturnType<typeof limitsOfUpdate> = [];
       const client = new AcpClient(launch(), {
         cwd, env: adapterEnv(deps.env ?? process.env, { ...personAgentEnv(personId), ...(deps.envFor?.(personId) ?? {}) }),
@@ -289,8 +294,9 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
           // Only the quota notification is read (limits for the meter). `auth/status_update` carries the person's account email: it is never read, stored or shown.
           onNotification: (method, params) => { if (live && method === "quota/status_update") { const found = limitsOfQuotaStatus(params as Record<string, any>); if (found.length) limits = found; } },
           onUpdate: (u) => {
+            host.alive?.(); // any update is a sign of life for the quiet-turn watchdog, mapped or not
             if (!live) return;
-            lastActive = Date.now();
+            sign();
             const up = u as Record<string, any>;
             if ((up.sessionUpdate === "tool_call" || up.sessionUpdate === "tool_call_update") && up.toolCallId) {
               // Titles, kinds and inputs arrive on earlier or later updates of the same call: keep the latest of each by call id.
@@ -301,9 +307,9 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) limits = found; if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
             // A file is recorded as written only when its tool call completed, never while the ask is still open or after a deny.
             if ((up.sessionUpdate === "tool_call_update" || up.sessionUpdate === "tool_call") && up.status === "completed") for (const d of completedDiffs(open, up)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
-            for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
+            for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); sign(); },
           onPermission: async (rawAsk) => {
-            pendingAsks++; lastActive = Date.now();
+            pendingAsks++; sign();
             const seen = rawAsk.toolCall?.toolCallId ? known.get(String(rawAsk.toolCall.toolCallId)) : undefined;
             const ask = seen ? { ...rawAsk, toolCall: { ...seen, ...Object.fromEntries(Object.entries(rawAsk.toolCall ?? {}).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0))) } } as typeof rawAsk : rawAsk;
             try {
@@ -316,13 +322,14 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             if (held) host.stream?.(askEvent);
             const answer = await answerP;
             return optionFor(ask.options, answer === "allow");
-            } finally { pendingAsks--; lastActive = Date.now(); }
+            } finally { pendingAsks--; sign(); }
           },
         },
       });
       const stop = (): void => { if (acpId) client.notify("session/cancel", { sessionId: acpId }); else void client.close(); };
       input.signal.addEventListener("abort", stop, { once: true });
-      let quietTimer: ReturnType<typeof setInterval> | undefined;
+      // A stop is a request: an adapter that does not answer session/cancel within the grace is closed (its process killed), so the turn ends stopped and the slot is freed.
+      const releaseClose = closeAfterAbort(input.signal, () => client.close());
       try {
         const init = await client.initialize();
         const gotVersion = (init as any).agentInfo?.version;
@@ -351,11 +358,11 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         open.clear();
         if (input.signal.aborted) return {};
         // A turn that goes quiet (no update, no open ask) for too long is a lost network: the program retries silently, so cancel and say so.
-        lastActive = Date.now();
-        const quietMs = deps.quietMs ?? 90_000;
-        const watchdog = new Promise<never>((_, reject) => { quietTimer = setInterval(() => { const toolRunning = [...open].some((k) => !k.startsWith("helper:") && !k.startsWith("async:")); if (pendingAsks === 0 && Date.now() - lastActive > (toolRunning ? (deps.quietToolMs ?? 30 * 60_000) : quietMs)) { clearInterval(quietTimer); stop(); reject(new CodingTurnError("outside_network")); } }, Math.max(20, Math.min(1000, quietMs / 3))); });
-        const response = await Promise.race([client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] }), watchdog]);
-        clearInterval(quietTimer);
+        const quietMs = deps.quietMs ?? 90_000; const quietToolMs = deps.quietToolMs ?? 30 * 60_000;
+        const lost = new Promise<never>((_, reject) => { net = quietWatch({ quietMs: () => (toolRunning() ? quietToolMs : quietMs), paused: () => pendingAsks > 0, onQuiet: () => { stop(); reject(new CodingTurnError("outside_network")); } }); });
+        lost.catch(() => undefined);
+        const response = await Promise.race([client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] }), lost]);
+        net?.stop();
         for (const e of closeOpenHelpers(open, "done")) host.stream?.(e);
         await deps.hooks?.afterPrompt?.(client, response, { personId, sessionId: input.sessionId, worker: deps.worker, host });
         const usage = usageOfResponse(response);
@@ -364,7 +371,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         if (response?.stopReason === "refusal") throw new CodingTurnError("model_refused");
         return usage ? { usage: { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } } : {};
       } catch (error) {
-        clearInterval(quietTimer);
+        net?.stop();
         for (const e of [...closeOpenTools(open, input.signal.aborted ? "cancelled" : "error"), ...closeOpenHelpers(open, "failed")]) host.stream?.(e);
         if (input.signal.aborted) return {};
         if (error instanceof CodingTurnError) throw error;
@@ -375,6 +382,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         throw mapped;
       } finally {
         input.signal.removeEventListener("abort", stop);
+        releaseClose();
         await client.close();
       }
     },

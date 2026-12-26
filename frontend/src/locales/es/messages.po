@@ -4605,6 +4605,11 @@ msgid "An app password and Google's mail permission are all or nothing. Home can
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:176
+msgid "setting.coding.ask_expire_minutes.help"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiMigrationNotice.tsx:31
 msgid "An earlier choice"
 msgstr ""
@@ -5517,7 +5522,7 @@ msgid "setting.chat.kv_cache_override.option_label.auto"
 msgstr "Auto"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:191
+#: src/lib/settingCopy.generated.ts:194
 #, needs-review
 msgid "setting.coding.engine.option_label.auto"
 msgstr "Auto"
@@ -6218,7 +6223,7 @@ msgid "setting.search.blocklists.teen.option.blp-gambling"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2064
+#: src/lib/settingCopy.generated.ts:2079
 #, needs-review
 msgid "setting.search.blocklists.option.blp-scam"
 msgstr "Bloquea sitios conocidos por ofertas falsas, tiendas falsas y fraudes."
@@ -6924,6 +6929,11 @@ msgid "Cancelling…"
 msgstr "Cancelando…"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:274
+msgid "setting.coding.turn_quiet_seconds.does"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:81
 msgid "cannot be undone"
 msgstr ""
@@ -6997,7 +7007,7 @@ msgid "setting.coding.requests_per_minute_per_key.does"
 msgstr "Limita con qué frecuencia cada clave puede llamar a Home."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:179
+#: src/lib/settingCopy.generated.ts:182
 #, needs-review
 msgid "setting.coding.daily_tokens_per_person.does"
 msgstr "Limita el uso diario, con cero para sin límite."
@@ -8335,7 +8345,7 @@ msgid "setting.ui.home_layout.help"
 msgstr "Elige cómo se organiza Home; esto solo cambia su diseño."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:187
+#: src/lib/settingCopy.generated.ts:190
 #, needs-review
 msgid "setting.coding.engine.does"
 msgstr "Elige cómo Home ejecuta el modelo de código."
@@ -8604,7 +8614,7 @@ msgid "Choose whether to set up Coding on this computer."
 msgstr "Elige si quieres configurar Coding en este ordenador."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:186
+#: src/lib/settingCopy.generated.ts:189
 #, needs-review
 msgid "setting.coding.engine.help"
 msgstr "Elige qué motor ejecuta el código. Auto elige el mejor motor para este equipo."
@@ -9174,7 +9184,7 @@ msgid "Code"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:197
+#: src/lib/settingCopy.generated.ts:200
 msgid "setting.coding.legacy_redirect.label"
 msgstr ""
 
@@ -9195,7 +9205,7 @@ msgid "Code is not ready. Ask an admin to check it in Settings, Coding."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:198
+#: src/lib/settingCopy.generated.ts:201
 msgid "setting.coding.legacy_redirect.help"
 msgstr ""
 
@@ -9228,7 +9238,7 @@ msgid "setting.access.tier.max.option_label.coding"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:182
+#: src/lib/settingCopy.generated.ts:185
 #, needs-review
 msgid "setting.coding.enabled.label"
 msgstr "Código"
@@ -9297,7 +9307,7 @@ msgid "Coding checklist"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:185
+#: src/lib/settingCopy.generated.ts:188
 #, needs-review
 msgid "setting.coding.engine.label"
 msgstr "Motor de código"
@@ -9574,7 +9584,7 @@ msgid "area.Companion tone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:175
+#: src/lib/settingCopy.generated.ts:178
 msgid "setting.coding.companion_tone.label"
 msgstr "Tono del compañero en las respuestas de programación"
 
@@ -12486,7 +12496,7 @@ msgid "setting.coding.person.daily_tokens.label"
 msgstr "Tokens diarios"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:177
+#: src/lib/settingCopy.generated.ts:180
 #, needs-review
 msgid "setting.coding.daily_tokens_per_person.label"
 msgstr "Tokens diarios por persona"
@@ -13099,7 +13109,7 @@ msgid "Deleting"
 msgstr "Borrando"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:180
+#: src/lib/settingCopy.generated.ts:183
 msgid "setting.coding.deletion_follows_conversation.label"
 msgstr ""
 
@@ -14461,6 +14471,11 @@ msgstr ""
 #, needs-review
 msgid "Ends"
 msgstr "Termina"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:259
+msgid "setting.coding.session_max_hours.help"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingNetworkLine.tsx:15
@@ -16434,6 +16449,11 @@ msgstr "Liberando"
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:206
 msgid "Frees"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:257
+msgid "setting.coding.session_idle_minutes.does"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -18831,7 +18851,7 @@ msgid "Home picks one if you leave this empty"
 msgstr "Home elige uno si dejas esto vacío"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:188
+#: src/lib/settingCopy.generated.ts:191
 #, needs-review
 msgid "setting.coding.engine.option.auto"
 msgstr "Home elige el mejor motor para este ordenador."
@@ -21156,7 +21176,7 @@ msgid "setting.resources.quiet_timeout.option_label.keep_waiting"
 msgstr "Seguir esperando"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:194
+#: src/lib/settingCopy.generated.ts:197
 #, needs-review
 msgid "setting.coding.keep_warm_minutes.label"
 msgstr "Minutos de calentamiento"
@@ -21827,7 +21847,7 @@ msgid "setting.coding.api.enabled.help"
 msgstr "Permite a las personas usar sus propias herramientas de código con claves API."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:183
+#: src/lib/settingCopy.generated.ts:186
 #, needs-review
 msgid "setting.coding.enabled.help"
 msgstr "Permite a las personas escribir código con la IA de Home. Carga el modelo de código solo cuando sea necesario."
@@ -22044,7 +22064,7 @@ msgid "setting.podcasts.directory.teens.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:176
+#: src/lib/settingCopy.generated.ts:179
 msgid "setting.coding.companion_tone.help"
 msgstr "Permite que el asistente de programación use el nombre y el tono del compañero de cada persona en sus respuestas escritas. No cambia lo que hace ni lo que pregunta antes. Desactivado por defecto."
 
@@ -22494,7 +22514,7 @@ msgid "area.Limits"
 msgstr "Límites"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:178
+#: src/lib/settingCopy.generated.ts:181
 #, needs-review
 msgid "setting.coding.daily_tokens_per_person.help"
 msgstr "Limita los tokens de código cada día. Cero significa sin límite."
@@ -22839,7 +22859,7 @@ msgid "setting.persona.active_id.option_label.lively-teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:193
+#: src/lib/settingCopy.generated.ts:196
 #, needs-review
 msgid "setting.coding.engine.option_label.llama-server"
 msgstr "Llama-server"
@@ -23393,7 +23413,7 @@ msgid "Loading…"
 msgstr "Cargando…"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:184
+#: src/lib/settingCopy.generated.ts:187
 #, needs-review
 msgid "setting.coding.enabled.does"
 msgstr "Carga un modelo bajo demanda para que puedas escribir programas con Home."
@@ -30074,7 +30094,7 @@ msgid "Open the Browser app"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:200
+#: src/lib/settingCopy.generated.ts:203
 msgid "setting.coding.legacy_redirect.option_label.redirect"
 msgstr ""
 
@@ -30095,7 +30115,7 @@ msgid "Open the note to read its new text."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:203
+#: src/lib/settingCopy.generated.ts:206
 msgid "setting.coding.legacy_redirect.option_label.off"
 msgstr ""
 
@@ -31231,7 +31251,7 @@ msgid "setting.generation.video_tier.does"
 msgstr "Elije cómo el chat crea un video si no se nombra un nivel."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:199
+#: src/lib/settingCopy.generated.ts:202
 msgid "setting.coding.legacy_redirect.does"
 msgstr ""
 
@@ -31335,13 +31355,13 @@ msgid "setting.engines.video.tier.boost.does"
 msgstr "Elige el modelo y la configuración para este nivel."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:932
+#: src/lib/settingCopy.generated.ts:947
 #, needs-review
 msgid "setting.engines.video.tier.max.does"
 msgstr "Elige el modelo y la configuración para este nivel."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:935
+#: src/lib/settingCopy.generated.ts:950
 #, needs-review
 msgid "setting.engines.video.tier.reduced.does"
 msgstr "Elige el modelo y la configuración para este nivel."
@@ -36641,6 +36661,11 @@ msgid "Session record"
 msgstr "Registro de la sesión"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:258
+msgid "setting.coding.session_max_hours.label"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:112
 #: src/apps/code/SessionList.tsx:77
 #: src/apps/code/SessionList.tsx:82
@@ -37332,7 +37357,7 @@ msgid "Show {title} on Home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:201
+#: src/lib/settingCopy.generated.ts:204
 msgid "setting.coding.legacy_redirect.option_label.moved_page"
 msgstr ""
 
@@ -37476,7 +37501,7 @@ msgid "Show more sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:202
+#: src/lib/settingCopy.generated.ts:205
 msgid "setting.coding.legacy_redirect.option_label.filtered_view"
 msgstr ""
 
@@ -37907,7 +37932,7 @@ msgid "setting.search.hosts.teen.allow.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2123
+#: src/lib/settingCopy.generated.ts:2138
 #, needs-review
 msgid "setting.search.hosts.adult.allow.help"
 msgstr "Sitios que la búsqueda web puede mostrar a un adulto aunque estén en una lista de sitios bloqueados, separados por comas, como example.com, además de la lista del hogar. No puede permitir un sitio adulto para controles de niños o adolescentes, ni un sitio que esté en una lista de bloqueo permanente. Solo un admin puede cambiar esto."
@@ -38954,7 +38979,7 @@ msgid "setting.audio.speed.spoken_reply.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:192
+#: src/lib/settingCopy.generated.ts:195
 #, needs-review
 msgid "setting.coding.engine.option_label.splash"
 msgstr "Splash"
@@ -42385,7 +42410,7 @@ msgid "setting.engines.coding.tier.boost.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:850
+#: src/lib/settingCopy.generated.ts:865
 #, needs-review
 msgid "setting.engines.music.tier.boost.help"
 msgstr "El modelo y las opciones que completan el nivel Boost de la música. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
@@ -42396,7 +42421,7 @@ msgid "setting.engines.pictures.tier.boost.help"
 msgstr "El modelo y las opciones que completan el nivel Boost de las imágenes. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:928
+#: src/lib/settingCopy.generated.ts:943
 #, needs-review
 msgid "setting.engines.video.tier.boost.help"
 msgstr "El modelo y las opciones que completan el nivel Boost del video. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
@@ -42407,7 +42432,7 @@ msgid "setting.engines.voice.tier.boost.help"
 msgstr "El modelo y las opciones que completan el nivel Boost de la voz. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:812
+#: src/lib/settingCopy.generated.ts:827
 #, needs-review
 msgid "setting.engines.chat.tier.max.help"
 msgstr "El modelo y las opciones que completan el nivel Max del chat. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
@@ -42418,7 +42443,7 @@ msgid "setting.engines.coding.tier.max.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:853
+#: src/lib/settingCopy.generated.ts:868
 #, needs-review
 msgid "setting.engines.music.tier.max.help"
 msgstr "El modelo y las opciones que completan el nivel Max de la música. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
@@ -42429,7 +42454,7 @@ msgid "setting.engines.pictures.tier.max.help"
 msgstr "El modelo y las opciones que completan el nivel Max de las imágenes. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:931
+#: src/lib/settingCopy.generated.ts:946
 #, needs-review
 msgid "setting.engines.video.tier.max.help"
 msgstr "El modelo y las opciones que completan el nivel Max del video. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
@@ -42440,7 +42465,7 @@ msgid "setting.engines.voice.tier.max.help"
 msgstr "El modelo y las opciones que completan el nivel Max de la voz. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:815
+#: src/lib/settingCopy.generated.ts:830
 #, needs-review
 msgid "setting.engines.chat.tier.reduced.help"
 msgstr "El modelo y las opciones que completan el nivel Reduced del chat. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
@@ -42451,7 +42476,7 @@ msgid "setting.engines.coding.tier.reduced.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:856
+#: src/lib/settingCopy.generated.ts:871
 #, needs-review
 msgid "setting.engines.music.tier.reduced.help"
 msgstr "El modelo y las opciones que completan el nivel Reduced de la música. Un objeto JSON '{'model, options'}'; model es un id de catálogo, recommended o off. Normalmente se configura desde la página de IA y modelos."
@@ -45469,6 +45494,11 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:175
+msgid "setting.coding.ask_expire_minutes.label"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:123
 #: src/apps/code/SessionView.tsx:216
 msgid "Unarchive"
@@ -45651,13 +45681,13 @@ msgid "Unloaded {count, plural, one {# idle model} other {# idle models}}, about
 msgstr "Descargaste {count, plural, one {# modelo inactivo} other {# modelos inactivos}}, unos {size} GB."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:195
+#: src/lib/settingCopy.generated.ts:198
 #, needs-review
 msgid "setting.coding.keep_warm_minutes.help"
 msgstr "Descarga el modelo de codificación después de tantos minutos tranquilos. El chat permanece cargado."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:196
+#: src/lib/settingCopy.generated.ts:199
 #, needs-review
 msgid "setting.coding.keep_warm_minutes.does"
 msgstr "Descarga el modelo después de tantos minutos tranquilos."
@@ -46149,7 +46179,7 @@ msgid "Use in a video"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:190
+#: src/lib/settingCopy.generated.ts:193
 #, needs-review
 msgid "setting.coding.engine.option.llama-server"
 msgstr "Usa llama-server, un motor que funciona en más ordenadores."
@@ -46172,7 +46202,7 @@ msgid "Use SearXNG"
 msgstr "Usar SearXNG"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:189
+#: src/lib/settingCopy.generated.ts:192
 #, needs-review
 msgid "setting.coding.engine.option.splash"
 msgstr "Usa Splash, un motor rápido para algunos equipos Apple."
@@ -48017,7 +48047,7 @@ msgid "setting.robot.attentive.who_counts.option.facing_or_close"
 msgstr "Cuando lo miras, o cuando alguien que conoce está justo a su lado."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:181
+#: src/lib/settingCopy.generated.ts:184
 msgid "setting.coding.deletion_follows_conversation.help"
 msgstr ""
 
