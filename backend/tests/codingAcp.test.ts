@@ -14,7 +14,8 @@ import { createCodingSession } from "@/lib/codingSessions";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime, submitTurn, turnFinished, runsOnForWorker } from "@/lib/codingTurns";
-import { adapterEnv, ACP_ADAPTERS, ACP_WORKERS, MCP_PASSTHROUGH_WORKERS, PI_RPC_WORKERS, acpLaunchFor, createAcpAgent, mapAcpUpdate, optionFor, permissionRequestOf, usageOfResponse, usesAcp } from "@/lib/codingAcp";
+import { CodingEventBody } from "@maipai/spec/gen/ts/coding-event-body.js";
+import { limitsOfUpdate, adapterEnv, ACP_ADAPTERS, ACP_WORKERS, MCP_PASSTHROUGH_WORKERS, PI_RPC_WORKERS, acpLaunchFor, createAcpAgent, mapAcpUpdate, optionFor, permissionRequestOf, usageOfResponse, usesAcp } from "@/lib/codingAcp";
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 import { resetDb } from "./reset-db";
 import { fakeSandbox } from "./codingFakes";
@@ -65,6 +66,38 @@ describe("mapAcpUpdate", () => {
   });
 });
 
+describe("Claude Code fields (real adapter spike, 2026-12-26)", () => {
+  test("the Agent tool is a helper: helper_start, its own tool calls carry the helper id, the handback is hidden, helper_end carries the result", () => {
+    const open = new Set<string>();
+    expect(mapAcpUpdate({ sessionUpdate: "tool_call", toolCallId: "h1", title: "Explore", kind: "think", rawInput: { description: "look around" }, _meta: { claudeCode: { toolName: "Agent" } } }, open)).toEqual([{ kind: "helper_start", detail: { helper_id: "h1", name: "Explore", task: "look around" } }]);
+    expect(mapAcpUpdate({ sessionUpdate: "tool_call", toolCallId: "c1", title: "Read a.ts", kind: "read", _meta: { claudeCode: { toolName: "Read", parentToolUseId: "h1" } } }, open)).toEqual([{ kind: "tool_start", detail: { tool_call_id: "c1", name: "read", title: "Read a.ts", helper_id: "h1" } }]);
+    expect(mapAcpUpdate({ sessionUpdate: "tool_call", toolCallId: "hb", kind: "other", _meta: { claudeCode: { toolName: "SubagentHandback" } } }, open)).toEqual([]);
+    expect(mapAcpUpdate({ sessionUpdate: "tool_call_update", toolCallId: "hb", status: "completed" }, open)).toEqual([]);
+    expect(mapAcpUpdate({ sessionUpdate: "tool_call_update", toolCallId: "h1", status: "completed", content: [{ type: "content", content: { type: "text", text: "found two files" } }] }, open)).toEqual([{ kind: "helper_end", detail: { helper_id: "h1", status: "done", summary: "found two files" } }]);
+  });
+  test("limits come from the rate limit meta, as percent and an ISO time; absent means none", () => {
+    expect(limitsOfUpdate({ sessionUpdate: "usage_update", used: 1, size: 2, _meta: { "_claude/rateLimit": { unifiedWindows: { seven_day: { utilization: 0.23, resetsAt: 1798304400 } } } } })).toEqual([{ window: "seven_day", used_percent: 23, resets_at: new Date(1798304400 * 1000).toISOString() }]);
+    expect(limitsOfUpdate({ sessionUpdate: "usage_update", used: 1, size: 2 })).toEqual([]);
+    expect(limitsOfUpdate({ sessionUpdate: "usage_update", _meta: { "_claude/rateLimit": { unifiedWindows: { seven_day: { utilization: 3 } } } } })[0]!.used_percent).toBe(100);
+  });
+  test("a turn starts Claude Code in default permission mode, reports a helper and the limits with the usage, and hides limits when none came", async () => {
+    const h = host(); await run(mk("p1", { worker: "claude-code", store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "helper limits", h.h);
+    expect(String(h.streamed[0]!.detail.text)).toContain("mode=default");
+    expect(h.streamed.map((e) => e.kind)).toEqual(expect.arrayContaining(["helper_start", "helper_end"]));
+    const usage = h.streamed.find((e) => e.kind === "usage")!;
+    expect(usage.detail.limits).toEqual([{ window: "seven_day", used_percent: 23, resets_at: new Date(1798304400 * 1000).toISOString() }]);
+    expect(usage.detail.cost_usd).toBeUndefined(); // a subscription login reports no cost
+    const h2 = host(); await run(mk("p1", { worker: "claude-code", store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "plain", h2.h);
+    expect(h2.streamed.find((e) => e.kind === "usage")!.detail.limits).toBeUndefined();
+    const h3 = host(); await run(mk("p1", { worker: "codex", store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "plain", h3.h);
+    expect(String(h3.streamed[0]!.detail.text)).toContain("mode=none");
+  });
+  test("every streamed body of these mappings validates against the spec", async () => {
+    const h = host(); await run(mk("p1", { worker: "claude-code", store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "helper limits", h.h);
+    for (const e of h.streamed) expect(CodingEventBody.safeParse(e).success).toBe(true);
+  });
+});
+
 describe("permission asks go through Home's brake", () => {
   const options = [{ optionId: "a1", kind: "allow_once" }, { optionId: "a2", kind: "allow_always" }, { optionId: "r1", kind: "reject_once" }];
   test("kind decides the effect; a yes is allow_once, a no is reject_once, allow_always is never chosen", () => {
@@ -94,7 +127,7 @@ describe("the ACP agent against a stub adapter", () => {
     const agent = mk("p1", { store: { get: (p, s) => store.get(s) ?? null, set: (p, s, id) => { store.set(s, id); } } });
     const result = await run(agent, "csess-aaaaaa", "plain", h.h);
     expect(h.streamed.map((e) => e.kind)).toEqual(["text_delta", "plan_update", "usage"]);
-    expect(h.streamed[0]!.detail.text).toBe("via new ");
+    expect(h.streamed[0]!.detail.text).toBe("via new mode=none ");
     expect(result.usage).toEqual({ input_tokens: 20, output_tokens: 10 });
     expect(store.get("csess-aaaaaa")).toBe("stub-1");
   });
@@ -107,14 +140,14 @@ describe("the ACP agent against a stub adapter", () => {
     const agent = mk("p1", { store: s });
     await run(agent, "csess-aaaaaa", "plain", host().h);
     const h = host(); await run(agent, "csess-aaaaaa", "plain", h.h);
-    expect(h.streamed[0]!.detail.text).toBe("via load ");
+    expect(h.streamed[0]!.detail.text).toBe("via load mode=none ");
     expect(h.streamed.some((e) => e.kind === "text_delta" && String(e.detail.text) === "old")).toBe(false);
     expect(JSON.stringify(h.streamed)).not.toContain("OLD ANSWER"); expect(h.streamed.some((e) => e.kind === "tool_start")).toBe(false);
   });
   test("a stored session the adapter no longer has starts a new one and remembers it", async () => {
     const store = new Map<string, string>([["csess-aaaaaa", "gone"]]); const h = host();
     await run(mk("p1", { store: { get: (p, id) => store.get(id) ?? null, set: (p, id, v) => { store.set(id, v); } } }), "csess-aaaaaa", "plain", h.h);
-    expect(h.streamed[0]!.detail.text).toBe("via new "); expect(store.get("csess-aaaaaa")).toBe("stub-1");
+    expect(h.streamed[0]!.detail.text).toBe("via new mode=none "); expect(store.get("csess-aaaaaa")).toBe("stub-1");
   });
   test("a program that cannot start fails the turn plainly and never hangs or crashes", async () => {
     const agent = mk("p1", { launch: () => ({ cmd: "/nonexistent/acp-adapter", args: [] }), store: { get: () => null, set: () => undefined } });
@@ -170,8 +203,8 @@ describe("through the registry and a real session", () => {
     const s = createCodingSession(a, { title: "T", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: "cenv-abcdef12", worker: "codex" });
     await turnFinished(submitTurn(a, s.id, "plain").turn_id);
     expect(listCodingEvents(a.id, s.id).map((e) => e.kind)).toEqual(expect.arrayContaining(["plan_update", "usage", "state"]));
-    expect(JSON.stringify(listCodingMessages(a.id, s.id))).toContain("via new");
+    expect(JSON.stringify(listCodingMessages(a.id, s.id))).toContain("via new mode=none");
     await turnFinished(submitTurn(a, s.id, "plain").turn_id);
-    expect(JSON.stringify(listCodingMessages(a.id, s.id))).toContain("via load");
+    expect(JSON.stringify(listCodingMessages(a.id, s.id))).toContain("via load mode=none");
   });
 });

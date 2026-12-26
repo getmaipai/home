@@ -40,12 +40,26 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
     case "agent_thought_chunk": { const text = update.content?.type === "text" ? String(update.content.text ?? "") : ""; return text ? [{ kind: "text_delta", detail: { text, channel: "reasoning" } }] : []; }
     case "tool_call": {
       const id = String(update.toolCallId ?? ""); if (!id) return [];
+      const meta = update._meta?.claudeCode ?? {};
+      // Claude Code's native helpers: the Agent (Task) tool is a helper; its own calls name it as their parent. The handback marker is not shown.
+      if (meta.toolName === "SubagentHandback") return [];
+      if (meta.toolName === "Agent" || meta.toolName === "Task") {
+        open.add(`helper:${id}`);
+        const task = typeof update.rawInput?.description === "string" ? update.rawInput.description : typeof update.rawInput?.prompt === "string" ? update.rawInput.prompt : undefined;
+        return [{ kind: "helper_start", detail: { helper_id: id.slice(0, 200), name: String(update.title ?? meta.toolName).slice(0, 200), ...(task ? { task: task.slice(0, 2000) } : {}) } }];
+      }
+      const parent = typeof meta.parentToolUseId === "string" && open.has(`helper:${meta.parentToolUseId}`) ? meta.parentToolUseId : null;
       open.add(id);
-      const start: CodingStreamEvent = { kind: "tool_start", detail: { tool_call_id: id.slice(0, 200), name: String(update.kind ?? update.title ?? "tool").slice(0, 200), ...(update.title ? { title: String(update.title).slice(0, 300) } : {}), ...(update.rawInput && typeof update.rawInput === "object" && !Array.isArray(update.rawInput) ? { input: update.rawInput } : {}) } };
+      const start: CodingStreamEvent = { kind: "tool_start", detail: { tool_call_id: id.slice(0, 200), name: String(update.kind ?? update.title ?? "tool").slice(0, 200), ...(update.title ? { title: String(update.title).slice(0, 300) } : {}), ...(update.rawInput && typeof update.rawInput === "object" && !Array.isArray(update.rawInput) ? { input: update.rawInput } : {}), ...(parent ? { helper_id: parent.slice(0, 200) } : {}) } };
       return update.status === "completed" || update.status === "failed" ? [start, toolEnd(update, id, open)] : [start];
     }
     case "tool_call_update": {
       const id = String(update.toolCallId ?? ""); if (!id || (update.status !== "completed" && update.status !== "failed")) return [];
+      if (open.has(`helper:${id}`)) {
+        open.delete(`helper:${id}`);
+        const summary = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n").slice(-2000);
+        return [{ kind: "helper_end", detail: { helper_id: id.slice(0, 200), status: update.status === "failed" ? "failed" : "done", ...(summary ? { summary } : {}) } }];
+      }
       return open.has(id) ? [toolEnd(update, id, open)] : [];
     }
     case "plan": {
@@ -59,6 +73,19 @@ function toolEnd(update: Record<string, any>, id: string, open: Set<string>): Co
   open.delete(id);
   const output = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n");
   return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(output ? { output: output.slice(-4000) } : {}) } };
+}
+
+/** Claude Code reports its limit windows inside a usage update (`_meta["_claude/rateLimit"].unifiedWindows`); seconds since the epoch become an ISO time. Empty when it reported none, so the meter hides. */
+export function limitsOfUpdate(update: Record<string, any>): { window: string; used_percent: number; resets_at?: string }[] {
+  const windows = update?._meta?.["_claude/rateLimit"]?.unifiedWindows;
+  if (!windows || typeof windows !== "object") return [];
+  const out: { window: string; used_percent: number; resets_at?: string }[] = [];
+  for (const [name, w] of Object.entries<any>(windows)) {
+    const u = Number(w?.utilization); if (!Number.isFinite(u) || !name) continue;
+    const at = Number(w?.resetsAt);
+    out.push({ window: name.slice(0, 40), used_percent: Math.min(100, Math.max(0, Math.round(u * 1000) / 10)), ...(Number.isFinite(at) && at > 0 ? { resets_at: new Date(at * 1000).toISOString() } : {}) });
+  }
+  return out;
 }
 
 /** Per-turn usage from an ACP PromptResponse (codex-acp reports `usage`; the claude adapter reports it when signed in). Absent means the agent reported none. */
@@ -132,11 +159,11 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       const cwd = deps.workspaceOf({ personId, sessionId: input.sessionId });
       const open = new Set<string>();
       const host: CodingHost = input.host;
-      let asks = 0; let acpId = ""; let live = false;
+      let asks = 0; let acpId = ""; let live = false; let limits: ReturnType<typeof limitsOfUpdate> = [];
       const client = new AcpClient(launch(), {
         cwd, env: adapterEnv(deps.env ?? process.env),
         handlers: {
-          onUpdate: (u) => { if (!live) return; for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
+          onUpdate: (u) => { if (!live) return; if ((u as any).sessionUpdate === "usage_update") { const found = limitsOfUpdate(u as Record<string, any>); if (found.length) limits = found; } for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
           onPermission: async (ask) => {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
             host.stream?.({ kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } });
@@ -155,12 +182,14 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         // A load replays the old conversation as updates: they are ignored (`live` is still false), and a session the adapter no longer has starts a new one.
         if (prior && init.agentCapabilities?.loadSession) { try { await client.request("session/load", { sessionId: prior, cwd, mcpServers: [] }, 120_000); acpId = prior; loaded = true; } catch { /* fall through to a new session */ } }
         if (!loaded) { const made = await client.request<{ sessionId: string }>("session/new", { cwd, mcpServers: [] }, 120_000); acpId = made.sessionId; store.set(personId, input.sessionId, acpId); }
+        // Claude Code asks for permission only in its default mode; the auto mode would run commands with no ask.
+        if (deps.worker === "claude-code") { try { await client.request("session/set_mode", { sessionId: acpId, modeId: "default" }, 20_000); } catch { /* an adapter without modes already asks */ } }
         live = true;
         open.clear();
         if (input.signal.aborted) return {};
         const response = await client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] });
         const usage = usageOfResponse(response);
-        if (usage) host.stream?.({ kind: "usage", detail: usage });
+        if (usage) host.stream?.({ kind: "usage", detail: { ...usage, ...(limits.length ? { limits } : {}) } });
         if (response?.stopReason === "refusal") throw new CodingTurnError("model_refused");
         return usage ? { usage: { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } } : {};
       } catch (error) {
