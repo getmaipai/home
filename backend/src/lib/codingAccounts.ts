@@ -16,7 +16,7 @@ import { nextHlc } from "@/lib/hlc";
 import { CodingCredential } from "@maipai/spec/gen/ts/coding-credential.js";
 import { CodingUsage } from "@maipai/spec/gen/ts/coding-usage.js";
 import type { PersonRow } from "@/types";
-import { agentProgramPath, type AgentProgram } from "@/lib/codingAgentInstall";
+import { codingProgramPath, type CodingProgram } from "@/lib/codingAgentInstall";
 
 export const PROVIDERS = ["anthropic", "openai"] as const;
 export type Provider = (typeof PROVIDERS)[number];
@@ -79,7 +79,7 @@ const realProbe: Probe = async (program, personEnv) => {
   const [cmd, ...args] = PROBE_ARGS[program];
   const home = process.env.HOME ?? "";
   const path = [process.env.PATH ?? "", `${home}/.local/bin`, "/opt/homebrew/bin", "/usr/local/bin"].join(":");
-  const bin = agentProgramPath(cmd as AgentProgram, { path });
+  const bin = codingProgramPath(cmd as CodingProgram, { path });
   if (!bin) return { ran: false, exit: null, out: "" };
   try {
     // The program gets a bare environment: no Home secrets, no keys, and the person's own config home instead of the operator's. A person with no login there reads as not signed in.

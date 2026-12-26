@@ -6,6 +6,7 @@ import { people } from "@/db/schema";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
+import { CODING_COMPONENT_MISSING_LINE } from "@/lib/codingAcp";
 import { codeReady, probeRoute, type CodeReadyDeps } from "@/lib/codeReady";
 
 const healthy: CodeReadyDeps = {
@@ -24,6 +25,22 @@ const healthy: CodeReadyDeps = {
   port: () => 3000,
 };
 const with_ = (over: Partial<CodeReadyDeps>): CodeReadyDeps => ({ ...healthy, ...over });
+
+describe("codeReady: the coding component", () => {
+  test("a missing coding component is named with the one sentence, and never keeps Code from being ready", async () => {
+    const r = await codeReady(with_({ programsMissing: () => CODING_COMPONENT_MISSING_LINE }));
+    const item = r.items.find((i) => i.id === "agents")!;
+    expect(item.ok).toBe(false);
+    expect(item.say).toBe(CODING_COMPONENT_MISSING_LINE);
+    expect(item.who).toBe("an admin");
+    expect(r.ready).toBe(true);
+    expect(r.first_missing).toBeNull();
+  });
+  test("an installed one reads as found", async () => {
+    const r = await codeReady(with_({ programsMissing: () => null }));
+    expect(r.items.find((i) => i.id === "agents")!.ok).toBe(true);
+  });
+});
 
 describe("codeReady with the replay agent", () => {
   test("a workbench served by the replay agent is ready even when the engine, folder and sandbox are not there", async () => {
@@ -105,7 +122,7 @@ describe("GET /api/coding/ready", () => {
     const res = await client.get("/api/coding/ready");
     expect(res.status).toBe(200);
     const body = await res.json() as { ready: boolean; items: Array<{ id: string; say: string }>; first_missing: { say: string } | null };
-    expect(body.items.map((item) => item.id)).toEqual(["coding_on", "not_paused", "engine", "model", "folder", "sandbox", "exec", "gateway"]);
+    expect(body.items.map((item) => item.id)).toEqual(["coding_on", "not_paused", "engine", "model", "folder", "sandbox", "exec", "gateway", "agents"]);
     expect(body.ready).toBe(false);
     expect(body.first_missing?.say.length).toBeGreaterThan(10);
     const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
