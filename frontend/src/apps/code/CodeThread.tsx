@@ -184,7 +184,17 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
 /** M5-PHONEQ: a question that waits sits in the kit's capped queue above the box; it scrolls itself into view and keeps a little room under its last answer so the answer clears the composer. */
 function WaitingQuestion({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { ref.current?.scrollIntoView?.({ block: "nearest" }); }, []);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const bring = () => node.scrollIntoView?.({ block: "nearest" });
+    bring();
+    if (typeof ResizeObserver === "undefined") return;
+    // The card opens from its one-line form after it is seen; follow the growth so the last answer stays in view.
+    const watch = new ResizeObserver(bring);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, []);
   return <div ref={ref} data-waiting="true" className="pb-2">{children}</div>;
 }
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
