@@ -229,11 +229,11 @@ describe("sw.ts (getmaipai/home#90): Firefox gets zero 'fetch' listeners, not on
 
   // CODE-NOTIFY-02: the push is still empty. The worker asks the hub what is waiting (signed in by the session cookie, bounded to 4 seconds)
   // and shows one notification per item; any failure shows today's fixed line and Activity.
-  async function pushWith(cacheBuster: string, answer: (url: string, init: RequestInit | undefined) => Promise<Response>, hurryTimeout = false) {
+  async function pushWith(cacheBuster: string, answer: (url: string, init: RequestInit | undefined) => Promise<Response>, hurryTimeout = false, failShowAt = -1) {
     const { fakeSelf, listenersByType } = await loadSwWithUserAgent("Mozilla/5.0 Chrome/128.0.0.0 Safari/537.36", cacheBuster);
     const shown: { title: string; options: NotificationOptions }[] = [];
     const calls: { url: string; method: string; body?: string }[] = [];
-    Object.assign(fakeSelf, { location: { origin: "http://localhost:8787" }, registration: { showNotification: async (title: string, options: NotificationOptions) => { shown.push({ title, options }); } } });
+    Object.assign(fakeSelf, { location: { origin: "http://localhost:8787" }, registration: { showNotification: async (title: string, options: NotificationOptions) => { if (shown.length === failShowAt) throw new Error("shown refused"); shown.push({ title, options }); } } });
     const previous = { self: (globalThis as { self?: unknown }).self, fetch: globalThis.fetch, setTimeout: globalThis.setTimeout };
     (globalThis as { self?: unknown }).self = fakeSelf;
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => { calls.push({ url: String(url), method: init?.method ?? "GET", ...(typeof init?.body === "string" ? { body: init.body } : {}) }); return String(url).endsWith("/closed-push/seen") ? new Response(null, { status: 204 }) : answer(String(url), init); }) as typeof fetch;
@@ -242,7 +242,7 @@ describe("sw.ts (getmaipai/home#90): Firefox gets zero 'fetch' listeners, not on
       let waited: Promise<unknown> | undefined;
       const listener = (listenersByType.get("push") ?? [])[0] as (event: unknown) => void;
       listener({ waitUntil: (promise: Promise<unknown>) => { waited = promise; } });
-      await waited;
+      await (waited as Promise<unknown> | undefined)?.catch(() => undefined);
     } finally {
       (globalThis as { self?: unknown }).self = previous.self; globalThis.fetch = previous.fetch; globalThis.setTimeout = previous.setTimeout;
     }
@@ -271,6 +271,13 @@ describe("sw.ts (getmaipai/home#90): Firefox gets zero 'fetch' listeners, not on
     ]);
     expect(shown.map((n) => (n.options.data as { url: string }).url)).toEqual(items.map((i) => i.url));
     expect(new Set(shown.map((n) => n.options.tag)).size).toBe(3);
+  });
+
+  test("when showing one item throws midway, the ids actually shown are still posted as seen", async () => {
+    const items = [1, 2, 3].map((n) => ({ id: `notif-${n}`, kind: "question", title: "A coding session", url: `/chat?conversation=conv-${n}` }));
+    const { shown, calls } = await pushWith("push-partial", async () => new Response(JSON.stringify({ items }), { status: 200 }), false, 2);
+    expect(shown).toHaveLength(2);
+    expect(calls.find((c) => c.url.endsWith("/seen"))?.body).toBe(JSON.stringify({ ids: ["notif-1", "notif-2"] }));
   });
 
   test("done and failed items use their own fixed lines", async () => {

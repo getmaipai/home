@@ -29,19 +29,32 @@ const SESSION_OK = /^[A-Za-z0-9_-]+$/;
 const ASK_KINDS = new Set<string>(["question", "approval", "review"]);
 
 /** Code is for this person right now: Coding on for the household, not paused, and the person's pass holds it. */
-function codeAdmitted(person: PersonRow): boolean {
+export function codeAdmitted(person: PersonRow): boolean {
   if (person.deletedAt || !person.enabled || person.memorializedAt || person.role === "guest") return false;
   return getHouseholdSettingValue("coding.enabled") === true && !codingPausedByAdmin() && mayUse(person, "code");
 }
 
 // What each person's phone has already shown, by person and delivery id. Memory only: after a hub restart an alert of the last 10 minutes may show once more.
 const seen = new Map<string, Map<string, number>>();
+/** At most this many remembered alerts per person; the oldest go first. */
+const SEEN_CAP_PER_PERSON = 200;
+/** Every write drops what expired for everyone, so a person who stops asking leaves nothing behind. */
+function sweepSeen(now: number): void {
+  for (const [personId, mine] of seen) {
+    for (const [id, at] of mine) if (now - at > SEEN_EXPIRY_MS) mine.delete(id);
+    if (mine.size === 0) seen.delete(personId);
+  }
+}
 function seenFor(personId: string, now: number): Map<string, number> {
-  const mine = seen.get(personId) ?? new Map<string, number>();
-  for (const [id, at] of mine) if (now - at > SEEN_EXPIRY_MS) mine.delete(id);
-  seen.set(personId, mine);
+  sweepSeen(now);
+  let mine = seen.get(personId);
+  if (!mine) { mine = new Map<string, number>(); seen.set(personId, mine); }
   return mine;
 }
+function capSeen(mine: Map<string, number>): void {
+  while (mine.size > SEEN_CAP_PER_PERSON) mine.delete(mine.keys().next().value as string);
+}
+export function __seenCountForTests(): number { let n = 0; for (const mine of seen.values()) n += mine.size; return n; }
 export function __resetClosedPushSeenForTests(): void { seen.clear(); }
 
 function unseenDeliveries(person: PersonRow, now: number) {
@@ -97,5 +110,6 @@ export function markWaitingSeen(person: PersonRow, ids: readonly string[], nowMs
   const own = db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)
     .where(and(eq(notificationDeliveries.recipientId, person.id), inArray(notificationDeliveries.typeId, [...CODING_ALERT_TYPES]), inArray(notificationDeliveries.id, [...ids]))).all();
   for (const row of own) mine.set(row.id, nowMs);
+  capSeen(mine);
   return own.length;
 }

@@ -13,6 +13,7 @@ import { listPending, trigger } from "@/lib/notifications";
 import { createCodingSession } from "@/lib/codingSessions";
 import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { __setClosedPushSenderForTests, __setClosedPushKeysForTests } from "@/lib/closedBrowserPush";
+import { __seenCountForTests, markWaitingSeen, WAITING_WINDOW_MS } from "@/lib/closedPushWaiting";
 import { generateVapidKeys } from "@/lib/webPush";
 import type { PersonRow } from "@/types";
 import { TestClient } from "./client";
@@ -172,6 +173,44 @@ describe("GET /api/notifications/closed-push/waiting", () => {
     await trigger("coding.needs_you", { session: a.session.id, kind: "question" }, { personId: a.person.id });
     expect(listPending(a.person)[0]!.action).toEqual({ kind: "open_conversation", conversationId: a.conversationId });
     expect((await itemsOf(await a.client.get(WAITING)))[0]!.url).toBe(`/chat?conversation=${a.conversationId}`);
+  });
+});
+
+describe("the send path and the seen record", () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
+  test("a coding alert pushes while Code is admitted and never after it is turned off or paused (architect condition 3)", async () => {
+    const a = await adultWithSession();
+    const sent: string[] = [];
+    __setClosedPushSenderForTests(async (url) => { sent.push(url); return new Response(null, { status: 201 }); });
+    await trigger("coding.needs_you", { session: a.session.id, kind: "question" }, { personId: a.person.id }); await flush();
+    expect(sent).toHaveLength(1);
+    setHouseholdSettingValue("coding.enabled", false);
+    await trigger("coding.needs_you", { session: a.session.id, kind: "question" }, { personId: a.person.id }); await flush();
+    expect(sent).toHaveLength(1);
+    setHouseholdSettingValue("coding.enabled", true);
+    setHouseholdSettingValue("coding.paused", true);
+    await trigger("coding.session_done", { session: a.session.id }, { personId: a.person.id }); await flush();
+    expect(sent).toHaveLength(1);
+    setHouseholdSettingValue("coding.paused", false);
+    await trigger("coding.session_done", { session: a.session.id }, { personId: a.person.id }); await flush();
+    expect(sent).toHaveLength(2);
+  });
+
+  test("a person who stops asking leaves nothing behind: expired records are swept when anyone else writes", async () => {
+    const a = await adultWithSession();
+    const b = await adultWithSession("Clover", "Other plan");
+    await trigger("coding.needs_you", { session: a.session.id, kind: "question" }, { personId: a.person.id });
+    await trigger("coding.needs_you", { session: b.session.id, kind: "question" }, { personId: b.person.id });
+    const idsOf = async (c: TestClient) => (await itemsOf(await c.get(WAITING))).map((i) => i.id);
+    const t0 = Date.now();
+    markWaitingSeen(a.person, await idsOf(a.client), t0);
+    expect(__seenCountForTests()).toBeGreaterThanOrEqual(1);
+    const before = __seenCountForTests();
+    markWaitingSeen(b.person, await idsOf(b.client), t0 + 16 * 60_000);
+    expect(__seenCountForTests()).toBe(before); // a's expired record went, b's new one came
+    markWaitingSeen(b.person, [], t0 + 40 * 60_000);
+    expect(__seenCountForTests()).toBe(0);
+    expect(WAITING_WINDOW_MS).toBeLessThan(15 * 60_000);
   });
 });
 

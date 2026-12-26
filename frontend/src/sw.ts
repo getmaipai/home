@@ -213,12 +213,15 @@ self.addEventListener("push", (event: PushEvent) => {
       return;
     }
     const shown: string[] = [];
-    for (const item of items) {
-      await self.registration.showNotification(item.title, { body: KIND_LINE[item.kind]!, data: { url: item.url }, tag: `maipai-closed-push:${item.kind}:${item.url}` });
-      shown.push(item.id);
+    try {
+      for (const item of items) {
+        await self.registration.showNotification(item.title, { body: KIND_LINE[item.kind]!, data: { url: item.url }, tag: `maipai-closed-push:${item.kind}:${item.url}` });
+        shown.push(item.id);
+      }
+    } finally {
+      // Shown means seen: name exactly what was shown (even when a later one failed), so a swiped alert does not come back. A failure here is ignored.
+      if (shown.length > 0) await fetch(SEEN_URL, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: shown }) }).catch(() => undefined);
     }
-    // Shown means seen: name exactly what was shown, so a swiped alert does not come back on the next push. A failure here is ignored.
-    await fetch(SEEN_URL, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: shown }) }).catch(() => undefined);
   })());
 });
 

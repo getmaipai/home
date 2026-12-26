@@ -60,6 +60,7 @@ import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush"
 import { closedPushNeeded } from "@/lib/closedPushNeeded";
 import { closedPushWantedFor } from "@/lib/closedPushType";
 import { codingChatConversation } from "@/lib/codingChatAddress";
+import { codeAdmitted } from "@/lib/closedPushWaiting";
 
 /** "Willow Family" for a household that set its family name, otherwise nothing: a household notice is then plain, neutral words. */
 function householdVoiceName(): string | null {
@@ -383,7 +384,7 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
     const pushDevices = db.select({ deviceId: webPushDevices.deviceId, lastSeenAt: webPushDevices.lastSeenAt }).from(webPushDevices)
       .where(eq(webPushDevices.personId, recipient.id)).all();
     // CODE-NOTIFY-02: a type may opt out (`closedPush: false`) and a person may turn coding alerts off; every other type pushes as before.
-    const pushWanted = closedPushWantedFor(type, (key) => getSettingValueForPerson(recipient.id, key));
+    const pushWanted = closedPushWantedFor(type, (key) => getSettingValueForPerson(recipient.id, key), () => codeAdmitted(recipient));
     for (const pushDevice of pushWanted ? pushDevices : []) {
       try { if (closedPushNeeded(pushDevices.length, null, now.getTime())) void sendClosedPush(recipient.id, pushDevice.deviceId, 1).catch((error) => console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`)); }
       catch (error) { console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`); }
