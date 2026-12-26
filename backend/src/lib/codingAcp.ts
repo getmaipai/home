@@ -17,6 +17,7 @@ import { appendLogLine } from "@/lib/log";
 import { acpChoicesOf, recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
 import { closeAfterAbort, quietWatch } from "@/lib/codingWatchdog";
 import { FENCE_UNAVAILABLE_LINE, assertConfigAllowed, assertModeAllowed, fenceRefusalOf, type CodingFence } from "@/lib/codingFence";
+import { recordNativeCommands } from "@/lib/codingNativeCommands";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -304,6 +305,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
           onNotification: (method, params) => { if (live && method === "quota/status_update") { const found = limitsOfQuotaStatus(params as Record<string, any>); if (found.length) limits = found; } },
           onUpdate: (u) => {
             host.alive?.(); // any update is a sign of life for the quiet-turn watchdog, mapped or not
+            // The adapter lists its own slash commands right after the session starts, before `live`: kept in memory for the composer only (never stored or logged).
+            if ((u as Record<string, any>).sessionUpdate === "available_commands_update") recordNativeCommands(input.sessionId, u as Record<string, any>);
             if (!live) return;
             sign();
             const up = u as Record<string, any>;

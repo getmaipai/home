@@ -18,7 +18,7 @@ import type { PersonRow } from "@/types";
 
 const DIR = join(import.meta.dir, "fixtures", "acp-claude");
 export const REPLAY = join(DIR, "replay.mjs");
-export type Fixture = "start" | "deny" | "resume" | "cancel" | "helper" | "signedout" | "quiet" | "limit" | "oldversion" | "expired" | "authnote";
+export type Fixture = "start" | "commands" | "deny" | "resume" | "cancel" | "helper" | "signedout" | "quiet" | "limit" | "oldversion" | "expired" | "authnote";
 export const fixturePath = (name: Fixture): string => join(DIR, `${name}.ndjson`);
 
 /** Every person's private config home in these tests lives under this throwaway folder, never the real data folder. */
