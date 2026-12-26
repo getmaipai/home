@@ -64,7 +64,7 @@ describe("the rendered header follows the plan", () => {
     const trigger = await view.findByRole("button", { name: "Conversation actions" });
     const plan = headerRoom(w, FULL, TITLE.length, base.phoneSubline);
     const header = view.container.querySelector("header")!;
-    for (const action of FULL) expect(Boolean(within(header).queryByRole("button", { name: NAMES[action] }))).toBe(plan.inline.includes(action));
+    for (const action of FULL) expect(Boolean(within(header).queryByRole(action === "settings" ? "link" : "button", { name: NAMES[action] }))).toBe(plan.inline.includes(action));
     expect(view.getByText(plan.subline!)).toBeTruthy();
     await act(async () => { fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(trigger); });
     const menu = within(document.body);

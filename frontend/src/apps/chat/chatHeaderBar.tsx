@@ -102,7 +102,7 @@ import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { ActivityGlyph } from "@maipai/ui/src/elements/activity-glyph";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { CodingSessionDialogs, type SessionAction } from "@/apps/code/codingSessionDialogs";
 import { requestOpenWorkspacePane, useWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import type { PresenceRing } from "@/apps/chat/chatPresence";
@@ -220,7 +220,6 @@ const HELPER_KINDS = [
 
 export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMenu, menuExpanded, menuControls, onHistory, onCall, chatSettings = false }: { phoneRow?: boolean; trailing?: ReactNode; chatSettings?: boolean } & ShellsProps = {}) {
   const ambient = useAmbientHeader();
-  const navigate = useNavigate();
   const { probe, width: rowWidth } = useParentWidth();
   const onPhone = useIsPhoneLayout();
   const workspacePaneOpen = useWorkspacePaneOpen();
@@ -302,11 +301,11 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (chatSettings) present.push("settings");
   const room = headerRoom(rowWidth, present, title.length, data.codingSessionId ? data.phoneSubline : undefined);
   const helperItems = HELPER_KINDS.map((kind) => <DropdownMenuItem key={kind.id} onSelect={() => window.dispatchEvent(new CustomEvent("maipai:start-helper", { detail: { sessionId: data.codingSessionId, kind: kind.id } }))}>{kind.label()}</DropdownMenuItem>);
-  const settingsButton = <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })} onClick={() => navigate(CHAT_SETTINGS_PATH)}><SettingsGlyph className="size-[18px]" aria-hidden="true" /></Button>;
+  const settingsButton = <Button asChild variant="ghost" size="icon" className="text-muted-foreground"><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><SettingsGlyph className="size-[18px]" aria-hidden="true" /></Link></Button>;
   const overflowItems = room.overflow.length ? <>
     {room.overflow.includes("helper") ? <DropdownMenuSub><DropdownMenuSubTrigger><PlusGlyph className="size-4" />{i18n._({ id: "Start a helper", message: "Start a helper" })}</DropdownMenuSubTrigger><DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent></DropdownMenuSub> : null}
     {room.overflow.includes("workspace") ? <DropdownMenuItem onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" />{i18n._({ id: "Show workspace", message: "Show workspace" })}</DropdownMenuItem> : null}
-    {room.overflow.includes("settings") ? <DropdownMenuItem onClick={() => navigate(CHAT_SETTINGS_PATH)}><SettingsGlyph className="size-4" />{i18n._({ id: "Chat settings", message: "Chat settings" })}</DropdownMenuItem> : null}
+    {room.overflow.includes("settings") ? <DropdownMenuItem asChild><Link to={CHAT_SETTINGS_PATH}><SettingsGlyph className="size-4" />{i18n._({ id: "Chat settings", message: "Chat settings" })}</Link></DropdownMenuItem> : null}
     <DropdownMenuSeparator />
   </> : null;
   const exportItems = data.conversationExists === true && data.conversationId ? <>
