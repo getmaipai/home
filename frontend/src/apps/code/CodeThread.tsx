@@ -17,6 +17,7 @@ import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui"
 import { InThreadTop } from "./InThreadTop";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { WaitingLine } from "./WaitingLine";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -185,6 +186,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
 
 /** M5-PHONEQ: a question that waits sits in the kit's capped queue above the box; it scrolls itself into view and keeps a little room under its last answer so the answer clears the composer. */
 function WaitingQuestion({ children }: { children: ReactNode }) {
+  const s = useState_();
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const node = ref.current;
@@ -197,7 +199,7 @@ function WaitingQuestion({ children }: { children: ReactNode }) {
     watch.observe(node);
     return () => watch.disconnect();
   }, []);
-  return <div ref={ref} data-waiting="true" className="pb-2">{children}</div>;
+  return <div ref={ref} data-waiting="true" className="pb-2"><WaitingLine since={s.session.last_activity_at} />{children}</div>;
 }
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
 function NumberedQuestion({ requestId, question, options, suggested, answered, fill = false }: { requestId: string; question: string; options: readonly string[]; suggested?: number; answered?: string; fill?: boolean }) {
@@ -290,7 +292,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope) } : {})} />;
       // CODE-NOTIFY-01: a held request is a waiting card, so the screen that opens from the alert can bring it to the middle.
-      return status === "pending" ? <div data-waiting="true">{card}</div> : card;
+      return status === "pending" ? <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div> : card;
     }
     case "stopped": return <>
       <p role="status" className="text-supporting text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
@@ -305,7 +307,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "review": {
       const done = result?.done === true;
       const card = <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={done} />;
-      return done ? card : <div data-waiting="true">{card}</div>;
+      return done ? card : <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div>;
     }
     case "notice": return <p className="text-supporting text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
