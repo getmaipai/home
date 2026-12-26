@@ -6,6 +6,7 @@ import { people } from "@/db/schema";
 import { appendCodingMessage } from "@/lib/codingTranscript";
 import { codingWorkspace } from "@/lib/codingShare";
 import { setHouseholdSettingValue } from "@/lib/settings";
+import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { TestClient } from "./client";
 import { exportCodingSession } from "@/lib/codingTranscriptExport";
 import { ENV, person, startRig } from "./codingRig";
@@ -78,5 +79,33 @@ describe("GET /api/code/sessions/{id}/export", () => {
     const res = await client.get(`/api/code/sessions/${s.id}/export`);
     expect(res.status).toBe(403);
     expect(((await res.json()) as { error: string }).error).toContain("turned off for this household");
+  });
+  test("a teen, a child and an owner demoted to teen (grant kept) get the same 404 as an unknown id", async () => {
+    const s = await make(); say(s.id, "user", [{ type: "text", text: "old private words" }]);
+    const unknown = await client.get("/api/code/sessions/csess-abcdef123456/export");
+    const unknownBody = await unknown.text();
+    for (const role of ["teen", "child"] as const) {
+      db.update(people).set({ role }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id);
+      const res = await client.get(`/api/code/sessions/${s.id}/export`);
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe(unknownBody);
+    }
+  });
+
+  test("home directory paths of the account never leave in an export", async () => {
+    const s = await make();
+    say(s.id, "agent", [{ type: "tool", tool: "read", status: "done", summary: "read /Users/jessetorres/Developer/app/a.ts and /home/maipai-admin/x/b.ts" }]);
+    const md = await (await client.get(`/api/code/sessions/${s.id}/export`)).text();
+    expect(md).not.toContain("jessetorres");
+    expect(md).not.toContain("maipai-admin");
+    expect(md).toContain("Developer/app/a.ts");
+  });
+
+  test("a session over 5 MB is refused with a plain 413 before any rendering", async () => {
+    const s = await make();
+    for (let i = 0; i < 30; i++) say(s.id, "agent", [{ type: "text", text: `${"x".repeat(199_000)}${i}` }]);
+    const res = await client.get(`/api/code/sessions/${s.id}/export`);
+    expect(res.status).toBe(413);
+    expect(((await res.json()) as { error: string }).error).toContain("too large to export");
   });
 });

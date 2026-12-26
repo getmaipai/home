@@ -109,4 +109,12 @@ describe("search inside coding sessions", () => {
     for (let i = 0; i < 5; i++) say("sess-big", sage.id, "user", [{ type: "text", text: `ocelot again ${i}` }]);
     expect(searchCodingTurns(sage, "ocelot", { scanCap: 100, maxResults: 3 })).toHaveLength(3);
   });
+  test("the whole answer stays within the page limit, mirrored and uncopied hits together", () => {
+    const sage = person("person-codesearch-limit-aaaaaa"); session("sess-lim", sage.id);
+    for (let i = 0; i < 4; i++) say("sess-lim", sage.id, "user", [{ type: "text", text: `narwhal note ${i}` }]);
+    expect(searchChats(sage, "narwhal", { limit: 2 }).messages).toHaveLength(2);
+    expect(searchChats(sage, "narwhal", { limit: 10 }).messages).toHaveLength(4);
+    importCodingTranscript(sage, "sess-lim"); // all four copied: the full-text path alone fills the page
+    expect(searchChats(sage, "narwhal", { limit: 3 }).messages).toHaveLength(3);
+  });
 });
