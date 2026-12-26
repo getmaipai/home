@@ -163,7 +163,7 @@ describe("restart and admin overview", () => {
     await admin.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const a = person("adult"); const b = person("adult");
     writeFileSync(join(personAgentEnv(a.id).CODEX_HOME!, "auth.json"), "x");
-    await detectLogin(a, "codex", { fresh: true }); await detectLogin(b, "codex", { fresh: true });
+    __setLoginProbeForTests(probeByConfigHome); // empty cache, as after a restart: the screen still reads each person for real
     const res = await admin.get("/api/code/accounts/people");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { people: Record<string, unknown>[] };

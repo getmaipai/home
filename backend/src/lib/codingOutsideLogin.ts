@@ -27,7 +27,9 @@ export function __setLoginSpawnerForTests(s: Spawner | null): void {
   attempts.clear();
 }
 
-const URL_RE = /https:\/\/[^\s"'<>)]+/; const CODE_RE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b/;
+// A link or code counts as whole only once whitespace follows it (a chunk may end mid-link); `LOOSE` also accepts one at the very end of the output.
+const URL_DONE = /https:\/\/[^\s"'<>)]+(?=\s)/; const CODE_DONE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}(?=\s)/;
+const URL_LOOSE = /https:\/\/[^\s"'<>)]+/; const CODE_LOOSE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b/;
 const M = {
   notInstalled: "That program is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts, then try again.",
   noLink: "The sign-in did not start. Check the internet connection on this home, then tap Connect again.",
@@ -36,7 +38,7 @@ const M = {
   terminal: "This program signs in with a code you paste back, which Home does not carry. Run the command below in a terminal on this home or on your paired computer, finish the sign-in there, then tap Check.",
 };
 /** Claude Code: nothing is spawned. The exact command for this person's own config home only; the program's authorize link is never seen by Home. */
-const terminalView = (personId: string): ConnectView => ({ ...IDLE, state: "terminal_required", message: M.terminal, command: `CLAUDE_CONFIG_DIR='${personAgentEnv(personId).CLAUDE_CONFIG_DIR}' claude auth login` });
+const terminalView = (personId: string): ConnectView => ({ ...IDLE, state: "terminal_required", message: M.terminal, command: `CLAUDE_CONFIG_DIR='${personAgentEnv(personId).CLAUDE_CONFIG_DIR!.replace(/'/g, "'\\''")}' claude auth login` });
 const view = (a: Attempt): ConnectView => ({
   state: a.state,
   url: a.state === "waiting" ? a.url : null, code: a.state === "waiting" ? a.code : null,
@@ -70,27 +72,34 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
     if (!active(a)) return;
     if (ready) { finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", M.failed);
   }, () => { clearTimeout(timer); linkSeen(); finish("failed", M.failed); });
-  // Only the first link and the first display code are kept; every other byte is dropped as it is read.
+  // Only the link and the display code are kept; the output is held in memory just until both are whole, then dropped.
   let tail = "";
+  const settle = (loose: boolean): void => {
+    if (a.state !== "starting") return;
+    a.url = tail.match(loose ? URL_LOOSE : URL_DONE)?.[0] ?? null; a.code = tail.match(loose ? CODE_LOOSE : CODE_DONE)?.[0] ?? null;
+    if (a.url && a.code) { a.state = "waiting"; tail = ""; linkSeen(); }
+  };
+  let open = 0;
   for (const s of [proc.stdout, proc.stderr]) {
     if (!s) continue;
+    open++;
     void (async () => {
       const r = s.getReader(); const dec = new TextDecoder();
       try {
         for (;;) {
-          const { value, done } = await r.read(); if (done) return;
-          if (!active(a)) continue;
-          tail = (tail + dec.decode(value)).slice(-600);
-          a.url = a.url ?? tail.match(URL_RE)?.[0] ?? null; a.code = a.code ?? tail.match(CODE_RE)?.[0] ?? null;
-          if (a.url && a.code && a.state === "starting") { a.state = "waiting"; tail = ""; linkSeen(); }
+          const { value, done } = await r.read();
+          if (done) break;
+          if (a.state !== "starting") continue;
+          tail = (tail + dec.decode(value)).slice(-2000); settle(false);
         }
       } catch { /* a closed stream ends the read */ }
+      if (--open === 0) { settle(true); if (a.state === "starting") { a.url = null; a.code = null; } }
     })();
   }
   await a.seen;
   if (a.state === "starting") {
-    if (a.url || a.code) a.state = "waiting";
-    else { finish("failed", M.noLink); proc.kill(); }
+    settle(true);
+    if (a.state === "starting") { if (a.url || a.code) a.state = "waiting"; else { finish("failed", M.noLink); proc.kill(); } }
   }
   return view(a);
 }

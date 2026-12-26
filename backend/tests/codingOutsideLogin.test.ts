@@ -48,6 +48,14 @@ function stub(opts: { exit?: number; writeLogin?: boolean; silent?: boolean } = 
   };
   return { spawner, spawned, killed, finish: (n = opts.exit ?? 0) => finish(n) };
 }
+function splitStub(chunks: string[]) {
+  const spawner: Spawner = () => {
+    const enc = new TextEncoder(); let i = 0;
+    const stdout = new ReadableStream<Uint8Array>({ async pull(c) { if (i >= chunks.length) return c.close(); await new Promise((r) => setTimeout(r, 15)); c.enqueue(enc.encode(chunks[i++]!)); } });
+    return { stdout, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) };
+  };
+  return spawner;
+}
 const tick = async () => { for (let i = 0; i < 6; i++) await settled(); };
 
 describe("sign in on a headless hub", () => {
@@ -108,6 +116,27 @@ describe("sign in on a headless hub", () => {
     expect(c.url).toBeNull(); expect(c.code).toBeNull();
     expect(c.command).toBe(`CLAUDE_CONFIG_DIR='${personAgentEnv(a.id).CLAUDE_CONFIG_DIR}' claude auth login`);
     expect(c.command).not.toContain(other.id); expect(JSON.stringify(connectState(a.id, "claude_code"))).not.toMatch(/https?:/);
+  });
+});
+
+describe("whole link and code", () => {
+  test("a link and a code split across chunks are saved whole, never truncated", async () => {
+    __setLoginSpawnerForTests(splitStub(["Open https://auth.exa", "mple.com/dev", "ice?x=1 and enter WX", "YZ-98", "765\n"]));
+    const r = await startConnect(person("adult").id, "codex");
+    expect(r).toMatchObject({ state: "waiting", url: "https://auth.example.com/device?x=1", code: "WXYZ-98765" });
+  });
+  test("a link at the very end of the output with no newline is still taken", async () => {
+    __setLoginSpawnerForTests(splitStub(["Open https://auth.example.com/d", "evice code ABCD-12345"]));
+    const r = await startConnect(person("adult").id, "codex");
+    expect(r).toMatchObject({ state: "waiting", url: "https://auth.example.com/device", code: "ABCD-12345" });
+  });
+  test("the Claude Code command escapes an apostrophe in the config path", async () => {
+    __setPersonHomeRootForTests(join(root, "it's here"));
+    const a = person("adult"); const c = await startConnect(a.id, "claude_code");
+    const dir = personAgentEnv(a.id).CLAUDE_CONFIG_DIR!;
+    expect(dir).toContain("it's here");
+    expect(c.command).toBe(`CLAUDE_CONFIG_DIR='${dir.replace(/'/g, "'\\''")}' claude auth login`);
+    expect(c.command).toContain("it'\\''s here");
   });
 });
 
