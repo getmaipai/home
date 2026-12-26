@@ -27,7 +27,7 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
-import { codeApi, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
+import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
@@ -402,10 +402,17 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
   return { modes, mode, placement: "footer" as const, footerAlign: "split" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), quality, ...(facts ? { facts } : {}) };
 }
 
+/** S12: what one composer send carries: the typed text, and the uploaded files as attachments (never appended as text). A files-only message gets a plain line, since the hub needs some text. */
+export function sendPayload(text: string, files: readonly { id: string; name: string }[]): { text: string; attachments?: CodeAttachment[] } | null {
+  if (!text && files.length === 0) return null;
+  if (files.length === 0) return { text };
+  return { text: text || i18n._({ id: "Please look at the files I added.", message: "Please look at the files I added." }), attachments: files.map((f) => ({ kind: "file" as const, name: f.name, path: f.id })) };
+}
+
 export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tree, earlier, embedded = false }: {
   embedded?: boolean;
   state: CodeThreadState; messages: readonly CodeMessage[]; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void;
-  onSend: (text: string) => Promise<void>; onStop: () => void; tree: readonly TreeEntry[]; earlier?: ThreadEarlierOptions;
+  onSend: (text: string, attachments?: CodeAttachment[]) => Promise<void>; onStop: () => void; tree: readonly TreeEntry[]; earlier?: ThreadEarlierOptions;
 }) {
   const { session } = state;
   const phone = useIsPhoneLayout();
@@ -455,9 +462,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     convertMessage: (m) => m,
     onNew: async (message: AppendMessage) => {
       const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
-      const files = (message.attachments ?? []).map((a) => a.id);
-      if (!text && files.length === 0) return;
-      await onSend(files.length ? `${text}\n\n${i18n._({ id: "Files I added:", message: "Files I added:" })} ${files.join(", ")}`.trim() : text);
+      const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: a.id, name: a.name })));
+      if (!sent) return;
+      await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
     },
     onCancel: async () => onStop(),
     adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },

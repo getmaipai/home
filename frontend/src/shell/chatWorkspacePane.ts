@@ -52,3 +52,11 @@ export function recalledCodingPane(): "open" | "closed" | null {
 export function rememberCodingPane(open: boolean): void {
   try { window.localStorage.setItem(CODING_PANE_KEY, open ? "open" : "closed"); } catch { /* local storage may be unavailable */ }
 }
+
+/** S15: the session whose own thread (with its approval and question cards) is drawn on this page. The cards under the composer step aside for it, so exactly one card answers a request. */
+let embeddedThread: string | null = null;
+const embeddedListeners = new Set<() => void>();
+export function setEmbeddedThread(sessionId: string | null): void { if (embeddedThread === sessionId) return; embeddedThread = sessionId; embeddedListeners.forEach((fn) => fn()); }
+export function useEmbeddedThread(): string | null {
+  return useSyncExternalStore((fn) => { embeddedListeners.add(fn); return () => { embeddedListeners.delete(fn); }; }, () => embeddedThread, () => null);
+}

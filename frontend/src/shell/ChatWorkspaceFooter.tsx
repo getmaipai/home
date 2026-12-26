@@ -12,6 +12,8 @@ import { useCodingOn } from "./composer/useCodingOn";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
 import { setPick, requestMenu, useComposerPick, PERMISSION_MODES, type PermissionMode } from "./composer/composerPick";
 import { useWorkerLocked } from "./composer/ComposerSlot";
+import { modeName } from "@/apps/code/codeWords";
+import { noteModeChange, useModeChangeHint } from "./modeChangeHint";
 import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspaceFacts";
 
 /** The kit status footer with a small handle that folds it into a drawer. The fold is the person's own choice for this view. */
@@ -43,15 +45,20 @@ export function ChatWorkspaceFooter() {
   // A refusal leaves the pick as it was. The shown mode is the session's own when the composer lists it.
   const apply = (next: CodeSession["mode"]) => {
     if (!sessionId) return;
-    void codeApi.setMode(sessionId, next, next === "auto_edit").then(() => { setPick({ permission: next as PermissionMode }); return queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); }, () => undefined);
+    void codeApi.setMode(sessionId, next, next === "auto_edit").then(() => { setPick({ permission: next as PermissionMode }); noteModeChange(sessionId, view.data?.session.state === "working"); return queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); }, () => undefined);
   };
   const confirm = useSelfEditConfirm(apply);
+  const hint = useModeChangeHint(sessionId, view.data?.session.state === "working");
   if (!sessionId || !view.data) return null;
   const facts = workspaceFooterFacts(view.data, context.data);
   const sessionMode = view.data.session.mode as PermissionMode;
-  const shown = PERMISSION_MODES.includes(sessionMode) ? sessionMode : permission;
+  // S11: the session's own mode wins. A mode the menu does not list (measures first, works alone) is named as it is, never replaced by the stored pick.
+  const listed = PERMISSION_MODES.includes(sessionMode);
+  const shown = listed ? sessionMode : permission;
+  const modeLabel = listed ? undefined : modeName(sessionMode);
+  const hintLine = hint ? <p role="status" data-slot="mode-hint" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "A change applies from the next step", message: "A change applies from the next step" })}</p> : null;
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
-  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}<PhoneMetaRow facts={facts} mode={shown} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} /></div> : null;
-  return <div data-slot="chat-workspace-footer" className="relative flex flex-col"><ChatWorkspaceFooterView facts={facts} /></div>;
+  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} /></div> : null;
+  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}<ChatWorkspaceFooterView facts={facts} /></div>;
 }

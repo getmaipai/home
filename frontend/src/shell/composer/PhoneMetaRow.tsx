@@ -6,14 +6,14 @@ import type { WorkspaceFooterFacts } from "../chatWorkspaceFacts";
 import { requestOpenSessionAllowances, requestOpenWorkspaceChanges } from "../workspacePaneSignal";
 
 /** Phone only: the coding meta as one quiet row under the composer (mode chooser, changed files, worker, context), the folder on a muted line below. Muted tones only; the accent stays on send and "needs you". */
-export function PhoneMetaRow({ facts, mode, onMode, workerLocked, onWorker, allowedCount }: { facts: WorkspaceFooterFacts; mode: PermissionMode; onMode: (mode: PermissionMode) => void; workerLocked: boolean; onWorker: () => void; allowedCount?: number | undefined }) {
+export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onWorker, allowedCount }: { facts: WorkspaceFooterFacts; mode: PermissionMode; modeLabel?: string; onMode: (mode: PermissionMode) => void; workerLocked: boolean; onWorker: () => void; allowedCount?: number | undefined }) {
   const files = facts.filesChanged;
   const percent = facts.contextPercent === undefined ? undefined : Math.round(Math.max(0, Math.min(100, facts.contextPercent)));
   const filesLabel = files === undefined ? "" : files === 1 ? i18n._({ id: "1 file changed", message: "1 file changed" }) : i18n._({ id: "{count} files changed", message: "{count} files changed", values: { count: files } });
   return <div data-slot="phone-meta" className="flex flex-col gap-0.5 px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] [html[data-keyboard=open]_&]:pb-1 text-supporting text-muted-foreground">
     <div data-slot="phone-meta-row" className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap">
       <span className="flex min-w-0 items-center gap-2">
-        <ModeControl mode={mode} onMode={onMode} />
+        <ModeControl mode={mode} {...(modeLabel ? { label: modeLabel } : {})} onMode={onMode} />
         {files !== undefined ? <Button variant="ghost" size="xs" data-fact="files" aria-label={filesLabel} className="text-muted-foreground" onClick={requestOpenWorkspaceChanges}><span className="font-mono tabular-nums">{files}</span></Button> : null}
       </span>
       <span className="flex min-w-0 items-center gap-2">

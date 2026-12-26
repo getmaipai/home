@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { ChatHeader } from "@maipai/ui/src/elements/chat-header";
 import { ChatWorkspaceFooter } from "@/shell/ChatWorkspaceFooter";
+import { setEmbeddedThread } from "@/shell/chatWorkspacePane";
 import { RightPane } from "@maipai/ui/src/elements/right-pane";
 import { TierChip, TierSegment, type TierId } from "@maipai/ui/src/elements/tier-segment";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
@@ -79,6 +80,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const [surface, setSurface] = useState<"chat" | "terminal">("chat");
   // A session opens on its chat, whatever the last one was left on.
   useEffect(() => { setSurface("chat"); }, [id]);
+  useEffect(() => { if (!embedded) return; setEmbeddedThread(id); return () => setEmbeddedThread(null); }, [embedded, id]);
   // CODE-NOTIFY-01: the alert opens this screen, so the card that waits is brought to the middle once per opening. After that the scroll belongs to the person.
   const threadBox = useRef<HTMLDivElement | null>(null);
   const scrolledFor = useRef<string | null>(null);

@@ -100,6 +100,8 @@ export interface CodeProjectUpload { host_id: string; path: string; files: numbe
 /** `model_name`: the Stack's words for the running coding model (CODE-UI-04); null or absent when it names none. */
 /** CODE-09 usage ring: GET /api/code/storage, the bytes the person's coding workspaces hold and their cap (adults who may use Code only). */
 export interface CodeStorage { held_bytes: number; cap_bytes: number }
+/** S12: one file added to a message; `path` is what the upload route returned. */
+export interface CodeAttachment { kind: "file"; name: string; path: string }
 export interface CodeContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate"; model_name?: string | null }
 /** W3-G: one thing this session already allows. `detail` is the command or path, with credentials removed. */
 export interface CodeAllowance { id: string; effect: string; detail: string }
@@ -189,7 +191,8 @@ export const codeApi = {
   ready: () => request<CodeReady>("/api/coding/ready"),
   readiness: () => request<CodeReadiness>("/api/code/readiness"),
   connections: () => request<{ connections: GitConnection[] }>("/api/settings/git-connections"),
-  send: (id: string, text: string) => request<{ turn_id?: string; queued_message_id?: string }>(`${base}/${id}/messages`, json({ text })),
+  /** S12: `attachments` are files already uploaded to this session's folder (name and the path the upload returned); omitted when there are none. */
+  send: (id: string, text: string, attachments?: CodeAttachment[]) => request<{ turn_id?: string; queued_message_id?: string }>(`${base}/${id}/messages`, json({ text, ...(attachments && attachments.length ? { attachments } : {}) })),
   setTier: (id: string, tier: CodeTier) => request<CodeSession>(`${base}/${id}/tier`, { method: "PUT", body: JSON.stringify({ tier }) }),
   /** `allowed` is the second yes for edits by itself: the backend refuses that mode without it and records it. */
   setMode: (id: string, mode: CodeSession["mode"], allowed = false) => request<CodeSession>(`${base}/${id}/mode`, { method: "PUT", body: JSON.stringify(allowed ? { mode, confirm: "allow" } : { mode }) }),
