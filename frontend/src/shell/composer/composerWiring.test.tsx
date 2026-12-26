@@ -77,7 +77,8 @@ describe("composer wiring", () => {
       serve(true);
       const view = renderWithQueryClient(<Harness />);
       const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
-      expect(trigger.closest(".sr-only")).toBeTruthy();
+      // Only the trigger is hidden (the wrapper's variant), never the menu: a clipped wrapper cut the phone sheet away.
+      expect(trigger.closest('[class*="model-selector-trigger"][class*=":sr-only"]')).toBeTruthy();
       setChatWorkspace(null);
     });
 

@@ -38,6 +38,16 @@ describe("QueuedChips", () => {
     expect(v.getByRole("list").className).toContain("flex-col");
     expect(v.queryByText("message 4")).toBeNull();
   });
+  test("the message text is quiet: supporting size, never larger than the composer's body size, and no heavy pill", () => {
+    const v = render(<QueuedChips queued={items(1)} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
+    const words = v.getByRole("button", { name: /^Edit/ });
+    expect(words.className).toContain("text-supporting");
+    expect(words.className).not.toMatch(/\btext-(body|base|lg|xl)\b/);
+    expect(v.getByText("Queued").className).toContain("text-muted-foreground");
+    const pill = v.getByRole("listitem");
+    expect(pill.className).not.toContain("rounded-full");
+    expect(pill.className).not.toMatch(/\bborder\b/);
+  });
   test("a long message is one truncated line", () => {
     const v = render(<QueuedChips queued={[{ id: "q1", text: "word ".repeat(60) }]} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
     const line = v.getByRole("button", { name: /^Edit/ });

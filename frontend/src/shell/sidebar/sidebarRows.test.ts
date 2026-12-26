@@ -30,10 +30,40 @@ describe("plain chats", () => {
     const on = buildSidebarRows({ threads: [thread("t", { preview: "Hello", projectName: "Trip" })], sessions: [], codingOn: true, now });
     expect(on.t?.line).toBe("Trip · Hello");
   });
-  test("the companion's picture rides on the row, with the initial as the only fallback", () => {
-    const rows = buildSidebarRows({ threads: [thread("t", { preview: "Hi", companion: { name: "Iris", src: "/i.png" } }), thread("u", { preview: "Hi", companion: { name: "Nova" } })], sessions: [], codingOn: false, now });
-    expect(rows.t?.lineAvatar).toEqual({ src: "/i.png", initial: "I" });
-    expect(rows.u?.lineAvatar).toEqual({ initial: "N" });
+  test("a plain chat never carries the author chip: one author kind, nothing to tell apart", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { preview: "Hi", companion: { name: "Iris", src: "/i.png" } }), thread("u", { preview: "Hi", companion: { name: "Nova" } })], sessions: [], codingOn: true, now });
+    expect(rows.t?.lineAvatar).toBeUndefined();
+    expect(rows.u?.lineAvatar).toBeUndefined();
+  });
+  test("a coding row carries no author chip either (one author kind per row until the hub reports mixed turns)", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1", companion: { name: "Iris", src: "/i.png" } })], sessions: [session("s1")], codingOn: true, now });
+    expect(rows.t?.lineAvatar).toBeUndefined();
+  });
+});
+
+describe("line two never repeats the title", () => {
+  const title = "Redo the gallery page";
+  test("an ask that starts with the title keeps only what follows it", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { title, codingSessionId: "s1" })], sessions: [session("s1", { state: "needs_you", waiting_reason: `${title}: faster images, a grid, and a dark theme.` })], codingOn: true, now });
+    expect(rows.t?.line).toBe("Faster images, a grid, and a dark theme.");
+  });
+  test("a last line that is only the title falls back to the state fact, never Needs you", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { title, codingSessionId: "s1", preview: title })], sessions: [session("s1", { state: "needs_you" })], codingOn: true, now });
+    expect(rows.t?.line).toBe("Paused");
+    const withFiles = buildSidebarRows({ threads: [thread("t", { title, codingSessionId: "s1", preview: `${title}.` })], sessions: [session("s1", { state: "needs_you", changes: { files: 2, additions: 1, deletions: 0 } })], codingOn: true, now });
+    expect(withFiles.t?.line).toBe("2 files changed");
+  });
+  test("a title that only shares words with the line is left alone", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { title, codingSessionId: "s1" })], sessions: [session("s1", { state: "needs_you", waiting_reason: "Redo the gallery pages too?" })], codingOn: true, now });
+    expect(rows.t?.line).toBe("Redo the gallery pages too?");
+  });
+  test("a chat whose last line is its own title (with a question mark) shows no second line", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { title: "Why is the sky blue", preview: "Why is the sky blue?" })], sessions: [], codingOn: false, now });
+    expect(rows.t?.line).toBeUndefined();
+  });
+  test("a plain chat drops a repeated title from its last line", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { title: "Dishwasher research", preview: "Dishwasher research - which is quietest?" })], sessions: [], codingOn: false, now });
+    expect(rows.t?.line).toBe("Which is quietest?");
   });
 });
 
@@ -45,6 +75,10 @@ describe("coding off", () => {
 });
 
 describe("coding rows", () => {
+  test("a row that needs you says it once, in the tag: its line is the last thing said, or empty", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1", preview: "Can I install it?" })], sessions: [session("s1", { state: "needs_you" })], codingOn: true, now });
+    expect(rows.t).toMatchObject({ badge: "needs_you", line: "Can I install it?" });
+  });
   test("the worker shows as its own icon, never as words", () => {
     const icon = (kind: CodeSession["agent_kind"]) => buildSidebarRows({ threads: [thread("t", { codingSessionId: "s" })], sessions: [session("s", { agent_kind: kind })], codingOn: true, now }).t;
     expect(icon("claude_code")?.icon).toBe("terminal");
@@ -57,8 +91,13 @@ describe("coding rows", () => {
   });
   test("a waiting session pins to Needs you with an amber badge and no time or question", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "needs_you", agent_kind: "claude_code", waiting_reason: "Asks to install a package", last_activity_at: ago(11) })], codingOn: true, now });
-    expect(rows.t).toMatchObject({ icon: "terminal", badge: "needs_you", attention: true, line: "Needs you" });
+    expect(rows.t).toMatchObject({ icon: "terminal", badge: "needs_you", attention: true });
+    expect(rows.t?.line).toBe("Asks to install a package");
     expect(rows.t?.waited).toBeUndefined();
+  });
+  test("a needs-you row with no ask falls back to the last line, never the word Needs you", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1", preview: "Can I install it?" })], sessions: [session("s1", { state: "needs_you" })], codingOn: true, now });
+    expect(rows.t?.line).toBe("Can I install it?");
   });
   test("a failed session gets the red badge and one short word", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "failed", failure: "The mail host refused the login." })], codingOn: true, now });
@@ -90,9 +129,9 @@ describe("sub-sessions", () => {
     expect(rows.t1?.line).toBe("Working");
   });
   test("a child's needs-you bubbles to the parent: badge, Needs you pin and the child's wait", () => {
-    expect(rows.t2).toMatchObject({ badge: "needs_you", line: "Needs you" });
+    expect(rows.t2).toMatchObject({ badge: "needs_you", line: "Asks to install a package" });
     expect(rows.t2?.waited).toBeUndefined();
-    expect(rows.tp).toMatchObject({ badge: "needs_you", attention: true, line: "Needs you" });
+    expect(rows.tp).toMatchObject({ badge: "needs_you", attention: true, line: "Asks to install a package" });
     expect(rows.tp?.waited).toBeUndefined();
   });
   test("a child whose parent has no row stands on its own", () => {

@@ -70,7 +70,7 @@ import { i18n } from "@lingui/core";
 // this comment a second time, see git history for the original.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@maipai/ui/src/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@maipai/ui/src/ui/sheet";
 import { TitleSwitcher } from "@/shell/TitleSwitcher";
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
 import { useHandoffAction } from "@/apps/code/sessionActions";
@@ -328,24 +328,25 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (onPhone && (shells || companionId)) {
     // PH1: two lines. A round back control to the chat list, the title with a chevron (its menu is this conversation's actions), a muted line under it,
     // and two round icons at the end (the bell, then the overflow). Every control is named and 44px or more.
-    const phoneTitle = newScreen ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
+    const titlePending = !newScreen && data.titlePending === true && !data.title.trim();
+    const phoneTitle = newScreen || !data.title.trim() ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
     return (
       <>
         <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <header className="flex min-h-16 w-full min-w-0 items-center gap-1.5 px-2 py-2">
           <Button type="button" variant="outline" size="icon-lg" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
           <span className="flex shrink-0 items-center justify-center">{media}</span>
-          <div className="flex min-w-0 flex-1 flex-col">
+          {titlePending ? <div className="min-w-[12ch] flex-1" aria-hidden /> : <div className="flex min-w-[12ch] flex-1 flex-col">
             <Sheet open={switcherOpen} onOpenChange={setSwitcherOpen}>
               <SheetTrigger asChild>
                 <Button type="button" variant="ghost" size="sm" height="auto" align="start" aria-label={phoneTitle}><span className="truncate">{phoneTitle}</span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
               </SheetTrigger>
-              <SheetContent side="bottom">
-                <SheetHeader><SheetTitle>{i18n._({ id: "Recent chats", message: "Recent chats" })}</SheetTitle><SheetDescription>{i18n._({ id: "Switch to another chat.", message: "Switch to another chat." })}</SheetDescription></SheetHeader>
+              <SheetContent side="bottom" aria-describedby={undefined}>
+                <SheetHeader><SheetTitle>{i18n._({ id: "Recent chats", message: "Recent chats" })}</SheetTitle></SheetHeader>
                 <TitleSwitcher data={data.switcher} onPick={() => setSwitcherOpen(false)} onAll={openList} />
               </SheetContent>
             </Sheet>
             {newScreen ? null : <span className="truncate px-1 text-supporting text-muted-foreground">{data.codingSessionId && data.phoneSubline ? data.phoneSubline : name}</span>}
-          </div>
+          </div>}
           <Button asChild variant="outline" size="icon-lg" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
           <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger asChild>

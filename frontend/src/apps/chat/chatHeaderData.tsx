@@ -21,6 +21,8 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
  * pages that have nothing to do with chat. */
 export interface ChatHeaderData {
   title: string;
+  /** An opened chat whose title has not arrived yet (neither the thread list nor the conversation record has it): the phone header holds its title trigger and sub-line until it does. */
+  titlePending?: boolean;
   ttsAvailable: boolean;
   autoReadReplies: boolean;
   onAutoReadRepliesChange: (enabled: boolean) => void;
@@ -108,6 +110,7 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const dataRef = useRef(data);
   dataRef.current = data;
   const title = data?.title;
+  const titlePending = data?.titlePending;
   const ttsAvailable = data?.ttsAvailable;
   const autoReadReplies = data?.autoReadReplies;
   const pinnable = data?.pinnable;
@@ -135,5 +138,5 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
     setData(dataRef.current);
     return () => setData(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately narrower than `data` itself; see this function's own comment above.
-  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingAllowed, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, companionRing, phoneSubline, switcherKey, setData]);
+  }, [data === null, title, titlePending, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingAllowed, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, companionRing, phoneSubline, switcherKey, setData]);
 }

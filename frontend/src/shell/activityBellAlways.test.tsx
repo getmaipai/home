@@ -26,18 +26,26 @@ describe("the bell is always on a chat page", () => {
   });
 });
 
-describe("the capsule truncates first", () => {
+describe("the capsule never shows a cut word", () => {
   for (const width of [640, 700, 730]) {
-    test(`at ${width}: the cluster fits the 7rem end reserve, the capsule slot shrinks and the bell slot never does`, () => {
+    test(`at ${width}: beside the bell the capsule is the dot only (label kept for screen readers), never a clipped word`, () => {
       expect(ACTIVITY_CLUSTER_CLASS).toContain("max-w-[6.25rem]");
-      expect(ACTIVITY_CLUSTER_CLASS).toContain("min-w-0");
       const [capsule, bell] = activitySlots({ ...base, blocked: true });
-      expect(capsule!.className).toContain("min-w-0");
-      expect(capsule!.className).toContain("overflow-hidden");
-      expect(capsule!.className).not.toContain("shrink-0");
+      // The slot never clips: no overflow-hidden, no shrinking text. The label goes sr-only, the dot stays.
+      expect(capsule!.className).not.toContain("overflow-hidden");
+      expect(capsule!.className).toContain("shrink-0");
+      expect(capsule!.className).toContain("sr-only");
       expect(bell!.className).toBe("shrink-0");
       expect(activitySlots(base).map((slot) => slot.className)).toEqual(["shrink-0"]);
+      // The kit's own accessible name still says what the dot means.
+      const markup = renderToStaticMarkup(<ActivityPopover {...capsule!.props} />);
+      expect(markup).toContain('aria-label="Activity, Paused"');
+      expect(markup).toContain('data-slot="activity-blocked-dot"');
       void width;
     });
   }
+  test("the dot-only rule reaches the label span and the +N count, and leaves the dot and the progress ring alone", () => {
+    const [capsule] = activitySlots({ ...base, blocked: true });
+    expect(capsule!.className).toContain("[&_[data-slot=activity-capsule]>span:not([data-slot=activity-blocked-dot])]:sr-only");
+  });
 });

@@ -925,7 +925,10 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     ?? null;
   const assistantName = useAssistantName(person.id);
   const openCompanionPane = useCallback(() => window.dispatchEvent(new Event("maipai:open-companion-pane")), []);
-  const title = useAuiState((s) => s.threadListItem.title) ?? "";
+  const threadTitle = useAuiState((s) => s.threadListItem.title) ?? "";
+  // The conversation record carries the title too and loads with the coding state; use it while the thread list has not delivered the row yet.
+  const title = threadTitle || conversation.data?.title || "";
+  const titlePending = Boolean(conversationId) && !title && conversation.isPending;
   const pinned = useAuiState((s) => isThreadPinned(s.threadListItem.custom));
   const assistantReplySignal = useAuiState((s) => {
     const message = [...s.thread.messages].reverse().find((entry) => entry.role === "assistant" && entry.status.type === "running");
@@ -996,6 +999,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     inShellBar,
     ...(switcher ? { switcher } : {}),
     title,
+    titlePending,
     ttsAvailable,
     autoReadReplies,
     pinnable: pinnable && !trying,

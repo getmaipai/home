@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { createPortal } from "react-dom";
 import { ComposerExtraControls } from "@/apps/chat/chatThreadSlots";
 import { ComposerAgentPicker } from "@/shell/composer/ComposerPicker";
 
@@ -8,7 +9,8 @@ export function PhoneComposerTrailing({ picker, sessionOpen }: { picker: Compone
   // Before a session exists (the New screen) there is no meta row, so the picker chip is the one way to choose the worker and the mode.
   return (
     <>
-      {sessionOpen ? <span className="sr-only"><ComposerAgentPicker {...picker} /></span> : <ComposerAgentPicker {...picker} />}
+      {/* The trigger is out of sight, but the menu is a fixed bottom sheet on a phone, so two things must not touch it: an sr-only wrapper (its clip-path cut the sheet away) and the sticky composer footer (its own stacking context, under the meta row and the thread). Only the trigger is hidden, and the picker is mounted on the body. */}
+      {sessionOpen ? createPortal(<div className="contents [&_[data-slot=model-selector-trigger]]:sr-only"><ComposerAgentPicker {...picker} /></div>, document.body) : <ComposerAgentPicker {...picker} />}
       <ComposerExtraControls phone />
     </>
   );

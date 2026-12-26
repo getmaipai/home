@@ -286,7 +286,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:17
-#: src/shell/sidebar/sidebarRows.ts:54
+#: src/shell/sidebar/sidebarRows.ts:53
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr ""
 
@@ -311,7 +311,7 @@ msgid "{count, plural, one {# file} other {# files}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:53
+#: src/shell/sidebar/sidebarRows.ts:52
 msgid "{count, plural, one {# helper working} other {# helpers working}}"
 msgstr ""
 
@@ -37104,11 +37104,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:92
 msgid "Switch the chat engine only"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:343
-msgid "Switch to another chat."
 msgstr ""
 
 #. js-lingui-explicit-id

@@ -7,6 +7,7 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeSession } from "@/apps/code/codeApi";
 import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
+import { ActivityFact } from "@/apps/code/codeThreadParts";
 import { useChatWorkspace } from "./chatWorkspacePane";
 import { useCodingOn } from "./composer/useCodingOn";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
@@ -17,7 +18,7 @@ import { noteModeChange, useModeChangeHint } from "./modeChangeHint";
 import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspaceFacts";
 
 /** The kit status footer with a small handle that folds it into a drawer. The fold is the person's own choice for this view. */
-export function ChatWorkspaceFooterView({ facts }: { facts: WorkspaceFooterFacts }) {
+export function ChatWorkspaceFooterView({ facts, activity }: { facts: WorkspaceFooterFacts; activity?: string | null | undefined }) {
   // The session mode is shown once (the composer's own mode pill); the strip keeps the other facts.
   const { permissionMode, ...rest } = facts;
   void permissionMode;
@@ -26,12 +27,13 @@ export function ChatWorkspaceFooterView({ facts }: { facts: WorkspaceFooterFacts
   const Chevron = getIcon(open ? "chevron-down" : "chevron-up");
   return <>
     {open ? <StatusFooter {...rest} /> : null}
+    {open && activity ? <div data-slot="status-activity" className="px-3 pb-1"><ActivityFact text={activity} /></div> : null}
     <span className={open ? "absolute top-0 right-0" : "self-end"}><Button variant="ghost" size="icon-xs" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((was) => !was)}><Chevron aria-hidden="true" /></Button></span>
   </>;
 }
 
 /** Under the composer, only in a conversation that holds a coding session (the same published session the pane tabs use). Same query keys as the pane: no extra polling. */
-export function ChatWorkspaceFooter() {
+export function ChatWorkspaceFooter({ activity }: { activity?: string | null | undefined } = {}) {
   const { sessionId } = useChatWorkspace();
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: Boolean(sessionId), retry: false, refetchInterval: false });
   const context = useQuery({ queryKey: ["code-context", sessionId], queryFn: () => codeApi.context(sessionId!), enabled: Boolean(sessionId), retry: false, refetchInterval: false });
@@ -59,6 +61,6 @@ export function ChatWorkspaceFooter() {
   const hintLine = hint ? <p role="status" data-slot="mode-hint" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "Applies from the next step", message: "Applies from the next step" })}</p> : null;
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
-  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} /></div> : null;
-  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}<ChatWorkspaceFooterView facts={facts} /></div>;
+  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} />{activity ? <div data-slot="status-activity" className="px-3 pb-1"><ActivityFact text={activity} /></div> : null}</div> : null;
+  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}<ChatWorkspaceFooterView facts={facts} activity={activity} /></div>;
 }

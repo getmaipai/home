@@ -214,3 +214,12 @@ describe("the raw text never rides a payload a non-admin gets", () => {
     expect(typeof failed.durationMs).toBe("number");
   });
 });
+
+describe("stats that carry only a background note", () => {
+  test("a turn whose stats hold no generations (a memory pass wrote only its time) reads for a child without failing", async () => {
+    const { statsForViewer } = await import("@/lib/turnErrorDetail");
+    const kid = (await child((await owner()).client)).row;
+    const out = statsForViewer({ memory_hindsight_at: "2026-12-26T06:26:45.315Z" } as never, kid);
+    expect((out as { memory_hindsight_at?: string }).memory_hindsight_at).toBe("2026-12-26T06:26:45.315Z");
+  });
+});

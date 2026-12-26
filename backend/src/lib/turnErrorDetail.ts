@@ -121,7 +121,8 @@ function scrubNode(node: NonNullable<TurnStats["nodes"]>[number]): NonNullable<T
 /** `stats` without the raw generation cause, for anyone who may not read it. */
 export function statsForViewer<S extends Pick<TurnStats, "generations" | "nodes"> | undefined>(stats: S, actor: PersonRow): S {
   if (!stats || canReadErrorDetail(actor)) return stats;
-  return { ...stats, generations: stats.generations.map(scrubGeneration), ...(stats.nodes ? { nodes: stats.nodes.map(scrubNode) } : {}) };
+  // A background pass (memory hindsight) can leave stats with no generation list: nothing raw to scrub then.
+  return { ...stats, ...(stats.generations ? { generations: stats.generations.map(scrubGeneration) } : {}), ...(stats.nodes ? { nodes: stats.nodes.map(scrubNode) } : {}) };
 }
 
 /** A turn value for the wire: raw generation errors only for an admin. */

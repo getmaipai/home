@@ -46,3 +46,47 @@ test("phone, coding off: the second line is the companion's name and there are n
   expect(view.getByText("Sprout")).toBeTruthy();
   expect(view.container.textContent).not.toMatch(/helper|workspace|worker|project|Codex|Claude/i);
 });
+
+// Q1: the title is the flexible column of the phone header and never collapses to a lone chevron.
+test("phone: the title text is present and visible, in a column that keeps room for 12 characters", async () => {
+  const view = show({ ...base, title: "Sort the notes newest first", codingSessionId: "s1", phoneSubline: "Local coder · Needs you" });
+  const button = await view.findByRole("button", { name: "Sort the notes newest first" });
+  const text = [...button.querySelectorAll("span")].find((node) => node.textContent === "Sort the notes newest first")!;
+  expect(text).toBeTruthy();
+  expect(text).toBeVisible();
+  const header = view.container.querySelector("header")!;
+  for (let node: Element | null = text; node && node !== header; node = node.parentElement) {
+    const tokens = node.className.toString().split(/\s+/);
+    expect(tokens).not.toContain("hidden");
+    expect(tokens).not.toContain("sr-only");
+    expect(tokens).not.toContain("w-0");
+    expect(tokens).not.toContain("max-w-0");
+  }
+  const column = button.parentElement!;
+  expect(column.className).toContain("flex-1");
+  expect(column.className).toContain("min-w-[12ch]");
+  // The end controls and the avatar keep their size; only the title column flexes.
+  expect(header.querySelector('a[aria-label="Notifications"]')!.className).not.toMatch(/(^|\s)shrink(\s|$)/);
+});
+
+test("phone: a conversation with no title yet still reads New chat, never a bare chevron", async () => {
+  const view = show({ ...base, title: "", codingSessionId: "s1", phoneSubline: "Local coder · Needs you" });
+  const button = await view.findByRole("button", { name: "New chat" });
+  expect(button.textContent).toContain("New chat");
+});
+
+// Q1 load order: the thread body and the worker line can arrive before the title. While the title is pending the phone header holds both the chevron and the sub-line.
+test("phone: while the title is pending there is no chevron and no sub-line, then both appear with the title", async () => {
+  const pending = show({ ...base, title: "", titlePending: true, codingSessionId: "s1", phoneSubline: "Local coder · Needs you" });
+  await pending.findByRole("button", { name: "Chats" });
+  expect(pending.queryByText("Local coder · Needs you")).toBeNull();
+  // Only back, bell and actions: the title trigger (and its chevron) is not drawn.
+  expect(pending.container.querySelectorAll("header button, header a").length).toBe(3);
+  expect(pending.queryByRole("button", { name: "New chat" })).toBeNull();
+  expect(pending.getByRole("link", { name: "Notifications" })).toBeTruthy();
+  expect(pending.getByRole("button", { name: "Conversation actions" })).toBeTruthy();
+  pending.unmount();
+  const settled = show({ ...base, title: "Sort the notes newest first", codingSessionId: "s1", phoneSubline: "Local coder · Needs you" });
+  await settled.findByRole("button", { name: "Sort the notes newest first" });
+  expect(settled.getByText("Local coder · Needs you")).toBeTruthy();
+});

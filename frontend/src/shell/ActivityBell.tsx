@@ -144,12 +144,13 @@ export function activityTriggers<P extends Pick<ActivityPopoverProps, "items" | 
   return capsule ? [props, { ...props, trigger: "bell" }] : [props];
 }
 
-/** The floating end cluster sits over the header's end reserve (pe-28, 7rem, less the 0.75rem page gutter), so it may never be wider than that: the capsule is the one slot that shrinks and clips, the bell and every other control keep their size. */
+/** The floating end cluster sits over the header's end reserve (pe-28, 7rem, less the 0.75rem page gutter), so it may never be wider than that. Beside the bell the capsule has no room for its word, and a cut word ("Paus") is never shown: the slot shows the dot or the progress ring only, and the label and the +N count go screen-reader-only (the kit button's own aria-label still says "Activity, Paused"). Nothing is clipped; every slot keeps its size. */
 export const ACTIVITY_CLUSTER_CLASS = "flex max-w-[6.25rem] min-w-0 items-center justify-end gap-1";
+const CAPSULE_DOT_ONLY = "[&_[data-slot=activity-capsule]>span:not([data-slot=activity-blocked-dot])]:sr-only";
 export function activitySlots<P extends Pick<ActivityPopoverProps, "items" | "trigger" | "blocked">>(props: P): { key: string; className: string; props: P }[] {
   return activityTriggers(props).map((item, _index, all) => ({
     key: item.trigger === "capsule" && all.length > 1 ? "capsule" : "bell",
-    className: item.trigger === "capsule" && all.length > 1 ? "min-w-0 shrink overflow-hidden" : "shrink-0",
+    className: item.trigger === "capsule" && all.length > 1 ? `shrink-0 ${CAPSULE_DOT_ONLY}` : "shrink-0",
     props: item,
   }));
 }
