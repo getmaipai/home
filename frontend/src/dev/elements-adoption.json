@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-26T00:27:43.442Z",
-  "kitTag": "ui-v0.5.1013",
+  "generatedAt": "2026-12-26T00:40:24.486Z",
+  "kitTag": "ui-v0.5.1015",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -1200,6 +1200,14 @@
       "verdict": "wire-now",
       "verdictReason": "Selected for current Home UI adoption because the shipped Element fits a current or accepted Home feature.",
       "implemented": true
+    },
+    {
+      "file": "filter-menu.tsx",
+      "name": "filter-menu",
+      "group": "filter",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1015; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "flow-graph.tsx",
