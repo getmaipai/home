@@ -1,9 +1,11 @@
 // P3-FO-16: the one definition of who may read a coding transcript outside the Code screen (chat search, Markdown export).
 // Owner's ruling (relayed 2026-12-26): an adult whom Code admits, AND a teen holding an admin's explicit Code grant, on their OWN sessions that run on the LOCAL coder only.
 // Never a child (grant or not), never a guest, never an ungranted teen, never a teen on an outside-agent session (Claude Code, Codex, Claude API), never another person's session.
-// Reuses: `codingSessionRefusal` (the grant, Coding on and not paused, the piece installed) and `audienceBand`. Not reusable yet: Phase 2's `isOutsideAgentAudience` and the
-// session `worker` column live only on wt/p2-integration. Until that column exists here, a session's worker kind is unknown, and unknown counts as an outside agent.
-import { sqlite } from "@/db";
+// Reuses: `codingSessionRefusal` (the grant, Coding on and not paused, the piece installed), `audienceBand`, and Phase 2's `outsideProviderOf` for the session's worker (null means local).
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { codingSessions } from "@/db/schema";
+import { outsideProviderOf } from "@/lib/codingOutside";
 import { audienceBand } from "@/lib/audience";
 import { codingSessionRefusal } from "@/lib/codingSessions";
 import type { PersonRow } from "@/types";
@@ -15,12 +17,10 @@ export function codingTranscriptReader(actor: PersonRow): "adult" | "teen" | nul
   return band === "adult" ? "adult" : band === "teen" ? "teen" : null;
 }
 
-/** True only when the sessions table records a worker for this session and it is the local coder (null, as Phase 2 stores it, means local). Unknown is false. */
+/** True when the session runs on the local coder. Phase 2's rule, through its own `outsideProviderOf`: a null worker (never recorded) is local, an outside worker (Claude Code, Codex, Claude API) is not. A session that does not exist is false. */
 export function sessionRunsLocally(sessionId: string): boolean {
-  const columns = sqlite.query("PRAGMA table_info(coding_sessions)").all() as { name: string }[];
-  if (!columns.some((c) => c.name === "worker")) return false;
-  const row = sqlite.query("SELECT worker FROM coding_sessions WHERE id = ?").get(sessionId) as { worker: string | null } | null;
-  return !!row && (row.worker === null || row.worker === "local");
+  const row = db.select({ worker: codingSessions.worker }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
+  return !!row && outsideProviderOf(row.worker) === null;
 }
 
 /** May this person read this session's transcript? Own sessions only; the teen rule is judged per session. */

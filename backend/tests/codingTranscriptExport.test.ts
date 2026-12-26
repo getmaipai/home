@@ -123,21 +123,16 @@ describe("a teen with an admin's Code grant: own local-coder sessions only", () 
     invalidatePass(actor.id);
   };
   const become = (role: "teen" | "child" | "guest") => { db.update(people).set({ role }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id); };
-  // Main records no worker kind yet; the Phase 2 column is `worker` (null means the local coder).
-  const addWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions ADD COLUMN worker text"); } catch { /* already there */ } };
-  const dropWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions DROP COLUMN worker"); } catch { /* not there */ } };
+  // Phase 2 records the worker on the session; null means the local coder.
   const setWorker = (id: string, worker: string | null) => sqlite.run("UPDATE coding_sessions SET worker = ? WHERE id = ?", [worker, id]);
   const unknown = async () => (await client.get("/api/code/sessions/csess-abcdef123456/export")).text();
 
-  test("a session whose worker kind is not recorded counts as an outside agent: refused", async () => {
-    dropWorkerColumn(); // as main stands today: no worker kind recorded
+  test("a session with no worker recorded (null) is the local coder: a granted teen may export it", async () => {
     const s = await make(); say(s.id, "user", [{ type: "text", text: "words" }]); grantCode(); become("teen");
-    const body = await unknown();
     const res = await client.get(`/api/code/sessions/${s.id}/export`);
-    expect(res.status).toBe(404); expect(await res.text()).toBe(body);
+    expect(res.status).toBe(200); expect(await res.text()).toContain("words");
   });
   test("allowed on their own local session; refused on an outside-agent session", async () => {
-    addWorkerColumn();
     const local = await make("Local one"); const codex = await make("Codex one");
     say(local.id, "user", [{ type: "text", text: "local words" }]); say(codex.id, "user", [{ type: "text", text: "codex words" }]);
     setWorker(codex.id, "codex"); grantCode(); become("teen");
@@ -148,7 +143,6 @@ describe("a teen with an admin's Code grant: own local-coder sessions only", () 
     expect(refused.status).toBe(404); expect(await refused.text()).toBe(body);
   });
   test("another person's session, an ungranted teen, a child with a grant and a guest are refused with the unknown-id body", async () => {
-    addWorkerColumn();
     const s = await make(); say(s.id, "user", [{ type: "text", text: "words" }]);
     const body = await unknown();
     const stranger = person("teen"); grantForStranger(stranger.id);
