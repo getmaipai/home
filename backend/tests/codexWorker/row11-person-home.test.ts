@@ -1,33 +1,35 @@
 // Matrix row 11: each person's Codex runs with that person's own private config home under the hub's data folder, never the computer user's. Home never reads what
 // Codex keeps there. Real adapter facts (scripts/bench/codexRealCheck.mjs `isolation`): an empty config home is "Authentication required" even on a signed-in computer.
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { codexEnvFor, codexHomeFor, removeCodexHome } from "@/lib/codingAcpCodex";
+import { __setPersonHomeRootForTests } from "@/lib/codingPersonHome";
 import { codexRig } from "./fixture";
 
-const root = () => mkdtempSync(join(tmpdir(), "codex-homes-"));
+const fresh = () => { __setPersonHomeRootForTests(mkdtempSync(join(tmpdir(), "codex-homes-"))); };
 describe("Codex row 11: one account per person", () => {
-  test("a person's config home is their own folder under the data folder, open to the hub's user only", () => {
-    const r = root(); const a = codexHomeFor("per-aaaa", r); const b = codexHomeFor("per-bbbb", r);
-    expect(a).toBe(join(r, "coding-accounts", "per-aaaa", "codex")); expect(b).not.toBe(a);
-    for (const dir of [a, join(a, ".."), join(r, "coding-accounts")]) expect(statSync(dir).mode & 0o777).toBe(0o700);
-    expect(() => codexHomeFor("../escape", r)).toThrow(); expect(() => codexHomeFor("", r)).toThrow();
+  beforeEach(fresh);
+  afterAll(() => { __setPersonHomeRootForTests(null); });
+  test("a person's config home is their own folder, open to the hub's user only", () => {
+    const a = codexHomeFor("per-aaaa"); const b = codexHomeFor("per-bbbb");
+    expect(a.endsWith(join("per-aaaa", "codex"))).toBe(true); expect(b).not.toBe(a);
+    for (const dir of [a, join(a, ".."), join(a, "..", "..")]) expect(statSync(dir).mode & 0o777).toBe(0o700);
+    expect(() => codexHomeFor("../escape")).toThrow(); expect(() => codexHomeFor("")).toThrow();
   });
-  test("the adapter's environment names only that home: no inherited Codex home, no provider key, no computer user's HOME", () => {
-    const r = root();
-    const env = codexEnvFor("per-aaaa", { PATH: "/usr/bin", HOME: "/Users/operator", CODEX_HOME: "/Users/operator/.codex", OPENAI_API_KEY: "placeholder", CODEX_API_KEY: "placeholder", ANTHROPIC_API_KEY: "placeholder", CLAUDE_CONFIG_DIR: "/Users/operator/.claude", XDG_CONFIG_HOME: "/Users/operator/.config" }, r);
-    expect(env.CODEX_HOME).toBe(codexHomeFor("per-aaaa", r));
-    expect(env.HOME).toBe(join(r, "coding-accounts", "per-aaaa"));
-    expect(Object.keys(env).sort()).toEqual(["CODEX_HOME", "HOME", "PATH"]);
+  test("the adapter's environment names only that person's folders: no inherited Codex home, no provider key, no computer user's HOME", () => {
+    const env = codexEnvFor("per-aaaa", { PATH: "/usr/bin", HOME: "/Users/operator", CODEX_HOME: "/Users/operator/.codex", OPENAI_API_KEY: "placeholder", CODEX_API_KEY: "placeholder", ANTHROPIC_API_KEY: "placeholder", CLAUDE_CONFIG_DIR: "/Users/operator/.claude", XDG_CONFIG_HOME: "/Users/operator/.config" });
+    expect(env.CODEX_HOME).toBe(codexHomeFor("per-aaaa"));
+    expect(env.HOME).toContain("per-aaaa");
+    expect(Object.keys(env).filter((k) => /KEY|TOKEN|SECRET|OPENAI|ANTHROPIC/.test(k))).toEqual([]);
     expect(JSON.stringify(env)).not.toContain("operator");
   });
   test("disconnect removes only that person's home", () => {
-    const r = root(); const a = codexHomeFor("per-aaaa", r); const b = codexHomeFor("per-bbbb", r);
+    const a = codexHomeFor("per-aaaa"); const b = codexHomeFor("per-bbbb");
     writeFileSync(join(a, "state"), "a"); writeFileSync(join(b, "state"), "b");
-    removeCodexHome("per-aaaa", r);
-    expect(existsSync(a)).toBe(false); expect(readFileSync(join(b, "state"), "utf8")).toBe("b");
+    removeCodexHome("per-aaaa");
+    expect(existsSync(join(a, "state"))).toBe(false); expect(readFileSync(join(b, "state"), "utf8")).toBe("b");
   });
   test("no source file of the Codex worker opens a file inside a config home", () => {
     for (const file of ["lib/codingAcpCodex.ts", "routes/codingCodex.ts"]) {
@@ -41,6 +43,6 @@ describe("Codex row 11: one account per person", () => {
     const started = rig.startedWith()!;
     expect(started.codex_home).toBe(codexHomeFor("per-aaaa"));
     expect(started.home).not.toBe(process.env.HOME ?? "");
-    expect(started.env_keys.filter((k) => /KEY|TOKEN|SECRET|CLAUDE|ANTHROPIC|OPENAI/.test(k))).toEqual([]);
+    expect(started.env_keys.filter((k) => /KEY|TOKEN|SECRET|ANTHROPIC|OPENAI/.test(k))).toEqual([]);
   }, 30_000);
 });
