@@ -4,6 +4,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { claudeApi, until, wait } from "./codingClaudeCodeHarness";
 import { input, startRig } from "./codingRig";
+import { __resetCodingTurnsForTests } from "@/lib/codingTurns";
 import { TestClient } from "./client";
 import { codingWorkspace } from "@/lib/codingShare";
 import { attachmentBlocks, attachmentNoticeFor, fileOutsideFolder, MAX_ATTACHMENTS, takesBlocks } from "@/lib/codingAttachments";
@@ -115,5 +116,35 @@ describe("kept attachments and workers", () => {
     const ws = realpathSync(mkdtempSync(join(tmpdir(), "att-url-"))); mk(join(ws, "my dir")); wf(join(ws, "my dir", "a b.bin"), Buffer.from([0, 1, 2]));
     const [block] = await attachmentBlocks(ws, [{ kind: "file", name: "a b.bin", path: "my dir/a b.bin" }]);
     expect(block).toMatchObject({ type: "resource_link", uri: expect.stringContaining("my%20dir/a%20b.bin") });
+  });
+});
+
+describe("nothing attached is lost silently", () => {
+  const FILE = { kind: "file", name: "a.md", path: "docs/a.md" };
+  async function localSession(over: Parameters<typeof startRig>[0] = {}) {
+    const rig = startRig(over); restore = rig.restore; const client = new TestClient();
+    await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const { id } = (await (await client.post("/api/code/sessions", input({ mode: "ask" }))).json()) as { id: string };
+    return { rig, client, id };
+  }
+  test("Retry runs the failed message again with the same attachments", async () => {
+    const { rig, client, id } = await localSession({ fail: true });
+    await client.post(`/api/code/sessions/${id}/messages`, { text: "first try", attachments: [FILE] });
+    await until(() => rig.agent.calls.length === 1); rig.agent.finishAll();
+    await until(async () => ((await (await client.get(`/api/code/sessions/${id}`)).json()) as { session: { state: string } }).session.state === "failed");
+    expect((await client.post(`/api/code/sessions/${id}/retry`, {})).status).toBe(202);
+    await until(() => rig.agent.calls.length === 2);
+    expect(rig.agent.calls[1]!.message).toContain("docs/a.md");
+    rig.agent.finishAll(); await idle(client, id);
+  });
+  test("a waiting message keeps its attachments across a hub restart", async () => {
+    const { rig, client, id } = await localSession();
+    await client.post(`/api/code/sessions/${id}/messages`, { text: "running" });
+    await client.post(`/api/code/sessions/${id}/messages`, { text: "waiting", attachments: [FILE] });
+    __resetCodingTurnsForTests(); // the restart: turns are gone, the waiting message is still in the database
+    await client.post(`/api/code/sessions/${id}/messages`, { text: "after restart" });
+    await until(() => rig.agent.calls.some((c) => c.message.includes("waiting")));
+    expect(rig.agent.calls.find((c) => c.message.includes("waiting"))!.message).toContain("docs/a.md");
+    rig.agent.finishAll(); await idle(client, id);
   });
 });
