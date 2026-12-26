@@ -117,9 +117,10 @@ describe("R8 real Pi compaction", () => {
       const big = (n: number) => `Part ${n}. ${"The thermostat schedule needs a careful rewrite. ".repeat(1900)}`;
       await turnFinished((await rig.say(id, big(1))).body.turn_id!);
       await turnFinished((await rig.say(id, big(2))).body.turn_id!);
-      const res = await rig.client.post(`/api/code/sessions/${id}/compact`, {});
+      const res = await rig.client.post(`/api/code/sessions/${id}/compact`, { keep_last: 1 });
       expect(res.status).toBe(200);
-      await until(() => /Compacted|not enough conversation|could not be compacted/.test(texts(rig!, id)), "the compaction answer", 60_000);
+      const parts = () => JSON.stringify(listCodingMessages(rig!.owner.id, id).map((m) => [m.role, m.parts.map((p) => (p.type === "text" ? p.text.slice(0, 120) : p.type))])).slice(-1500);
+      await until(() => /Compacted|not enough conversation|could not be compacted/.test(texts(rig!, id)), "the compaction answer", 60_000).catch((e) => { throw new Error(`${e.message}; stderr=${stderr.slice(-800)}; parts=${parts()}; status=${JSON.stringify(rig!.rounds.length)}`); });
       expect(texts(rig, id)).toContain("Compacted: older steps are summarized");
       expect(asked.some((m) => /summar/i.test(m))).toBe(true);
       expect(stderr).not.toMatch(/Error/);
