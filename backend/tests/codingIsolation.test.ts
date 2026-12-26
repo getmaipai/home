@@ -57,6 +57,7 @@ const ROUTES: Record<string, Route> = {
   "GET /api/code/workers/codex/options": own("the caller's own Codex offer, read inside the caller's own config home"),
   "GET /api/code/workers/codex/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
   "PUT /api/code/workers/codex/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
+  "GET /api/code/workers/claude-code/options": own("the caller's own Claude Code offer, read inside the caller's own config home (codingClaudeCodeOptions.test.ts)"),
   "GET /api/code/workers/claude-code/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id) with the same 404 (codingClaudeCodeChoice.test.ts)"),
   "PUT /api/code/workers/claude-code/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id) with the same 404 (codingClaudeCodeChoice.test.ts)"),
   "GET /api/code/sessions/:id/commands": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
