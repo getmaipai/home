@@ -6,6 +6,7 @@ User-facing routes registered by the Home shell and package page JSON files. Dyn
 |---|---|---|---|---|
 | `/` | DashboardPage | Home | Sidebar, Card, PromptBar | Signed in home |
 | `/chat` | ChatPage | Chat | Thread, Composer | Chat |
+| `/code` | Navigate to chat | Chat | Thread, Composer | Redirect to the one chat screen. |
 | `/chat/projects` | ProjectsPage | Chat | Tabs, CardGrid | Chat projects |
 | `/chat/projects/alfred` | ChatPage | Chat | Thread, Composer | Project conversation example |
 | `/media` | MediaHomePage | Media | Billboard, MediaTileOverlay | Media home |
@@ -172,6 +173,11 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
   {
     "slug": "chat",
     "path": "/chat",
+    "auth": "sage"
+  },
+  {
+    "slug": "code",
+    "path": "/code",
     "auth": "sage"
   },
   {
