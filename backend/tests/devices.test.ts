@@ -1,4 +1,5 @@
 import { describe, expect, test, beforeEach } from "bun:test";
+import { createHash } from "node:crypto";
 import { TestClient } from "./client";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { resetDb } from "./reset-db";
@@ -6,7 +7,7 @@ import { startFakeSshd, generateFakeSshHostKey } from "./fixtures/fakeSshd";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { hasRotatedRobotCredential, getRobotCredential, storeRobotCredential } from "@/lib/robotCredentials";
 import { db } from "@/db";
-import { people, memoryRecords, memoryEmbeddings, deviceCommands, robotPasswordReveals } from "@/db/schema";
+import { people, memoryRecords, memoryEmbeddings, deviceCommands, robotPasswordReveals, robotCredentials } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { privacyConnections } from "@/lib/privacy";
@@ -19,6 +20,13 @@ import { loadManifestOnly } from "@/lib/plugins";
 import { createHouseholdCompanion, setHouseholdCompanionAudience, setHouseholdCompanionStatus } from "@/lib/householdCompanions";
 import { __reloadPersonasForTests } from "@/lib/persona";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
+
+function fakeHostFingerprint(key: ReturnType<typeof generateFakeSshHostKey>): string {
+  const { utils } = require("ssh2") as typeof import("ssh2");
+  const parsed = utils.parseKey(key.public);
+  if (parsed instanceof Error) throw parsed;
+  return `SHA256:${createHash("sha256").update(parsed.getPublicSSH()).digest("base64").replace(/=+$/, "")}`;
+}
 
 beforeEach(() => { __resetRateLimiterForTests(); resetDb(); setHouseholdSettingValue("home.robots.enabled", true); });
 
@@ -596,6 +604,23 @@ describe("POST /api/devices/:id/rotate-robot-password", () => {
     }
   });
 
+  test("uses the newest same-key credential when this device has a stale row", async () => {
+    const { client, personId } = await owner();
+    const { deviceId: staleId } = issueDeviceToken(personId, "robot", "Older pairing");
+    const { deviceId: newestId } = issueDeviceToken(personId, "robot", "Current pairing");
+    const hostKey = generateFakeSshHostKey();
+    const fingerprint = fakeHostFingerprint(hostKey);
+    storeRobotCredential(staleId, "old-host", "pollen", "older-saved-password", fingerprint);
+    db.update(robotCredentials).set({ rotatedAt: "2026-01-01T00:00:00.000Z" }).where(eq(robotCredentials.deviceId, staleId)).run();
+    storeRobotCredential(newestId, "new-host", "pollen", "newer-saved-password", fingerprint);
+    const sshd = await startFakeSshd({ hostKey, username: "pollen", password: "newer-saved-password", onCommand: () => ({ code: 0 }) });
+    try {
+      const response = await client.post(`/api/devices/${staleId}/rotate-robot-password`, { host: "127.0.0.1", port: sshd.port, sshUsername: "pollen" });
+      expect(response.status).toBe(200);
+      expect(getRobotCredential(staleId)!.password).not.toBe("older-saved-password");
+    } finally { await sshd.close(); }
+  });
+
   test("re-pairing a revoked robot at a new address succeeds with no password typed when its SSH key matches", async () => {
     // ROBOT-DEVICE-01's own bug (a code review, 2026-09-27): revoke a
     // rotated robot and re-pair the same physical unit, and the new
@@ -775,6 +800,20 @@ describe("POST /api/devices/:id/reveal-robot-password", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toMatchObject({ sshUsername: "pollen", password: "saved-robot-pass-123" });
+  });
+
+  test("reveals the newest same-key credential instead of this device's stale row", async () => {
+    const { client, personId } = await owner();
+    const { deviceId: staleId } = issueDeviceToken(personId, "robot", "Older pairing");
+    const { deviceId: newestId } = issueDeviceToken(personId, "robot", "Current pairing");
+    const hostKey = generateFakeSshHostKey();
+    const fingerprint = fakeHostFingerprint(hostKey);
+    storeRobotCredential(staleId, "old-host", "pollen", "older-saved-password", fingerprint);
+    db.update(robotCredentials).set({ rotatedAt: "2026-01-01T00:00:00.000Z" }).where(eq(robotCredentials.deviceId, staleId)).run();
+    storeRobotCredential(newestId, "new-host", "pollen", "newer-saved-password", fingerprint);
+    const response = await reveal(client, staleId, "correcthorse");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ password: "newer-saved-password" });
   });
 
   test("a wrong passcode is refused, with no-store, and shows nothing", async () => {

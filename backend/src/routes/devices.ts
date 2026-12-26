@@ -36,7 +36,7 @@ import { RobotPulse } from "@maipai/spec/gen/ts/robot-pulse.js";
 import { RobotState } from "@maipai/spec/gen/ts/robot-state.js";
 import { discoverRobots } from "@/lib/robotDiscovery";
 import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } from "@/lib/robotSsh";
-import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, getRobotCredentialForHostKey } from "@/lib/robotCredentials";
+import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, getRobotCredentialForHostKey, getRobotCredentialsForHostKey } from "@/lib/robotCredentials";
 import { ensureRobotAssets, isRobotAssetAvailable, readVerifiedRobotAsset, robotAssetById, ROBOT_ASSETS } from "@/lib/robotAssets";
 import { ensureBoardClips, readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists, adultVoice } from "@/lib/robotClips";
 import { HANDLING_EVENTS, liveHandlingLine } from "@/lib/robotHandling";
@@ -1248,12 +1248,13 @@ devicesRoutes.openapi(rotatePasswordRoute, async (c) => {
   }
   if (!newPassword) {
     if (!sshHostKey) sshHostKey = await readRobotHostKey({ host, port, username: sshUsername }).catch(() => "");
-    const own = getRobotCredential(device.id);
-    const saved = sshHostKey && own?.sshHostKey === sshHostKey && own.sshHostKey !== null ? own : sshHostKey ? getRobotCredentialForHostKey(sshHostKey) : null;
-    if (saved?.sshHostKey === sshHostKey && sshHostKey) {
-      try {
-        ({ newPassword } = await rotateRobotPassword({ host, port, username: sshUsername, currentPassword: saved.password, onHostKey: (fingerprint) => fingerprint === sshHostKey }));
-      } catch { /* handled by the truthful sign-in guidance below */ }
+    if (sshHostKey) {
+      for (const saved of getRobotCredentialsForHostKey(sshHostKey)) {
+        try {
+          ({ newPassword } = await rotateRobotPassword({ host, port, username: sshUsername, currentPassword: saved.password, onHostKey: (fingerprint) => fingerprint === sshHostKey }));
+          break;
+        } catch { /* try the next credential for this verified host key */ }
+      }
     }
   }
   if (refused && !newPassword) return c.json({ error: `Home signed in to the robot but could not change its password (${refused}). Check that the robot's user may use sudo, then try again.` }, 400);
@@ -1315,9 +1316,11 @@ devicesRoutes.openapi(revealPasswordRoute, async (c) => {
   if (!verified.ok) return c.json(verified.body, verified.status);
   clearFailedAttempts(actor.id);
   const saved = getRobotCredential(device.id);
-  if (!saved) return c.json({ error: "No password is saved for this robot. Rotate it first." }, 404);
+  const hostKey = saved?.sshHostKey;
+  const current = hostKey ? getRobotCredentialForHostKey(hostKey) : saved;
+  if (!current) return c.json({ error: "No password is saved for this robot. Rotate it first." }, 404);
   db.insert(robotPasswordReveals).values({ id: `rpr-${randomSuffix(8)}`, deviceId: device.id, actorRole: actor.role, at: new Date().toISOString() }).run();
-  return c.json({ sshUsername: saved.sshUsername, password: saved.password, rotatedAt: saved.rotatedAt }, 200);
+  return c.json({ sshUsername: current.sshUsername, password: current.password, rotatedAt: current.rotatedAt }, 200);
 });
 
 // Lets the pairing UI show "still using the vendor default" vs "rotated"
