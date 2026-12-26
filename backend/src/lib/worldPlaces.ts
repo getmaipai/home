@@ -2,6 +2,7 @@ import { WorldPlace } from "@maipai/spec/gen/ts/world-place.js";
 import type { WorldPlace as WorldPlaceT } from "@maipai/spec/gen/ts/world-place.js";
 import { worldPlaces } from "@/db/schema";
 import { ownedRecordCrud } from "@/lib/ownedRecordCrud";
+import { validTimeZone } from "@/lib/wallClock";
 import type { PersonRow } from "@/types";
 
 const places = ownedRecordCrud({
@@ -9,8 +10,7 @@ const places = ownedRecordCrud({
   invalid: "world_place_invalid", missing: "world_place_missing",
   limit: { max: 12, code: "world_place_limit" },
   validate: (values) => {
-    try { new Intl.DateTimeFormat("en", { timeZone: values.zone }); } catch { return "world_place_zone_invalid"; }
-    return null;
+    return validTimeZone(values.zone) ? null : "world_place_zone_invalid";
   },
 });
 

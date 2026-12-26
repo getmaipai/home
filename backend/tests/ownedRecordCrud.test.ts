@@ -8,6 +8,15 @@ import { resetDb } from "./reset-db";
 beforeEach(() => resetDb());
 
 describe("world places on the shared owned-record machine", () => {
+  test("zone check: valid passes, invalid and blank are both refused as zone_invalid", async () => {
+    const { row } = await owner();
+    const bad = { ok: false, status: 400, error: "Choose a valid time zone.", code: "world_place_zone_invalid" } as const;
+    expect(createWorldPlace(row, { name: "A", country: "X", zone: "Asia/Tokyo" }).ok).toBe(true);
+    expect(createWorldPlace(row, { name: "B", country: "X", zone: "Not/AZone" })).toEqual(bad);
+    expect(createWorldPlace(row, { name: "C", country: "X", zone: "" })).toEqual(bad);
+    expect(createWorldPlace(row, { name: "D", country: "X" })).toEqual(bad);
+  });
+
   test("create trims name and country, refuses a bad zone, and stops at 12", async () => {
     const { row } = await owner();
     const made = createWorldPlace(row, { name: "  Lisbon ", country: " Portugal ", zone: "Europe/Lisbon" });
