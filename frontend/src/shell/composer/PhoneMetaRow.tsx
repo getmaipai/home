@@ -12,23 +12,20 @@ export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onW
   const percent = facts.contextPercent === undefined ? undefined : Math.round(Math.max(0, Math.min(100, facts.contextPercent)));
   const filesLabel = files === undefined ? "" : files === 1 ? i18n._({ id: "1 file changed", message: "1 file changed" }) : i18n._({ id: "{count} files changed", message: "{count} files changed", values: { count: files } });
   return <div data-slot="phone-meta" className="flex flex-col gap-0.5 px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] [html[data-keyboard=open]_&]:pb-1 text-supporting text-muted-foreground">
-    <div data-slot="phone-meta-row" className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap">
-      <span className="flex min-w-0 items-center gap-2">
+    {/* One line, facts in priority order: a fact that does not fit wraps below the clipped row and is dropped whole, never cut mid-word. */}
+    <div data-slot="phone-meta-row" className="flex h-6 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden whitespace-nowrap">
         <ModeControl mode={mode} {...(modeLabel ? { label: modeLabel } : {})} onMode={onMode} />
         {files !== undefined && files > 0 ? <Button variant="ghost" size="xs" data-fact="files" aria-label={filesLabel} className="text-muted-foreground" onClick={requestOpenWorkspaceChanges}><span className="tabular-nums">{filesLabel}</span></Button> : null}
-      </span>
-      <span className="flex min-w-0 items-center gap-2">
-        {facts.model ? <Button variant="ghost" size="xs" data-fact="model" data-locked={workerLocked ? "true" : undefined} aria-label={i18n._({ id: "Who answers", message: "Who answers" })} className="truncate font-mono text-muted-foreground" onClick={onWorker}>{facts.model}</Button> : null}
-        {percent !== undefined ? <span data-fact="context" className="flex items-center gap-1">
+        {activity ? <span data-slot="status-activity"><ActivityFact text={activity} /></span> : null}
+        {facts.model ? <span className="ml-auto"><Button variant="ghost" size="xs" data-fact="model" data-locked={workerLocked ? "true" : undefined} aria-label={i18n._({ id: "Who answers", message: "Who answers" })} className="text-muted-foreground" onClick={onWorker}>{facts.model}</Button></span> : null}
+        {percent !== undefined ? <span data-fact="context" className={facts.model ? "flex items-center gap-1" : "ml-auto flex items-center gap-1"}>
           <span role="progressbar" aria-label={i18n._({ id: "Context used", message: "Context used" })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-[3px] w-10 overflow-hidden rounded-full bg-border"><span className="block h-full bg-muted-foreground" style={{ width: `${percent}%` }} /></span>
           <span className="font-mono tabular-nums">{percent}%</span>
         </span> : null}
-      </span>
     </div>
     <div className="flex min-w-0 items-center justify-between gap-2">
       {facts.repo ? <div data-slot="phone-meta-folder" className="min-w-0 truncate font-mono text-muted-foreground/70">{facts.repo}</div> : <span />}
       <span className="flex shrink-0 items-center gap-2">
-        {activity ? <span data-slot="status-activity"><ActivityFact text={activity} /></span> : null}
         {allowedCount !== undefined && allowedCount > 0 ? <Button variant="ghost" size="xs" data-fact="allowed" aria-label={i18n._({ id: "Allowed for this session, {count}", message: "Allowed for this session, {count}", values: { count: allowedCount } })} className="shrink-0 text-muted-foreground" onClick={requestOpenSessionAllowances}>{i18n._({ id: "Allowed", message: "Allowed" })} <span className="font-mono tabular-nums">{allowedCount}</span></Button> : null}
       </span>
     </div>
