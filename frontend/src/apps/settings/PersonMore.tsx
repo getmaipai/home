@@ -7,6 +7,7 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { SettingsRenderer } from "@/shell/pages/settings/SettingsRenderer";
 import { api, type PersonDeletionPreview, type PersonRosterEntry, type Role, type Roster } from "@/lib/api";
+import { isMinor } from "@/lib/audience";
 import { canDeletePerson, canManagePerson } from "@/apps/people/roles";
 import { errorLine } from "@/lib/hubReachability";
 
@@ -21,7 +22,7 @@ export function PersonCompanions({ target }: { target: PersonRosterEntry }) {
 /** The terminal switch for one child or teen, set by an owner or admin (a guardian). An adult's terminal is their own switch on Chat > Coding, so an adult target draws nothing.
  * The hub opens a minor's terminal only on a guardian's own yes, so this row is the one place a minor's switch can be turned on. */
 export function PersonCodingTerminal({ target }: { target: PersonRosterEntry }) {
-  if (target.age_band === "adult") return null;
+  if (!isMinor(target)) return null;
   return <SettingsRenderer scope="person" scopeValue={`person:${target.id}`} settingKey="coding.person.terminal" only={["person.coding"]} includeKeys={["coding.person.terminal"]} plainRows labelOverrides={{ "coding.person.terminal": i18n._({ id: "Terminal for {name}", message: "Terminal for {name}", values: { name: target.display_name } }) }} />;
 }
 

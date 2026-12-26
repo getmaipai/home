@@ -4,6 +4,7 @@ import { ChatWorkspaceCards } from "@/shell/ChatWorkspaceCards";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ReplyAnnouncer } from "@/shell/ReplyAnnouncer";
 import { api } from "@/lib/api";
+import { isMinor } from "@/lib/audience";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { useAssistantDataUI, useAssistantToolUI, useAui, useAuiState, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { Thread, type ThreadComponents, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
@@ -75,7 +76,8 @@ function DataElementBinding({ binding }: { binding: DataBinding }) {
 const BoundToolFallbackGuard: ToolCallMessagePartComponent = (props) => {
   const admin = useContext(AdminContext);
   const band = useContext(ChatAgeBandContext);
-  if (!admin && (band === "child" || band === "teen" || band === "adult")) return null;
+  // Every known band (the context is always one of the three); an admin still sees the raw fallback.
+  if (!admin && Boolean(band)) return null;
   return <AdminToolFallback {...props} />;
 };
 
@@ -117,20 +119,21 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const ageBand = useContext(ChatAgeBandContext);
+  const adultBand = !isMinor({ age_band: ageBand, role: "child" });
   const { sessionId: workspaceSessionId } = useChatWorkspace();
   const queryClient = useQueryClient();
   const [todoVisible, setTodoVisible] = useState(true);
   const [, setCommandNotice] = useState<string | null>(null);
-  const workspaceTranscript = useQuery({ queryKey: ["code-messages", workspaceSessionId, "tail"], queryFn: async () => (await codeApi.messagePage(workspaceSessionId!, undefined, 50)).messages, enabled: ageBand === "adult" && Boolean(workspaceSessionId), refetchInterval: 1000 });
+  const workspaceTranscript = useQuery({ queryKey: ["code-messages", workspaceSessionId, "tail"], queryFn: async () => (await codeApi.messagePage(workspaceSessionId!, undefined, 50)).messages, enabled: adultBand && Boolean(workspaceSessionId), refetchInterval: 1000 });
   const workspacePlan = useMemo(() => [...(workspaceTranscript.data ?? [])].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan"), [workspaceTranscript.data]);
   const workspaceCommands = useMemo<ThreadSlashCommand[] | undefined>(() => {
-    if (ageBand !== "adult" || temporary || !workspaceSessionId) return undefined;
+    if (!adultBand || temporary || !workspaceSessionId) return undefined;
     return [
       { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: async () => { try { const result = await codeApi.compact(workspaceSessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", workspaceSessionId] }); } catch { setCommandNotice(compactFailureLine()); } } },
       { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => setTodoVisible((shown) => !shown) },
       { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: async () => { try { const [view, context] = await Promise.all([codeApi.view(workspaceSessionId), codeApi.context(workspaceSessionId)]); setCommandNotice(codeStatusLine(view.session, context.model_name)); } catch { setCommandNotice(i18n._({ id: "Workspace status is unavailable.", message: "Workspace status is unavailable." })); } } },
     ];
-  }, [ageBand, queryClient, temporary, workspaceSessionId]);
+  }, [adultBand, queryClient, temporary, workspaceSessionId]);
   const codingOn = useCodingOn();
   const composerCommands = useComposerSlashCommands();
   const allSlashCommands = useMemo(() => (workspaceCommands || composerCommands ? [...(workspaceCommands ?? []), ...(composerCommands ?? [])] : undefined), [workspaceCommands, composerCommands]);

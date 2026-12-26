@@ -103,6 +103,7 @@ import { requestOpenWorkspacePane, useWorkspacePaneOpen } from "@/shell/workspac
 import type { PresenceRing } from "@/apps/chat/chatPresence";
 import { companionImageUrl } from "@/apps/chat/companionImage";
 import { useAmbientHeader } from "@/shell/ambientHeaderContext";
+import { isMinor } from "@/lib/audience";
 
 const PencilIcon = getIcon("pencil");
 const TrashIcon = getIcon("trash");
@@ -242,7 +243,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   // companion-shells bar run edge to edge, so they leave room for it; the desktop header already reserves it (pe-28).
   const reserveEnd = !onPhone && !inBar && (shells || phoneRow) ? "compact" as const : false;
   if (inBar) phoneRow = true;
-  const workspaceAllowed = data.person?.age_band === "adult" && data.codingAllowed !== false && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
+  const workspaceAllowed = data.person?.age_band !== undefined && !isMinor(data.person) && data.codingAllowed !== false && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
   const selectWorkspace = async (sessionId: string | null) => {
     try {
       await data.onWorkspaceChange?.(sessionId);

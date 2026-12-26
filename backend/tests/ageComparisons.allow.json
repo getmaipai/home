@@ -159,8 +159,6 @@
   "frontend/src/apps/chat/chatFeedbackDialog.ts": 1,
   "frontend/src/apps/chat/chatMemoryChips.ts": 1,
   "frontend/src/apps/chat/chatProjects.tsx": 1,
-  "frontend/src/apps/chat/ChatThread.tsx": 3,
-  "frontend/src/apps/chat/chatThreadSlots.tsx": 2,
   "frontend/src/apps/chat/photoUploadAccess.ts": 1,
   "frontend/src/apps/chat/useChatAvailability.ts": 8,
   "frontend/src/apps/chat/useMakingAvailability.ts": 2,
