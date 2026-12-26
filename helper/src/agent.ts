@@ -1,7 +1,7 @@
 // The pinned agent is Pi (docs: protocol 2). One Pi process per round, in `--mode json`, inside the sandbox: it prints one JSON line per event and exits.
 // Pi has no permission system of its own; the pinned code agent's guard and approval extensions block an edit or command that Home has not granted,
 // and say so in the tool result. The hub reads that, asks the person, and sends the next round with the grant (backend/src/lib/codingPi.ts).
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { piArgv, PI_EXTENSION } from "../../backend/src/lib/codingPiLaunch";
 
@@ -25,6 +25,8 @@ export function piRun(input: { agent: string; extensions: string; scratch: strin
   const env: Record<string, string> = { ...input.base, ...Object.fromEntries(given) };
   const config = join(input.scratch, "config", "pi");
   const history = join(input.scratch, "state", "pi-history");
+  // Pi's settings folder is writable by the sandboxed agent: nothing one round leaves there is read by the next. History lives apart, in `history`.
+  rmSync(config, { recursive: true, force: true });
   mkdirSync(config, { recursive: true, mode: 0o700 });
   mkdirSync(history, { recursive: true, mode: 0o700 });
   env.PI_CODING_AGENT_DIR = config; env.PI_SESSION_DIR = history;

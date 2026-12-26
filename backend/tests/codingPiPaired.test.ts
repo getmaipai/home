@@ -13,7 +13,7 @@ import { grantAccess, liveGrants } from "@/lib/computerAccess";
 import { createCodingSession } from "@/lib/codingSessions";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
-import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
+import { setCodingRuntime, stopCodingSession, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { mintSessionKeyFor } from "@/lib/codingRuntime";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { fakeAgent, fakeSandbox } from "./codingFakes";
@@ -162,6 +162,24 @@ describe("P2-T3-PI2: the same approval path as Pi in the sandbox", () => {
     expect(JSON.parse(env(r.runs()[0]!).MAIPAI_APPROVAL!)).toMatchObject({ allowWrites: false, allowCommands: false });
     r.done();
     await turnFinished(r.turn_id);
+  });
+});
+
+describe("P2-T3-PI2b: stopping", () => {
+  test("Stop sends stop to the computer and frees the channel; a later turn can run", async () => {
+    const r = await running();
+    stopCodingSession(r.adult, r.s.id, { keepQueue: false });
+    await until(() => r.pc.frames.some((f) => f.t === "stop"));
+    await turnFinished(r.turn_id);
+    const next = submitTurn(r.adult, r.s.id, "again");
+    await until(() => r.runs().length === 2);
+    r.lines(words("ok")); r.done();
+    await turnFinished(next.turn_id);
+  });
+  test("a request that names nothing is not pre-approved for a command under a grant that asks", async () => {
+    const r = await running({ mode: "auto_edit", approval: "ask_each" });
+    expect(JSON.parse(env(r.runs()[0]!).MAIPAI_APPROVAL!)).toMatchObject({ allowWrites: false, allowCommands: false });
+    r.done(); await turnFinished(r.turn_id);
   });
 });
 
