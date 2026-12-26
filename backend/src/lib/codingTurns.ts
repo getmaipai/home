@@ -40,7 +40,7 @@ import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 import { runWithIdleWatch } from "@/lib/codingLocalWatch";
 import { queueLocalCompaction } from "@/lib/codingLocalCompact";
-import { assertLeftoverEnded, destroyRecordingFailure } from "@/lib/codingLocalOrphan";
+import { assertLeftoverEnded, destroyOrOwe } from "@/lib/codingLocalOrphan";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -775,7 +775,7 @@ export async function undoToCheckpoint(person: PersonRow, sessionId: string, che
 function endSession(person: Pick<PersonRow, "id">, sessionId: string): Promise<void> {
   stopCodingSession(person, sessionId);
   clearQueue(sessionId); // W3-H: a deleted session keeps no waiting messages, in the trash or out of it
-  return destroyRecordingFailure(runtime?.sandbox, sessionId); // a failed destroy is recorded and retried at startup
+  return (async () => { try { await destroyOrOwe(runtime?.sandbox, sessionId); } catch { /* the sandbox reaper removes what is left */ } })(); // a failed destroy stays owed and is retried at startup
 }
 
 /** Delete stops anything running, destroys the sandbox and moves the record to the trash. */
@@ -796,7 +796,7 @@ export function trashCodingSessionNow(person: Pick<PersonRow, "id">, sessionId: 
  * The purge does not wait for it, but a sandbox that will not end is written to the log (the reaper removes what is left) and the promise says `false`. */
 export function destroySandboxForPurge(sessionId: string): Promise<boolean> {
   return (async () => {
-    try { await runtime?.sandbox.destroy(sessionId); return true; } catch (error) {
+    try { await destroyOrOwe(runtime?.sandbox, sessionId); return true; } catch (error) {
       appendLogLine(`coding sandbox_purge_destroy_failed session=${sessionId} error=${error instanceof Error ? error.message : "unknown"}`);
       return false;
     }
