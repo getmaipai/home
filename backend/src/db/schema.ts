@@ -309,7 +309,7 @@ export const codingSessions = sqliteTable("coding_sessions", {
   /** CODE-AGENT-01: the sandbox snapshots a session can go back to (spec coding-session.checkpoints), newest last. */
   /** The pull request Home opened for the session (spec coding-session.pull_request). */
   pullRequest: text("pull_request", { mode: "json" }).$type<{ url: string; number: number; draft: boolean }>(),
-  checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number }[]>(),
+  checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number; /** P2 rewind: a git restore point taken at the end of a turn (lib/codingCheckpoints.ts); absent on a sandbox snapshot. */ git?: { tree: string; head: string | null; message_id: string | null; turn_id: string; previous_id: string | null; pinned?: boolean } }[]>(),
   usage: text("usage", { mode: "json" }).$type<{ input_tokens: number; output_tokens: number }>().notNull(),
   changes: text("changes", { mode: "json" }).$type<{ files: number; additions: number; deletions: number }>().notNull(),
   tests: text("tests", { mode: "json" }).$type<{ exit: number; summary: string; command: string } | null>(),
