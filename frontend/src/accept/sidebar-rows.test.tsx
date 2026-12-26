@@ -72,6 +72,7 @@ test("sidebar rows, coding on: Needs you pinned with the waited time, helpers ne
     expect(rowOf(view, "Cat names").querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("What is a good name for the cat?");
     expect(view.container.querySelector('[data-slot="filter-menu"]')).toBeTruthy();
     expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeTruthy();
+    expect(view.container.querySelector('[data-slot="section-sidebar-search-row"] [data-slot="filter-menu"]')).toBeTruthy(); // filter sits in the search row
     expect(view.container.querySelector('[data-slot="chat-code-filter"]')).toBeNull(); // one New only: no stray New session text button
   } finally { restore(); }
 });

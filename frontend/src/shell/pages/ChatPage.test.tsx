@@ -685,7 +685,7 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       const normalTitle = normal.querySelector<HTMLElement>('[data-slot="aui_thread-list-item-title"]')!;
       for (const row of rows) {
         // Same height, radius and font size as the compact rows of the normal list.
-        expect(normal.className).toContain("rounded-lg"); expect(normal.className).toMatch(/min-h-(9|12)/); // a row with a kind icon is two lines tall (decision 25)
+        expect(normal.className).toContain("rounded-lg"); expect(normal.className).toMatch(/min-h-(9|12|14)/); // a row with a kind icon is two lines tall (decision 25)
         for (const token of ["h-9", "min-h-9", "rounded-lg"]) expect(row.className).toContain(token);
         const title = row.querySelector<HTMLElement>('[data-slot="chat-archived-row-title"]')!;
         expect(readFileSync(new URL("../tokens.css", import.meta.url), "utf8")).toMatch(/\[data-slot="chat-archived-row"\] > button \{[^}]*font-size: var\(--text-sm[,)]/);
