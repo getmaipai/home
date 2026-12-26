@@ -84370,6 +84370,72 @@
                             },
                             "draft": {
                               "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "merged",
+                                "closed"
+                              ]
+                            },
+                            "checks": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "pending",
+                                    "passing",
+                                    "failing",
+                                    "unknown"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "passing",
+                                          "failing",
+                                          "skipped",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 30
+                                },
+                                "checked_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -84870,6 +84936,72 @@
                               },
                               "draft": {
                                 "type": "boolean"
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "merged",
+                                  "closed"
+                                ]
+                              },
+                              "checks": {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "none",
+                                      "pending",
+                                      "passing",
+                                      "failing",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "state": {
+                                          "type": "string",
+                                          "enum": [
+                                            "pending",
+                                            "passing",
+                                            "failing",
+                                            "skipped",
+                                            "unknown"
+                                          ]
+                                        },
+                                        "link": {
+                                          "type": "string",
+                                          "maxLength": 2000,
+                                          "format": "uri"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "state"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "maxItems": 30
+                                  },
+                                  "checked_at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                },
+                                "required": [
+                                  "state",
+                                  "items"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -85637,6 +85769,72 @@
                                 },
                                 "draft": {
                                   "type": "boolean"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "merged",
+                                    "closed"
+                                  ]
+                                },
+                                "checks": {
+                                  "type": "object",
+                                  "properties": {
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "none",
+                                        "pending",
+                                        "passing",
+                                        "failing",
+                                        "unknown"
+                                      ]
+                                    },
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": [
+                                              "pending",
+                                              "passing",
+                                              "failing",
+                                              "skipped",
+                                              "unknown"
+                                            ]
+                                          },
+                                          "link": {
+                                            "type": "string",
+                                            "maxLength": 2000,
+                                            "format": "uri"
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "state"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "maxItems": 30
+                                    },
+                                    "checked_at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    }
+                                  },
+                                  "required": [
+                                    "state",
+                                    "items"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -86504,6 +86702,72 @@
                             },
                             "draft": {
                               "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "merged",
+                                "closed"
+                              ]
+                            },
+                            "checks": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "pending",
+                                    "passing",
+                                    "failing",
+                                    "unknown"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "passing",
+                                          "failing",
+                                          "skipped",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 30
+                                },
+                                "checked_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -87038,6 +87302,72 @@
                             },
                             "draft": {
                               "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "merged",
+                                "closed"
+                              ]
+                            },
+                            "checks": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "pending",
+                                    "passing",
+                                    "failing",
+                                    "unknown"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "passing",
+                                          "failing",
+                                          "skipped",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 30
+                                },
+                                "checked_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -87567,6 +87897,72 @@
                             },
                             "draft": {
                               "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "merged",
+                                "closed"
+                              ]
+                            },
+                            "checks": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "pending",
+                                    "passing",
+                                    "failing",
+                                    "unknown"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "passing",
+                                          "failing",
+                                          "skipped",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 30
+                                },
+                                "checked_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -88096,6 +88492,72 @@
                             },
                             "draft": {
                               "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "merged",
+                                "closed"
+                              ]
+                            },
+                            "checks": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "pending",
+                                    "passing",
+                                    "failing",
+                                    "unknown"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "passing",
+                                          "failing",
+                                          "skipped",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 30
+                                },
+                                "checked_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -88625,6 +89087,72 @@
                             },
                             "draft": {
                               "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "merged",
+                                "closed"
+                              ]
+                            },
+                            "checks": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "pending",
+                                    "passing",
+                                    "failing",
+                                    "unknown"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "passing",
+                                          "failing",
+                                          "skipped",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 30
+                                },
+                                "checked_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -89136,6 +89664,72 @@
                             },
                             "draft": {
                               "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "merged",
+                                "closed"
+                              ]
+                            },
+                            "checks": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "pending",
+                                    "passing",
+                                    "failing",
+                                    "unknown"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "passing",
+                                          "failing",
+                                          "skipped",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 30
+                                },
+                                "checked_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -90184,7 +90778,10 @@
                           "usage",
                           "state",
                           "helper_start",
-                          "helper_end"
+                          "helper_end",
+                          "pull_request_updated",
+                          "checks_failed",
+                          "checks_passed"
                         ]
                       },
                       "turn_id": {
@@ -90203,7 +90800,7 @@
                         "additionalProperties": {
                           "nullable": true
                         },
-                        "description": "The fields for the kind. command: command, exit_code, duration_ms. file_write: path. host_allowed and host_blocked: host. approval: what, answer. push: branch. pull_request: url. secret_found: path, line. checkpoint_restored: checkpoint_id. stopped: reason. folder_import: relative, files, bytes, skipped, scan. folder_import_refused: reason. folder_apply: files, added, deleted. folder_apply_refused: reason."
+                        "description": "The fields for the kind. command: command, exit_code, duration_ms. file_write: path. host_allowed and host_blocked: host. approval: what, answer. push: branch. pull_request: url. secret_found: path, line. checkpoint_restored: checkpoint_id. stopped: reason. folder_import: relative, files, bytes, skipped, scan. folder_import_refused: reason. folder_apply: files, added, deleted. folder_apply_refused: reason. pull_request_updated, checks_failed and checks_passed: an optional url, and nothing else (no repository, branch or check name)."
                       },
                       "provenance": {
                         "type": "string",
