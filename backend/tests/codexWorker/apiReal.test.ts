@@ -22,6 +22,7 @@ import { codexChoiceOf, codexHomeFor, codexInstalledVersion, createCodexHooks, t
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
 import { __setPersonHomeRootForTests } from "@/lib/codingPersonHome";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
+import { createFence } from "@/lib/codingFence";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime } from "@/lib/codingTurns";
 import { codingCodexRoutes } from "@/routes/codingCodex";
@@ -215,5 +216,24 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       row(13, { api: codeA === "outside_login" && codeB === "outside_login" && usedOwnHome(a) && usedOwnHome(b) && facts.homesDiffer && cross.every((st) => st === 403 || st === 404) });
       expect(codeA).toBe("outside_login");
     } finally { __setPersonHomeRootForTests(null); setOutsideCredentialCheck(() => true); wire(); }
+  }, 300_000);
+
+  test("row 19, signed out: the turn runs through Home's own fence launcher; the fenced adapter starts, uses only the person's own home and finds no login", async () => {
+    // Needs the fence runtime beside the adapter (MAIPAI_ACP_DIR/node_modules/.bin/srt). No quota: nobody has signed in inside the throwaway person home.
+    __setPersonHomeRootForTests(realpathSync(mkdtempSync(join(tmpdir(), "codex-fenced-people-"))));
+    const fence = createFence({ acpRoot: () => ACP_DIR });
+    try {
+      const unavailable = fence.unavailable();
+      wire({ fence }, { fenced: () => true });
+      const id = await start("ask", "Codex fenced");
+      const ended = await settledAfter(id, "Reply with the single word ok. Use no tools.");
+      const code = /"code":"([a-z_]+)"/.exec(await said(id))?.[1] ?? "";
+      const home = codexHomeFor(who.id);
+      const facts = { fence_ready: unavailable === null, state: ended.v.session.state, code, wrote_own_home: existsSync(join(home, "installation_id")), login_file: existsSync(join(home, "auth.json")), adapters_left: adapters() };
+      row(19, { api_signed_out_fenced: facts.fence_ready && code === "outside_login" && facts.wrote_own_home && !facts.login_file && facts.adapters_left === 0, api_fenced_facts: facts, api_note: "a signed-in turn that tries to read outside the fence still needs a person-home sign-in" });
+      expect(unavailable).toBeNull();
+      expect(code).toBe("outside_login");
+      expect(facts.wrote_own_home).toBe(true);
+    } finally { __setPersonHomeRootForTests(null); wire(); }
   }, 300_000);
 });
