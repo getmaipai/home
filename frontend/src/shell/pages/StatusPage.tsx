@@ -31,7 +31,8 @@ const heldBackName = (surface: string): string => ({
   reference: i18n._({ id: "Reference", message: "Reference" }), search: i18n._({ id: "Web search", message: "Web search" }),
 } as Record<string, string>)[surface] ?? surface;
 
-export const StatusIcon = getIcon("activity");
+import { StatusIcon } from "@/shell/pages/pageIcons";
+export { StatusIcon };
 
 export function StatusPage({ person }: { person: Roster }) {
   useTabItem(i18n._({ id: "Status", message: "Status" }));

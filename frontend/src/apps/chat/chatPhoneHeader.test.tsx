@@ -107,3 +107,12 @@ test("phone: the row measures its own width, and the avatar and the 12 character
   expect(avatar.className.split(/\s+/)).toContain("hidden");
   expect(avatar.className).toContain("@min-[");
 });
+
+// W4-NOTITLE: on the New chat screen at tablet and desktop width the header carries no "New chat" title; the heading and the companion do.
+test("tablet width, New chat screen: the header has no New chat title", async () => {
+  window.matchMedia = mock((query: string) => ({ matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+  const view = show({ ...base, title: "", conversationExists: false, conversationId: undefined });
+  await view.findByRole("banner").catch(() => null);
+  expect(view.container.querySelector("header")).not.toBeNull();
+  expect(view.container.querySelector("header")!.textContent).not.toContain("New chat");
+});

@@ -4,7 +4,8 @@
 import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { ComputerNotice } from "./ComputerNotice";
 import { i18n } from "@lingui/core";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazyNamed } from "@/shell/lazyNamed";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
@@ -29,7 +30,8 @@ import { PermissionSheet } from "./PermissionSheet";
 import { OPEN_SESSION_ALLOWANCES_EVENT } from "@/shell/workspacePaneSignal";
 import { NewSessionChoices } from "./NewSessionChoices";
 import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
-import { TerminalPane } from "./TerminalPane";
+// BUNDLE-SPLIT-01: the terminal library loads only when the Terminal switch opens.
+const TerminalPane = lazyNamed(() => import("./TerminalPane"), "TerminalPane");
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { useCodingPanel } from "./useCodingPanel";
 import { Stack } from "./layout";
@@ -46,7 +48,8 @@ const TRANSCRIPT_PAGE = 50;
 
 /** A plain chat's turns (the ones before the hand-off) as transcript messages, so one thread shows the whole conversation: the person's words, then the companion's answer marked as the companion's. */
 export function leadingMessages(turns: readonly { id: string; userText: string; replyText: string; createdAt: string; code_session?: unknown }[], companionId: string): CodeMessage[] {
-  return turns.filter((t) => !t.code_session).flatMap((t, i): CodeMessage[] => [
+  // A turn id "coding:<session>:<seq>" is the session's own transcript mirrored into the chat; the thread already draws it from the session, so it never leads.
+  return turns.filter((t) => !t.code_session && !t.id.startsWith("coding:")).flatMap((t, i): CodeMessage[] => [
     { id: `lead-${t.id}-u`, seq: -1000 + i * 2, role: "user", created_at: t.createdAt, parts: [{ type: "text", text: t.userText }] },
     ...(t.replyText ? [{ id: `lead-${t.id}-a`, seq: -999 + i * 2, role: "agent" as const, created_at: t.createdAt, parts: [{ type: "text" as const, text: t.replyText, author: { kind: "companion" as const, id: companionId } }] }] : []),
   ]);
@@ -237,12 +240,12 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
             {(tiers.data?.tiers.length ?? 0) > 1 ? <TierSegment value={tier} onValueChange={(next) => void changeTier(next)} tiers={tierOptions(tiers.data!.tiers)} presentation={phone ? "dropdown" : "segment"} density="compact" label={i18n._({ id: "Level", message: "Level" })} /> : <TierChip tier={tier} />}
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
           </div>} />}
-        {surface === "terminal" && view.data.terminal_allowed ? <TerminalPane id={id} /> : null}
+        {surface === "terminal" && view.data.terminal_allowed ? <Suspense fallback={null}><TerminalPane id={id} /></Suspense> : null}
         <Dialog open={newOpen} onOpenChange={setNewOpen}><DialogContent size="sm">{newOpen ? <NewSessionChoices session={session} computer={view.data.runs_on?.computer} speaker={view.data.speaker?.name} onClose={() => setNewOpen(false)} /> : null}</DialogContent></Dialog>
         {confirmMode.dialog}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : (embedded ? "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" : "flex min-h-0 flex-1 flex-col pb-[max(var(--phone-nav-offset),env(safe-area-inset-bottom,0px))]")} data-slot="code-thread" ref={threadBox}>
-          {onComputer && !embedded ? <ComputerNotice level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
+          {onComputer || embedded ? <ComputerNotice quiet={embedded} level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
@@ -250,7 +253,6 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               return run(async () => { try { const picked = pickChangeForSend(getPick(), session); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
             state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: quietNotices, activity, onCompact: async () => { const answer = await codeApi.compact(id); await refresh(); return answer.message; }, held: useStandard, speaker: view.data.speaker,
-              notice: embedded ? <ComputerNotice quiet level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: stageStart(list, now) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),
               onWhere: () => setPermissionsOpen(true), onNewSession: () => setNewOpen(true), ...(view.data.runs_on ? { runsOn: view.data.runs_on } : {}),

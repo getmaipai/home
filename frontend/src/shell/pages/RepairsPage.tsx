@@ -34,7 +34,8 @@ import { errorLine } from "@/lib/hubReachability";
 // Exported: CHAT-HEADER-02's own pageHeaderTitle.tsx imports this
 // directly for the header's left slot rather than re-declaring the
 // icon name a second time - one definition, this page's own.
-export const RepairsIcon = getIcon("wrench");
+import { RepairsIcon } from "@/shell/pages/pageIcons";
+export { RepairsIcon };
 const Download = getIcon("download");
 
 interface Row extends Record<string, unknown> {

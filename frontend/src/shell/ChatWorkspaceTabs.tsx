@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useMemo } from "react";
+import { memo, Suspense, useCallback, useEffect, useMemo } from "react";
+import { lazyNamed } from "@/shell/lazyNamed";
 import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CodeMessage } from "@/apps/code/codeApi";
@@ -6,7 +7,8 @@ import { codeApi } from "@/apps/code/codeApi";
 import { useCodingPanel } from "@/apps/code/useCodingPanel";
 import { useSessionStream } from "@/apps/code/useSessionStream";
 import { mergeMessages } from "@/apps/code/transcriptWindow";
-import { TerminalPane } from "@/apps/code/TerminalPane";
+// BUNDLE-SPLIT-01: the terminal library loads only when a Terminal tab opens.
+const TerminalPane = lazyNamed(() => import("@/apps/code/TerminalPane"), "TerminalPane");
 import { UnattendedTab } from "@/apps/code/UnattendedTab";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { orderWorkspaceTabs, setChatWorkspaceTabs } from "./chatWorkspacePane";
@@ -27,7 +29,7 @@ export const ChatWorkspaceTabs = memo(function ChatWorkspaceTabs({ sessionId }: 
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId), retry: false, refetchInterval: false });
   const terminalAllowed = view.data?.terminal_allowed === true;
   // Offered only when the hub lets this person open the live terminal (a person who may not never sees the tab).
-  const terminalTab = useMemo(() => terminalAllowed ? { id: "code-terminal", label: i18n._({ id: "Terminal", message: "Terminal" }), content: <TerminalPane id={sessionId} /> } : null, [terminalAllowed, sessionId]);
+  const terminalTab = useMemo(() => terminalAllowed ? { id: "code-terminal", label: i18n._({ id: "Terminal", message: "Terminal" }), content: <Suspense fallback={null}><TerminalPane id={sessionId} /></Suspense> } : null, [terminalAllowed, sessionId]);
   // No preview source exists yet, so the tab says so plainly.
   const previewTab = useMemo(() => ({ id: "code-preview", label: i18n._({ id: "Preview", message: "Preview" }), content: <EmptyState icon="monitor" text={i18n._({ id: "No preview running.", message: "No preview running." })} /> }), []);
   // Offered only for an unattended session or one that already holds cycles; the branch is the workspace's real git branch from the same view.

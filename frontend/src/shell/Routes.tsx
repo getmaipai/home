@@ -98,7 +98,8 @@ import { ActivityPopover } from "@maipai/ui/src/elements/activity-popover";
 import { ACTIVITY_CLUSTER_CLASS, activitySlots, useActivityPopoverProps } from "@/shell/ActivityBell";
 import { TaskFloat as TaskFloatElement } from "@maipai/ui/src/elements/task-float";
 import { useTaskFloatProps } from "@/shell/useTaskFloatProps";
-import { Tour } from "@maipai/ui/src/primitives/Tour";
+// BUNDLE-SPLIT-01: the tour library loads only when a tour starts.
+const Tour = lazyNamed(() => import("@maipai/ui/src/primitives/Tour"), "Tour");
 import { useTourRunner } from "@/shell/useTourRunner";
 import { CompanionShellViewer } from "@/lib/companionShells";
 import { RightPane } from "@maipai/ui/src/elements/right-pane";
@@ -749,7 +750,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       {/* A fault inside the song bar must never blank the page: it fails quietly (the song stops, the page stays). */}
       <ErrorBoundary fallback={null}><MusicPlayerBar /></ErrorBoundary>
       {activeTour ? (
-        <Tour
+        <Suspense fallback={null}><Tour
           steps={activeTour.tour.steps.map((step) => ({
             target: step.target ? `[${["data", "tour"].join("-")}="${CSS.escape(step.target)}"]` : undefined,
             title: (person.age_band && person.age_band !== "adult" ? step.title_by_audience?.[person.age_band] : undefined) ?? step.title ?? activeTour.tour.title,
@@ -762,7 +763,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           onSkip={() => activeTour.progress("skipped")}
           onTargetMissing={activeTour.missing}
           onTryIt={({ navigate: destination, state }) => { if (destination) navigate(destination, { state }); }}
-        />
+        /></Suspense>
       ) : null}
       <ChatAvailabilityContext.Provider value={chatAvailability}>
       <AmbientRingProvider value={ring} onChange={setRing} wake={wakeIndicator} onWakeChange={setWakeIndicator}>

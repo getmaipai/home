@@ -49,7 +49,7 @@ describe("W1-MISSCONV", () => {
       </TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>,
     );
     const notice = await waitFor(() => { const el = view.container.querySelector('[data-slot="chat-missing-conversation"]'); if (!el) throw new Error("no notice"); return el; }, { timeout: 5000 });
-    expect(notice.textContent).toContain("That conversation is gone.");
+    expect(notice.textContent).toContain("This chat could not be found.");
     expect(notice.querySelector("a")?.getAttribute("href")).toBe("/chat");
   });
 });

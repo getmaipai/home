@@ -1,9 +1,9 @@
 import { BackupsSection } from "@/apps/settings/BackupsSection";
 import type { Roster } from "@/lib/api";
 import { useTabItem } from "@/shell/tabIdentity";
-import { getIcon } from "@maipai/ui/src/icons";
 
-export const BackupsIcon = getIcon("archive");
+import { BackupsIcon } from "@/shell/pages/pageIcons";
+export { BackupsIcon };
 
 export function BackupsPage({ person }: { person: Roster }) {
   useTabItem("Backups");

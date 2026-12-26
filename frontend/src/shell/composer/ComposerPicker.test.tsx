@@ -141,6 +141,16 @@ describe("The level shows once (P3, P5)", () => {
   });
   test("phone: the worker name only, never a cut word", () => { expect(labelAt(true, false)).toBe("Local coder"); expect(labelAt(true, true)).toBe("Local coder"); });
   test("wide with a Level control beside the mode (a session is open): no level in the label", () => { expect(labelAt(false, true)).toBe("Local coder"); });
+  test("wide with a session open, an outside worker's label leaves the effort to the Level control", () => {
+    media(false); setChatWorkspace("s1", null);
+    const seen: string[] = [];
+    function Probe() { seen.push(useComposerPickerProps(true, false).label); return null; }
+    act(() => setPick({ choice: { kind: "code", agent: "claude-code", model: "sonnet", effort: "high" } as never }));
+    renderWithQueryClient(<MemoryRouter><Probe /></MemoryRouter>);
+    const label = seen[seen.length - 1]!;
+    expect(label.startsWith("Claude Code \u00b7 ")).toBe(true);
+    expect(label.split(" \u00b7 ").length).toBe(2);
+  });
   test("wide with no Level control: the level stays in the label", () => { expect(labelAt(false, false)).toBe("Local coder \u00b7 Standard"); });
 });
 
@@ -192,5 +202,14 @@ describe("A locked session's sheet is one worker row (owner rule: labels, not se
     open(view, /^Who answers/);
     for (const word of ["Auto", "Instant", "Thinking", "Codex", "Claude Code"]) expect(view.getByText(word)).toBeTruthy();
     expect(view.getByRole("radiogroup", { name: "Permissions" })).toBeTruthy();
+  });
+});
+
+describe("Kit 1033 props", () => {
+  test("the picker menu is wide and hangs from the composer; a locked sheet leaves out the repeated title", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    expect(view.container.querySelector("[data-slot=composer-agent-picker]")?.getAttribute("data-anchor")).toBe("composer");
+    open(view, /^Who answers/);
+    expect(view.getByRole("menu").className).toContain("sm:w-max");
   });
 });

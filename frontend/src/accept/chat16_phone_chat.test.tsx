@@ -68,12 +68,12 @@ test("on a phone the chat page has no separate shell menu button, so the title k
   for (const el of [view.getByRole("button", { name: "Chats" }), view.getByRole("button", { name: "Conversation actions" }), view.getByRole("link", { name: "Notifications" })]) expect(el.className).toContain("size-10");
 });
 
-test("the New screen's header on a wide screen is titled New chat, never an empty strip", async () => {
+test("the New screen's header on a wide screen has no New chat title (W4-NOTITLE: the heading and companion carry the screen) and keeps its actions", async () => {
   stubPhone(false);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const fresh: ChatHeaderData = { ...data, title: "", conversationExists: false, inShellBar: false, companionId: null, defaultCompanionId: "sprout" };
   function PublishNew() { useSetChatHeaderData(fresh); return null; }
   const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={{ id: "viewer" } as never}><TooltipProvider><MemoryRouter initialEntries={["/chat"]}><ChatHeaderDataProvider><PublishNew /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></WakeWordPersonContext.Provider></QueryClientProvider>);
   await view.findByRole("button", { name: "Conversation actions" });
-  expect(view.getByText("New chat")).toBeTruthy();
+  expect(view.queryByText("New chat")).toBeNull();
 });

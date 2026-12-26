@@ -88,6 +88,8 @@ describe("helpers and the attached line", () => {
     const view = render(<ProjectAttached project="clover-site" where="Studio, fix/footer" />);
     expect(view.container.textContent).toBe("Project attached \u00b7 clover-site \u00b7 Studio \u00b7 fix/footer");
     expect(view.container.querySelector("b, .font-mono")).toBeNull();
+    // The folder and the computer each carry an icon; the line stays one row of muted text.
+    expect(view.container.querySelectorAll("p svg").length).toBe(2);
   });
 });
 

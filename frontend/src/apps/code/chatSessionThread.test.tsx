@@ -64,12 +64,14 @@ describe("the chat view of a coding conversation", () => {
     expect(notice[0]!.textContent).toContain("Admins can see who ran which commands on this computer");
     expect(notice[0]!.className).not.toContain("text-center");
   });
-  test("R3: the admin note is inline in the thread (it scrolls away), not a sticky bar over it", async () => {
+  test("R3 (phone clip): the admin note sits above the scrolling thread, so a thread scrolled to its end never clips it to a bare Got it", async () => {
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
     const note = document.querySelector('[data-slot="code-computer-notice"]')!;
-    expect(note.closest('[data-slot="aui_thread-viewport"]')).toBeTruthy();
-    expect(note.className).not.toMatch(/sticky|z-10|bg-background/);
+    expect(note.closest('[data-slot="aui_thread-viewport"]')).toBeNull();
+    expect(note.textContent).toContain("Admins can see who ran which commands on this computer, command text included.");
+    expect(note.querySelector("button")?.textContent).toBe("Got it");
+    expect(note.className).not.toMatch(/sticky|z-10|bg-background|\bh-\d/);
   });
   test("dismissing the admin note is remembered", async () => {
     window.localStorage.removeItem("maipai.code.admin-note-dismissed");
@@ -90,5 +92,15 @@ describe("the chat view of a coding conversation", () => {
     const group = document.querySelector('[data-slot="code-tool-group"]');
     if (group?.querySelector('[data-slot="code-tool-output"]')) expect(group.querySelector('[data-slot="code-tool-output"]')!.className).toContain("group-has-[[aria-expanded=true]]/tools:block");
     expect(document.querySelector('[data-slot="code-thread-body"]')!.className).toContain("scroll-pt-16");
+  });
+});
+
+describe("the chat turns that lead a coding thread", () => {
+  test("a turn the hub mirrored from the session's own transcript is not drawn twice", () => {
+    const turns = [
+      { id: "t1", userText: "Why do links break?", replyText: "Old page names.", createdAt: at(1) },
+      { id: "coding:csess-t1:2", userText: "Fix the footer links.", replyText: "Fixed.", createdAt: at(11) },
+    ];
+    expect(leadingMessages(turns, "companion").map((m) => m.id)).toEqual(["lead-t1-u", "lead-t1-a"]);
   });
 });

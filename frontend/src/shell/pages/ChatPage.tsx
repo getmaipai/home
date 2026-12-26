@@ -1005,7 +1005,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     pinnable: pinnable && !trying,
     pinned,
     companionId: conversation.data?.companion_id ?? null,
-    conversationExists: Boolean(conversationId),
+    conversationExists: Boolean(conversationId) && !conversation.isError,
     person,
     conversationId,
     codingSessionId: conversation.data?.coding_session_id ?? null,
@@ -1241,12 +1241,6 @@ function ChatAmbientRing({ isSpeaking, voiceListening, wakeListening, person, co
   });
   useSetAmbientRing(ring);
   return null;
-}
-
-/** Chat settings sit in the header, left of the companion avatar, like every other section's settings. */
-function ChatHeaderActions() {
-  const navigate = useNavigate();
-  return <><Button type="button" variant="ghost" size="icon-lg" aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })} onClick={() => navigate(CHAT_SETTINGS_PATH)}><VoiceSettingsIcon aria-hidden="true" /></Button></>;
 }
 
 export function ChatPage({ person }: { person: Roster }) {
@@ -2071,8 +2065,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   show control sits at this header's left edge, in flow. */}
               {companionShells ? (chatColumnBreakpoint.atLeast(960) ? <ChatHeaderBar shells onCall={callReady ? openVoiceFromHeader : undefined} /> : null) : <header data-slot="chat-header" className="hidden min-h-13 shrink-0 items-center gap-1 ps-5 pe-40 lg:flex">
                 {column.collapsed ? <SectionSidebarShowButton label={i18n._({ id: "Show conversations", message: "Show conversations" })} controls={CHAT_COLUMN_ID} onClick={() => column.setCollapsedPreference(false)} /> : null}
-                <ChatHeaderBar />
-                <ChatHeaderActions />
+                <ChatHeaderBar chatSettings />
               </header>}
           <ChatFindInSession onOpen={(hit) => setSearchOrigin({ conversationId: hit.conversation_id, turnId: hit.turn_id, role: hit.speaker === "user" ? "user" : "assistant", nonce: Date.now() })} />
           {bareMode ? (
@@ -2100,7 +2093,7 @@ export function ChatPage({ person }: { person: Roster }) {
                 <CompanionSpeechContext.Provider value={{ isSpeaking, liveVoiceListening: voiceSession.mode === "listening" }}>
                 {requestedConversationId && requestedConversationId === unopenableConversationId ? (
                   <p data-slot="chat-missing-conversation" role="status" className="px-4 pt-2 text-center text-supporting text-muted-foreground">
-                    {i18n._({ id: "That conversation is gone.", message: "That conversation is gone." })} <Link to="/chat" className="underline underline-offset-2">{i18n._({ id: "Start a new chat", message: "Start a new chat" })}</Link>
+                    {i18n._({ id: "This chat could not be found.", message: "This chat could not be found." })} <Link to="/chat" className="underline underline-offset-2">{i18n._({ id: "Start a new chat", message: "Start a new chat" })}</Link>
                   </p>
                 ) : null}
                 {embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
