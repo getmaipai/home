@@ -50,6 +50,8 @@ export const CodingSessionListed = CodingSession.extend({
   failure: z.string().nullable(),
   /** W2-H: why the session waits on the owner, set while it reads needs_you: the question's own text, else the plain line for the held effect. Owner view only (rule 6a). */
   waiting_reason: z.string().nullable(),
+  /** P2-T3 gap D: the account the agent signs in with was signed out partway through; the screen says "reconnect your account" (not a generic failure). Clears after a good turn. */
+  needs_reconnect: z.boolean(),
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
   reviews_waiting: z.number(),
 });
@@ -188,7 +190,7 @@ function wire(stored: Row, ctx?: ListReadContext): CodingSessionWire {
   // Only a failed or quiet session can hold a kept failure: the newest message is its stopped card (rule 6a: the sentence comes from the stored code).
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
   const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
-  return { ...spec, ...subSessionOf(row.ledger), pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
+  return { ...spec, ...subSessionOf(row.ledger), pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), needs_reconnect: found?.code === "outside_login", waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */

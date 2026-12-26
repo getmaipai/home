@@ -28,7 +28,7 @@ export const CODING_FAILURE_COPY = {
   outside_quota: "This agent has reached its usage limit. Wait for the limit to reset (Settings, Accounts shows when), then tap Retry.",
   outside_version: "The installed agent program does not match what Home expects. Ask an admin to reinstall it in Settings, Accounts, then tap Retry.",
   outside_network: "Home could not reach the agent's online service. Check the internet connection, then tap Retry.",
-  outside_login: "The agent is not signed in. Sign in again in Settings, Accounts, then tap Retry.",
+  outside_login: "Your account was signed out, so the agent stopped. Your work is saved. Reconnect your account in Settings, Accounts, then tap Retry to carry on.",
   agent_unverified: "The computer's helper could not check its coding agent, so nothing ran. Install the agent again on that computer, then tap Retry.",
 } as const;
 

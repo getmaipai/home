@@ -92,7 +92,7 @@ describe("5. connect and disconnect, per person", () => {
     });
     const a = person("adult");
     const r = await startConnect(a.id, "codex");
-    expect(r).toEqual({ ok: true, url: "https://auth.example.com/device", code: "ABCD-12345" });
+    expect(r).toMatchObject({ state: "waiting", url: "https://auth.example.com/device", code: "ABCD-12345" });
     expect(seen[0]!.env.CODEX_HOME).toBe(personAgentEnv(a.id).CODEX_HOME!); expect(seen[0]!.env.HOME).toContain(a.id);
     expect(seen[0]!.env.ANTHROPIC_API_KEY).toBeUndefined();
   });

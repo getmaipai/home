@@ -166,6 +166,7 @@ export function choicesOfResult(result: any): { models: { id: string; name: stri
 export function acpFailureOf(error: unknown, stderrTail = ""): CodingTurnError {
   const text = `${error instanceof Error ? error.message : String(error)} ${stderrTail}`;
   if (error instanceof AcpError && error.code === -32000) return new CodingTurnError("outside_login");
+  if (/authentication required|not (logged|signed) in|please (run )?\/?(login|sign in)|invalid[_ ]grant|(refresh |access )?token (has )?(expired|was revoked|revoked)|session expired|\b401\b|unauthorized/i.test(text)) return new CodingTurnError("outside_login");
   if (/usage limit|rate.?limit|quota|\b429\b|too many requests|exceeded your/i.test(text)) return new CodingTurnError("outside_quota");
   if (/unsupported (protocol )?version|protocol ?version|incompatible|version mismatch|unknown method|method not found/i.test(text)) return new CodingTurnError("outside_version");
   if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|network|fetch failed|offline|getaddrinfo/i.test(text)) return new CodingTurnError("outside_network");

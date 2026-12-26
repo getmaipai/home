@@ -109,6 +109,12 @@ function loginStateOf(r: ProbeResult): LoginState {
   } catch { /* plain text answer */ }
   return /not\s+logged\s+in|not\s+signed\s+in/i.test(r.out) ? "not_set_up" : "ready";
 }
+/** One fresh yes or no for a person and program, read inside that person's own config home (used when a sign-in attempt ends). Only the yes or no leaves. */
+export async function loginReadyFor(personId: string, agent: LoginAgent): Promise<boolean> {
+  const state = loginStateOf(await probe(agent, personAgentEnv(personId)));
+  loginCache.set(loginKey(personId, agent), { state, at: Date.now() });
+  return state === "ready";
+}
 export type AgentStatus = { id: "claude_code" | "codex" | "claude_api" | "openai_api"; kind: "login" | "api_key"; state: LoginState; hint?: string };
 export async function detectLogin(person: PersonRow, agent: LoginAgent, opts: { fresh?: boolean } = {}): Promise<AgentStatus> {
   if (!mayHaveExternalCredential(person)) throw new Error(NOT_ALLOWED);
