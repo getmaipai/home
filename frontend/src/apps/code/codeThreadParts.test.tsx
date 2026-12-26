@@ -2,7 +2,7 @@
 // a companion picture with "Add to project" and "Send to agent", and the privacy line.
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { toThreadMessages } from "./CodeThread";
+import { threadComponents, toThreadMessages } from "./CodeThread";
 import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, toolBurstNode } from "./codeThreadParts";
 import type { CodeMessage } from "./codeApi";
 
@@ -77,5 +77,16 @@ describe("helpers and the attached line", () => {
   });
   test("the attached line names the project and where it runs", () => {
     expect(render(<ProjectAttached project="clover-site" where="Studio, fix/footer" />).container.textContent).toBe("Project attached: clover-site Studio, fix/footer");
+  });
+});
+
+describe("one place for status in the coding chat", () => {
+  test("embedded in the chat page the composer row draws no model name and no context ring (the status footer has them); the Code app keeps both", () => {
+    const embedded = threadComponents(true);
+    expect("ComposerFooterLead" in embedded).toBe(false);
+    expect("ComposerFooterEnd" in embedded).toBe(false);
+    const standalone = threadComponents(false);
+    expect(typeof standalone.ComposerFooterLead).toBe("function");
+    expect(typeof standalone.ComposerFooterEnd).toBe("function");
   });
 });

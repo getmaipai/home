@@ -220,7 +220,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
           {onComputer || embedded ? <ComputerNotice quiet={embedded} level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
-          <CodeThread messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
+          <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
             onSend={(message) => run(() => codeApi.send(id, message), i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." }))}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
