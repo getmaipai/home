@@ -104,6 +104,9 @@ When a read turns a pull request from not failing to `failing` for a head commit
    stays the person's tap, on a "Fix is ready: push it" card. A pass after that push writes a `checks` part "Checks pass" and
    raises nothing.
 
+As built (`CODE-PR-05`): the fix-ready card is its own thread card, raised when a fix turn ends with commits not yet pushed, and its
+only button is the existing Push tap behind its confirm.
+
 A session that is working when the failure arrives gets the card when the turn ends; a queued or blocked session keeps its state
 and gets the card when it is next idle.
 
@@ -118,6 +121,9 @@ arrives. It is offered only to the session's owner, shows a second yes, and stop
   wakes one the person stopped; otherwise the card of section 3.4 waits as usual.
 - Held approvals, questions, apply and push stay taps. The model never allows, answers or applies.
 
+As built (`CODE-PR-07`): the switch is stored on the pull request row, not on the session, so it follows the pull request and turns
+off when that pull request closes.
+
 ### 3.6 Who may use it
 
 Signed-in adults that Code admits, on their own sessions only. Every new function starts with one gate, `requirePullRequestAccess`:
@@ -125,6 +131,17 @@ Signed-in adults that Code admits, on their own sessions only. Every new functio
 upstream by the missing connection. Adult only holds until the minor grant of
 [local-coding-2026-10-17.md](local-coding-2026-10-17.md) section 3.7 covers git hosts; that change would be its own note. The watcher skips any pull request whose person is no longer admitted (Coding off, paused,
 person disabled, connection revoked), with zero host calls. Nothing is shown in a shared conversation.
+
+### 3.6a Review comments beside the diff (`CODE-PR-08`, as built)
+
+A read-only reader of the review comments on the session's stored pull request.
+
+- **Reads only.** One GET to the host, through the same guarded path and bucket as the checks reader. It posts, resolves and replies to nothing.
+- **Who and where.** Connected hosts only, and only for the adult owner of the session, through `requirePullRequestAccess` (section 3.6).
+- **Bounded and stored nowhere.** A cap on comments and on each comment's length, run through `redactCredentials`. Nothing is written to the database or the transcript; each open of the Changes tab reads again.
+- **Where they show.** Under each file's diff, each marked "Line N", because the kit diff has no per-line slot yet. The row `CODE-PR-08` stays open until `CODE-KIT-01` gives that slot and the comments move onto their lines.
+- **Scope.** Session pull requests only. Worktree pull requests (`CODE-PR-04`) are not read yet.
+- **Host differences.** Gitea returns the newest reviews, so an old review on a long pull request may not show. GitHub has no resolved flag in this read, so a resolved thread still shows.
 
 ### 3.7 What the person sees
 
