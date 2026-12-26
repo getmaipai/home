@@ -1,7 +1,8 @@
 # Module map
 
 Hand-written; names, not line numbers. Read this first, then open the file. For one screen or package page use the generated
-[code-map.md](code-map.md). Recipes ("where do I change X"): [recipes.md](recipes.md). Scripts: [process.md](process.md).
+[code-map.md](code-map.md). Every lib folder and route file with its first comment line and mount path: the generated
+[module-index.md](module-index.md). Recipes ("where do I change X"): [recipes.md](recipes.md). Scripts: [process.md](process.md).
 Rules that override everything: [../design/RULES.md](../design/RULES.md).
 
 ## Repo shape
