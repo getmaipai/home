@@ -103,6 +103,61 @@ describe("worker routes and session routes, with a Coding grant standing", () =>
   });
 });
 
+/** Jesse's ruling: an admin's explicit grant can let a specific teen use the local coder (and only that). Outside agents, send-to-agent, add-to-project and
+ * Full access stay refused for every child and teen, grant or not. */
+const outsideCalls = (): Array<[string, Promise<Response>]> => {
+  const a = "/api/code/accounts";
+  return [
+    ["GET accounts", call("GET", a)], ["PUT key", call("PUT", `${a}/anthropic/key`, { key: "sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" })],
+    ["POST check", call("POST", `${a}/claude_code/check`)], ["POST connect", call("POST", `${a}/codex/connect`)], ["GET usage", call("GET", `${a}/usage`)], ["GET limits", call("GET", `${a}/limits`)],
+    ["POST outside session", call("POST", "/api/code/sessions", body({ worker: "codex" }))], ["POST claude-code session", call("POST", "/api/code/sessions", body({ worker: "claude-code" }))],
+    ["GET codex choice", call("GET", `/api/code/workers/codex/sessions/${codexId}/choice`)], ["GET commands (outside)", call("GET", `${S(codexId)}/commands`)],
+    ["POST attachment (outside)", call("POST", `${S(codexId)}/messages`, { text: "go", attachments: [{ kind: "file", name: "a.txt", path: "a.txt" }] })],
+    ["PUT mode full_access (local)", call("PUT", `${S(localId)}/mode`, { mode: "full_access", confirm: "allow" })],
+    ["PUT mode full_access (outside)", call("PUT", `${S(claudeId)}/mode`, { mode: "full_access", confirm: "allow" })],
+    ["POST send-to-agent", call("POST", `${S(localId)}/send-to-agent`, { message_id: "cmsg-none" })],
+    ["POST add-to-project", call("POST", `${S(localId)}/add-to-project`, { message_id: "cmsg-none", part_index: 0 })],
+  ];
+};
+
+describe("a teen with an admin's explicit grant: the local coder only", () => {
+  test("the local coder session and turn are allowed", async () => {
+    become(VARIANTS[0]);
+    const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+    try {
+      expect((await call("POST", "/api/code/sessions", body())).status).toBe(201);
+      expect((await call("GET", S(localId))).status).toBe(200);
+      expect((await call("POST", `${S(localId)}/messages`, { text: "look at the readme" })).status).toBe(202);
+    } finally { admit.mockRestore(); }
+  });
+  test("every outside route is refused with the grant standing", async () => {
+    become(VARIANTS[0]);
+    const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+    try {
+      const got = await statuses(outsideCalls());
+      expect(got).toEqual(all403(Object.keys(got)));
+    } finally { admit.mockRestore(); }
+  });
+});
+
+describe("a teen without the grant, and a child with or without it", () => {
+  test("a teen with no grant is refused the local coder too (main's default: off for teens)", async () => {
+    become(VARIANTS[0]);
+    const got = await statuses([["POST session", call("POST", "/api/code/sessions", body())], ["GET session", call("GET", S(localId))], ["POST message", call("POST", `${S(localId)}/messages`, { text: "go" })]]);
+    expect(got).toEqual(all403(Object.keys(got)));
+  });
+  test("a child is refused the local coder without a grant, and every outside route even with an admitting grant", async () => {
+    become(VARIANTS[1]);
+    const noGrant = await statuses([["POST session", call("POST", "/api/code/sessions", body())], ["GET session", call("GET", S(localId))], ["POST message", call("POST", `${S(localId)}/messages`, { text: "go" })]]);
+    expect(noGrant).toEqual(all403(Object.keys(noGrant)));
+    const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+    try {
+      const got = await statuses(outsideCalls());
+      expect(got).toEqual(all403(Object.keys(got)));
+    } finally { admit.mockRestore(); }
+  });
+});
+
 describe("an adult is not refused (the gate is not a blanket 403)", () => {
   test("the owner reads their own accounts, helpers and the admin overview", async () => {
     expect((await call("GET", "/api/code/admin/outside")).status).toBe(200);

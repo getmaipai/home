@@ -10,7 +10,7 @@ import { CodingEventBody } from "@maipai/spec/gen/ts/coding-event-body.js";
 import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
 import { childIdsOf, parentIdOf, recordHelperEvent } from "@/lib/codingChildLinks";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
 import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
 import { newCodingRequestId, randomSuffix } from "@/lib/id";
@@ -114,7 +114,7 @@ export function unattendedMayEdit(path: string): boolean { return workspaceSafe(
  * A hard link already in a cloned repository, like a symlink swapped in between that check and the run, is covered only by the sandbox, not by this check. A path is checked when it is asked; a symlink swapped in between that check and the run is covered only by the sandbox, not by this check. */
 function unattendedActsAlone(person: PersonRow, sessionId: string, request: { effect: string; detail?: { path?: string } }, editsSoFar: number): boolean {
   if (request.effect === "file_write" && editsSoFar >= UNATTENDED_EDIT_CAP) return false;
-  if (audienceBand(person) !== "adult" || person.role === "guest" || person.deletedAt || !person.enabled || codingSessionRefusal(person) !== null) return false;
+  if (!isOutsideAgentAudience(person) || person.deletedAt || !person.enabled || codingSessionRefusal(person) !== null) return false;
   if (tainted.has(sessionId)) return false;
   if (request.effect === "command") return false;
   return request.effect !== "file_write" || (typeof request.detail?.path === "string" && unattendedMayEdit(request.detail.path));
