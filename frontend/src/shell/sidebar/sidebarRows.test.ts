@@ -49,7 +49,7 @@ describe("coding rows", () => {
     const icon = (kind: CodeSession["agent_kind"]) => buildSidebarRows({ threads: [thread("t", { codingSessionId: "s" })], sessions: [session("s", { agent_kind: kind })], codingOn: true, now }).t;
     expect(icon("claude_code")?.icon).toBe("terminal");
     expect(icon("codex")?.icon).toBe("code");
-    expect(icon("local")?.line).toBe("Idle");
+    expect(icon("local")?.line).toBe("Ready");
   });
   test("a working session shows the activity glyph and one word", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "working" })], codingOn: true, now });
@@ -57,7 +57,7 @@ describe("coding rows", () => {
   });
   test("a waiting session pins to Needs you with an amber badge and no time or question", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "needs_you", agent_kind: "claude_code", waiting_reason: "Asks to install a package", last_activity_at: ago(11) })], codingOn: true, now });
-    expect(rows.t).toMatchObject({ icon: "cpu", badge: "needs_you", attention: true, line: "Needs you" });
+    expect(rows.t).toMatchObject({ icon: "terminal", badge: "needs_you", attention: true, line: "Needs you" });
     expect(rows.t?.waited).toBeUndefined();
   });
   test("a failed session gets the red badge and one short word", () => {
