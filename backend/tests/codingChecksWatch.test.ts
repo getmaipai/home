@@ -327,6 +327,45 @@ describe("the fix-ready card", () => {
   });
 });
 
+describe("a fix turn across a restart, a pause or a block", () => {
+  const change = (who: { id: string }, sid: string) => appendCodingMessage({ sessionId: sid, personId: who.id, role: "agent", parts: [{ type: "changes", files: [{ path: "src/a.ts", additions: 3, deletions: 1 }], total: 1 }] });
+  async function started() { const ctx = setup(); githubHost({ runs: [failingRun()] }); await tick(30); const sent = fixFailedChecks(ctx.who, ctx.session.id); await settled(); return { ...ctx, sent }; }
+  const statuses = (who: { id: string }, sid: string) => checksParts(who, sid).map((p) => p.status);
+  test("a restart in the middle of a fix turn: the next tick settles the card to the Fix is ready card when the turn left changes", async () => {
+    const { who, session, sent } = await started();
+    __resetChecksWatchForTests(); // the hub restarts: the in-memory list of running fix turns is gone
+    change(who, session.id); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
+    await tick(60); await tick(120);
+    expect(statuses(who, session.id)).not.toContain("fixing"); expect(checksParts(who, session.id).filter((p) => p.status === "ready")).toHaveLength(1);
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.waiting_reason).toBe("Fix is ready: push it"); expect(writes).toEqual([]);
+  });
+  test("a restart in the middle of a fix turn that left nothing: the plain no-changes line, Fix it available again", async () => {
+    const { who, session, sent } = await started();
+    __resetChecksWatchForTests(); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled(); await tick(60);
+    const parts = checksParts(who, session.id);
+    expect(parts.some((p) => p.status === "fixing" || p.status === "ready")).toBe(false); expect(parts.find((p) => p.word === "No changes")).toBeTruthy(); expect(parts.filter((p) => p.status === "waiting")).toHaveLength(1);
+    expect(writes).toEqual([]);
+  });
+  test("a restart that lost the changes part still reads the session's own change count against what it was when Fix it ran", async () => {
+    const { who, session, sent } = await started();
+    __resetChecksWatchForTests(); updateSession(session.id, { changes: { files: 2, additions: 5, deletions: 1 } }); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled(); await tick(60);
+    expect(checksParts(who, session.id).filter((p) => p.status === "ready")).toHaveLength(1);
+  });
+  test("a paused fix turn is still running: the card stays 'fixing', and settles once the turn ends", async () => {
+    const { who, session, sent } = await started();
+    updateSession(session.id, { state: "paused" }); await tick(60); await tick(120);
+    expect(statuses(who, session.id)).toContain("fixing"); expect(checksParts(who, session.id).some((p) => p.status === "ready" || p.word === "No changes")).toBe(false);
+    change(who, session.id); updateSession(session.id, { state: "idle" }); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled(); await tick(180);
+    expect(checksParts(who, session.id).filter((p) => p.status === "ready")).toHaveLength(1); expect(writes).toEqual([]);
+  });
+  test("a blocked session keeps the card honest: no push card and no 'no changes' line while it needs the person", async () => {
+    const { who, session, sent } = await started();
+    updateSession(session.id, { state: "blocked" }); await tick(60); await tick(120);
+    expect(statuses(who, session.id)).toContain("fixing"); expect(checksParts(who, session.id).some((p) => p.action === "push" || p.word === "No changes")).toBe(false);
+    updateSession(session.id, { state: "idle" }); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
+  });
+});
+
 describe("submitTurn is still the only way a fix starts", () => {
   test("the watcher never calls submitTurn itself (source check)", () => {
     const src = readFileSync(new URL("../src/lib/codingChecksWatch.ts", import.meta.url), "utf8");

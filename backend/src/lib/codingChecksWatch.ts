@@ -51,7 +51,7 @@ const entries = new Map<string, Entry>(); // by pull request id; kept in memory,
 const fixing = new Map<string, string>(); // session id -> person id, for a fix turn Fix it (or auto-fix) started; the tick reads its result when the turn is over
 const declined = new Map<string, string>(); // pull request id -> row.updatedAt when adopt said no; asked again only when the row changes
 const pauses = new Map<string, { until: number; streak: number }>(); // by connection id: a rate limit stops every read for that connection
-export function __resetChecksWatchForTests(): void { __resetAutoFixForTests(); entries.clear(); pauses.clear(); declined.clear(); fixing.clear(); }
+export function __resetChecksWatchForTests(): void { __resetAutoFixForTests(); entries.clear(); pauses.clear(); declined.clear(); fixing.clear(); rebuilt = false; }
 
 type Row = typeof codingPullRequests.$inferSelect;
 const personOf = (id: string): PersonRow | undefined => db.select().from(people).where(eq(people.id, id)).get() as PersonRow | undefined;
@@ -135,10 +135,19 @@ function raise(person: PersonRow, row: Row, sessionId: string, head: string, ite
   return true;
 }
 
-const RUNNING = ["queued", "starting", "working", "needs_you"];
+// Still the fix turn's: running, waiting on a question, paused, or blocked (a blocked run needs the person; its own card says so, and this card stays honest: no push card, no "no changes").
+const RUNNING = ["queued", "starting", "working", "needs_you", "paused", "blocked"];
+let rebuilt = false; // after a start, the cards left at "fixing" are found once from the stored transcripts of the open pull requests (the list in memory is gone)
 /** A fix turn that has ended: with changes recorded after it, one "Fix is ready: push it" card (needs you, one notification); without, a plain note and Fix it stays available. Never pushes: the card
  *  offers the existing confirmed push (`POST /api/code/sessions/{id}/push` with `confirm: true`), which is the one push implementation. */
 function sweepFixTurns(counts: Counts): void {
+  if (!rebuilt) {
+    rebuilt = true;
+    for (const row of db.select().from(codingPullRequests).where(eq(codingPullRequests.state, "open")).all()) {
+      const sid = sessionIdOf(row);
+      if (sid && !fixing.has(sid) && find(row.personId, sid, (p) => p.status === "fixing")) fixing.set(sid, row.personId);
+    }
+  }
   for (const [sessionId, personId] of [...fixing]) {
     const person = personOf(personId); const session = person ? getSessionRow(personId, sessionId) : null;
     if (!person || !session) { fixing.delete(sessionId); continue; }
@@ -148,7 +157,7 @@ function sweepFixTurns(counts: Counts): void {
     fixing.delete(sessionId);
     if (!card) continue;
     const after = card.part.fix_after_seq ?? 0;
-    const changed = listCodingMessages(personId, sessionId).some((m) => m.seq > after && parts(m).some((p) => p.type === "changes" && p.total > 0));
+    const changed = listCodingMessages(personId, sessionId).some((m) => m.seq > after && parts(m).some((p) => p.type === "changes" && p.total > 0)) || (session.changes?.files ?? 0) > (card.part.fix_files_before ?? Number.MAX_SAFE_INTEGER);
     const base = { type: "checks" as const, request_id: newCodingRequestId(), pull_request: card.part.pull_request, head: card.part.head, state: card.part.state, items: card.part.items.map((i) => ({ name: i.name, state: i.state, kit_status: i.kit_status, word: i.word, ...(i.link ? { link: i.link } : {}) })) };
     if (changed) {
       setCardStatus(person, card, "fixed");
@@ -322,7 +331,7 @@ export function fixFailedChecks(person: PersonRow, sessionId: string): { turn_id
   markSessionTainted(sessionId);
   const sent = submitTurn(person, sessionId, fixMessage(card.part));
   const after = listCodingMessages(person.id, sessionId).filter((m) => m.role === "user").at(-1)?.seq ?? 0; // the fix turn's own message: its result is what comes after it
-  setCardStatus(person, card, "fixing", { fix_after_seq: after });
+  setCardStatus(person, card, "fixing", { fix_after_seq: after, fix_files_before: getSessionRow(person.id, sessionId)?.changes?.files ?? 0 });
   fixing.set(sessionId, person.id);
   return { turn_id: sent.turn_id };
 }
