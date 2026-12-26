@@ -66,8 +66,11 @@ describe("usage ring in the Changes tab", () => {
     const { ChangesTab } = await import("@/apps/code/SessionTabs");
     const props = { session: session as never, context: undefined, activity: { steps: [], files: [], changes: null } as never, onUndo: () => {}, onPush: () => {}, onPullRequest: () => {}, busy: false };
     const wrap = (node: React.ReactNode) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider>;
-    const withStorage = render(wrap(<ChangesTab {...props} storage={{ held_bytes: 6 * GB, cap_bytes: 20 * GB }} />));
-    expect(withStorage.container.querySelector('[data-slot="code-storage-block"] [data-slot="code-storage"]')?.getAttribute("title")).toBe("6 GB of 20 GB storage used");
+    const withStorage = render(wrap(<ChangesTab {...props} storage={{ held_bytes: 18 * GB, cap_bytes: 20 * GB }} />));
+    expect(withStorage.container.querySelector('[data-slot="code-storage-block"] [data-slot="code-storage"]')?.getAttribute("title")).toBe("18 GB of 20 GB storage used");
+    cleanup();
+    // Plenty of room left: the block is filler, so it stays out of the pane.
+    expect(render(wrap(<ChangesTab {...props} storage={{ held_bytes: 6 * GB, cap_bytes: 20 * GB }} />)).container.querySelector('[data-slot="code-storage-block"]')).toBeNull();
     cleanup();
     expect(render(wrap(<ChangesTab {...props} />)).container.querySelector('[data-slot="code-storage-block"]')).toBeNull();
   });
