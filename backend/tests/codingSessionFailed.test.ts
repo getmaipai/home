@@ -7,10 +7,10 @@ import { eq } from "drizzle-orm";
 import { listPending } from "@/lib/notifications";
 import { NOTIFICATION_TYPES } from "@/lib/notificationTypes";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { createCodingSession } from "@/lib/codingSessions";
+import { createCodingSession, updateSession } from "@/lib/codingSessions";
 import { __setWatchClockForTests, __resetWatchdogForTests, type WatchClock } from "@/lib/codingWatchdog";
 import { setCodingRuntime, stopCodingSession, submitTurn, sweepCodingSessionCaps, turnFinished, turnState, type CodingAgent } from "@/lib/codingTurns";
-import { __setFailedNoticeTriggerForTests, noticeSessionFailed, noticeSessionLimitStop } from "@/lib/codingFailedNotice";
+import { __setFailedNoticeTriggerForTests, noticeSessionBlocked, noticeSessionFailed, noticeSessionLimitStop } from "@/lib/codingFailedNotice";
 import { CODING_ALERT_TYPES } from "@/lib/closedPushType";
 import { waitingFor, __resetClosedPushSeenForTests } from "@/lib/closedPushWaiting";
 import { webPushDevices } from "@/db/schema";
@@ -95,5 +95,38 @@ describe("coding.session_failed", () => {
     const sent = submitTurn(a, s.id, "go"); await settled(); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
     const row = db.select().from(notificationDeliveries).where(eq(notificationDeliveries.typeId, "coding.session_failed")).get()!;
     expect(JSON.parse(row.values!)).toEqual({ session: s.id });
+  });
+});
+
+describe("a blocked unattended stop", () => {
+  const done = (p: Parameters<typeof listPending>[0]) => listPending(p).filter((n) => n.typeId === "coding.session_done");
+  // Two failed test cycles are already recorded; the third turn writes a file and the last test stamp still fails, so the run is BLOCKED.
+  async function blockedRun(a: ReturnType<typeof owner>) {
+    const s = createCodingSession(a, input({ mode: "unattended", confirm: "allow" }) as never);
+    updateSession(s.id, { unattendedCycles: [{ passed: false }, { passed: false }], tests: { exit: 1, summary: "1 fail", command: "bun test" } });
+    return s;
+  }
+  test("raises coding.session_failed once and no coding.session_done", async () => {
+    rig = startRig({ script: async (host) => { host.emit({ kind: "file_write", path: "a.ts" } as never); } });
+    const exec = (): AsyncIterable<{ exit: number }> => (async function* () { yield { exit: 0 }; })(); // every git step of the unattended branch succeeds
+    setCodingRuntime({ agent: rig.agent.agent, sandbox: { ...rig.sandbox.sandbox, exec } as never });
+    const a = owner(); const s = await blockedRun(a);
+    const sent = submitTurn(a, s.id, "go"); await settled(); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
+    expect(turnState(sent.turn_id)).toBe("done");
+    expect(failed(a)).toHaveLength(1); expect(done(a)).toHaveLength(0);
+    expect(failed(a)[0]!.text).not.toMatch(/\//);
+  });
+  test("a normal finish still raises coding.session_done only", async () => {
+    rig = startRig();
+    const a = owner(); const s = createCodingSession(a, input());
+    const sent = submitTurn(a, s.id, "go"); await settled(); rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
+    expect(done(a)).toHaveLength(1); expect(failed(a)).toHaveLength(0);
+  });
+  test("a teen, a child or an adult whose Coding is off gets nothing for a blocked stop", async () => {
+    rig = startRig(); const teen = person("teen"); const adult = person("adult");
+    setHouseholdSettingValue("coding.enabled", false);
+    noticeSessionBlocked({ id: "t1", sessionId: "sess-1", personId: adult.id }); await settled(); expect(failed(adult)).toHaveLength(0);
+    setHouseholdSettingValue("coding.enabled", true);
+    noticeSessionBlocked({ id: "t2", sessionId: "sess-1", personId: teen.id }); await settled(); expect(failed(teen)).toHaveLength(0);
   });
 });

@@ -35,3 +35,6 @@ export function noticeSessionFailed(turn: StoppedTurn): void {
 export function noticeSessionLimitStop(turn: StoppedTurn, reason: string): void {
   if (LIMIT_STOPS.has(reason)) noticeSessionFailed(turn);
 }
+
+/** An unattended run was marked blocked after repeated failing test cycles. It stands in for `coding.session_done` (the caller raises one or the other, never both); the repeat key matches a failed turn's, so one stop is one notice. */
+export function noticeSessionBlocked(turn: StoppedTurn): void { noticeSessionFailed(turn); }
