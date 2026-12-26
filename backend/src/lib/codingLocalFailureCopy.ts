@@ -1,6 +1,8 @@
 // R10: plain sentences (what went wrong, then what to do) for the local coder's own failure codes, and the detector for a full work folder. They reach the person through
 // the one failure-copy map (lib/codingFailureCopy.ts, which asks `localFailureLine` for any code it does not know). No raw model names, no resource words.
 
+// These sentences sit on the session's failure card, which has a Retry button, so they say "tap Retry". The stopped row in the thread is worded by the app
+// (frontend/src/apps/code/codeTranscript.ts `stopWords`, which says "send your message again"). The two mean the same thing for one code; keep them in step.
 export const LOCAL_FAILURE_COPY = {
   agent_idle: "The coding agent stopped answering, so Home ended this step. Tap Retry to try again, or stop the session.",
   folder_full: "The session's work folder is full, so the agent could not save its work. Free up room on this computer or delete files from the session, then tap Retry.",

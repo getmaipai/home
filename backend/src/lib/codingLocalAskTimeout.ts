@@ -1,6 +1,5 @@
 // The local coder's gate: silence is a no. A card that asks the person for a command or a file change and gets no answer closes as denied after the same
 // period a paired computer's card does, says so in plain words and leaves a line on the person's trail. An unattended run keeps asking, as it always has.
-import { recordCodingEvent } from "@/lib/codingEvents";
 import type { CodingPart } from "@/lib/codingTranscript";
 
 export const LOCAL_ASK_TIMEOUT_MS = 10 * 60_000;
@@ -23,8 +22,8 @@ export function startAskTimer(input: { computerMs: number | null; unattended: bo
   return ms === null ? null : setTimeout(expire, ms);
 }
 
-/** Called just before the held ask settles as denied: the card gets a plain line under it and the trail an `approval` line saying it timed out. */
-export function noteAskTimedOut(held: { sessionId: string; personId: string; effect: string; parts: CodingPart[] }): void {
+/** Called just before the held ask settles as denied: the card gets a plain line under it, and the ask is marked so the one `approval` line the settle writes says `timed_out` (not a second line saying denied). */
+export function noteAskTimedOut(held: { parts: CodingPart[]; timedOut?: boolean }): void {
   held.parts.push({ type: "notice", text: ASK_TIMED_OUT_NOTICE });
-  recordCodingEvent({ sessionId: held.sessionId, personId: held.personId, kind: "approval", detail: { what: held.effect, answer: "timed_out", scope: "once" } });
+  held.timedOut = true;
 }
