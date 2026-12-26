@@ -449,6 +449,8 @@ export function robotSceneBlock(deviceId: string, now = Date.now(), asked = fals
 
 /** The longest a look_now call waits for its picture. */
 export const LOOK_NOW_WAIT_MS = 8_000;
+/** A robot may take ten seconds to finish a visual seek. */
+export const VISUAL_SEEK_WAIT_MS = 12_000;
 const slowLookListeners = new Map<string, (line: string) => void>();
 /** The spoken path hears about a slow look_now here, so it can say the short line. Returns the unsubscribe. */
 export function onSlowLook(deviceId: string, listener: (line: string) => void): () => void {

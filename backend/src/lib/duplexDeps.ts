@@ -28,7 +28,7 @@ import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
 import { robotLookToWake } from "@/lib/robotLook";
-import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, waitForFreshLook } from "@/lib/robotVision";
+import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
@@ -589,7 +589,15 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       const visualSeek = !!robotDeviceId && isVisualSeekRequest(text);
       if (visualSeek && robotDeviceId) {
         markRobotSeek(robotDeviceId);
-        await waitForFreshLook(robotDeviceId, 6_000);
+        const seeking = runLookNow(robotDeviceId, VISUAL_SEEK_WAIT_MS);
+        await Promise.race([seeking.then(() => {}, () => {}), slow]);
+        if (filler !== null) {
+          const line = filler;
+          filler = null;
+          started = true;
+          yield line;
+        }
+        await seeking;
       }
       const heldResult = await takeHeld(text, options?.offerId, visualSeek || who?.speakerEvidence.level === "confirmed");
       const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));

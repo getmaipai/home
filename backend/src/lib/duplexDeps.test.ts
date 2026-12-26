@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { makeDuplexDeps, splitSentences } from "@/lib/duplexDeps";
 import { StreamSafetyRefusal } from "@/lib/turnShared";
+import { VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 
 const actor = { id: "person-sage" } as never;
 // speakerAgeBand() falls back to the child band for this fixture.
@@ -15,6 +16,10 @@ async function collect(iterable: AsyncIterable<string>): Promise<string[]> {
 type Call = { surface: string; text: string; opts: Record<string, unknown> };
 
 describe("makeDuplexDeps", () => {
+  test("visual seek wait covers the robot's ten-second search window", () => {
+    expect(VISUAL_SEEK_WAIT_MS).toBe(12_000);
+  });
+
   test("runs the turn on the robot surface with spoken true", async () => {
     const calls: Call[] = [];
     const fakeRunTurn = (a: unknown, surface: string, text: string, opts: Record<string, unknown>) => {
