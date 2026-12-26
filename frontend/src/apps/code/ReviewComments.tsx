@@ -13,7 +13,7 @@ import { reviewCommentsApi, type ReviewComment, type ReviewComments as ReviewCom
 /** The session's review comments (undefined until read, and for a session with no pull request or on any refusal). */
 export function useReviewComments(session: CodeSession): ReviewCommentsData | undefined {
   const hasPull = Boolean(session.pull_request);
-  const query = useQuery({ queryKey: ["code-review-comments", session.id, session.pull_request?.number ?? 0], queryFn: () => reviewCommentsApi.list(session.id), enabled: hasPull, retry: false, staleTime: 60_000 });
+  const query = useQuery({ queryKey: ["code-review-comments", session.id, session.pull_request?.number ?? 0], queryFn: () => reviewCommentsApi.list(session.id), enabled: hasPull, retry: false, staleTime: 0, refetchOnMount: "always" }); // a reopened Changes tab reads the host again; still no polling
   return hasPull ? query.data : undefined;
 }
 
