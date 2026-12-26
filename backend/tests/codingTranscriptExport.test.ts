@@ -125,10 +125,12 @@ describe("a teen with an admin's Code grant: own local-coder sessions only", () 
   const become = (role: "teen" | "child" | "guest") => { db.update(people).set({ role }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id); };
   // Main records no worker kind yet; the Phase 2 column is `worker` (null means the local coder).
   const addWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions ADD COLUMN worker text"); } catch { /* already there */ } };
+  const dropWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions DROP COLUMN worker"); } catch { /* not there */ } };
   const setWorker = (id: string, worker: string | null) => sqlite.run("UPDATE coding_sessions SET worker = ? WHERE id = ?", [worker, id]);
   const unknown = async () => (await client.get("/api/code/sessions/csess-abcdef123456/export")).text();
 
   test("a session whose worker kind is not recorded counts as an outside agent: refused", async () => {
+    dropWorkerColumn(); // as main stands today: no worker kind recorded
     const s = await make(); say(s.id, "user", [{ type: "text", text: "words" }]); grantCode(); become("teen");
     const body = await unknown();
     const res = await client.get(`/api/code/sessions/${s.id}/export`);

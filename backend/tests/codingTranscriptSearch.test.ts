@@ -21,6 +21,7 @@ const grantCode = (p: PersonRow) => {
 };
 // Main records no worker kind yet; the Phase 2 column is `worker` (null means the local coder). Added here the way the integration branch has it.
 const addWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions ADD COLUMN worker text"); } catch { /* already there */ } };
+const dropWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions DROP COLUMN worker"); } catch { /* not there */ } };
 const setWorker = (id: string, worker: string | null) => sqlite.run("UPDATE coding_sessions SET worker = ? WHERE id = ?", [worker, id]);
 import type { PersonRow } from "@/types";
 
@@ -133,15 +134,15 @@ describe("search inside coding sessions", () => {
 
 describe("a teen with an admin's Code grant: own local-coder sessions only", () => {
   test("a session whose worker kind is not recorded counts as an outside agent: refused", () => {
-    // runs before any test adds the worker column, as main stands today
-    const kid = person("person-codesearch-unknown-aaaa", "teen"); grantCode(kid); session("sess-unk", kid.id);
+    dropWorkerColumn(); // as main stands today: no worker kind recorded
+    const kid = person("person-codesearchunknownaaaa", "teen"); grantCode(kid); session("sess-unk", kid.id);
     say("sess-unk", kid.id, "user", [{ type: "text", text: "tapir unknown" }]);
     expect(searchChats(kid, "tapir").messages).toEqual([]);
   });
   test("allowed on their own local session; refused on an outside-agent session and on another person's", () => {
     addWorkerColumn();
-    const kid = person("person-codesearch-teengrant-aaa", "teen"); grantCode(kid);
-    const adult = person("person-codesearch-grownup-aaaaa");
+    const kid = person("person-codesearchteengrantaaa", "teen"); grantCode(kid);
+    const adult = person("person-codesearchgrownupaaaaa");
     session("sess-local", kid.id); say("sess-local", kid.id, "user", [{ type: "text", text: "meerkat local" }]);
     session("sess-codex", kid.id); setWorker("sess-codex", "codex"); say("sess-codex", kid.id, "user", [{ type: "text", text: "meerkat outside" }]);
     session("sess-adult", adult.id); say("sess-adult", adult.id, "user", [{ type: "text", text: "meerkat grownup" }]);
@@ -150,11 +151,11 @@ describe("a teen with an admin's Code grant: own local-coder sessions only", () 
   });
   test("an ungranted teen, a child with a grant and a guest get nothing, and Coding off gives an adult nothing", () => {
     addWorkerColumn();
-    const plain = person("person-codesearch-ungranted-aaa", "teen"); session("sess-plain", plain.id); say("sess-plain", plain.id, "user", [{ type: "text", text: "lemur one" }]);
-    const child = person("person-codesearch-childgrant-aa", "child"); grantCode(child); session("sess-child", child.id); say("sess-child", child.id, "user", [{ type: "text", text: "lemur two" }]);
-    const guest = person("person-codesearch-guestaaaaaaaaa", "guest"); grantCode(guest); session("sess-guest", guest.id); say("sess-guest", guest.id, "user", [{ type: "text", text: "lemur three" }]);
+    const plain = person("person-codesearchungrantedaaa", "teen"); session("sess-plain", plain.id); say("sess-plain", plain.id, "user", [{ type: "text", text: "lemur one" }]);
+    const child = person("person-codesearchchildgrantaa", "child"); grantCode(child); session("sess-child", child.id); say("sess-child", child.id, "user", [{ type: "text", text: "lemur two" }]);
+    const guest = person("person-codesearchguestaaaaaaaaa", "guest"); grantCode(guest); session("sess-guest", guest.id); say("sess-guest", guest.id, "user", [{ type: "text", text: "lemur three" }]);
     for (const who of [plain, child, guest]) expect(searchChats(who, "lemur")).toMatchObject({ messages: [] });
-    const sage = person("person-codesearch-coffadult-aaa"); session("sess-sage", sage.id); say("sess-sage", sage.id, "user", [{ type: "text", text: "lemur four" }]);
+    const sage = person("person-codesearchcoffadultaaa"); session("sess-sage", sage.id); say("sess-sage", sage.id, "user", [{ type: "text", text: "lemur four" }]);
     expect(searchChats(sage, "lemur").messages).toHaveLength(1);
     setHouseholdSettingValue("coding.enabled", false);
     expect(searchChats(sage, "lemur").messages).toEqual([]);
