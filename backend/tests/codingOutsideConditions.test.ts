@@ -6,7 +6,7 @@ import { people } from "@/db/schema";
 import * as apiKeys from "@/lib/apiKeys";
 import { createCodingSession, getCodingSession, listCodingSessionsForAdmin } from "@/lib/codingSessions";
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
-import { registerCodingAgent, submitTurn } from "@/lib/codingTurns";
+import { registerCodingAgent, submitTurn, workersAvailableFor } from "@/lib/codingTurns";
 import { outsideNoticeFor, setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { TestClient } from "./client";
 import { fakeAgent } from "./codingFakes";
@@ -93,5 +93,17 @@ describe("conditions 4 and 5 (accounts): outside workers are off until the perso
     has = false; rig.agent.finishAll();
     const b = person("adult"); const t = createCodingSession(b, input({ worker: "claude-code" }));
     expect(() => submitTurn(b, t.id, "two")).toThrow(/Accounts/);
+  });
+});
+
+describe("the picker's worker list", () => {
+  test("claude-api is not listed (no agent is registered for it), with or without a key; the others need a registered agent and the person's own credential", () => {
+    registerCodingAgent("codex", fakeAgent().agent);
+    setOutsideCredentialCheck((_p, w) => w === "claude-api" || w === "codex"); // a key for the Claude API is present, no agent is
+    expect(workersAvailableFor("p1")).toEqual(["local", "codex"]);
+    setOutsideCredentialCheck(() => false);
+    expect(workersAvailableFor("p1")).toEqual(["local"]);
+    setOutsideCredentialCheck(null);
+    expect(workersAvailableFor("p1")).toEqual(["local"]);
   });
 });
