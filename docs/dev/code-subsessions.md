@@ -21,7 +21,7 @@ Dev tier, explanation. A Code session keeps one main worker and hands parts of i
 
 ## Home tool for outside agents
 
-`homeToolsFor(worker)` returns `start_local_helper` for `codex` and `claude-code`, and nothing for `local` or `claude-api` (both run on Pi, which has no MCP). `callHomeTool` is what the ACP client's MCP stdio server calls; it only ever starts a local child. It is not connected to a live MCP server yet: the ACP track passes it in `session/new.mcpServers` and routes the agent's call to `callHomeTool`.
+`homeToolsFor(worker)` returns `start_local_helper` for `codex` and `claude-code`, and nothing for `local` or `claude-api` (both run on Pi, which has no MCP). `handleHomeMcpRequest(person, sessionId, request)` in `lib/codingHomeMcp.ts` is the one hook the ACP client calls for every MCP request that reaches the Home server (`initialize`, `tools/list`, `tools/call`), and `homeMcpOffered(worker)` says whether `session/new` should name the server. The ACP client does not call them yet; that wiring is the ACP track's. The tool only ever starts a local child.
 
 ## What the parent sees
 
