@@ -1,6 +1,6 @@
 import { __resetFeatureLevelsForTests } from "@/lib/featureLevels";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHouseholdCompanion } from "@/lib/householdCompanions";
 import { loadManifestOnly } from "@/lib/plugins";
@@ -71,6 +71,19 @@ describe("companion art model resolution", () => {
     delete json.states.idle.takes[0].model; delete json.states.idle.takes[0].quality; delete json.states.idle.takes[0].prompt_hash;
     expect(__parseStatesForTests(json).states.idle?.takes[0]?.model).toBeUndefined();
     expect(version.id).toBe("v-1"); expect(take.id).toBe("take-1");
+  });
+
+  test("a look history that cannot be read stops the save, and a missing one starts at the first version", () => {
+    const result = createHouseholdCompanion({ ...fixture.value.companion!, display_name: "Sequence test" }, { display_name: "Author", person_id: "art-test" });
+    if (!result.ok) throw new Error(result.error);
+    const id = result.value.id, meta = { source: "generated" as const, label: "Fox", width: 8, height: 8, from: null };
+    expect(addVersion(id, new Uint8Array([1]), meta).id).toBe("v-1");
+    const seq = join(root, id, "look", ".sequence");
+    rmSync(seq, { force: true }); mkdirSync(seq);
+    expect(() => addVersion(id, new Uint8Array([2]), meta)).toThrow("Home could not read this companion's look history. Check that the data folder is readable, then try again.");
+    expect(readLook(id).versions.map((v) => v.id)).toEqual(["v-1"]);
+    rmSync(seq, { recursive: true, force: true });
+    expect(addVersion(id, new Uint8Array([3]), meta).id).toBe("v-2");
   });
 
   test("guards submission source from implicit defaults", () => {

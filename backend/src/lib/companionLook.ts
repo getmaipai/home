@@ -272,7 +272,14 @@ export function addVersion(id: string, png: Uint8Array, meta: Omit<LookVersion, 
     return version;
   } catch (error) { rmSync(temp, { force: true }); rmSync(filePath, { force: true }); rmSync(join(dir, `${version.id}.orig.png`), { force: true }); throw error; }
 }
-function readFileSyncSafe(path: string): string { try { return readFileSync(path, "utf8"); } catch { return "0"; } }
+const LOOK_HISTORY_READ_LINE = "Home could not read this companion's look history. Check that the data folder is readable, then try again.";
+function readFileSyncSafe(path: string): string {
+  try { return readFileSync(path, "utf8"); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return "0";
+    throw new Error(LOOK_HISTORY_READ_LINE, { cause: error });
+  }
+}
 
 export function deleteVersion(id: string, versionId: string): boolean {
   lookFolder(id, true);
