@@ -19,6 +19,7 @@ import { limitsOfUpdate, adapterEnv, ACP_ADAPTERS, ACP_WORKERS, MCP_PASSTHROUGH_
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 import { resetDb } from "./reset-db";
 import { fakeSandbox } from "./codingFakes";
+import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import type { PersonRow } from "@/types";
 
 const STUB = join(import.meta.dir, "fixtures", "acp-stub.mjs");
@@ -194,8 +195,8 @@ describe("the Claude API worker is refused until it is wired", () => {
 
 describe("through the registry and a real session", () => {
   let restore: () => void = () => undefined;
-  beforeEach(() => { resetDb(); restore = isolateQueueProvidersForTests(); __resetCodingTurnsForTests(); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); __setMissingCodingPieceForTests(null); registerQueueProvider(codingQueueProvider); });
-  afterEach(() => { restore(); __resetCodingTurnsForTests(); });
+  beforeEach(() => { resetDb(); restore = isolateQueueProvidersForTests(); __resetCodingTurnsForTests(); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); __setMissingCodingPieceForTests(null); registerQueueProvider(codingQueueProvider); setOutsideCredentialCheck(() => true); });
+  afterEach(() => { setOutsideCredentialCheck(null); restore(); __resetCodingTurnsForTests(); });
   test("a codex session runs on the stub, its stream lands on the trail and the transcript, and the next turn resumes", async () => {
     const a = person();
     setCodingRuntime({ agent: { runTurn: async () => ({}) }, sandbox: fakeSandbox().sandbox });
