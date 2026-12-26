@@ -11,7 +11,7 @@ import { QUIET_HOLD_CLASS } from "@/lib/quietHoldClass";
 const SIBLINGS = ["coding.needs_you", "coding.session_done", "coding.session_failed"];
 
 describe("the coding alert types", () => {
-  test("the closed-phone list holds exactly the three siblings", () => { expect([...CODING_ALERT_TYPES].sort()).toEqual([...SIBLINGS].sort()); });
+  test("the closed-phone list holds exactly the three siblings", () => { expect([...CODING_ALERT_TYPES].map(String).sort()).toEqual([...SIBLINGS].sort()); });
   test.each(SIBLINGS)("%s is declared, configurable and has its Telegram switch in the settings registry", (id) => {
     const type = NOTIFICATION_TYPES.find((t) => t.id === id)!;
     expect(type.configurable).toBe(true);
