@@ -48,7 +48,8 @@ import type { Database } from "bun:sqlite";
 // CL-FOUNDATION: fact_type, belief_status, origin, cardinality, derived_from, blocked_until on memory_records
 // TRACKER-TICK: tracker_ticks table (who ticked a tracker check, and when; append-only)
 // CODE-PROJECT-01: coding_projects and coding_worktrees tables (a folder or repository Home owns, and one session's own worktree of it)
-export const CURRENT_SCHEMA_VERSION = 244;
+// P2-T3: coding_sessions.worker
+export const CURRENT_SCHEMA_VERSION = 245;
 
 export class SchemaTooNewError extends Error {
   constructor(
