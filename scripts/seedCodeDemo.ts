@@ -2,6 +2,8 @@
 // One paired computer ("Indigo Studio"), two projects on it, five sessions: active (needs you), done, failed, and two quiet ones.
 // Rows are written straight into the hub database like seedComp18Errands; runs only under MAIPAI_DEV_SEED=1 and twice is the same as once.
 import type { Database } from "bun:sqlite";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 import { mapTranscriptToTurns } from "../backend/src/lib/codingTranscriptTurns";
 import { diffCounts, REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES } from "../backend/src/lib/codingReplayFixtures";
 import { mapMessagesToTurnParts, type CodingMessageRow } from "../backend/src/lib/codingTurnParts";
@@ -224,5 +226,61 @@ export function seedDemoChats(db: Database, who: { sage: string; marlow: string;
       .run({ $id: turnId, $p: c.person, $surface: c.surface ?? "chat", $c: c.id, $u: c.user, $r: c.reply, $by: answeredBy, $media: c.media ? JSON.stringify(c.media) : null, $audio: c.audio ? JSON.stringify(c.audio) : null, $plugin: c.plugin ?? null, $at: at, $hlc: `${now}:0:chatdemo` });
     if (c.music) db.query("INSERT OR IGNORE INTO music_jobs (id, person_id, conversation_id, turn_id, companion_id, task, request, state, progress, created_at, updated_at, hlc) VALUES ($id, $p, $c, $t, $comp, 'song', '{}', 'done', 1, $at, $at, $hlc)")
       .run({ $id: `mj-${c.id.slice(5)}`, $p: c.person, $c: c.id, $t: turnId, $comp: companion?.id ?? null, $at: at, $hlc: `${now}:0:chatdemo` });
+  }
+}
+
+// ---------------------------------------------------------------- a project with real worktrees to sync
+
+const PROJECT_ID = "proj-demobramble";
+const SYNC_WORKTREES = [
+  { id: "wtree-democlean", branch: "maipai/demo-tags", title: "Add tag counts" },
+  { id: "wtree-democonflict", branch: "maipai/demo-sort-order", title: "Reword the sort note" },
+] as const;
+const GIT_DATE = "2026-01-05T10:00:00Z";
+
+/** Plain git with the machine's config left out and fixed dates, so the same seed makes the same commits. No network, no hooks. */
+function demoGit(cwd: string, args: string[]): string {
+  const run = Bun.spawnSync(["git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", ...args], {
+    cwd, stdout: "pipe", stderr: "pipe",
+    env: { PATH: process.env.PATH ?? "", HOME: cwd, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0",
+      GIT_AUTHOR_NAME: "Sage", GIT_AUTHOR_EMAIL: "sage@example.com", GIT_COMMITTER_NAME: "Sage", GIT_COMMITTER_EMAIL: "sage@example.com", GIT_AUTHOR_DATE: GIT_DATE, GIT_COMMITTER_DATE: GIT_DATE },
+  });
+  if (run.exitCode !== 0) throw new Error(`git ${args[0]} failed in the demo project: ${run.stderr.toString().trim()}`);
+  return run.stdout.toString();
+}
+
+/** Writes the demo repository and its two worktrees under the coding folder of this data folder. A coding folder outside the data folder seeds nothing. */
+function buildDemoRepo(projectsRoot: string, worktreesRoot: string): void {
+  const repo = join(projectsRoot, "bramble-notes");
+  if (existsSync(join(repo, ".git"))) return;
+  mkdirSync(repo, { recursive: true });
+  const put = (dir: string, file: string, text: string) => writeFileSync(join(dir, file), text);
+  demoGit(repo, ["init", "-q", "-b", "main"]);
+  put(repo, "sortNotes.txt", "Notes are sorted by date, oldest first.\nPinned notes stay on top.\n"); put(repo, "README.txt", "Bramble notes: a small notes app.\n");
+  demoGit(repo, ["add", "-A"]); demoGit(repo, ["commit", "-q", "-m", "Start the notes app"]);
+  demoGit(repo, ["remote", "add", "origin", "https://example.com/bramble/notes.git"]);
+  for (const w of SYNC_WORKTREES) { mkdirSync(join(worktreesRoot), { recursive: true }); demoGit(repo, ["worktree", "add", "-q", "-b", w.branch, join(worktreesRoot, w.id), "main"]); }
+  // The base branch moves on by two commits, one of them on the line the conflicting worktree also changes.
+  put(repo, "sortNotes.txt", "Notes are sorted by date, newest first.\nPinned notes stay on top.\n"); demoGit(repo, ["commit", "-q", "-am", "Sort newest first"]);
+  put(repo, "CHANGELOG.txt", "Newest notes come first.\n"); demoGit(repo, ["add", "-A"]); demoGit(repo, ["commit", "-q", "-m", "Add a changelog"]);
+  const clean = join(worktreesRoot, SYNC_WORKTREES[0].id); const conflict = join(worktreesRoot, SYNC_WORKTREES[1].id);
+  put(clean, "tags.txt", "work: 4\nhome: 7\n"); demoGit(clean, ["add", "-A"]); demoGit(clean, ["commit", "-q", "-m", "Count the notes under each tag"]);
+  put(conflict, "sortNotes.txt", "Notes are shown in the order you wrote them.\nPinned notes stay on top.\n"); demoGit(conflict, ["commit", "-q", "-am", "Describe the order in plain words"]);
+}
+
+/** The project `proj-demobramble` and two real worktrees: one 1 ahead and 2 behind its base with a clean update, one whose update from base conflicts in one file. Folders live only under the
+ * data folder's coding folder (the hub's own, MAIPAI_CODING_ROOT when set inside it); anything else seeds nothing. */
+export function seedCodeDemoProject(db: Database, personId: string, dataDir: string): void {
+  if (process.env.MAIPAI_DEV_SEED !== "1") return;
+  const data = resolve(dataDir); const codingRoot = resolve(process.env.MAIPAI_CODING_ROOT?.trim() || process.env.STACK_CODING_ROOT?.trim() || join(data, "coding"));
+  if (codingRoot !== data && !codingRoot.startsWith(data + sep)) return;
+  const personRoot = join(codingRoot, personId);
+  buildDemoRepo(join(personRoot, "projects"), join(personRoot, "worktrees", PROJECT_ID));
+  const at = new Date().toISOString(); const hlc = `${Date.now()}:0:codedemo`;
+  db.query("INSERT OR IGNORE INTO coding_projects (id, person_id, computer_id, name, kind, path, remote_url, default_branch, created_at, provenance, hlc, updated_at) VALUES ($id, $p, NULL, 'bramble-notes', 'repo', 'projects/bramble-notes', 'https://example.com/bramble/notes.git', 'main', $at, 'dev-seed', $hlc, $at)")
+    .run({ $id: PROJECT_ID, $p: personId, $at: at, $hlc: hlc });
+  for (const w of SYNC_WORKTREES) {
+    db.query("INSERT OR IGNORE INTO coding_worktrees (id, project_id, person_id, session_id, branch, base_branch, state, checkpoints, created_at, provenance, hlc, updated_at) VALUES ($id, $proj, $p, NULL, $branch, 'main', 'active', '[]', $at, 'dev-seed', $hlc, $at)")
+      .run({ $id: w.id, $proj: PROJECT_ID, $p: personId, $branch: w.branch, $at: at, $hlc: hlc });
   }
 }

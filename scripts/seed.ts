@@ -2,7 +2,7 @@
 // Intent: seed the demo household (Sage, Marlow, Nova) into a data folder for dev and screenshots.
 import { Database } from "bun:sqlite";
 import { join, resolve } from "node:path";
-import { seedCodeDemoSessions, seedDemoChats } from "./seedCodeDemo";
+import { seedCodeDemoProject, seedCodeDemoSessions, seedDemoChats } from "./seedCodeDemo";
 import { seedToursDisabledForCapture } from "./screenshotTourSeed";
 import { DEMO_ALBUMS, writeDemoMusic } from "./seedMusic";
 
@@ -122,6 +122,7 @@ export async function seedDemoHousehold(options: SeedOptions): Promise<SeedResul
     seedPodcastSkipPreview(db, people.sage);
     if (process.env.MAIPAI_DEV_SEED === "1") seedComp18Errands(db, people.sage, companionList.default_id);
     seedCodeDemoSessions(db, people.sage, companionList.default_id);
+    seedCodeDemoProject(db, people.sage, options.dataDir);
     const defaultCompanion = companionList.companions?.find((c) => c.id === companionList.default_id);
     seedDemoChats(db, people, { id: companionList.default_id, name: defaultCompanion?.name ?? defaultCompanion?.display_name ?? "Your companion" });
   } finally {
