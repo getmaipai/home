@@ -60,3 +60,37 @@ test("without session scope key 2 says no and key 1 allows once", async () => {
   await waitFor(() => expect(calls).toEqual([["creq-a", "deny", "once"]]));
   view.unmount();
 });
+
+// M5 / M3: at phone width (375) the answers stack one per row, and the plan is one thin row.
+const originalMatchMedia = window.matchMedia;
+const phoneWidth = () => { window.matchMedia = ((query: string) => ({ matches: query.includes("max-width"), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as never; };
+const restoreWidth = () => { window.matchMedia = originalMatchMedia; };
+
+test("M5: on a phone the pinned question lists its answers one per row; on a desktop they sit side by side", async () => {
+  const question = [msg(1, [{ type: "question", request_id: "creq-p", question: "Pin the starred ones first?", options: ["Yes, pinned first MaiPai suggests", "No, sort everything by date"] }])];
+  phoneWidth();
+  try {
+    const phone = open(question);
+    fireEvent.click(await within(phone.container).findByRole("button", { name: "Answer" }));
+    await waitFor(() => expect(phone.container.querySelector('[data-layout]')).not.toBeNull());
+    expect(phone.container.querySelector('[data-layout]')!.getAttribute("data-layout")).toBe("steps");
+    cleanup();
+  } finally { restoreWidth(); }
+  const desktop = open(question);
+  fireEvent.click(await within(desktop.container).findByRole("button", { name: "Answer" }));
+  await waitFor(() => expect(desktop.container.querySelector('[data-layout]')).not.toBeNull());
+  expect(desktop.container.querySelector('[data-layout]')!.getAttribute("data-layout")).toBe("inline");
+});
+
+test("M3: at 375 the plan is one thin row: a heading and a button, with the task card folded away", async () => {
+  phoneWidth();
+  try {
+    const view = open([msg(1, [{ type: "plan", items: [{ text: "Read the page", done: true }, { text: "Resize", done: false }] } as never])]);
+    const strip = await waitFor(() => { const el = view.container.querySelector('[data-slot="code-plan-strip"]'); if (!el) throw new Error("no strip"); return el as HTMLElement; });
+    expect(strip.textContent).toContain("Plan 1 of 2");
+    expect(strip.querySelector("button")!.getAttribute("aria-expanded")).toBe("false");
+    expect(strip.className).toContain("py-1");
+    expect(strip.className).not.toMatch(/sticky|fixed/);
+    expect(strip.children.length).toBeLessThanOrEqual(2);
+  } finally { restoreWidth(); }
+});
