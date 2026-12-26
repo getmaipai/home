@@ -7603,6 +7603,11 @@ msgid "Chat is down"
 msgstr "Chat caído"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/useChatAvailability.ts:122
+msgid "Chat is not ready"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:117
 msgid "settings.attention.health.title"
 msgstr ""
@@ -7617,6 +7622,11 @@ msgstr ""
 #, needs-review
 msgid "setting.resources.quiet_seconds.help"
 msgstr "El chat se simplifica solo si nadie ha chateado o hablado durante este número de segundos. El mínimo es 20, porque cambiar el modelo de chat tarda entre 20 y 60 segundos."
+
+#. js-lingui-explicit-id
+#: src/apps/chat/useChatAvailability.ts:122
+msgid "Chat is starting"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:231
@@ -7728,7 +7738,7 @@ msgid "Chat with {name} as it is on this screen, before you save. Nothing here i
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:136
+#: src/apps/chat/useChatAvailability.ts:138
 #, needs-review
 msgid "Chat works, but a part is down."
 msgstr "El chat funciona, pero una parte está caída."
@@ -7800,12 +7810,6 @@ msgstr "Revisar ahora"
 #: ../backend/src/lib/failureCopy.ts:187
 #, needs-review
 msgid "failure.composer.repairs.check"
-msgstr "Revisa Reparaciones"
-
-#. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:121
-#, needs-review
-msgid "Check Repairs"
 msgstr "Revisa Reparaciones"
 
 #. js-lingui-explicit-id
@@ -15949,6 +15953,7 @@ msgid "Fits in {time}."
 msgstr "Dura {time}."
 
 #. js-lingui-explicit-id
+#: src/apps/chat/useChatAvailability.ts:123
 #: src/apps/code/useCodeReadiness.ts:27
 #: src/shell/pages/RepairsPage.tsx:67
 #, needs-review
@@ -20056,7 +20061,7 @@ msgid "failure.composer.offline.child"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:119
+#: src/apps/chat/useChatAvailability.ts:121
 #, needs-review
 msgid "I'm taking a break. Ask a grown-up."
 msgstr "Estoy en pausa. Pregunta a un adulto."
@@ -29673,8 +29678,7 @@ msgid "failure.composer.memory.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:119
-#: src/apps/chat/useChatAvailability.ts:120
+#: src/apps/chat/useChatAvailability.ts:121
 #, needs-review
 msgid "One moment. Back soon."
 msgstr "Un momento. Vuelvo pronto."
@@ -30147,7 +30151,7 @@ msgid "failure.composer.repairs.open"
 msgstr "Abrir Reparaciones"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:136
+#: src/apps/chat/useChatAvailability.ts:138
 #, needs-review
 msgid "Open Repairs"
 msgstr "Abrir Reparaciones"
@@ -36305,7 +36309,7 @@ msgid "Searched once"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:129
+#: src/apps/chat/useChatAvailability.ts:131
 #, needs-review
 msgid "Searches may be limited right now."
 msgstr "Las búsquedas pueden estar limitadas ahora mismo."
@@ -38547,7 +38551,7 @@ msgid "Software"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:137
+#: src/apps/chat/useChatAvailability.ts:139
 #, needs-review
 msgid "Some chat features are limited."
 msgstr "Algunas funciones del chat están limitadas."
@@ -39820,7 +39824,7 @@ msgid "Still cutting out your picture"
 msgstr "Todavía recortando tu imagen"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:143
+#: src/apps/chat/useChatAvailability.ts:145
 #, needs-review
 msgid "Still installing. Ask a grown-up."
 msgstr "Sigo instalando. Pregunta a un adulto."
@@ -41885,7 +41889,7 @@ msgid "The AI decides what it will make"
 msgstr "La IA decide qué hará"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:144
+#: src/apps/chat/useChatAvailability.ts:146
 #, needs-review
 msgid "The AI is installing. Chat works after."
 msgstr "La IA se está instalando. El chat funciona después."
@@ -41894,12 +41898,6 @@ msgstr "La IA se está instalando. El chat funciona después."
 #: ../backend/src/lib/failureCopy.ts:243
 #, needs-review
 msgid "failure.composer.offline.adult"
-msgstr "La IA no responde."
-
-#. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:120
-#, needs-review
-msgid "The AI isn't answering."
 msgstr "La IA no responde."
 
 #. js-lingui-explicit-id

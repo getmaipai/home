@@ -6921,6 +6921,11 @@ msgid "Chat is down"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/useChatAvailability.ts:122
+msgid "Chat is not ready"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:117
 msgid "settings.attention.health.title"
 msgstr ""
@@ -6933,6 +6938,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1773
 msgid "setting.resources.quiet_seconds.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/useChatAvailability.ts:122
+msgid "Chat is starting"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7034,7 +7044,7 @@ msgid "Chat with {name} as it is on this screen, before you save. Nothing here i
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:136
+#: src/apps/chat/useChatAvailability.ts:138
 msgid "Chat works, but a part is down."
 msgstr ""
 
@@ -7100,11 +7110,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:187
 msgid "failure.composer.repairs.check"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:121
-msgid "Check Repairs"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14531,6 +14536,7 @@ msgid "Fits in {time}."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/useChatAvailability.ts:123
 #: src/apps/code/useCodeReadiness.ts:27
 #: src/shell/pages/RepairsPage.tsx:67
 msgid "Fix"
@@ -18274,7 +18280,7 @@ msgid "failure.composer.offline.child"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:119
+#: src/apps/chat/useChatAvailability.ts:121
 msgid "I'm taking a break. Ask a grown-up."
 msgstr ""
 
@@ -27080,8 +27086,7 @@ msgid "failure.composer.memory.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:119
-#: src/apps/chat/useChatAvailability.ts:120
+#: src/apps/chat/useChatAvailability.ts:121
 msgid "One moment. Back soon."
 msgstr ""
 
@@ -27517,7 +27522,7 @@ msgid "failure.composer.repairs.open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:136
+#: src/apps/chat/useChatAvailability.ts:138
 msgid "Open Repairs"
 msgstr ""
 
@@ -33158,7 +33163,7 @@ msgid "Searched once"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:129
+#: src/apps/chat/useChatAvailability.ts:131
 msgid "Searches may be limited right now."
 msgstr ""
 
@@ -35200,7 +35205,7 @@ msgid "Software"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:137
+#: src/apps/chat/useChatAvailability.ts:139
 msgid "Some chat features are limited."
 msgstr ""
 
@@ -36374,7 +36379,7 @@ msgid "Still cutting out your picture"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:143
+#: src/apps/chat/useChatAvailability.ts:145
 msgid "Still installing. Ask a grown-up."
 msgstr ""
 
@@ -38270,18 +38275,13 @@ msgid "The AI decides what it will make"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:144
+#: src/apps/chat/useChatAvailability.ts:146
 msgid "The AI is installing. Chat works after."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:243
 msgid "failure.composer.offline.adult"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/chat/useChatAvailability.ts:120
-msgid "The AI isn't answering."
 msgstr ""
 
 #. js-lingui-explicit-id

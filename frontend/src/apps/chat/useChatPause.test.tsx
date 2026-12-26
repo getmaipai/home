@@ -61,7 +61,7 @@ describe("the hub not answering (a restart)", () => {
   test("reads as starting with the restart line, no Repairs link yet", async () => {
     const v = await view({ role: "owner", age_band: "adult" });
     await waitFor(() => expect(v.result.current.availability).toBe("starting"));
-    expect(v.result.current.notice).toEqual({ text: "One moment. Back soon.", repairsLink: null });
+    expect(v.result.current.notice).toEqual({ text: "Chat is starting", repairsLink: null, level: "amber" });
   });
 
   test("a child gets the child words", async () => {
@@ -77,7 +77,7 @@ describe("the hub not answering (a restart)", () => {
     try {
       v.rerender();
       expect(v.result.current.availability).toBe("unavailable");
-      expect(v.result.current.notice).toEqual({ text: "The AI isn't answering.", repairsLink: "Check Repairs" });
+      expect(v.result.current.notice).toEqual({ text: "Chat is not ready", repairsLink: "Fix", level: "red" });
     } finally { Date.now = realNow; }
   });
 });
