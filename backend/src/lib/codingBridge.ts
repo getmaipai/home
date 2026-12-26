@@ -20,6 +20,7 @@ import { saveProjectNote } from "@/lib/codingProjectNotes";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
+import { noteAskTimedOut, startAskTimer } from "@/lib/codingLocalAskTimeout";
 import type { PersonRow } from "@/types";
 
 /** What the agent reports while it works. The Pi adapter maps its own event stream onto these. */
@@ -321,7 +322,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
-        const timer = computer ? setTimeout(() => { if (pending.has(requestId)) settleRequest(held, "deny"); }, computerAskTimeoutMs) : null;
+        const timer = startAskTimer({ computerMs: computer ? computerAskTimeoutMs : null, unattended: session.mode === "unattended" }, () => { if (pending.has(requestId)) { noteAskTimedOut(held); settleRequest(held, "deny"); } });
         const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { if (timer) clearTimeout(timer); resolve(answer); }, ...(computer ? { once: true } : {}) };
         pending.set(requestId, held);
         signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });

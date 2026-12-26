@@ -39,6 +39,7 @@ import { measureFirstClosing } from "@/lib/codingInstructions";
 import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 import { runWithIdleWatch } from "@/lib/codingLocalWatch";
+import { queueLocalCompaction } from "@/lib/codingLocalCompact";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -681,7 +682,7 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
   const earlier = messages.slice(0, -keep);
   if (earlier.length < 2) return { message: "There is too little thread to compact yet." };
   const agent = runtimeFor(runtime!, row.environmentId).agent;
-  if (!agent.compact) throw new CodingSessionError("bad_input", "This engine cannot compact yet.");
+  if (!agent.compact) { const queued = queueLocalCompaction(agent, (text) => submitTurn(person, sessionId, text)); if (queued) return queued; throw new CodingSessionError("bad_input", "This engine cannot compact yet."); }
   const thread = earlier.map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n");
   const trimNote = "[Oldest content trimmed.]\n\n";
   const safeThread = thread.length > 40_000 ? `${trimNote}${thread.slice(-(40_000 - trimNote.length))}` : thread;
