@@ -11,6 +11,9 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingProjects, codingWorktrees } from "@/db/schema";
 import { CodingSessionError, getSessionRow, requireCodingAccess } from "@/lib/codingSessions";
+import { recordCodingEvent } from "@/lib/codingEvents";
+import { openPullRequestOnHost } from "@/lib/codingPullRequest";
+import { pullRequestForWorktree, requirePullRequestAccess, upsertPullRequest } from "@/lib/codingPullRequestStore";
 import { ensureProjectsRoot, parseStoredRepoPath, resolveBrowseTarget } from "@/lib/codingImportRoots";
 import { activeScanner } from "@/lib/codingShare";
 import { gitCredentialFor, listGitConnections, markGitConnectionFailing, type GitCredential } from "@/lib/gitConnections";
@@ -319,10 +322,19 @@ async function resolveRemote(person: PersonRow, repoDir: string, doing: "push" |
   return { url, credential, allowFile };
 }
 
+let pushUrlForTests: string | null = null;
+/** Test seam: the push goes to this local bare repository while the remote's own https address (and the connection to its host) is still resolved and checked as in production. */
+export function __setWorktreePushUrlForTests(url: string | null): void { pushUrlForTests = url; }
+
 /** The person's click on Push: the worktree's own branch to the repository's own remote, from a clean copy, after the tree and secret checks. Never forced, never the default or base branch. */
 export async function pushWorktree(person: PersonRow, projectId: string, id: string, confirm: boolean): Promise<void> {
   requireCodingAccess(person);
   const { project, wt } = ownWorktree(person, projectId, id);
+  await pushWorktreeChecked(person, project, wt, confirm);
+}
+
+/** The whole push, shared with the worktree pull request: returns the checked remote (its https address without credentials, or the local file path), the connection that pushed, and the worktree's folder. */
+async function pushWorktreeChecked(person: PersonRow, project: ProjectRow, wt: WorktreeRow, confirm: boolean): Promise<{ remoteUrl: string; credential: GitCredential | null; dir: string }> {
   if (!confirm) throw new CodingSessionError("bad_input", "Push needs your confirmation. Check the changes, then confirm the push.");
   if (!wt.branch.startsWith("maipai/") || wt.branch === wt.baseBranch || wt.branch === project.defaultBranch) throw new CodingSessionError("bad_input", "Home only pushes a worktree's own maipai/ branch, never the main branch. Open a pull request from that branch instead.");
   const dir = await liveDir(person, project, wt);
@@ -342,13 +354,45 @@ export async function pushWorktree(person: PersonRow, projectId: string, id: str
       const first = found[0]!;
       throw new CodingSessionError("bad_input", `The secret check found ${found.length === 1 ? "a secret" : `${found.length} secrets`} in your commits, first at ${first.path} line ${first.line}. Remove ${found.length === 1 ? "it" : "them"}, commit, and push again.`);
     }
-    const pushed = await runGit(["push", "--porcelain", "--no-verify", url, `refs/heads/${wt.branch}:refs/heads/${wt.branch}`],
-      { cwd: copy, ...(credential ? { token: credential.token, credentialUser: userFor(credential), credentialHost: credential.host } : {}), allowFile, timeoutMs: NETWORK_MS });
+    const target = pushUrlForTests && gitAllowsFileRemotes() ? pushUrlForTests : url;
+    const pushed = await runGit(["push", "--porcelain", "--no-verify", target, `refs/heads/${wt.branch}:refs/heads/${wt.branch}`],
+      { cwd: copy, ...(credential ? { token: credential.token, credentialUser: userFor(credential), credentialHost: credential.host } : {}), allowFile: allowFile || target !== url, timeoutMs: NETWORK_MS });
     if (pushed.code !== 0) throw await pushFailure(person.id, credential, `${pushed.stderr}\n${pushed.stdout}`);
   } finally { await fs.rm(copy, { recursive: true, force: true }); }
   touch(wt.id, { pushedAt: now() });
   appendLogLine(`coding worktree_pushed`);
+  return { remoteUrl: url, credential, dir };
 }
+
+/** CODE-PR-04: the person's click on "Open pull request" for a worktree. Same push, secret scan and confirmation as Push, then one POST through the shared host call; stored as the
+ *  one pull request of this branch (asking again returns it). Adults only (`requirePullRequestAccess`), the worktree's own `maipai/` branch only, never the default branch. */
+export async function createWorktreePullRequest(person: PersonRow, projectId: string, id: string, input: { confirm: boolean; title?: string | undefined; draft?: boolean | undefined }): Promise<{ url: string; number: number; draft: boolean }> {
+  requirePullRequestAccess(person);
+  const { project, wt } = ownWorktree(person, projectId, id);
+  const existing = pullRequestForWorktree(person, wt.id);
+  if (existing) return { url: existing.url, number: existing.number, draft: existing.draft }; // one open pull request per branch
+  const pushed = await pushWorktreeChecked(person, project, wt, input.confirm);
+  const target = pushed.credential ? hostedRepoOf(pushed.remoteUrl) : null;
+  if (!pushed.credential || !target) throw new CodingSessionError("bad_input", "Home opens pull requests on GitHub or Gitea through a connection you made. Point this project's remote at its https address on a connected host, then try again; the branch is already pushed.");
+  const head = (await guard(() => pg.git(pushed.dir, ["rev-parse", "HEAD"]))).stdout.trim();
+  const session = wt.sessionId ? getSessionRow(person.id, wt.sessionId) : null;
+  const title = input.title ?? session?.title ?? wt.branch.replace(/^maipai\//, "").replace(/[-_]+/g, " ");
+  const pr = await openPullRequestOnHost(person, pushed.credential, { owner: target.owner, name: target.name, title, head: wt.branch, base: wt.baseBranch, draft: input.draft ?? true });
+  upsertPullRequest(person, { sessionId: session ? session.id : null, worktreeId: wt.id, connectionId: pushed.credential.id, hostKind: pushed.credential.kind, number: pr.number, url: pr.url, draft: pr.draft, headSha: /^[0-9a-f]{7,64}$/.test(head) ? head : null });
+  if (session) recordCodingEvent({ sessionId: session.id, personId: person.id, kind: "pull_request", detail: { url: pr.url } });
+  appendLogLine(`coding worktree_pull_request_opened`);
+  return pr;
+}
+
+/** `owner` and repository name of an https remote such as https://github.com/owner/repo.git, or null. */
+function hostedRepoOf(remote: string): { owner: string; name: string } | null {
+  try {
+    const parts = new URL(remote).pathname.split("/").filter(Boolean);
+    const name = (parts[parts.length - 1] ?? "").replace(/\.git$/, "");
+    return parts.length >= 2 && parts[0] && name ? { owner: parts[0], name } : null;
+  } catch { return null; }
+}
+
 
 export async function finishWorktree(person: PersonRow, projectId: string, id: string): Promise<WorktreeWire> {
   requireCodingAccess(person);

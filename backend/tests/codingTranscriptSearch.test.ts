@@ -26,7 +26,7 @@ const setWorker = (id: string, worker: string | null) => sqlite.run("UPDATE codi
 import type { PersonRow } from "@/types";
 
 const now = "2026-12-22T12:00:00.000Z";
-function person(id: string, role: "owner" | "adult" | "teen" | "child" = "adult"): PersonRow {
+function person(id: string, role: "owner" | "admin" | "adult" | "teen" | "child" | "guest" = "adult"): PersonRow {
   db.insert(people).values({ id, displayName: id, role, avatarSeed: id, source: "local", createdAt: now, updatedAt: now, hlc: "1:0:test" }).run();
   return db.select().from(people).where(eq(people.id, id)).get() as PersonRow;
 }

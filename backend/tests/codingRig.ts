@@ -14,7 +14,7 @@ import type { PersonRow } from "@/types";
 
 export const ENV = "cenv-abcdef12";
 export const input = (over: object = {}) => ({ title: "Fix the thermostat bug", repo: { kind: "none" as const, base_branch: "main", work_branch: "code/fix" }, environment_id: ENV, ...over });
-export function person(role: "owner" | "adult" | "teen" | "child" = "adult"): PersonRow {
+export function person(role: "owner" | "admin" | "adult" | "teen" | "child" | "guest" = "adult"): PersonRow {
   const id = newPersonId(); const at = new Date().toISOString();
   return db.insert(people).values({ id, displayName: "Willow", role, avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
 }

@@ -74,6 +74,7 @@ export const HLC_BEARING_TABLES = [
   "coding_helpers",
   "coding_outside_sends",
   "coding_sandbox_ends",
+  "coding_pull_requests",
   "goals",
   "goal_reviews",
   "inferred_likes",
