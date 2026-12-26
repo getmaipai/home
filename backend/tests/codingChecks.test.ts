@@ -341,9 +341,10 @@ describe("review fixes", () => {
     const { who, target } = connect();
     on(PR, () => new Response("{}", { status: 200, headers: { "content-length": "9000000" } }));
     const declared = await readWithFreshBucket(who, target); expect(declared.state).toBe("unknown"); expect(declared.message).toBeTruthy();
+    // The stream is finite on purpose: a reader that ignores the cap fails the assertion instead of eating memory.
     let pulls = 0; const chunk = new Uint8Array(64 * 1024).fill(32);
-    on(PR, () => new Response(new ReadableStream({ pull(c) { pulls++; c.enqueue(chunk); } }), { status: 200 }));
-    const endless = await readWithFreshBucket(who, target); expect(endless.state).toBe("unknown"); expect(pulls).toBeLessThan(200);
+    on(PR, () => new Response(new ReadableStream({ pull(c) { pulls++; if (pulls > 150) c.close(); else c.enqueue(chunk); } }), { status: 200 }));
+    const endless = await readWithFreshBucket(who, target); expect(endless.state).toBe("unknown"); expect(pulls).toBeLessThan(100);
   });
   test("pacing holds across reads: two reads with no reset spend six tokens", async () => {
     const { who, target, conn } = connect(); githubHost({ runs: [run()] });

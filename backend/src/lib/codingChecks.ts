@@ -89,10 +89,11 @@ async function readBounded(res: Response, limit: number, truncate = false): Prom
   const declared = Number(res.headers.get("content-length"));
   if (!truncate && Number.isFinite(declared) && declared > limit) { await res.body?.cancel().catch(() => undefined); return null; }
   if (!res.body) return "";
-  const reader = res.body.getReader(); const decoder = new TextDecoder(); let out = ""; let bytes = 0;
+  const reader = res.body.getReader(); const decoder = new TextDecoder(); let out = ""; let bytes = 0; const deadline = Date.now() + TIMEOUTS.codingChecksMs;
   try {
     for (;;) {
       const { done, value } = await reader.read(); if (done) break;
+      if (Date.now() > deadline) { await reader.cancel().catch(() => undefined); return truncate ? out : null; } // a slow trickle ends with the call's own time limit
       bytes += value.byteLength;
       if (bytes > limit) { await reader.cancel().catch(() => undefined); return truncate ? out + decoder.decode(value.subarray(0, Math.max(0, limit - (bytes - value.byteLength)))) : null; }
       out += decoder.decode(value, { stream: true });
