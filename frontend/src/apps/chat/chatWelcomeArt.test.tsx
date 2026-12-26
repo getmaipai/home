@@ -19,7 +19,7 @@ afterEach(() => cleanup());
 const ART = "img[src^='/chat-art/']";
 
 describe("chat welcome", () => {
-  test("shows a line for the person by first name with no companion picture, name, or assistant line", async () => {
+  test("shows one quiet heading with no greeting, companion picture, name, or assistant line", async () => {
     const oldSettings = api.settingsValues;
     const oldCompanions = api.companions;
     api.settingsValues = (async () => [{ key: "persona.active_id", value: "sprout", source: "user", label: "Personality", level: "basic", secret: false }]) as unknown as typeof api.settingsValues;
@@ -28,7 +28,7 @@ describe("chat welcome", () => {
       const view = renderWithQueryClient(<Harness />);
       await waitFor(() => expect(view.container.querySelector('[data-slot="empty-state-greeting"]')).not.toBeNull());
       const greeting = view.container.querySelector('[data-slot="empty-state-greeting"]')!;
-      expect(greeting.textContent).toContain("Sage");
+      expect(greeting.textContent).toBe("What are we doing?");
       expect(greeting.textContent).not.toContain("Rivera");
       expect(view.queryByText("Sprout")).toBeNull();
       expect(view.queryByText("How can I help you today?")).toBeNull();

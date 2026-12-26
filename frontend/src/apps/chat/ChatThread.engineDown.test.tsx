@@ -142,16 +142,10 @@ describe("engine-dependent reply controls", () => {
 });
 
 describe("starter suggestions", () => {
-  test("every starter chip is disabled while chat is paused or starting, and clicking one sends nothing", async () => {
-    const run = mock(async function* () { yield { content: [{ type: "text" as const, text: "hi" }] }; });
-    for (const state of ["unavailable", "starting"] as const) {
-      const view = renderThread(state, { initialMessages: [], adapter: { run } });
-      const chips = Array.from(view.container.querySelectorAll<HTMLButtonElement>('[data-slot="empty-state-suggestion"]'));
-      expect(chips.length).toBe(4);
-      for (const chip of chips) expect(isDisabled(chip)).toBe(true);
-      fireEvent.click(chips[0]!);
-      await new Promise((resolve) => setTimeout(resolve, 30));
-      expect(run).not.toHaveBeenCalled();
+  test("New draws no suggestion chips in plain chat, paused, starting or ready (track F: one quiet heading, then the composer)", () => {
+    for (const state of ["unavailable", "starting", "ready"] as const) {
+      const view = renderThread(state, { initialMessages: [] });
+      expect(view.container.querySelectorAll('[data-slot="empty-state-suggestion"]').length).toBe(0);
       view.unmount();
     }
   });

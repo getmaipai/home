@@ -24,7 +24,6 @@ import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { useComposerDraftRestore } from "@/apps/chat/composerDraftRestore";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
-import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
@@ -38,6 +37,7 @@ import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
+import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { CodeComposerContexts } from "./codeShared";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
@@ -57,7 +57,7 @@ export interface CodeThreadState {
   busy: boolean;
   /** W2-B: who the session speaks as (the person's own companion), so the composer can name them. */
   speaker?: { name: string; voice_id: string | null };
-  stage: { label: string; elapsed: string } | null;
+  stage: { label: string; elapsed: string; startedAt?: number } | null;
   held: readonly PendingAction[];
   queued: readonly { id: string; text: string }[];
   failure: string | null;
@@ -115,13 +115,27 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
     m.parts.forEach((p, i) => { if (p.type === "stopped" && !(hideErrorStop && p.reason === "error" && mi === lastReal)) lastStop = { mi, i }; });
   });
   messages.forEach((m, mi) => {
-    if (m.role === "system" || m.parts.every((p) => p.type === "usage")) return;
+    // Decision 26: the system's own notice is where a plain chat turned into code, drawn as the "Project attached" line.
+    if (m.role === "system") { if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
+    if (m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
     if (m.role === "user") { out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") }] }); return; }
-    const content: Exclude<ThreadMessageLike["content"], string> extends readonly (infer P)[] ? P[] : never = [];
+    type Content = Exclude<ThreadMessageLike["content"], string> extends readonly (infer P)[] ? P[] : never;
+    let content: Content = [];
+    // Decision 22: a companion's side answer or picture is its own turn in the thread; the agent's parts around it stay the agent's.
+    let author = "agent"; let turn = 0;
+    const flush = (last: boolean) => {
+      if (content.length === 0) return;
+      out.push({ id: turn === 0 ? m.id : `${m.id}~${turn}`, role: "assistant", createdAt, content, metadata: { custom: { author } }, status: last && running && mi === messages.length - 1 ? { type: "running" } : { type: "complete", reason: "stop" } });
+      turn += 1; content = [];
+    };
     m.parts.forEach((p, i) => {
       const id = `${m.id}:${i}`;
+      const by = (p.type === "text" || p.type === "image") && p.author?.kind === "companion" ? `companion:${p.author.id}` : "agent";
+      if (by !== author && (p.type === "text" || p.type === "image")) { flush(false); author = by; }
+      else if (by === "agent" && author !== "agent" && p.type !== "text" && p.type !== "image") { flush(false); author = "agent"; }
       if (p.type === "text") content.push({ type: "text", text: p.text });
+      else if (p.type === "image") content.push({ type: "tool-call", toolCallId: id, toolName: "image", args: { src: p.src, alt: p.alt, action: p.action ?? "" }, result: {} });
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
       else if (p.type === "subagent") content.push({ type: "tool-call", toolCallId: id, toolName: "subagent", args: { task: p.task, steps: p.steps, ok: p.ok }, result: {} });
@@ -136,8 +150,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       else if (p.type === "notice") content.push({ type: "tool-call", toolCallId: id, toolName: "notice", args: { text: p.text }, result: {} });
       else if (p.type === "changes") content.push({ type: "tool-call", toolCallId: id, toolName: "changes", args: { files: p.files, total: p.total }, result: {} });
     });
-    if (content.length === 0) return;
-    out.push({ id: m.id, role: "assistant", createdAt, content, status: running && mi === messages.length - 1 ? { type: "running" } : { type: "complete", reason: "stop" } });
+    flush(true);
   });
   return out;
 }
@@ -207,7 +220,9 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const lines = outputLines(typeof result?.output === "string" ? result.output : undefined);
       return <TerminalBlock command={String(args.summary ?? "")} lines={lines.lines} truncated={lines.truncated} done={result !== undefined} streaming={result === undefined} exitCode={typeof result?.exit_code === "number" ? result.exit_code : 0} />;
     }
-    case "file_write": return <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Changed {path}", message: "Changed {path}", values: { path: String(args.summary ?? "") } })}</p>;
+    case "file_write": return fileDiffNode(String(args.summary ?? ""), result?.output);
+    case "attached": return <ProjectAttached project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined} />;
+    case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
     case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
     case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
     case "subagent": return <div className="text-body text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
@@ -248,6 +263,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
 };
 
 const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => { const s = useState_(); return <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, s)}</>; };
+const AuthorMarkSlot = () => { const s = useState_(); return <CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={i18n._({ id: "Local coder", message: "Local coder" })} />; };
 const Welcome = () => <p className="p-6 text-center text-body text-muted-foreground">{i18n._({ id: "Nothing yet. Tell the agent what to do.", message: "Nothing yet. Tell the agent what to do." })}</p>;
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
@@ -259,7 +275,7 @@ const Queue = () => {
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
     {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
-    {s.stage && waiting.length === 0 ? <ThinkingIndicator label={s.stage.label} elapsed={s.stage.elapsed} /> : null}
+    {s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt) : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <MessageQueue width="fill" cancelLabel={i18n._({ id: "Take back", message: "Take back" })} running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} /> : null}
     {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : s.retryAllowed === false ? undefined : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
@@ -313,7 +329,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
 export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false }: { answering?: boolean; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {

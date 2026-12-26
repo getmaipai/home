@@ -1,0 +1,81 @@
+// Track F (decision 22): one thread, coding parts drawn by kit Elements, companion turns and agent turns marked by who made them,
+// a companion picture with "Add to project" and "Send to agent", and the privacy line.
+import { afterEach, describe, expect, test } from "bun:test";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { toThreadMessages } from "./CodeThread";
+import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, toolBurstNode } from "./codeThreadParts";
+import type { CodeMessage } from "./codeApi";
+
+afterEach(cleanup);
+const at = "2026-12-25T10:00:00.000Z";
+const companion = { kind: "companion" as const, id: "clover" };
+
+describe("turns are split by who made them", () => {
+  const messages = [{ id: "m1", seq: 1, role: "agent", created_at: at, parts: [
+    { type: "text", text: "Fixing the sort." },
+    { type: "text", text: "Side note from me.", author: companion },
+    { type: "image", src: "/chat-art/music.webp", alt: "A sketch", author: companion, action: "add_to_project" },
+    { type: "text", text: "Back to the agent." },
+  ] }] as unknown as CodeMessage[];
+  test("a companion run of parts becomes its own assistant message with its author; agent parts stay agent", () => {
+    const out = toThreadMessages(messages, false);
+    expect(out.map((m) => authorOf(m))).toEqual(["agent", "companion:clover", "agent"]);
+    expect(out[1]!.content).toHaveLength(2);
+  });
+  test("a part with no author is the agent's", () => {
+    expect(authorOf({ role: "assistant", content: [] })).toBe("agent");
+  });
+});
+
+describe("the tool burst", () => {
+  test("a run of tool use is one collapsed line", () => {
+    const { container } = render(<>{toolBurstNode([{ name: "read", summary: "a.ts" }, { name: "read", summary: "b.ts" }, { name: "command", summary: "bun test", failed: true }])}</>);
+    expect(container.querySelector("[data-slot=tool-group-burst]")?.textContent).toContain("Read 2 files, ran 1 command");
+  });
+});
+
+describe("diff of a file change", () => {
+  test("the agent's patch text is handed to the kit diff", () => {
+    expect(diffOf("@@ -1 +1 @@\n-a\n+b")).toContain("+b");
+    expect(diffOf("just words")).toBeUndefined();
+  });
+});
+
+describe("who spoke", () => {
+  test("a companion turn names the companion, an agent turn names the agent", () => {
+    expect(render(<AuthorMark author="companion:clover" companionName="Clover" agentName="Local coder" />).container.textContent).toContain("Clover");
+    cleanup();
+    expect(render(<AuthorMark author="agent" companionName="Clover" agentName="Local coder" />).container.textContent).toContain("Local coder");
+  });
+});
+
+describe("the companion's picture", () => {
+  test("Add to project and Send to agent are separate; nothing is added or sent until pressed; the privacy line is there", () => {
+    const calls: string[] = [];
+    const { getByText, container } = render(<CompanionPicture src="/x.webp" alt="A sketch" onAdd={() => calls.push("add")} onSend={() => calls.push("send")} />);
+    expect(calls).toEqual([]);
+    expect(container.textContent).toContain("stays on this hub");
+    fireEvent.click(getByText("Add to project"));
+    expect(calls).toEqual(["add"]);
+    fireEvent.click(getByText("Send to agent"));
+    expect(calls).toEqual(["add", "send"]);
+  });
+  test("the privacy line says only a sent answer reaches an outside agent", () => {
+    expect(render(<PrivacyLine />).container.textContent).toContain("Only what you send to the agent");
+  });
+});
+
+import { HelpersList, ProjectAttached, workerWords } from "./codeThreadParts";
+describe("helpers and the attached line", () => {
+  test("a helper card shows worker, branch, state and Open; its request sits on the card", () => {
+    let opened = 0;
+    const { container, getByText } = render(<HelpersList cards={[{ helper: { id: "h", title: "Redraw the cover grid", state: "needs_you", worker: workerWords("claude_code"), branch: "code/grid" }, onOpen: () => { opened += 1; }, request: <p>Install a package?</p> }]} />);
+    const text = container.textContent!;
+    for (const part of ["Redraw the cover grid", "Claude Code", "code/grid", "needs you", "Install a package?"]) expect(text).toContain(part);
+    fireEvent.click(getByText("Open"));
+    expect(opened).toBe(1);
+  });
+  test("the attached line names the project and where it runs", () => {
+    expect(render(<ProjectAttached project="clover-site" where="Studio, fix/footer" />).container.textContent).toBe("Project attached: clover-site Studio, fix/footer");
+  });
+});

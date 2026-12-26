@@ -38,7 +38,7 @@ const settle = () => new Promise((r) => setTimeout(r, 40));
 describe("the chat's code cards", () => {
   test("six parts carry only the session id, each bound to one shipped Element", () => {
     const made = codeSessionParts({ session_id: "csess-abc123" }) as unknown as { name: string; data: unknown }[];
-    expect(made.map((p) => p.name).sort()).toEqual(["code-actions", "code-changes", "code-plan", "code-question", "code-request", "code-task"]);
+    expect(made.map((p) => p.name).sort()).toEqual(["code-actions", "code-attached", "code-changes", "code-helpers", "code-plan", "code-question", "code-request", "code-task"]);
     for (const p of made) { expect(p.data).toEqual({ session_id: "csess-abc123" }); expect(DATA_BINDINGS.filter((b) => b.name === p.name)).toHaveLength(1); }
     expect(codeSessionParts(undefined)).toEqual([]);
   });

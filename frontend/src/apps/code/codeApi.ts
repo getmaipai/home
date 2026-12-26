@@ -6,6 +6,12 @@ export type CodeState = "queued" | "starting" | "working" | "needs_you" | "idle"
 
 export interface CodeSession {
   id: string;
+  /** Decision 26: the session that started this one as a helper; the parent's thread shows it as a card. */
+  parent_session_id?: string | null;
+  /** Decision 26: which worker runs it. */
+  agent_kind?: "local" | "codex" | "claude_code" | "claude_helper";
+  model?: string | null;
+  effort?: string | null;
   /** `cenv-pc...` for a session on another computer. */
   environment_id?: string;
   title: string;
@@ -53,8 +59,12 @@ export interface CodeView {
   speaker?: { name: string; voice_id: string | null };
 }
 
+/** Decision 22: who made a part, when it was not the coding agent (the companion's side answer or picture). No author means the agent. */
+export type CodePartAuthor = { kind: "companion"; id: string };
 export type CodePart =
-  | { type: "text"; text: string }
+  | { type: "text"; text: string; author?: CodePartAuthor }
+  /** Decision 22: a picture the companion made in this thread. Nothing enters the project until the person presses "Add to project". */
+  | { type: "image"; src: string; alt: string; author?: CodePartAuthor; action?: "add_to_project" }
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "compaction"; label: string; text: string; keep_from_seq: number }
   | { type: "search"; pattern: string; matches: number }

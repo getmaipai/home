@@ -7,7 +7,7 @@ import { ChatWorkspaceQueue } from "@/shell/ChatWorkspaceQueue";
 import { GuidedSessionChip } from "@/apps/chat/guidedSessionChip";
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { useReplyFeedbackForm } from "@/apps/chat/chatFeedbackDialog";
-import { starterGreeting } from "@/apps/chat/starterGreeting";
+import { NewProjects } from "@/apps/code/newStart";
 import { FeedbackDialog } from "@maipai/ui/src/elements/feedback-dialog";
 import { MemoryChips } from "@maipai/ui/src/elements/memory-chips";
 import { memoryChipsAllowed, useReplyMemoryChips } from "@/apps/chat/chatMemoryChips";
@@ -35,7 +35,6 @@ import { pickThinkingIcon } from "@/apps/chat/thinkingTopic";
 import { EmptyState, EmptyStateGreeting, EmptyStateSuggestion, EmptyStateSuggestions } from "@maipai/ui/src/elements/empty-state";
 import { QuickConfirm } from "@maipai/ui/src/elements/quick-confirm";
 import { quickReplyQuestion } from "@/apps/chat/chatQuickReply";
-import { STARTER_SUGGESTIONS } from "@/apps/chat/chatStarterSuggestions";
 import { suggestionsFor } from "@/shell/composer/modeSuggestions";
 import { GenerationLoader } from "@maipai/ui/src/elements/loading-state";
 import { MessageTiming, type TimingStat } from "@maipai/ui/src/elements/message-timing";
@@ -705,14 +704,11 @@ export function EngineStartingLoader({ Loader = GenerationLoader }: {
 // slot only reflects the shared state and does not add a second toggle.
 export function ChatWelcome() {
   const { on } = useContext(TemporaryChatContext);
-  const person = useContext(WakeWordPersonContext);
-  // One pick per new chat: the line holds still while the screen is up and is a different one next time.
-  const [pick] = useState(() => Math.random());
   return (
     <>
       <EngineStartingLoader />
       <EmptyState>
-        <EmptyStateGreeting size="lg" className="text-title">{on ? "Temporary chat" : starterGreeting(person?.display_name ?? "", new Date().getHours(), pick)}</EmptyStateGreeting>
+        <EmptyStateGreeting size="lg" className="text-title">{on ? "Temporary chat" : i18n._({ id: "What are we doing?", message: "What are we doing?" })}</EmptyStateGreeting>
         {on ? <p className="text-muted-foreground text-center text-supporting">{i18n._({ id: "This chat won't be saved to your history.", message: "This chat won't be saved to your history." })}</p> : null}
       </EmptyState>
       {/* Room between the greeting and the composer now that the chips no longer sit there. */}
@@ -729,7 +725,9 @@ export function ChatStarterPills() {
   const engineDown = useEngineDownReason();
   // The chips follow the chosen mode, as on Home (composer/modeSuggestions). Plain chat sends on a click; another mode only fills the words.
   const mode = useSyncExternalStore(subscribeComposerMode, pickedComposerMode);
-  const list = mode === ASK_MODE ? STARTER_SUGGESTIONS : suggestionsFor(mode);
+  // Track F: New has no suggestion chips in plain chat; a person with coding on sees their recent projects instead. Another mode keeps its own chips.
+  if (mode === ASK_MODE) return <NewProjects />;
+  const list = suggestionsFor(mode);
   return (
     <>
     <EmptyStateSuggestions>

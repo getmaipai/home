@@ -66,6 +66,7 @@ import { AmbientRingProvider, ambientRingFromWake, effectiveAmbientRing, AMBIENT
 import { ChatAvailabilityContext, useChatAvailability } from "@/apps/chat/useChatAvailability";
 import { RailProfile } from "@/shell/RailProfile";
 import { CodeMovedNotice, CodeRoute } from "@/shell/CodeRoute";
+import { CodeAlias } from "@/shell/codeAlias";
 import { IncomingCall } from "@/shell/IncomingCall";
 import { BrowserAlerts } from "@/shell/BrowserAlerts";
 import { AlarmRinger } from "@/shell/AlarmRinger";
@@ -790,6 +791,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="apps/image/character-sheet" element={<LegacyImageCastRedirect page="character-sheet" />} />
           <Route path="apps/audio/like-this" element={<Suspense fallback={<RouteFallback variant="list" />}><MusicLikeThisPage person={person} /></Suspense>} />
           <Route path="apps/news/discuss" element={<Suspense fallback={<RouteFallback variant="list" />}><NewsDiscussPage person={person} /></Suspense>} />
+          <Route path="code" element={<CodeAlias />} />
+          <Route path="code/*" element={<CodeAlias />} />
           <Route path="apps/code/*" element={<CodeRoute legacy={<Suspense fallback={<RouteFallback variant="list" />}><CodePage /></Suspense>} />} />
           <Route path="apps/*" element={<Suspense fallback={<RouteFallback variant="list" />}><PackageAppPage person={person} tourRunner={tourRunner} /></Suspense>} />
           <Route element={<PageHeaderLayout />}>

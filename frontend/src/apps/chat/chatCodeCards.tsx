@@ -2,7 +2,8 @@
 // Every part carries only the session id; the data is the Code app's own routes, read only while a card shows the session, and every button calls the
 // same Code route the Code screen calls with the person's own browser session. The chat model has no way to press any of them.
 import { i18n } from "@lingui/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import type { DataMessagePartComponent } from "@assistant-ui/react";
 import { useNavigate } from "react-router-dom";
 import { notify } from "@/lib/notify";
@@ -13,6 +14,8 @@ import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
 import { PendingActions, type PendingAction } from "@maipai/ui/src/elements/pending-actions";
+import { HelpersList, ProjectAttached, workerWords } from "@/apps/code/codeThreadParts";
+import { whereWords } from "@/apps/code/SessionRow";
 import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { codeApi, type CodeMessage, type CodePart, type CodeState } from "@/apps/code/codeApi";
 import { errorLine } from "@/lib/hubReachability";
@@ -127,4 +130,37 @@ export const CodeActionsRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   if (session.mode !== "auto_edit") run(i18n._({ id: "Use Auto edit", message: "Use Auto edit" }), async () => confirm.pick("auto_edit"), "ghost");
   actions.push({ label: i18n._({ id: "Open in Code", message: "Open in Code" }), variant: "ghost", onSelect: () => navigate(`/apps/code/${data.session_id}`) });
   return <><PendingActions actions={actions} />{confirm.dialog}</>;
+};
+
+/** Decision 26: the line where this plain chat became a coding chat. Drawn once, ahead of the task card. */
+export const CodeAttachedRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const view = useSession(data.session_id);
+  if (!view.data) return null;
+  const { session, runs_on } = view.data;
+  return <ProjectAttached project={whereWords(session.repo) || session.title} where={runs_on ? `${runs_on.computer}${runs_on.branch ? `, ${runs_on.branch}` : ""}` : undefined} />;
+};
+
+/** The sessions this one started as helpers, one card each (decision 26). A helper that waits shows its held request on its card, answered with the same Code route its own screen calls. */
+export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const list = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 5000 });
+  const helpers = (list.data ?? []).filter((s) => s.parent_session_id === data.session_id);
+  const waiting = helpers.filter((h) => h.state === "needs_you");
+  const views = useQueries({ queries: waiting.map((h) => ({ queryKey: ["code-session", h.id], queryFn: () => codeApi.view(h.id), retry: false })) });
+  const texts = useQueries({ queries: waiting.map((h) => ({ queryKey: ["code-chat-messages", h.id, h.state], queryFn: () => codeApi.messages(h.id), retry: false })) });
+  const requestOf = (id: string): ReactNode => {
+    const at = waiting.findIndex((h) => h.id === id);
+    const held = views[at]?.data?.requests[0];
+    const part = held ? parts(texts[at]?.data).find((p) => p.type === "approval" && p.request_id === held.request_id) : undefined;
+    if (!held || part?.type !== "approval") return undefined;
+    const words = approvalWords(held.effect);
+    return <ApprovalCard state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={part.where ? computerWords(part.where) : words.subtitle} {...(part.detail ? { detail: part.detail } : {})} numbered scopes={["once"]}
+      onDecide={(decision, scope) => { void codeApi.answer(id, held.request_id, decision, scope).then(() => Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-sessions-list"] })]), failed); }} />;
+  };
+  return <HelpersList cards={helpers.map((h) => ({
+    helper: { id: h.id, title: h.title, state: h.state, worker: workerWords(h.agent_kind), model: h.model, effort: h.effort, branch: h.repo.work_branch },
+    onOpen: () => navigate(`/apps/code/${h.id}`),
+    request: requestOf(h.id),
+  }))} />;
 };

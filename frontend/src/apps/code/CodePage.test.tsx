@@ -167,8 +167,8 @@ describe("the Code app page", () => {
   test("a working session shows the live line with the stage and the time, and the kit's stop button", async () => {
     sessionState = "working";
     open("/apps/code/csess-abc123");
-    await waitFor(() => expect(document.querySelector('[data-slot="thinking-indicator"]')).toBeTruthy());
-    expect(document.querySelector('[data-slot="thinking-indicator"]')!.textContent).toContain("Waiting for the model");
+    await waitFor(() => expect(document.querySelector('[data-slot="running-line"]')).toBeTruthy());
+    expect(document.querySelector('[data-slot="running-line"]')!.textContent).toContain("Waiting for the model");
     expect(document.querySelector('button[aria-label="Stop generating"]')).toBeTruthy();
   });
   test("a failed session shows why, from the reason and the ready check, in plain words", async () => {

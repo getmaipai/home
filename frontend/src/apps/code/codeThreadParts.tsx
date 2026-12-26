@@ -1,0 +1,127 @@
+// Track F (decisions 19 and 22): the pieces that let one thread hold agent work and companion turns. Each is a kit Element or a plain line:
+// ToolGroup (burst), RunningLine, InlineDiff, CompanionAvatar, Button. Home only passes data; nothing here restyles an Element.
+import { i18n } from "@lingui/core";
+import { useState, type ReactNode } from "react";
+import { useAuiState } from "@assistant-ui/react";
+import { ToolGroup, type ToolGroupItem } from "@maipai/ui/src/elements/tool-group";
+import { RunningLine } from "@maipai/ui/src/elements/running-line";
+import { InlineDiff } from "@maipai/ui/src/elements/inline-diff";
+import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
+import { Button } from "@maipai/ui/src/ui/button";
+import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
+import { useCompanionAvatar } from "@/apps/chat/useCompanionAvatar";
+
+/** "agent" or "companion:<id>". The author rides on each assistant message the thread draws. */
+export function authorOf(message: { metadata?: unknown; role?: string; content?: unknown }): string {
+  const custom = (message.metadata as { custom?: { author?: unknown } } | undefined)?.custom;
+  return typeof custom?.author === "string" ? custom.author : "agent";
+}
+
+/** A change's patch for the kit diff; undefined when the text is not a patch (no hunk header). */
+export function diffOf(output: unknown): string | undefined {
+  return typeof output === "string" && /^@@ /m.test(output) ? output : undefined;
+}
+export const fileDiffNode = (path: string, output: unknown): ReactNode => {
+  const patch = diffOf(output);
+  return patch ? <InlineDiff path={path} patch={patch} maxLines={24} /> : <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Changed {path}", message: "Changed {path}", values: { path } })}</p>;
+};
+
+const KIND: Record<string, ToolGroupItem["kind"]> = { read: "read", command: "command", file_write: "edit", search: "search" };
+/** One run of tool use as the kit's burst: "Read 2 files, ran 2 commands", open for the list. */
+export function toolBurstNode(tools: readonly { name: string; summary: string; failed?: boolean; running?: boolean }[]): ReactNode {
+  const items: ToolGroupItem[] = tools.map((t, i) => ({ id: String(i), kind: KIND[t.name] ?? "other", label: t.summary, state: t.failed ? "failed" : t.running ? "running" : "done" }));
+  return <ToolGroup variant="burst" items={items} />;
+}
+
+/** The ToolGroup slot of the thread: reads its own calls from the message and draws the burst; the full output stays one fold away. */
+export function CodeToolGroup({ group, children }: { group: { indices: readonly number[] }; children?: ReactNode }) {
+  const parts = useAuiState((s) => s.message.parts);
+  const calls = group.indices.map((i) => parts[i]).filter((p): p is Extract<typeof p, { type: "tool-call" }> => p?.type === "tool-call");
+  const tools = calls.map((p) => ({ name: p.toolName, summary: String((p.args as { summary?: unknown } | undefined)?.summary ?? (p.args as { pattern?: unknown } | undefined)?.pattern ?? p.toolName), running: p.result === undefined, failed: typeof (p.result as { exit_code?: unknown } | undefined)?.exit_code === "number" && (p.result as { exit_code: number }).exit_code !== 0 }));
+  const hasOutput = tools.some((t) => t.name === "command");
+  return <div data-slot="code-tool-group">
+    {toolBurstNode(tools)}
+    {hasOutput ? <details className="ms-2 text-body text-muted-foreground"><summary className="cursor-pointer">{i18n._({ id: "Show output", message: "Show output" })}</summary>{children}</details> : null}
+  </div>;
+}
+
+/** The running line under the thread while the agent works: glyph, the stage word and a ticking timer. */
+export function runningNode(label: string, startedAt?: number): ReactNode {
+  return <RunningLine word={label} {...(startedAt !== undefined ? { startedAt } : {})} />;
+}
+
+/** The mark above a turn: the companion's face and name for the companion's, the agent's name for the agent's. */
+export function AuthorMark({ author, companionName, agentName, avatar }: { author: string; companionName: string; agentName: string; avatar?: ReactNode }) {
+  const companion = author.startsWith("companion:");
+  return <div data-slot="code-author" data-author={companion ? "companion" : "agent"} className="mb-1 flex items-center gap-2 text-supporting text-muted-foreground">
+    {companion ? (avatar ?? <span aria-hidden className="grid size-6 place-items-center rounded-full bg-muted text-supporting">{companionName.slice(0, 1)}</span>) : null}
+    <span>{companion ? companionName : agentName}</span>
+  </div>;
+}
+
+/** The MessageBefore slot: reads the turn's author and draws its mark. */
+export function CodeAuthorMark({ companionName, agentName }: { companionName: string; agentName: string }) {
+  const author = useAuiState((s) => (s.message.role === "assistant" ? authorOf(s.message) : null));
+  const id = author?.startsWith("companion:") ? author.slice("companion:".length) : null;
+  const { clips } = useCompanionAvatar(id);
+  if (author === null || author === "system") return null;
+  return <AuthorMark author={author} companionName={companionName} agentName={agentName} avatar={clips ? <CompanionAvatar name={companionName} clips={clips} size="xs" animated={false} /> : undefined} />;
+}
+
+export const PrivacyLine = () => <p data-slot="code-privacy" className="text-supporting text-muted-foreground">{i18n._({ id: "Only what you send to the agent leaves this chat. Everything else stays on this hub.", message: "Only what you send to the agent leaves this chat. Everything else stays on this hub." })}</p>;
+
+/** A picture the companion made: kept on the hub until the person adds it to the project or sends it on. */
+export function CompanionPicture({ src, alt, onAdd, onSend }: { src: string; alt: string; onAdd?: () => void; onSend?: () => void }) {
+  const [added, setAdded] = useState(false);
+  const [sent, setSent] = useState(false);
+  return <figure data-slot="code-companion-picture" className="m-0 flex max-w-sm flex-col gap-2">
+    <img src={src} alt={alt} className="rounded-lg border border-border" />
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" size="sm" disabled={added} onClick={() => { setAdded(true); onAdd?.(); }}>{added ? i18n._({ id: "Added to project", message: "Added to project" }) : i18n._({ id: "Add to project", message: "Add to project" })}</Button>
+      <Button variant="ghost" size="sm" disabled={sent} onClick={() => { setSent(true); onSend?.(); }}>{sent ? i18n._({ id: "Sent to agent", message: "Sent to agent" }) : i18n._({ id: "Send to agent", message: "Send to agent" })}</Button>
+    </div>
+    <p className="text-supporting text-muted-foreground">{i18n._({ id: "Made by your companion; it stays on this hub until you add or send it.", message: "Made by your companion; it stays on this hub until you add or send it." })}</p>
+    <PrivacyLine />
+  </figure>;
+}
+
+/** The AssistantMessageFooterExtra slot: under a companion's text answer, the one control that puts that text in the agent's context, and the privacy line. */
+export function CompanionFooter({ onSend }: { onSend?: () => void }) {
+  const mine = useAuiState((s) => s.message.role === "assistant" && authorOf(s.message).startsWith("companion:") && !s.message.content.some((p) => p.type === "tool-call"));
+  const [sent, setSent] = useState(false);
+  if (!mine) return null;
+  return <div data-slot="code-companion-footer" className="mt-1 flex flex-col items-start gap-1"><Button variant="ghost" size="sm" disabled={sent} onClick={() => { setSent(true); onSend?.(); }}>{sent ? i18n._({ id: "Sent to agent", message: "Sent to agent" }) : i18n._({ id: "Send to agent", message: "Send to agent" })}</Button><PrivacyLine /></div>;
+}
+
+/** Decision 26: "Project attached", the line where a plain chat became a coding chat. The pane and footer appear beside it (their owner reads the same session). */
+export function ProjectAttached({ project, where }: { project: string; where?: string | undefined }) {
+  return <p data-slot="code-project-attached" role="status" className="text-body text-muted-foreground"><b className="font-medium text-foreground">{i18n._({ id: "Project attached:", message: "Project attached:" })}</b>{" "}<span className="font-mono">{project}</span>{where ? ` ${where}` : ""}</p>;
+}
+
+export interface HelperFacts { id: string; title: string; state: string; worker?: string | null | undefined; model?: string | null | undefined; effort?: string | null | undefined; branch?: string | null | undefined }
+const helperState = (state: HelperFacts["state"]): TaskCardState => (state === "failed" ? "failed" : state === "needs_you" || state === "paused" || state === "queued" ? "waiting" : state === "working" || state === "starting" ? "working" : "done");
+const STATE_WORD: Record<string, string> = { queued: "waiting to start", starting: "starting", working: "working", needs_you: "needs you", paused: "paused", idle: "idle", done: "done", failed: "failed" };
+
+/** One helper session, a card in its parent's thread: state, worker, model, effort, branch and Open; a request it holds is answered on the card (`request`). */
+export function subSessionCard(helper: HelperFacts, onOpen: () => void, request?: ReactNode): ReactNode {
+  const meta = [helper.worker, helper.model, helper.effort, helper.branch, STATE_WORD[helper.state] ?? helper.state].filter((x): x is string => typeof x === "string" && x !== "").join(" · ");
+  // A helper that waits on a request opens with it showing, so the question is never hidden behind a click.
+  return <TaskCard {...(request !== undefined ? { open: true } : {})} key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button>}>{request}</TaskCard>;
+}
+
+/** The worker's name as a person says it. Absent on a session from before workers were recorded. */
+export function workerWords(kind: string | undefined): string | undefined {
+  switch (kind) {
+    case "local": return i18n._({ id: "Local coder", message: "Local coder" });
+    case "codex": return i18n._({ id: "Codex", message: "Codex" });
+    case "claude_code": return i18n._({ id: "Claude Code", message: "Claude Code" });
+    case "claude_helper": return i18n._({ id: "Claude Code helper", message: "Claude Code helper" });
+    default: return undefined;
+  }
+}
+
+/** The helper cards of one session, stacked; nothing when it started none. */
+export function HelpersList({ cards }: { cards: readonly { helper: HelperFacts; onOpen: () => void; request?: ReactNode }[] }) {
+  if (cards.length === 0) return null;
+  return <div data-slot="code-helpers" className="flex flex-col gap-2">{cards.map((c) => subSessionCard(c.helper, c.onOpen, c.request))}</div>;
+}
