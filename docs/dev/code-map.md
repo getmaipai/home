@@ -344,16 +344,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/VoiceManagerSection.tsx` | VoiceManagerSection |
 | `frontend/src/apps/settings/VoiceSamplePicker.tsx` | VoiceSamplePicker |
 | `frontend/src/apps/settings/WithoutAsking.tsx` | WITHOUT_ASKING_KEYS, WithoutAsking |
-| `frontend/src/apps/settings/stack/StackActivityPanel.tsx` | StackActivityPanel |
-| `frontend/src/apps/settings/stack/StackBrowserTab.tsx` | StackBrowserTab |
-| `frontend/src/apps/settings/stack/StackConnectionsTab.tsx` | StackConnectionsTab |
 | `frontend/src/apps/settings/stack/StackDown.tsx` | STACK_GENERAL_KEY, readStackGeneral, stackDownProps, withStackDown |
-| `frontend/src/apps/settings/stack/StackGeneral.tsx` | StackGeneral |
-| `frontend/src/apps/settings/stack/StackHealthPanel.tsx` | StackHealthPanel |
 | `frontend/src/apps/settings/stack/StackScreenStubs.tsx` | StackScreenStubs |
-| `frontend/src/apps/settings/stack/StackTabs.tsx` | StackMonitor, StackEngines, StackMaintain |
-| `frontend/src/apps/settings/stack/StackUsage.tsx` | STACK_STATUS_KEY, STACK_RESOURCES_KEY, STACK_ENGINES_KEY, StackUsage |
-| `frontend/src/apps/settings/stack/StackVersionTab.tsx` | StackVersionTab |
 | `frontend/src/apps/settings/stack/stackRelayScreens.tsx` | relayScreensOf, isRelayScreen, StackRelayScreens |
 | `frontend/src/apps/settings/styles/StylesTab.tsx` | StylesTab |
 | `frontend/src/apps/setup/AwayFromHome.tsx` | AwayFromHome |
@@ -586,7 +578,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/RuntimeSkills.tsx` | RuntimeSkillsSection |
 | `frontend/src/shell/pages/settings/SettingField.tsx` | SettingField |
 | `frontend/src/shell/pages/settings/SettingsAreaPage.tsx` | SettingsAreaPage |
-| `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, LegacySettingsRedirect, CustomizeRedirect |
+| `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, RETIRED_ACCOUNT_SECTIONS, LegacySettingsRedirect, CustomizeRedirect |
 | `frontend/src/shell/pages/settings/SettingsHomePage.tsx` | SettingsHomePage |
 | `frontend/src/shell/pages/settings/SettingsLinks.tsx` | SettingsLinks |
 | `frontend/src/shell/pages/settings/SettingsRenderer.tsx` | SettingsRenderer |
