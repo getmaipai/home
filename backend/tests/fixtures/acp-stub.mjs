@@ -1,0 +1,32 @@
+// A stand-in ACP adapter for tests: ndjson JSON-RPC over stdio. The prompt text picks the scenario.
+import { createInterface } from "node:readline";
+let nextId = 1000; const waits = new Map(); let cancelResolve = null; let sid = "stub-1";
+const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
+const upd = (u) => out({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: u } });
+const ask = (params) => new Promise((resolve) => { const id = nextId++; waits.set(id, resolve); out({ jsonrpc: "2.0", id, method: "session/request_permission", params: { sessionId: sid, ...params } }); });
+const rl = createInterface({ input: process.stdin });
+let method = "new";
+rl.on("line", async (line) => {
+  const m = JSON.parse(line);
+  if (m.id !== undefined && !m.method) { waits.get(m.id)?.(m.result); waits.delete(m.id); return; }
+  if (m.method === "session/cancel") { cancelResolve?.(); return; }
+  const reply = (result) => out({ jsonrpc: "2.0", id: m.id, result });
+  if (m.method === "initialize") return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [] });
+  if (m.method === "session/new") { method = "new"; return reply({ sessionId: sid }); }
+  if (m.method === "session/load") { method = "load"; sid = m.params.sessionId; upd({ sessionUpdate: "user_message_chunk", content: { type: "text", text: "old" } }); return reply({}); }
+  if (m.method === "session/prompt") {
+    const text = m.params.prompt[0].text;
+    if (text.includes("auth")) return out({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "Authentication required" } });
+    if (text.includes("hang")) { await new Promise((r) => { cancelResolve = r; }); return reply({ stopReason: "cancelled" }); }
+    upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: `via ${method} ` } });
+    if (text.includes("ask")) {
+      upd({ sessionUpdate: "tool_call", toolCallId: "tc1", title: "Run ls", kind: "execute", status: "pending", rawInput: { command: "ls -la" } });
+      const r = await ask({ toolCall: { toolCallId: "tc1", title: "Run ls", kind: "execute", rawInput: { command: "ls -la" } }, options: [{ optionId: "a1", kind: "allow_once", name: "Allow" }, { optionId: "a2", kind: "allow_always", name: "Always" }, { optionId: "r1", kind: "reject_once", name: "Reject" }] });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "tc1", status: r?.outcome?.optionId === "a1" ? "completed" : "failed", content: [{ type: "content", content: { type: "text", text: `picked ${r?.outcome?.optionId}` } }] });
+    }
+    upd({ sessionUpdate: "plan", entries: [{ content: "step one", status: "in_progress", priority: "medium" }] });
+    upd({ sessionUpdate: "usage_update", used: 10, size: 100 });
+    return reply({ stopReason: "end_turn", usage: text.includes("nousage") ? undefined : { totalTokens: 30, inputTokens: 20, outputTokens: 10, cachedReadTokens: 5 } });
+  }
+  out({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "nope" } });
+});
