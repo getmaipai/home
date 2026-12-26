@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-26T00:19:25.778Z",
-  "kitTag": "ui-v0.5.1012",
+  "generatedAt": "2026-12-26T00:23:10.355Z",
+  "kitTag": "ui-v0.5.1013",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -871,6 +871,14 @@
       "verdict": "no-fit",
       "verdictReason": "No current Home feature needs this Element’s specific data and interaction; the audit records the current scope decision.",
       "implemented": false
+    },
+    {
+      "file": "composer-agent-picker.tsx",
+      "name": "composer-agent-picker",
+      "group": "composer",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1013; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": true
     },
     {
       "file": "composer-attachments.aui.tsx",
