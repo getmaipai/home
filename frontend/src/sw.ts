@@ -164,7 +164,7 @@ const KIND_LINE: Record<string, string> = {
   done: "Finished its work",
   failed: "Stopped with a problem",
 };
-interface WaitingItem { kind: string; title: string; url: string }
+interface WaitingItem { id: string; kind: string; title: string; url: string }
 
 /** What is waiting for the signed-in person, or nothing on any failure: signed out, offline, slow, or an answer of the wrong shape. */
 async function waitingItems(): Promise<WaitingItem[]> {
@@ -178,24 +178,30 @@ async function waitingItems(): Promise<WaitingItem[]> {
     const items: WaitingItem[] = [];
     for (const raw of body.items.slice(0, 3)) {
       const item = raw as Partial<WaitingItem> | null;
-      if (item && typeof item.kind === "string" && Object.hasOwn(KIND_LINE, item.kind) && typeof item.title === "string" && item.title !== ""
-        && typeof item.url === "string" && item.url.startsWith("/") && !item.url.startsWith("//")) items.push({ kind: item.kind, title: item.title.slice(0, 120), url: item.url });
+      if (item && typeof item.id === "string" && item.id !== "" && typeof item.kind === "string" && Object.hasOwn(KIND_LINE, item.kind) && typeof item.title === "string" && item.title !== ""
+        && typeof item.url === "string" && item.url.startsWith("/") && !item.url.startsWith("//")) items.push({ id: item.id, kind: item.kind, title: item.title.slice(0, 120), url: item.url });
     }
     return items;
   } catch { return []; } finally { clearTimeout(timer); }
 }
 
+/** A tap opens only a page of this origin. Anything else (another host, a backslash form, a script address) opens Activity. */
+function safeTarget(raw: unknown): string {
+  const origin = self.location.origin;
+  try {
+    const url = new URL(typeof raw === "string" ? raw : "/activity", origin);
+    return url.origin === origin ? url.href : new URL("/activity", origin).href;
+  } catch { return new URL("/activity", origin).href; }
+}
+
 self.addEventListener("notificationclick", (event: NotificationEvent) => {
   event.notification.close();
-  const data = event.notification.data as { url?: unknown; seen?: unknown } | undefined;
-  const target = new URL(typeof data?.url === "string" ? data.url : "/activity", self.location.origin).href;
-  // A coding alert marks what the phone showed as seen, so the next wake-up does not show it again. Never blocks the tap.
-  const seen = data?.seen === true ? fetch(SEEN_URL, { method: "POST", credentials: "same-origin" }).catch(() => undefined) : Promise.resolve();
-  event.waitUntil(Promise.all([seen, self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+  const target = safeTarget((event.notification.data as { url?: unknown } | undefined)?.url);
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
     const existing = windows.find((client) => "focus" in client && client.url.startsWith(self.location.origin));
     if (existing && "navigate" in existing) return existing.navigate(target).then(() => (existing as WindowClient).focus());
     return self.clients.openWindow(target);
-  })]));
+  }));
 });
 
 self.addEventListener("push", (event: PushEvent) => {
@@ -206,7 +212,13 @@ self.addEventListener("push", (event: PushEvent) => {
       await self.registration.showNotification("MaiPai Home", { body: "Something is waiting for you.", data: { url: "/activity" }, tag: "maipai-closed-push" });
       return;
     }
-    for (const item of items) await self.registration.showNotification(item.title, { body: KIND_LINE[item.kind]!, data: { url: item.url, seen: true }, tag: `maipai-closed-push:${item.kind}:${item.url}` });
+    const shown: string[] = [];
+    for (const item of items) {
+      await self.registration.showNotification(item.title, { body: KIND_LINE[item.kind]!, data: { url: item.url }, tag: `maipai-closed-push:${item.kind}:${item.url}` });
+      shown.push(item.id);
+    }
+    // Shown means seen: name exactly what was shown, so a swiped alert does not come back on the next push. A failure here is ignored.
+    await fetch(SEEN_URL, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: shown }) }).catch(() => undefined);
   })());
 });
 

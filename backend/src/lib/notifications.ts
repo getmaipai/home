@@ -28,9 +28,9 @@
 import { queueRobotNotice } from "@/lib/robotNotices";
 import { isAdultRole } from "@/lib/audience";
 import { assistantNameFor } from "@/lib/assistantName";
-import { eq, and, isNull, inArray, desc, lte, ne } from "drizzle-orm";
+import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { conversations, conversationTurns, deviceCommands, devices, notificationDeliveries, notificationHolds, people, webPushDevices } from "@/db/schema";
+import { conversationTurns, deviceCommands, devices, notificationDeliveries, notificationHolds, people, webPushDevices } from "@/db/schema";
 import { newNotificationId } from "@/lib/id";
 import { getSettingValueForPerson, getHouseholdSettingValue } from "@/lib/settings";
 import { sendTelegramMessage } from "@/lib/telegramChannel";
@@ -59,6 +59,7 @@ import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
 import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { closedPushNeeded } from "@/lib/closedPushNeeded";
 import { closedPushWantedFor } from "@/lib/closedPushType";
+import { codingChatConversation } from "@/lib/codingChatAddress";
 
 /** "Willow Family" for a household that set its family name, otherwise nothing: a household notice is then plain, neutral words. */
 function householdVoiceName(): string | null {
@@ -484,9 +485,7 @@ const BROWSER_SESSION_OK = /^[a-z0-9][a-z0-9-]{5,39}$/;
 function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDeliveryView {
   const values = row.values ? (JSON.parse(row.values) as Record<string, string>) : null;
   const codingSession = (row.typeId === "coding.needs_you" || row.typeId === "coding.session_done") && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
-  const codingChat = codingSession
-    ? db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.codingSessionId, codingSession), eq(conversations.personId, row.recipientId), ne(conversations.status, "deleted"), ne(conversations.mode, "temporary"))).get()?.id ?? null
-    : null;
+  const codingChat = codingSession ? codingChatConversation(row.recipientId, codingSession) : null; // the same single lookup the closed-phone route uses
   // A reply summary or a finished task opens the chat it was written in, looked up from the turn it points at.
   const summaryConversation = (row.typeId === "mail.reply_arrived" || row.typeId === "task.finished") && row.subjectTurnId
     ? db.select({ conversationId: conversationTurns.conversationId }).from(conversationTurns).where(eq(conversationTurns.id, row.subjectTurnId)).get()?.conversationId ?? null

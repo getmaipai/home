@@ -9,7 +9,7 @@ import { conversations, grants, notificationDeliveries, people, sessions, settin
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { invalidatePass } from "@/lib/filter/pass";
-import { trigger } from "@/lib/notifications";
+import { listPending, trigger } from "@/lib/notifications";
 import { createCodingSession } from "@/lib/codingSessions";
 import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { __setClosedPushSenderForTests, __setClosedPushKeysForTests } from "@/lib/closedBrowserPush";
@@ -51,7 +51,7 @@ async function adultWithSession(name = "Bramble", title = "Private plan") {
   const session = createCodingSession(person, input({ title }));
   return { client, person, session, conversationId: chatFor(session.id, person.id) };
 }
-type Item = { kind: string; title: string; url: string };
+type Item = { id: string; kind: string; title: string; url: string };
 const itemsOf = async (res: Response) => ((await res.json()) as { items: Item[] }).items;
 
 describe("GET /api/notifications/closed-push/waiting", () => {
@@ -62,7 +62,7 @@ describe("GET /api/notifications/closed-push/waiting", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("no-store");
     const body = (await res.clone().json()) as { items: Record<string, unknown>[] };
-    expect(body.items).toEqual([{ kind: "question", title: "A coding session", url: `/chat?conversation=${a.conversationId}` }]);
+    expect(body.items).toEqual([{ id: expect.any(String), kind: "question", title: "A coding session", url: `/chat?conversation=${a.conversationId}` }]);
     expect(JSON.stringify(body)).not.toMatch(/Private plan|repo|branch|command|waiting for your answer/i);
   });
 
@@ -77,7 +77,7 @@ describe("GET /api/notifications/closed-push/waiting", () => {
   test("Show session names off gives the generic title; on gives the session's own title", async () => {
     const a = await adultWithSession();
     await trigger("coding.session_done", { session: a.session.id }, { personId: a.person.id });
-    expect((await itemsOf(await a.client.get(WAITING)))[0]).toEqual({ kind: "done", title: "A coding session", url: `/chat?conversation=${a.conversationId}` });
+    expect((await itemsOf(await a.client.get(WAITING)))[0]).toEqual({ id: expect.any(String), kind: "done", title: "A coding session", url: `/chat?conversation=${a.conversationId}` });
     personSetting(a.person, "coding.person.closed_push_names", true);
     expect((await itemsOf(await a.client.get(WAITING)))[0]?.title).toBe("Private plan");
   });
@@ -126,16 +126,52 @@ describe("GET /api/notifications/closed-push/waiting", () => {
     expect(await itemsOf(await b.client.get(WAITING))).toEqual([]);
   });
 
-  test("POST seen marks them seen: the next ask is empty, and it touches only the caller's own", async () => {
+  test("POST seen marks only the ids named: five waiting, three shown, so the other two still show next time", async () => {
+    const a = await adultWithSession();
+    for (let i = 0; i < 5; i++) await trigger("coding.needs_you", { session: a.session.id, kind: "question" }, { personId: a.person.id });
+    const rows = db.select().from(notificationDeliveries).where(eq(notificationDeliveries.recipientId, a.person.id)).all();
+    rows.forEach((row, i) => db.update(notificationDeliveries).set({ createdAt: new Date(Date.now() - (5 - i) * 1000).toISOString() }).where(eq(notificationDeliveries.id, row.id)).run());
+    const first = await itemsOf(await a.client.get(WAITING));
+    expect(first).toHaveLength(3);
+    expect((await a.client.post(SEEN, { ids: first.map((i) => i.id) })).status).toBe(204);
+    const second = await itemsOf(await a.client.get(WAITING));
+    expect(second).toHaveLength(2);
+    expect(new Set([...first, ...second].map((i) => i.id)).size).toBe(5);
+    // An alert that arrives between the ask and the mark is not hidden.
+    const third = await itemsOf(await a.client.get(WAITING));
+    await trigger("coding.needs_you", { session: a.session.id, kind: "review" }, { personId: a.person.id });
+    await a.client.post(SEEN, { ids: third.map((i) => i.id) });
+    const fourth = await itemsOf(await a.client.get(WAITING));
+    expect(fourth).toHaveLength(1);
+    expect(fourth[0]!.kind).toBe("review");
+  });
+
+  test("seen is per person and per delivery: another person's POST of these ids hides nothing, and a body without ids is refused", async () => {
     const a = await adultWithSession();
     const other = await adultWithSession("Clover", "Other plan");
     await trigger("coding.needs_you", { session: a.session.id, kind: "question" }, { personId: a.person.id });
-    await trigger("coding.needs_you", { session: other.session.id, kind: "question" }, { personId: other.person.id });
-    expect((await other.client.post(SEEN, {})).status).toBe(204);
+    const mine = await itemsOf(await a.client.get(WAITING));
+    expect((await other.client.post(SEEN, { ids: mine.map((i) => i.id) })).status).toBe(204);
     expect(await itemsOf(await a.client.get(WAITING))).toHaveLength(1);
-    expect((await a.client.post(SEEN, {})).status).toBe(204);
-    expect(await itemsOf(await a.client.get(WAITING))).toEqual([]);
-    expect(db.select().from(notificationDeliveries).where(and(eq(notificationDeliveries.recipientId, a.person.id))).all()[0]?.text).toBe("A coding session is waiting for your answer.");
+    expect((await a.client.post(SEEN, {})).status).toBe(400);
+  });
+
+  test("asking never writes: a session with no chat yet answers the old address and no conversation is created", async () => {
+    const { client, person } = await signed("adult", "Daisy");
+    await optIn(client);
+    const session = createCodingSession(person, input({ title: "No chat yet" }));
+    await trigger("coding.needs_you", { session: session.id, kind: "question" }, { personId: person.id });
+    const before = db.select().from(conversations).all().length;
+    const items = await itemsOf(await client.get(WAITING));
+    expect(items[0]?.url).toBe(`/apps/code/${session.id}`);
+    expect(db.select().from(conversations).all().length).toBe(before);
+  });
+
+  test("the alert action and the waiting route resolve the same chat", async () => {
+    const a = await adultWithSession();
+    await trigger("coding.needs_you", { session: a.session.id, kind: "question" }, { personId: a.person.id });
+    expect(listPending(a.person)[0]!.action).toEqual({ kind: "open_conversation", conversationId: a.conversationId });
+    expect((await itemsOf(await a.client.get(WAITING)))[0]!.url).toBe(`/chat?conversation=${a.conversationId}`);
   });
 });
 

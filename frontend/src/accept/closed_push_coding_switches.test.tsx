@@ -6,6 +6,11 @@ import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { ClosedPushCodingSwitches } from "@/shell/pages/settings/ClosedPushSettings";
 import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
 import { api } from "@/lib/api";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { SettingsAreaPage } from "@/shell/pages/settings/SettingsAreaPage";
+import { makePerson, mockHome, type HomeFixture } from "@/shell/pages/settings/settingsTestKit";
+import { minorVisibleSettingKeys } from "@maipai/home-backend/src/wire";
+import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 const original = { access: api.codingAccess, values: api.settingsValues, set: api.setSetting };
 const hadPushManager = "PushManager" in window;
@@ -62,4 +67,41 @@ test("a browser that can take push does not show the Home Screen line", async ()
   const view = renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
   await view.findByRole("switch", { name: "Coding sessions" });
   expect(view.queryByText("Add MaiPai to your Home Screen first, then turn this on.")).toBeNull();
+});
+
+// Review: the two keys live in the person.coding group, whose generic card draws the terminal key only. They must not appear there twice.
+const closedPushKeys = ["Coding sessions", "Show session names"].map((label, index) => ({
+  key: index === 0 ? "coding.person.closed_push" : "coding.person.closed_push_names", scope: "person", selector: "boolean", default: index === 0, label, help: label,
+  level: "basic", lives_in: "person.coding", honoured_by: ["home"], control: { child: "guardian", teen: "guardian", adult: "self" },
+})) as unknown as SettingsKey[];
+const terminalKey = { key: "coding.person.terminal", scope: "person", selector: "boolean", default: false, label: "Terminal", help: "Terminal", level: "basic", lives_in: "person.coding", honoured_by: ["home"], control: { child: "guardian", teen: "guardian", adult: "self" } } as unknown as SettingsKey;
+
+test("the generic Chat > Coding card draws the terminal switch only, never the closed-app rows (no double rows)", async () => {
+  const fixture: HomeFixture = mockHome({ extraKeys: [terminalKey, ...closedPushKeys] });
+  const inner = globalThis.fetch;
+  globalThis.fetch = (((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input.toString();
+    if (url.includes("/api/code/computers")) return Promise.resolve(Response.json([]));
+    if (url.includes("/api/settings/api-keys")) return Promise.resolve(Response.json({ keys: [] }));
+    if (url.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: true, can_create: true }));
+    return inner(input, init);
+  }) as unknown) as typeof fetch;
+  try {
+    const view = renderWithQueryClient(
+      <MemoryRouter initialEntries={["/settings/chat?tab=coding"]}>
+        <Routes><Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={makePerson("adult")} onPersonChange={() => {}} />} /></Routes>
+      </MemoryRouter>,
+    );
+    await view.findByRole("switch", { name: "Terminal" });
+    expect(view.queryAllByRole("switch", { name: "Coding sessions" })).toHaveLength(0);
+    expect(view.queryAllByRole("switch", { name: "Show session names" })).toHaveLength(0);
+  } finally { globalThis.fetch = inner; fixture.restore(); }
+});
+
+test("a teen's and a child's visible-keys list holds neither closed-app key", () => {
+  for (const band of ["child", "teen"] as const) {
+    const visible = minorVisibleSettingKeys(band)!;
+    expect(visible.has("coding.person.closed_push")).toBe(false);
+    expect(visible.has("coding.person.closed_push_names")).toBe(false);
+  }
 });

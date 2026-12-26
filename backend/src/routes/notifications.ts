@@ -42,16 +42,16 @@ notificationsRoutes.openapi(pushDeviceRoute, (c) => {
 
 // CODE-NOTIFY-02: the phone's follow-up to the empty push. Own coding alerts of the last 10 minutes only, never cached, never logged
 // (lib/perfWatch.ts skips this path), age and Code gates rechecked on every call. No question text, command, file, repository or branch.
-const WaitingItemSchema = z.object({ kind: z.enum(["question", "approval", "review", "done", "failed"]), title: z.string(), url: z.string() });
+const WaitingItemSchema = z.object({ id: z.string(), kind: z.enum(["question", "approval", "review", "done", "failed"]), title: z.string(), url: z.string() });
 const waitingRoute = createRoute({ method: "get", path: "/closed-push/waiting", tags: ["Notifications"], summary: "What coding alerts this person's closed phone has not shown yet", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.object({ items: z.array(WaitingItemSchema).max(3) }) } }, description: "Up to three unseen alerts; empty for anyone the gates do not admit." }, ...errorResponses({ 401: "Not signed in" }) } });
 notificationsRoutes.openapi(waitingRoute, (c) => {
   c.header("Cache-Control", "no-store");
   return c.json({ items: waitingFor(c.get("person")) }, 200);
 });
-const seenRoute = createRoute({ method: "post", path: "/closed-push/seen", tags: ["Notifications"], summary: "Mark this person's shown coding alerts seen", middleware: [requireAuth] as const, responses: { 204: { description: "Marked seen." }, ...errorResponses({ 401: "Not signed in" }) } });
+const seenRoute = createRoute({ method: "post", path: "/closed-push/seen", tags: ["Notifications"], summary: "Mark the named coding alerts this person's phone showed as seen", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({ ids: z.array(z.string().min(1).max(80)).max(20) }).strict() } } } }, responses: { 204: { description: "Marked seen." }, ...errorResponses({ 400: "The body must be { ids: string[] }", 401: "Not signed in" }) } });
 notificationsRoutes.openapi(seenRoute, (c) => {
   c.header("Cache-Control", "no-store");
-  markWaitingSeen(c.get("person"));
+  markWaitingSeen(c.get("person"), c.req.valid("json").ids);
   return c.body(null, 204);
 });
 

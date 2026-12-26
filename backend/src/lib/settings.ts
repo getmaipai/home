@@ -542,6 +542,8 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
     // guardian to inspect other settings for a child.
     .filter((k) => !(parsed.kind === "person" && parsed.id !== actor.id && k.selector === "location"))
     .filter((k) => !isRetiredKey(k))
+    // CODE-NOTIFY-02: lock-screen choices are listed to their adult owner on their own page only (never a minor, never another viewer).
+    .filter((k) => parsed.kind !== "person" || !SELF_ONLY_CODING_KEYS.has(k.key) || (parsed.id === actor.id && speakerAgeBand(actor, new Date()) === "adult"))
     .filter((k) => parsed.kind !== "person" || !parsed.id || isListedFor(actor, parsed.id, k.key))
     .map((k) => {
       const row = storedByKey.get(k.key);
@@ -799,7 +801,12 @@ export function assertCanSetAccessKey(actor: PersonRow, scope: string, targetId:
 /** CODE-KEYS-01: the coding.person.* keys are held by the band's declared `control` (local-coding design 3.7). Where it says
  * guardian, only an owner or admin writes it (the person's own write is refused, so a child or teen cannot give themselves
  * keys, hosts or a bigger share, and an adult cannot raise their own cap); where it says self, the ordinary person rule applies. */
-function assertCanSetCodingPersonKey(actor: PersonRow, targetPersonId: string, keyDef: { control?: Record<string, string> }): SettingsOpResult<true> {
+/** CODE-NOTIFY-02: a person's lock-screen choices are theirs alone, adults only: nobody (an admin or owner included) sets another person's. */
+const SELF_ONLY_CODING_KEYS: ReadonlySet<string> = new Set(["coding.person.closed_push", "coding.person.closed_push_names"]);
+function assertCanSetCodingPersonKey(actor: PersonRow, targetPersonId: string, keyDef: { control?: Record<string, string>; key?: string }): SettingsOpResult<true> {
+  if (keyDef.key && SELF_ONLY_CODING_KEYS.has(keyDef.key) && (actor.id !== targetPersonId || speakerAgeBand(actor, new Date()) !== "adult")) {
+    return { ok: false, status: 403, error: "Closed-phone alerts are an adult's own choice. Open your own Settings, Notifications to change them." };
+  }
   const target = db.select().from(people).where(and(eq(people.id, targetPersonId), isNull(people.deletedAt))).get();
   if (!target) return { ok: false, status: 403, error: "That person was not found. Open People and pick them again." };
   const band = speakerAgeBand(target as PersonRow, new Date());
@@ -996,7 +1003,7 @@ function setValueGated(
     : isMediaProtection(key) && parsed.kind === "person"
     ? assertCanSetMediaProtection(actor, parsed.id!)
     : (isCodingPersonKey(key) || isChildRestKey(key) || isQuietWindowKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
-    ? assertCanSetCodingPersonKey(actor, parsed.id!, isQuietWindowKey(key) ? { control: QUIET_WINDOW_CONTROL } : keyDef as { control?: Record<string, string> })
+    ? assertCanSetCodingPersonKey(actor, parsed.id!, isQuietWindowKey(key) ? { control: QUIET_WINDOW_CONTROL } : keyDef as { control?: Record<string, string>; key?: string })
     : key === COMPANIONS_ALLOWED_KEY
       ? (isOwnerOrAdmin(actor) && (parsed.kind !== "person" || getPersonRole(parsed.id!) !== undefined)
         ? { ok: true as const, value: true as const }
@@ -1325,7 +1332,7 @@ function resetValueGated(actor: PersonRow, scope: string, key: string): Settings
     : isMediaProtection(key) && parsed.kind === "person"
     ? assertCanSetMediaProtection(actor, parsed.id!)
     : (isCodingPersonKey(key) || isChildRestKey(key) || isQuietWindowKey(key) || key === "ui.home_layout" || key === "music.dj") && parsed.kind === "person"
-    ? assertCanSetCodingPersonKey(actor, parsed.id!, isQuietWindowKey(key) ? { control: QUIET_WINDOW_CONTROL } : keyDef as { control?: Record<string, string> })
+    ? assertCanSetCodingPersonKey(actor, parsed.id!, isQuietWindowKey(key) ? { control: QUIET_WINDOW_CONTROL } : keyDef as { control?: Record<string, string>; key?: string })
     : key === COMPANIONS_ALLOWED_KEY
     ? (isOwnerOrAdmin(actor) && (parsed.kind !== "person" || getPersonRole(parsed.id!) !== undefined)
       ? { ok: true as const, value: true as const }
