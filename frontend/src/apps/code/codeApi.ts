@@ -18,10 +18,6 @@ export interface CodeSession {
   repo: { kind: "github" | "gitea" | "hub_folder" | "none"; full_name?: string; path?: string; base_branch: string; work_branch: string };
   mode: "plan" | "ask" | "auto_edit" | "unattended" | "measure_first";
   state: CodeState;
-  /** Sub-sessions: the session that started this one, null for a top-level session. */
-  parent_session_id?: string | null;
-  /** Which worker runs it. */
-  agent_kind?: "local" | "codex" | "claude_code" | "claude_helper";
   tier?: CodeTier;
   changes: { files: number; additions: number; deletions: number };
   pull_request?: { url: string; number: number; draft: boolean } | null;
