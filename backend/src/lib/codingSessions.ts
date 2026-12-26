@@ -35,6 +35,10 @@ export const CodingSessionListed = CodingSession.extend({
   mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]),
   state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]),
   tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable(),
+  /** The session that started this one, or null for a top-level session. */
+  parent_session_id: z.string().nullable(),
+  /** Which agent runs it: local, codex, claude_code or claude_helper. */
+  agent_kind: z.enum(["local", "codex", "claude_code", "claude_helper"]),
   /** When the owner pinned it, or null. Pinned sessions lead the list, newest pin first. */
   pinned_at: z.string().nullable(),
   /** When the owner archived it, or null. Archived sessions stay out of the default list. */
@@ -160,6 +164,13 @@ export function codeRowLines(rows: Row[]): Map<string, { failure: string | null;
   return out;
 }
 
+/** Phase 1 demo only: a sub-session's parent and its agent kind ride in two extra keys of the session's `ledger` JSON (no column yet; the real parent record goes spec first, then hub). A real session has neither key, so it reads as top level and local. */
+const AGENT_KINDS = ["local", "codex", "claude_code", "claude_helper"] as const;
+function subSessionOf(ledger: unknown): { parent_session_id: string | null; agent_kind: (typeof AGENT_KINDS)[number] } {
+  const l = (ledger ?? {}) as { parent_session_id?: unknown; agent_kind?: unknown };
+  return { parent_session_id: typeof l.parent_session_id === "string" ? l.parent_session_id : null, agent_kind: AGENT_KINDS.find((k) => k === l.agent_kind) ?? "local" };
+}
+
 const KNOWN_STATES: readonly string[] = ["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"];
 
 /** A stored row whose state is not one the app knows (an old or hand-edited row) is shown as a quiet archived row, so one bad row never fails a list. */
@@ -174,7 +185,7 @@ function wire(stored: Row, ctx?: ListReadContext): CodingSessionWire {
   // Only a failed or quiet session can hold a kept failure: the newest message is its stopped card (rule 6a: the sentence comes from the stored code).
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
   const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
-  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
+  return { ...spec, ...subSessionOf(row.ledger), pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */

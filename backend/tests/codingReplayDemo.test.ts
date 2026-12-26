@@ -82,3 +82,18 @@ describe("who sees coding in the demo", () => {
     expect(listCodingSessions(teen)).toEqual([]); expect(listCodingSessions(kid)).toEqual([]);
   });
 });
+
+describe("the demo sub-sessions", () => {
+  test("two parents: a local one with three children (Codex working, Claude Code needing approval, local done) and a Claude Code one with a native helper and a local child", () => {
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id); seedCodeDemoSessions(sqlite, sage.id);
+    const all = listCodingSessions(sage) as unknown as { id: string; state: string; parent_session_id: string | null; agent_kind: string }[];
+    const kids = (parent: string) => all.filter((s) => s.parent_session_id === parent);
+    const a = all.find((s) => s.id === "csess-demopara")!; const b = all.find((s) => s.id === "csess-demoparb")!;
+    expect([a.parent_session_id, a.agent_kind]).toEqual([null, "local"]); expect([b.parent_session_id, b.agent_kind]).toEqual([null, "claude_code"]);
+    expect(kids(a.id).map((s) => [s.agent_kind, s.state]).sort()).toEqual([["claude_code", "needs_you"], ["codex", "working"], ["local", "done"]]);
+    expect(kids(b.id).map((s) => s.agent_kind).sort()).toEqual(["claude_helper", "local"]);
+    expect(all.filter((s) => !s.parent_session_id && !["csess-demopara", "csess-demoparb"].includes(s.id)).every((s) => s.agent_kind === "local")).toBe(true);
+    expect(sqlite.query("SELECT count(*) AS n FROM coding_sessions WHERE person_id != ?").get(sage.id)).toEqual({ n: 0 });
+  });
+});

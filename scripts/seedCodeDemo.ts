@@ -8,7 +8,7 @@ const ENV = `cenv-${COMPUTER}`;
 const FOLDERS = ["bramble-notes", "clover-site"];
 
 type Part = Record<string, unknown>;
-interface Demo { id: string; title: string; folder: string; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
+interface Demo { id: string; title: string; folder: string; parent?: string; agent?: string; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
 
 const DIFF = ["@@ -12,7 +12,7 @@ export function sortNotes(notes: Note[]): Note[] {", "   return [...notes]", "-    .sort((a, b) => a.createdAt - b.createdAt);", "+    .sort((a, b) => b.createdAt - a.createdAt);", " }"].join("\n");
 
@@ -67,6 +67,34 @@ const DEMOS: Demo[] = [
       { type: "changes", files: [{ path: "src/footer/Footer.tsx", additions: 3, deletions: 3 }], total: 1 },
     ] },
   ] },
+  { id: "csess-demopara", title: "Redo the gallery page", folder: "clover-site", parent: undefined, agent: "local", state: "working", mode: "ask", minutesAgo: 12, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Redo the gallery page: faster images, a grid, and a dark theme." }] },
+    { role: "agent", parts: [{ type: "text", text: "I split this into three parts and started a helper on each." }, { type: "plan", items: [{ text: "Resize the images", done: false }, { text: "Build the grid", done: false }, { text: "Dark theme pass", done: true }] }] },
+  ] },
+  { id: "csess-demopara1", title: "Resize the gallery images", folder: "clover-site", parent: "csess-demopara", agent: "codex", state: "working", mode: "ask", minutesAgo: 10, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Resize every gallery image to 1200 pixels wide." }] },
+    { role: "agent", parts: [{ type: "text", text: "Resizing the first batch now." }, { type: "tool", tool: "command", status: "running", summary: "bun run resize-gallery" }] },
+  ] },
+  { id: "csess-demopara2", title: "Build the gallery grid", folder: "clover-site", parent: "csess-demopara", agent: "claude_code", state: "needs_you", mode: "ask", minutesAgo: 9, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Build a responsive grid for the gallery page." }] },
+    { role: "agent", parts: [{ type: "text", text: "The grid is ready. I need to install one small package for the lightbox." }, { type: "approval", request_id: "creq-demopara2", effect: "command", status: "pending", detail: "bun add yet-another-lightbox" }] },
+  ] },
+  { id: "csess-demopara3", title: "Dark theme for the gallery", folder: "clover-site", parent: "csess-demopara", agent: "local", state: "done", mode: "ask", minutesAgo: 8, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Add the dark theme to the gallery page." }] },
+    { role: "agent", parts: [{ type: "text", text: "Done. The gallery follows the site theme now." }, { type: "changes", files: [{ path: "src/gallery/gallery.css", additions: 6, deletions: 2 }], total: 1 }] },
+  ] },
+  { id: "csess-demoparb", title: "Prepare the notes release", folder: "bramble-notes", parent: undefined, agent: "claude_code", state: "working", mode: "ask", minutesAgo: 15, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Get the notes app ready for a release: changelog, version bump and a smoke test." }] },
+    { role: "agent", parts: [{ type: "text", text: "I will bump the version myself and hand the changelog and the smoke test to helpers." }] },
+  ] },
+  { id: "csess-demoparb1", title: "Write the notes changelog", folder: "bramble-notes", parent: "csess-demoparb", agent: "claude_helper", state: "working", mode: "ask", minutesAgo: 13, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Write the changelog from the last twenty commits." }] },
+    { role: "agent", parts: [{ type: "text", text: "Reading the commit list." }, { type: "tool", tool: "read", status: "done", summary: "CHANGELOG.md" }] },
+  ] },
+  { id: "csess-demoparb2", title: "Smoke test the notes app", folder: "bramble-notes", parent: "csess-demoparb", agent: "local", state: "done", mode: "ask", minutesAgo: 11, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Run a smoke test of the notes app." }] },
+    { role: "agent", parts: [{ type: "text", text: "All six checks passed." }, { type: "tool", tool: "command", status: "done", summary: "bun test smoke", exit_code: 0, output: " 6 pass\n 0 fail" }] },
+  ] },
 ];
 
 /** The demo chat that starts as plain talk and turns into the coding session above, in the same thread. */
@@ -85,7 +113,7 @@ export function seedCodeDemoSessions(db: Database, personId: string): void {
   for (const d of DEMOS) {
     const last = iso(now - d.minutesAgo * 60_000);
     const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
-      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [] }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(d.changes), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
+      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(d.changes), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
     if (made.changes === 0) continue;
     if (d.id === HANDOFF_CHAT.sessionId) seedHandoffChat(db, personId, now);
     d.messages.forEach((m, i) => {
