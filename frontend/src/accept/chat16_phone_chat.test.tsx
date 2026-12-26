@@ -71,7 +71,7 @@ test("on a phone the chat page has no separate shell menu button, so the title k
 test("the New screen's header on a wide screen is titled New chat, never an empty strip", async () => {
   stubPhone(false);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const fresh: ChatHeaderData = { ...data, title: "", conversationExists: false, inShellBar: false, companionId: undefined, defaultCompanionId: "sprout" };
+  const fresh: ChatHeaderData = { ...data, title: "", conversationExists: false, inShellBar: false, companionId: null, defaultCompanionId: "sprout" };
   function PublishNew() { useSetChatHeaderData(fresh); return null; }
   const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={{ id: "viewer" } as never}><TooltipProvider><MemoryRouter initialEntries={["/chat"]}><ChatHeaderDataProvider><PublishNew /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></WakeWordPersonContext.Provider></QueryClientProvider>);
   await view.findByRole("button", { name: "Conversation actions" });
