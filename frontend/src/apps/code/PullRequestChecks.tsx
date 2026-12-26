@@ -2,7 +2,7 @@
 // for every state (architect condition 4), never the kit's default label. The actions: Fix it and Not now on a failed card, Check again once Home stopped watching.
 import { useRef, useState } from "react";
 import { i18n } from "@lingui/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
@@ -11,6 +11,7 @@ import { codeErrorLine } from "./codeShared";
 import type { CodeSession } from "./codeApi";
 import { Stack } from "./layout";
 import { safeHttps, stateWord } from "./pullRequestShared";
+import { useChecksCard } from "./useChecksCard";
 import { AutoFixSwitch } from "./AutoFixSwitch";
 import { pullRequestChecksApi, type CheckItem } from "./pullRequestChecksApi";
 
@@ -39,10 +40,9 @@ export function PullRequestChecks({ session }: { session: CodeSession }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const guard = useRef(false);
-  const card = useQuery({ queryKey: ["code-pr-checks", session.id, pr?.number, session.last_activity_at], queryFn: () => pullRequestChecksApi.latest(session.id, pr!.number), enabled: !!pr, retry: false });
+  const latest = useChecksCard(session.id, pr?.number);
   if (!pr) return null;
 
-  const latest = card.data ?? null;
   const overall: Overall = latest ? (latest.status === "stopped" ? "stopped" : latest.state) : (pr.checks?.state ?? "unknown");
   const items = latest ? latest.items : (pr.checks?.items ?? []);
   const href = safeHttps(pr.url);
@@ -55,7 +55,7 @@ export function PullRequestChecks({ session }: { session: CodeSession }) {
     catch (problem) { setError(codeErrorLine(problem, fallback)); }
     finally {
       guard.current = false; setPending(false);
-      await Promise.all(["code-pr-checks", "code-session", "code-messages"].map((key) => queryClient.invalidateQueries({ queryKey: [key, session.id] })));
+      await Promise.all(["code-session"].map((key) => queryClient.invalidateQueries({ queryKey: [key, session.id] })));
     }
   };
   const fix = () => void act(() => pullRequestChecksApi.fix(session.id), i18n._({ id: "Could not start the fix. Wait a moment, then tap Fix it again.", message: "Could not start the fix. Wait a moment, then tap Fix it again." }));

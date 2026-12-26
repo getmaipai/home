@@ -1,10 +1,12 @@
 // CODE-PR-06 (docs/design/code-pr-ci-loop-2026-12-25.md): the Changes tab shows the session's pull request row and the checks of its head, each with a kit Status and a word,
 // and the two taps on a failed card (Fix it, Not now) or Check again once Home stopped watching. The backend routes are mocked here (wire shape: backend codingChecksWatch.ts).
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { PullRequestChecks } from "@/apps/code/PullRequestChecks";
-import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
+import { renderWithQueryClient as renderPlain } from "../../tests/renderWithQueryClient";
 
+// The Changes tab reads the checks card from the thread's already-loaded messages; the test loads them into the shared cache.
+const renderWithQueryClient = (ui: React.ReactElement) => { const v = renderPlain(ui); act(() => { v.queryClient.setQueryData(["code-messages", "csess-1"], { messages, hasEarlier: false }); }); return v; };
 const realFetch = globalThis.fetch;
 type Call = { url: string; method: string; body: string };
 let calls: Call[];
@@ -136,7 +138,6 @@ test("the footer fact says Checks failed or Checks passed, and nothing otherwise
   cleanup();
   messages = [msg(part({ state: "pending", status: "info" }))];
   const running = renderWithQueryClient(<ChecksFact session={session(PR)} />);
-  await waitFor(() => expect(calls.some((c) => c.url.includes("/messages"))).toBe(true));
   expect(running.container.textContent).toBe("");
   cleanup();
   const none = renderWithQueryClient(<ChecksFact session={session(null)} />);

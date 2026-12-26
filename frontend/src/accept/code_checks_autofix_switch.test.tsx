@@ -1,10 +1,12 @@
 // CODE-PR-07 (docs/design/code-pr-ci-loop-2026-12-25.md): the "Fix failing checks by itself" switch in the Changes tab. Off by default; on posts confirm true, off deletes.
 // Routes mocked: GET/POST/DELETE /api/code/sessions/{id}/checks/auto-fix answer { enabled }.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { PullRequestChecks } from "@/apps/code/PullRequestChecks";
-import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
+import { renderWithQueryClient as renderPlain } from "../../tests/renderWithQueryClient";
 
+// The Changes tab reads the checks card from the thread's already-loaded messages; the test loads them into the shared cache.
+const renderWithQueryClient = (ui: React.ReactElement) => { const v = renderPlain(ui); act(() => { v.queryClient.setQueryData(["code-messages", "csess-1"], { messages, hasEarlier: false }); }); return v; };
 const realFetch = globalThis.fetch;
 type Call = { url: string; method: string; body: string };
 let calls: Call[];
