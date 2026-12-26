@@ -189,7 +189,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       const id = newPersonId(); const at = new Date().toISOString(); const token = `token-${id}`;
       const row = db.insert(people).values({ id, displayName: name, role: "adult", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
       db.insert(sessions).values({ id: `auth-${id}`, personId: id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: at } as never).run();
-      return { row, api: (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } }) };
+      return { row, api: async (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } }) };
     };
     const a = adult("Juniper"); const b = adult("Marlow");
     const body = { title: "Mine", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: "cenv-abcdef12", worker: "codex" };

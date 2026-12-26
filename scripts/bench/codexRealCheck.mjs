@@ -3,7 +3,7 @@
 // scratch folder, records every JSON-RPC line both ways as a fixture, and writes a per-row verdict. It spends a little of the signed-in person's
 // Codex quota (it prints the 5 hour and weekly percentages before and after). It never reads, copies or stores a login: it only starts the adapter.
 //
-//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation (default: all)
+//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation steer attach (default: all)
 //   MAIPAI_ACP_DIR=<folder with node_modules/.bin/codex-acp>  where the pinned adapter is installed
 //
 // Fixtures land in backend/tests/fixtures/codex-acp/<scenario>.ndjson (paths scrubbed); the verdict in data-scratch/codex-worker/real-check.json.
@@ -12,6 +12,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { crc32, deflateSync } from "node:zlib";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const acpDir = process.env.MAIPAI_ACP_DIR?.trim();
@@ -188,7 +189,58 @@ const scenarios = {
     row("13", { adapter: a.pid !== b.pid && out(a) && out(b), note: "two processes at once, each with its own config home" });
     return { a, b, bare };
   },
+  /** Rows 14 and 16: what Codex does with a second prompt while a turn runs, cancel then prompt in the same session, and every approval preset set mid-session.
+   *  No prompt is ever sent while the full access preset is set: it is set, read back and set to read-only again. */
+  async steer() {
+    const cwd = scratch("steer"); const c = new Client(cwd); await c.init();
+    const made = await c.req("session/new", { cwd, mcpServers: [] }); const sid = made.sessionId;
+    await setOpt(c, sid, "reasoning_effort", "low"); await setOpt(c, sid, "mode", "workspace-write");
+    const settle = (p) => p.then((v) => ({ ok: true, stopReason: v.r.stopReason, said: text(v.updates).slice(0, 200) }), (e) => ({ ok: false, error: e.message, code: e.rpc?.code ?? null }));
+    const first = settle(c.prompt(sid, "Run the shell command `sleep 25` and then reply with the single word marlow.", 90_000));
+    await new Promise((r) => setTimeout(r, 8000));
+    const at = Date.now();
+    const second = settle(c.prompt(sid, "Stop that. Reply with the single word steered.", 60_000));
+    const early = await Promise.race([second.then((v) => ({ which: "second", ...v })), first.then((v) => ({ which: "first", ...v })), new Promise((r) => setTimeout(() => r({ which: "neither" }), 10_000))]);
+    const secondWithin10s = early.which === "second" ? { ...early, after_ms: Date.now() - at } : null;
+    c.notify("session/cancel", { sessionId: sid });
+    const [one, two] = await Promise.all([first, second]);
+    const after = await settle(c.prompt(sid, "Which shell command did I ask you to run at the start? Reply with only the command.", 90_000));
+    const modes = {};
+    for (const value of ["read-only", "workspace-write", "agent-full-access", "read-only"]) { try { const r = await setOpt(c, sid, "mode", value); modes[value] = (r?.configOptions ?? []).find((o) => o.id === "mode")?.currentValue ?? "accepted"; } catch (e) { modes[value] = `refused: ${e.message}`; } }
+    const plan = {};
+    for (const value of ["plan", "default"]) { try { const r = await setOpt(c, sid, "collaboration_mode", value); plan[value] = (r?.configOptions ?? []).find((o) => o.id === "collaboration_mode")?.currentValue ?? "accepted"; } catch (e) { plan[value] = `refused: ${e.message}`; } }
+    const pid = c.pid; await c.stop(); await new Promise((r) => setTimeout(r, 1000)); save("steer", [c], cwd);
+    const facts = { first: one, second: two, second_answered_while_first_ran: secondWithin10s, after_cancel: after, history_kept: /sleep/.test(after.said ?? ""), modes, plan, process_gone: !alive(pid) };
+    row("14", { adapter: facts.history_kept && after.ok && facts.process_gone, steer_inside_a_turn: !!secondWithin10s && secondWithin10s.ok, ...facts });
+    row("16", { adapter: modes["workspace-write"] === "workspace-write" && modes["agent-full-access"] === "agent-full-access" && modes["read-only"] === "read-only" && plan.plan === "plan" && plan.default === "default", modes, plan });
+    return facts;
+  },
+  /** Row 15: a note and a picture attached to a prompt as the protocol's own blocks (the adapter reports image and embedded context). */
+  async attach() {
+    const cwd = scratch("attach"); const c = new Client(cwd); const init = await c.init();
+    const made = await c.req("session/new", { cwd, mcpServers: [] }); const sid = made.sessionId;
+    await setOpt(c, sid, "reasoning_effort", "low"); await setOpt(c, sid, "mode", "read-only");
+    const from = c.updates.length;
+    const r = await c.req("session/prompt", { sessionId: sid, prompt: [
+      { type: "text", text: "Two things are attached: a note and a picture that is one flat color. Reply with exactly two words: the word in the note, then the color." },
+      { type: "resource", resource: { uri: "file:///workspace/note.txt", mimeType: "text/plain", text: "juniper" } },
+      { type: "image", mimeType: "image/png", data: flatPng(255, 0, 0).toString("base64") },
+    ] }, 120_000);
+    const said = text(c.updates.slice(from)).toLowerCase();
+    await c.stop(); save("attach", [c], cwd);
+    const facts = { capabilities: init?.agentCapabilities?.promptCapabilities ?? null, said: said.slice(0, 80), note_read: said.includes("juniper"), image_seen: said.includes("red"), stop_reason: r.stopReason };
+    row("15", { adapter: facts.note_read && facts.image_seen, ...facts });
+    return facts;
+  },
 };
+
+/** A 16 by 16 picture of one color, made here so no picture file is kept in the repo. */
+function flatPng(r, g, b) {
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0); return Buffer.concat([len, body, crc]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(16, 0); head.writeUInt32BE(16, 4); head[8] = 8; head[9] = 2;
+  const line = Buffer.concat([Buffer.from([0]), Buffer.concat(Array.from({ length: 16 }, () => Buffer.from([r, g, b])))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: 16 }, () => line)))), chunk("IEND", Buffer.alloc(0))]);
+}
 
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(scenarios);
 const report = {};
