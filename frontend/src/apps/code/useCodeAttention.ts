@@ -2,7 +2,7 @@
 // already carry the state (rowMarker), and a browser notification appears only when the person already allowed notifications. The text never says what the
 // session was doing: no title, no code, no file. This hook never asks for permission; that needs a tap somewhere the person chooses.
 import { i18n } from "@lingui/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { CodeSession } from "./codeApi";
 import { rowMarker } from "./codeList";
 
@@ -46,17 +46,32 @@ function notifyAllowed(events: readonly AttentionEvent[]): void {
   }
 }
 
-export function useCodeAttention(rows: readonly CodeSession[], currentId: string | undefined): void {
+// P3-PORT-P4-ATTENTION: the chat shell mounts this hook for every admitted person ("shell"), and the old Code screen mounts it too ("screen", it knows
+// which session is in view). While a screen instance is mounted the shell instance stands down, so a count or an alert never happens twice.
+export type AttentionHost = "screen" | "shell";
+let screensMounted = 0;
+const hostListeners = new Set<() => void>();
+const subscribeHosts = (listener: () => void) => { hostListeners.add(listener); return () => { hostListeners.delete(listener); }; };
+const moveScreens = (by: number) => { screensMounted += by; hostListeners.forEach((listener) => listener()); };
+
+export function useCodeAttention(rows: readonly CodeSession[], currentId: string | undefined, host: AttentionHost = "screen"): void {
+  const screenUp = useSyncExternalStore(subscribeHosts, () => screensMounted > 0, () => false);
+  const active = host === "screen" || !screenUp;
+  useEffect(() => {
+    if (host !== "screen") return;
+    moveScreens(1);
+    return () => moveScreens(-1);
+  }, [host]);
   const previous = useRef<readonly CodeSession[] | null>(null);
   const hiddenNow = () => typeof document !== "undefined" && document.hidden;
   useEffect(() => {
-    if (previous.current && rows.length) notifyAllowed(attentionEvents(previous.current, rows, currentId, hiddenNow()));
+    if (active && previous.current && rows.length) notifyAllowed(attentionEvents(previous.current, rows, currentId, hiddenNow()));
     previous.current = rows;
-  }, [rows, currentId]);
+  }, [rows, currentId, active]);
   const count = attentionCount(rows, currentId, hiddenNow());
   // The shell rewrites the title on every page or status change, so the count is put back after each rewrite and taken off when the page goes.
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || !active) return;
     const apply = () => {
       const bare = document.title.replace(COUNT_PREFIX, "");
       const want = count > 0 ? `(${count}) ${bare}` : bare;
@@ -73,5 +88,5 @@ export function useCodeAttention(rows: readonly CodeSession[], currentId: string
       document.removeEventListener("visibilitychange", onVisible);
       document.title = document.title.replace(COUNT_PREFIX, "");
     };
-  }, [count]);
+  }, [count, active]);
 }

@@ -85,6 +85,7 @@ import { usePinnedApps } from "@/shell/usePinnedApps";
 import { sidebarItemStatus } from "@/shell/statusApps";
 import { UPDATES_PATH, updatesItemStatus, updatesRailDestination, usePendingUpdates } from "@/shell/usePendingUpdates";
 import { chatCountProps, useChatWaitingCount } from "@/shell/sidebar/chatWaiting";
+import { useShellCodeAttention } from "@/shell/useShellCodeAttention";
 import { ACTIVITY_PATH, activityApprovalCountProps, activityItemStatus, useActivity, useActivityDot, waitingApprovalCount } from "@/shell/activity";
 import { TabIdentityProvider } from "@/shell/tabIdentity";
 import { useSessionLocked } from "@/shell/sessionLockContext";
@@ -459,6 +460,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const approvalsWaiting = waitingApprovalCount(activity.data?.items ?? []);
   const activityCountProps = activityApprovalCountProps(approvalsWaiting);
   const chatWaitingProps = chatCountProps(useChatWaitingCount(person.id, person.age_band === "adult"));
+  useShellCodeAttention(person.id, person.age_band === "adult");
   const pendingUpdates = usePendingUpdates(person);
   const activityPopover = useActivityPopoverProps(person.role !== "guest", person.age_band);
   const taskFloat = useTaskFloatProps(person.role !== "guest");
