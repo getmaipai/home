@@ -85,6 +85,7 @@ const realProbe: Probe = async (program) => {
 };
 let probe: Probe = realProbe;
 export function __setLoginProbeForTests(p: Probe | null): void { probe = p ?? realProbe; loginCache.clear(); }
+/** A login belongs to this computer (the hub's user), not to a person: every adult sees the same state, and the Accounts screen must say "on this computer". */
 const loginCache = new Map<string, { state: LoginState; at: number }>();
 const LOGIN_CACHE_MS = 30_000;
 

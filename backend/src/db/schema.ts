@@ -3503,7 +3503,7 @@ export const codingCredentials = sqliteTable("coding_credentials", {
   hlc: text("hlc").notNull(),
 }, (table) => ({ onePerProvider: uniqueIndex("coding_credentials_person_provider").on(table.personId, table.provider) }));
 
-/** P2-T6: one usage report from a Code agent (tokens and cost), per person, worker and session; `parentSessionId` rolls a helper's use up to its parent. Numbers and short labels only. */
+/** P2-T6: one usage report from a Code agent (tokens and cost). Separate from `coding_token_usage` on purpose: that table is one daily token counter per person for the local coder's allowance and cannot say which agent, worker or session spent it, or what it cost., per person, worker and session; `parentSessionId` rolls a helper's use up to its parent. Numbers and short labels only. */
 export const codingUsage = sqliteTable("coding_usage", {
   id: text("id").primaryKey(),
   personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
