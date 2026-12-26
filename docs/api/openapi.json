@@ -9921,6 +9921,12 @@
                       "help": {
                         "type": "string"
                       },
+                      "display_scale": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "description": "Divide the stored numeric value by this factor for display and multiply edits by it before storage."
+                      },
                       "confirm_off": {
                         "type": "object",
                         "properties": {
