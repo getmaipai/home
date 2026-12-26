@@ -28,14 +28,14 @@ import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
 import { robotLookToWake } from "@/lib/robotLook";
-import { askForPicture, onSlowLook, robotVisionMode } from "@/lib/robotVision";
+import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, waitForFreshLook } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
 import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
 import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
-import { isSleepRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
+import { isSleepRequest, isVisualSeekRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
 import { replyMoodFor, robotCue } from "@/lib/robotAddressedCue";
 import { unheardLineFor } from "@/lib/unheardLine";
 import { closingLineFor, isClosingTurn } from "@/lib/closingLine";
@@ -586,7 +586,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       const entry = whoByLine.get(text.trim());
       whoByLine.delete(text.trim());
       const who = entry && Date.now() - entry.at <= WHO_HOLD_MS ? entry.who : undefined;
-      const heldResult = await takeHeld(text, options?.offerId, who?.speakerEvidence.level === "confirmed");
+      const visualSeek = !!robotDeviceId && isVisualSeekRequest(text);
+      if (visualSeek && robotDeviceId) {
+        markRobotSeek(robotDeviceId);
+        await waitForFreshLook(robotDeviceId, 6_000);
+      }
+      const heldResult = await takeHeld(text, options?.offerId, visualSeek || who?.speakerEvidence.level === "confirmed");
       const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";

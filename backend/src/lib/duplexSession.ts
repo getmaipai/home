@@ -127,6 +127,7 @@ export type DuplexMessage =
   | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" }
   /** PERCEPT-60: a sound that is not speech was heard; the robot may glance toward yaw_deg (or its own last direction) and back. */
   | { type: "command"; name: "glance_sound"; kind: string; yaw_deg?: number }
+  | { type: "command"; name: "seek"; yaw?: number }
   | RobotCommandMessage
   | RobotCueMessage
   | RobotMoodCueMessage
@@ -137,6 +138,26 @@ const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
 /** Asking the robot to face the speaker: a short remark with one of these in it, and no "don't" or "stop". */
 const LOOK_REQUEST = /\b(turn (to|toward|towards) (me|us)|turn (around|this way|over here)|look (at (me|us)|over here|here|this way))\b|^(hey |reachy )*over here( reachy)?$/;
+
+/** Direct visual questions that benefit from the body checking another view before the model answers. */
+export function isVisualSeekRequest(text: string): boolean {
+  const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
+  const asksToSee = /\b(can you see|do you see|what do you see|what can you see|who is|who do you see|what is|is there|can you find|look for|find|see)\b/u.test(line);
+  const asksWhere = /\b(where is|where's)\b/u.test(line);
+  if (!asksToSee && !asksWhere) return false;
+  // Only turn for something likely to be in this room. Bare geographic and public-figure questions stay ordinary questions.
+  return /\b(me|us|myself|ourselves|you|the person|a person|people|someone|anyone|the dog|a dog|dog|the cat|a cat|cat|animal|pet|it|that|this|these|those|the object|an object|the thing|something)\b/u.test(line)
+    || /\b(my|our)\s+[\p{L}][\p{L}'-]*\b/u.test(line)
+    || /\b(where is|where's)\s+(the|a|an)\s+[\p{L}][\p{L}'-]*\b/u.test(line);
+}
+
+function addressesRobot(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
+  const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
+  return names.some((name) => {
+    const called = name.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
+    return called !== "" && new RegExp(`^(hey\\s+)?${called.split(/\s+/u).map((part) => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("\\s+")}(?:\\b|\\s)`, "u").test(line);
+  });
+}
 
 export function isLookRequest(text: string): boolean {
   const words = text.toLowerCase().replace(/[^a-z' ]+/g, " ").split(" ").filter(Boolean);
@@ -636,6 +657,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   /** When the held "say that again" was due, and when a non-speech sound was last named. */
   let unheardSince: number | null = null;
   let lastSoundAt: number | null = null;
+  let lastSeekAt = Number.NEGATIVE_INFINITY;
   /** The offer the next reply answers: set when the person speaks after the robot said an offer's line. */
   let nextReplyOffer: string | undefined;
   let pendingOffer: string | undefined;
@@ -1055,6 +1077,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       return;
     }
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
+    if (deps.turnOnRequest === true && (isVisualSeekRequest(text) || isLookRequest(text) || addressesRobot(text, deps.sleepNames?.()))) {
+      lastSeekAt = deps.now();
+      send({ type: "command", name: "seek" });
+      if (deps.askForPicture?.()) send({ type: "look" });
+    }
     if (pendingOffer && !sleepRequest) {
       nextReplyOffer = pendingOffer;
       pendingOffer = undefined;
@@ -1339,6 +1366,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   deps.ambient?.onSound((event) => {
     if (closed) return;
     lastSoundAt = deps.now();
+    if (deps.turnOnRequest === true && event.class === "dog_barking" && deps.now() - lastSeekAt >= 5) {
+      lastSeekAt = deps.now();
+      send({ type: "command", name: "seek" });
+    }
     const fresh = lastDirection && deps.now() - lastDirection.at <= 3 ? lastDirection.rad : undefined;
     send({ type: "command", name: "glance_sound", kind: event.class, ...(fresh === undefined ? {} : { yaw_deg: yawFromBearing(fresh) }) });
   });

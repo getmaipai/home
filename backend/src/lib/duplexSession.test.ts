@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDuplexSession } from "@/lib/duplexSession";
+import { createDuplexSession, isVisualSeekRequest } from "@/lib/duplexSession";
 
 type TranscriptEvent =
   | { type: "speechStart" }
@@ -118,6 +118,35 @@ async function settle(): Promise<void> {
 }
 
 describe("duplex session", () => {
+  test("visual questions ask a robot body to seek before answering", () => {
+    expect(isVisualSeekRequest("Can you see me?")).toBe(true);
+    expect(isVisualSeekRequest("Do you see the dog?" )).toBe(true);
+    expect(isVisualSeekRequest("Where is my red mug?" )).toBe(true);
+    expect(isVisualSeekRequest("What is the weather?" )).toBe(false);
+    expect(isVisualSeekRequest("Who is the president?" )).toBe(false);
+    expect(isVisualSeekRequest("Where is Paris?" )).toBe(false);
+  });
+  test("a visual seek sends the body command and asks for a post-seek view", async () => {
+    const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "Can you see me?" }]], sentences: ["I see you."] });
+    f.deps.turnOnRequest = true;
+    f.deps.askForPicture = () => true;
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    f.advance(0.02); session.audio(micFrame()); await settle();
+    const seekAt = f.sent.findIndex((m) => !(m instanceof Uint8Array) && m.type === "command" && m.name === "seek");
+    const lookAt = f.sent.findIndex((m, index) => index > seekAt && !(m instanceof Uint8Array) && m.type === "look");
+    expect(seekAt).toBeGreaterThanOrEqual(0);
+    expect(lookAt).toBeGreaterThan(seekAt);
+  });
+  test("a dog bark seeks at most once in the rate-limit window", () => {
+    const f = makeFakes();
+    const listeners: ((event: { class: string }) => void)[] = [];
+    f.deps.turnOnRequest = true;
+    f.deps.ambient = { push() {}, onSound: (callback) => listeners.push(callback), close() {} };
+    createDuplexSession(f.deps, (message) => f.sent.push(message));
+    listeners[0]?.({ class: "dog_barking" });
+    listeners[0]?.({ class: "dog_barking" });
+    expect(f.sent.filter((m) => !(m instanceof Uint8Array) && m.type === "command" && m.name === "seek")).toHaveLength(1);
+  });
   test("an edge partial reaches the edge hook once with its words and the bearing; a plain partial and a stop word do not", async () => {
     const f = makeFakes({ transcriptScript: [[{ type: "partial", text: "what is the time" }], [{ type: "partial", text: "what is the time", edge: true }], [{ type: "partial", text: "stop", edge: true }]], sentences: ["Hi."] });
     const edges: Array<[string, number | undefined]> = [];

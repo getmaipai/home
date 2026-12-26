@@ -67,7 +67,7 @@ import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { robotHealthLine } from "@/lib/robotHealth";
 import { robotStatusLines } from "@/lib/robotStatusHistory";
 import { buildTurnShape } from "@/lib/turnShape";
-import { historyLine, noPictureLine, robotSceneBlock, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
+import { historyLine, noPictureLine, robotSceneBlock, robotSeekContextLine, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { sharedLookLineFor } from "@/lib/perception/sharedLook";
 import { justNowItems } from "@/lib/perception/justNow";
 import { markMediaTurn, mediaWords } from "@/lib/perception/mediaDialogue";
@@ -832,6 +832,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // BOT-HEALTH-ASK-01: this robot's own readings, so it can answer about itself. Guesses and unknowns are said as such.
     items.push({ id: "robot-health", text: robotHealthLine(state.deviceId, now.getTime()), source: "scene", subjects: [], disclosure: "child_ok" });
     if (scene) items.push({ id: "robot-scene", text: scene, source: "camera", subjects: [], disclosure: "child_ok" });
+    const sought = robotSeekContextLine(state.deviceId);
+    if (sought) items.push({ id: "robot-seek", text: sought, source: "camera", subjects: [], disclosure: "child_ok" });
     // PLACE-04: where this robot stands, one line, the room name only (P5). While a question waits it says what was asked.
     const room = roomCueLine(state.deviceId);
     if (room) items.push({ id: "robot-room", text: room, source: "memory", subjects: [], disclosure: "child_ok" });
