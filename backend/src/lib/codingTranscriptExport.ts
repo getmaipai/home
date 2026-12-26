@@ -26,12 +26,12 @@ function scrubPaths(text: string, personId: string, sessionId: string): string {
   const work = codingWorkspace(personId, sessionId);
   const sessionDir = path.dirname(work);
   const root = codingWorkspaceRoot();
-  // Home folders of the account that runs the hub or a paired computer: the account name is not part of the person's work.
-  const noHome = text.replace(/\/(?:Users|home)\/[^/\s"'`)\]]+/g, "~");
-  return noHome
+  const project = text
     .split(`${work}/`).join("").split(work).join(".")
     .split(`${sessionDir}/`).join("").split(sessionDir).join(".")
     .split(`${root}/`).join("").split(root).join(".");
+  // Then the home folders of the account that runs the hub or a paired computer: the account name is not part of the person's work.
+  return project.replace(/\/(?:Users|home)\/[^/\s"'`)\]]+/g, "~");
 }
 
 function partBlocks(part: CodingPart): string[] {
