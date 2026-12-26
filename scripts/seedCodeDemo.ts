@@ -3,7 +3,7 @@
 // Rows are written straight into the hub database like seedComp18Errands; runs only under MAIPAI_DEV_SEED=1 and twice is the same as once.
 import type { Database } from "bun:sqlite";
 import { mapTranscriptToTurns } from "../backend/src/lib/codingTranscriptTurns";
-import { diffCounts, REPLAY_FILE_DIFFS, REPLAY_SESSION_FILES } from "../backend/src/lib/codingReplayFixtures";
+import { diffCounts, REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES } from "../backend/src/lib/codingReplayFixtures";
 import { mapMessagesToTurnParts, type CodingMessageRow } from "../backend/src/lib/codingTurnParts";
 
 const COMPUTER = "pcdemoindigo01";
@@ -166,6 +166,8 @@ function seedWorkspaceChat(db: Database, d: Demo, personId: string, now: number,
   if (handoff) seedHandoffChat(db, personId, now);
   else db.query("INSERT OR IGNORE INTO conversations (id, person_id, surface, placement, mode, coding_session_id, untrusted, title, status, source, hlc, created_at, updated_at) VALUES ($id, $p, 'chat', 'chat', 'chat', $s, 1, $title, 'open', 'hub', $hlc, $at, $at)")
     .run({ $id: convId, $p: personId, $s: d.id, $title: d.title, $hlc: `${now}:0:codedemo`, $at: iso(now - (d.minutesAgo + 30) * 60_000) });
+  (REPLAY_QUEUED_MESSAGES[d.id] ?? []).forEach((text, i) => db.query("INSERT OR IGNORE INTO coding_queued_messages (id, session_id, person_id, position, text, created_at) VALUES ($id, $s, $p, $pos, $text, $at)")
+    .run({ $id: `${d.id}-queued-${i + 1}`, $s: d.id, $p: personId, $pos: i + 1, $text: text, $at: iso(now - (2 - i * 0.1) * 60_000) }));
   if (companionId) db.query("UPDATE conversations SET companion_id = $c WHERE id = $id AND companion_id IS NULL").run({ $c: companionId, $id: convId });
   const rows: CodingMessageRow[] = withChanges(d).map((m, i) => ({ id: messageId(d.id, i), sessionId: d.id, personId, seq: i + 1, role: m.role, parts: m.parts, createdAt: iso(now - (d.minutesAgo + 5 - i) * 60_000), hlc: `${now}:${i}:codedemo` }));
   const drafts = mapTranscriptToTurns(d.id, rows.map((r) => ({ seq: r.seq, role: r.role, parts: r.parts as { type: string }[], created_at: r.createdAt })));

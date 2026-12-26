@@ -19,6 +19,11 @@ export const REPLAY_FILE_DIFFS: Record<string, string> = {
   "src/notes/smoke.test.ts": file("src/notes/smoke.test.ts", "@@ -0,0 +1,3 @@", ["+import { expect, test } from \"bun:test\";", "+import { sortNotes } from \"./sortNotes\";", "+test(\"smoke: sorting an empty list returns an empty list\", () => expect(sortNotes([])).toEqual([]));"]),
 };
 
+/** Messages waiting in the demo worker's queue, by session id, oldest first (dev seed only: the chips above the composer). */
+export const REPLAY_QUEUED_MESSAGES: Record<string, string[]> = {
+  "csess-demoactive": ["Also keep pinned notes at the top", "Add a test for notes created on the same day", "When that is done, update the changelog with a line about the new order", "Check the empty list still shows its hint"],
+};
+
 /** The changed files of each demo session, by session id. A session not listed changed nothing. */
 export const REPLAY_SESSION_FILES: Record<string, string[]> = {
   "csess-demoactive": ["src/notes/sortNotes.ts", "src/notes/sortNotes.test.ts"],

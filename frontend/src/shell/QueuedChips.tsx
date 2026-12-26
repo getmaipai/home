@@ -1,0 +1,34 @@
+import { i18n } from "@lingui/core";
+import { XIcon } from "lucide-react";
+import { Button } from "@maipai/ui/src/ui/button";
+import { queuedWords } from "@/apps/code/codeTranscript";
+
+export type QueuedChip = { id: string; text: string };
+
+const MAX_VISIBLE = 3;
+
+/** Q1-QUEUEDCHIP: messages sent while the worker is busy, as quiet chips above the composer. One column at every width, muted tokens only
+ * (no accent: that stays on send and "needs you"). Three show; the rest are counted. Tapping the words takes the message back to edit. */
+export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: readonly QueuedChip[]; onCancel: (id: string) => void; onSendNow: (id: string) => void; onEdit: (item: QueuedChip) => void }) {
+  if (queued.length === 0) return null;
+  const shown = queued.slice(0, MAX_VISIBLE);
+  const more = queued.length - shown.length;
+  return (
+    <div data-slot="queued-chips" className="flex w-full min-w-0 flex-col gap-1.5">
+      <ul className="flex min-w-0 flex-col gap-1.5">
+        {shown.map((q) => {
+          const words = queuedWords(q.text);
+          return (
+            <li key={q.id} className="border-border bg-foreground/[0.04] dark:bg-foreground/[0.06] flex min-w-0 items-center gap-1 rounded-full border py-0.5 pr-1 pl-3">
+              <span className="text-muted-foreground shrink-0 text-xs">{i18n._({ id: "Queued", message: "Queued" })}</span>
+              <button type="button" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: words } })} onClick={() => onEdit(q)} className="text-foreground/80 min-w-0 flex-1 truncate text-left text-sm">{words}</button>
+              <Button variant="ghost" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button>
+              <Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Remove \"{text}\" from the queue", message: "Remove \"{text}\" from the queue", values: { text: words } })} onClick={() => onCancel(q.id)}><XIcon /></Button>
+            </li>
+          );
+        })}
+      </ul>
+      {more > 0 ? <span className="text-muted-foreground px-3 text-xs">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: more } })}</span> : null}
+    </div>
+  );
+}
