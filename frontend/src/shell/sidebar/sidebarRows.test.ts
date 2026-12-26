@@ -62,8 +62,12 @@ describe("coding rows", () => {
   test("a waiting session pins to Needs you with an amber badge and no time or question", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "needs_you", agent_kind: "claude_code", waiting_reason: "Asks to install a package", last_activity_at: ago(11) })], codingOn: true, now });
     expect(rows.t).toMatchObject({ icon: "terminal", badge: "needs_you", attention: true });
-    expect(rows.t?.line).toBeUndefined();
+    expect(rows.t?.line).toBe("Asks to install a package");
     expect(rows.t?.waited).toBeUndefined();
+  });
+  test("a needs-you row with no ask falls back to the last line, never the word Needs you", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1", preview: "Can I install it?" })], sessions: [session("s1", { state: "needs_you" })], codingOn: true, now });
+    expect(rows.t?.line).toBe("Can I install it?");
   });
   test("a failed session gets the red badge and one short word", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "failed", failure: "The mail host refused the login." })], codingOn: true, now });
@@ -95,11 +99,9 @@ describe("sub-sessions", () => {
     expect(rows.t1?.line).toBe("Working");
   });
   test("a child's needs-you bubbles to the parent: badge, Needs you pin and the child's wait", () => {
-    expect(rows.t2).toMatchObject({ badge: "needs_you" });
-    expect(rows.t2?.line).toBeUndefined();
+    expect(rows.t2).toMatchObject({ badge: "needs_you", line: "Asks to install a package" });
     expect(rows.t2?.waited).toBeUndefined();
-    expect(rows.tp).toMatchObject({ badge: "needs_you", attention: true });
-    expect(rows.tp?.line).toBeUndefined();
+    expect(rows.tp).toMatchObject({ badge: "needs_you", attention: true, line: "Asks to install a package" });
     expect(rows.tp?.waited).toBeUndefined();
   });
   test("a child whose parent has no row stands on its own", () => {

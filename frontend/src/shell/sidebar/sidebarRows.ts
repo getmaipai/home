@@ -78,8 +78,9 @@ export function buildSidebarRows({ threads, sessions, codingOn }: { threads: rea
     const lifted = own || waitingKids.length > 0;
     const parentThread = s.parent_session_id ? threadOf.get(s.parent_session_id) : undefined;
     const nested = parentThread !== undefined && kids.get(s.parent_session_id!)?.some((k) => k.id === s.id) === true;
-    // A row that needs you says so once, in its tag: its line is the last thing said, or nothing.
-    const line = lifted ? t.preview ?? "" : rowLine(s, helpers.length);
+    // A row that needs you says so once, in its tag. Its line is the short ask (what the agent wants, never the word "Needs you"), else the last thing said, else nothing.
+    const ask = [s, ...waitingKids].find((x) => waitsOnOwner(x) && x.waiting_reason?.trim())?.waiting_reason?.trim();
+    const line = lifted ? ask ?? t.preview ?? "" : rowLine(s, helpers.length);
     out[t.id] = {
       icon: workerIconOfKind(s.agent_kind),
       ...(line ? { line } : {}),
