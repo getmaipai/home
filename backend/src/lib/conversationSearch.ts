@@ -118,7 +118,7 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
       };
     });
   // P3-FO-16: the first page also lists coding turns the copy has not reached yet, merged by time; later pages come from the full-text index alone.
-  const uncopied = codeOk && offset === 0 ? searchCodingTurns(actor, text, only ? { conversationId: only } : {}) : [];
+  const uncopied = codeOk && offset === 0 ? searchCodingTurns(actor, text, { ...(only ? { conversationId: only } : {}), maxResults: Math.max(0, limit - messages.length) }) : [];
   const merged = uncopied.length ? [...messages, ...uncopied].sort((a, b) => b.created_at.localeCompare(a.created_at)) : messages;
   return { chats, messages: merged, next_offset: more ? offset + limit : null };
 }

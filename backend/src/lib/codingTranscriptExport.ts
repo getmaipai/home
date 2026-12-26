@@ -3,6 +3,8 @@
 // workspace paths on the hub are rewritten to paths inside the project, and a computer name, a host or a person's id is never written. Tool output is left out
 // (it is the part most likely to hold paths and secrets); the command or file line, its result and its exit code stay.
 import path from "node:path";
+import { sqlite } from "@/db";
+import { codingTranscriptAdultBand } from "@/lib/codingTranscriptAccess";
 import { codingWorkspace, codingWorkspaceRoot } from "@/lib/codingShare";
 import { redactCredentials } from "@/lib/codingRedact";
 import { codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
@@ -16,6 +18,7 @@ export type CodingExport =
   | { ok: false; status: 403 | 404 | 413; error: string };
 
 const NOT_FOUND = "That session was not found. It may have been deleted.";
+const TOO_LARGE = { ok: false as const, status: 413 as const, error: "This session is too large to export (over 5 MB). Start a new session for the next piece of work, or delete the oldest messages, then export again." };
 const fence = (text: string): string => { const marks = "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${marks}\n${text}\n${marks}`; };
 
 /** The text with the hub's workspace folders for this session rewritten to the project's own relative paths. */
@@ -23,7 +26,9 @@ function scrubPaths(text: string, personId: string, sessionId: string): string {
   const work = codingWorkspace(personId, sessionId);
   const sessionDir = path.dirname(work);
   const root = codingWorkspaceRoot();
-  return text
+  // Home folders of the account that runs the hub or a paired computer: the account name is not part of the person's work.
+  const noHome = text.replace(/\/(?:Users|home)\/[^/\s"'`)\]]+/g, "~");
+  return noHome
     .split(`${work}/`).join("").split(work).join(".")
     .split(`${sessionDir}/`).join("").split(sessionDir).join(".")
     .split(`${root}/`).join("").split(root).join(".");
@@ -71,11 +76,16 @@ export function renderCodingExport(opts: { title: string; startedAt: string; per
 }
 
 export function exportCodingSession(person: PersonRow, sessionId: string): CodingExport {
+  // The same answer as an unknown id for anyone below the adult band (one definition: codingTranscriptAccess.ts); coding off or paused keeps the household's copy for an adult.
+  if (!codingTranscriptAdultBand(person)) return { ok: false, status: 404, error: NOT_FOUND };
   const refusal = codingSessionRefusal(person);
   if (refusal) return { ok: false, status: 403, error: refusal };
   const row = getSessionRow(person.id, sessionId); // own, live sessions only: another person's id and an unknown one answer alike
   if (!row) return { ok: false, status: 404, error: NOT_FOUND };
+  // Size is summed in the database before any message is loaded or rendered.
+  const stored = sqlite.query("SELECT COALESCE(SUM(LENGTH(parts)), 0) AS n FROM coding_messages WHERE session_id = ? AND person_id = ?").get(sessionId, person.id) as { n: number };
+  if (stored.n > CODING_EXPORT_MAX_BYTES) return TOO_LARGE;
   const body = renderCodingExport({ title: row.title.trim() || "Code session", startedAt: row.createdAt, personName: person.displayName, sessionId, personId: person.id, messages: listCodingMessages(person.id, sessionId) });
-  if (Buffer.byteLength(body, "utf8") > CODING_EXPORT_MAX_BYTES) return { ok: false, status: 413, error: "This session is too large to export (over 5 MB). Export a shorter session, or delete older ones first." };
+  if (Buffer.byteLength(body, "utf8") > CODING_EXPORT_MAX_BYTES) return TOO_LARGE;
   return { ok: true, filename: exportFilename(row.title, row.createdAt, "md"), contentType: "text/markdown; charset=utf-8", body };
 }

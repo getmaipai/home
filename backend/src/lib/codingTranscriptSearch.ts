@@ -4,8 +4,7 @@
 // Owner only, adult band and a Code admission (the gate of requireCodingAccess), live sessions only. Bounded: at most CODING_SEARCH_SCAN_ROWS newest message rows are
 // read and at most CODING_SEARCH_MAX_RESULTS turns come back. No index table, no write.
 import { sqlite } from "@/db";
-import { audienceBand } from "@/lib/audience";
-import { codingSessionRefusal } from "@/lib/codingSessions";
+import { codingTranscriptReadable } from "@/lib/codingTranscriptAccess";
 import { mapTranscriptToTurns } from "@/lib/codingTranscriptTurns";
 import type { CodingMessageWire, CodingPart } from "@/lib/codingTranscript";
 import type { ChatSearchMessage, SnippetPart } from "@/lib/conversationSearchTypes";
@@ -19,10 +18,7 @@ const SNIPPET_AFTER = 90;
 const fold = (text: string): string => text.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
 const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Who may find words inside coding sessions: an adult (the only band that reads a workspace transcript) whom Code admits now. A coding-off household, a denied person, a teen and a child get false, never an error. */
-export function codingSearchAdmitted(actor: PersonRow): boolean {
-  return audienceBand(actor) === "adult" && codingSessionRefusal(actor) === null;
-}
+export const codingSearchAdmitted = codingTranscriptReadable;
 
 function snippetOf(text: string, words: string[]): SnippetPart[] {
   const lower = text.toLowerCase();
@@ -42,7 +38,8 @@ export function searchCodingTurns(actor: PersonRow, query: string, options: { co
   const words = fold(query).split(/\s+/).filter((word) => word.length >= 2);
   if (words.length === 0) return [];
   const cap = Math.max(1, Math.floor(options.scanCap ?? CODING_SEARCH_SCAN_ROWS));
-  const limit = Math.max(1, Math.floor(options.maxResults ?? CODING_SEARCH_MAX_RESULTS));
+  const limit = Math.min(CODING_SEARCH_MAX_RESULTS, Math.floor(options.maxResults ?? CODING_SEARCH_MAX_RESULTS));
+  if (limit <= 0) return [];
   const only = options.conversationId;
   const rows = sqlite.query(
     `SELECT m.session_id AS sid, m.seq AS seq, m.role AS role, m.parts AS parts, m.created_at AS createdAt, c.id AS cid, c.title AS title, c.archived AS archived
