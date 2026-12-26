@@ -301,3 +301,23 @@ describe("P2-T8-7 a child's ask bubbles to the parent", () => {
     expect(getCodingSession(a, parent.id)!.state).toBe("needs_you");
   });
 });
+
+describe("P2-T8-3 the MCP routing hook", () => {
+  test("mcp_hook_lists_and_calls_the_tool_for_codex_and_gives_pi_nothing", async () => {
+    const { handleHomeMcpRequest, homeMcpOffered } = await import("@/lib/codingHomeMcp");
+    const a = makePerson(); const outside = createCodingSession(a, input({ worker: "codex" })); const local = createCodingSession(a, input());
+    expect(homeMcpOffered("codex")).toBe(true); expect(homeMcpOffered("claude-code")).toBe(true); expect(homeMcpOffered("local")).toBe(false); expect(homeMcpOffered("claude-api")).toBe(false);
+    const listed = await handleHomeMcpRequest(a, outside.id, { id: 1, method: "tools/list" }) as { result: { tools: { name: string }[] } };
+    expect(listed.result.tools.map((t) => t.name)).toEqual(["start_local_helper"]);
+    expect(((await handleHomeMcpRequest(a, local.id, { id: 2, method: "tools/list" })) as { result: { tools: unknown[] } }).result.tools).toEqual([]);
+    const called = await handleHomeMcpRequest(a, outside.id, { id: 3, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "Grep the TODOs" } } }) as { result: { isError: boolean; content: { text: string }[] } };
+    expect(called.result.isError).toBe(false); expect(called.result.content[0]!.text).toMatch(/csess-/);
+    const refused = await handleHomeMcpRequest(a, outside.id, { id: 4, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "x", worker: "claude-code" } } }) as { result: { isError: boolean } };
+    expect(refused.result.isError).toBe(true);
+    const wrong = await handleHomeMcpRequest(a, local.id, { id: 5, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "x" } } }) as { result: { isError: boolean } };
+    expect(wrong.result.isError).toBe(true);
+    expect((await handleHomeMcpRequest(a, outside.id, { id: 6, method: "resources/list" })).error?.code).toBe(-32601);
+    expect((await handleHomeMcpRequest(makePerson(), outside.id, { id: 7, method: "tools/list" })).error?.code).toBe(-32001);
+    rig.agent.finishAll();
+  });
+});
