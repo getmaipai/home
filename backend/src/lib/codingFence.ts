@@ -28,7 +28,7 @@ export const FENCE_UNAVAILABLE_LINE = "This coding agent is not available on thi
 
 // Modes that skip the ask or the OS sandbox. Never allowed for any worker, any person, admin included: there is no setting for them.
 const FORBIDDEN_MODES = new Set(["bypasspermissions", "bypass", "dontask", "acceptedits_bypass", "danger-full-access", "dangerfullaccess", "full-access", "fullaccess", "agent-full-access", "never", "yolo"]);
-const FORBIDDEN_CONFIG_IDS = new Set(["sandbox_mode", "sandbox", "approval_policy", "approval"]);
+const FORBIDDEN_CONFIG_IDS = new Set(["sandboxmode", "sandbox", "approvalpolicy", "approval"]);
 const norm = (v: string): string => v.trim().toLowerCase().replace(/[\s_]+/g, "").replace(/-+/g, "-");
 
 /** Throws when a caller asks an adapter for a mode that would run commands with no ask or no sandbox. */

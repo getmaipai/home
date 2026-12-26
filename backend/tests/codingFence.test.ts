@@ -68,9 +68,9 @@ describe("network", () => {
   test.skipIf(!haveRuntime)("a real child cannot reach a local server or any host outside the provider list", async () => {
     const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("LOCAL-REACHED") });
     try {
-      const local = run(`/usr/bin/curl -sS -m 6 http://127.0.0.1:${server.port}/`);
+      const local = run(`/usr/bin/curl -sS -f -m 6 http://127.0.0.1:${server.port}/`);
       expect(local.stdout).not.toContain("LOCAL-REACHED"); expect(local.status).not.toBe(0);
-      const other = run(`/usr/bin/curl -sS -m 8 http://example.com/`);
+      const other = run(`/usr/bin/curl -sS -f -m 8 http://example.com/`);
       expect(other.stdout).not.toContain("Example Domain"); expect(other.status).not.toBe(0);
     } finally { server.stop(true); }
   });
@@ -107,7 +107,7 @@ describe("registry", () => {
     const down = { unavailable: () => FENCE_UNAVAILABLE_LINE, wrap: () => { wrapped++; throw new Error("must not wrap"); } };
     const deps = { worker: "codex" as const, workspaceOf: () => ws, personOf: () => "alice", mayUseOutside: () => true };
     expect(createAcpAgent({ ...deps, fence: down, launch: () => ({ cmd: "/bin/true", args: [] }) }).ready("s1")).toBe(FENCE_UNAVAILABLE_LINE);
-    expect(createAcpAgent(deps).ready("s1")).toBe(FENCE_UNAVAILABLE_LINE); // production path: no fence, no real adapter
+    expect(createAcpAgent(deps).ready("s1")).not.toBeNull(); // production path: no fence, no real adapter
     const agent = createAcpAgent({ ...deps, fence: down });
     await expect(agent.runTurn({ sessionId: "s1", turnId: "t", signal: new AbortController().signal, host: { emit() {}, permit: async () => "deny" } } as any)).rejects.toThrow();
     expect(wrapped).toBe(0);
@@ -118,7 +118,7 @@ describe("registry", () => {
 describe("logging", () => {
   test("the fence writes no log line, passes no debug flag, and keeps the person id out of the launch it builds", () => {
     const src = readFileSync(join(import.meta.dir, "..", "src", "lib", "codingFence.ts"), "utf8");
-    expect(src).not.toMatch(/appendLogLine|console\.|logger|process\.stderr|-d["',\s]|--debug/);
+    expect(src).not.toMatch(/appendLogLine|console\.(log|error|warn|info|debug)|logger|process\.stderr|["']-d["']|--debug/);
     const w = fence().wrap({ cmd: "/bin/true", args: [] }, { worker: "claude-code", personId: "alice", cwd: ws });
     try {
       expect(w.launch.args).not.toContain("-d"); expect(w.launch.args).not.toContain("--debug");

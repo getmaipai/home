@@ -239,9 +239,9 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
     ready: (sessionId) => {
       const person = sessionId ? deps.personOf(sessionId) : null;
       if (person && !deps.mayUseOutside(person)) return "Only adults can use this coding agent. Ask an adult in your home to start the session.";
+      if (!deps.launch && !acpInstalled(deps.worker)) return `This coding agent is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts, then try again (it needs ${adapter.needs}).`;
       if (!deps.launch && !deps.fence) return FENCE_UNAVAILABLE_LINE;
       const fenceLine = deps.fence?.unavailable(); if (fenceLine) return fenceLine;
-      if (!deps.launch && !acpInstalled(deps.worker)) return `This coding agent is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts, then try again (it needs ${adapter.needs}).`;
       return null;
     },
     async runTurn(input): Promise<CodingTurnResult> {
