@@ -251,10 +251,10 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "attached": return <ProjectAttached project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</ProjectAttached>;
     case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
     case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
-    case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
-    case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
-    case "subagent": return <div className="text-body text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
-    case "plan": return <p className="text-body text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
+    case "read": case "fetch": return <p className="truncate font-mono text-supporting text-muted-foreground">{String(args.summary ?? "")}</p>;
+    case "search": return <p className="break-words text-supporting text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
+    case "subagent": return <div className="text-supporting text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
+    case "plan": return <p className="text-supporting text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
     // S9: its own quiet line (never folded into a tool burst); the summary the agent kept opens on a click.
     case "compaction": return <details data-slot="code-compaction" className="text-body text-muted-foreground"><summary>{i18n._({ id: "Conversation compacted", message: "Conversation compacted" })}</summary><p className="whitespace-pre-wrap">{String(args.text ?? "") || String(args.label ?? "")}</p></details>;
     // S8: a part kind this screen has no card for.
@@ -274,7 +274,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       return status === "pending" ? <div data-waiting="true">{card}</div> : card;
     }
     case "stopped": return <>
-      <p role="status" className="text-body text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
+      <p role="status" className="text-supporting text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
       {args.last === true && s.canResume ? <Button variant="outline" size="sm" data-slot="code-resume" onClick={() => s.onResume()}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
     </>;
     case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
@@ -288,7 +288,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const card = <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={done} />;
       return done ? card : <div data-waiting="true">{card}</div>;
     }
-    case "notice": return <p className="text-body text-muted-foreground">{String(args.text ?? "")}</p>;
+    case "notice": return <p className="text-supporting text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }
 };

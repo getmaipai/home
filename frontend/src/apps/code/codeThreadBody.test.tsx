@@ -90,3 +90,11 @@ test("S13 a timed-out ask says nobody answered, and a real no still says you sai
   await waitFor(() => expect(no.getByText("You said no")).toBeTruthy());
   expect(no.queryByText("Timed out, nobody answered")).toBeNull();
 });
+
+test("a plan line reads at the thread's own size, in the UI face", async () => {
+  const view = render([msg(1, [{ type: "text", text: "Looking." }, { type: "plan", items: [{ text: "a", done: true }, { text: "b", done: false }] }])]);
+  const line = await waitFor(() => view.getByText("Plan updated: 1 of 2 steps done."));
+  expect(line.className).toContain("text-supporting");
+  expect(line.className).not.toContain("text-body");
+  expect(line.className).not.toContain("font-mono");
+});

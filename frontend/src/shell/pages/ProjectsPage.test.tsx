@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { IncognitoProvider } from "@/shell/incognitoContext";
 import { writeIncognitoCache } from "@/shell/incognitoCache";
-import { ProjectsPage } from "@/shell/pages/ProjectsPage";
+import { ProjectsHeaderAction, ProjectsPage } from "@/shell/pages/ProjectsPage";
 import type { ChatFolderView, Roster } from "@/lib/api";
 
 afterEach(() => {
@@ -132,6 +132,27 @@ describe("ProjectsPage (PROJECTS-UI-03)", () => {
       await waitFor(() => expect(posts).toEqual([expect.objectContaining({ name: "Recipes" })]));
       expect(await view.findByText("Recipes")).toBeTruthy();
     } finally {
+      view.restore();
+    }
+  });
+
+  test("the header action is one icon button on a phone and the labelled button from the tablet width up", async () => {
+    const original = window.matchMedia;
+    const view = renderPage(person(), () => Response.json([]));
+    try {
+      await view.findByText("No projects yet");
+      const action = (phone: boolean) => {
+        window.matchMedia = ((query: string) => ({ matches: phone, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+        const header = render(<ProjectsHeaderAction />);
+        const button = header.getByRole("button", { name: "Create" });
+        const text = button.textContent;
+        header.unmount();
+        return text;
+      };
+      expect(action(true)).toBe("");
+      expect(action(false)).toBe("Create");
+    } finally {
+      window.matchMedia = original;
       view.restore();
     }
   });
