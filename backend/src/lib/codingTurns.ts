@@ -40,7 +40,7 @@ import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 import { runWithIdleWatch } from "@/lib/codingLocalWatch";
 import { queueLocalCompaction } from "@/lib/codingLocalCompact";
-import { assertLeftoverEnded, destroyOrOwe } from "@/lib/codingLocalOrphan";
+import { assertLeftoverEnded, destroyOrOwe, owesEnd } from "@/lib/codingLocalOrphan";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -382,7 +382,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
   };
   try {
     let at = Date.now();
-    await assertLeftoverEnded(rt.sandbox, turn.sessionId); // an old run whose end was not confirmed is ended first, or this turn does not start
+    if (owesEnd(turn.sessionId)) await assertLeftoverEnded(rt.sandbox, turn.sessionId); // an old run whose end was not confirmed is ended first, or this turn does not start
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
     const initialSession = getSessionRow(turn.personId, turn.sessionId);
     if (initialSession?.mode === "unattended" && !unattendedBranches.has(turn.sessionId)) {

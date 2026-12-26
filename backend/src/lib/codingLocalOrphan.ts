@@ -59,6 +59,9 @@ export async function endLeftoverRuns(sandbox: EndableSandbox): Promise<void> {
   }
 }
 
+/** Whether an end is still owed for this session. Synchronous, so a turn with nothing owed starts in the same step as before (it still shares a warm-up's sandbox start). */
+export const owesEnd = (sessionId: string): boolean => store.owedFor(sessionId) !== null;
+
 /** Before a session's turn starts: an owed end is tried now, or the turn does not start. Throws an error whose `reason` is `leftover_run`. */
 export async function assertLeftoverEnded(sandbox: EndableSandbox, sessionId: string): Promise<void> {
   const debt = store.owedFor(sessionId);
