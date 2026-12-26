@@ -14,7 +14,7 @@ OUT = os.path.join(SCRIPTS, "INDEX.md")
 EXT = (".sh", ".py", ".ts", ".mjs", ".swift")
 DIRS = {
     "gate": "Gate internals: shard runner, stamps, flake ledger, release gate, worktree lock.",
-    "jobs": "Heavy dev jobs and the dev checkout lease (job.sh, lease.sh, mem-watch.sh), and remote-test.sh to run a suite on a second machine.",
+    "jobs": "Heavy dev jobs and the dev checkout lease (job.sh, lease.sh, mem-watch.sh), and remote-test.sh and remote-workbench.sh to run a suite or the demo hub on a second machine.",
     "lib": "Shell helpers sourced by other scripts (deps, git net, host memory, mode, warm install).",
     "hooks": "Git and Claude hooks (guard-shared.sh).",
     "libexec": "Helpers the live install runs (rollback pruning).",
