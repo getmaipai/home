@@ -56,6 +56,15 @@ describe("CHAT-FOCUS-01 composer focus", () => {
     expect(document.activeElement).toBe(view.getByTestId("rename"));
   });
 
+  test("once the arrival focus has landed, the late retries leave a button the person moved focus to alone", async () => {
+    const view = renderWithQueryClient(<Harness />);
+    await waitFor(() => { if (document.activeElement !== composer(view.container)) throw new Error("composer not focused"); });
+    const rail = view.getByTestId("rail-chat") as HTMLButtonElement;
+    rail.focus();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (document.activeElement !== rail) throw new Error("a late arrival retry took focus from the button");
+  });
+
   test("closing a menu opened from the composer returns focus to the composer", async () => {
     const view = renderWithQueryClient(<Harness />);
     await waitFor(() => expect(document.activeElement).toBe(composer(view.container)));

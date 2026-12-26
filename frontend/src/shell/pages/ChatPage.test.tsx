@@ -574,9 +574,9 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       expect(within(column).getByRole("button", { name: "Hide conversations" })).toBeTruthy();
       fireEvent.keyDown(window, { key: "b", ctrlKey: true });
       const show = view.getByRole("button", { name: "Show conversations" });
-      await waitFor(() => expect(document.activeElement).toBe(show));
+      await waitFor(() => { if (document.activeElement !== show) throw new Error("focus did not move to the show control"); });
       fireEvent.click(show);
-      await waitFor(() => expect(document.activeElement).toBe(within(column).getByRole("button", { name: "Hide conversations" })));
+      await waitFor(() => { if (document.activeElement !== within(column).getByRole("button", { name: "Hide conversations" })) throw new Error("focus did not return to the hide control"); });
     } finally { view.restore(); }
   });
 
@@ -2518,7 +2518,7 @@ describe("ChatPage (COLUMN-01: one hide/show control for the history column)", (
       const show = view.getByRole("button", { name: "Show conversations" });
       expect(header().contains(show)).toBe(true);
       expect(show).toHaveAttribute("aria-expanded", "false");
-      await waitFor(() => expect(document.activeElement).toBe(show));
+      await waitFor(() => { if (document.activeElement !== show) throw new Error("focus did not move to the show control"); });
 
       fireEvent.click(show);
       expect(document.querySelector('[data-slot="section-sidebar-box"]')).toHaveAttribute("data-state", "open");

@@ -49,8 +49,10 @@ export function useComposerFocus(rootRef: RefObject<HTMLElement | null>, entryKe
     };
     // Arrival: the composer may mount a beat after the route does; the late retry only claims a focus nobody holds.
     focusComposer(false);
-    later(() => focusComposer(false), 120);
-    later(() => focusComposer(false), 350);
+    // Once the arrival focus has landed the retries have nothing left to claim: they must not take focus from a control the person
+    // moved it to since (the show-column button, a menu trigger).
+    later(() => { if (arrivalOwed) focusComposer(false); }, 120);
+    later(() => { if (arrivalOwed) focusComposer(false); }, 350);
     later(() => { arrivalOwed = false; }, 6000);
     // A menu or dialog closing hands focus back to its trigger a tick later; the composer wins from there.
     const observer = new MutationObserver((records) => {
