@@ -302,7 +302,7 @@ const Queue = () => {
   const waiting = useContext(WaitingContext);
   return <>
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
-    {s.attachNotice ? <p role="alert" data-slot="attachment-chip-error" className="text-center text-body text-destructive">{s.attachNotice}</p> : null}
+    {s.attachNotice ? <p role="alert" data-slot="attachment-chip-error" className="text-center text-body text-muted-foreground">{s.attachNotice}</p> : null}
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
     {s.activity ? <p data-slot="code-activity" className="text-center text-supporting text-muted-foreground">{s.activity}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}

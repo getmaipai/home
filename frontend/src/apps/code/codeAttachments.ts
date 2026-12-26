@@ -13,10 +13,11 @@ export function codeAttachmentAdapter({ upload, onRefused }: { upload: (file: Fi
       try {
         const done = await upload(file);
         onRefused("");
-        return { ...base, id: done.path, status: { type: "requires-action", reason: "composer-send" } } as PendingAttachment;
+        yield { ...base, id: done.path, status: { type: "requires-action", reason: "composer-send" } } as PendingAttachment;
       } catch (error) {
         // The server's own sentence (ApiError.message) says what went wrong and what to do; the chip is dropped by the throw.
-        onRefused(error instanceof Error ? error.message : String(error));
+        const { message } = error as Error; // ApiError.message is the hub's own plain `error` sentence
+        onRefused(message || String(error));
         throw error;
       }
     },

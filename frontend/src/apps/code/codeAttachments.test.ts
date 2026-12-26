@@ -7,7 +7,7 @@ const png = new File(["x"], "shot.png", { type: "image/png" });
 async function drain<T>(it: AsyncGenerator<T, T> | Promise<T>): Promise<T[]> {
   if (!(Symbol.asyncIterator in it)) return [await it];
   const out: T[] = [];
-  for (;;) { const r = await it.next(); out.push(r.value); if (r.done) return out; }
+  for (;;) { const r = await it.next(); if (r.done) return out; out.push(r.value); }
 }
 
 test("an added picture shows as uploading, then waits for send with the uploaded path as its id", async () => {
