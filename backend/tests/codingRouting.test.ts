@@ -187,3 +187,27 @@ describe("P2-T9-2 Add to project (only on that action, only from the media store
     expect(existsSync(join(codingWorkspace(a.id, s.id), "assets", "package.json"))).toBe(false);
   });
 });
+
+describe("P2-T9-2 Add to project from a real library item", () => {
+  test("a picture of a library item (its artwork) is copied through the library's own gate; another person's private item is refused", async () => {
+    const { mkdtempSync, writeFileSync, readFileSync } = await import("node:fs");
+    const { join } = await import("node:path"); const { tmpdir } = await import("node:os");
+    const { mediaItems, mediaSources } = await import("@/db/schema"); const { stampSeededMedia } = await import("./support/stampSeeded");
+    const { addMediaToProject } = await import("@/lib/codingRouting"); const { __setWorkspaceRootForTests, codingWorkspace } = await import("@/lib/codingShare");
+    __setWorkspaceRootForTests(mkdtempSync(join(tmpdir(), "t9-ws-")));
+    setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
+    const a = person(); const other = person("adult", "Marlow"); const s = createCodingSession(a, input());
+    const root = mkdtempSync(join(tmpdir(), "t9-lib-")); const bytes = Buffer.from([137, 80, 78, 71, 1, 2, 3, 4]); writeFileSync(join(root, "sketch.png"), bytes);
+    const now = new Date().toISOString();
+    db.insert(mediaSources).values({ id: "msrc-t9lib00001", kind: "root", scope: "household", label: "Library", rootPath: root, rootKinds: JSON.stringify(["video"]), visibleTo: JSON.stringify("household"), createdAt: now, hlc: nextHlc(), provenance: "test" }).run();
+    db.insert(mediaSources).values({ id: "msrc-t9priv0001", kind: "root", scope: "household", label: "Private", rootPath: root, rootKinds: JSON.stringify(["video"]), visibleTo: JSON.stringify([other.id]), createdAt: now, hlc: nextHlc(), provenance: "test" }).run();
+    const item = (id: string, sourceId: string) => db.insert(mediaItems).values({ id, sourceId, kind: "film", locRootId: sourceId, locPath: "movie.mp4", artwork: JSON.stringify({ path: "sketch.png" }), title: "Notes sketch", bandOk: "child", mediaType: "video/mp4", playable: "original", addedAt: now, createdAt: now, hlc: nextHlc(), provenance: "test" }).run();
+    item("media-t9item0001", "msrc-t9lib00001"); item("media-t9item0002", "msrc-t9priv0001"); stampSeededMedia();
+    const demo = { type: "image" as const, alt: "sketch", author: { kind: "companion" as const, id: "clover" }, action: "add_to_project" as const };
+    const m = appendCodingMessage({ sessionId: s.id, personId: a.id, role: "agent", parts: [{ ...demo, src: "/api/media/items/media-t9item0001/artwork" }, { ...demo, src: "/api/media/items/media-t9item0002/artwork" }] });
+    const ok = await addMediaToProject(a, s.id, { message_id: m.id, part_index: 0 });
+    expect(ok.path).toBe("assets/Notes_sketch.png");
+    expect(Buffer.compare(readFileSync(join(codingWorkspace(a.id, s.id), ok.path)), bytes)).toBe(0);
+    await expect(addMediaToProject(a, s.id, { message_id: m.id, part_index: 1 })).rejects.toThrow(/no longer available/);
+  });
+});
