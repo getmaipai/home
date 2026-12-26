@@ -8,8 +8,8 @@ test("with the companion header the chat draws one top row at every width, never
   expect(chatShellHeaderMode({ phoneLayout: true, phoneTier: true, companionShells: true })).toBe("none");
 });
 
-test("without the companion header the old layout is kept", () => {
+test("without the companion header: the phone keeps its bar, and 640 to 719 gets one row too (no title bar)", () => {
   expect(chatShellHeaderMode({ phoneLayout: true, phoneTier: true, companionShells: false })).toBe("conversation");
-  expect(chatShellHeaderMode({ phoneLayout: false, phoneTier: true, companionShells: false })).toBe("title");
+  expect(chatShellHeaderMode({ phoneLayout: false, phoneTier: true, companionShells: false })).toBe("none");
   expect(chatShellHeaderMode({ phoneLayout: false, phoneTier: false, companionShells: false })).toBe("none");
 });

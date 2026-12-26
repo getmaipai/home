@@ -2,7 +2,6 @@ import { RouteFallback } from "@/shell/RouteFallback";
 import { useAssistantName } from "@/lib/useAssistantName";
 import { i18n } from "@lingui/core";
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, } from "react";
-import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { describeMedia, useDeleteMediaAsk } from "@/apps/chat/chatDeleteMedia";
 import { useRemixAsk } from "@/apps/chat/chatRemix";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
@@ -1421,7 +1420,7 @@ export function ChatPage({ person }: { person: Roster }) {
   // COMPACT-01: beyond a phone the shell draws no "Chat" title bar; the conversation's own header below is the only top bar.
   const onPhoneTier = chatColumnBreakpoint.tier === "phone";
   const shellHeader = chatShellHeaderMode({ phoneLayout: phone, phoneTier: onPhoneTier, companionShells });
-  useHeaderExtra(shellHeader === "conversation" ? ChatHeaderBar : shellHeader === "title" ? PageHeaderTitle : undefined, shellHeader === "title" ? ChatHeaderActions : undefined);
+  useHeaderExtra(shellHeader === "conversation" ? ChatHeaderBar : undefined);
   const callReady = useVoiceCallReady(false, chatAvailability === "ready" ? undefined : "Chat is unavailable");
   const openVoiceFromHeader = useCallback(() => closeAwareSetVoiceOpen(true), [closeAwareSetVoiceOpen]);
   const [openArtifactId, setOpenArtifactId] = useState<string | null>(null);
