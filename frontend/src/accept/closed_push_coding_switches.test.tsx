@@ -2,7 +2,7 @@
 // "Coding sessions" (on by default) and "Show session names" (off by default). A person with coding off sees neither row.
 // A browser that cannot take push is told to add MaiPai to the Home Screen first.
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { ClosedPushCodingSwitches } from "@/shell/pages/settings/ClosedPushSettings";
 import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
 import { api } from "@/lib/api";
@@ -25,41 +25,41 @@ afterEach(() => {
 
 test("a person Code admits sees both switches, Coding sessions on and Show session names off", async () => {
   api.codingAccess = mock(async () => ({ allowed: true, can_create: true })) as never;
-  renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
-  const sessions = await screen.findByRole("switch", { name: "Coding sessions" });
-  const names = await screen.findByRole("switch", { name: "Show session names" });
+  const view = renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
+  const sessions = await view.findByRole("switch", { name: "Coding sessions" });
+  const names = await view.findByRole("switch", { name: "Show session names" });
   await waitFor(() => expect(sessions.getAttribute("aria-checked")).toBe("true"));
   expect(names.getAttribute("aria-checked")).toBe("false");
 });
 
 test("turning a switch on saves its own key for the person", async () => {
   api.codingAccess = mock(async () => ({ allowed: true, can_create: true })) as never;
-  renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
-  fireEvent.click(await screen.findByRole("switch", { name: "Show session names" }));
+  const view = renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
+  fireEvent.click(await view.findByRole("switch", { name: "Show session names" }));
   await waitFor(() => expect(api.setSetting).toHaveBeenCalledWith("person:person-1", "coding.person.closed_push_names", true));
-  fireEvent.click(await screen.findByRole("switch", { name: "Coding sessions" }));
+  fireEvent.click(await view.findByRole("switch", { name: "Coding sessions" }));
   await waitFor(() => expect(api.setSetting).toHaveBeenCalledWith("person:person-1", "coding.person.closed_push", false));
 });
 
 test("a person with coding off sees neither row", async () => {
   api.codingAccess = mock(async () => ({ allowed: false, can_create: false })) as never;
-  renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
+  const view = renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
   await waitFor(() => expect(api.codingAccess).toHaveBeenCalled());
-  expect(screen.queryByRole("switch", { name: "Coding sessions" })).toBeNull();
-  expect(screen.queryByRole("switch", { name: "Show session names" })).toBeNull();
-  expect(screen.queryByText("Show session names")).toBeNull();
+  expect(view.queryByRole("switch", { name: "Coding sessions" })).toBeNull();
+  expect(view.queryByRole("switch", { name: "Show session names" })).toBeNull();
+  expect(view.queryByText("Show session names")).toBeNull();
 });
 
 test("a browser that cannot take push is told to add MaiPai to the Home Screen first", async () => {
   api.codingAccess = mock(async () => ({ allowed: false, can_create: false })) as never;
   delete (window as unknown as { PushManager?: unknown }).PushManager;
-  renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
-  expect(await screen.findByText("Add MaiPai to your Home Screen first, then turn this on.")).toBeTruthy();
+  const view = renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
+  expect(await view.findByText("Add MaiPai to your Home Screen first, then turn this on.")).toBeTruthy();
 });
 
 test("a browser that can take push does not show the Home Screen line", async () => {
   api.codingAccess = mock(async () => ({ allowed: true, can_create: true })) as never;
-  renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
-  await screen.findByRole("switch", { name: "Coding sessions" });
-  expect(screen.queryByText("Add MaiPai to your Home Screen first, then turn this on.")).toBeNull();
+  const view = renderWithQueryClient(<ClosedPushCodingSwitches personId="person-1" />);
+  await view.findByRole("switch", { name: "Coding sessions" });
+  expect(view.queryByText("Add MaiPai to your Home Screen first, then turn this on.")).toBeNull();
 });

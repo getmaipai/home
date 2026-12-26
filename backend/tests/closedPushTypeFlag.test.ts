@@ -23,6 +23,6 @@ describe("closed-app push flag per type", () => {
   test("a person's Coding sessions switch off stops the push for coding types only", () => {
     const off = (key: string) => (key === "coding.person.closed_push" ? false : undefined);
     expect(closedPushWantedFor(NOTIFICATION_TYPES.find((t) => t.id === "coding.needs_you")!, off)).toBe(false);
-    expect(closedPushWantedFor(NOTIFICATION_TYPES.find((t) => t.id === "timer.done")!, off)).toBe(true);
+    expect(closedPushWantedFor(NOTIFICATION_TYPES.find((t) => !t.id.startsWith("coding."))!, off)).toBe(true);
   });
 });

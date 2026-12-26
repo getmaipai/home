@@ -11,7 +11,7 @@ import { nextHlc } from "@/lib/hlc";
 import { invalidatePass } from "@/lib/filter/pass";
 import { trigger } from "@/lib/notifications";
 import { createCodingSession } from "@/lib/codingSessions";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { __setClosedPushSenderForTests, __setClosedPushKeysForTests } from "@/lib/closedBrowserPush";
 import { generateVapidKeys } from "@/lib/webPush";
 import type { PersonRow } from "@/types";
@@ -37,6 +37,7 @@ const optIn = (client: TestClient) => client.put("/api/notifications/closed-push
 function personSetting(p: PersonRow, key: string, value: unknown) {
   const row = { scope: `person:${p.id}`, key, value: JSON.stringify(value), hlc: "1:0:abcdef", source: "user" as const, updatedAt: new Date().toISOString() };
   db.insert(settingsValues).values(row).onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: row }).run();
+  __resetSettingsCacheForTests(); // a row written straight to the store: the settings cache is rebuilt on the next read
 }
 function chatFor(sessionId: string, personId: string): string {
   const at = new Date().toISOString(), id = `conv-${sessionId.slice(-8)}`;
