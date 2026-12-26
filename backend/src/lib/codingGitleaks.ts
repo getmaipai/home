@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { CodingSessionError } from "@/lib/codingSessions";
-import { agentProgramPath } from "@/lib/codingAgentInstall";
+import { codingProgramPath } from "@/lib/codingAgentInstall";
 import type { SecretFinding, SecretScanner } from "@/lib/codingShare";
 
 export interface GitleaksRun { code: number; stderr: string }
@@ -24,7 +24,7 @@ const trouble = (kind: "unavailable" | "failed", message: string): SecretCheckTr
 export const secretCheckTrouble = (e: unknown): SecretCheckTrouble | null => e instanceof CodingSessionError && "secretCheck" in e ? (e as SecretCheckTrouble) : null;
 
 export const realGitleaksRunner: GitleaksRunner = async (args, cwd) => {
-  const bin = process.env.MAIPAI_GITLEAKS_BIN || agentProgramPath("gitleaks");
+  const bin = codingProgramPath("gitleaks");
   if (!bin) return "missing";
   try {
     const child = Bun.spawn([bin, ...args], { cwd, stdout: "ignore", stderr: "pipe", env: { PATH: process.env.PATH ?? "", HOME: cwd } });

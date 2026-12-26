@@ -8,7 +8,7 @@
 import { disconnectPersonLogin, personAgentEnv } from "@/lib/codingPersonHome";
 import { forgetLoginState, loginReadyFor, type LoginAgent } from "@/lib/codingAccounts";
 import { resumeAfterReconnect } from "@/lib/codingReconnect";
-import { agentProgramPath, type AgentProgram } from "@/lib/codingAgentInstall";
+import { codingProgramPath, type CodingProgram } from "@/lib/codingAgentInstall";
 
 const ARGS: Partial<Record<LoginAgent, string[]>> = { codex: ["codex", "login", "--device-auth"] };
 let WAIT_MS = 15_000; let LIFE_MS = 10 * 60_000;
@@ -55,7 +55,7 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
   const k = key(personId, agent);
   const existing = attempts.get(k);
   if (active(existing)) { await existing.seen; return view(existing); }
-  const bin = stubbed ? args[0]! : agentProgramPath(args[0] as AgentProgram, { path: [process.env.PATH ?? "", `${process.env.HOME ?? ""}/.local/bin`, "/opt/homebrew/bin", "/usr/local/bin"].join(":") });
+  const bin = stubbed ? args[0]! : codingProgramPath(args[0] as CodingProgram, { path: [process.env.PATH ?? "", `${process.env.HOME ?? ""}/.local/bin`, "/opt/homebrew/bin", "/usr/local/bin"].join(":") });
   if (!bin) return { ...IDLE, state: "failed", message: M.notInstalled };
   const env = { PATH: process.env.PATH ?? "", NO_COLOR: "1", BROWSER: "/usr/bin/true", ...personAgentEnv(personId) };
   let proc: ReturnType<Spawner>;

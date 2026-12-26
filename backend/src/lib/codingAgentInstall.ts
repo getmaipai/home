@@ -1,85 +1,33 @@
-// Where the outside coding agents are, and whether they are fit to run. The Stack installs them as part of the coding component (the two ACP adapters, the Codex and Claude Code programs they
-// bring, the sandbox fence tool and the secret scanner); Home downloads and installs nothing. This module only LOOKS: it answers "where is this program"
-// from one place (partFolderFor / agentProgramPath) and says in plain words which programs are there. It does not judge versions or raise Repairs items: the Stack
-// serves a component's state and health, and Repairs comes from the Stack's health sync, not from a route here (see docs/dev/coding-agents-install.md).
-// The Studio's dev setup keeps working: MAIPAI_ACP_DIR names the folder, MAIPAI_GITLEAKS_BIN or a program on PATH is used as it is.
-import { existsSync, readdirSync } from "node:fs";
+// Where the outside coding programs are. The Stack installs the coding component (adapters, the programs they bring, the fence tool, the secret scanner) and
+// owns what it is called and which packages it holds; Home installs nothing and keeps no part list. This module is the ONE lookup the login probe, the sign-in
+// start and the secret scanner use to find a program by the name Home runs it under, plus the one readiness answer `codingProgramsMissing()` that lib/codeReady.ts
+// shows. Adapter launchers are checked by `acpInstalled` (lib/codingAcp.ts), which is the check session start makes too.
+// The Studio's dev setup keeps working: MAIPAI_ACP_DIR names the folder, MAIPAI_GITLEAKS_BIN (when the file exists) or a program on PATH is used as it is.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { ACP_WORKERS, CODING_COMPONENT_MISSING_LINE, acpInstalled, acpRoot, type AcpWorker } from "@/lib/codingAcp";
+import { ACP_WORKERS, CODING_COMPONENT_MISSING_LINE, acpInstalled, acpRoot } from "@/lib/codingAcp";
+import { GITLEAKS_MISSING_LINE } from "@/lib/codingGitleaks";
 
-export type AgentPart = AcpWorker | "fence" | "gitleaks";
-const PARTS: AgentPart[] = [...ACP_WORKERS, "fence", "gitleaks"];
-const NAMES: Record<AgentPart, string> = { codex: "Codex", "claude-code": "Claude Code", fence: "sandbox", gitleaks: "secret check" };
+/** The ONE place that says which folder the Stack's programs are in. Today it is the ACP folder (`<data dir>/acp`, or MAIPAI_ACP_DIR) in the npm layout
+ * (`node_modules/.bin/<program>`, `bin/<program>`); when the Stack lays them out differently, only this function changes. */
+export function codingProgramsFolder(env: NodeJS.ProcessEnv = process.env): string { return acpRoot(env); }
 
-/** The ONE place that says which folder holds a part. Today every part is under the ACP folder (`<data dir>/acp`, or MAIPAI_ACP_DIR) in the npm layout
- * (`node_modules/<pkg>`, `node_modules/.bin/<bin>`, `bin/gitleaks`); when the Stack lays parts out per part id, only this function changes. */
-export function partFolderFor(_part: AgentPart, env: NodeJS.ProcessEnv = process.env): string { return acpRoot(env); }
-
-/** What is on disk, not a verdict on versions: the Stack says whether the coding component is current. */
-export type AgentInstallState = "not_installed" | "ready" | "incomplete";
-export interface AgentInstallStatus {
-  state: AgentInstallState;
-  /** Plain words: what is missing and what to do. Null when every program is found. */
-  line: string | null;
-  /** Always null: Home installs nothing; an admin installs the coding component with the Stack. Kept so screens that read it keep working. */
-  action: null;
-  workers: { worker: AgentPart; name: string; installed: boolean }[];
-  root: string;
-  description: string;
-}
-
-export interface AgentLookupDeps {
-  /** The folder to look in (default: partFolderFor). */
-  root?: string;
-  /** The PATH to look on (default: this process's). */
-  path?: string;
-}
-
-/** "darwin-arm64", "linux-x64", ...: the platform suffix of the program packages. */
-export function platformKey(platform: string = process.platform, arch: string = process.arch): string { return `${platform}-${arch}`; }
-
-const gitleaksBin = (root: string) => join(root, "bin", "gitleaks");
-
-/** The Claude Code and Codex programs for this platform that the adapters bring. */
-function programPaths(root: string, worker: AgentPart): string[] {
-  const key = platformKey();
-  if (worker === "claude-code") return [join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}`, "claude"), join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}-musl`, "claude")];
-  if (worker !== "codex") return [];
-  const base = join(root, "node_modules", "@openai", `codex-${key}`, "vendor");
-  try { return readdirSync(base).map((triple) => join(base, triple, "bin", "codex")); } catch { return []; }
-}
-
-export type AgentProgram = "claude" | "codex" | "srt" | "gitleaks";
-/** The one answer to "where is the claude, codex, srt or gitleaks program": this hub's own folder first, then (gitleaks) MAIPAI_GITLEAKS_BIN, then the PATH the
- * caller gives (a program the person installed themselves). A fresh hub with nothing on PATH still finds the Stack's. Null when it is nowhere. */
-export function agentProgramPath(program: AgentProgram, opts: { root?: string; path?: string } = {}): string | null {
-  const part: AgentPart = program === "claude" ? "claude-code" : program === "srt" ? "fence" : program;
-  const root = opts.root ?? partFolderFor(part);
-  // The same order the scanner has always used: a path the operator names wins, unchecked.
-  if (program === "gitleaks" && process.env.MAIPAI_GITLEAKS_BIN) return process.env.MAIPAI_GITLEAKS_BIN;
-  if (program === "gitleaks" && existsSync(gitleaksBin(root))) return gitleaksBin(root);
-  const bundled = programPaths(root, part).find((candidate) => existsSync(candidate));
-  if (bundled) return bundled;
-  const shim = join(root, "node_modules", ".bin", program);
-  if (program !== "gitleaks" && existsSync(shim)) return shim;
+/** A program Home runs by name: the login probe and sign-in start run `claude` and `codex`, the secret check runs `gitleaks`, the fence runs `srt`. */
+export type CodingProgram = "claude" | "codex" | "srt" | "gitleaks";
+/** The one answer to "where is this program": the Stack's folder first, then (gitleaks) MAIPAI_GITLEAKS_BIN when that file exists, then the PATH the caller gives
+ * (a program the person installed themselves). Null when it is nowhere. */
+export function codingProgramPath(program: CodingProgram, opts: { root?: string; path?: string } = {}): string | null {
+  const root = opts.root ?? codingProgramsFolder();
+  for (const candidate of [join(root, "node_modules", ".bin", program), join(root, "bin", program)]) if (existsSync(candidate)) return candidate;
+  const named = program === "gitleaks" ? process.env.MAIPAI_GITLEAKS_BIN : undefined;
+  if (named && existsSync(named)) return named;
   return Bun.which(program, { PATH: opts.path ?? process.env.PATH ?? "" } as never);
 }
 
-const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Code app, using your own ChatGPT or Claude sign-in, fenced to their own folders. It comes with the coding component, which an admin installs with the Stack; Home does not download it.";
-
-/** Reads what is on disk. Never changes anything, writes nothing, raises nothing. The Stack serves no state for the coding component's outside-agent programs yet
- * (its part list has no such part), so this is a lookup of where each program is; when the Stack serves one, read its state and install_block here instead. */
-export function agentInstallStatus(deps: AgentLookupDeps = {}): AgentInstallStatus {
-  const probe: Record<AgentPart, AgentProgram> = { codex: "codex", "claude-code": "claude", fence: "srt", gitleaks: "gitleaks" };
-  const workers = PARTS.map((part) => {
-    const root = deps.root ?? partFolderFor(part);
-    // An adapter is installed when acpInstalled says so (the same check session start makes); the other programs are looked up.
-    if (part === "codex" || part === "claude-code") return { worker: part, name: NAMES[part], installed: acpInstalled(part, root) };
-    return { worker: part, name: NAMES[part], installed: agentProgramPath(probe[part], { root, ...(deps.path !== undefined ? { path: deps.path } : {}) }) !== null };
-  });
-  const base = { workers, root: deps.root ?? partFolderFor("codex"), description: DESCRIPTION, action: null } as const;
-  if (workers.every((w) => !w.installed)) return { ...base, state: "not_installed", line: CODING_COMPONENT_MISSING_LINE };
-  const missing = workers.filter((w) => !w.installed).map((w) => w.name);
-  if (missing.length) return { ...base, state: "incomplete", line: `The coding component is incomplete here: the ${missing.join(" and the ")} ${missing.length === 1 ? "is" : "are"} missing. Ask an admin to repair the coding component with the Stack.` };
-  return { ...base, state: "ready", line: null };
+/** The first thing missing from the coding component, as the one sentence to show, or null when the adapters' launchers and the secret scanner are all found. */
+export function codingProgramsMissing(opts: { root?: string; path?: string } = {}): string | null {
+  const root = opts.root ?? codingProgramsFolder();
+  if (!ACP_WORKERS.every((worker) => acpInstalled(worker, root))) return CODING_COMPONENT_MISSING_LINE;
+  if (codingProgramPath("gitleaks", opts) === null) return GITLEAKS_MISSING_LINE;
+  return null;
 }

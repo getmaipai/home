@@ -18,7 +18,8 @@ describe("Claude Code row 20: install and update", () => {
     const lib = (await import(INSTALLER)) as { agentInstallStatus(deps: { root: string }): { state: string; line: string | null; action: string | null; root: string; workers: { worker: string; pinned: string | null; installed: string | null; ok: boolean }[] } };
     const root = mkdtempSync(join(tmpdir(), "acp-install-"));
     const status = lib.agentInstallStatus({ root });
-    expect(status).toMatchObject({ state: "not_installed", action: null, root });
+    expect(["not_installed", "incomplete"]).toContain(status.state); // incomplete when the secret check is on this machine but no agent is
+    expect(status).toMatchObject({ action: null, root });
     expect(status.line).toMatch(/install/i);
     expect(status.workers.find((w) => w.worker === "claude-code")).toMatchObject({ pinned: ACP_ADAPTERS["claude-code"].version, installed: null, ok: false });
     expect(acpLaunchFor("claude-code", root).cmd.startsWith(root)).toBe(true);
