@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createAcpAgent } from "@/lib/codingAcp";
-import { FENCE_PART } from "@/lib/codingAgentInstall";
 import { codexModeFor } from "@/lib/codingAcpCodex";
 import { CODEX_FENCED_ENV, FENCE_RUNTIME, OUTSIDE_FOLDER_LINE, SIGN_IN_FOLDER_LINE, fenceRefusalOf, assertConfigAllowed, assertModeAllowed, createFence, FENCE_UNAVAILABLE_LINE, fenceSettings, PROVIDER_HOSTS, srtPath } from "@/lib/codingFence";
 import { __resetOutsideForTests, outsideCredentialReady, outsideSetupLine, setOutsideCredentialCheck, setOutsideFenceCheck } from "@/lib/codingOutside";
@@ -80,10 +79,9 @@ describe("network", () => {
 });
 
 describe("pin", () => {
-  test("the runtime the fence names is the one Home's status check expects, and the dev dependency (Home installs nothing; the Stack does)", () => {
-    expect(FENCE_RUNTIME).toEqual({ ...FENCE_PART });
+  test("the runtime the fence names is the dev dependency Home tests against (Home installs nothing; the Stack does)", () => {
     const dev = JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8"));
-    expect(dev.devDependencies[FENCE_PART.pkg]).toBe(FENCE_PART.version);
+    expect(dev.devDependencies[FENCE_RUNTIME.pkg]).toBe(FENCE_RUNTIME.version);
   });
 });
 

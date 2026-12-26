@@ -23,6 +23,7 @@ import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
 import { askExpireMs, watchClear, watchTimer } from "@/lib/codingWatchdog";
+import { askTimeoutOverride, noteAskTimedOut } from "@/lib/codingLocalAskTimeout";
 import { fullAccessBrake, fullAccessRefusal } from "@/lib/codingFullAccess";
 import { codingWorkspace } from "@/lib/codingShare";
 import type { PersonRow } from "@/types";
@@ -359,14 +360,18 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
         // P2 gap C: every ask, not only a computer's, expires to a no after `coding.ask_expire_minutes` (a computer's own shorter limit still applies). Nobody answering never holds the turn forever.
-        const wait = computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs();
-        const timer = watchTimer(() => {
+        // The local coder's exception stays: an unattended run on the hub keeps asking without a time limit (lib/codingLocalAskTimeout.ts).
+        const expire = (): void => {
           if (!pending.has(requestId)) return;
-          settleRequest(held, "deny");
+          noteAskTimedOut(held); settleRequest(held, "deny");
           appendLogLine(`coding ask_expired request=${requestId} session=${sessionId} effect=${request.effect}`);
-          write({ type: "notice", text: "Nobody answered that request in time, so Home said no and carried on. Ask again if you still want it." });
-        }, wait);
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { watchClear(timer); resolve(answer); }, ...(computer ? { once: true } : {}) };
+        };
+        const override = askTimeoutOverride();
+        let stopTimer: () => void = () => undefined;
+        if (!computer && session.mode === "unattended") stopTimer = () => undefined;
+        else if (override !== null && !computer) { const t = setTimeout(expire, override); stopTimer = () => clearTimeout(t); }
+        else { const t = watchTimer(expire, computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs()); stopTimer = () => watchClear(t); }
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer ? { once: true } : {}) };
         pending.set(requestId, held);
         signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });
       });

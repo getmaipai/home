@@ -34,7 +34,7 @@ export const PI_ACP_PIN = { pkg: "pi-acp", version: "0.0.36" } as const;
 export const MCP_PASSTHROUGH_WORKERS: readonly CodingWorker[] = ["claude-code", "codex"];
 export const usesAcp = (worker: string): worker is AcpWorker => (ACP_WORKERS as readonly string[]).includes(worker);
 
-/** Where the adapters are installed: `<root>/node_modules/.bin/<bin>`. Home downloads them at install time, never at turn time. */
+/** Where the adapters are installed: `<root>/node_modules/.bin/<bin>`. The Stack installs them with the coding component; Home installs nothing and never fetches at turn time. */
 export function acpRoot(env: NodeJS.ProcessEnv = process.env): string { return env.MAIPAI_ACP_DIR?.trim() || join(dataDir, "acp"); }
 export function acpLaunchFor(worker: AcpWorker, root: string = acpRoot()): AcpLaunch { return { cmd: join(root, "node_modules", ".bin", ACP_ADAPTERS[worker].bin), args: [] }; }
 export const acpInstalled = (worker: AcpWorker, root: string = acpRoot()): boolean => existsSync(acpLaunchFor(worker, root).cmd);

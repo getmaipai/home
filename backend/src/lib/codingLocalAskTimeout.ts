@@ -8,6 +8,9 @@ let override: number | null = null;
 /** Tests only: a short period in place of ten minutes, so no test waits in real time. */
 export const __setLocalAskTimeoutForTests = (ms: number | null): void => { override = ms; };
 
+/** The tests-only period, when one is set (the real period is then the household's `coding.ask_expire_minutes`, read by the caller). */
+export const askTimeoutOverride = (): number | null => override;
+
 export const ASK_TIMED_OUT_NOTICE = "No answer came in time, so this was declined and nothing ran. Ask again when you want it to run.";
 
 /** The period for one ask: a paired computer's own, none for an unattended run, else the hub's. */

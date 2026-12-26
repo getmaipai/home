@@ -210,7 +210,7 @@ describe("an unanswered ask", () => {
     expect(answer).toBe("deny"); expect(hasPendingAsk(s1.id)).toBe(false);
     const parts = listCodingMessages(a.id, s1.id).flatMap((m) => m.parts);
     expect(parts.some((p) => p.type === "approval" && p.status === "denied")).toBe(true);
-    expect(parts.some((p) => p.type === "notice" && /Nobody answered/.test(p.text))).toBe(true);
+    expect(parts.some((p) => p.type === "notice" && /No answer came in time/.test(p.text))).toBe(true);
   });
   test("an answer before the limit is kept and the expiry does nothing", async () => {
     const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.ask_expire_minutes", 5);

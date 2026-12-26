@@ -1,6 +1,6 @@
 // P2-GAPB: the fence for outside coding agents (Claude Code, Codex). The adapter process and every command it runs read and write only the session's
 // workspace and the person's own config home (<data dir>/coding-accounts/<personId>/), and reach the network only at the provider the person signed in to.
-// The engine is the maintained @anthropic-ai/sandbox-runtime (`srt`, pinned, downloaded into the ACP adapter root, never vendored): sandbox-exec on macOS,
+// The engine is the maintained @anthropic-ai/sandbox-runtime (`srt`, pinned, installed by the Stack with the coding component, never vendored): sandbox-exec on macOS,
 // bubblewrap on Linux. Home writes one settings file per launch and wraps the launch; it builds no profile or proxy of its own.
 // The CLIs' own OS sandboxes cannot nest inside this one (measured: sandbox_apply fails), so the second layer is Home's own approval gate and the default
 // permission mode. Claude's bypass modes and Codex's full-access modes are never allowed (assertModeAllowed), and no setting turns that on.
@@ -14,8 +14,7 @@ import { personAgentEnv } from "@/lib/codingPersonHome";
 import { codingWorkspaceRoot } from "@/lib/codingShare";
 import type { AcpLaunch } from "@/lib/codingAcpClient";
 
-// Kept as a literal on purpose: lib/codingAgentInstall.ts imports codingAcp, which imports this file, so importing FENCE_PART here would be a load cycle
-// (a const read before it is set). tests/codingFence.test.ts asserts this equals FENCE_PART and the pin in lib/acpPins/package.json.
+// The runtime this fence is written for. It is the one place this version lives in Home (the Stack installs the program; tests/codingFence.test.ts asserts the dev dependency matches).
 export const FENCE_RUNTIME = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
 /** What the Codex adapter must be started with inside the fence for its host-sandbox preset to be offered (Codex's own sandbox cannot start inside another). */
 export const CODEX_FENCED_ENV = { CODEX_ACP_EXTERNAL_SANDBOX: "true" } as const;
