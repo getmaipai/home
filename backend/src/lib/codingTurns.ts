@@ -26,6 +26,7 @@ import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { createTurnHost, denyAllPending, denyPendingFor, hasPendingAsk, startTaint, type CodingHost, type CodingStreamEvent } from "@/lib/codingBridge";
 import { dueSessions, liveSessionIds, quietWatch, raceAfterAbort, sessionActive, sessionReleased, sessionWentLive, SESSION_SWEEP_MS, StopGraceExpired, toolQuietMs, turnQuietMs, watchNow, type WatchStop } from "@/lib/codingWatchdog";
+import { noticeSessionFailed, noticeSessionLimitStop } from "@/lib/codingFailedNotice";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
@@ -441,6 +442,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [part] });
     recordCodingEvent({ sessionId: turn.sessionId, personId: turn.personId, kind: "stopped", detail: part.type === "stopped" && "code" in part ? { reason: part.reason, code: part.code } : { reason } });
     log("turn_stopped", turn, `reason=${reason}`);
+    noticeSessionLimitStop(turn, reason); // CODE-NOTIFY-03: a watchdog or limit stop tells the person; their own stop does not
   };
   // Stage timings (milliseconds only, rule 6a): where a turn's time goes, in the log as one `coding stages` line per turn.
   const t0 = Date.now(); const marks: string[] = [`queue=${t0 - turn.createdAt}`];
@@ -582,7 +584,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // Reason code only: the error text can hold a path or a repository name (rule 6a).
 const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown }).name ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "error";
     updateSession(turn.sessionId, { state: turn.abort.signal.aborted ? "idle" : "failed", lastActivityAt: new Date().toISOString() });
-    if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); if (sessionRowExists(turn.sessionId)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); }
+    if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); if (sessionRowExists(turn.sessionId)) { appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); noticeSessionFailed(turn); } }
     settle(turn, turn.abort.signal.aborted ? "cancelled" : "failed");
   } finally {
     collectedAssistantText.delete(turn.id);

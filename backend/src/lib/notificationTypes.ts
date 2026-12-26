@@ -534,6 +534,9 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // The Telegram toggles are the spec's `notifications.coding.*.telegram` keys.
   { id: "coding.needs_you", link: "/chat?kind=workspace", privacy: true, closedPush: true, level: "time_sensitive", audience: "person", template: "A coding session is waiting for your answer.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "coding.session_done", link: "/chat?kind=workspace", privacy: true, closedPush: true, level: "passive", audience: "person", template: "A coding session finished its work.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  // CODE-NOTIFY-03: a session stopped with a problem (the turn failed, the worker died, a limit stopped it). Never raised for a stop the person asked for.
+  // The line names no session, repository, path or error text (rule 6a); the page it opens does.
+  { id: "coding.session_failed", link: "/chat?kind=workspace", privacy: true, closedPush: true, level: "time_sensitive", audience: "person", template: "A coding session stopped with a problem. Open it to see what happened.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // W3-D: someone answered a message this person sent. The line names no sender and no subject (rule 6a: those stay in the person's own mail
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
   { id: "task.finished", link: "/chat", level: "passive", audience: "person", template: "A task you scheduled has run.", configurable: true, defaultChannels: ["in_app"], toast: true },

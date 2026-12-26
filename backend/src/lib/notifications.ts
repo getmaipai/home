@@ -485,7 +485,7 @@ const BROWSER_SESSION_OK = /^[a-z0-9][a-z0-9-]{5,39}$/;
 
 function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDeliveryView {
   const values = row.values ? (JSON.parse(row.values) as Record<string, string>) : null;
-  const codingSession = (row.typeId === "coding.needs_you" || row.typeId === "coding.session_done") && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
+  const codingSession = (row.typeId === "coding.needs_you" || row.typeId === "coding.session_done" || row.typeId === "coding.session_failed") && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
   const codingChat = codingSession ? codingChatConversation(row.recipientId, codingSession) : null; // the same single lookup the closed-phone route uses
   // A reply summary or a finished task opens the chat it was written in, looked up from the turn it points at.
   const summaryConversation = (row.typeId === "mail.reply_arrived" || row.typeId === "task.finished") && row.subjectTurnId

@@ -3,7 +3,7 @@ import type { NotificationType } from "@/lib/notificationTypes";
 
 /** The person's "Coding sessions" switch (settings/notificationKeys.ts); on by default. */
 export const CODING_PUSH_KEY = "coding.person.closed_push";
-// coding.session_failed is declared and raised by CODE-NOTIFY-03; it is listed here so that slice adds no second list.
+// coding.session_failed is declared in notificationTypes.ts and raised by lib/codingFailedNotice.ts (CODE-NOTIFY-03).
 export const CODING_ALERT_TYPES = ["coding.needs_you", "coding.session_done", "coding.session_failed"] as const;
 
 /** Whether a delivery of this type may wake the person's closed browser. A type opts out only with `closedPush: false`; a person may turn coding off. */
