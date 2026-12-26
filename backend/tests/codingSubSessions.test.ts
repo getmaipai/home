@@ -308,6 +308,9 @@ describe("P2-T8-3 the MCP routing hook", () => {
     const a = makePerson(); const outside = createCodingSession(a, input({ worker: "codex" })); const local = createCodingSession(a, input());
     expect(homeMcpOffered("codex")).toBe(true); expect(homeMcpOffered("claude-code")).toBe(true); expect(homeMcpOffered("local")).toBe(false); expect(homeMcpOffered("claude-api")).toBe(false);
     const listed = await handleHomeMcpRequest(a, outside.id, { id: 1, method: "tools/list" }) as { result: { tools: { name: string }[] } };
+    expect((await handleHomeMcpRequest(a, outside.id, { id: 0, method: "initialize" }) as { result: { serverInfo: { name: string } } }).result.serverInfo.name).toBe("home");
+    expect(await handleHomeMcpRequest(a, outside.id, { method: "notifications/initialized" })).toBeNull();
+    expect(await handleHomeMcpRequest(a, outside.id, { id: 9, method: "ping" })).toEqual({ jsonrpc: "2.0", id: 9, result: {} });
     expect(listed.result.tools.map((t) => t.name)).toEqual(["start_local_helper"]);
     expect(((await handleHomeMcpRequest(a, local.id, { id: 2, method: "tools/list" })) as { result: { tools: unknown[] } }).result.tools).toEqual([]);
     const called = await handleHomeMcpRequest(a, outside.id, { id: 3, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "Grep the TODOs" } } }) as { result: { isError: boolean; content: { text: string }[] } };
@@ -316,8 +319,8 @@ describe("P2-T8-3 the MCP routing hook", () => {
     expect(refused.result.isError).toBe(true);
     const wrong = await handleHomeMcpRequest(a, local.id, { id: 5, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "x" } } }) as { result: { isError: boolean } };
     expect(wrong.result.isError).toBe(true);
-    expect((await handleHomeMcpRequest(a, outside.id, { id: 6, method: "resources/list" })).error?.code).toBe(-32601);
-    expect((await handleHomeMcpRequest(makePerson(), outside.id, { id: 7, method: "tools/list" })).error?.code).toBe(-32001);
+    expect((await handleHomeMcpRequest(a, outside.id, { id: 6, method: "resources/list" }))!.error?.code).toBe(-32601);
+    expect((await handleHomeMcpRequest(makePerson(), outside.id, { id: 7, method: "tools/list" }))!.error?.code).toBe(-32001);
     rig.agent.finishAll();
   });
 });
