@@ -2,13 +2,13 @@ import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
-import { getIcon } from "@maipai/ui/src/icons";
 import { api, type PrivacyConnection } from "@/lib/api";
 import { joinNames, sourceName } from "@/apps/privacy/privacyCopy";
 import { useTabItem } from "@/shell/tabIdentity";
 import { errorLine } from "@/lib/hubReachability";
 
-export const PrivacyIcon = getIcon("lock");
+import { PrivacyIcon } from "@/shell/pages/pageIcons";
+export { PrivacyIcon };
 
 function Disclosure({ row }: { row: PrivacyConnection }) {
   const inbound = row.direction === "inbound";

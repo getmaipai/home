@@ -49,7 +49,8 @@ const icons = {
 // the same icon ChatPage.tsx's own turn-details trigger already
 // uses for a measurement concept, not mirrored from any prior
 // declaration on this page since none existed.
-export const PerformanceIcon = getIcon("gauge");
+import { PerformanceIcon } from "@/shell/pages/pageIcons";
+export { PerformanceIcon };
 
 export function PerformancePage() {
   useTabItem(i18n._({ id: "Performance", message: "Performance" }));

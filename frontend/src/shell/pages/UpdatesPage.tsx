@@ -29,7 +29,8 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 /** /updates: what needs updating comes first, one row each with its own action and a Details dialog for the release
  * notes; everything already current folds into one list below. Uses `updatesData.ts`'s `rowsFrom()`/`hasUpdate()`
  * rather than a second definition of update availability. */
-export const UpdatesIcon = getIcon("refresh-cw");
+import { UpdatesIcon } from "@/shell/pages/pageIcons";
+export { UpdatesIcon };
 const KIND_ICONS = {
   app: getIcon("house"),
   stack: getIcon("server"),

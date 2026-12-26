@@ -31,7 +31,8 @@ import { componentsApi, type CleanupItem } from "@/lib/componentsApi";
 // PerformanceIcon already follows. "database" mirrors the icon
 // performance/DiskHardwareCard.tsx already uses for the disk/storage
 // concept, not picked independently.
-export const StorageIcon = getIcon("database");
+import { StorageIcon } from "@/shell/pages/pageIcons";
+export { StorageIcon };
 const TrashIcon = getIcon("trash");
 
 interface PersonUsageRow extends Record<string, unknown> {
