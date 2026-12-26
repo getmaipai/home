@@ -20,7 +20,8 @@ export interface FactState {
 
 export interface Verdict { status: BeliefStatus; confidence: number; origin: Origin; groups: number; reason: string; /** A guess that may only prompt a question to the person it is about. */ prompt_question?: boolean; /** Held at candidate until a consolidation pass looks for the opposite. */ held_for_exposure?: boolean }
 
-/** Confirmation floor per type. 0.9 unless the type's own rule is the real gate: two independent logo reads can reach at most 0.82. */
+/** Owner decision (2026-12-26): device_brand stays at 0.8. Hobby and taste keep the 0.9 floor, so observation alone never confirms them (three sessions reach 0.88, three uses 0.82); only the person's own word does.
+ * Confirmation floor per type. 0.9 unless the type's own rule is the real gate: two independent logo reads can reach at most 0.82. */
 export const CONFIRM_MIN: Partial<Record<FactType, number>> = { device_brand: 0.8 };
 export const confirmMin = (t: FactType): number => CONFIRM_MIN[t] ?? 0.9;
 

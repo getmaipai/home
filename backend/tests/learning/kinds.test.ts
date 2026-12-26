@@ -154,6 +154,20 @@ describe("T8 and T10: sincerity", () => {
   });
 });
 
+describe("hobby floor (owner decision 2026-12-26)", () => {
+  test("three observed sessions leave a hobby at candidate; the person's own word confirms it", () => {
+    for (const [i, d] of ["20", "22", "24"].entries()) {
+      const r = recordEvidence({ personId: oliver.id, factType: "hobby", value: "Plays the guitar.", now: `2026-12-${d}T19:00:00Z`, evidence: { source_id: `g${i}`, source_person_id: oliver.id, kind: "observation", modality: "vision_object", encounter_id: `enc-g${i}`, identity_level: "two_signal", score: 0.9, seconds: 900 } as never });
+      expect(r.written).toBe(true);
+    }
+    const row = learnedRows(oliver.id, "hobby")[0]!;
+    const v = evaluate({ fact_type: "hobby", belief_status: null, blocked_until: null, evidence: row.evidence }, "2026-12-24T20:00:00Z");
+    expect(v.status).toBe("candidate");
+    expect(v.confidence).toBeGreaterThan(0.8);
+    expect(v.confidence).toBeLessThan(0.9);
+  });
+});
+
 describe("fitting harness", () => {
   test("replays recorded household fixtures through the real rules and reports false-positive and miss rates per fact type", () => {
     const fixtures = loadHouseholdFixtures();
