@@ -58,7 +58,7 @@ export type PermissionAnswer = "allow" | "deny";
 /** What the bridge gives the agent for one turn. */
 export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer> }
 
-interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean }
+interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean; timedOut?: boolean }
 const pending = new Map<string, Pending>();
 /** Edits an unattended session has made without a card (capped by UNATTENDED_EDIT_CAP). */
 const aloneEdits = new Map<string, number>();
@@ -129,7 +129,7 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
     if (card.type === "approval") p.parts[at] = { ...card, status };
   }
   replaceCodingMessageParts(p.personId, p.messageId, p.parts.map((part) => (part.type === "approval" && part.request_id === p.requestId ? { ...part, status } : part)));
-  recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer, scope, ...(detailOf(p.detail) ? { target: detailOf(p.detail) } : {}) } });
+  recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer: p.timedOut ? "timed_out" : answer, scope, ...(detailOf(p.detail) ? { target: detailOf(p.detail) } : {}) } });
   if (p.effect === "host_new" && p.detail?.host) recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: answer === "allow" ? "host_allowed" : "host_blocked", detail: { host: p.detail.host } });
   if (getSessionRow(p.personId, p.sessionId)?.state === "needs_you" && ![...pending.values()].some((other) => other.sessionId === p.sessionId)) updateSession(p.sessionId, { state: "working" });
   appendLogLine(`coding request_${status} request=${p.requestId} session=${p.sessionId} effect=${p.effect}`);
