@@ -74,9 +74,7 @@ import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayo
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
 import { useHandoffAction } from "@/apps/code/sessionActions";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
-import { ChatWorkspaceControls } from "@/shell/ChatWorkspaceControls";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@maipai/ui/src/ui/tabs";
+import { ChatWorkspaceSheet } from "@/shell/ChatWorkspaceSheet";
 import { NewSession } from "@/apps/code/NewSession";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -260,17 +258,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     const target = event.target;
     if (target instanceof HTMLElement && (target.matches("input, textarea") || target.isContentEditable)) event.preventDefault();
   };
-  const workspaceTabsDrawer = (
-    <Drawer open={workspaceTabsOpen && onPhone} onOpenChange={setWorkspaceTabsOpen}>
-      <DrawerContent data-testid="workspace-tabs-drawer" onEscapeKeyDown={keepDrawerWhileEditingText}>
-        <DrawerHeader><DrawerTitle>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DrawerTitle><DrawerDescription className="sr-only">{i18n._({ id: "The files, changes and activity of the workspace attached to this chat.", message: "The files, changes and activity of the workspace attached to this chat." })}</DrawerDescription></DrawerHeader>
-        <div className="px-4 pb-4"><div className="mb-3 flex flex-wrap items-center gap-2"><ChatWorkspaceControls /></div><Tabs value={activeWorkspaceTab} onValueChange={setWorkspaceTab}>
-          <div className="overflow-x-auto overflow-y-hidden"><TabsList>{workspace.tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id}>{tab.label}</TabsTrigger>)}</TabsList></div>
-          {workspace.tabs.map((tab) => <TabsContent key={tab.id} value={tab.id}><div className="max-h-[60vh] overflow-y-auto">{tab.content}</div></TabsContent>)}
-        </Tabs></div>
-      </DrawerContent>
-    </Drawer>
-  );
+  const workspaceTabsDrawer = <ChatWorkspaceSheet open={workspaceTabsOpen && onPhone} onOpenChange={setWorkspaceTabsOpen} tab={activeWorkspaceTab} onTabChange={setWorkspaceTab} onEscapeKeyDown={keepDrawerWhileEditingText} />;
   const workspacePicker = (
     <>
     {workspaceTabsDrawer}

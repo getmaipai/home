@@ -36,6 +36,21 @@ describe("workspace tabs on a phone", () => {
     await act(async () => { fireEvent.mouseDown(body.getByRole("tab", { name: "Terminal" })); fireEvent.click(body.getByRole("tab", { name: "Terminal" })); });
     await waitFor(() => expect(body.getByText("terminal pane")).toBeVisible());
   });
+  test("opens as a full-screen sheet: a labeled Close, safe-area padding, tall touch targets, and Close returns to the thread", async () => {
+    const { body } = await openMenu(true, true);
+    fireEvent.click(await body.findByText("Workspace tabs"));
+    const sheet = await body.findByTestId("workspace-tabs-drawer");
+    expect(sheet.className).toContain("w-screen");
+    expect(sheet.className).toContain("h-dvh");
+    expect(sheet.innerHTML).toContain("env(safe-area-inset-top)");
+    expect(sheet.innerHTML).toContain("env(safe-area-inset-bottom)");
+    expect(body.getByRole("tab", { name: "Terminal" }).className).toContain("min-h-11");
+    const close = body.getByRole("button", { name: "Close" });
+    expect(close.textContent).toContain("Close");
+    expect(close.className).toContain("min-h-11");
+    await act(async () => { fireEvent.click(close); });
+    await waitFor(() => expect(body.queryByTestId("workspace-tabs-drawer")).toBeNull());
+  });
   test("with no tab published the menu has no such item", async () => {
     const { view } = await openMenu(true, false);
     await waitFor(() => expect(view.queryByText("Workspace tabs")).toBeNull());
