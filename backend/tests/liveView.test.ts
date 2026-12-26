@@ -29,7 +29,7 @@ async function household() {
   const adult = await add("Iris", "adult");
   const teen = await add("Tempo", "teen");
   const child = await add("Rin", "child");
-  const { token, deviceId } = issueDeviceToken(ownerRow.id, "robot", "Reachy Mini");
+  const { token, deviceId } = issueDeviceToken(ownerRow.id, "robot", "Reachy Mini", ["camera"]);
   storeRobotCredential(deviceId, "192.0.2.10", "pollen", "a-freshly-rotated-password");
   const robot = new TestClient();
   expect((await robot.post("/api/auth/devices/redeem", { token })).status).toBe(200);

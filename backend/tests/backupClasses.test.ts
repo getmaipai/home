@@ -435,8 +435,9 @@ describe("the size cap counts shared stored files", () => {
     const older = await runBackup();
     ageBackup(older.filename, 86_400_000);
     const newer = await runBackup();
-    // Two 2 MB databases plus one shared 5 MB of files fit; counted twice they would not.
-    setHouseholdSettingValue("backup.max_total_gb", (10 * 1024 * 1024) / (1024 * 1024 * 1024));
+    // The two backups total 10,512,428 bytes with their shared 5 MB counted once.
+    // Counting that shared data twice would be about 15.7 MB, over this 12 MB cap.
+    setHouseholdSettingValue("backup.max_total_gb", (12 * 1024 * 1024) / (1024 * 1024 * 1024));
     pruneBackups();
     expect(listBackups().map((b) => b.filename).sort()).toEqual([older.filename, newer.filename].sort());
   });

@@ -583,7 +583,9 @@ describe("the runner against the stub (control-flow rows)", () => {
   test("the recording proxy sees what the model saw: system text and the offered tool names, per turn", async () => {
     await withStubBench({ reply: () => "Okay." }, async (deps) => {
       const { scores } = await runConversation(byId("greeting-and-thanks"), deps);
-      expect(scores[0]?.observed.contextMessage ?? "").toContain("[clock]");
+      expect(scores[0]?.observed.contextMessage ?? "").toContain("Context for this turn");
+      // Greeting turns intentionally omit the clock block (COMPANION-PROMPT-01).
+      expect(scores[0]?.observed.contextMessage ?? "").not.toContain("[clock]");
       expect(scores[0]?.observed.offeredTools).toContain("websearch");
       expect(scores[0]?.observed.rawModelText).toBe("Okay."); // the teed reply, before any guard
       expect(scores[0]?.observed.firstDeltaMs).not.toBeNull();
