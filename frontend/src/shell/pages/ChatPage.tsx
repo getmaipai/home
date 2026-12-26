@@ -7,7 +7,7 @@ import { useRemixAsk } from "@/apps/chat/chatRemix";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { DeleteCancelled } from "@/apps/chat/chatThreadListAdapter";
-import { isMinor } from "@/lib/audience";
+import { isAdultBand, isChildBand, isChildRole, isMinor } from "@/lib/audience";
 import { currentLocationIfGranted } from "@/lib/currentLocation";
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -267,10 +267,10 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   const [autoReadReplies, setAutoReadReplies] = useState(false);
   const autoReadRepliesRef = useRef(false);
   autoReadRepliesRef.current = autoReadReplies;
-  const isAdultBand = person.age_band === "adult";
+  const personIsAdult = isAdultBand(person.age_band);
   const isOwnerOrAdmin = isOwnerOrAdminRole(person.role);
   const enginesQuery = useQuery<EnginesOverview>({ queryKey: ["engines"], queryFn: () => api.engines(), enabled: isOwnerOrAdmin });
-  const chatModelsQuery = useQuery<ChatModelsResponse>({ queryKey: ["chatModels"], queryFn: () => api.chatModels(), enabled: isAdultBand && !isOwnerOrAdmin });
+  const chatModelsQuery = useQuery<ChatModelsResponse>({ queryKey: ["chatModels"], queryFn: () => api.chatModels(), enabled: personIsAdult && !isOwnerOrAdmin });
   const photoSettingsQuery = useQuery({ queryKey: ["settings-values", `person:${person.id}`], queryFn: () => api.settingsValues(`person:${person.id}`) });
   const photoSettings = Array.isArray(photoSettingsQuery.data) ? photoSettingsQuery.data : [];
   const photoSetting = photoSettings.find((setting) => setting.key === "chat.photo_uploads");
@@ -430,7 +430,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   const thinkingModeCapability = activeModelId
     ? chatCapabilities.thinking_modes[activeModelId] ?? chatCapabilities.thinking
     : chatCapabilities.thinking;
-  const thinkingModeVisible = isAdultBand && activeModelId !== undefined;
+  const thinkingModeVisible = personIsAdult && activeModelId !== undefined;
   const currentModelThinksRef = useRef(true);
   currentModelThinksRef.current = modelThinks(chatCapabilities, activeModelId);
   // ADMIN-COMPARE-01 (b): bare mode. Deliberately session-local, never
@@ -818,7 +818,7 @@ function ArtifactCacheInvalidator() {
 function ChatDocumentTitle({ person }: { person: Roster }) {
   const title = useAuiState((s) => s.threadListItem.title) ?? undefined;
   const { on: temporary } = useIncognitoContext();
-  const privateTitle = temporary ? "Private chat" : person.age_band === "child" ? "Chat" : title;
+  const privateTitle = temporary ? "Private chat" : isChildBand(person.age_band) ? "Chat" : title;
   useTabItem("Chat", privateTitle);
   return null;
 }
@@ -905,10 +905,10 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     return () => setChatWorkspace(null);
   }, [conversation.data?.coding_session_id, conversationId, incognito, person.age_band, trying]);
   // The hub refuses the sessions list (403) when Coding is off for this person, so ask for it only once the shell's own access check says yes.
-  const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult" && !trying, retry: false });
-  const codingSessions = useQuery({ queryKey: ["chat-workspace-sessions"], queryFn: codeApi.list, enabled: person.age_band === "adult" && Boolean(conversationId) && !trying && codingAccess.data?.allowed === true });
+  const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: isAdultBand(person.age_band) && !trying, retry: false });
+  const codingSessions = useQuery({ queryKey: ["chat-workspace-sessions"], queryFn: codeApi.list, enabled: isAdultBand(person.age_band) && Boolean(conversationId) && !trying && codingAccess.data?.allowed === true });
   const onWorkspaceChange = useCallback(async (sessionId: string | null) => {
-    if (!conversationId || person.age_band !== "adult") return;
+    if (!conversationId || !isAdultBand(person.age_band)) return;
     await api.setConversationWorkspace(conversationId, sessionId);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["conversation", conversationId] }),
@@ -1338,7 +1338,7 @@ export function ChatPage({ person }: { person: Roster }) {
     instructions: projectFolder.instructions,
     memory_mode: projectFolder.memory_mode,
   } : undefined;
-  const projectCanManage = projectFolder?.access === "manage" && person.role !== "child";
+  const projectCanManage = projectFolder?.access === "manage" && !isChildRole(person.role);
   const projectCanEdit = projectFolder?.access === "manage" || projectFolder?.access === "edit";
   const refreshProject = () => queryClient.invalidateQueries({ queryKey: chatFoldersQueryKey(person.id) });
   const projectPage = projectFolderId && !temporaryNext && projectFolder && projectSettingsValue ? {
@@ -1591,7 +1591,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const [codeTotals, setCodeTotals] = useState<{ needsYou: number; archived: number } | null>(null);
   const [codeListFailed, setCodeListFailed] = useState(false);
   // HOME-12 translation mode: per conversation, adults only, never in the Code workspace chat.
-  const replyLanguage = useReplyLanguageState(draftConversationId, person.age_band === "adult" && !codeOnly);
+  const replyLanguage = useReplyLanguageState(draftConversationId, isAdultBand(person.age_band) && !codeOnly);
   const replyLanguageRef = useRef<string | undefined>(undefined);
   replyLanguageRef.current = replyLanguage.language ?? undefined;
   const [openDetailsIds, setOpenDetailsIds] = useState<ReadonlySet<string>>(new Set());
@@ -1636,12 +1636,12 @@ export function ChatPage({ person }: { person: Roster }) {
   // CODE-09: a new coding session starts from the chat list itself (folder choice with import, mode choice), and lands in its own chat. Adults the hub allows only.
   // The hub's own readiness answer is also the admission check: it refuses (403) anyone who may not start a coding session.
   // Same cached answer the page asks for: with Coding off the readiness route would refuse with a 403 the console logs.
-  const startAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult" && !temporaryNext, retry: false });
-  const startReadiness = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, enabled: person.age_band === "adult" && !temporaryNext && startAccess.data?.allowed === true, retry: false, staleTime: 5_000 });
-  const canStartSession = person.age_band === "adult" && !temporaryNext && startReadiness.data?.ready === true;
+  const startAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: isAdultBand(person.age_band) && !temporaryNext, retry: false });
+  const startReadiness = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, enabled: isAdultBand(person.age_band) && !temporaryNext && startAccess.data?.allowed === true, retry: false, staleTime: 5_000 });
+  const canStartSession = isAdultBand(person.age_band) && !temporaryNext && startReadiness.data?.ready === true;
   // CODE-09 readiness: Coding is allowed for this adult but cannot start now: the Code filter says which piece is missing and what to do, in place of a silent missing button.
   // Shown where the person already has Code (a coding chat or the Code filter open), so a chat list that never used Code gains nothing.
-  const notReady = person.age_band === "adult" && !temporaryNext && startAccess.data?.allowed === true && startReadiness.data?.ready === false ? startReadiness.data : null;
+  const notReady = isAdultBand(person.age_band) && !temporaryNext && startAccess.data?.allowed === true && startReadiness.data?.ready === false ? startReadiness.data : null;
   const [newSessionOpen, setNewSessionOpen] = useState(false);
   // Phase 3 port P3: "New session like this one" opens this dialog with the other session's folder, mode and place already filled.
   const [newSessionLike, setNewSessionLike] = useState<NewSessionLike | undefined>(undefined);
@@ -1791,7 +1791,7 @@ export function ChatPage({ person }: { person: Roster }) {
     onOpenChange: closeAwareSetVoiceOpen,
     installationNotice: chatAvailability === "unavailable" && composerNotice?.text.startsWith("The AI is still installing.") === true,
     onProblem: (kind: VoiceFailureKind) => {
-      const minor = person.age_band !== "adult";
+      const minor = !isAdultBand(person.age_band);
       // Adults also see which step failed and the browser's own error, with a button that copies the details.
       const failure = lastMicFailure();
       const detail = !minor && kind.startsWith("microphone_") && failure
@@ -1826,9 +1826,9 @@ export function ChatPage({ person }: { person: Roster }) {
   const originMessageRole = pageSearchParams.get("message") === "user" ? "user" : "assistant";
   const openingConversationId = requestedConversationId !== unopenableConversationId ? requestedConversationId : undefined;
   // Decision 19: a conversation linked to a coding session draws that session's thread (the chat turns before the hand-off first, then the work), in place of the plain thread.
-  const embeddedAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult", retry: false });
+  const embeddedAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: isAdultBand(person.age_band), retry: false });
   const embeddedConversation = useQuery({ queryKey: ["conversation", openingConversationId], queryFn: () => api.conversation(openingConversationId!), enabled: Boolean(openingConversationId) });
-  const embeddedSessionId = person.age_band === "adult" && embeddedAccess.data?.allowed === true && openingConversationId ? embeddedConversation.data?.coding_session_id ?? null : null;
+  const embeddedSessionId = isAdultBand(person.age_band) && embeddedAccess.data?.allowed === true && openingConversationId ? embeddedConversation.data?.coding_session_id ?? null : null;
   useChatSeenMark(embeddedSessionId);
   const leadTurns = useQuery({ queryKey: ["chat-lead-turns", openingConversationId], queryFn: () => api.conversationTurns(openingConversationId!), enabled: embeddedSessionId !== null, retry: false });
   const lead = useMemo(() => leadingMessages(leadTurns.data ?? [], "companion"), [leadTurns.data]);
@@ -1936,7 +1936,7 @@ export function ChatPage({ person }: { person: Roster }) {
       <DraftConversationContext.Provider value={draftConversationId}>
       <PackageScopeContext.Provider value={packageScopeValue}>
       <ImageEditContext.Provider value={imageEditor.editContext}>
-      <AudioUploadsContext.Provider value={person.age_band === "adult"}>
+      <AudioUploadsContext.Provider value={isAdultBand(person.age_band)}>
       <PhotoUploadsContext.Provider value={{ settingAllowed: photoUploadsEnabled, modelCanReadPictures: imagePartsAvailable }}>
       <VoiceSessionProvider value={{ open: voiceOpen, setOpen: closeAwareSetVoiceOpen, openFromWake: openVoiceFromWake }}>
       <WakeWordPersonContext.Provider value={person}>

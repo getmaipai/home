@@ -83,6 +83,7 @@ import { AnswerStyleSelect } from "@maipai/ui/src/elements/answer-style-select";
 import { ChatAvailabilityContext, useEngineDownReason } from "@/apps/chat/useChatAvailability";
 import { TurnErrorDetails, hasErrorFacts } from "@/shell/pages/TurnErrorDetails";
 import { formatNumber, formatUnit } from "@/lib/format";
+import { isChildBand, isMinor } from "@/lib/audience";
 import { ToolGroup, type GroupedTool } from "@maipai/ui/src/elements/tool-group";
 import type { TimelineCall } from "@/apps/chat/chatToolUis";
 
@@ -561,7 +562,7 @@ export function ReportProblemMenuItem() {
   const aui = useAui();
   const turnId = useAuiState((s) => s.message.metadata?.custom?.turnId as string | undefined);
   const negative = useAuiState((s) => s.message.metadata?.submittedFeedback?.type === "negative");
-  if (band === "child" || !turnId) return null;
+  if (isChildBand(band) || !turnId) return null;
   return (
     <ActionBarMorePrimitive.Item
       // eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
@@ -612,6 +613,7 @@ export function RetryWithCurrentCompanionMenuItem() {
 // elapsed value.
 export function ChatThinkingIndicator() {
   const band = useContext(ChatAgeBandContext);
+  const adultBand = !isMinor({ age_band: band, role: "child" });
   const viewerIsOwner = useContext(ChatViewerOwnershipContext);
   const running = useAuiState((s) => s.message.status?.type === "running");
   const parts = useAuiState((s) => s.message.content);
@@ -628,11 +630,11 @@ export function ChatThinkingIndicator() {
     return () => clearTimeout(timer);
   }, [running]);
   useEffect(() => {
-    if (!running || band !== "adult" || !createdAt) return;
+    if (!running || !adultBand || !createdAt) return;
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(timer);
-  }, [band, createdAt, running]);
+  }, [adultBand, createdAt, running]);
   const lastTextIndex = parts.reduce((index, part, current) => part.type === "text" && part.text.trim() ? current : index, -1);
   const pending = running && (lastTextIndex < 0 || parts.slice(lastTextIndex + 1).some((part) => part.type === "tool-call" && part.result === undefined));
   if (!pending) return null;
@@ -643,7 +645,7 @@ export function ChatThinkingIndicator() {
   const elapsedSeconds = createdAt ? Math.max(0, Math.floor((now - createdAt.getTime()) / 1_000)) : undefined;
   return <>
     <TypingIndicator icon={icon} label={i18n._({ id: "Assistant is typing", message: "Assistant is typing" })} />
-    {band === "adult" ? <ThinkingIndicator role="status" aria-live="polite" label={slow ? "Still working. This is taking longer than usual." : (activity ?? "Thinking…")} elapsed={elapsedSeconds === undefined ? undefined : formatUnit(elapsedSeconds, "second", { unitDisplay: "narrow" })} /> : null}
+    {adultBand ? <ThinkingIndicator role="status" aria-live="polite" label={slow ? "Still working. This is taking longer than usual." : (activity ?? "Thinking…")} elapsed={elapsedSeconds === undefined ? undefined : formatUnit(elapsedSeconds, "second", { unitDisplay: "narrow" })} /> : null}
   </>;
 }
 

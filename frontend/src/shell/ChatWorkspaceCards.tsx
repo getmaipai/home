@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAdultBand, isAdultRole } from "@/lib/audience";
 import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@maipai/ui/src/dashboard/components/ui/card";
@@ -14,14 +15,14 @@ type Person = { role?: string; age_band?: string; ageBand?: string };
 
 /** Under the composer: the request and apply cards, then the status footer. Both stay empty unless this conversation holds a coding session. */
 export function ChatWorkspaceCards({ person }: { person: Person }) {
-  const adult = person.age_band === "adult" || person.ageBand === "adult" || person.role === "adult";
+  const adult = isAdultBand(person.age_band) || isAdultBand(person.ageBand) || isAdultRole(person.role ?? "");
   return <><ChatWorkspaceRequests person={person} />{adult ? <ChatWorkspaceFooter /> : null}</>;
 }
 
 function ChatWorkspaceRequests({ person }: { person: Person }) {
   const { sessionId } = useChatWorkspace();
   const queryClient = useQueryClient();
-  const adult = person.age_band === "adult" || person.ageBand === "adult" || person.role === "adult";
+  const adult = isAdultBand(person.age_band) || isAdultBand(person.ageBand) || isAdultRole(person.role ?? "");
   const embeddedThread = useEmbeddedThread();
   const [draft, setDraft] = useState("");
   const [applyPlan, setApplyPlan] = useState<ApplyPlan | null>(null);

@@ -1,4 +1,5 @@
 import type { PersonRow } from "@/types";
+import { isGuestRole } from "@/lib/audience";
 import { PERSONAS, type Persona } from "@/lib/persona";
 import { pickRefusal } from "@/lib/companionsApp";
 import { chooseSynth } from "@/lib/synths";
@@ -28,7 +29,7 @@ export function setPersonDefaultCompanion(person: PersonRow, persona: Persona): 
 
 /** The companions this person may pick: their list for their age band and role, never the plain default. A guest has none. */
 export function switchableCompanions(person: PersonRow): Persona[] {
-  if (person.role === "guest") return [];
+  if (isGuestRole(person.role)) return [];
   return PERSONAS.filter((persona) => persona.id !== "default" && pickRefusal(person, persona) === null);
 }
 
@@ -51,7 +52,7 @@ export type CompanionSwitchOutcome = { handled: false } | { handled: true; text:
  * Anything else ("put music on", "talk to my wife") is an ordinary message: not handled, so the model answers it. No keyword routing.
  */
 export function switchCompanionByName(person: PersonRow, name: string): CompanionSwitchOutcome {
-  if (person.role === "guest") return { handled: false };
+  if (isGuestRole(person.role)) return { handled: false };
   const wanted = name.trim().toLowerCase();
   const exact = switchableCompanions(person).filter((persona) => persona.display_name.toLowerCase() === wanted);
   const target = matchCompanionName(exact, name);

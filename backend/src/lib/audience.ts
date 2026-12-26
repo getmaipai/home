@@ -58,3 +58,8 @@ export function isOutsideAgentAudience(person: Pick<PersonRow, "id" | "role" | "
 export function isAdultRole(role: string): boolean {
   return role === "owner" || role === "admin" || role === "adult";
 }
+
+/** True only for the plain "adult" role: an owner or an admin is not (they need their own check). Callers that must exclude both use this, not a role comparison. */
+export function isPlainAdultRole(role: string): boolean {
+  return role === "adult";
+}

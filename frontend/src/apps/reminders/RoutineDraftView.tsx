@@ -8,6 +8,7 @@ import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { api, type RoutineEntry } from "@/lib/api";
+import { isMinor } from "@/lib/audience";
 import { photoUploadsEnabledForBand } from "@/apps/chat/photoUploadAccess";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { SCHEDULE_DAYS, dayName } from "./scheduleDays";
@@ -36,7 +37,8 @@ export function RoutineDraftView({ onChanged }: { onChanged: () => void }) {
   const settings = useQuery({ queryKey: ["settings-values", `person:${personId}`], queryFn: () => api.settingsValues(`person:${personId}`), enabled: Boolean(personId) });
   const photoSetting = Array.isArray(settings.data) ? settings.data.find((setting) => setting.key === "chat.photo_uploads") : undefined;
   // The same gate as chat uploads: an adult with the photo setting on. Anything not loaded yet or unknown hides the button.
-  const photosOn = me.data?.age_band === "adult" && photoUploadsEnabledForBand(me.data.age_band, photoSetting);
+  const meBand = me.data?.age_band;
+  const photosOn = meBand !== undefined && !isMinor({ age_band: meBand, role: "child" }) && photoUploadsEnabledForBand(meBand, photoSetting);
   const fileInput = useRef<HTMLInputElement>(null);
   const showDraft = (result: { entries?: RoutineEntry[]; warnings?: string[] } | undefined) => {
     const entries = Array.isArray(result?.entries) ? result.entries : [];

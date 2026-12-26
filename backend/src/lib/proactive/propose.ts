@@ -10,6 +10,7 @@ import { noteSaid, ringFor } from "@/lib/phrasingRing";
 import { openerOf, pickIntent, safetyLine, writeLine, type Intent, type Writer } from "@/lib/proactive/phrasing";
 import { listRobotsPairedUnderPerson, sendEphemeralDeviceCommand, sendEphemeralDeviceCommandForAck, type CommandAckResult } from "@/lib/deviceCommands";
 import { noteUnprompted } from "@/lib/unpromptedBudget";
+import { isChildBand } from "@/lib/audience";
 
 export interface Proposal {
   deviceId: string;
@@ -71,8 +72,8 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
 
   // The words: a fixed reviewed line (tier 1 or a child band) or the companion's own, with an intent and the last 8 openers.
   let text = p.plain; let intent: Intent = "direct"; let precursor: PrecursorKind = "none"; let bodyCue = false;
-  if (decision.tier === 1) text = decision.band === "child" && p.childLine ? p.childLine : safetyLine(owner.id, p.what ?? p.label.toLowerCase());
-  else if (decision.band === "child") text = p.childLine ?? p.plain;
+  if (decision.tier === 1) text = isChildBand(decision.band) && p.childLine ? p.childLine : safetyLine(owner.id, p.what ?? p.label.toLowerCase());
+  else if (isChildBand(decision.band)) text = p.childLine ?? p.plain;
   else if (!p.verbatim) {
     intent = pickIntent(decision.tier, { facing: scene.lastTurnAt != null && now - scene.lastTurnAt < 30_000, busy: false, afterTurn: scene.lastTurnAt != null && now - scene.lastTurnAt < 60_000, knowsPerson: true }, lastIntent(p.deviceId));
     const facing = scene.lastTurnAt != null && now - scene.lastTurnAt < 30_000;

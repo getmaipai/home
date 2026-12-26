@@ -9,6 +9,7 @@
 // A child or guest can read a household tracker and check things off; anything that changes its shape or its text is for adults and teens.
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
+import { isChildBand, isGuestRole } from "@/lib/audience";
 import { people, trackerRows, trackerTicks, trackers } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newTrackerColumnId, newTrackerId, newTrackerRowId, newTrackerTickId } from "@/lib/id";
@@ -52,7 +53,7 @@ type RowRow = typeof trackerRows.$inferSelect;
 const fail = <S extends 400 | 403 | 404>(status: S, error: string): { ok: false; status: S; error: string } => ({ ok: false, status, error });
 const notFound = () => fail(404, "That tracker is not there any more. Refresh and try again.");
 const rowNotFound = () => fail(404, "That row is not there any more. Refresh and try again.");
-const limited = (actor: Actor): boolean => actor.role === "child" || actor.role === "guest";
+const limited = (actor: Actor): boolean => isChildBand(actor.role) || isGuestRole(actor.role);
 const LOOK_ONLY = "That isn't available here. You can look at a tracker and check things off.";
 
 function columnsOf(row: TrackerRow): TrackerColumn[] {
