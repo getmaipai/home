@@ -238,7 +238,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const inBar = data.inShellBar === true;
   // HEADER-BAND-01: past a phone the shell floats the bell and avatar over the top right of the page. The tablet row and the
   // companion-shells bar run edge to edge, so they leave room for it; the desktop header already reserves it (pe-28).
-  const reserveEnd = !onPhone && !inBar && (shells || phoneRow);
+  const reserveEnd = !onPhone && !inBar && (shells || phoneRow) ? "compact" as const : false;
   if (inBar) phoneRow = true;
   const workspaceAllowed = data.person?.age_band === "adult" && data.codingAllowed !== false && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
   const selectWorkspace = async (sessionId: string | null) => {
