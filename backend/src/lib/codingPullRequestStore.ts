@@ -12,6 +12,7 @@ import { newCodingPullRequestId } from "@/lib/id";
 import type { PersonRow } from "@/types";
 import type { PullRequestRow } from "@/lib/codingPullRequestWire";
 
+import { legacyPullRequestFor } from "@/lib/codingPullRequestWire";
 export { pullRequestWire, pullRequestWireForSession, type PullRequestRow, type PullRequestWire } from "@/lib/codingPullRequestWire";
 
 const PROVENANCE = "Opened from Home";
@@ -44,7 +45,7 @@ export function pullRequestForWorktree(person: PersonRow, worktreeId: string): P
 export function pullRequestForSession(person: PersonRow, sessionId: string): PullRequestRow | null {
   requirePullRequestAccess(person);
   return db.select().from(codingPullRequests).where(and(eq(codingPullRequests.personId, person.id), eq(codingPullRequests.sessionId, sessionId)))
-    .orderBy(desc(codingPullRequests.createdAt), desc(codingPullRequests.id)).limit(1).get() ?? null;
+    .orderBy(desc(codingPullRequests.createdAt), desc(codingPullRequests.id)).limit(1).get() ?? legacyPullRequestFor(person.id, sessionId);
 }
 
 /** This person's open pull requests, oldest first (the checks watcher's list). */

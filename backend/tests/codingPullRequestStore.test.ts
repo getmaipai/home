@@ -16,7 +16,7 @@ import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
 import { setSecretScanner } from "@/lib/codingShare";
 import { __setPullRequestDepsForTests, createCodingPullRequest } from "@/lib/codingPullRequest";
 import { __setWorktreePushUrlForTests, createWorktreePullRequest } from "@/lib/codingProjects";
-import { getPullRequest, listOpenPullRequests, pullRequestForWorktree, requirePullRequestAccess, upsertPullRequest } from "@/lib/codingPullRequestStore";
+import { getPullRequest, listOpenPullRequests, pullRequestForSession, pullRequestForWorktree, requirePullRequestAccess, upsertPullRequest } from "@/lib/codingPullRequestStore";
 import { erasePersonData } from "@/lib/personLifecycle";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
@@ -76,7 +76,7 @@ describe("the migration", () => {
     expect(file).toBeDefined();
     const statements = readFileSync(join(dir, file!), "utf8").split("--> statement-breakpoint");
     const old = new Database(":memory:"); old.exec("PRAGMA foreign_keys = OFF");
-    old.exec("CREATE TABLE coding_sessions (id text PRIMARY KEY, person_id text NOT NULL, repo text NOT NULL, pull_request text, created_at text NOT NULL, hlc text NOT NULL)");
+    old.exec("CREATE TABLE coding_sessions (id text PRIMARY KEY, person_id text NOT NULL, repo text NOT NULL, pull_request text, created_at text NOT NULL, hlc text NOT NULL, updated_at text NOT NULL DEFAULT '2026-12-01T00:00:00.000Z')");
     const put = old.query("INSERT INTO coding_sessions (id, person_id, repo, pull_request, created_at, hlc) VALUES (?, ?, ?, ?, ?, ?)");
     put.run("csess-aaaaaa0001", "person-aaaaaa0001", JSON.stringify({ kind: "github", connection_id: "gitc-aaaaaa0001", full_name: "willow/app", base_branch: "main", work_branch: "maipai/x" }), JSON.stringify({ url: "https://github.com/willow/app/pull/7", number: 7, draft: true }), "2026-12-01T10:00:00.000Z", "1:0:aaaaaa");
     put.run("csess-aaaaaa0002", "person-aaaaaa0002", JSON.stringify({ kind: "gitea", connection_id: "gitc-aaaaaa0002", full_name: "willow/app", base_branch: "main", work_branch: "maipai/y" }), JSON.stringify({ url: "https://git.example.com/willow/app/pulls/3", number: 3, draft: false }), "2026-12-02T10:00:00.000Z", "2:0:aaaaaa");
@@ -103,6 +103,19 @@ describe("the session wire", () => {
     upsertPullRequest(a, { sessionId: s.id, connectionId: "gitc-abcdef0001", hostKind: "github", number: 5, url: "https://github.com/willow/app/pull/5", draft: true, state: "open", checks, checkedAt: "2026-12-26T10:00:00.000Z" });
     expect(db.select().from(codingPullRequests).all()).toHaveLength(1); // the same pull request updates in place
     expect(getCodingSession(a, s.id)!.pull_request).toEqual({ url: "https://github.com/willow/app/pull/5", number: 5, draft: true, state: "open", checks: { ...checks, checked_at: "2026-12-26T10:00:00.000Z" } });
+  });
+  test("a session whose old column holds an address that another session of the person owns in the table still resolves to that pull request", async () => {
+    const a = owner(); const older = createCodingSession(a, input({ title: "Older" })); const newer = createCodingSession(a, input({ title: "Newer" })); const lone = createCodingSession(a, input({ title: "Lone" }));
+    const url = "https://github.com/willow/app/pull/5";
+    const rec = upsertPullRequest(a, { sessionId: newer.id, connectionId: "gitc-abcdef0001", hostKind: "github", number: 5, url, draft: false });
+    const { codingSessions } = await import("@/db/schema");
+    db.update(codingSessions).set({ pullRequest: { url, number: 5, draft: false } }).where(eq(codingSessions.id, older.id)).run(); // the old column the migration leaves in place
+    expect(getCodingSession(a, older.id)!.pull_request).toEqual({ url, number: 5, draft: false });
+    expect(pullRequestForSession(a, older.id)!.id).toBe(rec.id); expect(pullRequestForSession(a, newer.id)!.id).toBe(rec.id);
+    expect(getCodingSession(a, lone.id)!.pull_request).toBeUndefined(); expect(pullRequestForSession(a, lone.id)).toBeNull();
+    const other = owner(); const theirs = createCodingSession(other, input({ title: "Theirs" }));
+    db.update(codingSessions).set({ pullRequest: { url, number: 5, draft: false } }).where(eq(codingSessions.id, theirs.id)).run();
+    expect(pullRequestForSession(other, theirs.id)).toBeNull(); // another person's address is never borrowed
   });
   test("nothing writes the old session column any more", async () => {
     const a = owner(); const s = createCodingSession(a, input({ title: "Plain" }));
