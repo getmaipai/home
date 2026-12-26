@@ -38,6 +38,8 @@ export interface ChatHeaderData {
   conversationId?: string;
   codingSessionId?: string | null;
   codingSessions?: Array<{ id: string; title: string }>;
+  /** False when this person may not use coding: the header then offers no workspace item (unset counts as allowed). */
+  codingAllowed?: boolean;
   onWorkspaceChange?: (sessionId: string | null) => Promise<void>;
   onStartWorkspace?: () => void;
   companionName?: string;
@@ -111,6 +113,7 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const person = data?.person;
   const conversationId = data?.conversationId;
   const codingSessionId = data?.codingSessionId;
+  const codingAllowed = data?.codingAllowed;
   const codingSessions = Array.isArray(data?.codingSessions) ? data.codingSessions.map(({ id, title }) => `${id}\u0000${title}`).join("\u0001") : undefined;
   const onWorkspaceChange = data?.onWorkspaceChange;
   const defaultCompanionId = data?.defaultCompanionId;
@@ -126,5 +129,5 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
     setData(dataRef.current);
     return () => setData(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately narrower than `data` itself; see this function's own comment above.
-  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, companionRing, setData]);
+  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingAllowed, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, companionRing, setData]);
 }

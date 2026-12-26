@@ -237,7 +237,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   // companion-shells bar run edge to edge, so they leave room for it; the desktop header already reserves it (pe-28).
   const reserveEnd = !onPhone && !inBar && (shells || phoneRow);
   if (inBar) phoneRow = true;
-  const workspaceAllowed = data.person?.age_band === "adult" && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
+  const workspaceAllowed = data.person?.age_band === "adult" && data.codingAllowed !== false && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
   const selectWorkspace = async (sessionId: string | null) => {
     try {
       await data.onWorkspaceChange?.(sessionId);

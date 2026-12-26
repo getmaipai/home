@@ -991,6 +991,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     person,
     conversationId,
     codingSessionId: conversation.data?.coding_session_id ?? null,
+    codingAllowed: codingAccess.data?.allowed === true,
     codingSessions: Array.isArray(codingSessions.data) ? codingSessions.data : EMPTY_CODING_SESSIONS,
     onWorkspaceChange,
     onStartWorkspace,
@@ -1230,6 +1231,13 @@ function ChatHeaderActions() {
 }
 
 export function ChatPage({ person }: { person: Roster }) {
+  // Chat is a work surface: the kit's pro skin (13px body text, hairlines) applies while it is open, so the sidebar rows read the skin tokens.
+  useEffect(() => {
+    const root = document.documentElement;
+    const had = root.dataset.skin;
+    root.dataset.skin = "pro";
+    return () => { if (had === undefined) delete root.dataset.skin; else root.dataset.skin = had; };
+  }, []);
   const voiceTimingShared = {
     sttMs: useRef<number | undefined>(undefined),
     finalAt: useRef<number | undefined>(undefined),

@@ -25,8 +25,8 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const client = useQueryClient();
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: !!sessionId, retry: false, refetchInterval: (q) => q.state.data?.session && isBusy(q.state.data.session.state) ? 1000 : 6000 });
   const session = view.data?.session;
-  const readiness = useCodeReadiness();
-  const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
+  const readiness = useCodeReadiness(!!sessionId);
+  const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, enabled: !!sessionId, retry: false });
   const context = useQuery({ queryKey: ["code-context", session?.id], queryFn: () => codeApi.context(session!.id), enabled: !!session, retry: false });
   const storage = useQuery({ queryKey: ["code-storage"], queryFn: codeApi.storage, enabled: !!session, retry: false });
   const [renaming, setRenaming] = useState(false);

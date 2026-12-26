@@ -9,8 +9,8 @@ import type { ChatComposerNoticeValue } from "@/apps/chat/chatThreadContexts";
 
 export const CODE_READINESS_KEY = ["code-readiness"];
 
-export function useCodeReadiness(): { ready: boolean | null; notice: ChatComposerNoticeValue | null; computer?: string; modelName?: string | null } {
-  const query = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, retry: false, refetchInterval: 15_000, staleTime: 5_000 });
+export function useCodeReadiness(enabled = true): { ready: boolean | null; notice: ChatComposerNoticeValue | null; computer?: string; modelName?: string | null } {
+  const query = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, retry: false, refetchInterval: enabled ? 15_000 : false, staleTime: 5_000, enabled });
   const data = query.data;
   if (!data) return { ready: null, notice: null };
   const where = { ...(data.computer ? { computer: data.computer } : {}), modelName: data.model_name ?? null };

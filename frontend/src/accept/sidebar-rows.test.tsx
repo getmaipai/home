@@ -70,6 +70,7 @@ test("sidebar rows, coding on: Needs you pinned with the waited time, helpers ne
     const kids = view.container.querySelector('[data-slot="aui_thread-list-children"]')!;
     expect([...kids.querySelectorAll('[data-slot="aui_thread-list-item-title"]')].map((n) => n.textContent)).toEqual(["Resize the images", "Build the grid", "Dark theme"]);
     expect(rowOf(view, "Cat names").querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("What is a good name for the cat?");
+    expect(document.documentElement.dataset.skin).toBe("pro"); // the skin tokens (13px row titles) are in scope while Chat is open
     expect(view.container.querySelector('[data-slot="filter-menu"]')).toBeTruthy();
     expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeTruthy();
     expect(view.container.querySelector('[data-slot="section-sidebar-search-row"] [data-slot="filter-menu"]')).toBeTruthy(); // filter sits in the search row

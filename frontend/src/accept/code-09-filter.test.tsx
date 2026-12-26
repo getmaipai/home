@@ -108,7 +108,7 @@ test("code-09-filter: a hub answer with no totals (a person who may not use Code
     await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     expect(view.container.querySelector('[data-slot="chat-code-chips"]')).toBeNull();
-    expect(filterOf(view).textContent).not.toMatch(/\d/);
+    expect(filterOf(view)).toBeNull(); // the old chip row is gone; no count is drawn anywhere in the list header
   } finally { restore(); }
 });
 
