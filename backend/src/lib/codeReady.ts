@@ -13,6 +13,7 @@ import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
 import { stackDataDir } from "@/lib/localStackService";
 import { homePort } from "@/lib/ports";
 import { readSlot, type TierCategory } from "@/lib/tiers";
+import { replayAgentServing } from "@/lib/codingReplay";
 import { networkAllowlistReading, parseNetworkAllowlist, NETWORK_ALLOWLIST_KEY, type NetworkAllowlistReading } from "@/lib/codingNetworkAllowlist";
 
 export type CodeReadyId = "coding_on" | "not_paused" | "engine" | "model" | "folder" | "sandbox" | "exec" | "gateway";
@@ -55,6 +56,8 @@ export interface CodeReadyDeps {
   slotOn(category: TierCategory, tier: "boost" | "max"): boolean;
   sandboxUrl(): string;
   port(): number;
+  /** True on the dev workbench, where a replay agent plays the turns: there is no engine, folder or sandbox to check. */
+  replayServes?(): boolean;
 }
 
 /** The Stack answers an unknown route with {"error":"Not found"}; a served route answers a sandbox that does not exist with its own sentence (or a 400 for a bad body). */
@@ -103,6 +106,7 @@ const realDeps: CodeReadyDeps = {
   slotOn: (category, tier) => readSlot(category, tier).model !== "off",
   sandboxUrl: () => sandboxGatewayUrl(),
   port: () => homePort(),
+  replayServes: replayAgentServing,
 };
 
 let runtimeCache: { at: number; reading: RuntimeReading } | null = null;
@@ -163,6 +167,9 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
 
   const parsedHosts = parseNetworkAllowlist(deps.setting(NETWORK_ALLOWLIST_KEY) ?? "");
   const listedHosts = parsedHosts.ok ? parsedHosts.hosts : [];
+
+  // The workbench's replay agent serves every turn itself: the pieces a real engine needs are not missing, they are not used.
+  if (deps.replayServes?.() === true) for (const item of items) if (!item.ok) { item.ok = true; item.say = "The demo agent plays this turn, so nothing here is needed."; item.who = "nobody"; }
 
   const firstBad = items.find((item) => !item.ok);
   return {

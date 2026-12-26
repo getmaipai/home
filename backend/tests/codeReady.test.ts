@@ -25,6 +25,19 @@ const healthy: CodeReadyDeps = {
 };
 const with_ = (over: Partial<CodeReadyDeps>): CodeReadyDeps => ({ ...healthy, ...over });
 
+describe("codeReady with the replay agent", () => {
+  test("a workbench served by the replay agent is ready even when the engine, folder and sandbox are not there", async () => {
+    const broken = with_({ pieces: async () => ({ stack: "unreachable", missing: null }), runtime: async () => ({ kind: "unreachable" }), execRoutes: async () => "unknown", folderWritable: () => false, replayServes: () => true });
+    const r = await codeReady(broken);
+    expect(r.ready).toBe(true); expect(r.first_missing).toBeNull(); expect(r.items.every((i) => i.ok)).toBe(true);
+  });
+  test("the same broken home without the replay agent still says not ready and names the first thing missing", async () => {
+    const broken = with_({ pieces: async () => ({ stack: "unreachable", missing: null }), runtime: async () => ({ kind: "unreachable" }), execRoutes: async () => "unknown", folderWritable: () => false, replayServes: () => false });
+    const r = await codeReady(broken);
+    expect(r.ready).toBe(false); expect(r.first_missing?.id).toBe("engine");
+  });
+});
+
 describe("codeReady", () => {
   test("a home with everything is ready, Standard on, Boost and Max off, and the loopback address named", async () => {
     const r = await codeReady(healthy);

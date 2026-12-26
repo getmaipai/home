@@ -2,6 +2,8 @@
 // One paired computer ("Indigo Studio"), two projects on it, five sessions: active (needs you), done, failed, and two quiet ones.
 // Rows are written straight into the hub database like seedComp18Errands; runs only under MAIPAI_DEV_SEED=1 and twice is the same as once.
 import type { Database } from "bun:sqlite";
+import { mapTranscriptToTurns } from "../backend/src/lib/codingTranscriptTurns";
+import { mapMessagesToTurnParts, type CodingMessageRow } from "../backend/src/lib/codingTurnParts";
 
 const COMPUTER = "pcdemoindigo01";
 const ENV = `cenv-${COMPUTER}`;
@@ -103,7 +105,7 @@ const HANDOFF_CHAT = { id: "conv-demohandoff", title: "The website footer", sess
   { user: "Can you just fix them?", reply: "That is a job for a coding agent. I will hand it over now." },
 ] };
 
-export function seedCodeDemoSessions(db: Database, personId: string): void {
+export function seedCodeDemoSessions(db: Database, personId: string, companionId: string | null = null): void {
   if (process.env.MAIPAI_DEV_SEED !== "1") return;
   const now = Date.now(); const iso = (ms: number) => new Date(ms).toISOString(); const at = iso(now);
   db.query("INSERT OR IGNORE INTO coding_computers (id, paired_by_person_id, key_id, name, platform, ceiling, offered_folders, hub_host, created_at, last_seen_at, provenance, hlc, updated_at) VALUES ($id, $p, $key, $name, 'macos', 'folders', $folders, 0, $at, $at, 'dev-seed', $hlc, $at)")
@@ -115,17 +117,36 @@ export function seedCodeDemoSessions(db: Database, personId: string): void {
     const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
       .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(d.changes), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
     if (made.changes === 0) continue;
-    if (d.id === HANDOFF_CHAT.sessionId) seedHandoffChat(db, personId, now);
     d.messages.forEach((m, i) => {
       db.query("INSERT OR IGNORE INTO coding_messages (id, session_id, person_id, seq, role, parts, created_at, hlc) VALUES ($id, $s, $p, $seq, $role, $parts, $at, $hlc)")
-        .run({ $id: `cmsg-${d.id.slice(6)}${i}`, $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (d.minutesAgo + 5 - i) * 60_000), $hlc: `${now}:${i}:codedemo` });
+        .run({ $id: messageId(d.id, i), $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (d.minutesAgo + 5 - i) * 60_000), $hlc: `${now}:${i}:codedemo` });
     });
+    seedWorkspaceChat(db, d, personId, now, companionId);
   }
 }
 
+/** The chat row a session gets in the real flow (lib/codeWorkspaceConversations.ts: untrusted, same title), its turns (lib/codingTurnRows.ts, one per user message) and one turn-part row per message (lib/codingTurnParts.ts), so the thread renders from the session. */
+function seedWorkspaceChat(db: Database, d: Demo, personId: string, now: number, companionId: string | null): void {
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const handoff = d.id === HANDOFF_CHAT.sessionId;
+  const convId = handoff ? HANDOFF_CHAT.id : `conv-${d.id.slice(6)}`;
+  if (handoff) seedHandoffChat(db, personId, now);
+  else db.query("INSERT OR IGNORE INTO conversations (id, person_id, surface, placement, mode, coding_session_id, untrusted, title, status, source, hlc, created_at, updated_at) VALUES ($id, $p, 'chat', 'chat', 'chat', $s, 1, $title, 'open', 'hub', $hlc, $at, $at)")
+    .run({ $id: convId, $p: personId, $s: d.id, $title: d.title, $hlc: `${now}:0:codedemo`, $at: iso(now - (d.minutesAgo + 30) * 60_000) });
+  if (companionId) db.query("UPDATE conversations SET companion_id = $c WHERE id = $id AND companion_id IS NULL").run({ $c: companionId, $id: convId });
+  const rows: CodingMessageRow[] = d.messages.map((m, i) => ({ id: messageId(d.id, i), sessionId: d.id, personId, seq: i + 1, role: m.role, parts: m.parts, createdAt: iso(now - (d.minutesAgo + 5 - i) * 60_000), hlc: `${now}:${i}:codedemo` }));
+  const drafts = mapTranscriptToTurns(d.id, rows.map((r) => ({ seq: r.seq, role: r.role, parts: r.parts as { type: string }[], created_at: r.createdAt })));
+  for (const t of drafts) db.query("INSERT OR IGNORE INTO conversation_turns (id, person_id, surface, conversation_id, user_text, reply_text, source, safety_action, created_at, hlc, judge_status, status, branch_chosen) VALUES ($id, $p, 'chat', $c, $u, $r, 'model', 'allow', $at, $hlc, 'done', 'done', 1)")
+    .run({ $id: t.key, $p: personId, $c: convId, $u: t.userText, $r: t.replyText, $at: t.createdAt, $hlc: `${now}:0:codedemo` });
+  const placed = mapMessagesToTurnParts(d.id, rows, new Set(drafts.map((t) => t.key)), () => `${now}:0:codedemo`);
+  for (const p of placed.parts) db.query("INSERT OR IGNORE INTO conversation_turn_parts (id, turn_id, message_id, seq, role, parts, message_created_at, source_hlc, hlc) VALUES ($id, $t, $m, $seq, $role, $parts, $at, $sh, $h)")
+    .run({ $id: p.id, $t: p.turnId, $m: p.messageId, $seq: p.seq, $role: p.role, $parts: JSON.stringify(p.parts), $at: p.messageCreatedAt, $sh: p.sourceHlc, $h: p.hlc });
+}
+const messageId = (sessionId: string, i: number): string => `cmsg-${sessionId.slice(6)}${i}`;
+
 function seedHandoffChat(db: Database, personId: string, now: number): void {
   const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
-  db.query("INSERT OR IGNORE INTO conversations (id, person_id, surface, placement, mode, coding_session_id, title, title_source, status, source, hlc, created_at, updated_at) VALUES ($id, $p, 'chat', 'chat', 'chat', $s, $title, 'user', 'open', 'hub', $hlc, $at, $at)")
+  db.query("INSERT OR IGNORE INTO conversations (id, person_id, surface, placement, mode, coding_session_id, untrusted, title, title_source, status, source, hlc, created_at, updated_at) VALUES ($id, $p, 'chat', 'chat', 'chat', $s, 1, $title, 'user', 'open', 'hub', $hlc, $at, $at)")
     .run({ $id: HANDOFF_CHAT.id, $p: personId, $s: HANDOFF_CHAT.sessionId, $title: HANDOFF_CHAT.title, $hlc: `${now}:0:codedemo`, $at: at(30) });
   HANDOFF_CHAT.turns.forEach((t, i) => {
     db.query("INSERT OR IGNORE INTO conversation_turns (id, person_id, surface, conversation_id, user_text, reply_text, source, safety_action, created_at, hlc, judge_status, branch_chosen) VALUES ($id, $p, 'chat', $c, $u, $r, 'model', 'allow', $at, $hlc, 'done', 1)")

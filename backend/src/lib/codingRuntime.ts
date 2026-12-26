@@ -1,7 +1,7 @@
 // CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the OpenCode driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
-import { createReplayAgent } from "@/lib/codingReplay";
+import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
@@ -34,6 +34,7 @@ export function startCodingRuntime(): void {
   // The dev workbench (MAIPAI_WORKBENCH=1) has no engine: a replay agent plays a fixed script so the Code screens can be previewed.
   if (process.env.MAIPAI_WORKBENCH === "1") {
     const replay = createReplayAgent();
+    markReplayServing();
     setCodingRuntime({ agent: replay, computerAgent: replay, sandbox: { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined } });
     watchCodingKillSwitch();
     return;

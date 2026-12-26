@@ -121,7 +121,7 @@ export async function seedDemoHousehold(options: SeedOptions): Promise<SeedResul
     seedToursDisabledForCapture(db, Object.values(people));
     seedPodcastSkipPreview(db, people.sage);
     if (process.env.MAIPAI_DEV_SEED === "1") seedComp18Errands(db, people.sage, companionList.default_id);
-    seedCodeDemoSessions(db, people.sage);
+    seedCodeDemoSessions(db, people.sage, companionList.default_id);
   } finally {
     db.close();
   }

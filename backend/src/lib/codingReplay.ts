@@ -22,6 +22,11 @@ export const REPLAY_SCRIPT: ReplayStep[] = [
 
 const pause = (ms: number, signal: AbortSignal): Promise<void> => ms <= 0 ? Promise.resolve() : new Promise((resolve) => { const t = setTimeout(resolve, ms); signal.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true }); });
 
+let serving = false;
+/** True once the workbench registered the replay agent: it serves every Code turn, so the engine, folder and sandbox checks do not apply (lib/codeReady.ts). */
+export const replayAgentServing = (): boolean => serving;
+export const markReplayServing = (on = true): void => { serving = on; };
+
 export function createReplayAgent(script: ReplayStep[] = REPLAY_SCRIPT): CodingAgent {
   return {
     ready: () => null,

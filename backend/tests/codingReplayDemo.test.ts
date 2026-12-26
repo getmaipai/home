@@ -6,6 +6,7 @@ import { setCodingRuntime, submitTurn, turnFinished, __resetCodingTurnsForTests 
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { createReplayAgent } from "@/lib/codingReplay";
+import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
 import { seedCodeDemoSessions } from "../../scripts/seedCodeDemo";
 import { fakeSandbox } from "./codingFakes";
 import { input, owner, person, settled, startRig } from "./codingRig";
@@ -65,7 +66,7 @@ describe("the demo Code sessions", () => {
     expect(parts.some((p) => p.type === "tool" && p.tool === "file_write" && /^[-+@]/m.test(p.output ?? ""))).toBe(true);
     const chat = sqlite.query("SELECT id, title FROM conversations WHERE coding_session_id = ?").get("csess-demohandoff") as { id: string; title: string } | null;
     expect(chat?.id).toBe("conv-demohandoff");
-    expect((sqlite.query("SELECT count(*) AS n FROM conversation_turns WHERE conversation_id = ?").get(chat!.id) as { n: number }).n).toBe(2);
+    expect((sqlite.query("SELECT count(*) AS n FROM conversation_turns WHERE conversation_id = ?").get(chat!.id) as { n: number }).n).toBe(3);
     expect(JSON.stringify(listCodingMessages(sage.id, "csess-demohandoff"))).toContain("handed this to a coding agent");
     const failed = sessions.find((x) => x.state === "failed")!;
     expect(listCodingMessages(sage.id, failed.id).flatMap((m) => m.parts).some((p) => p.type === "stopped")).toBe(true);
@@ -95,5 +96,22 @@ describe("the demo sub-sessions", () => {
     expect(kids(b.id).map((s) => s.agent_kind).sort()).toEqual(["claude_helper", "local"]);
     expect(all.filter((s) => !s.parent_session_id && !["csess-demopara", "csess-demoparb"].includes(s.id)).every((s) => s.agent_kind === "local")).toBe(true);
     expect(sqlite.query("SELECT count(*) AS n FROM coding_sessions WHERE person_id != ?").get(sage.id)).toEqual({ n: 0 });
+  });
+});
+
+describe("the demo sessions as chat rows", () => {
+  test("every demo session has exactly one workspace chat with the companion, its turns, and one turn-part row per message; nothing is left for the lazy creator", () => {
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id, "clover"); seedCodeDemoSessions(sqlite, sage.id, "clover");
+    const ids = (sqlite.query("SELECT id FROM coding_sessions WHERE person_id = ?").all(sage.id) as { id: string }[]).map((r) => r.id);
+    expect(ids.length).toBe(13);
+    for (const id of ids) {
+      const chats = sqlite.query("SELECT id, companion_id AS c, untrusted AS u FROM conversations WHERE coding_session_id = ?").all(id) as { id: string; c: string; u: number }[];
+      expect(chats.length).toBe(1); expect(chats[0]!.c).toBe("clover"); expect(chats[0]!.u).toBe(1);
+      const messages = (sqlite.query("SELECT count(*) AS n FROM coding_messages WHERE session_id = ?").get(id) as { n: number }).n;
+      const parts = (sqlite.query("SELECT count(*) AS n FROM conversation_turn_parts WHERE turn_id IN (SELECT id FROM conversation_turns WHERE conversation_id = ?)").get(chats[0]!.id) as { n: number }).n;
+      expect(parts).toBe(messages);
+    }
+    expect(ensureWorkspaceConversationsFor(sage)).toBe(0);
   });
 });
