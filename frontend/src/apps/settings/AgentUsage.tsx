@@ -42,7 +42,7 @@ export function AgentUsageSettings(_props: { person: Pick<Roster, "id" | "displa
               {account.status === "setup"
                     ? <p className="text-supporting text-muted-foreground">{t("Not set up, so there is no usage yet.")} <Link className="underline" to="/settings/agent-accounts">{t("Open Accounts")}</Link></p>
                     : <>
-                      <Chart label={t("This week")} value={t("{count} tokens", { count: tokens(total) })} delta={delta(total, usage.lastWeekTokens)} points={usage.daily} visibleCount={usage.daily.length} variant="bars" upIsGood={false} />
+                      <Chart label={t("This week")} value={t("{count} tokens", { count: tokens(total) })} delta={delta(total, usage.lastWeekTokens)} points={usage.daily} visibleCount={usage.daily.length} variant="bars" upIsGood={false} width="fill" labelFace="ui" />
                       {usage.costUsd !== undefined ? <p className="text-supporting text-muted-foreground tabular-nums">{t("Cost this week at API prices: ${amount}", { amount: usage.costUsd.toFixed(2) })}</p> : null}
                       {usage.limits.map((limit) => (
                         <Progress key={limit.label} value={limit.percent} aria-label={`${name} ${t(limit.label)}`}>

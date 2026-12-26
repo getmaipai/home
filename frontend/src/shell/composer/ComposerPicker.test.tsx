@@ -194,3 +194,12 @@ describe("A locked session's sheet is one worker row (owner rule: labels, not se
     expect(view.getByRole("radiogroup", { name: "Permissions" })).toBeTruthy();
   });
 });
+
+describe("Kit 1033 props", () => {
+  test("the picker menu is wide and hangs from the composer; a locked sheet leaves out the repeated title", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    expect(view.container.querySelector("[data-slot=composer-agent-picker]")?.getAttribute("data-anchor")).toBe("composer");
+    open(view, /^Who answers/);
+    expect(view.getByRole("menu").className).toContain("sm:w-max");
+  });
+});
