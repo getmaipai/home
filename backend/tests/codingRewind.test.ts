@@ -8,7 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { codingMessages, codingSessions, people } from "@/db/schema";
+import { codingMessages, codingSessions, grants, people } from "@/db/schema";
+import { invalidatePass } from "@/lib/filter/passCache";
+import { nextHlc } from "@/lib/hlc";
+import * as events from "@/lib/codingEvents";
 import * as checkpoints from "@/lib/codingCheckpoints";
 import { listCheckpoints } from "@/lib/codingCheckpoints";
 import { listAllowances } from "@/lib/codingBridge";
@@ -154,6 +157,36 @@ describe("rewind to here (CODE-REWIND-RW-01)", () => {
     await expect(rewindToMessage(person("teen"), session.id, m1.id, { confirm: true })).rejects.toThrow(CodingSessionError);
     expect(ws.file("a.txt")).toBe("two\n");
   });
+  test("a child and a teen who own the session and hold a use:code grant are refused like an unknown id, on all four calls", async () => {
+    const { ws, send } = await setup();
+    await send("first task", put(ws, "a.txt", "two\n"));
+    for (const role of ["teen", "child"] as const) {
+      const minor = person(role); const at = new Date().toISOString();
+      db.insert(grants).values({ id: `grant-${role}-rw`, person: minor.id, action: "use:code", effect: "allow", grantedByPersonId: sage.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+      invalidatePass(minor.id);
+      const own = createCodingSession(minor, input() as never);
+      const m = appendCodingMessage({ sessionId: own.id, personId: minor.id, role: "user", parts: [{ type: "text", text: "hello" }] });
+      const unknown = await rewindToMessage(minor, "csess-nothere1", m.id, { confirm: true }).catch((e: Error) => e.message);
+      expect(unknown).toMatch(/session was not found/);
+      const calls = [() => previewRewind(minor, own.id, m.id), () => rewindToMessage(minor, own.id, m.id, { confirm: true }), () => undoRewind(minor, own.id, m.id, { confirm: true }), () => forkFromMessage(minor, own.id, m.id, { confirm: true })];
+      for (const call of calls) expect(await call().catch((e: Error) => e.message)).toBe(unknown);
+      expect(listCodingMessages(minor.id, own.id)).toHaveLength(1);
+    }
+  });
+  test("turns rewound away do not count as a restore point: rewind to before M2, a quiet M4, then rewind or fork at M4 keeps the files of M1 only", async () => {
+    // WAITS ON THE LIB if red: checkpointBefore must skip turns a rewind hid (Phase 2, 974a0f0bc).
+    const { ws, session, send } = await setup();
+    await send("m1", put(ws, "a.txt", "two\n"));
+    const m2 = await send("m2", () => { writeFileSync(join(ws.dir, "a.txt"), "three\n"); writeFileSync(join(ws.dir, "m2only.txt"), "x\n"); });
+    await rewindToMessage(sage, session.id, m2.id, { confirm: true });
+    expect(ws.file("a.txt")).toBe("two\n");
+    const m4 = await send("m4 question", () => undefined);
+    const fork = await forkFromMessage(sage, session.id, m4.id, { confirm: true });
+    expect(readFileSync(join(ws.others.get(fork.session_id)!, "a.txt"), "utf8")).toBe("two\n");
+    expect(existsSync(join(ws.others.get(fork.session_id)!, "m2only.txt"))).toBe(false);
+    await rewindToMessage(sage, session.id, m4.id, { confirm: true });
+    expect(ws.file("a.txt")).toBe("two\n"); expect(existsSync(join(ws.dir, "m2only.txt"))).toBe(false);
+  });
   test("a message sent while the rewind runs is refused, never hidden", async () => {
     const { ws, session, send } = await setup();
     const m1 = await send("first task", put(ws, "a.txt", "two\n"));
@@ -290,6 +323,26 @@ describe("fork from here (CODE-REWIND-FORK-01)", () => {
     const sessions = db.select().from(codingSessions).all().length;
     await expect(forkFromMessage(sage, session.id, m1.id, { confirm: false })).rejects.toThrow(CodingSessionError);
     expect(db.select().from(codingSessions).all()).toHaveLength(sessions);
+  });
+  test("a throw while recording the fork's audit event leaves no live fork and no messages", async () => {
+    const { ws, session, send } = await setup();
+    await send("first task", put(ws, "a.txt", "two\n"));
+    const m2 = await send("second task", put(ws, "a.txt", "three\n"));
+    const liveBefore = db.select().from(codingSessions).where(isNull(codingSessions.deletedAt)).all().length; const messages = db.select().from(codingMessages).all().length;
+    const spy = spyOn(events, "recordCodingEvent").mockImplementation(() => { throw new Error("events down"); });
+    try { await expect(forkFromMessage(sage, session.id, m2.id, { confirm: true })).rejects.toThrow(/events down/); } finally { spy.mockRestore(); }
+    expect(db.select().from(codingSessions).where(isNull(codingSessions.deletedAt)).all()).toHaveLength(liveBefore);
+    expect(db.select().from(codingMessages).all()).toHaveLength(messages);
+  });
+  test("the audit events carry no message id", async () => {
+    const { ws, session, send } = await setup();
+    await send("first task", put(ws, "a.txt", "two\n"));
+    const m2 = await send("second task", put(ws, "a.txt", "three\n"));
+    const seen: string[] = []; const real = events.recordCodingEvent;
+    const spy = spyOn(events, "recordCodingEvent").mockImplementation((a: any) => { seen.push(JSON.stringify(a.detail)); return real(a); });
+    try { const fk = await forkFromMessage(sage, session.id, m2.id, { confirm: true }); expect(fk.session_id).toMatch(/^csess-/); } finally { spy.mockRestore(); }
+    expect(seen.length).toBeGreaterThan(0);
+    for (const d of seen) expect(d).not.toContain(m2.id);
   });
   test("a throw while copying the thread leaves no chat behind: no messages, no live session", async () => {
     const { ws, session, send } = await setup();
