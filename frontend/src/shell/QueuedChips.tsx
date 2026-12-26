@@ -1,11 +1,12 @@
 import { i18n } from "@lingui/core";
-import { XIcon } from "lucide-react";
+import { getIcon } from "@maipai/ui/src/icons";
 import { Button } from "@maipai/ui/src/ui/button";
 import { queuedWords } from "@/apps/code/codeTranscript";
 
 export type QueuedChip = { id: string; text: string };
 
 const MAX_VISIBLE = 3;
+const X = getIcon("x");
 
 /** Q1-QUEUEDCHIP: messages sent while the worker is busy, as quiet chips above the composer. One column at every width, muted tokens only
  * (no accent: that stays on send and "needs you"). Three show; the rest are counted. Tapping the words takes the message back to edit. */
@@ -20,15 +21,15 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
           const words = queuedWords(q.text);
           return (
             <li key={q.id} className="border-border bg-foreground/[0.04] dark:bg-foreground/[0.06] flex min-w-0 items-center gap-1 rounded-full border py-0.5 pr-1 pl-3">
-              <span className="text-muted-foreground shrink-0 text-xs">{i18n._({ id: "Queued", message: "Queued" })}</span>
-              <button type="button" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: words } })} onClick={() => onEdit(q)} className="text-foreground/80 min-w-0 flex-1 truncate text-left text-sm">{words}</button>
+              <span className="text-muted-foreground text-caption shrink-0">{i18n._({ id: "Queued", message: "Queued" })}</span>
+              <button type="button" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: words } })} onClick={() => onEdit(q)} className="text-foreground/80 text-body min-w-0 flex-1 truncate text-left">{words}</button>
               <Button variant="ghost" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button>
-              <Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Remove \"{text}\" from the queue", message: "Remove \"{text}\" from the queue", values: { text: words } })} onClick={() => onCancel(q.id)}><XIcon /></Button>
+              <Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Remove \"{text}\" from the queue", message: "Remove \"{text}\" from the queue", values: { text: words } })} onClick={() => onCancel(q.id)}><X /></Button>
             </li>
           );
         })}
       </ul>
-      {more > 0 ? <span className="text-muted-foreground px-3 text-xs">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: more } })}</span> : null}
+      {more > 0 ? <span className="text-muted-foreground text-caption px-3">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: more } })}</span> : null}
     </div>
   );
 }
