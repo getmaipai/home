@@ -317,7 +317,7 @@ msgstr "{count, plural, one {# muestra facial guardada.} other {# muestras facia
 
 #. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:17
-#: src/shell/sidebar/sidebarRows.ts:54
+#: src/shell/sidebar/sidebarRows.ts:53
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# archivo cambiado} other {# archivos cambiados}}"
 
@@ -346,7 +346,7 @@ msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# archivo} other {# archivos}}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:53
+#: src/shell/sidebar/sidebarRows.ts:52
 msgid "{count, plural, one {# helper working} other {# helpers working}}"
 msgstr ""
 
@@ -40435,11 +40435,6 @@ msgstr ""
 #, needs-review
 msgid "Switch the chat engine only"
 msgstr "Solo cambiar el motor del chat"
-
-#. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:343
-msgid "Switch to another chat."
-msgstr "Cambia a otro chat."
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:204

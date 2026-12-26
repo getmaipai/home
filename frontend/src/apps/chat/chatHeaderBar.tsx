@@ -70,7 +70,7 @@ import { i18n } from "@lingui/core";
 // this comment a second time, see git history for the original.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@maipai/ui/src/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@maipai/ui/src/ui/sheet";
 import { TitleSwitcher } from "@/shell/TitleSwitcher";
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
 import { useHandoffAction } from "@/apps/code/sessionActions";
@@ -339,8 +339,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
               <SheetTrigger asChild>
                 <Button type="button" variant="ghost" size="sm" height="auto" align="start" aria-label={phoneTitle}><span className="truncate">{phoneTitle}</span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
               </SheetTrigger>
-              <SheetContent side="bottom">
-                <SheetHeader><SheetTitle>{i18n._({ id: "Recent chats", message: "Recent chats" })}</SheetTitle><SheetDescription>{i18n._({ id: "Switch to another chat.", message: "Switch to another chat." })}</SheetDescription></SheetHeader>
+              <SheetContent side="bottom" aria-describedby={undefined}>
+                <SheetHeader><SheetTitle>{i18n._({ id: "Recent chats", message: "Recent chats" })}</SheetTitle></SheetHeader>
                 <TitleSwitcher data={data.switcher} onPick={() => setSwitcherOpen(false)} onAll={openList} />
               </SheetContent>
             </Sheet>

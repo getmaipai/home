@@ -46,9 +46,8 @@ export function compactWaited(since: string, now: Date = new Date()): string {
 const running = (s: CodeSession) => s.state === "working" || s.state === "starting" || s.state === "queued";
 const failed = (s: CodeSession) => s.state === "failed" || s.state === "blocked";
 
-/** The one fact on line two of a coding row, at most four words. A row that needs you says only that (the question lives in the chat); who works shows as the icon, not words. */
-function rowLine(s: CodeSession, helpers: number, lifted: boolean): string {
-  if (lifted) return stateWord("needs_you");
+/** The one fact on line two of a coding row, at most four words A row that needs you leaves the word to its tag (the question lives in the chat); who works shows as the icon, not words. */
+function rowLine(s: CodeSession, helpers: number): string {
   if (failed(s)) return stateWord(s.state);
   if (running(s)) return helpers > 0 ? i18n._({ id: "{count, plural, one {# helper working} other {# helpers working}}", message: "{count, plural, one {# helper working} other {# helpers working}}", values: { count: helpers } }) : stateWord(s.state);
   if (s.changes.files > 0) return i18n._({ id: "{count, plural, one {# file changed} other {# files changed}}", message: "{count, plural, one {# file changed} other {# files changed}}", values: { count: s.changes.files } });
@@ -79,10 +78,11 @@ export function buildSidebarRows({ threads, sessions, codingOn }: { threads: rea
     const lifted = own || waitingKids.length > 0;
     const parentThread = s.parent_session_id ? threadOf.get(s.parent_session_id) : undefined;
     const nested = parentThread !== undefined && kids.get(s.parent_session_id!)?.some((k) => k.id === s.id) === true;
-    const line = rowLine(s, helpers.length, lifted);
+    // A row that needs you says so once, in its tag: its line is the last thing said, or nothing.
+    const line = lifted ? t.preview ?? "" : rowLine(s, helpers.length);
     out[t.id] = {
       icon: workerIconOfKind(s.agent_kind),
-      line,
+      ...(line ? { line } : {}),
       ...(running(s) ? { running: true } : {}),
       ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : {}),
       ...(lifted && !nested ? { attention: true } : {}),

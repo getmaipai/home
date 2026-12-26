@@ -290,7 +290,7 @@ msgstr "{count, plural, one {# face sample saved.} other {# face samples saved.}
 
 #. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:17
-#: src/shell/sidebar/sidebarRows.ts:54
+#: src/shell/sidebar/sidebarRows.ts:53
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# file changed} other {# files changed}}"
 
@@ -315,7 +315,7 @@ msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# file} other {# files}}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:53
+#: src/shell/sidebar/sidebarRows.ts:52
 msgid "{count, plural, one {# helper working} other {# helpers working}}"
 msgstr "{count, plural, one {# helper working} other {# helpers working}}"
 
@@ -36953,11 +36953,6 @@ msgstr "Swearing"
 #: src/apps/settings/AssistantKeysSettings.tsx:92
 msgid "Switch the chat engine only"
 msgstr "Switch the chat engine only"
-
-#. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:343
-msgid "Switch to another chat."
-msgstr "Switch to another chat."
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:204
