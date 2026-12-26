@@ -21,5 +21,5 @@ function subscribe(onChange: () => void): () => void {
 /** The reserved row for the Jump to latest pill, to be drawn first in a footer queue slot; null (and so no space) while the pill is hidden. */
 export function useJumpBand(): ReactNode {
   const showing = useSyncExternalStore(subscribe, pillShowing, () => false);
-  return showing ? <div data-slot="thread-jump-band" aria-hidden="true" className="sticky top-0 z-0 h-11 shrink-0 bg-background" /> : null;
+  return showing ? <div data-slot="thread-jump-band" aria-hidden="true" className="sticky top-0 z-0 h-11 shrink-0 bg-inherit" /> : null;
 }

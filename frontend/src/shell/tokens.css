@@ -306,8 +306,10 @@ html.dark body {
  * transcript stays above the dock at every width (a phone showed none). Its first row is the Jump band, which stays put while the rest scrolls. */
 .aui-thread-viewport-footer.sticky [data-slot="aui_composer-queue"] {
   max-height: 40dvh;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background-color: inherit;
 }
 /* Other pages sit on --page, so their title bar is a touch apart from it. */
 [data-slot="rail-page-header"] {
