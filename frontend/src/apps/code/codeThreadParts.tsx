@@ -106,7 +106,7 @@ const AttachedComputerIcon = getIcon("monitor");
 export function ProjectAttached({ project, where, children }: { project: string; where?: string | undefined; children?: ReactNode }) {
   const [computer, ...rest] = where ? where.split(", ") : [];
   const dot = <span aria-hidden>{" \u00b7 "}</span>;
-  return <div data-slot="code-project-attached" role="status" className="flex flex-col gap-1">
+  return <div data-slot="code-project-attached" role="status" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-4 py-1">
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-supporting text-muted-foreground">
       <span>{i18n._({ id: "Project attached", message: "Project attached" })}</span>{dot}
       <span className="inline-flex min-w-0 items-center gap-1"><AttachedFolderIcon aria-hidden className="size-3.5 shrink-0" /><span className="truncate">{project}</span></span>
