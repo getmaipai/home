@@ -13928,7 +13928,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:395
+#: src/apps/code/CodeThread.tsx:404
 msgid "Files I added:"
 msgstr ""
 
@@ -20048,7 +20048,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:352
+#: src/apps/code/CodeThread.tsx:360
 #: src/apps/code/SessionView.tsx:213
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:45
@@ -22791,7 +22791,7 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:341
+#: src/apps/code/CodeThread.tsx:349
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -24146,7 +24146,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:338
 #: src/apps/chat/chatHeaderBar.tsx:415
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:440
+#: src/apps/code/CodeThread.tsx:449
 #: src/apps/code/NewSession.tsx:224
 #: src/apps/code/NewSessionChoices.tsx:52
 #: src/apps/code/SessionList.tsx:78
@@ -27395,7 +27395,7 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:344
+#: src/apps/code/CodeThread.tsx:352
 msgid "Or type your own answer"
 msgstr ""
 
@@ -28675,7 +28675,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:60
 #: src/apps/chat/ChatThread.tsx:420
-#: src/apps/code/CodeThread.tsx:445
+#: src/apps/code/CodeThread.tsx:454
 #: src/apps/code/SessionTabs.tsx:128
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -28683,7 +28683,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:444
+#: src/apps/code/CodeThread.tsx:453
 msgid "Plan {done} of {total}"
 msgstr ""
 
@@ -36707,7 +36707,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:418
 #: src/apps/chat/ChatThread.tsx:419
-#: src/apps/code/CodeThread.tsx:443
+#: src/apps/code/CodeThread.tsx:452
 msgid "Task list"
 msgstr ""
 
