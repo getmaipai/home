@@ -183,7 +183,7 @@ describe("the sign-in exchange is never kept", () => {
     __setLoginSpawnerForTests(() => ({ stdout: new Response(`Open https://auth.example.com/device and enter ${CODE}\nrefresh_token=${TOKEN}\n`).body, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) }));
     const a = person("adult");
     const r = await startConnect(a.id, "codex");
-    expect(r).toEqual({ ok: true, url: "https://auth.example.com/device", code: CODE });
+    expect(r).toMatchObject({ state: "waiting", url: "https://auth.example.com/device", code: CODE });
     expect(JSON.stringify(r)).not.toContain(TOKEN);
     await new Promise((res) => setTimeout(res, 50));
     for (const t of sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]) {
