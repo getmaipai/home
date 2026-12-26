@@ -142,6 +142,40 @@ describe("STT-SMARTTURN-01: the held run", () => {
     });
   }, 20_000);
 
+  // Found on the live hub 2026-12-26: a discard after the model had called a tool took the whole server down.
+  test("discard after the model called a tool: the error never escapes the process", async () => {
+    const { client } = await owner();
+    setHouseholdSettingValue(SPECULATIVE_START_KEY, true);
+    __resetLlmSupervisorForTests();
+    const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");
+    let called = 0;
+    const stub = startStubLlmServer(0, {
+      scriptedToolCalls: (request) => {
+        const names = ((request as { tools?: Array<{ function: { name: string } }> }).tools ?? []).map((t) => t.function.name);
+        if (!names.includes("websearch")) return undefined;
+        called += 1;
+        return [{ id: "call-1", type: "function", function: { name: "websearch", arguments: JSON.stringify({ query: "tallest mountain" }) } }];
+      },
+    });
+    process.env.MAIPAI_LLAMA_SERVER_URL = stub.url;
+    const escaped: unknown[] = [];
+    const listen = (error: unknown) => { escaped.push(error); };
+    process.on("uncaughtException", listen);
+    try {
+      const started = await client.post("/api/turn/stream", { text: "search for the tallest mountain", spoken: true, speculative: true });
+      expect(started.status).toBe(200);
+      const ids = (await started.json()) as { turn_id: string };
+      await sleep(900); // the tool step is now waiting for the final transcript
+      expect(called).toBeGreaterThan(0);
+      expect((await client.post(`/api/turn/${encodeURIComponent(ids.turn_id)}/cancel`, { discard: true })).status).toBe(200);
+      await sleep(300);
+      expect(escaped.map((e) => (e as Error).message)).toEqual([]);
+    } finally {
+      process.off("uncaughtException", listen);
+      await stub.stop();
+    }
+  });
+
   test("a tool proposal waits for the confirmation and gives up on a discard or an abort", async () => {
     const confirmed = newSpeculationHold();
     const later = speculationConfirmed(confirmed.promise, new AbortController().signal);

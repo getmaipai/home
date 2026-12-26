@@ -1140,6 +1140,9 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const lease = trackFamilyTurn(trackChatTurn(actor.id, acquireTurnLease()));
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
+    // With no error listener xstate rethrows a failed step globally, which ends the hub (lib/log.ts). runMachine's waitFor() still
+    // gets the error; a run nobody waits for (a discarded speculative one) just ends. Seen live 2026-12-26.
+    machineActor.subscribe({ error: () => {} });
     // Answering the stop-asking offer is the whole turn: no model or tool runs for it.
     if (!approvalOfferReply && !captureDecision && !helperAnswered) machineActor.start();
     return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}), ...(helperAnswered ? { helperAnswerReply: HELPER_ANSWER_ACK } : {}), ...(captureDecision ? { captureDecision } : {}) } };
