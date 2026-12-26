@@ -5,6 +5,8 @@ import { ComposerExtraControls, ComposerTrailingWithThinkingMode } from "@/apps/
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
+import { useQuery } from "@tanstack/react-query";
+import { codeApi } from "@/apps/code/codeApi";
 import { composerSlashCommands, loadPick, requestMenu, setPick, useComposerPick, type ComposerSlash } from "@/shell/composer/composerPick";
 import { useCodingOn } from "@/shell/composer/useCodingOn";
 
@@ -15,8 +17,11 @@ export function ComposerSlot() {
   const person = useContext(WakeWordPersonContext);
   const pickedMode = useSyncExternalStore(subscribeComposerMode, pickedComposerMode);
   const { choice } = useComposerPick();
-  // A started outside-agent session keeps its worker (decision 26); the picker shows the lock and still lets model and effort change.
-  const locked = Boolean(useChatWorkspace().sessionId) && choice.kind === "code" && choice.agent !== "local";
+  // One main worker per session (decision 26): the worker is a choice until the session's first coding turn, fixed after it. Model and effort stay changeable.
+  // Same query key as the thread's own transcript read, so the answer is shared, not fetched twice; no interval here.
+  const { sessionId } = useChatWorkspace();
+  const turns = useQuery({ queryKey: ["code-messages", sessionId, "tail"], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: codingOn && Boolean(sessionId), retry: false });
+  const locked = codingOn && choice.kind === "code" && (turns.data?.length ?? 0) > 0;
   const picker = useComposerPickerProps(codingOn, locked);
   useEffect(() => { if (person?.id) loadPick(person.id, codingOn); }, [person?.id, codingOn]);
   if (!codingOn) return <ComposerTrailingWithThinkingMode />;
