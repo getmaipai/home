@@ -3,7 +3,7 @@
 import { i18n } from "@lingui/core";
 
 export function ComputerNotice({ level }: { level?: "look" | "folders" | "machine" | null | undefined }) {
-  return <div data-slot="code-computer-notice" className="mx-auto flex max-w-(--thread-max-width,44rem) flex-col gap-1 px-4 py-2 text-center text-supporting text-muted-foreground">
+  return <div data-slot="code-computer-notice" className="mx-auto flex max-w-(--thread-max-width,44rem) flex-col gap-1 px-4 py-1 text-center text-supporting text-muted-foreground">
     {level === "machine" ? <p>{i18n._({ id: "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own.", message: "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own." })}</p> : null}
     <p>{i18n._({ id: "Admins can see who ran which commands on this computer, command text included.", message: "Admins can see who ran which commands on this computer, command text included." })}</p>
   </div>;

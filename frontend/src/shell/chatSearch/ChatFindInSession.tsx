@@ -27,7 +27,7 @@ export function ChatFindInSession({ onOpen }: { onOpen: (hit: ChatSearchMessage)
           <Button type="button" size="sm" variant="ghost" onClick={close}>{i18n._({ id: "Close", message: "Close" })}</Button>
         </div>
       ) : (
-        <div><Button type="button" size="sm" variant="ghost" aria-expanded={false} onClick={() => setOpen(true)}>{i18n._({ id: "Find in session", message: "Find in session" })}</Button></div>
+        <div><Button type="button" size="icon" variant="ghost" aria-expanded={false} aria-label={i18n._({ id: "Find in session", message: "Find in session" })} onClick={() => setOpen(true)}><SearchIcon aria-hidden="true" /></Button></div>
       )}
       {open ? (
         <div className="max-h-60 overflow-y-auto rounded-lg border border-border bg-background">

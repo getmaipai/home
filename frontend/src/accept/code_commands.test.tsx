@@ -38,11 +38,13 @@ test("unknown slash text is sent as ordinary text", async () => {
   await waitFor(() => expect(view.onSend).toHaveBeenCalledWith("/word"));
 });
 
-test("todo plan is visible in a collapsible card and empty plans stay hidden", async () => {
+test("todo plan is one quiet line that opens to the steps, and empty plans stay hidden", async () => {
   const view = renderThread(todoMessages);
+  expect(view.container.textContent).toContain("Plan 1 of 2");
+  expect(view.container.textContent).not.toContain("Inspect the code");
+  fireEvent.click(view.getByRole("button", { name: "Show task card" }));
   expect(view.container.textContent).toContain("Inspect the code");
   expect(view.container.textContent).toContain("Make the change");
-  expect(view.getByRole("button", { name: "Hide task card" })).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: "Hide task card" }));
   expect(view.container.textContent).not.toContain("Inspect the code");
   expect(renderThread().container.textContent).not.toContain("Task list");

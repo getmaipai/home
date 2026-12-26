@@ -403,7 +403,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // leaves the turn running, since stopping takes its own double Escape here.
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
-  const [todoVisible, setTodoVisible] = useState(true);
+  // One quiet line by default ("Plan 2 of 4"); the steps open on a click or /todo.
+  const [todoVisible, setTodoVisible] = useState(false);
   const [, setCommandNotice] = useState<string | null>(null);
   const plan = [...messages].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan");
   const slashCommands = useMemo<ThreadSlashCommand[]>(() => [
@@ -440,10 +441,12 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       <MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
         {plan?.type === "plan" && plan.items.length > 0 ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })} className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pt-2">
-          <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Task list", message: "Task list" })}</h2><Button variant="ghost" size="sm" onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
+          <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section> : null}
+        <div className="flex min-h-0 flex-1 flex-col" data-slot="code-thread-body">
         <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />
+        </div>
       </MentionsContext.Provider>
       </CodeComposerContexts>
     </WaitingContext.Provider></StateContext.Provider>

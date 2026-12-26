@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { ChatHeader } from "@maipai/ui/src/elements/chat-header";
+import { ChatWorkspaceFooter } from "@/shell/ChatWorkspaceFooter";
 import { RightPane } from "@maipai/ui/src/elements/right-pane";
 import { TierChip, TierSegment, type TierId } from "@maipai/ui/src/elements/tier-segment";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
@@ -217,7 +218,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
         {confirmMode.dialog}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
-          {onComputer ? <ComputerNotice level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
+          {onComputer && !embedded ? <ComputerNotice level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
@@ -239,6 +240,8 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               onResume: () => void run(() => codeApi.resume(id), i18n._({ id: "Could not resume. Try again.", message: "Could not resume. Try again." })),
               onOpenChanges: (path) => { setPaneTab(openChanges(path)); setPaneOpen(true); } }} />
           </ChatComposerNoticeContext.Provider>
+          {/* The chat page draws its own status footer under the composer; in a coding chat that is this one (the chat thread is not drawn here). */}
+          {embedded ? <ChatWorkspaceFooter /> : null}
         </div>
       </Stack>
       {embedded ? null : pane}

@@ -51,6 +51,8 @@ describe("THREAD-REACH-01", () => {
     await waitFor(() => expect(view.container.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy(), { timeout: 5000 });
     expect(view.container.querySelector('[data-slot="inline-diff"]')).toBeTruthy();
     expect(view.container.querySelector('[data-slot="code-project-attached"]')).toBeTruthy();
+    // The thread sits in a height-bound body (so the composer stays on screen) .
+    expect(view.container.querySelector('[data-slot="code-thread-body"]')).toBeTruthy();
     expect(view.container.querySelector('[data-slot="task-card"][data-state="waiting"]')).toBeNull();
     for (const word of ["Running elsewhere", "Stop all"]) expect(view.container.textContent).not.toContain(word);
   });
