@@ -7,6 +7,8 @@ import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { createPiAgent } from "@/lib/codingPi";
+import { markSessionTainted } from "@/lib/codingBridge";
+import { listCodingMessages } from "@/lib/codingTranscript";
 import { activeTurnOf, setCodingRuntime, turnFinished } from "@/lib/codingTurns";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import { TestClient } from "../client";
@@ -20,10 +22,10 @@ const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolNa
 const text = (t: string) => line({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: t } });
 const round = (events: string[], gate?: Promise<void>) => (async function* (): AsyncIterable<ExecChunk> { await gate; for (const t of events) yield { stream: "stdout", text: t }; yield { exit: 0 }; })();
 
-async function fresh(play: (n: number, i: ExecInput) => string[], gate?: Promise<void>) {
+async function fresh(play: (n: number, i: ExecInput) => string[], gate?: Promise<void> | Promise<void>[]) {
   rig = startRig();
   const calls: ExecInput[] = []; let rounds = 0; // only Pi rounds; the sandbox is also used for change counts and test runs after a turn
-  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (!i.env?.MAIPAI_APPROVAL) return round([]); calls.push(i); const n = rounds++; return round(play(n, i), n === 0 ? gate : undefined); } };
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (!i.env?.MAIPAI_APPROVAL) return round([]); calls.push(i); const n = rounds++; return round(play(n, i), Array.isArray(gate) ? gate[n] : n === 0 ? gate : undefined); } };
   setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => "http://127.0.0.1:1/v1", canMintKeys: () => true, sessionKey: async () => "session-secret" }), sandbox });
   client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
@@ -128,6 +130,66 @@ describe("R15 modes", () => {
     expect(calls).toHaveLength(2);
     expect(approval(calls[1]!).mode).toBe("auto_edit");
     expect(approval(calls[1]!).allowWrites).toBe(true);
+  });
+  // The auto-accept allowance is asked once per mode, not once per round. In a tainted session (a git host repository) the brake asks for a bare `command`, which no
+  // session allowance can cover, so a per-round ask would show as a new card every round.
+  const cards = (id: string, effect: string) => listCodingMessages(actor.id, id).flatMap((m) => m.parts).filter((p) => p.type === "approval" && p.effect === effect).length;
+  const answerNext = async (id: string) => {
+    let held: View = await view(id);
+    for (let i = 0; i < 200 && held.requests.length === 0; i++) { await new Promise((r) => setTimeout(r, 5)); held = await view(id); }
+    expect(held.requests.length).toBe(1);
+    expect((await client.post(`/api/code/sessions/${id}/requests/${held.requests[0]!.request_id}`, { answer: "allow" })).status).toBe(200);
+  };
+  test("tainted auto_edit over three rounds: one card for the auto-accept allowance at turn start, none on rounds 2 and 3", async () => {
+    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : n === 1 ? [blockedWrite("/workspace/b.txt")] : [text("done")]));
+    const s = await make("auto_edit");
+    markSessionTainted(s.id);
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write two files" });
+    const turn = activeTurnOf(s.id)!;
+    await answerNext(s.id); // the one card: may it run commands by itself
+    await turnFinished(turn); await settled();
+    expect(calls).toHaveLength(3);
+    expect(cards(s.id, "command")).toBe(1);
+    expect(cards(s.id, "file_write")).toBe(0); // the write itself is auto-accepted in this mode
+    for (const c of calls) { expect(approval(c).mode).toBe("auto_edit"); expect(approval(c).allowWrites).toBe(true); expect(approval(c).allowCommands).toBe(true); }
+    expect((await view(s.id)).requests).toEqual([]);
+  });
+  test("untainted auto_edit over three rounds shows no card at all", async () => {
+    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : n === 1 ? [blockedWrite("/workspace/b.txt")] : [text("done")]));
+    const s = await make("auto_edit");
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write two files" });
+    const turn = activeTurnOf(s.id)!;
+    await turnFinished(turn); await settled();
+    expect(calls).toHaveLength(3);
+    expect(cards(s.id, "command")).toBe(0); expect(cards(s.id, "file_write")).toBe(0);
+  });
+  test("tainted: auto_edit, then ask, then auto_edit again mid-turn: the allowance is asked once more after the switch back, not per round", async () => {
+    let g0!: () => void; let g1!: () => void;
+    const gates = [new Promise<void>((r) => { g0 = r; }), new Promise<void>((r) => { g1 = r; })];
+    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : n === 1 ? [blockedWrite("/workspace/b.txt")] : [text("done")]), gates);
+    const s = await make("auto_edit");
+    markSessionTainted(s.id);
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write two files" });
+    const turn = activeTurnOf(s.id)!;
+    await answerNext(s.id); // turn start: the allowance card, once
+    await until(() => calls.length === 1);
+    expect(cards(s.id, "command")).toBe(1);
+    expect((await put(s.id, "ask")).status).toBe(200);
+    g0(); // round 1's blocked write now asks as a write, in ask mode
+    await answerNext(s.id);
+    await until(() => calls.length === 2);
+    expect(approval(calls[1]!).mode).toBe("ask");
+    expect(approval(calls[1]!).allowWrites).toBe(false); expect(approval(calls[1]!).allowCommands).toBe(false);
+    expect(cards(s.id, "command")).toBe(1); // ask mode asks for no allowance
+    expect((await put(s.id, "auto_edit", { confirm: "allow" })).status).toBe(200);
+    g1();
+    await answerNext(s.id); // the switch back asks for the allowance once more, at the start of the next round
+    await turnFinished(turn); await settled();
+    expect(calls).toHaveLength(3);
+    expect(cards(s.id, "command")).toBe(2);
+    expect(cards(s.id, "file_write")).toBe(1);
+    expect(approval(calls[2]!).mode).toBe("auto_edit");
+    expect(approval(calls[2]!).allowCommands).toBe(true);
   });
   test("a person whose role became teen is refused on every route that changes or runs the session", async () => {
     await fresh(() => [text("x")]);
