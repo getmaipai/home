@@ -13,7 +13,7 @@ import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/cod
 import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWorker } from "@/lib/codingTurns";
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
-import { recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
+import { acpChoicesOf, recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -62,7 +62,7 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
         open.add(`helper:${id}`);
         const task = typeof update.rawInput?.description === "string" ? update.rawInput.description : typeof update.rawInput?.prompt === "string" ? update.rawInput.prompt : undefined;
         const started: CodingStreamEvent = { kind: "helper_start", detail: { helper_id: id.slice(0, 200), name: String(update.title ?? meta.toolName).slice(0, 200), ...(task ? { task: task.slice(0, 2000) } : {}) } };
-        if (update.status === "completed" || update.status === "failed") { open.delete(`helper:${id}`); return [started, { kind: "helper_end", detail: { helper_id: id.slice(0, 200), status: update.status === "failed" ? "failed" : "done" } }]; }
+        if (update.status === "completed" || update.status === "failed") { if (update._meta?.claudeCode?.toolResponse?.isAsync === true) { open.add(`async:${id}`); return [started]; } open.delete(`helper:${id}`); return [started, { kind: "helper_end", detail: { helper_id: id.slice(0, 200), status: update.status === "failed" ? "failed" : "done" } }]; }
         return [started];
       }
       const parent = typeof meta.parentToolUseId === "string" && open.has(`helper:${meta.parentToolUseId}`) ? meta.parentToolUseId : null;
@@ -72,8 +72,12 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
     }
     case "tool_call_update": {
       const id = String(update.toolCallId ?? ""); if (!id) return [];
+      if (update._meta?.claudeCode?.toolResponse?.isAsync === true && open.has(`helper:${id}`)) open.add(`async:${id}`);
       if (update.status !== "completed" && update.status !== "failed") { if (open.has(id)) rememberDiffs(open, id, update); return []; }
       if (open.has(`helper:${id}`)) {
+        // An async helper (Claude Code's Agent tool) answers at once with a launch note; its real end is when the turn's prompt answers.
+        if (update._meta?.claudeCode?.toolResponse?.isAsync === true) open.add(`async:${id}`);
+        if (open.has(`async:${id}`)) return [];
         open.delete(`helper:${id}`);
         const summary = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n").slice(-2000);
         return [{ kind: "helper_end", detail: { helper_id: id.slice(0, 200), status: update.status === "failed" ? "failed" : "done", ...(summary ? { summary } : {}) } }];
@@ -86,6 +90,12 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
     }
     default: return []; // user_message_chunk (history replay), usage_update (context meter), session_info_update, available_commands_update
   }
+}
+/** Ends every helper still open when the prompt answers (done) or the turn fails or is cancelled (failed). */
+export function closeOpenHelpers(open: Set<string>, status: "done" | "failed"): CodingStreamEvent[] {
+  const out: CodingStreamEvent[] = [];
+  for (const key of [...open]) if (key.startsWith("helper:")) { open.delete(key); open.delete(`async:${key.slice(7)}`); out.push({ kind: "helper_end", detail: { helper_id: key.slice(7), status } }); }
+  return out;
 }
 function toolEnd(update: Record<string, any>, id: string, open: Set<string>): CodingStreamEvent {
   open.delete(id);
@@ -201,6 +211,8 @@ export interface AcpAgentDeps {
   env?: NodeJS.ProcessEnv;
   /** Extra variables for one person's adapter, merged last over their config home (for example a worker's own home choice). Never the operator's. */
   envFor?(personId: string): Record<string, string>;
+  /** Seconds of silence (no update, no open ask) after which a turn is cancelled as a lost network. Default 90 s. */
+  quietMs?: number;
   hooks?: AcpWorkerHooks;
   /** The person's model and effort choice for a session, read at every turn so a change mid-session applies from the next message. */
   choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
@@ -233,30 +245,46 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       const cwd = deps.workspaceOf({ personId, sessionId: input.sessionId });
       const open = new Set<string>();
       const host: CodingHost = input.host;
+      const known = new Map<string, Record<string, any>>(); let pendingAsks = 0; let lastActive = Date.now();
       const wrote = new Set<string>(); let asks = 0; let acpId = ""; let live = false; let limits: ReturnType<typeof limitsOfUpdate> = [];
       const client = new AcpClient(launch(), {
         cwd, env: adapterEnv(deps.env ?? process.env, { ...personAgentEnv(personId), ...(deps.envFor?.(personId) ?? {}) }),
         handlers: {
           onUpdate: (u) => {
             if (!live) return;
+            lastActive = Date.now();
             const up = u as Record<string, any>;
+            if ((up.sessionUpdate === "tool_call" || up.sessionUpdate === "tool_call_update") && up.toolCallId) {
+              // Titles, kinds and inputs arrive on earlier or later updates of the same call: keep the latest of each by call id.
+              const prev = known.get(String(up.toolCallId)) ?? {};
+              const next = { ...prev }; for (const k of ["title", "kind", "rawInput", "locations"]) if (up[k] !== undefined && up[k] !== null && !(Array.isArray(up[k]) && up[k].length === 0)) next[k] = up[k];
+              known.set(String(up.toolCallId), next);
+            }
             if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) limits = found; if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
             // A file is recorded as written only when its tool call completed, never while the ask is still open or after a deny.
             if ((up.sessionUpdate === "tool_call_update" || up.sessionUpdate === "tool_call") && up.status === "completed") for (const d of completedDiffs(open, up)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
             for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
-          onPermission: async (ask) => {
+          onPermission: async (rawAsk) => {
+            pendingAsks++; lastActive = Date.now();
+            const seen = rawAsk.toolCall?.toolCallId ? known.get(String(rawAsk.toolCall.toolCallId)) : undefined;
+            const ask = seen ? { ...rawAsk, toolCall: { ...seen, ...Object.fromEntries(Object.entries(rawAsk.toolCall ?? {}).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0))) } } as typeof rawAsk : rawAsk;
+            try {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
             host.stream?.({ kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: request.effect === "command" || request.effect === "file_write" ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } });
             // The ask goes through Home's own brake and card. "For this session" is Home's own allowance (the bridge auto-allows the same command or path again); the adapter's `allow_always` is never sent back.
             const answer = await host.permit(request);
             return optionFor(ask.options, answer === "allow");
+            } finally { pendingAsks--; lastActive = Date.now(); }
           },
         },
       });
       const stop = (): void => { if (acpId) client.notify("session/cancel", { sessionId: acpId }); else void client.close(); };
       input.signal.addEventListener("abort", stop, { once: true });
+      let quietTimer: ReturnType<typeof setInterval> | undefined;
       try {
         const init = await client.initialize();
+        const gotVersion = (init as any).agentInfo?.version;
+        if (typeof gotVersion === "string" && gotVersion !== adapter.version) throw new CodingTurnError("outside_version");
         const prior = store.get(personId, input.sessionId);
         let loaded = false;
         // A load replays the old conversation as updates: they are ignored (`live` is still false), and a session the adapter no longer has starts a new one.
@@ -270,7 +298,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         const want = deps.choices?.({ personId, sessionId: input.sessionId }) ?? {};
         // Each turn starts a fresh adapter process, so the choice is sent every turn; a change mid-session applies from the next message.
         {
-          if (want.model) { try { await client.request("session/set_model", { sessionId: acpId, modelId: want.model }, 20_000); } catch { /* an adapter without model choice keeps its own */ } }
+          if (want.model && (offered.models.length || acpChoicesOf(input.sessionId)?.models.length)) { try { await client.request("session/set_model", { sessionId: acpId, modelId: want.model }, 20_000); } catch { /* an adapter without model choice keeps its own */ } }
           const effortOption = offered.efforts[0]?.id ?? "reasoning_effort";
           if (want.effort) { try { await client.request("session/set_config_option", { sessionId: acpId, configId: effortOption, value: want.effort }, 20_000); } catch { /* same */ } }
         }
@@ -280,7 +308,13 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         live = true;
         open.clear();
         if (input.signal.aborted) return {};
-        const response = await client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] });
+        // A turn that goes quiet (no update, no open ask) for too long is a lost network: the program retries silently, so cancel and say so.
+        lastActive = Date.now();
+        const quietMs = deps.quietMs ?? 90_000;
+        const watchdog = new Promise<never>((_, reject) => { quietTimer = setInterval(() => { if (pendingAsks === 0 && Date.now() - lastActive > quietMs) { clearInterval(quietTimer); stop(); reject(new CodingTurnError("outside_network")); } }, Math.max(20, Math.min(1000, quietMs / 3))); });
+        const response = await Promise.race([client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] }), watchdog]);
+        clearInterval(quietTimer);
+        for (const e of closeOpenHelpers(open, "done")) host.stream?.(e);
         await deps.hooks?.afterPrompt?.(client, response, { personId, sessionId: input.sessionId, worker: deps.worker, host });
         const usage = usageOfResponse(response);
         // Limits alone still reach the meter when the response carried no token usage.
@@ -288,6 +322,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         if (response?.stopReason === "refusal") throw new CodingTurnError("model_refused");
         return usage ? { usage: { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } } : {};
       } catch (error) {
+        clearInterval(quietTimer);
+        for (const e of closeOpenHelpers(open, "failed")) host.stream?.(e);
         if (input.signal.aborted) return {};
         if (error instanceof CodingTurnError) throw error;
         const mapped = deps.hooks?.mapError?.(error, client.stderrTail) ?? acpFailureOf(error, client.stderrTail);

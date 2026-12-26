@@ -11,7 +11,7 @@ rl.on("line", async (line) => {
   if (m.id !== undefined && !m.method) { waits.get(m.id)?.(m.result); waits.delete(m.id); return; }
   if (m.method === "session/cancel") { cancelResolve?.(); return; }
   const reply = (result) => out({ jsonrpc: "2.0", id: m.id, result });
-  if (m.method === "initialize") return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [] });
+  if (m.method === "initialize") return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [], ...(process.argv.find((a) => a.startsWith("--version=")) ? { agentInfo: { name: "stub", version: process.argv.find((a) => a.startsWith("--version=")).slice(10) } } : {}) });
   if (m.method === "session/set_model") { modelSet = m.params.modelId; return reply({}); }
   if (m.method === "session/set_config_option") { effortSet = `${m.params.configId}=${m.params.value}`; return reply({}); }
   if (m.method === "session/set_mode") { modeSet = m.params.modeId; return reply({}); }
@@ -36,6 +36,24 @@ rl.on("line", async (line) => {
       upd({ sessionUpdate: "tool_call_update", toolCallId: "h1", status: "completed", content: [{ type: "content", content: { type: "text", text: "found two files" } }] });
     }
     if (text.includes("diff")) { upd({ sessionUpdate: "tool_call", toolCallId: "d1", title: "Edit a.ts", kind: "edit", status: "pending", rawInput: { path: "a.ts" } }); upd({ sessionUpdate: "tool_call_update", toolCallId: "d1", status: "completed", content: [{ type: "diff", path: "a.ts", oldText: "one\ntwo\n", newText: "one\nthree\nfour\n" }] }); }
+    if (text.includes("claudewrite")) { // real Claude order: the diff rides an earlier update with no status; the completed update has null content
+      upd({ sessionUpdate: "tool_call", toolCallId: "w1", title: "Preparing file…", kind: "edit", status: "pending", content: [] });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "w1", title: "Write /ws/out.txt" });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "w1", content: [{ type: "diff", path: "/ws/out.txt", oldText: null, newText: "done" }] });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "w1", status: "completed", content: null });
+    }
+    if (text.includes("asyncagent")) { // an async helper: the launch note completes the call at once, its own calls come later
+      upd({ sessionUpdate: "tool_call", toolCallId: "a1", title: "Task", kind: "think", status: "pending", _meta: { claudeCode: { toolName: "Agent" } } });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "a1", _meta: { claudeCode: { toolResponse: { isAsync: true, status: "async_launched" } } } });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "a1", status: "completed", content: [{ type: "content", content: { type: "text", text: "Async agent launched successfully." } }] });
+      upd({ sessionUpdate: "tool_call", toolCallId: "a2", title: "Read hello.txt", kind: "read", status: "pending", _meta: { claudeCode: { toolName: "Read", parentToolUseId: "a1" } } });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "a2", status: "completed" });
+    }
+    if (text.includes("mcpping")) { // Codex: the title and input ride the earlier tool_call; the ask carries only the id and kind
+      upd({ sessionUpdate: "tool_call", toolCallId: "m1", title: "home: home_ping", kind: "execute", status: "in_progress" });
+      const r = await ask({ toolCall: { toolCallId: "m1", kind: "execute", status: "pending" }, options: [{ optionId: "a1", kind: "allow_once", name: "Allow" }, { optionId: "r1", kind: "reject_once", name: "Reject" }] });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "m1", status: r?.outcome?.optionId === "a1" ? "completed" : "failed" });
+    }
     if (text.includes("meter")) upd({ sessionUpdate: "usage_update", used: 4200, size: 100000 });
     if (text.includes("limits")) upd({ sessionUpdate: "usage_update", used: 5, size: 100, cost: { amount: 0.145, currency: "USD" }, _meta: { "_claude/rateLimit": { status: "allowed", resetsAt: 1798304400, rateLimitType: "seven_day", unifiedWindows: { seven_day: { utilization: 0.23, resetsAt: 1798304400, status: "allowed" } } } } });
     if (text.includes("ask")) {
