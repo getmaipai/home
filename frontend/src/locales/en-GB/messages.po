@@ -24034,7 +24034,6 @@ msgid "Never. This robot has not reported yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:330
 #: src/apps/code/ApplyBar.tsx:72
 msgid "New"
 msgstr ""
