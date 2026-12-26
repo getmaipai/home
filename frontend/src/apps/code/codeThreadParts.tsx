@@ -110,7 +110,7 @@ export function subSessionCard(helper: HelperFacts, onOpen: () => void, request?
   const meta = STATE_WORD[helper.state] ?? helper.state;
   const facts = [helper.worker, helper.model, helper.effort, helper.branch].filter((x): x is string => typeof x === "string" && x !== "").join(" \u00b7 ");
   // The card is always open: its facts line and any request it holds show without a click.
-  return <TaskCard open key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button>}>{facts ? <p data-slot="helper-facts" className="text-supporting text-muted-foreground">{facts}</p> : null}{request}</TaskCard>;
+  return <TaskCard open width="fill" key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button>}>{facts ? <p data-slot="helper-facts" className="text-supporting text-muted-foreground">{facts}</p> : null}{request}</TaskCard>;
 }
 
 /** The worker's name as a person says it. Absent on a session from before workers were recorded. */

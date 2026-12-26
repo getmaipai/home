@@ -76,6 +76,12 @@ describe("helpers and the attached line", () => {
     fireEvent.click(getByText("Open"));
     expect(opened).toBe(1);
   });
+  test("N9: a helper card takes the full thread column, not the kit's narrow default", () => {
+    const { container } = render(<HelpersList cards={[{ helper: { id: "h", title: "Redraw the cover grid", state: "working" }, onOpen: () => {} }]} />);
+    const card = container.querySelector('[data-slot="task-card"]') as HTMLElement;
+    expect(card.className).not.toContain("max-w-sm");
+    expect(card.className).toContain("w-full");
+  });
   test("the attached line names the project and where it runs", () => {
     // R4: one small muted line, folder, a dot, computer; no heading and no monospace name.
     const view = render(<ProjectAttached project="clover-site" where="Studio, fix/footer" />);

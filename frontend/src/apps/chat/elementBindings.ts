@@ -160,7 +160,7 @@ export const THREAD_SLOTS = {
   // its colour tokens (shell/tokens.css), the layout lives in the kit.
   composerDensity: "compact",
   // A quiet "Listen" under every answer (only where the thread has speech); muted, never accent coloured.
-  assistantListen: "always",
+  assistantListen: "inline",
   ReasoningGroup: ReasoningGroup,
 } as const;
 

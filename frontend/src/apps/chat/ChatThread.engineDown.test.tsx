@@ -66,7 +66,7 @@ function button(root: ParentNode, label: string): HTMLButtonElement {
   if (!found) throw new Error(`no button starting with "${label}"`);
   return found as HTMLButtonElement;
 }
-const listen = (view: ReturnType<typeof renderThread>) => view.container.querySelector<HTMLButtonElement>('[data-slot="aui_assistant-listen"]')!;
+const listen = (view: ReturnType<typeof renderThread>) => view.container.querySelector<HTMLButtonElement>('[data-slot="aui_assistant-listen-inline"]')!;
 const isDisabled = (el: HTMLElement) => (el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true";
 async function rows(view: ReturnType<typeof renderThread>) {
   await waitFor(() => expect(view.container.querySelector(ASSISTANT_ROW)).not.toBeNull());
@@ -178,7 +178,7 @@ describe("offline controls stay enabled while chat is paused", () => {
     for (const name of ["Copy", "Helpful", "Not helpful", "More"]) {
       expect(isDisabled(button(assistant, name))).toBe(false);
     }
-    // The quiet "Listen" sits beside the action bar, not in it.
+    // The quiet "Listen" sits inside the action bar.
     expect(isDisabled(listen(view))).toBe(false);
     expect(isDisabled(button(user, "Copy"))).toBe(false);
   });
