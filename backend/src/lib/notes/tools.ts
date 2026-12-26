@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { notes } from "@/db/schema";
@@ -16,6 +16,7 @@ import { ensureVault, ensureVaultRepo, isVaultReadOnly, READ_ONLY_MESSAGE, vault
 import { recordToolAudit } from "@/lib/toolAudit";
 import { recordUndo, type UndoInverse } from "@/lib/toolUndo";
 import { proposeNoteEdit } from "./proposals";
+import { makeDir } from "@/lib/classFolders";
 
 export const NOTES_TOOL_IDS = ["notes_search", "notes_read", "notes_list", "notes_create", "notes_append", "notes_capture", "notes_propose_edit"] as const;
 export const NOTES_TOOL_ID = "notes";
@@ -50,7 +51,7 @@ function noteByRef(actor: NotesActor, ref: string) { return readNote(actor, ref)
 export function writeNote(input: { actor: PersonRow; vault: VaultRef; title: string; body: string; name: string; turnId?: string; previous?: string; label?: string }): string {
   if (isVaultReadOnly(undefined, input.vault)) throw new Error(READ_ONLY_MESSAGE);
   const dir = ensureVault(undefined, input.vault); const rel = `${input.name}.md`; const path = vaultPath(undefined, input.vault, rel);
-  mkdirSync(dir, { recursive: true }); if (existsSync(path) && input.previous === undefined) throw new Error("A note with that name already exists.");
+  makeDir(dir, { recursive: true }); if (existsSync(path) && input.previous === undefined) throw new Error("A note with that name already exists.");
   const existed = existsSync(path); const oldContent = existed ? readFileSync(path, "utf8") : null;
   // An edit is checked against the file one more time right here, in the same synchronous section as the write, so a change made outside Home
   // between the caller's check and this write is never overwritten.
@@ -100,7 +101,7 @@ function captureStructured(input: { args: Record<string, unknown>; turnId?: stri
   const topic = String(input.args.topic ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 60);
   const title = `Checklist ${date}${topic ? ` ${topic}` : ""}`; const body = items.map((i) => `- [ ] ${i}`).join("\n");
   const id = randomUUID(); const name = `inbox/${date}-${id.slice(0, 8)}`;
-  mkdirSync(vaultPath(undefined, vault, "inbox/x.md").replace(/\/x\.md$/, ""), { recursive: true });
+  makeDir(vaultPath(undefined, vault, "inbox/x.md").replace(/\/x\.md$/, ""), { recursive: true });
   writeNote({ actor, vault, title, body: frontMatter(title, body, id), name, turnId: input.turnId, label: "capture" });
   return `Saved ${title}.\n${body}`;
 }
@@ -137,7 +138,7 @@ export async function runNotesTool(input: { actor: PersonRow; companionOf?: stri
     if (action === "capture") { const checklist = buildChecklist([String(input.args.text ?? "")], new Date()); title = checklist.title; body = checklist.body; name = `inbox/${new Date().toISOString().slice(0, 10)}-${randomUUID().slice(0, 8)}`; }
     if (!title || !body.trim()) return fail("A note title and body are required.");
     const noteId = randomUUID(); if (!name) name = `note-${noteId.slice(0, 8)}`;
-    const path = vaultPath(undefined, vault, `${name}.md`); mkdirSync(path.slice(0, path.lastIndexOf("/")), { recursive: true });
+    const path = vaultPath(undefined, vault, `${name}.md`); makeDir(path.slice(0, path.lastIndexOf("/")), { recursive: true });
     const content = frontMatter(title, body, noteId, input.args.child_disclosure); const id = writeNote({ actor: actingActor, vault, title, body: content, name, turnId: input.turnId }); return fail(`Saved ${title} (${id}).\n${body}`);
   } catch (error) { return fail(`Could not save note: ${error instanceof Error ? error.message : "write failed"}`); }
 }

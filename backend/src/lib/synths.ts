@@ -137,7 +137,7 @@ export async function createSynth(actor: PersonRow, input: { persona: Companion;
     await writeOrigin(saved, actor);
   }
   if (saved?.based_on.kind === "real_person") {
-    trackBackgroundWork(import("@/lib/talent/researcher").then(({ startInitialResearch }) => startInitialResearch(saved, actor)).catch(() => undefined));
+    trackBackgroundWork(import("@/lib/talent/researcher").then(({ startInitialResearch }) => startInitialResearch(saved, actor)).catch((err) => console.warn(`[talent] the first research run did not start: ${err instanceof Error ? err.message : String(err)}`)));
   }
   return saved ? { ok: true, value: { id: made.value.id, manifest: made.value, companion: made.value.companion, synth: saved, ...(saved.based_on.kind === "real_person" ? { researching: true } : {}) } } : { ok: false, status: 400, error: "The synth could not be saved. Check its fields and try again." };
 }

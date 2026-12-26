@@ -372,8 +372,3 @@ export function listGoalReviews(actor: Actor, id: string): GoalResult<ReviewNote
   return { ok: true, value: rows.map((row) => ({ id: row.id, created_at: row.createdAt, state: "saved" as const, answers: answersOf(row) })) };
 }
 
-/** One line per goal for the assistant: what it is and how it is going. */
-export function goalLines(actor: Actor, now: Date = new Date()): string[] {
-  const list = listGoals(actor, now);
-  return list.ok ? list.value.map((g) => `goal ${g.id}: "${g.title}" (${g.status}${g.practice ? `, daily practice: ${g.practice}, ${g.streak} days in a row` : ""})`) : [];
-}

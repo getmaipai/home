@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, openSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import { resolveBrowseTarget, projectsRootFor } from "@/lib/codingImportRoots";
 import { recordToolAudit } from "@/lib/toolAudit";
@@ -8,6 +8,7 @@ import { actingRole, canReadNotes, type NotesActor } from "./access";
 import { indexVault, parseNote } from "./index";
 import { commit, disclosureOf, frontMatter, NOTES_TOOL_ID } from "./tools";
 import { ensureVault, isVaultReadOnly, vaultPath, type VaultRef } from "./vault";
+import { makeDir } from "@/lib/classFolders";
 
 // HOME-08 slice 8: the folder importer. It copies markdown from a folder inside the person's own projects folder (the same safe root the code
 // importer browses: no "..", no link in any part of the path) into their vault, or into the household vault for an admin. One commit, one audit
@@ -90,7 +91,7 @@ export function importNotesFolder(actor: NotesActor, input: { sourceDir: string;
       const title = (parsed.title || basename(name)).slice(0, 200);
       const content = frontMatter(title, parsed.body, randomUUID(), disclosureOf(parsed.child_disclosure));
       const out = vaultPath(undefined, vault, `${finalName}.md`);
-      mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, content, "utf8");
+      makeDir(dirname(out), { recursive: true }); writeFileSync(out, content, "utf8");
       written.push({ rel: `${finalName}.md`, hash: createHash("sha256").update(content).digest("hex") });
       if (finalName !== name) collisions.push({ from: file.rel, to: `${finalName}.md` });
     }

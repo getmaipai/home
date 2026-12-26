@@ -3,7 +3,7 @@
 import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { api } from "@/lib/api";
 import { getIcon } from "@maipai/ui/src/icons";
 import { useProjects, type ComputerGroup } from "@/apps/projects/projectsData";
@@ -26,8 +26,7 @@ export function ProjectList({ rows, onPick }: { rows: readonly ProjectRow[]; onP
     <ItemGroup>{rows.map((row) => (
       <Item key={row.key} size="sm" role="button" tabIndex={0} onClick={() => onPick?.(row)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick?.(row); } }}>
         <ItemMedia variant="icon"><FolderGlyph aria-hidden="true" /></ItemMedia>
-        <ItemContent><ItemTitle>{row.project}</ItemTitle></ItemContent>
-        <ItemActions><ItemDescription>{row.computer}{row.branch ? ` \u00b7 ${row.branch}` : ""}</ItemDescription></ItemActions>
+        <ItemContent><ItemTitle>{row.project}</ItemTitle><ItemDescription>{row.computer}{row.branch ? ` \u00b7 ${row.branch}` : ""}</ItemDescription></ItemContent>
       </Item>
     ))}</ItemGroup>
   </section>;

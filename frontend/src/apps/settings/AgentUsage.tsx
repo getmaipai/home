@@ -1,10 +1,11 @@
 import { i18n } from "@lingui/core";
 import { Link } from "react-router-dom";
-import { Card, CardDescription, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { Progress, ProgressLabel, ProgressValue } from "@maipai/ui/src/dashboard/components/ui/progress";
 import { Chart } from "@maipai/ui/src/elements/chart";
 import type { Roster } from "@/lib/api";
 import { agentName, whereLabel } from "@/apps/settings/AgentAccounts";
+import { Stack } from "@/apps/code/layout";
 import { AGENT_ACCOUNTS, AGENT_USAGE, weekTokens } from "@/apps/settings/agentAccountsFixture";
 
 const t = (message: string, values?: Record<string, string>) => i18n._({ id: message, message, values });
@@ -25,7 +26,7 @@ function delta(now: number, before: number): string | undefined {
 /** Settings > Usage: tokens, cost and limit meters per agent for the week. Phase 1 draws fixture numbers. A meter appears only where the agent reports a limit. */
 export function AgentUsageSettings(_props: { person: Pick<Roster, "id" | "display_name"> }) {
   return (
-    <>
+    <Stack data-slot="agent-usage">
       <p className="text-supporting text-muted-foreground">{t("What each coding agent used this week. A meter shows only where the agent reports a limit.")}</p>
         {AGENT_USAGE.map((usage) => {
           const account = AGENT_ACCOUNTS.find((candidate) => candidate.id === usage.id)!;
@@ -37,6 +38,7 @@ export function AgentUsageSettings(_props: { person: Pick<Roster, "id" | "displa
                 <CardTitle>{name}</CardTitle>
                 <CardDescription>{whereLabel(account.where)}</CardDescription>
               </CardHeader>
+              <CardContent><Stack>
               {account.status === "setup"
                     ? <p className="text-supporting text-muted-foreground">{t("Not set up, so there is no usage yet.")} <Link className="underline" to="/settings/agent-accounts">{t("Open Accounts")}</Link></p>
                     : <>
@@ -49,9 +51,10 @@ export function AgentUsageSettings(_props: { person: Pick<Roster, "id" | "displa
                         </Progress>
                       ))}
                     </>}
+              </Stack></CardContent>
             </Card>
           );
         })}
-    </>
+    </Stack>
   );
 }

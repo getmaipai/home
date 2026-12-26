@@ -58,6 +58,19 @@ describe("Usage page (fixture data)", () => {
     expect(meters("Claude API").length).toBe(0);
   });
 
+  test("each agent card is one padded block: chart, cost and meters sit in the card's content, the intro stays above the cards", () => {
+    const view = open(<AgentUsageSettings person={sage} />);
+    for (const name of ["Claude Code", "Codex"]) {
+      const card = view.getByRole("region", { name });
+      const content = card.querySelector('[data-slot="card-content"]');
+      expect(content).toBeTruthy();
+      for (const meter of within(card).queryAllByRole("progressbar")) expect(content!.contains(meter)).toBe(true);
+    }
+    const intro = view.getByText(/What each coding agent used this week/);
+    expect(intro.closest('[data-slot="card"]')).toBeNull();
+    expect(view.container.querySelector('[data-slot="agent-usage"]')?.className).toMatch(/\bgap-/);
+  });
+
   test("cost shows only where an agent reports it, and a missing agent says it is not set up", () => {
     const view = open(<AgentUsageSettings person={sage} />);
     expect(within(view.getByRole("region", { name: "Claude Code" })).getByText(/\$\d/)).toBeTruthy();

@@ -7,7 +7,7 @@ import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { runBackup, listBackups, restoreBackup, pruneBackups, cleanupStaleSnapshots, stageRestore, pendingRestore, cancelPendingRestore, applyPendingRestore } from "@/lib/backup";
-import { encryptFile } from "@/lib/backupCrypto";
+import { decryptFile, encryptFile } from "@/lib/backupCrypto";
 import { CURRENT_SCHEMA_VERSION } from "@/db/schema-version";
 import { backupDir, dataDir } from "@/lib/paths";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -356,7 +356,7 @@ describe("staged restore", () => {
     await encryptFile(join(dataDir, "junk.bin"), join(backupDir, "junk.db.enc"));
     rmSync(join(dataDir, "junk.bin"), { force: true });
 
-    await expect(stageRestore("junk.db.enc", "person-123")).rejects.toThrow(/not a MaiPai Home backup/);
+    await expect(stageRestore("junk.db.enc", "person-123")).rejects.toThrow(/not a MaiPai Home backup, so it was not staged\. Choose another backup\./);
     expect(pendingRestore()).toBeNull();
     expect(existsSync(join(dataDir, "hub.db.pending-restore"))).toBe(false);
   });
@@ -703,5 +703,32 @@ describe("what a restore refuses to do", () => {
     expect(error).toBe("that backup could not be read. Try another one.");
     expect(error).not.toContain("authenticate");
     expect(error).not.toContain("/");
+  });
+});
+
+describe("decryptFile failure causes", () => {
+  test("a restore copy that cannot be written is not reported as a wrong key", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "decrypt-cause-"));
+    try {
+      writeFileSync(join(dir, "plain.bin"), Buffer.from("some backup bytes"));
+      await encryptFile(join(dir, "plain.bin"), join(dir, "sealed.enc"));
+      // The folder for the restored copy does not exist, so the write fails while the key is right.
+      const error = await decryptFile(join(dir, "sealed.enc"), join(dir, "missing-folder", "out.bin")).then(() => null, (e: Error) => e);
+      expect(error).toBeInstanceOf(Error);
+      expect(error!.message).not.toMatch(/could not decrypt|authenticate data|could not read backup/i);
+      expect(error!.message).toMatch(/could not write the restored copy/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("a tampered archive is still reported as one that does not decrypt", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "decrypt-cause-"));
+    try {
+      writeFileSync(join(dir, "plain.bin"), Buffer.from("some backup bytes"));
+      await encryptFile(join(dir, "plain.bin"), join(dir, "sealed.enc"));
+      const bytes = readFileSync(join(dir, "sealed.enc"));
+      bytes[bytes.length - 1] = bytes[bytes.length - 1]! ^ 0xff;
+      writeFileSync(join(dir, "sealed.enc"), bytes);
+      await expect(decryptFile(join(dir, "sealed.enc"), join(dir, "out.bin"))).rejects.toThrow(/could not decrypt/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

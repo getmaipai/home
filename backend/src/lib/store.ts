@@ -398,7 +398,7 @@ export async function rollback(id: string): Promise<StoreResult<{ version: strin
     if (!active.previousVersion) return { ok: false, error: `${id} has no previous version recorded to roll back to`, status: 400 };
     assertClassFolder(installedPackageVersionDir(id, active.previousVersion));
     if (!existsSync(installedPackageVersionDir(id, active.previousVersion))) {
-      return { ok: false, error: `${id}'s previous version (${active.previousVersion}) is no longer on disk`, status: 400 };
+      return { ok: false, error: `${id}'s previous version (${active.previousVersion}) is no longer on disk. Install the package again to get a fresh copy.`, status: 400 };
     }
 
     db.update(packageInstalls)

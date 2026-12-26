@@ -23,7 +23,7 @@ export function diffOf(output: unknown): string | undefined {
 }
 export const fileDiffNode = (path: string, output: unknown): ReactNode => {
   const patch = diffOf(output);
-  return patch ? <InlineDiff path={path} patch={patch} maxLines={24} /> : <p className="truncate font-mono text-body text-muted-foreground">{i18n._({ id: "Changed {path}", message: "Changed {path}", values: { path } })}</p>;
+  return patch ? <InlineDiff path={path} patch={patch} maxLines={24} /> : <p className="truncate text-supporting text-muted-foreground">{i18n._({ id: "Changed {path}", message: "Changed {path}", values: { path } })}</p>;
 };
 
 const KIND: Record<string, ToolGroupItem["kind"]> = { read: "read", command: "command", file_write: "edit", search: "search" };

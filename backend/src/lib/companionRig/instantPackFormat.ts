@@ -4,8 +4,9 @@
 // packs use): slots 0..7 are the letters A..H, slots from `base` are the baked in-betweens of every ordered pair of letters.
 import sharp from "sharp";
 import { deflateSync } from "node:zlib";
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { makeDir } from "@/lib/classFolders";
 
 export const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
 export type Letter = (typeof LETTERS)[number];
@@ -121,7 +122,7 @@ export function refitBudget(dir: string): boolean {
 
 export async function writeInstantPack(input: FormatInput): Promise<FormatResult> {
   const { dir } = input, fps = input.fps ?? IDLE_FPS, notes: string[] = [];
-  for (const sub of ["clips", "emotion"]) mkdirSync(join(dir, sub), { recursive: true });
+  for (const sub of ["clips", "emotion"]) makeDir(join(dir, sub), { recursive: true });
   writeFileSync(join(dir, "rest.webp"), await sharp(input.rest).ensureAlpha().webp({ lossless: true }).toBuffer());
   // The pack spec requires a mouth layer. Without drawn shapes (the idle stage; a photo human; a character with no mouth) all eight shapes are the rest picture's own
   // mouth, so nothing moves there and the character speaks with the nod or pulse in its speak clip.
@@ -172,7 +173,7 @@ const mouthManifest = (b: Box) => ({ letters: { A: 0, B: 1, C: 2, D: 3, E: 4, F:
 
 /** The mouth tile atlas, its blend mask and its meta, under `mouth/calm`. Returns the number of atlas slots. */
 async function writeMouthFiles(dir: string, rest: Uint8Array, letters: Record<Letter, Uint8Array>, mouthBox: Box): Promise<number> {
-  mkdirSync(join(dir, "mouth/calm"), { recursive: true });
+  makeDir(join(dir, "mouth/calm"), { recursive: true });
   const tile = mouthTileOf(mouthBox), [bx, by, tw, th] = tile.box, tiles = {} as Record<Letter, Uint8Array>;
   for (const l of LETTERS) tiles[l] = new Uint8Array(await sharp(letters[l]).ensureAlpha().extract({ left: bx, top: by, width: tw, height: th }).raw().toBuffer());
   const atlas = buildAtlas(tiles, tw, th);

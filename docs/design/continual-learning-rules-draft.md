@@ -36,3 +36,11 @@ Built behind `learning.curiosity` (default off, needs `learning.enabled`) in `ba
 - `learning.lookups` defaults on, as the owner decided, and matters only while `learning.curiosity` is on.
 - Drafts 8 and 9 (`docs/THIRD-PARTY-SERVICES.md` and `docs/PRIVACY.md` rows) live in the org `.github` repository. Not edited from here; parked in the away log.
 - Not built: the HTTP edge that lets a bot post observations, the `curiosity_look` capability in commons `bot-host`, and the Reachy seam. The look request is a plain bot-neutral shape (`LookRequest`), so any sensor can serve it.
+
+## Phase 6 and 7 build state (2026-12-26)
+
+Built behind `learning.consolidation.enabled` and `learning.kinds.enabled` (both default off, both need `learning.enabled`) in `backend/src/lib/learning/`; details in `docs/dev/learning-consolidation.md`. No `RULES.md` change was needed.
+
+- **Decision (owner, 2026-12-26): the `device_brand` confirmation floor is 0.8, not 0.9.** Two independent logo reads reach at most 0.82, so 0.9 would make the type unreachable by observation.
+- **Decision (owner, 2026-12-26): hobby and taste keep the 0.9 floor and stay `candidate` under observation alone.** Three observed sessions give a hobby 0.88 and three uses give a taste 0.82. Only the person's own word confirms them. No weights were changed. A test holds this (`kinds.test.ts`, "three observed sessions leave a hobby at candidate").
+- The fitting report over synthetic personas shows 0 false positives; the misses come from the floors above and from fixtures short of evidence by design.

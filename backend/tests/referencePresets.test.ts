@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -27,6 +27,7 @@ server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req): Response {
 } });
 
 afterEach(() => __setClassDirForTests("reference", null));
+afterAll(() => { server.stop(true); });
 beforeEach(() => {
   resetDb(); bodies.clear();
   for (const book of ["vikidia_en_all", "wikipedia_en-simple_all", "wikipedia_en_all", "wiktionary_en-simple_all", "wiktionary_en_all", "wikivoyage_en_all", "wikibooks_en_all", "stackexchange"]) for (const flavor of ["nopic", "mini", "maxi"]) bodies.set(`${book}:${flavor}`, `${book} ${flavor} snapshot`);

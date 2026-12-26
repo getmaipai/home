@@ -144,8 +144,8 @@ function beginDownloadsAfterEngine(): void {
     const setup = getSetupState();
     const checks = setup.steps.find((step) => step.id === "checks");
     // Only while setup is still going: a later Home restart must not re-pull models.
-    if (setup.phase !== "done" && checks?.status === "done") await startSetupDownloads(getStackClient()).catch(() => {});
-  })().catch(() => {});
+    if (setup.phase !== "done" && checks?.status === "done") await startSetupDownloads(getStackClient()).catch((err) => console.warn(`[setup] model downloads did not start after the Stack came up: ${err instanceof Error ? err.message : String(err)}`));
+  })().catch((err) => console.warn(`[setup] could not check whether model downloads should start: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 export type StartEngineInstall = { ok: true; alreadyRunning: boolean } | { ok: false; error: string; next: string };

@@ -91,7 +91,7 @@ Tests: `backend/tests/promptPlan.test.ts` (the plan table), `backend/tests/video
 
 ## Tests
 
-`backend/tests/loras03.test.ts`: the access table cell by cell, the writer (validation, minors refused, hlc), the migration, the routes, the leak sweep
+`backend/tests/loras03Verify.test.ts`: the access table cell by cell, the writer (validation, minors refused, hlc), the migration, the routes, the leak sweep
 while locked, the auto-mark and the Stack wiring. Fixtures: `backend/tests/fixtures/lora.ts`.
 
 ## Verified (2026-11-02, risky-surface pass on 44a0d967c)

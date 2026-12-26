@@ -72,7 +72,7 @@ export function withoutTitle(line: string | null | undefined, title: string | nu
 
 const join = (...parts: (string | null | undefined | false)[]): string => parts.filter((p): p is string => Boolean(p)).join(" · ");
 
-export function buildSidebarRows({ threads, sessions, codingOn }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; now?: Date }): Record<string, ThreadListRowInfo> {
+export function buildSidebarRows({ threads, sessions, codingOn, now = new Date() }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; now?: Date }): Record<string, ThreadListRowInfo> {
   const out: Record<string, ThreadListRowInfo> = {};
   const byId = new Map(sessions.map((s) => [s.id, s] as const));
   const threadOf = new Map<string, string>();
@@ -99,12 +99,17 @@ export function buildSidebarRows({ threads, sessions, codingOn }: { threads: rea
     const said = withoutTitle(t.preview, t.title);
     // Nothing useful left after the title is stripped: the file-count fact, else "Paused" (it waits on you); never the word "Needs you" twice.
     const waitFact = s.changes.files > 0 ? rowLine({ ...s, state: "idle" }, 0) : stateWord("paused");
-    const line = lifted ? ask || said || waitFact : withoutTitle(rowLine(s, helpers.length), t.title) || rowLine(s, helpers.length);
+    const activity = withoutTitle(rowLine(s, helpers.length), t.title) || rowLine(s, helpers.length);
+    // A top-level row leads with its project, then the activity (one fact); a nested helper sits under its parent, so the project would only repeat.
+    const line = lifted ? ask || said || waitFact : join(!nested && (whereWords(s.repo) || t.projectName), activity);
+    // The time waited is the one short fact beside a needs-you row: the longest wait among the session and its waiting helpers.
+    const since = [s, ...waitingKids].filter(waitsOnOwner).map((x) => x.last_activity_at).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
     out[t.id] = {
       icon: workerIconOfKind(s.agent_kind),
       ...(line ? { line } : {}),
       ...(running(s) ? { running: true } : {}),
       ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : {}),
+      ...(lifted && since ? { waited: compactWaited(since, now) } : {}),
       ...(lifted && !nested ? { attention: true } : {}),
       ...(nested && parentThread ? { parentId: parentThread } : {}),
     };

@@ -521,6 +521,17 @@ describe("rollback", () => {
     expect(resolvePackageDir("test-store-rollback")).toBe(installedPackageVersionDir("test-store-rollback", "1.0.0"));
   });
 
+  test("a previous version that is gone from disk is refused with what to do next", async () => {
+    const first = await buildInstallableFixture({ id: "test-store-rollback-gone", version: "1.0.0" });
+    await install({ id: "test-store-rollback-gone", targetPath: first.targetPath, source: { kind: "dir", dir: indexDir }, trust: trust() });
+    const second = await buildInstallableFixture({ id: "test-store-rollback-gone", version: "2.0.0" });
+    await install({ id: "test-store-rollback-gone", targetPath: second.targetPath, source: { kind: "dir", dir: indexDir }, trust: trust() });
+    rmSync(installedPackageVersionDir("test-store-rollback-gone", "1.0.0"), { recursive: true, force: true });
+    const back = await rollback("test-store-rollback-gone");
+    expect(back.ok).toBe(false);
+    if (!back.ok) expect(back.error).toBe("test-store-rollback-gone's previous version (1.0.0) is no longer on disk. Install the package again to get a fresh copy.");
+  });
+
   test("refuses to roll back a package with no previous version", async () => {
     const { targetPath } = await buildInstallableFixture({ id: "test-store-no-history" });
     await install({ id: "test-store-no-history", targetPath, source: { kind: "dir", dir: indexDir }, trust: trust() });

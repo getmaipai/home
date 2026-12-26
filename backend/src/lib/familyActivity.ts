@@ -67,7 +67,5 @@ export function noteVoiceActivity(holdMs: number = VOICE_HOLD_MS): void {
 
 /** For the health facts (lib/shipHealth.ts): the claim file sits in a folder only the service account reads. */
 export const familyActiveCount = (): number => active;
-/** Epoch seconds of the most recent family chat turn start, or 0 when none has been seen since the hub started. */
-export const familyLastActive = (): number => lastActiveAt;
 
 export function __resetFamilyActivityForTests(): void { active = 0; lastActiveAt = 0; if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; } if (timer) { clearInterval(timer); timer = null; } }

@@ -10,9 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MediaCarousel, MediaTile } from "@maipai/ui/src/ui/media-tiles";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { musicApi, type MusicCard } from "@/lib/musicApi";
+import { errorLine } from "@/lib/hubReachability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
-const errorLine = (error: unknown, fallback: string): string => (error instanceof Error && error.message ? error.message : fallback);
 const play = (src: string, loop: boolean) => { const audio = new Audio(src); audio.loop = loop; void audio.play(); };
 
 /** The takes one request made, side by side. "Keep this one" saves it to Sounds and deletes the others. */

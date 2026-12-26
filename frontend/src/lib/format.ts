@@ -126,7 +126,7 @@ export function languageName(tag: string, inLanguage: string = tag): string {
   } catch { return tag; }
 }
 
-/** The bundle `useFormat()` returns. */
+/** Every formatter in one bundle. */
 export const format = {
   date: formatDate, time: formatTime, dateTime: formatDateTime, dateParts: formatDateParts, number: formatNumber, percent: formatPercent,
   unit: formatUnit, list: formatList, relative: formatRelative, relativeLong: formatRelativeLong, relativeUnit: formatRelativeUnit, languageName,

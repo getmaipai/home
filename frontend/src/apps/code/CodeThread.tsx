@@ -5,7 +5,7 @@
 import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
-import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
@@ -28,7 +28,8 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
-import { codeAttachmentAdapter } from "./codeAttachments";
+import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
+import { rememberSentFiles, sentFor, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
@@ -251,10 +252,10 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "attached": return <ProjectAttached project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</ProjectAttached>;
     case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
     case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
-    case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
-    case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
-    case "subagent": return <div className="text-body text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
-    case "plan": return <p className="text-body text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
+    case "read": case "fetch": return <p className="truncate font-mono text-supporting text-muted-foreground">{String(args.summary ?? "")}</p>;
+    case "search": return <p className="break-words text-supporting text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
+    case "subagent": return <div className="text-supporting text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
+    case "plan": return <p className="text-supporting text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
     // S9: its own quiet line (never folded into a tool burst); the summary the agent kept opens on a click.
     case "compaction": return <details data-slot="code-compaction" className="text-body text-muted-foreground"><summary>{i18n._({ id: "Conversation compacted", message: "Conversation compacted" })}</summary><p className="whitespace-pre-wrap">{String(args.text ?? "") || String(args.label ?? "")}</p></details>;
     // S8: a part kind this screen has no card for.
@@ -274,7 +275,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       return status === "pending" ? <div data-waiting="true">{card}</div> : card;
     }
     case "stopped": return <>
-      <p role="status" className="text-body text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
+      <p role="status" className="text-supporting text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
       {args.last === true && s.canResume ? <Button variant="outline" size="sm" data-slot="code-resume" onClick={() => s.onResume()}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
     </>;
     case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
@@ -288,7 +289,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const card = <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={done} />;
       return done ? card : <div data-waiting="true">{card}</div>;
     }
-    case "notice": return <p className="text-body text-muted-foreground">{String(args.text ?? "")}</p>;
+    case "notice": return <p className="text-supporting text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }
 };
@@ -466,7 +467,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // Embedded in a chat, the composer picker shows this session's own worker, model and effort (the worker is locked once it has started).
   const { agent_kind: pickKind, model: pickModel, effort: pickEffort, tier: pickTier } = session;
   useEffect(() => { if (!embedded) return; const choice = choiceForSession({ agent_kind: pickKind, model: pickModel, effort: pickEffort, tier: pickTier }); if (choice) setPick({ choice }); }, [embedded, pickKind, pickModel, pickEffort, pickTier]);
-  const allRows = useMemo(() => toThreadMessages(messages, running, state.failure !== null, hasHelpers ? sessionId : undefined), [messages, running, state.failure, sessionId, hasHelpers]);
+  // S12: a picture sent with a message comes back on that message (the hub keeps only the text).
+  const sentFiles = useSyncExternalStore(subscribeSentFiles, () => sentFor(sessionId));
+  const allRows = useMemo(() => withSentFiles(sentFiles, toThreadMessages(messages, running, state.failure !== null, hasHelpers ? sessionId : undefined)), [messages, running, state.failure, sessionId, hasHelpers, sentFiles]);
   const windowed = useMemo(() => windowThreadMessages(allRows, rowBudget), [allRows, rowBudget]);
   const shownRows = windowed.rows;
   const earlierOptions = useMemo<ThreadEarlierOptions | undefined>(() => earlier || windowed.hidden > 0 ? {
@@ -479,8 +482,10 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     convertMessage: (m) => m,
     onNew: async (message: AppendMessage) => {
       const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
-      const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: a.id, name: a.name })));
+      const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
       if (!sent) return;
+      // The picture is kept before the send so the new row finds it the moment the hub lists the message.
+      rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
       await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
     },
     onCancel: async () => onStop(),

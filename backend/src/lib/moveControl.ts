@@ -237,7 +237,7 @@ function startOnlineMove(d: MoveControlDeps, moves: MoveRequest[], preflight: Mo
       const message = err instanceof Error ? err.message : String(err);
       console.error(`[move] the online move stopped: ${message}`);
       updateMovePlan(d.locations.recordPath, moveId, { state: "failed", reported: false, message: `The move did not finish, so nothing changed for the folders that had not moved yet. ${message}` });
-      await reportMoveOutcome(d.locations.recordPath).catch(() => {});
+      await reportMoveOutcome(d.locations.recordPath).catch((err) => console.error(`[move] the failed move was not reported to Repairs: ${err instanceof Error ? err.message : String(err)}`));
     } finally {
       reread(d.locations);
       onlineRun = null;

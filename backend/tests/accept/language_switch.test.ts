@@ -22,7 +22,11 @@ beforeAll(async () => {
   for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true]] as const) {
     expect((await owner.put("/api/settings", { scope: "household", key, value })).status).toBe(200);
   }
-  robot = await VoiceSocket.open(home, (await pairRobot(home, owner)).cookie);
+  const paired = await pairRobot(home, owner);
+  const devices = (await (await owner.get("/api/devices")).json()) as { devices?: Array<{ id: string; kind: string }> } | Array<{ id: string; kind: string }>;
+  const robotId = (Array.isArray(devices) ? devices : devices.devices!).find((d) => d.kind === "robot")!.id;
+  expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "robot.answer_when_addressed", value: false })).status).toBe(200); // these tests speak without saying its name
+  robot = await VoiceSocket.open(home, paired.cookie);
 }, 180_000);
 
 afterAll(async () => { robot?.close(); await stack?.stop(); await home?.destroy(); });

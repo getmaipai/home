@@ -19,6 +19,7 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { ApiError } from "@/lib/api";
 import { unsettled, withPending, type PendingMessage } from "./threadWindow";
 import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
+import { getPick, pickChangeForSend } from "@/shell/composer/composerPick";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
 import { activityLine } from "./codeActivity";
@@ -246,7 +247,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
             onSend={(message) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
-              return run(async () => { try { await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
+              return run(async () => { try { const picked = pickChangeForSend(getPick(), session); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
             state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: quietNotices, activity, onCompact: async () => { const answer = await codeApi.compact(id); await refresh(); return answer.message; }, held: useStandard, speaker: view.data.speaker,
               notice: embedded ? <ComputerNotice quiet level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null,

@@ -8,6 +8,7 @@ import { ProjectSettingsDialog, type ProjectSettingsValue } from "@maipai/ui/src
 import { EmptyState, EmptyStateGreeting } from "@maipai/ui/src/elements/empty-state";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { formatRelative } from "@/lib/time";
+import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import { Page } from "@maipai/ui/src/primitives/Page";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -33,10 +34,14 @@ function publishProjectsCreateAllowed(value: boolean) {
 function subscribeProjectsHeader(listener: () => void) { projectsHeaderListeners.add(listener); return () => projectsHeaderListeners.delete(listener); }
 function projectsHeaderSnapshot() { return projectsCreateAllowed; }
 
-function ProjectsHeaderAction() {
+export function ProjectsHeaderAction() {
   const canCreate = useSyncExternalStore(subscribeProjectsHeader, projectsHeaderSnapshot, projectsHeaderSnapshot);
+  const phone = useIsPhoneLayout();
   if (!canCreate) return null;
-  return <><Button type="button" onClick={() => window.dispatchEvent(new Event("maipai:projects-create"))}><PlusIcon className="size-4" />{i18n._({ id: "Create", message: "Create" })}</Button></>;
+  const create = () => window.dispatchEvent(new Event("maipai:projects-create"));
+  // One header row at 320 and 375: the kit's icon button there (same name), the labelled button from the tablet width up.
+  if (phone) return <><Button type="button" variant="ghost" size="icon-sm" aria-label={i18n._({ id: "Create", message: "Create" })} onClick={create}><PlusIcon aria-hidden /></Button></>;
+  return <><Button type="button" onClick={create}><PlusIcon className="size-4" />{i18n._({ id: "Create", message: "Create" })}</Button></>;
 }
 
 const projectsQueryKey = (personId: string) => ["chat-projects", personId, "all", "updated"] as const;

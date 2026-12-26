@@ -134,6 +134,15 @@ export function pickToCreateFields(state: ComposerPickState): PickCreateFields {
   if (choice.agent === "local") return choice.model === "standard" || choice.model === "boost" || choice.model === "max" ? { tier: choice.model, mode } : { mode };
   return { worker: choice.agent, model_id: choice.model, effort: choice.effort, mode };
 }
+/** S1: what the composer pick changes on an open session's own worker, sent just before a message (null when it already matches, is another worker, or is no code pick). */
+export function pickChangeForSend(state: ComposerPickState, session: { agent_kind?: string | undefined; model?: string | null | undefined; effort?: string | null | undefined }): { route: string; change: { model?: string; effort?: string } } | null {
+  const choice = state.choice;
+  if (choice.kind !== "code" || choice.agent === "local" || (session.agent_kind ?? "").replace("_", "-") !== choice.agent) return null;
+  const change: { model?: string; effort?: string } = {};
+  if (choice.model && choice.model !== session.model) change.model = choice.model;
+  if (choice.effort && choice.effort !== session.effort) change.effort = choice.effort;
+  return Object.keys(change).length ? { route: choice.agent, change } : null;
+}
 /** The route name of a worker's own options and choice routes under /api/code/workers/, or null for the local coder. */
 export function workerRoute(agent: CodeAgentId): string | null { return agent === "local" ? null : agent; }
 

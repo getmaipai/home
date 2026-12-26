@@ -177,17 +177,24 @@ describe("household notices", () => {
     expect(kinds(rileyRow, "errand.household_question").length).toBe(0);
   });
 
-  test("a person in their own quiet hours has it held, not delivered", async () => {
-    const { sageRow, rileyRow } = await setup();
+  test("in a person's own quiet hours the question still rings (it asks for an answer) and the done notice is held", async () => {
+    const { sage, sageRow, rileyRow } = await setup();
     quietAwayFromNow();
     setValue(rileyRow, `person:${rileyRow.id}`, "person.quiet_hours.from", "00:00");
     setValue(rileyRow, `person:${rileyRow.id}`, "person.quiet_hours.to", "00:00");
-    await household(sageRow.id, "adults");
+    const row = await household(sageRow.id, "adults");
     await untilQuestion();
+    // HOME-05 (lib/quietHoldClass.ts): a notice that asks the person to answer rings through quiet hours.
     expect(kinds(sageRow, "errand.household_question").length).toBe(1);
-    expect(kinds(rileyRow, "errand.household_question").length).toBe(0);
-    const held = db.select().from(notificationHolds).where(eq(notificationHolds.recipientId, rileyRow.id)).all();
-    expect(held.filter((row) => row.typeId === "errand.household_question").length).toBe(1);
+    expect(kinds(rileyRow, "errand.household_question").length).toBe(1);
+    const heldFor = (typeId: string) => db.select().from(notificationHolds).where(eq(notificationHolds.recipientId, rileyRow.id)).all().filter((held) => held.typeId === typeId).length;
+    expect(heldFor("errand.household_question")).toBe(0);
+    await sage.post(`/api/errands/${row.id}/answer`, { choice: 0 });
+    await runDueErrands(deps);
+    // "Your thing finished" is ordinary news, so it waits for the end of the quiet hours.
+    expect(kinds(sageRow, "errand.household_done").length).toBe(1);
+    expect(kinds(rileyRow, "errand.household_done").length).toBe(0);
+    expect(heldFor("errand.household_done")).toBe(1);
   });
 
   test("a family name set by the household opens the notice", async () => {

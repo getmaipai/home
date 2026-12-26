@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ApiError } from "@/lib/api";
-import { codeAttachmentAdapter } from "./codeAttachments";
+import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
 
 const png = new File(["x"], "shot.png", { type: "image/png" });
 
@@ -10,11 +10,14 @@ async function drain<T>(it: AsyncGenerator<T, T> | Promise<T>): Promise<T[]> {
   for (;;) { const r = await it.next(); if (r.done) return out; out.push(r.value); }
 }
 
-test("an added picture shows as uploading, then waits for send with the uploaded path as its id", async () => {
+test("an added picture shows as uploading, then waits for send; it keeps one id so the composer draws one chip, and the uploaded path rides in what send returns (S12)", async () => {
   const adapter = codeAttachmentAdapter({ upload: async () => ({ path: "up/shot.png", bytes: 1 }), onRefused: () => undefined });
   const steps = await drain(adapter.add({ file: png }) as AsyncGenerator<{ id: string; type: string; status: { type: string } }>);
   expect(steps.map((s) => s.status.type)).toEqual(["running", "requires-action"]);
-  expect(steps[1]).toMatchObject({ id: "up/shot.png", type: "image", name: "shot.png" });
+  expect(steps[1]).toMatchObject({ type: "image", name: "shot.png" });
+  expect(steps[1]!.id).toBe(steps[0]!.id);
+  const sent = await adapter.send(steps[1] as never);
+  expect(uploadedPath(sent as never)).toBe("up/shot.png");
 });
 
 test("a refused upload reports the server's own sentence and adds no chip", async () => {

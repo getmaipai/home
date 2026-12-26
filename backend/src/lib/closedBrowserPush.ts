@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "@/db";
 import { people, webPushDevices, webPushPresence } from "@/db/schema";
@@ -11,6 +11,7 @@ import { webPushRequest, generateVapidKeys, type WebPushSender } from "@/lib/web
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { isAdultRole } from "@/lib/audience";
 import { classDir } from "@/lib/paths";
+import { makeDir } from "@/lib/classFolders";
 
 let cachedKeys: { publicKey: string; privateKey: string } | null = null;
 function keys() {
@@ -18,9 +19,11 @@ function keys() {
   const file = join(classDir("credentials"), "closed-browser-push-vapid.enc");
   try { cachedKeys = JSON.parse(decryptSecret(readFileSync(file, "utf8"))); }
   catch {
-    cachedKeys = generateVapidKeys();
-    mkdirSync(classDir("credentials"), { recursive: true, mode: 0o700 });
-    writeFileSync(file, encryptSecret(JSON.stringify(cachedKeys)), { mode: 0o600 });
+    // Kept only once it is saved: a pair that could not be written (the credentials drive is away) would be handed to browsers and lost at the next restart.
+    const fresh = generateVapidKeys();
+    makeDir(classDir("credentials"), { recursive: true, mode: 0o700 });
+    writeFileSync(file, encryptSecret(JSON.stringify(fresh)), { mode: 0o600 });
+    cachedKeys = fresh;
   }
   return cachedKeys!;
 }

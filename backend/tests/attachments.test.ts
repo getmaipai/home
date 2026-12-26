@@ -207,10 +207,15 @@ describe("storing a file while another process holds the write lock", () => {
       cmd: ["bun", "-e", `const { Database } = require("bun:sqlite"); const d = new Database(process.argv[1]); d.exec("PRAGMA busy_timeout = 5000"); d.exec("BEGIN IMMEDIATE"); d.exec("UPDATE people SET display_name = display_name"); console.log("held"); await Bun.sleep(600); d.exec("COMMIT");`, join(dataDir, "hub.db")],
       stdout: "pipe", stderr: "inherit",
     });
-    const reader = holder.stdout.getReader();
-    await reader.read();
-    const stored = storeFile(actor, { conversationId: null, turnId: null, mediaType: "text/plain", bytes: new TextEncoder().encode("held lock"), provenance: "library:upload", retention: "kept", name: "lock.txt" });
-    expect(stored.ok).toBe(true);
-    await holder.exited;
+    try {
+      const reader = holder.stdout.getReader();
+      await reader.read();
+      const stored = storeFile(actor, { conversationId: null, turnId: null, mediaType: "text/plain", bytes: new TextEncoder().encode("held lock"), provenance: "library:upload", retention: "kept", name: "lock.txt" });
+      expect(stored.ok).toBe(true);
+      await holder.exited;
+    } finally {
+      // A failed check above must not leave the child holding the database lock.
+      holder.kill();
+    }
   });
 });

@@ -85,10 +85,18 @@ export function refreshFeatureLevels(): Promise<void> {
 }
 
 let timer: ReturnType<typeof setInterval> | null = null;
+let lastRefreshWarning = "";
+/** The sync keeps going after a failure; each distinct reason is logged once so a stale cache is never silent. */
+function warnRefreshFailed(error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message === lastRefreshWarning) return;
+  lastRefreshWarning = message;
+  console.warn(`[feature levels] the refresh failed, so the last known levels stay in use: ${message}`);
+}
 /** Boot: carry an old value over once (retried until the Stack answers) and keep the cache fresh. */
 export function startFeatureLevelSync(): void {
   if (timer) return;
-  void refreshFeatureLevels().catch(() => undefined);
-  timer = setInterval(() => { void refreshFeatureLevels().catch(() => undefined); }, 30_000);
+  void refreshFeatureLevels().catch(warnRefreshFailed);
+  timer = setInterval(() => { void refreshFeatureLevels().catch(warnRefreshFailed); }, 30_000);
   timer.unref?.();
 }

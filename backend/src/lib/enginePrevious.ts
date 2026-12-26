@@ -1,8 +1,9 @@
 // OPS-03: the engine build each engine ran before its last applied update, kept on the hub so "Go back" survives a
 // reload and a restart. The Stack names the previous build only in the apply reply, so Home writes it down then.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { dataDir } from "@/lib/paths";
+import { ClassUnavailableError, makeDir } from "@/lib/classFolders";
 
 function file(): string {
   return join(dataDir, "updates", "engine-previous.json");
@@ -21,8 +22,15 @@ function readAll(): Record<string, string> {
   }
 }
 
+// Called after the Stack already applied or rolled back the engine, so a records folder that is away (its drive is not
+// connected, or it is being moved) must not turn that finished request into an error: only the "Go back" note is lost.
 function writeAll(all: Record<string, string>): void {
-  mkdirSync(dirname(file()), { recursive: true });
+  try {
+    makeDir(dirname(file()), { recursive: true });
+  } catch (error) {
+    if (error instanceof ClassUnavailableError) return;
+    throw error;
+  }
   const tmp = `${file()}.tmp`;
   writeFileSync(tmp, JSON.stringify(all));
   renameSync(tmp, file());
