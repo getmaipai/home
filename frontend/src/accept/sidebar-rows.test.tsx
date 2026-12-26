@@ -49,6 +49,7 @@ function mount(codingOn: boolean) {
     const path = new URL(typeof input === "string" ? input : input.toString(), "http://hub.example.com").pathname;
     if (path === "/api/settings/coding-access") return Promise.resolve(Response.json({ allowed: codingOn, can_create: codingOn }));
     if (path === "/api/code/sessions") return Promise.resolve(Response.json(codingOn ? SESSIONS : []));
+    if (path === "/api/code/workers/claude-code/options") return Promise.resolve(Response.json({ state: "ready", line: null, models: [], efforts: [], current: { model: null, effort: null }, limits: { windows: [{ window: "weekly", label: "Weekly", used_percent: 23 }], exhausted: false } }));
     if (path.includes("/turns")) return Promise.resolve(Response.json([]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
