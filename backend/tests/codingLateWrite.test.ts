@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingEvents, codingMessages, codingQueuedMessages, codingSessions } from "@/db/schema";
 import { createCodingSession } from "@/lib/codingSessions";
-import { setCodingRuntime, stopCodingSession, submitTurn, turnFinished, type CodingAgent } from "@/lib/codingTurns";
+import { setCodingRuntime, stopCodingSession, submitTurn, turnFinished, turnState, type CodingAgent } from "@/lib/codingTurns";
 import { input, owner, settled, startRig } from "./codingRig";
 
 let rig: ReturnType<typeof startRig>;
@@ -48,3 +48,30 @@ test("a failure that lands after the session row was purged settles the turn wit
   expect(db.select().from(codingMessages).where(eq(codingMessages.sessionId, s.id)).all()).toHaveLength(0);
   expect(db.select().from(codingEvents).where(eq(codingEvents.sessionId, s.id)).all()).toHaveLength(0);
 });
+
+// The agent's own writes: what it reports while running, and what a normal finish records (usage, changes), once the row is gone.
+function finishingAgent(report: boolean): { go: () => void } {
+  let go!: () => void; const gate = new Promise<void>((r) => { go = r; });
+  const agent: CodingAgent = { runTurn: async ({ host }) => {
+    started(); await gate;
+    if (report) host.emit({ kind: "text", text: "All done." });
+    return { modelId: "coding-model-1", finalMessage: "All done.", usage: { input_tokens: 12, output_tokens: 7 } };
+  } };
+  setCodingRuntime({ agent, sandbox: rig.sandbox.sandbox });
+  return { go };
+}
+
+for (const report of [false, true]) {
+  test(`a turn that ${report ? "reports text and then finishes" : "finishes normally"} after the session row was purged ends quietly: not a failure, no error, no orphan row`, async () => {
+    const { go } = finishingAgent(report);
+    const boss = owner(); const s = createCodingSession(boss, input());
+    const sent = submitTurn(boss, s.id, "fix the thermostat"); await hasStarted;
+    purge(s.id);
+    go();
+    await turnFinished(sent.turn_id); await settled();
+    expect(errors).toEqual([]);
+    expect(turnState(sent.turn_id)).toBe("cancelled");
+    expect(db.select().from(codingMessages).where(eq(codingMessages.sessionId, s.id)).all()).toHaveLength(0);
+    expect(db.select().from(codingEvents).where(eq(codingEvents.sessionId, s.id)).all()).toHaveLength(0);
+  });
+}

@@ -483,9 +483,9 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // After a stop the agent never answered (`abandoned`), the turn is over: anything it still reports is dropped, and a late ask is a no.
     const host: CodingHost = { ...inner, alive: () => { quiet.touch(); sessionActive(turn.sessionId); },
       // The clock restarts when an ask is answered: the time spent waiting for the person is not silence from the agent.
-      permit: async (request) => { if (abandoned) return "deny"; quiet.touch(); try { return await inner.permit(request); } finally { quiet.touch(); sessionActive(turn.sessionId); } },
+      permit: async (request) => { if (abandoned || !sessionRowExists(turn.sessionId)) return "deny"; quiet.touch(); try { return await inner.permit(request); } finally { quiet.touch(); sessionActive(turn.sessionId); } },
       ...(inner.stream ? { stream(event: CodingStreamEvent) {
-        if (abandoned) return;
+        if (abandoned || !sessionRowExists(turn.sessionId)) return; // purged while the agent still runs: nothing to attach its reports to
         quiet.touch(); sessionActive(turn.sessionId);
         // A tool call in flight (a silent build or test run) moves the turn to the longer tool limit until it ends.
         const callId = String((event.detail as { tool_call_id?: unknown })?.tool_call_id ?? "");
@@ -496,7 +496,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
         if (turn.sendNowPending && event.kind === "tool_end") { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }
       } } : {}),
       emit(event) {
-      if (abandoned) return;
+      if (abandoned || !sessionRowExists(turn.sessionId)) return;
       quiet.touch(); sessionActive(turn.sessionId);
       if (event.kind === "file_write") wroteFile = true;
       const current = collectedAssistantText.get(turn.id) ?? [];
@@ -519,6 +519,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     agentRunning = true; quiet.touch();
     const result = await runWithIdleWatch({ agent: rt.agent, sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); await checkpointWithin(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
+    // Purged while the agent ran: the finish has nothing to write to (usage, changes, tests, a restore point), so the turn just ends, like a stop.
+    if (!sessionRowExists(turn.sessionId)) { log("turn_stopped", turn, "reason=session_gone"); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {
       const segments = collectedAssistantText.get(turn.id);
