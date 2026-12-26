@@ -342,11 +342,21 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
 
 const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, assistantListen: THREAD_SLOTS.assistantListen, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
-export function threadComponents(embedded: boolean): typeof THREAD_COMPONENTS_ALL & { ComposerFooterLead?: typeof ModelLead; ComposerFooterEnd?: typeof ExtraEnd } {
+/** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
+export function phoneComposerModes<T extends { modes: readonly { id: string }[] }>(data: T, mode: string): T {
+  const rest: Record<string, unknown> = { ...data };
+  delete rest.quality;
+  delete rest.facts;
+  return { ...rest, modes: data.modes.filter((m) => m.id === mode) } as unknown as T;
+}
+
+export function threadComponents(embedded: boolean, phone = false): typeof THREAD_COMPONENTS_ALL & { ComposerFooterLead?: typeof ModelLead; ComposerFooterEnd?: typeof ExtraEnd; ComposerFooterStart?: typeof WhereStart } {
   if (!embedded) return THREAD_COMPONENTS_ALL;
   const rest: Record<string, unknown> = { ...THREAD_COMPONENTS_ALL };
   delete rest.ComposerFooterLead;
   delete rest.ComposerFooterEnd;
+  // On a phone the one quiet meta row under the composer carries the folder, the mode chooser, the files and the context, so the composer draws no row of its own.
+  if (phone) delete rest.ComposerFooterStart;
   return rest as typeof THREAD_COMPONENTS_ALL;
 }
 
@@ -374,6 +384,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   onSend: (text: string) => Promise<void>; onStop: () => void; tree: readonly TreeEntry[]; earlier?: ThreadEarlierOptions;
 }) {
   const { session } = state;
+  const phone = useIsPhoneLayout();
   const sessionId = session.id;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -473,7 +484,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section> : null}
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body">
-        <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded), composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
+        <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
       </MentionsContext.Provider>
       </CodeComposerContexts>

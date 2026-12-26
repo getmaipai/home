@@ -2,7 +2,7 @@
 // a companion picture with "Add to project" and "Send to agent", and the privacy line.
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { threadComponents, toThreadMessages } from "./CodeThread";
+import { phoneComposerModes, threadComponents, toThreadMessages } from "./CodeThread";
 import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, subSessionCard, toolBurstNode } from "./codeThreadParts";
 import type { CodeMessage } from "./codeApi";
 
@@ -115,5 +115,15 @@ describe("the helpers row", () => {
     const m = [{ id: "m1", seq: 1, role: "agent", created_at: at, parts: [{ type: "text", text: "On it." }] }] as CodeMessage[];
     expect(toThreadMessages(m, false, false, undefined).some((x) => x.id?.startsWith("helpers-"))).toBe(false);
     expect(toThreadMessages(m, false, false, "csess-1").some((x) => x.id === "helpers-csess-1")).toBe(true);
+  });
+
+  test("on a phone in the coding chat the composer draws no wrapped row of its own: no folder row, no mode pill, no level chip (the meta row below owns them)", () => {
+    expect("ComposerFooterStart" in threadComponents(true, true)).toBe(false);
+    expect(typeof threadComponents(true, false).ComposerFooterStart).toBe("function");
+    const data = { modes: [{ id: "ask" }, { id: "plan" }], mode: "ask", quality: { value: "standard" }, facts: ["x"] };
+    const phone = phoneComposerModes(data, "ask") as Record<string, unknown>;
+    expect((phone.modes as { id: string }[]).map((m) => m.id)).toEqual(["ask"]);
+    expect("quality" in phone).toBe(false);
+    expect("facts" in phone).toBe(false);
   });
 });
