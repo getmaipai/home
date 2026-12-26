@@ -3,9 +3,10 @@
 import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { codeApi, type CodeSession, type CodeState } from "@/apps/code/codeApi";
+import type { PullRequestLike } from "@/apps/code/pullRequestShared";
 import { projectsApi, type ProjectWire, type SyncWire, type WorktreeWire } from "./projectsApi";
 
-export interface ProjectWorktree extends WorktreeWire { title: string | null; sessionState: CodeState | null; sessionChanges: CodeSession["changes"] | null; pullRequest: CodeSession["pull_request"] }
+export interface ProjectWorktree extends WorktreeWire { title: string | null; sessionState: CodeState | null; sessionChanges: CodeSession["changes"] | null; pullRequest: PullRequestLike | null }
 export interface ProjectSessionRow { id: string; title: string; state: CodeState; changes: CodeSession["changes"]; lastActivityAt: string; branch: string }
 export interface Project {
   id: string;
