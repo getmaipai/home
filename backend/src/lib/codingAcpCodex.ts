@@ -57,7 +57,8 @@ export function codexChoiceSteps(options: CodexOptions, want: { model?: string |
 export function codexModeFor(homeMode: string): { mode: "read-only" | "workspace-write"; plan: boolean } {
   if (homeMode === "plan") return { mode: "read-only", plan: true };
   if (homeMode === "auto_edit" || homeMode === "unattended") return { mode: "workspace-write", plan: false };
-  return { mode: "read-only", plan: false }; // ask, measure_first: every edit and every network call asks first
+  // full_access stays in Codex's asking preset on purpose: Home's brake answers yes inside the session folder, and Codex's own full-access preset is never used.
+  return { mode: "read-only", plan: false }; // ask, measure_first, full_access: every edit and every network call asks first
 }
 
 /** `window` is the spec usage event's window name (five_hour, seven_day) when the length is one of those, else the adapter's own meter id. */

@@ -1,3 +1,4 @@
+import { FULL_ACCESS_WARNING, fullAccessOffered } from "@/lib/codingFullAccess";
 import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNetworkReading } from "@/lib/codingNetworkAllowlist";
 import { sandboxNetworkReply } from "@/lib/codingSandbox";
 import { sandboxRuntimeCached } from "@/lib/codeReady";
@@ -166,6 +167,8 @@ codingSessionsRoutes.openapi(modesR, async (c) => {
     { id: "auto_edit", description: "Edits files and runs commands in this workspace by itself.", needs_second_yes: true, warning },
     { id: "unattended", description: "Works through small steps alone and stops when tests keep failing.", needs_second_yes: true, warning },
     { id: "measure_first", description: "Measures the problem first, fixes it, then checks each fix with proof.", needs_second_yes: false },
+    // Hidden, not greyed, until an admin allows it and the folder fence is passing on this computer; only for the adult's own Claude Code or Codex sessions.
+    ...(fullAccessOffered(person) ? [{ id: "full_access", description: "Claude Code or Codex works in this session's folder without asking each time. It cannot leave the folder.", needs_second_yes: true, warning: FULL_ACCESS_WARNING }] : []),
   ] }, 200);
 });
 
@@ -241,11 +244,11 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
 
 const modeR = createRoute({
   method: "put", path: "/{id}/mode", tags: ["Code"], summary: "Switch the session's permission mode; it applies at the next message", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit", "measure_first"]), confirm: z.literal("allow").optional() }).strict() } } } },
-  responses: { 200: { content: { "application/json": { schema: CodingSessionListed } }, description: "The session with its new mode." }, ...errorResponses(errors) },
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit", "measure_first", "full_access"]), confirm: z.literal("allow").optional() }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: CodingSessionListed.extend({ mode_warning: z.string().optional() }) } }, description: "The session with its new mode. A switch to Full access also carries `mode_warning`, the one line to show." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(modeR, (c) => {
-  try { return c.json(setSessionMode(c.get("person"), c.req.valid("param").id, c.req.valid("json").mode, c.req.valid("json").confirm), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { const body = c.req.valid("json"); const done = setSessionMode(c.get("person"), c.req.valid("param").id, body.mode, body.confirm); return c.json(body.mode === "full_access" ? { ...done, mode_warning: FULL_ACCESS_WARNING } : done, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const tierR = createRoute({

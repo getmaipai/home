@@ -94,7 +94,7 @@ describe("ask check", () => {
     personAgentEnv("bob");
     const other = join(hubData, "coding", "bob", "sess9", "work", "x.txt");
     for (const path of [join(dataDir, "home.db"), join(homes, "bob", "claude"), other, join(ws, "..", "..", "etc", "passwd"), `${ws}/../../../maipai.db`, "../../../maipai.db", join(personAgentEnv("alice").HOME!, "..", "..", "bob")]) {
-      for (const effect of ["file_read", "file_write"]) expect(fenceRefusalOf(ctx(), { effect, detail: { path } })).toBe(OUTSIDE_FOLDER_LINE);
+      for (const effect of ["read", "file_read", "file_write"]) expect(fenceRefusalOf(ctx(), { effect, detail: { path } })).toBe(OUTSIDE_FOLDER_LINE);
       expect(fenceRefusalOf(ctx(), { effect: "command", detail: { command: `cat ${path}` } })).toBe(OUTSIDE_FOLDER_LINE);
     }
     expect(fenceRefusalOf(ctx(), { effect: "command", detail: { command: `cat "${dataDir}/home.db" | head` } })).toBe(OUTSIDE_FOLDER_LINE);

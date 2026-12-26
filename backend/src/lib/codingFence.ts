@@ -49,7 +49,12 @@ export interface FenceSettings {
 }
 export interface FenceInput { worker: FenceWorker; workspace: string; personBase: string; acpRoot: string; denyRoots: string[]; readExtras?: string[] }
 
-const real = (p: string): string => { try { return realpathSync(p); } catch { return resolve(p); } };
+/** realpath that also works for a path that does not exist yet: the nearest existing parent is resolved, the rest is appended. */
+const real = (p: string): string => {
+  const abs = resolve(p); let probe = abs; const tail: string[] = [];
+  while (!existsSync(probe) && dirname(probe) !== probe) { tail.unshift(probe.slice(dirname(probe).length + 1)); probe = dirname(probe); }
+  try { return join(realpathSync(probe), ...tail); } catch { return abs; }
+};
 const uniq = (xs: string[]): string[] => [...new Set(xs)];
 
 /** Pure: the runtime settings for one launch. Reads are denied under every user home and Home's own folders and re-opened only for what the session owns. */
@@ -144,9 +149,7 @@ const inside = (root: string, path: string): boolean => { const r = relative(roo
 function resolveAsk(raw: string, workspace: string, home: string): { path: string; escapes: boolean } {
   const expanded = raw === "~" || raw.startsWith("~/") ? join(home, raw.slice(1)) : raw;
   const abs = resolve(workspace, expanded);
-  let probe = abs; const tail: string[] = [];
-  while (!existsSync(probe) && dirname(probe) !== probe) { tail.unshift(probe.slice(dirname(probe).length + 1)); probe = dirname(probe); }
-  const resolved = tail.length || probe !== abs ? join(real(probe), ...tail) : real(abs);
+  const resolved = real(abs);
   return { path: resolved, escapes: raw.split(/[\\/]/).includes("..") && !inside(real(workspace), resolved) };
 }
 /** Words in a command that name a place: absolute, ~, ./, ../ or any path with a .. step. Quotes, redirects and `=` are word breaks. */
@@ -159,7 +162,7 @@ function pathWords(command: string): string[] {
  */
 export function fenceRefusalOf(ctx: { personId: string; workspace: string }, ask: { effect: string; detail?: { path?: string; command?: string } | Record<string, string> }): string | null {
   const detail = (ask.detail ?? {}) as Record<string, string | undefined>;
-  const words = ask.effect === "command" ? pathWords(detail.command ?? "") : ask.effect === "file_read" || ask.effect === "file_write" ? (detail.path ? [detail.path] : []) : [];
+  const words = ask.effect === "command" ? pathWords(detail.command ?? "") : ask.effect === "read" || ask.effect === "file_read" || ask.effect === "file_write" ? (detail.path ? [detail.path] : []) : [];
   if (!words.length) return null;
   const env = personAgentEnv(ctx.personId);
   const base = dirname(env.CODEX_HOME!);

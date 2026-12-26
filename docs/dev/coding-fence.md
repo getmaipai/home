@@ -28,3 +28,17 @@ It does not cover:
 - **Local Claude and Codex logins on this computer.** The operator's logins are never handed over (see `codingPersonHome.ts`); the fence only stops a read by path.
 
 Tests: `backend/tests/codingFence.test.ts` (real sandboxed child on macOS and Linux with the runtime present).
+
+## Full access level (outside agents only)
+
+Type: dev reference. Summary: a per-session level, chosen by the adult who owns the session, that stops Home's asks inside the session's own folder and nowhere else.
+
+- **Reuse.** It extends the brake mode `do` that `auto_edit` already uses (`codingBridge.ts`); it adds no new mechanism. Code: `lib/codingFullAccess.ts`.
+- **Who and when.** `PUT /api/code/sessions/{id}/mode` with `mode: "full_access"` and `confirm: "allow"` (the second yes, audited as `mode:full_access`). Only the owning adult, only on a Claude Code or Codex session. The response carries `mode_warning`, the one line to show. A create with this mode is refused, there is no default and no stored preference, so every new session starts asking.
+- **Hidden until it can work.** `GET /modes` lists it only while the admin switch `coding.allow_full_access` (household, default on) is on and the fence passes on this computer. A request while either is false returns 400 with a plain line.
+- **What it removes.** Home's ask for a read, file write or command whose paths stay in the session folder (`outsideFenceRefusal` returns null). A path outside it is denied, not asked. Pushes, new websites and pull requests still ask. If the switch goes off or the fence stops passing, the next ask is asked again and the stored mode is written back to `ask`.
+- **The programs.** They stay in their own asking mode (Claude `default`, Codex `read-only`); Home's brake answers yes. Claude `bypassPermissions` and Codex full access remain refused.
+
+## Supersedes
+
+Nothing is removed. It replaces no existing level: `auto_edit` and `unattended` keep their meaning, and Full access differs only in that the program itself keeps asking while Home answers inside the fence, for outside workers.
