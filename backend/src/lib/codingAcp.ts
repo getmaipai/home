@@ -172,6 +172,8 @@ export function permissionRequestOf(ask: AcpPermissionAsk): PermissionRequest {
   const raw = ask.toolCall?.rawInput ?? {};
   const command = typeof raw.command === "string" ? raw.command : Array.isArray(raw.command) ? raw.command.join(" ") : ask.toolCall?.title;
   const path = typeof raw.path === "string" ? raw.path : typeof raw.file_path === "string" ? raw.file_path : undefined;
+  // The program asks to leave its own plan mode and start the work (Claude Code's ExitPlanMode). Home's brake never answers this one by level (lib/codingBridge.ts).
+  if (kind === "switch_mode") return { effect: "command", detail: { command: "Approve the plan and leave plan mode" }, plan_approval: true };
   if (kind === "read" || kind === "search") return { effect: "read", ...(path ? { detail: { path } } : {}) };
   if (kind === "edit" || kind === "delete" || kind === "move") return { effect: "file_write", detail: { path: path ?? ask.toolCall?.title ?? "" } };
   if (kind === "fetch") return { effect: "host_new", detail: { host: typeof raw.url === "string" ? raw.url : ask.toolCall?.title } };
@@ -331,7 +333,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
             // The ask-layer fence (second layer behind the operating system fence): a path outside the session's folder is refused whatever the level, and the program is told no.
             if (deps.fence && fenceRefusalOf({ personId, workspace: cwd }, request)) return optionFor(ask.options, false);
-            const askEvent: CodingStreamEvent = { kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: request.effect === "command" || request.effect === "file_write" ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } };
+            const askEvent: CodingStreamEvent = { kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: (request.effect === "command" || request.effect === "file_write") && !request.plan_approval ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } };
             // The ask goes through Home's own brake and card. "For this session" is Home's own allowance (the bridge auto-allows the same command or path again); the adapter's `allow_always` is never sent back.
             const answerP = host.permit(request);
             // The ask is shown only when the brake holds for the person: an allowance or a plain yes answers at once and shows no card.

@@ -38,8 +38,11 @@ const M = {
   failed: "The sign-in did not finish. Tap Connect to try again, and make sure you approve it on the page the link opens.",
   terminal: "This program signs in with a code you paste back, which Home does not carry. Run the command below in a terminal on this home, finish the sign-in there, then tap Check.",
 };
-/** Claude Code: nothing is spawned. The exact command for this person's own config home only; the program's authorize link is never seen by Home. */
-const terminalView = (personId: string): ConnectView => ({ ...IDLE, state: "terminal_required", message: M.terminal, command: `CLAUDE_CONFIG_DIR='${personAgentEnv(personId).CLAUDE_CONFIG_DIR!.replace(/'/g, "'\\''")}' claude auth login` });
+/** Claude Code: nothing is spawned. The exact command for this person's own folders only; the program's authorize link is never seen by Home.
+ *  It sets the same two folders the launch and Home's own check set (the person's home and config home), so the sign-in lands where both look.
+ *  Proven with a real sign-in on 2026-12-26: made with both set, Home's check reads it as signed in. */
+const shellQuote = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`;
+const terminalView = (personId: string): ConnectView => { const env = personAgentEnv(personId); return { ...IDLE, state: "terminal_required", message: M.terminal, command: `HOME=${shellQuote(env.HOME!)} CLAUDE_CONFIG_DIR=${shellQuote(env.CLAUDE_CONFIG_DIR!)} claude auth login` }; };
 const view = (a: Attempt): ConnectView => ({
   state: a.state,
   url: a.state === "waiting" ? a.url : null, code: a.state === "waiting" ? a.code : null,

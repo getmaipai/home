@@ -53,7 +53,11 @@ const tailOf = (text: string): string => (text.length > OUTPUT_KEEP ? `[earlier 
 
 /** PC-GRANTS-01: an action on a paired computer. `approval` is the grant's; the rest names where it would happen, on the card. */
 export interface ComputerAsk { approval: "ask_each" | "no_ask"; name: string; level: "look" | "folders" | "machine"; folder: string }
-export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk }
+export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk;
+  /** An outside program asks to leave its own plan mode and start the work (ACP `switch_mode`). Never answered by a level: Plans only says no, every other level shows the card. */
+  plan_approval?: boolean }
+/** What the person reads when a program in Plans only asked to leave its plan mode. */
+export const PLAN_ONLY_LINE = "Plans only: Home did not let the program leave plan mode.";
 /** A card about a computer that nobody answers is a no. */
 export const COMPUTER_ASK_TIMEOUT_MS = 10 * 60_000;
 let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
@@ -335,6 +339,13 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         if (why) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
         else if (fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
       }
+      // The program asks to leave its own plan mode. Plans only never lets it, and says so; at every other level the person decides (below: no level, allowance or
+      // "for this session" answers it). A yes changes nothing in Home: the session's level changes only through the mode route.
+      if (request.plan_approval && level === "plan") {
+        write({ type: "notice", text: PLAN_ONLY_LINE });
+        appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=plan_only_leave`);
+        return "deny";
+      }
       const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(level) });
       if (session.mode === "unattended" && request.effect === "file_write" && verdict.decision === "do") aloneEdits.set(sessionId, (aloneEdits.get(sessionId) ?? 0) + 1);
       appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=${verdict.decision} reason=${verdict.reason ?? "none"}`);
@@ -342,7 +353,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // Plan never writes or runs, whatever the grant says.
       if (computer && session.mode === "plan" && request.effect !== "read") return "deny";
       // On a paired computer only a grant without asking lets the mode's "do" through: the default asks for every command and file change.
-      if (verdict.decision === "do" && (!computer || computer.approval === "no_ask")) return "allow";
+      if (verdict.decision === "do" && !request.plan_approval && (!computer || computer.approval === "no_ask")) return "allow";
       if (verdict.decision === "never") {
         if (request.effect === "host_new" && request.detail?.host) recordCodingEvent({ sessionId, personId, kind: "host_blocked", detail: { host: request.detail.host } });
         return "deny";
@@ -350,12 +361,12 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // ask: a held host request. The approval card is the transcript part; the session reads "needs you" until the person answers.
       const detail = detailOf(request.detail);
       // W2-G: an allowance from earlier in this session covers the same effect on the same command or path. A tainted session asks again every time.
-      if (!computer && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
+      if (!computer && !request.plan_approval && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && !request.plan_approval && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
@@ -368,10 +379,10 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         };
         const override = askTimeoutOverride();
         let stopTimer: () => void = () => undefined;
-        if (!computer && session.mode === "unattended") stopTimer = () => undefined;
+        if (!computer && session.mode === "unattended" && !request.plan_approval) stopTimer = () => undefined;
         else if (override !== null && !computer) { const t = setTimeout(expire, override); stopTimer = () => clearTimeout(t); }
         else { const t = watchTimer(expire, computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs()); stopTimer = () => watchClear(t); }
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer ? { once: true } : {}) };
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer || request.plan_approval ? { once: true } : {}) };
         pending.set(requestId, held);
         signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });
       });

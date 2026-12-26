@@ -114,7 +114,7 @@ describe("sign in on a headless hub", () => {
     expect(c.state).toBe("terminal_required"); expect(c.message).toMatch(/terminal/); expect(s.spawned).toHaveLength(1);
     const other = person("adult");
     expect(c.url).toBeNull(); expect(c.code).toBeNull();
-    expect(c.command).toBe(`CLAUDE_CONFIG_DIR='${personAgentEnv(a.id).CLAUDE_CONFIG_DIR}' claude auth login`);
+    expect(c.command).toBe(`HOME='${personAgentEnv(a.id).HOME}' CLAUDE_CONFIG_DIR='${personAgentEnv(a.id).CLAUDE_CONFIG_DIR}' claude auth login`);
     expect(c.command).not.toContain(other.id); expect(JSON.stringify(connectState(a.id, "claude_code"))).not.toMatch(/https?:/);
   });
 });
@@ -135,7 +135,8 @@ describe("whole link and code", () => {
     const a = person("adult"); const c = await startConnect(a.id, "claude_code");
     const dir = personAgentEnv(a.id).CLAUDE_CONFIG_DIR!;
     expect(dir).toContain("it's here");
-    expect(c.command).toBe(`CLAUDE_CONFIG_DIR='${dir.replace(/'/g, "'\\''")}' claude auth login`);
+    const q = (v: string): string => `'${v.replace(/'/g, "'\\''")}'`;
+    expect(c.command).toBe(`HOME=${q(personAgentEnv(a.id).HOME!)} CLAUDE_CONFIG_DIR=${q(dir)} claude auth login`);
     expect(c.command).toContain("it'\\''s here");
   });
 });
