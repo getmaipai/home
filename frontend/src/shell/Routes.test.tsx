@@ -960,7 +960,7 @@ describe("coding chat right pane", () => {
       expect(document.querySelector('[data-slot="right-pane"][data-pinned]')).not.toBeNull();
       expect(document.querySelector('[data-slot="right-pane-backdrop"]')).toBeNull();
       // The coding pane is a little wider than the kit default, so file rows and diffs have room.
-      expect(document.querySelector<HTMLElement>('[data-slot="right-pane"]')?.style.getPropertyValue("--right-pane-width")).toBe("25rem");
+      expect(document.querySelector<HTMLElement>('[data-slot="right-pane"] aside')?.style.getPropertyValue("--right-pane-width")).toBe("25rem");
     } finally { restore(); }
   });
 
