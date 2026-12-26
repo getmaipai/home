@@ -10,6 +10,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { isChildBand } from "@/lib/audience";
 import { memoryRecords, memoryReviewItems, people } from "@/db/schema";
 import { canAccessPerson } from "@/lib/access";
 import { defaultChildDisclosure } from "@/lib/childDisclosure";
@@ -59,7 +60,7 @@ function nameIsChild(name: string, speakerId: string): boolean {
   const lower = name.trim().toLowerCase();
   if (!lower) return false;
   return db.select({ id: people.id, displayName: people.displayName, nickname: people.nickname, role: people.role }).from(people).where(isNull(people.deletedAt)).all()
-    .some((p) => p.role === "child" && p.id !== speakerId && (p.displayName.toLowerCase() === lower || (p.nickname ?? "").toLowerCase() === lower));
+    .some((p) => isChildBand(p.role) && p.id !== speakerId && (p.displayName.toLowerCase() === lower || (p.nickname ?? "").toLowerCase() === lower));
 }
 
 /** The one reason a fact is held, most specific first, or null when it saves as usual. */

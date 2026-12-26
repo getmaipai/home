@@ -9,7 +9,7 @@ import { hashApiKeySecret } from "@/lib/secret";
 import { newApiKeyId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { mayUse } from "@/lib/filter/pass";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 import { isGrantActive, listGrants } from "@/lib/grants";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
@@ -62,7 +62,7 @@ import { codingPausedByAdmin } from "@/lib/codingPause";
 export type CodeAdmission = "ok" | "not_allowed" | "keys_off" | "coding_off" | "coding_paused" | "piece_missing";
 /** The person's controls read NOW, every call: nothing is cached on the key, so a key never widens after a controls change. */
 export function codeAdmission(person: PersonRow): CodeAdmission {
-  if (person.deletedAt || !person.enabled || person.memorializedAt || person.role === "guest") return "not_allowed";
+  if (person.deletedAt || !person.enabled || person.memorializedAt || isGuestRole(person.role)) return "not_allowed";
   if (getHouseholdSettingValue("coding.enabled") !== true) return "coding_off";
   if (codingPausedByAdmin()) return "coding_paused";
   if (!mayUse(person, "code")) return "not_allowed"; // ACCESS-UI-01: the pass holds `use:code` (adult default, explicit allow, deny wins, timed grants)
@@ -86,7 +86,7 @@ export const SETTINGS_KEY_MAX_DAYS = 90;
 /** A person who is gone, disabled, memorialized or a guest past their stay holds no working key of any scope. */
 function personMayHoldKeys(person: PersonRow): boolean {
   if (person.deletedAt || !person.enabled || person.memorializedAt) return false;
-  if (person.role === "guest" && person.guestExpiresAt && Date.parse(person.guestExpiresAt) <= Date.now()) return false;
+  if (isGuestRole(person.role) && person.guestExpiresAt && Date.parse(person.guestExpiresAt) <= Date.now()) return false;
   return true;
 }
 /** P2: the admin whose `use:code` grant lets this child or teen set up a computer; null when no grant in force names one who can still act. */
@@ -106,7 +106,7 @@ export function mayHoldHelperKey(person: PersonRow): boolean {
     && (audienceBand(person) === "adult" || adultWhoAllowed(person) !== null);
 }
 /** HOME-08: a notes key is read-only and belongs to one adult. Read fresh on every call: it stops when the person's notes switch goes off or their role changes. */
-export const mayHoldNotesKey = (person: PersonRow) => person.role !== "guest" && audienceBand(person) === "adult" && canReadNotes({ id: person.id, role: person.role });
+export const mayHoldNotesKey = (person: PersonRow) => !isGuestRole(person.role) && audienceBand(person) === "adult" && canReadNotes({ id: person.id, role: person.role });
 /** The longest a notes key lives. It reads private notes, so it is short-lived. */
 export const NOTES_KEY_MAX_DAYS = 90;
 function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
@@ -115,7 +115,7 @@ function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
   if (scope === "diagnose") return mayHoldDiagnoseKey(person);
   if (scope === "engine") return mayHoldEngineKey(person);
   if (scope === "helper") return mayHoldHelperKey(person);
-  if (scope === "perception") return person.role !== "guest" && audienceBand(person) === "adult";
+  if (scope === "perception") return !isGuestRole(person.role) && audienceBand(person) === "adult";
   if (scope === "notes") return mayHoldNotesKey(person);
   if (scope === "turn") return true; // Preserve the interim voice token's admission rules.
   return codeAdmission(person) === "ok";
@@ -182,10 +182,10 @@ export function createApiKey(person: PersonRow, input: z.input<typeof CreateApiK
     if (!mayHoldNotesKey(person)) throw new Error("Only an adult with notes turned on can make a notes key. Ask an admin to check your notes access in Settings.");
     if (days > NOTES_KEY_MAX_DAYS) throw new Error("A notes key lasts at most 90 days. Choose 7, 30 or 90 days.");
   }
-  if (scopes.includes("perception") && (person.role === "guest" || audienceBand(person) !== "adult")) throw new Error("Only an adult can make a picture recognition key. Ask an adult in the household to make it.");
+  if (scopes.includes("perception") && (isGuestRole(person.role) || audienceBand(person) !== "adult")) throw new Error("Only an adult can make a picture recognition key. Ask an adult in the household to make it.");
   if (!scopes.every(s => mayHoldKey(person, s))) throw new Error("Keys are not allowed with your current access. Ask an admin to check your Coding access in Settings.");
   // Design 3.7 rule 9: the minor limits (30 days, 3 keys) are coding limits. A voice (turn) key keeps the ordinary rules.
-  const minor = person.role === "child" || person.role === "teen";
+  const minor = isChildBand(person.role) || isTeenBand(person.role);
   const codeKey = scopes.includes("code");
   if (minor && codeKey && days > 30) throw new Error("A child's or teen's coding key lasts at most 30 days. Choose 7 or 30 days.");
   pruneLegacyApiKeyHashes();

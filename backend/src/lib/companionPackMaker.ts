@@ -28,6 +28,7 @@ import { createJob, updateJob } from "@/lib/jobs";
 import { getStackClient } from "@/lib/stackEngine";
 import { prepareEditSource } from "@/lib/pictures/editSources";
 import { fetchPicture, servingPartFor } from "@/lib/pictures/stack";
+import { isAdultBand } from "@/lib/audience";
 import { routeAudience } from "@/lib/pictures/audience";
 import { laneOf } from "@/lib/pictures/lane";
 import { pictureDenial, PICTURE_DENIAL_LINE } from "@/lib/pictures/policy";
@@ -981,7 +982,7 @@ const STAGE_RUNNERS: Record<PackStage, (ctx: Ctx) => Promise<Record<string, unkn
       try {
         const audio = await (speechSampler ?? sampleSpeech)(getHouseholdCompanion(ctx.id)?.companion?.voice_id, signal);
         lineReadyAt = Date.now();
-        clip = await provider.makeSpeakClip({ rest, audio, workDir: join(workDir(ctx.id), "talking-head"), frames: INSTANT_SECONDS * INSTANT_FPS, fps: INSTANT_FPS, signal, onProgress: progress, onStatus: status, onJob: hooks(ctx).onJob, audience: routeAudience(ctx.actor).band === "adult" ? "adult" : "minor", photoConsent: true });
+        clip = await provider.makeSpeakClip({ rest, audio, workDir: join(workDir(ctx.id), "talking-head"), frames: INSTANT_SECONDS * INSTANT_FPS, fps: INSTANT_FPS, signal, onProgress: progress, onStatus: status, onJob: hooks(ctx).onJob, audience: isAdultBand(routeAudience(ctx.actor).band) ? "adult" : "minor", photoConsent: true });
       } catch (error) {
         // A typed refusal keeps its code on the stage so the screen can say it in the person's language; the idle pack and the nod stay installed.
         // A Stack that has no talking head (or cannot run one on this computer) is "not available yet", not a failure.
