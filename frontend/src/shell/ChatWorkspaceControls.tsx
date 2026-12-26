@@ -38,7 +38,9 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: ["code-session", session?.id] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]); };
   const changeMode = async (mode: CodeSession["mode"]) => { if (!session) return; await codeApi.setMode(session.id, mode, mode === "auto_edit"); noteModeChange(session.id, session.state === "working"); await refresh(); };
   const confirm = useSelfEditConfirm((mode) => { void changeMode(mode); });
-  if (!sessionId || !session || readiness.ready !== true || session.state === "paused") return part === "title" || part === "pane-title" ? <>{fallback}</> : null;
+  // The docked pane's header always names the session and its state (and Stop while it works), even before coding is ready or while paused; the full controls need a ready session.
+  const paneHeader = part === "pane-title" || part === "pane-actions" || part === "title" || part === "actions";
+  if (!sessionId || !session || (!paneHeader && (readiness.ready !== true || session.state === "paused"))) return part === "title" || part === "pane-title" ? <>{fallback}</> : null;
   if (!renaming && title !== session.title) setTitle(session.title);
   const changeTier = async (tier: TierId) => { await codeApi.setTier(session.id, tier); setMaxNext(tier === "max" && isBusy(session.state)); await client.invalidateQueries({ queryKey: CODE_TIERS_KEY }); await refresh(); };
   const rename = async () => { const next = title.trim(); if (!next || next === session.title) { setRenaming(false); return; } await codeApi.rename(session.id, next); setRenaming(false); await refresh(); };
@@ -69,7 +71,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   if (part === "pane-title") return <span className="flex min-w-0 flex-col items-start leading-tight"><span className="flex w-full min-w-0 items-center overflow-hidden @container">{titleField}</span><span className="text-supporting text-muted-foreground">{stateWord(session.state)}</span>{confirm.dialog}</span>;
   if (part === "pane-actions") return <>{stop}{maxChip}</>;
   if (inPane) return <span className="flex w-full min-w-24 items-center overflow-hidden @container">{titleField}{state}</span>;
-  if (part === "actions") return <>{stop}{maxChip}{modeMenu}{confirm.dialog}</>;
+  if (part === "actions") return <>{stop}{maxChip}{readiness.ready === true && session.state !== "paused" ? modeMenu : null}{confirm.dialog}</>;
   return <>
     <span className="flex w-full min-w-0 items-center overflow-hidden @container">{titleField}</span>
     {state}

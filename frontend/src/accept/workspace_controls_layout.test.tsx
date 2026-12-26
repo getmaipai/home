@@ -40,6 +40,15 @@ describe("workspace controls in the pane header", () => {
     await within(header).findByRole("button", { name: "Rename workspace" });
     expect(within(header).getByRole("button", { name: "Mode" })).toBeTruthy();
   });
+  test("the header keeps the title, the state and Stop while coding is not ready (the pane never falls back to a bare Workspace)", async () => {
+    codeApi.readiness = mock(async () => ({ ready: false, line: "Not ready", can_fix: true })) as never;
+    codeApi.view = mock(async () => ({ session: { ...session, state: "working" }, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
+    const { view } = mount();
+    const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
+    await within(header).findByRole("button", { name: "Rename workspace" });
+    expect(within(header).getByText("Working")).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "Stop" })).toBeTruthy();
+  });
   test("renaming is an inline field and the pane stays mounted", async () => {
     const { view, onOpenChange } = mount();
     const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
