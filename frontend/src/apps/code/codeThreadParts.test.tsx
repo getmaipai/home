@@ -2,7 +2,8 @@
 // a companion picture with "Add to project" and "Send to agent", and the privacy line.
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { phoneComposerModes, threadComponents, toThreadMessages } from "./CodeThread";
+import { noticeLine, phoneComposerModes, threadComponents, toThreadMessages } from "./CodeThread";
+import { stateWord } from "./codeTranscript";
 import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, subSessionCard, toolBurstNode } from "./codeThreadParts";
 import type { CodeMessage } from "./codeApi";
 
@@ -120,10 +121,21 @@ describe("the helpers row", () => {
   test("on a phone in the coding chat the composer draws no wrapped row of its own: no folder row, no mode pill, no level chip (the meta row below owns them)", () => {
     expect("ComposerFooterStart" in threadComponents(true, true)).toBe(false);
     expect(typeof threadComponents(true, false).ComposerFooterStart).toBe("function");
-    const data = { modes: [{ id: "ask" }, { id: "plan" }], mode: "ask", quality: { value: "standard" }, facts: ["x"] };
+    const data = { modes: [{ id: "ask", label: "Asks first" }, { id: "plan", label: "Plan" }], mode: "ask", quality: { value: "standard" }, facts: ["x"] };
     const phone = phoneComposerModes(data, "ask") as Record<string, unknown>;
     expect((phone.modes as { id: string }[]).map((m) => m.id)).toEqual(["ask"]);
+    // N3: the one remaining mode is not drawn as text in the footer row (the meta row's chooser is the one mode label).
+    expect((phone.modes as { label: string }[])[0]!.label).toBe("");
     expect("quality" in phone).toBe(false);
     expect("facts" in phone).toBe(false);
+  });
+});
+
+describe("one status line (N3)", () => {
+  test("while the stage line shows (what the agent is doing, with its clock) the plain state word is not repeated beside it", () => {
+    const stage = { label: "Thinking", elapsed: "2:40" };
+    expect(noticeLine(stateWord("working"), "working", stage)).toBe("");
+    expect(noticeLine("Waiting in line", "queued", stage)).toBe("Waiting in line");
+    expect(noticeLine(stateWord("working"), "working", null)).toBe(stateWord("working"));
   });
 });

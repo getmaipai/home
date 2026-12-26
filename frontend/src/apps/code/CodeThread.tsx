@@ -28,9 +28,9 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
-import { codeApi, type CodeContext, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
+import { codeApi, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
-import { CODE_UNGROUPED, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stopWords, tierWord } from "./codeTranscript";
+import { CODE_UNGROUPED, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "./codeCommands";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
@@ -295,7 +295,11 @@ const Queue = () => {
   </>;
 };
 /** The composer line: Chat's notice while Code cannot run a message (CODE-FIX-02), else the session's own status line. */
-const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{s.statusLine}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
+/** One status line: while the stage line above the box shows what the agent is doing (with its clock), the plain state word ("Working") is not repeated beside it. */
+export function noticeLine(statusLine: string, state: string, stage: unknown): string {
+  return stage && statusLine === stateWord(state as CodeState) ? "" : statusLine;
+}
+const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{noticeLine(s.statusLine, s.session.state, s.stage)}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
 /** CODE-UI-04: the computer and the branch in the row under the box, each with its icon; the branch is left out when the workspace has none. */
 export function RunsOnFacts({ computer, branch }: { computer?: string | undefined; branch?: string | null | undefined }) {
   return <>
@@ -343,11 +347,12 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
 const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, assistantListen: THREAD_SLOTS.assistantListen, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
-export function phoneComposerModes<T extends { modes: readonly { id: string }[] }>(data: T, mode: string): T {
+export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
   const rest: Record<string, unknown> = { ...data };
   delete rest.quality;
   delete rest.facts;
-  return { ...rest, modes: data.modes.filter((m) => m.id === mode) } as unknown as T;
+  // The one remaining mode only carries the placeholder; its label stays out of the footer row so the meta row's chooser is the one mode label.
+  return { ...rest, modes: data.modes.filter((m) => m.id === mode).map((m) => ({ ...m, label: "" })) } as unknown as T;
 }
 
 export function threadComponents(embedded: boolean, phone = false): typeof THREAD_COMPONENTS_ALL & { ComposerFooterLead?: typeof ModelLead; ComposerFooterEnd?: typeof ExtraEnd; ComposerFooterStart?: typeof WhereStart } {

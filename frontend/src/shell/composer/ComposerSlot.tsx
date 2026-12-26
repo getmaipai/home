@@ -28,12 +28,13 @@ export function ComposerSlot() {
   const phone = useIsPhoneLayout();
   const person = useContext(WakeWordPersonContext);
   const pickedMode = useSyncExternalStore(subscribeComposerMode, pickedComposerMode);
+  const { sessionId } = useChatWorkspace();
   const locked = useWorkerLocked(codingOn);
   const picker = useComposerPickerProps(codingOn, locked);
   useEffect(() => { if (person?.id) loadPick(person.id, codingOn); }, [person?.id, codingOn]);
   if (!codingOn) return <ComposerTrailingWithThinkingMode />;
   if (pickedMode !== ASK_MODE) return <ComposerExtraControls />;
-  if (phone) return <PhoneComposerTrailing picker={picker} />;
+  if (phone) return <PhoneComposerTrailing picker={picker} sessionOpen={Boolean(sessionId)} />;
   return (
     <>
       <ComposerAgentPicker {...picker} />

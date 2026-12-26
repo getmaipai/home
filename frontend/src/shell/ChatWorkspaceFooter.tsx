@@ -9,7 +9,6 @@ import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { useChatWorkspace } from "./chatWorkspacePane";
 import { useCodingOn } from "./composer/useCodingOn";
-import { ModeControl } from "./composer/ModeControl";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
 import { setPick, requestMenu, useComposerPick, PERMISSION_MODES, type PermissionMode } from "./composer/composerPick";
 import { useWorkerLocked } from "./composer/ComposerSlot";
@@ -17,11 +16,13 @@ import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspace
 
 /** The kit status footer with a small handle that folds it into a drawer. The fold is the person's own choice for this view. */
 export function ChatWorkspaceFooterView({ facts }: { facts: WorkspaceFooterFacts }) {
+  // The session mode is shown once (the composer's own mode pill); the strip keeps the other facts.
+  const { permissionMode: _mode, ...rest } = facts;
   const [open, setOpen] = useState(true);
   const label = open ? i18n._({ id: "Hide status", message: "Hide status" }) : i18n._({ id: "Show status", message: "Show status" });
   const Chevron = getIcon(open ? "chevron-down" : "chevron-up");
   return <>
-    {open ? <StatusFooter {...facts} /> : null}
+    {open ? <StatusFooter {...rest} /> : null}
     <span className={open ? "absolute top-0 right-0" : "self-end"}><Button variant="ghost" size="icon-xs" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((was) => !was)}><Chevron aria-hidden="true" /></Button></span>
   </>;
 }
@@ -50,5 +51,5 @@ export function ChatWorkspaceFooter() {
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
   if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}<PhoneMetaRow facts={facts} mode={shown} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} /></div> : null;
-  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{codingOn ? <div data-slot="chat-workspace-mode" className="flex px-3 pt-1"><ModeControl mode={shown} onMode={onMode} />{confirm.dialog}</div> : null}<ChatWorkspaceFooterView facts={facts} /></div>;
+  return <div data-slot="chat-workspace-footer" className="relative flex flex-col"><ChatWorkspaceFooterView facts={facts} /></div>;
 }

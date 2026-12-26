@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { AssistantRuntimeProvider, useLocalRuntime, type ChatModelAdapter } from "@assistant-ui/react";
 import { ChatAgeBandContext, ThinkingModeCapabilityContext, ThinkingModeContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { ComposerSlot, useComposerSlashCommands } from "@/shell/composer/ComposerSlot";
+import { setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { resetPickStore } from "@/shell/composer/composerPick";
 import type { Roster } from "@/lib/api";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
@@ -63,12 +64,28 @@ describe("composer wiring", () => {
     beforeEach(() => { window.matchMedia = ((query: string) => ({ matches: query.includes("max-width: 639"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia; });
     afterEach(() => { window.matchMedia = realMatchMedia; });
 
-    test("coding on: the box carries no visible Auto label, no reply-language chip and no globe; the worker picker stays mounted out of sight so a slash command or the meta row can open it", async () => {
+    test("N6: coding on with no session yet (the New screen): the Auto picker chip is visible in the box so the worker and mode can be chosen; no reply-language chip or globe", async () => {
+      serve(true);
+      const view = renderWithQueryClient(<Harness />);
+      const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
+      expect(trigger.closest(".sr-only")).toBeNull();
+      expect(view.queryByRole("button", { name: /translate|reply language/i })).toBeNull();
+    });
+
+    test("with a coding session open the box carries no Auto label: the picker stays mounted out of sight for the meta row and slash commands", async () => {
+      setChatWorkspace("s1", "c1");
       serve(true);
       const view = renderWithQueryClient(<Harness />);
       const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
       expect(trigger.closest(".sr-only")).toBeTruthy();
-      expect(view.queryByRole("button", { name: /translate|reply language/i })).toBeNull();
+      setChatWorkspace(null);
+    });
+
+    test("a person with coding off gets no worker chip on a phone", async () => {
+      serve(false);
+      const view = renderWithQueryClient(<Harness />);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(view.queryByRole("button", { name: /who answers/i })).toBeNull();
     });
 
     test("a wide screen keeps the visible Auto label", async () => {
