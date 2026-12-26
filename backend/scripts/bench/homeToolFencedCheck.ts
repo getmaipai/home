@@ -4,7 +4,6 @@
 // It spends that person's plan (one line, smallest model) and never reads, copies or prints a login.
 //
 //   cd backend && MAIPAI_DATA_DIR=<data folder> MAIPAI_ACP_DIR=<folder with node_modules/.bin> bun scripts/bench/homeToolFencedCheck.ts [--real] [--worker claude-code|codex] [--person <id>] [--out <file>]
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -27,9 +26,9 @@ const fence = createFence({ acpRoot: () => acpRoot() });
 const line = fence.unavailable(); if (line) { console.error(`The fence cannot run here: ${line}`); process.exit(2); }
 const work = realpathSync(mkdtempSync(join(tmpdir(), "home-tool-check-")));
 /** One fenced shell command, with exactly the settings a Home turn gets (the person's folders, Home's own folders denied) plus the sockets named. */
-function fenced(sh: string, unixSockets: string[]): { out: string; code: number | null } {
+async function fenced(sh: string, unixSockets: string[]): Promise<{ out: string; code: number | null }> {
   const w = fence.wrap({ cmd: "/bin/sh", args: ["-c", sh] }, { worker: WORKER, personId: PERSON, cwd: work, unixSockets });
-  try { const r = spawnSync(w.launch.cmd, w.launch.args, { cwd: work, encoding: "utf8", timeout: 30_000 }); return { out: `${r.stdout ?? ""}`.trim(), code: r.status }; } finally { w.dispose(); }
+  try { const p = Bun.spawn([w.launch.cmd, ...w.launch.args], { cwd: work, stdout: "pipe", stderr: "pipe", ...(w.launch.env ? { env: { ...process.env, ...w.launch.env } } : {}) }); const t = setTimeout(() => p.kill(), 30_000); const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]); clearTimeout(t); if (process.env.CHECK_DEBUG) console.log(`  [fenced] ${sh.slice(0, 60)} -> code ${code} err ${err.trim().slice(0, 200)}`); return { out: out.trim(), code }; } finally { w.dispose(); }
 }
 const mode = (p: string): string => (statSync(p).mode & 0o777).toString(8);
 const pong = async (r: JsonRpcRequest): Promise<JsonRpcResponse> => ({ jsonrpc: "2.0", id: r.id ?? null, result: { pong: r.method } });
@@ -45,21 +44,21 @@ const pong = async (r: JsonRpcRequest): Promise<JsonRpcResponse> => ({ jsonrpc: 
     const tcp = createServer((c) => { hits += 1; c.end("TCP\n"); });
     await new Promise<void>((r) => tcp.listen(0, "127.0.0.1", () => { port = (tcp.address() as { port: number }).port; r(); }));
     const ask = `(printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\\n'; sleep 1) | ${HOME_TOOL_BRIDGE} -U`;
-    const a = fenced(`${ask} '${mine.path}'`, [mine.path]);
+    const a = await fenced(`${ask} '${mine.path}'`, [mine.path]);
     pass("a_bridge", a.out.includes("\"pong\":\"ping\""), `through the bridge inside the fence, the socket under Home's data folder ${a.out.includes("pong") ? "answered" : `did not answer (got: ${a.out.slice(0, 80) || "nothing"})`}`);
-    const reach = (what: string, sh: string): boolean => { const r = fenced(`${sh}; echo rc=$?`, [mine.path]); return r.out.includes("rc=0") && !r.out.includes("rc=1") ? (console.log(`  reached ${what} (wrong)`), true) : false; };
-    const tcpReached = [reach("a test listener on 127.0.0.1", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 ${port}`), reach("port 8787", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 8787`), reach("port 3000", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 3000`)];
-    const control = spawnSync("/bin/sh", ["-c", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 ${port}`]).status === 0;
+    const reach = async (what: string, sh: string): Promise<boolean> => { const r = await fenced(`${sh}; echo rc=$?`, [mine.path]); return r.out.includes("rc=0") && !r.out.includes("rc=1") ? (console.log(`  reached ${what} (wrong)`), true) : false; };
+    const tcpReached = [await reach("a test listener on 127.0.0.1", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 ${port}`), await reach("port 8787", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 8787`), await reach("port 3000", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 3000`)];
+    const control = (await Bun.spawn(["/bin/sh", "-c", `${HOME_TOOL_BRIDGE} -z -w 2 127.0.0.1 ${port}`]).exited) === 0;
     pass("b_ports", control && !tcpReached.some(Boolean) && hits === 1, `local ports from inside the fence: ${tcpReached.some(Boolean) ? "REACHED" : "all refused"}; the same connect from outside ${control ? "worked" : "did not work, so this proves nothing"}`);
-    const second = fenced(`${ask} '${other.path}'`, [mine.path]);
+    const second = await fenced(`${ask} '${other.path}'`, [mine.path]);
     // A real listener whose path only adds one character to the allowed one, and a fresh socket of Home's with no setting naming it.
     const nearServer = createServer((c) => { c.end('{"pong":"near"}\n'); }); await new Promise<void>((r) => nearServer.listen(`${mine.path}2`, () => r()));
-    const near = fenced(`${ask} '${mine.path}2'`, [mine.path]);
-    const none = fenced(`${ask} '${third.path}'`, []);
+    const near = await fenced(`${ask} '${mine.path}2'`, [mine.path]);
+    const none = await fenced(`${ask} '${third.path}'`, []);
     nearServer.close();
     pass("b_sockets", !second.out.includes("pong") && !near.out.includes("pong") && !none.out.includes("pong"), `another turn's socket ${second.out.includes("pong") ? "ANSWERED" : "refused"}; a path one character longer ${near.out.includes("pong") ? "ANSWERED" : "refused"}; the socket with no setting ${none.out.includes("pong") ? "ANSWERED" : "refused"}`);
     pass("c_modes", mode(dirname(mine.path)) === "700" && mode(mine.path) === "600" && Buffer.byteLength(mine.path) <= 103, `folder ${mode(dirname(mine.path))}, socket ${mode(mine.path)}, path ${Buffer.byteLength(mine.path)} bytes`);
-    const again = fenced(`${ask} '${mine.path}'`, [mine.path]);
+    const again = await fenced(`${ask} '${mine.path}'`, [mine.path]);
     pass("g_second_connection", !again.out.includes("pong"), `a second connection to the same socket ${again.out.includes("pong") ? "ANSWERED" : "was dropped"}`);
     await mine.close(); await other.close(); await third.close(); tcp.close();
     pass("d_gone", !existsSync(mine.path) && !existsSync(dirname(mine.path)), "after the turn's close the socket and its folder are gone");
