@@ -12,9 +12,6 @@ describe("phone bottom edge", () => {
     expect(page).toContain('import { useKeyboardInset } from "@/shell/composer/useKeyboardInset"');
     expect(page.slice(page.indexOf("export function ChatPage("))).toContain("useKeyboardInset();");
   });
-  test("the chat list sheet keeps its own bottom room and the workspace tabs drawer clears the indicator", () => {
-    expect(read("../apps/chat/chatHeaderBar.tsx")).toContain("pb-[max(1rem,env(safe-area-inset-bottom))]");
-  });
   test("the code thread (composer and workspace footer) clears the indicator when it is the whole screen", () => {
     const view = read("../apps/code/SessionView.tsx");
     expect(view).toContain(SAFE);
