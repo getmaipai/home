@@ -24,7 +24,9 @@ const TOKEN = ["gho", "RUNTIMEBUILTFAKETOKEN123456"].join("_");
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const publicDns = async () => ({ address: "203.0.113.7", family: 4 });
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+let forbid = false;
 const fakeFetch = (async (url: URL | string) => {
+  if (forbid) return new Response(JSON.stringify({ message: "Resource not accessible by personal access token" }), { status: 403 });
   const p = new URL(String(url)); const path = p.pathname + p.search;
   if (/\/pulls\/7$/.test(path)) return json({ state: "open", merged: false, head: { sha: SHA } });
   if (/\/check-runs\?/.test(path)) return json({ total_count: 1, check_runs: [{ id: 3, name: "tests", status: "completed", conclusion: "failure", html_url: "https://github.com/willow/app/runs/3", output: { title: "3 tests failed", summary: "s", annotations_count: 0 } }] });
@@ -33,7 +35,7 @@ const fakeFetch = (async (url: URL | string) => {
 }) as unknown as typeof fetch;
 
 let rig: ReturnType<typeof startRig>;
-beforeEach(() => { rig = startRig(); __resetChecksWatchForTests(); __resetRateLimiterForTests(); __setChecksDepsForTests({ fetch: fakeFetch, dnsLookup: publicDns }); });
+beforeEach(() => { forbid = false; rig = startRig(); __resetChecksWatchForTests(); __resetRateLimiterForTests(); __setChecksDepsForTests({ fetch: fakeFetch, dnsLookup: publicDns }); });
 afterEach(() => { rig.restore(); __setChecksDepsForTests(null); __resetChecksWatchForTests(); });
 
 function signed(role: string, name = "Willow") {
@@ -53,6 +55,7 @@ async function failed() {
   const t = Date.now(); noteBranchPushed(me.person, { sessionId: session.id }, t); await runChecksWatch(t + 31_000);
   return { ...me, session };
 }
+const recheck = (id: string) => `/api/code/sessions/${id}/checks/recheck`;
 const fix = (id: string) => `/api/code/sessions/${id}/checks/fix`; const dismiss = (id: string) => `/api/code/sessions/${id}/checks/dismiss`;
 
 describe("Fix it and Not now through the routes", () => {
@@ -78,12 +81,27 @@ describe("Fix it and Not now through the routes", () => {
     const { session, person } = await failed();
     const admin = signed("owner", "Boss"); const teen = signed("teen"); const child = signed("child"); const adult = signed("adult");
     expect(createGrant({ id: admin.person.id, role: "owner" }, { person: teen.person.id, action: "use:code", effect: "allow" }).ok).toBe(true); invalidatePass(teen.person.id);
-    for (const who of [child, teen]) { expect((await who.client.post(fix(session.id), { confirm: true })).status).toBe(403); expect((await who.client.post(dismiss(session.id), {})).status).toBe(403); }
+    for (const who of [child, teen]) { expect((await who.client.post(fix(session.id), { confirm: true })).status).toBe(403); expect((await who.client.post(dismiss(session.id), {})).status).toBe(403); expect((await who.client.post(recheck(session.id), {})).status).toBe(403); }
+    expect((await adult.client.post(recheck(session.id), {})).status).toBe(404); expect((await admin.client.post(recheck(session.id), {})).status).toBe(404);
     const unknown = await adult.client.post(fix("csess-abcdef0001"), { confirm: true }); const foreign = await adult.client.post(fix(session.id), { confirm: true });
     expect(foreign.status).toBe(404); expect(unknown.status).toBe(404); expect(await foreign.text()).toBe(await unknown.text());
     const asAdmin = await admin.client.post(fix(session.id), { confirm: true }); expect(asAdmin.status).toBe(404);
     expect((await admin.client.post(dismiss(session.id), {})).status).toBe(404);
     expect((await new TestClient().post(fix(session.id), { confirm: true })).status).toBe(401);
     expect(listCodingMessages(person.id, session.id).some((m) => m.role === "user")).toBe(false);
+  });
+  test("Check again resumes watching after a scope stop once the token works, and is paced by the shared bucket", async () => {
+    const me = signed("owner");
+    const conn = storeConnection(me.person.id, "github", "github.com", { account: "willow", expiresAt: null }, TOKEN, "test");
+    const session = createCodingSession(me.person, input());
+    upsertPullRequest(me.person, { sessionId: session.id, connectionId: conn.id, hostKind: "github", number: 7, url: "https://github.com/willow/app/pull/7", draft: false });
+    const t = Date.now(); noteBranchPushed(me.person, { sessionId: session.id }, t); forbid = true; await runChecksWatch(t + 31_000);
+    forbid = false; await runChecksWatch(t + 3_600_000); expect(listCodingMessages(me.person.id, session.id).flatMap((m) => m.parts).filter((p) => p.type === "checks" && p.state === "failing")).toHaveLength(0); // still stopped
+    __resetRateLimiterForTests();
+    expect((await me.client.post(recheck(session.id), {})).status).toBe(200);
+    await runChecksWatch(Date.now() + 2000);
+    expect(listCodingMessages(me.person.id, session.id).flatMap((m) => m.parts).filter((p) => p.type === "checks" && p.state === "failing")).toHaveLength(1);
+    const statuses: number[] = []; for (let i = 0; i < 15; i++) statuses.push((await me.client.post(recheck(session.id), {})).status);
+    expect(statuses).toContain(409); // the bucket runs dry
   });
 });

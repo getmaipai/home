@@ -119,6 +119,7 @@ const ROUTES: Record<string, Route> = {
   [`POST ${S}/pull-request`]: session({ confirm: true }),
   [`POST ${S}/checks/fix`]: session({ confirm: true }),
   [`POST ${S}/checks/dismiss`]: session({}),
+  [`POST ${S}/checks/recheck`]: session({}),
   "DELETE /api/code/projects/:id": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
   "DELETE /api/code/projects/:id/worktrees/:wid": own("own rows only: a project or worktree id of another person is a 404 (tests/codingProjects.test.ts, another_person_sees_nothing_of_my_projects)"),
   "GET /api/code/projects": own("lists the caller's own projects only"),

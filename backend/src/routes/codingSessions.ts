@@ -44,7 +44,7 @@ import { sessionHandoff } from "@/lib/codingHandoff";
 import { forkFromMessage, previewRewind, rewindToMessage, undoRewind } from "@/lib/codingRewind";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { exportCodingSession } from "@/lib/codingTranscriptExport";
-import { dismissChecksCard, fixFailedChecks, noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
+import { checkAgain, dismissChecksCard, fixFailedChecks, noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -774,6 +774,17 @@ codingSessionsRoutes.openapi(checksDismissR, (c) => {
   try { dismissChecksCard(c.get("person"), c.req.valid("param").id); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
+const checksRecheckR = createRoute({
+  method: "post", path: "/{id}/checks/recheck", tags: ["Code"], summary: "Check again: watch the pull request's checks again now (paced by the git host bucket)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Watching again." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(checksRecheckR, (c) => {
+  try {
+    if (!checkAgain(c.get("person"), c.req.valid("param").id)) return c.json({ error: "This session has no open pull request to check. Open one from the session first." }, 404);
+    return c.json({ ok: true as const }, 200);
+  } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
 const prR = createRoute({
   method: "post", path: "/{id}/pull-request", tags: ["Code"], summary: "Open a pull request for the session's branch (the person's confirmation; the secret check runs first)", middleware: [requireAuth] as const,
   request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ confirm: z.boolean(), title: z.string().trim().min(1).max(200).optional(), draft: z.boolean().optional() }).strict() } } } },
