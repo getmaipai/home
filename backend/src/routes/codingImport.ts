@@ -9,7 +9,7 @@ import { tryConsume } from "@/lib/rateLimiter";
 import { listBrowseFolders, resolveBrowseTarget } from "@/lib/codingImportRoots";
 import { IMPORT_LIMITS, ImportRefusal, uploadIntoProjects } from "@/lib/codingImport";
 import { appendLogLine } from "@/lib/log";
-import { CodingSessionError } from "@/lib/codingSessions";
+import { secretCheckTrouble } from "@/lib/codingGitleaks";
 
 export const codingImportRoutes = apiRouter();
 
@@ -94,7 +94,7 @@ codingImportRoutes.openapi(uploadR, async (c) => {
     const result = await uploadIntoProjects(person.id, { folder, files, archive });
     return c.json({ host_id: "hub", path: `projects/${result.path}`, files: result.files, bytes: result.bytes, skipped: result.skipped, scan: result.scan }, 200);
   } catch (e) {
-    if (e instanceof CodingSessionError) { appendLogLine(`coding.folder_refused person=${person.id} reason=secret_check_failed`); return c.json({ error: e.message }, 503); }
+    if (secretCheckTrouble(e)) { appendLogLine(`coding.folder_refused person=${person.id} reason=secret_check_${secretCheckTrouble(e)!.secretCheck}`); return c.json({ error: secretCheckTrouble(e)!.message }, 503); }
     if (!(e instanceof ImportRefusal)) throw e;
     appendLogLine(`coding.folder_refused person=${person.id} reason=${e.reason}`);
     return c.json({ error: e.message }, e.reason === "already_exists" ? 409 : 400);

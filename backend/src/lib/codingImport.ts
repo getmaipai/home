@@ -8,7 +8,7 @@ import path from "node:path";
 import * as tar from "tar";
 import { FILES_ALWAYS_EXCLUDED } from "@/lib/household/familyFiles";
 import { codingWorkspace, codingWorkspaceRoot, type SecretFinding, type SecretScanner } from "@/lib/codingShare";
-import { createGitleaksScanner } from "@/lib/codingGitleaks";
+import { createGitleaksScanner, secretCheckTrouble } from "@/lib/codingGitleaks";
 import { ensureProjectsRoot, parseStoredRepoPath, resolveBrowseTarget } from "@/lib/codingImportRoots";
 import { appendCodingMessage } from "@/lib/codingTranscript";
 import { redactCredentials } from "@/lib/codingRedact";
@@ -16,7 +16,7 @@ import { FOLDER_IMPORT_KINDS, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
 import { DEFAULT_MAX_REPO_BYTES, GitHostError, gitChildConfig, gitChildEnv, scanTree, SUBMODULE_REFUSAL } from "@/lib/gitHost";
 import { openZip } from "@/lib/media/parsers/zip";
-import { CodingSessionError, getSessionRow } from "@/lib/codingSessions";
+import { getSessionRow } from "@/lib/codingSessions";
 import { makeDirAsync } from "@/lib/classFolders";
 
 /** Rule 12: the limits every import runs under. A limit passed in replaces the default for that one import. */
@@ -288,9 +288,9 @@ export async function seedWorkspaceForSession(personId: string, sessionId: strin
     if (e instanceof ImportRefusal) {
       recordRefusedImport(personId, sessionId, e.reason);
       appendCodingMessage({ sessionId, personId, role: "system", parts: [{ type: "notice", text: e.message }] });
-    } else if (e instanceof CodingSessionError) {
-      // The secret check could not run (not installed, or it failed): the person reads the same plain sentence the upload gives, in the session.
-      recordRefusedImport(personId, sessionId, "secret_check_unavailable");
+    } else if (secretCheckTrouble(e)) {
+      // The secret check could not run (not installed, or it gave no answer): the person reads the same plain sentence the upload gives, in the session.
+      recordRefusedImport(personId, sessionId, `secret_check_${secretCheckTrouble(e)!.secretCheck}`);
       appendCodingMessage({ sessionId, personId, role: "system", parts: [{ type: "notice", text: e.message }] });
     }
     throw e;

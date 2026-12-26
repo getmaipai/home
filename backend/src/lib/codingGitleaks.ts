@@ -18,6 +18,11 @@ export type GitleaksRunner = (args: string[], cwd: string) => Promise<GitleaksRu
 const ISSUE = { source: "coding", key: "gitleaks_missing" } as const;
 export const GITLEAKS_MISSING_LINE = "The secret check tool is not installed on this home. Ask an admin to install it in Settings, Coding agents.";
 
+/** A CodingSessionError that says the secret check could not run, so a caller can tell it from any other session error: "unavailable" (not installed) or "failed" (ran but gave no answer). */
+export type SecretCheckTrouble = CodingSessionError & { secretCheck: "unavailable" | "failed" };
+const trouble = (kind: "unavailable" | "failed", message: string): SecretCheckTrouble => Object.assign(new CodingSessionError("not_allowed", message), { secretCheck: kind });
+export const secretCheckTrouble = (e: unknown): SecretCheckTrouble | null => e instanceof CodingSessionError && "secretCheck" in e ? (e as SecretCheckTrouble) : null;
+
 export const realGitleaksRunner: GitleaksRunner = async (args, cwd) => {
   const bin = process.env.MAIPAI_GITLEAKS_BIN || agentProgramPath("gitleaks");
   if (!bin) return "missing";
@@ -48,14 +53,14 @@ export function createGitleaksScanner(run: GitleaksRunner = realGitleaksRunner):
       // Scans the commits reachable from the branch, in the clean copy only; never the agent's workspace.
       const out = await run(["git", "--no-banner", "--redact", "--exit-code", "1", "--report-format", "json", "--report-path", report, "--log-opts", ref, dir], dir);
       if (out === "missing") {
-        await raiseIssue({ source: ISSUE.source, key: ISSUE.key, severity: "warning", title: "The secret check for Code sessions is not installed", detail: "Home checks a session's changes with gitleaks before it pushes. Install gitleaks on this computer, then push again." }).catch(() => undefined);
-        throw new CodingSessionError("not_allowed", GITLEAKS_MISSING_LINE);
+        await raiseIssue({ source: ISSUE.source, key: ISSUE.key, severity: "warning", title: "The secret check for Code sessions is not installed", detail: "Home checks a session's changes with gitleaks before it pushes. Ask an admin to install it in Settings, Coding agents, then push again." }).catch(() => undefined);
+        throw trouble("unavailable", GITLEAKS_MISSING_LINE);
       }
       try { await resolveIssue(ISSUE.source, ISSUE.key, { suppressNotification: true }); } catch { /* the row closes on the next good run */ }
       if (out.code === 0) return [];
-      if (out.code !== 1) throw new CodingSessionError("not_allowed", "The secret check could not finish, so Home did not push. Try again; if it repeats, check that gitleaks is up to date.");
+      if (out.code !== 1) throw trouble("failed", "The secret check could not finish, so Home did not push. Try again; if it repeats, check that gitleaks is up to date.");
       try { return findingsFromReport(await readFile(report, "utf8")); }
-      catch { throw new CodingSessionError("not_allowed", "The secret check found something but its report could not be read, so Home did not push. Try again."); }
+      catch { throw trouble("failed", "The secret check found something but its report could not be read, so Home did not push. Try again."); }
     } finally { await rm(work, { recursive: true, force: true }); }
   };
 }

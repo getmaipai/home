@@ -7,7 +7,7 @@
 // the SHA-256 of that lock, so Home refuses a lock that was edited. The install runs `bun install --frozen-lockfile --ignore-scripts` from a staging copy,
 // which fails on any hash that does not match, then Home checks the versions and programs on disk and swaps the staging folder in. Nothing is vendored in
 // the repository: the download happens only when an admin presses Install or Update. Roles in the wizard and Settings: optional add-on, never required.
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, basename } from "node:path";
 import { createHash } from "node:crypto";
 import { appendLogLine } from "@/lib/log";
@@ -44,6 +44,10 @@ export interface AgentInstallDeps {
   run?: (dir: string, env: Record<string, string>) => Promise<{ ok: boolean; detail?: string }>;
   /** The program that runs the adapters (they start with a node shebang): Node on PATH, else Bun. Null when neither is here. */
   runtime?: () => string | null;
+  /** The PATH to look for a secret check tool the person put there themselves (default: this process's PATH). */
+  path?: string;
+  /** True while an outside agent session runs from this folder; the swap waits. Default: none (the ACP launcher registers one). */
+  agentsInUse?: () => boolean;
   /** Gets one release file; tests return a fixture archive. */
   fetchAsset?: (url: string) => Promise<Uint8Array>;
   /** Where package.json, bun.lock and pins.json are (tests point at a copy). */
@@ -78,7 +82,7 @@ function programPaths(root: string, worker: AgentPart): string[] {
   const key = platformKey();
   if (worker === "claude-code") return [join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}`, "claude"), join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}-musl`, "claude")];
   const base = join(root, "node_modules", "@openai", `codex-${key}`, "vendor");
-  try { return (require("node:fs").readdirSync(base) as string[]).map((triple) => join(base, triple, "bin", "codex")); } catch { return []; }
+  try { return readdirSync(base).map((triple) => join(base, triple, "bin", "codex")); } catch { return []; }
 }
 const programOk = (root: string, worker: AgentPart) => worker === "fence" || worker === "gitleaks" || programPaths(root, worker).some((path) => existsSync(path));
 const binOk = (root: string, worker: AgentPart) => worker === "gitleaks" ? existsSync(gitleaksBin(root)) : existsSync(join(root, "node_modules", ".bin", META(worker).bin));
@@ -100,7 +104,7 @@ export function agentProgramPath(program: AgentProgram, opts: { root?: string; p
 const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Code app, using your own ChatGPT or Claude sign-in, fenced to their own folders. Home downloads the two helper programs, the Codex and Claude Code programs they use and the sandbox that fences them (about 800 MB), plus the secret check that runs before anything is pushed. Everything goes into its own data folder and is checked against fixed checksums. Nothing is installed anywhere else on this computer.";
 
 let running: Promise<AgentInstallStatus> | null = null;
-let lastFailure: string | null = null;
+const failures = new Map<string, string>();
 
 export function agentInstallStatus(deps: AgentInstallDeps = {}): AgentInstallStatus {
   return running ? { ...computeStatus(deps), state: "installing", line: "Installing the coding agents. This takes a few minutes.", action: null } : computeStatus(deps);
@@ -111,21 +115,30 @@ function computeStatus(deps: AgentInstallDeps): AgentInstallStatus {
   const pins = agentPins(deps.pinsDir);
   const workers = PARTS.map((worker) => {
     const installed = installedVersion(root, worker === "gitleaks" ? "gitleaks" : META(worker).pkg);
+    if (worker === "gitleaks" && installed === null) {
+      // A secret check the person put on this computer themselves (their PATH, or MAIPAI_GITLEAKS_BIN) works as it is; Home shows it as present.
+      const own = process.env.MAIPAI_GITLEAKS_BIN || Bun.which("gitleaks", { PATH: deps.path ?? process.env.PATH ?? "" } as never);
+      if (own) return { worker, name: NAMES[worker], pinned: pins[worker].version, installed: "on this computer", ok: true };
+    }
     return { worker, name: NAMES[worker], pinned: pins[worker].version, installed, ok: installed === pins[worker].version && binOk(root, worker) && programOk(root, worker) };
   });
   const base = { workers, root, description: DESCRIPTION };
-  if (workers.every((w) => w.installed === null)) {
-    if (lastFailure) return { ...base, state: "failed", line: lastFailure, action: "install" };
+  if (workers.filter((w) => w.worker !== "gitleaks").every((w) => w.installed === null)) {
+    const failure = failures.get(root);
+    if (failure) return { ...base, state: "failed", line: failure, action: "install" };
     return { ...base, state: "not_installed", line: "The Codex and Claude Code helpers are not installed on this home. Press Install to add them (optional).", action: "install" };
   }
-  const old = workers.find((w) => w.installed !== null && w.installed !== w.pinned);
+  const old = workers.find((w) => w.installed !== null && w.installed !== "on this computer" && w.installed !== w.pinned);
   if (old) return { ...base, state: "wrong_version", line: `The ${old.name} helper on this home is version ${old.installed}, but this Home needs ${old.pinned}. Press Update to install the right one.`, action: "update" };
   const missing = workers.find((w) => !w.ok);
   if (missing) return { ...base, state: "broken", line: `The ${missing.name} helper is missing some of its files. Press Update to reinstall it.`, action: "update" };
   return { ...base, state: "ready", line: null, action: null };
 }
 
-const fail = (line: string): AgentInstallStatus => { lastFailure = line; return { ...computeStatus({}), state: "failed", line, action: "install" }; };
+const fail = (line: string, deps: AgentInstallDeps = {}): AgentInstallStatus => { failures.set(deps.root ?? acpRoot(), line); return { ...computeStatus(deps), state: "failed", line, action: "install" }; };
+/** Set by the ACP launcher: true while an outside agent is running. */
+let inUse: () => boolean = () => false;
+export function setAgentsInUseCheck(check: (() => boolean) | null): void { inUse = check ?? (() => false); }
 
 function findRuntime(): string | null {
   const node = Bun.which("node"); if (node) return node;
@@ -155,7 +168,8 @@ function writeLaunchers(root: string, runtime: string): void {
     const bin = join(root, "node_modules", ".bin", meta.bin);
     mkdirSync(dirname(bin), { recursive: true });
     rmSync(bin, { force: true });
-    writeFileSync(bin, `#!/bin/sh\nexec "${runtime}" "${target}" "$@"\n`);
+    // The runtime is looked up each start (Node, then Bun), so an upgrade of Node never leaves a launcher pointing at a path that is gone; the path found at install time is the last resort.
+    writeFileSync(bin, `#!/bin/sh\nrt="$(command -v node 2>/dev/null || command -v bun 2>/dev/null || echo "${runtime}")"\nexec "$rt" "${target}" "$@"\n`);
     chmodSync(bin, 0o755);
   }
 }
@@ -192,45 +206,48 @@ export function installAgents(deps: AgentInstallDeps = {}): Promise<AgentInstall
   if (running) return running;
   running = (async (): Promise<AgentInstallStatus> => {
     const root = deps.root ?? acpRoot();
+    const f = (line: string) => fail(line, { ...deps, root });
     const pinsDir = deps.pinsDir ?? PINS_DIR;
     const pins = agentPins(pinsDir);
-    if (!pins.lockMatches) return fail("The pinned list of coding agent files has changed since this Home was built, so Home will not download from it. Update Home, then try again.");
+    if (!pins.lockMatches) return f("The pinned list of coding agent files has changed since this Home was built, so Home will not download from it. Update Home, then try again.");
     const runtime = (deps.runtime ?? findRuntime)();
-    if (!runtime) return fail("The coding agents need Node.js on this computer to run, and Home could not find it. Install Node.js, then press Install again.");
+    if (!runtime) return f("The coding agents need Node.js on this computer to run, and Home could not find it. Install Node.js, then press Install again.");
+    // Home replaces the whole folder, so it only does that to a folder it made (marker) or an empty or missing one, never one that holds someone else's files.
+    if (existsSync(root) && !existsSync(join(root, ".maipai-agents.json")) && readdirSync(root).length > 0) return f(`The folder ${root} already holds files Home did not put there, so Home will not replace it. Point MAIPAI_ACP_DIR at an empty folder, or move those files, then press Install again.`);
+    if ((deps.agentsInUse ?? inUse)()) return f("A coding agent is running right now, and updating would pull its files out from under it. Finish or stop the coding session, then press Update again.");
     const staging = `${root}.new-${process.pid}`;
+    const cache = join(dirname(root), "acp-cache");
     try {
       rmSync(staging, { recursive: true, force: true });
       mkdirSync(staging, { recursive: true });
       for (const file of ["package.json", "bun.lock"]) cpSync(join(pinsDir, file), join(staging, file));
-      const cache = join(dirname(root), "acp-cache");
       const result = await (deps.run ?? bunInstall)(staging, { BUN_INSTALL_CACHE_DIR: cache, npm_config_cache: cache });
       if (!result.ok) {
         appendLogLine(`coding agents install failed: ${result.detail ?? "unknown"}`);
-        return fail("Home could not download the coding agents. Check that this computer is online, then press Install again.");
+        return f("Home could not download the coding agents. Check that this computer is online, then press Install again.");
       }
       for (const worker of NPM_PARTS) {
         const found = installedVersion(staging, META(worker).pkg);
-        if (found !== pins[worker].version) return fail(`The downloaded ${NAMES[worker]} helper is version ${found ?? "unknown"}, not the ${pins[worker].version} this Home needs. Nothing was changed. Press Install again; if it keeps happening, update Home.`);
-        if (!programOk(staging, worker)) return fail(`The ${NAMES[worker]} program for this computer (${platformKey()}) was not in the download. Nothing was changed. This kind of computer may not be supported yet.`);
+        if (found !== pins[worker].version) return f(`The downloaded ${NAMES[worker]} helper is version ${found ?? "unknown"}, not the ${pins[worker].version} this Home needs. Nothing was changed. Press Install again; if it keeps happening, update Home.`);
+        if (!programOk(staging, worker)) return f(`The ${NAMES[worker]} program for this computer (${platformKey()}) was not in the download. Nothing was changed. This kind of computer may not be supported yet.`);
       }
       writeLaunchers(staging, runtime);
       const secret = await installGitleaks(staging, pinsDir, deps.fetchAsset ?? realFetchAsset);
-      if (secret) return fail(secret);
+      if (secret) return f(secret);
       const old = `${root}.old-${process.pid}`;
       rmSync(old, { recursive: true, force: true });
       if (existsSync(root)) renameSync(root, old);
       try { renameSync(staging, root); } catch (error) { if (existsSync(old)) renameSync(old, root); throw error; }
       rmSync(old, { recursive: true, force: true });
       writeFileSync(join(root, ".maipai-agents.json"), JSON.stringify({ lockSha256: createHash("sha256").update(readFileSync(join(pinsDir, "bun.lock"))).digest("hex"), installedAt: new Date().toISOString() }));
-      rmSync(cache, { recursive: true, force: true }); // the download cache would double the disk use
-      lastFailure = null;
+      failures.delete(root);
       return computeStatus({ ...deps, root });
     } catch (error) {
       appendLogLine(`coding agents install error: ${error instanceof Error ? error.message : String(error)}`);
-      return fail("Home could not finish installing the coding agents. Press Install again; if it fails twice, check the disk has about 1 GB free.");
-    } finally { rmSync(staging, { recursive: true, force: true }); }
+      return f("Home could not finish installing the coding agents. Press Install again; if it fails twice, check the disk has about 1 GB free.");
+    } finally { rmSync(staging, { recursive: true, force: true }); rmSync(cache, { recursive: true, force: true }); /* the download cache would double the disk use */ }
   })().finally(() => { running = null; });
   return running;
 }
 
-export const __resetAgentInstallForTests = () => { running = null; lastFailure = null; };
+export const __resetAgentInstallForTests = () => { running = null; failures.clear(); inUse = () => false; };

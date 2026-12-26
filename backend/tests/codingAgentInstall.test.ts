@@ -6,10 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ACP_ADAPTERS } from "@/lib/codingAcp";
 import { createHash } from "node:crypto";
+import { CodingSessionError } from "@/lib/codingSessions";
+import { secretCheckTrouble } from "@/lib/codingGitleaks";
 import { FENCE_PART, __resetAgentInstallForTests, agentInstallStatus, gitleaksPin, agentPins, agentProgramPath, installAgents, platformKey, type AgentInstallDeps } from "@/lib/codingAgentInstall";
 
 let work = "";
-beforeEach(() => { __resetAgentInstallForTests(); work = mkdtempSync(join(tmpdir(), "agent-install-")); });
+beforeEach(() => { delete process.env.MAIPAI_GITLEAKS_BIN; __resetAgentInstallForTests(); work = mkdtempSync(join(tmpdir(), "agent-install-")); });
 afterEach(() => { rmSync(work, { recursive: true, force: true }); });
 
 /** A fixture archive holding what the real install leaves: both adapters at a version, their bins, and the two platform programs. */
@@ -53,7 +55,7 @@ const unpackRunner = (tgz: string): AgentInstallDeps["run"] => async (dir) => {
   return result.exitCode === 0 ? { ok: true } : { ok: false, detail: "tar failed" };
 };
 const goodVersions = () => ({ codex: ACP_ADAPTERS.codex.version, claude: ACP_ADAPTERS["claude-code"].version });
-const deps = (over: Partial<AgentInstallDeps> = {}): AgentInstallDeps => { const gl = gitleaksFixture(); return { root: join(work, "data", "acp"), runtime: () => process.execPath, pinsDir: gl.pinsDir, fetchAsset: gl.fetchAsset, ...over, run: over.run ?? unpackRunner(fixtureArchive(goodVersions())) }; };
+const deps = (over: Partial<AgentInstallDeps> = {}): AgentInstallDeps => { const gl = gitleaksFixture(); return { root: join(work, "data", "acp"), runtime: () => process.execPath, pinsDir: gl.pinsDir, fetchAsset: gl.fetchAsset, path: "/nonexistent-bin", ...over, run: over.run ?? unpackRunner(fixtureArchive(goodVersions())) }; };
 
 describe("finding the claude and codex programs", () => {
   test("a computer with neither on PATH still finds the ones this hub installed, and says null before the install", async () => {
@@ -121,6 +123,56 @@ describe("gitleaks, the secret check", () => {
   });
 });
 
+describe("what the install will and will not touch", () => {
+  test("a folder that holds someone else's files is refused, and left exactly as it was", async () => {
+    const d = deps();
+    mkdirSync(d.root!, { recursive: true });
+    writeFileSync(join(d.root!, "mine.txt"), "keep");
+    const result = await installAgents(d);
+    expect(result.state).toBe("failed");
+    expect(result.line).toContain("already holds files");
+    expect(readFileSync(join(d.root!, "mine.txt"), "utf8")).toBe("keep");
+    expect(existsSync(join(d.root!, "node_modules"))).toBe(false);
+  });
+  test("an empty folder, or one Home made before, is replaced", async () => {
+    const d = deps();
+    mkdirSync(d.root!, { recursive: true });
+    expect((await installAgents(d)).state).toBe("ready");
+    expect((await installAgents(deps({ root: d.root }))).state).toBe("ready");
+  });
+  test("an update waits while an outside agent is running", async () => {
+    const d = deps({ agentsInUse: () => true });
+    const result = await installAgents(d);
+    expect(result.state).toBe("failed");
+    expect(result.line).toContain("running right now");
+    expect(existsSync(d.root!)).toBe(false);
+  });
+  test("a failed install still removes the download cache, and reports against its own folder", async () => {
+    const d = deps({ run: async () => { mkdirSync(join(work, "data", "acp-cache"), { recursive: true }); return { ok: false, detail: "x" }; } });
+    await installAgents(d);
+    expect(existsSync(join(work, "data", "acp-cache"))).toBe(false);
+    expect(agentInstallStatus(d).state).toBe("failed");
+    expect(agentInstallStatus(deps({ root: join(work, "other", "acp") })).state).toBe("not_installed");
+  });
+  test("the launcher looks up Node or Bun when it starts, not a path fixed at install", async () => {
+    const d = deps({ runtime: () => "/old/node/that/is/gone" });
+    await installAgents(d);
+    const text = readFileSync(join(d.root!, "node_modules", ".bin", "codex-acp"), "utf8");
+    expect(text).toContain("command -v node");
+    const ran = Bun.spawnSync([join(d.root!, "node_modules", ".bin", "codex-acp")]);
+    expect(ran.stderr.toString()).not.toContain("No such file");
+  });
+  test("a secret check the person installed themselves counts as present", () => {
+    const dir = join(work, "mybin"); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "gitleaks"), "#!/bin/sh\n", { mode: 0o755 });
+    const status = agentInstallStatus(deps({ path: dir }));
+    expect(status.workers.find((w) => w.worker === "gitleaks")).toMatchObject({ ok: true, installed: "on this computer" });
+  });
+  test("only the secret check's own trouble is told apart from other session errors", () => {
+    expect(secretCheckTrouble(new CodingSessionError("not_allowed", "x"))).toBeNull();
+  });
+});
+
 describe("pins", () => {
   test("the pinned versions are the ones the ACP launcher names, and the lock matches its recorded hash", () => {
     const pins = agentPins();
@@ -162,6 +214,8 @@ describe("install", () => {
   test("a version that is not the pin shows a plain message with an Update action, and Update fixes it", async () => {
     const d = deps({ run: unpackRunner(fixtureArchive({ codex: "1.0.0", claude: goodVersions().claude })) });
     // An older install already on disk (what a pin bump leaves behind).
+    mkdirSync(d.root!, { recursive: true });
+    writeFileSync(join(d.root!, ".maipai-agents.json"), "{}");
     mkdirSync(join(d.root, "node_modules", "@agentclientprotocol", "codex-acp"), { recursive: true });
     writeFileSync(join(d.root, "node_modules", "@agentclientprotocol", "codex-acp", "package.json"), JSON.stringify({ version: "1.0.0" }));
     const status = agentInstallStatus(d);
