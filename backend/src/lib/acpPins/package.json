@@ -1,0 +1,9 @@
+{
+  "name": "maipai-acp-agents",
+  "private": true,
+  "description": "The coding agents Home can launch over ACP, pinned exactly. Installed into the hub's data folder by lib/codingAgentInstall.ts, never into a global location.",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.119.2",
+    "@agentclientprotocol/codex-acp": "2.18.0"
+  }
+}
