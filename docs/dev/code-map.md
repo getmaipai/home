@@ -241,7 +241,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/projects/ProjectsPage.tsx` | ProjectEntry, ProjectsPage |
 | `frontend/src/apps/projects/ProjectsRoutes.tsx` | ProjectsRoutes |
 | `frontend/src/apps/projects/StateBadge.tsx` | stateBadgeProps |
-| `frontend/src/apps/projects/projectsTestKit.tsx` | session, SESSIONS, ENVIRONMENTS, person, hubAnswers, renderAt |
+| `frontend/src/apps/projects/WorktreeRow.tsx` | WorktreeRow |
+| `frontend/src/apps/projects/projectErrors.tsx` | sentenceOf, refusal |
+| `frontend/src/apps/projects/projectsTestKit.tsx` | session, SESSIONS, PROJECTS, worktree, WORKTREES, person |
 | `frontend/src/apps/reminders/ComingUpRow.tsx` | TimerCountdown, ComingUpRow |
 | `frontend/src/apps/reminders/CreateListSheet.tsx` | CreateListSheet |
 | `frontend/src/apps/reminders/DeviceSchedulesView.tsx` | DeviceSchedulesView |
