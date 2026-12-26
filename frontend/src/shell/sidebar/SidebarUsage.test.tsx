@@ -4,11 +4,28 @@ import { SidebarUsage } from "@/shell/sidebar/SidebarUsage";
 
 afterEach(cleanup);
 
-test("coding on: each meter says what it measures and when it resets, not a bare percent", () => {
+const rowFor = (container: HTMLElement, name: string) => Array.from(container.querySelectorAll('[data-slot="sidebar-usage-row"]')).find((r) => r.firstElementChild!.textContent === name)!;
+const figureOf = (row: Element) => row.lastElementChild!.textContent;
+
+test("coding on: one compact line per worker, name and percent with its window", () => {
   const view = render(<SidebarUsage codingOn />);
-  expect(view.container.textContent).toContain("41% of the 5 hour limit used. Resets in 2 h 10 min");
-  expect(view.container.textContent).toContain("18% of the weekly limit used");
+  expect(view.container.querySelectorAll('[data-slot="sidebar-usage-row"]').length).toBe(2);
+  expect(figureOf(rowFor(view.container, "Claude Code"))).toBe("23% weekly");
+  expect(figureOf(rowFor(view.container, "Codex"))).toBe("41% 5 hour");
   expect(view.container.textContent).not.toContain("Local coder");
+});
+
+test("Claude Code never shows a 5 hour meter", () => {
+  const view = render(<SidebarUsage codingOn />);
+  expect(rowFor(view.container, "Claude Code").textContent).not.toContain("5 hour");
+});
+
+test("the reset time lives in the title, not in a second line of text", () => {
+  const view = render(<SidebarUsage codingOn />);
+  const row = rowFor(view.container, "Claude Code");
+  expect(row.getAttribute("title")).toContain("Resets on Monday");
+  expect(row.textContent).not.toContain("Resets");
+  expect(Array.from(row.children).map((c) => c.tagName)).toEqual(["SPAN", "DIV", "SPAN"]);
 });
 
 test("coding off: no usage block", () => {

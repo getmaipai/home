@@ -52,8 +52,8 @@ describe("Usage page (fixture data)", () => {
     const view = open(<AgentUsageSettings person={sage} />);
     expect(view.getAllByRole("region").length).toBe(AGENT_USAGE.length);
     const meters = (name: string) => within(view.getByRole("region", { name })).queryAllByRole("progressbar");
-    expect(meters("Claude Code").length).toBe(2);
-    expect(meters("Codex").length).toBe(1);
+    expect(meters("Claude Code").length).toBe(1);
+    expect(meters("Codex").length).toBe(2);
     expect(meters("Local coder").length).toBe(0);
     expect(meters("Claude API").length).toBe(0);
   });

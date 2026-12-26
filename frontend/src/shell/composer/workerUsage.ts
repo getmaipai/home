@@ -32,11 +32,13 @@ const NEAR_AT = 80;
 export const limitState = (usedPct: number): Exclude<WorkerUsageState, "unavailable"> => (usedPct >= 100 ? "capped" : usedPct >= NEAR_AT ? "near" : "ok");
 const RANK: Record<WorkerUsageState, number> = { unavailable: 0, ok: 1, near: 2, capped: 3 };
 
-const windowName = (label: string): LimitWindowName => (/5|five/i.test(label) ? "5 hour" : "weekly");
+/** A label that names neither window is not a meter: null, never guessed as weekly. */
+const windowName = (label: string): LimitWindowName | null => (/\b(5|five)[- ]?h(ou)?r/i.test(label) ? "5 hour" : /week|7[- ]?day/i.test(label) ? "weekly" : null);
 
-function toWindow(limit: UsageSource["limits"][number]): UsageWindow {
+function toWindow(limit: UsageSource["limits"][number]): UsageWindow | null {
   const usedPct = Math.round(limit.percent);
   const window = windowName(limit.label);
+  if (!window) return null;
   return {
     window, usedPct, state: limitState(usedPct),
     words: i18n._({ id: "{percent}% of the {window} limit used", message: "{percent}% of the {window} limit used", values: { percent: usedPct, window: window === "5 hour" ? i18n._({ id: "5 hour", message: "5 hour" }) : i18n._({ id: "weekly", message: "weekly" }) } }),
@@ -46,7 +48,8 @@ function toWindow(limit: UsageSource["limits"][number]): UsageWindow {
 
 export function buildWorkerUsage(sources: readonly UsageSource[]): WorkerUsage[] {
   return sources.map((source) => {
-    const windows = source.ready && source.limits.length > 0 ? source.limits.map(toWindow) : null;
+    const known = source.ready ? source.limits.map(toWindow).filter((w): w is UsageWindow => w !== null) : [];
+    const windows = known.length > 0 ? known : null;
     const state = windows ? windows.reduce<WorkerUsageState>((worst, w) => (RANK[w.state] > RANK[worst] ? w.state : worst), "ok") : "unavailable";
     return { id: source.id, label: source.name, windows, state };
   });

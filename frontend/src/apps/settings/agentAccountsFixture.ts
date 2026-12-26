@@ -39,11 +39,11 @@ export interface AgentUsage {
 
 export const AGENT_USAGE: readonly AgentUsage[] = [
   { id: "local", daily: [210_000, 340_000, 120_000, 410_000, 160_000, 0, 0], lastWeekTokens: 1_020_000, limits: [] },
-  { id: "claude-code", daily: [80_000, 190_000, 140_000, 260_000, 172_000, 0, 0], lastWeekTokens: 752_000, costUsd: 4.1, limits: [
+  { id: "claude-code", daily: [80_000, 190_000, 140_000, 260_000, 172_000, 0, 0], lastWeekTokens: 752_000, costUsd: 4.1, limits: [{ label: "Weekly limit", percent: 23, resets: "on Monday" }] },
+  { id: "codex", daily: [0, 60_000, 90_000, 20_000, 141_000, 0, 0], lastWeekTokens: 355_000, limits: [
     { label: "5-hour window", percent: 41, resets: "in 2 h 10 min" },
-    { label: "7-day window", percent: 23, resets: "on Monday" },
+    { label: "Weekly limit", percent: 18, resets: "on Monday" },
   ] },
-  { id: "codex", daily: [0, 60_000, 90_000, 20_000, 141_000, 0, 0], lastWeekTokens: 355_000, limits: [{ label: "Weekly limit", percent: 18, resets: "on Monday" }] },
   { id: "claude-api", daily: [0, 0, 0, 0, 0, 0, 0], lastWeekTokens: 0, limits: [] },
 ];
 

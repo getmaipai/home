@@ -49,7 +49,7 @@ export function codeAgentFixtures(): readonly CodeAgentFixture[] {
     { id: "claude-code", name: "Claude Code", note: words("Your Claude subscription, through Claude Code", "Your Claude subscription, through Claude Code"), ready: true, usage: "41%",
       models: [{ value: "fable-5.2", label: "Fable 5.2", detail: words("most capable", "most capable") }, { value: "opus-5.5", label: "Opus 5.5", detail: words("hard problems", "hard problems") }, { value: "sonnet-5.5", label: "Sonnet 5.5", detail: words("everyday coding", "everyday coding") }, { value: "haiku-5.5", label: "Haiku 5.5", detail: words("fast and light", "fast and light") }],
       efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "high",
-      meters: [{ id: "5h", label: words("5 hour limit", "5 hour limit"), value: words("41% used, resets 4:10", "41% used, resets 4:10"), percent: 41 }, { id: "week", label: words("Week", "Week"), value: words("63% used", "63% used"), percent: 63 }] },
+      meters: [{ id: "week", label: words("Weekly limit", "Weekly limit"), value: words("23% used", "23% used"), percent: 23 }] },
     { id: "codex", name: "Codex", note: words("Your ChatGPT plan, through Codex", "Your ChatGPT plan, through Codex"), ready: true, usage: "18%",
       models: [{ value: "gpt-6-luna", label: "GPT-6 Luna", detail: words("listed by Codex", "listed by Codex") }],
       efforts: ["low", "medium", "high", "xhigh"], defaultModel: "gpt-6-luna", defaultEffort: "medium",
