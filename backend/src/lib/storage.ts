@@ -266,7 +266,7 @@ export async function checkDiskFull(read: () => DiskUsage = diskUsage): Promise<
   const stackKeys = new Set<string>();
   if (stack) for (const volume of stack.volumes) {
     let correlatedDevice: number | undefined;
-    if (correlatedDevice === undefined) { try { correlatedDevice = statSync(volume.path).dev; } catch {} }
+    try { correlatedDevice = statSync(volume.path).dev; } catch { /* unreadable volume: keyed by its path below */ }
     if (correlatedDevice !== undefined) stackDevices.add(correlatedDevice);
     const currentKey = correlatedDevice === undefined ? `${ISSUE_KEY}:stack:${volume.path}` : `${ISSUE_KEY}:device:${correlatedDevice}`;
     stackKeys.add(currentKey);
@@ -291,7 +291,7 @@ export async function checkDiskFull(read: () => DiskUsage = diskUsage): Promise<
 async function raiseDiskIssue(key: string, level: DiskLevel, stackOwned: boolean): Promise<void> {
   const critical = level === "critical";
   await raiseIssue({ source: ISSUE_SOURCE, key, severity: critical ? "error" : "warning", title: critical ? "The hub is almost out of room" : "The hub's storage is getting full", detail: critical ? "There is not enough room left for new downloads, backups or picture, video and music making. Open Settings, Models and storage to free up space." : "Free space is getting low. Open Settings, Models and storage to see what can be cleared safely before it runs short.", learnMore: FIX_LINK, notifyOnEscalation: true });
-  if (level === "warn" && !stackOwned) void trigger("storage.disk_warning", { title: "The hub's storage is getting full" }).catch(() => {});
+  if (level === "warn" && !stackOwned) void trigger("storage.disk_warning", { title: "The hub's storage is getting full" }).catch((err) => console.warn(`[storage] the low-space notice was not sent: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 /** DISK-GUARD-05: refreshes the one Repairs row from the Stack's selected-file check. */

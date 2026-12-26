@@ -174,6 +174,6 @@ export function replaceSetupStep(
   });
   db.update(setupState).set({ value: JSON.stringify({ ...next, ...(storageChoice ? { [STORAGE_CHOICE_KEY]: storageChoice } : {}), ...(memoryAnswerGb ? { [MEMORY_ANSWER_KEY]: memoryAnswerGb } : {}), ...(installSelection ? { [INSTALL_SELECTION_KEY]: installSelection } : {}), ...(codingChoice ? { [CODING_CHOICE_KEY]: codingChoice } : {}) }) }).where(eq(setupState.slot, 1)).run();
   // The wizard just finished installing: have the models loaded before the first message.
-  if (done) void import("@/lib/stackWarmup").then((module) => module.warmStack()).catch(() => {});
+  if (done) void import("@/lib/stackWarmup").then((module) => module.warmStack()).catch((err) => console.warn(`[setup] the models were not warmed after setup: ${err instanceof Error ? err.message : String(err)}`));
   return next;
 }
