@@ -1788,6 +1788,7 @@ msgstr "+{additions} -{deletions}"
 #. js-lingui-explicit-id
 #: src/shell/InstallDock.tsx:286
 #: src/shell/InstallDock.tsx:314
+#: src/shell/QueuedChips.tsx:32
 msgid "+{count} more"
 msgstr "+{count} more"
 
@@ -12891,14 +12892,9 @@ msgstr "Edit"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:122
-#: src/shell/ChatWorkspaceQueue.tsx:29
+#: src/shell/QueuedChips.tsx:25
 msgid "Edit \"{text}\""
 msgstr "Edit \"{text}\""
-
-#. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceQueue.tsx:29
-msgid "Edit {n}"
-msgstr "Edit {n}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:71
@@ -29603,6 +29599,7 @@ msgid "Queue message"
 msgstr "Queue message"
 
 #. js-lingui-explicit-id
+#: src/shell/QueuedChips.tsx:24
 #: src/shell/workStateWords.ts:7
 msgid "Queued"
 msgstr "Queued"
@@ -30424,6 +30421,11 @@ msgstr "Remix this song"
 #: src/shell/pages/WikipediaPage.tsx:100
 msgid "Remove"
 msgstr "Remove"
+
+#. js-lingui-explicit-id
+#: src/shell/QueuedChips.tsx:27
+msgid "Remove \"{text}\" from the queue"
+msgstr "Remove \"{text}\" from the queue"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:100
@@ -33185,6 +33187,11 @@ msgstr "Send marked range"
 #: src/lib/settingCopy.generated.ts:1373
 msgid "setting.notifications.brief.ready.telegram.label"
 msgstr "Send my note to Telegram"
+
+#. js-lingui-explicit-id
+#: src/shell/QueuedChips.tsx:26
+msgid "Send now"
+msgstr "Send now"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:147
@@ -39583,11 +39590,6 @@ msgstr "The weather needs a Home location."
 #: src/shell/pages/ActivityPage.tsx:199
 msgid "The work was not stopped"
 msgstr "The work was not stopped"
-
-#. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceQueue.tsx:28
-msgid "The workspace is busy"
-msgstr "The workspace is busy"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:112
