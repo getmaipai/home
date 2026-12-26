@@ -47,7 +47,9 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
       if (meta.toolName === "Agent" || meta.toolName === "Task") {
         open.add(`helper:${id}`);
         const task = typeof update.rawInput?.description === "string" ? update.rawInput.description : typeof update.rawInput?.prompt === "string" ? update.rawInput.prompt : undefined;
-        return [{ kind: "helper_start", detail: { helper_id: id.slice(0, 200), name: String(update.title ?? meta.toolName).slice(0, 200), ...(task ? { task: task.slice(0, 2000) } : {}) } }];
+        const started: CodingStreamEvent = { kind: "helper_start", detail: { helper_id: id.slice(0, 200), name: String(update.title ?? meta.toolName).slice(0, 200), ...(task ? { task: task.slice(0, 2000) } : {}) } };
+        if (update.status === "completed" || update.status === "failed") { open.delete(`helper:${id}`); return [started, { kind: "helper_end", detail: { helper_id: id.slice(0, 200), status: update.status === "failed" ? "failed" : "done" } }]; }
+        return [started];
       }
       const parent = typeof meta.parentToolUseId === "string" && open.has(`helper:${meta.parentToolUseId}`) ? meta.parentToolUseId : null;
       open.add(id);
@@ -199,7 +201,6 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
   const adapter = ACP_ADAPTERS[deps.worker];
   const launch = deps.launch ?? (() => acpLaunchFor(deps.worker));
   const store = deps.store ?? trailSessionStore;
-  const applied = new Map<string, string>();
   return {
     ready: (sessionId) => {
       const person = sessionId ? deps.personOf(sessionId) : null;
@@ -221,7 +222,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             if (!live) return;
             const up = u as Record<string, any>;
             if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) limits = found; if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
-            for (const d of diffsOf(up)) if (!wrote.has(d.path)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
+            // A file is recorded as written only when its tool call completed, never while the ask is still open or after a deny.
+            if (up.sessionUpdate === "tool_call_update" && up.status === "completed") for (const d of diffsOf(up)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
             for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
           onPermission: async (ask) => {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
@@ -247,12 +249,11 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         if (offered.models.length || offered.efforts.length) recordAcpChoices(input.sessionId, offered);
         // The person's model and effort, applied at the start of every turn when they differ from what this adapter session already has.
         const want = deps.choices?.({ personId, sessionId: input.sessionId }) ?? {};
-        const key = `${input.sessionId}:${acpId}`; const wantKey = `${want.model ?? ""}|${want.effort ?? ""}`;
-        if (applied.get(key) !== wantKey) {
+        // Each turn starts a fresh adapter process, so the choice is sent every turn; a change mid-session applies from the next message.
+        {
           if (want.model) { try { await client.request("session/set_model", { sessionId: acpId, modelId: want.model }, 20_000); } catch { /* an adapter without model choice keeps its own */ } }
           const effortOption = offered.efforts[0]?.id ?? "reasoning_effort";
           if (want.effort) { try { await client.request("session/set_config_option", { sessionId: acpId, configId: effortOption, value: want.effort }, 20_000); } catch { /* same */ } }
-          applied.set(key, wantKey);
         }
         // Claude Code asks for permission only in its default mode; the auto mode would run commands with no ask.
         if (deps.worker === "claude-code") { try { await client.request("session/set_mode", { sessionId: acpId, modeId: "default" }, 20_000); } catch { /* an adapter without modes already asks */ } }
@@ -263,7 +264,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         const response = await client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] });
         await deps.hooks?.afterPrompt?.(client, response, { personId, sessionId: input.sessionId, worker: deps.worker, host });
         const usage = usageOfResponse(response);
-        if (usage) host.stream?.({ kind: "usage", detail: { ...usage, ...(limits.length ? { limits } : {}) } });
+        // Limits alone still reach the meter when the response carried no token usage.
+        if (usage || limits.length) host.stream?.({ kind: "usage", detail: { ...(usage ?? { input_tokens: 0, output_tokens: 0 }), ...(limits.length ? { limits } : {}) } });
         if (response?.stopReason === "refusal") throw new CodingTurnError("model_refused");
         return usage ? { usage: { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } } : {};
       } catch (error) {

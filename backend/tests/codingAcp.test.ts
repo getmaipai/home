@@ -131,8 +131,23 @@ describe("generic seams for the worker sessions", () => {
   test("4: a diff block on a tool update records the file as written and says what changed", async () => {
     const emitted: unknown[] = []; const h = host(); const hh = { ...h.h, emit: (e: unknown) => { emitted.push(e); } } as CodingHost;
     await run(mk("p1", { store: nostore }), "csess-aaaaaa", "diff", hh);
-    expect(emitted).toContainEqual({ kind: "file_write", path: "a.ts" });
+    expect(emitted.filter((e) => JSON.stringify(e) === JSON.stringify({ kind: "file_write", path: "a.ts" }))).toHaveLength(1);
+    // a pending call that already carries a diff is not a write yet
+    const pending: unknown[] = []; const none = { ...host().h, emit: (e: unknown) => { pending.push(e); } } as CodingHost;
+    void none; expect(mapAcpUpdate({ sessionUpdate: "tool_call", toolCallId: "p1", kind: "edit", status: "pending", content: [{ type: "diff", path: "b.ts", newText: "x" }] }, new Set())[0]!.kind).toBe("tool_start");
     expect(String(h.streamed.find((e) => e.kind === "tool_end")!.detail.output)).toContain("a.ts (+2 -1)");
+  });
+  test("limits alone still make a usage event; a terminal Agent call closes its helper at once", async () => {
+    expect(mapAcpUpdate({ sessionUpdate: "tool_call", toolCallId: "h9", title: "Explore", kind: "think", status: "completed", _meta: { claudeCode: { toolName: "Agent" } } }, new Set()).map((e) => e.kind)).toEqual(["helper_start", "helper_end"]);
+    const h = host(); await run(mk("p1", { worker: "claude-code", store: nostore }), "csess-aaaaaa", "limits nousage", h.h);
+    const usage = h.streamed.find((e) => e.kind === "usage")!; expect(usage.detail.limits).toHaveLength(1); expect(usage.detail.input_tokens).toBe(0);
+  });
+  test("2b: the choice is sent again on a later turn, since each turn is a fresh adapter process", async () => {
+    const store = new Map<string, string>(); const s = { get: (_p: string, id: string) => store.get(id) ?? null, set: (_p: string, id: string, v: string) => { store.set(id, v); } };
+    const agent = mk("p1", { store: s, choices: () => ({ model: "m-big" }) });
+    await run(agent, "csess-aaaaaa", "plain", host().h);
+    const h = host(); await run(agent, "csess-aaaaaa", "report", h.h);
+    expect(h.streamed.map((e) => String(e.detail.text ?? "")).join("")).toContain("model=m-big");
   });
   test("5: an ask offers allow once, allow for this session and deny; the answer still goes back as allow_once or reject_once", async () => {
     const h = host(); await run(mk("p1", { store: nostore }), "csess-aaaaaa", "ask", h.h);
