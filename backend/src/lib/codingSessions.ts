@@ -2,7 +2,7 @@
 // spec `coding-session`. Its `tier` is the person's stored wish: it survives a restart, and every turn clamps it again and writes the corrected value
 // back (`correctStoredTier`). `model_id` is provenance written from the agent's reply, never a choice, and Home never maps a tier to a model (rule E).
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
 import { db, sqlite } from "@/db";
@@ -426,12 +426,15 @@ export function markSessionDeleted(person: Pick<PersonRow, "id">, id: string): b
   return true;
 }
 
+const DEV_SEED_PROVENANCE = "dev-seed";
+
 /** Startup: a turn does not survive a restart (its transcript store is a later slice), so a session that was queued or working reads as idle again. The stored tier stays. */
 export function settleSessionsAtStartup(): number {
   // No turn outlives Home, so no turn key may: an agent on a paired computer can still be running with one.
   revokeAllSessionKeys();
   // CODE-FIX-01: a failed session is settled too: nobody can still be looking at that failure, so it gets a stopped message and goes quiet with its reason kept.
-  const failed = db.select().from(codingSessions).where(eq(codingSessions.state, "failed")).all();
+  // The dev workbench's demo sessions (provenance `dev-seed`, written only by scripts/seedCodeDemo.ts) keep the state they were seeded with: no real turn ever ran for them.
+  const failed = db.select().from(codingSessions).where(and(eq(codingSessions.state, "failed"), ne(codingSessions.provenance, DEV_SEED_PROVENANCE))).all();
   for (const row of failed) {
     const kept = readLastErrorStopFromParts(row.personId, row.id, () => ownerOf(row.personId));
     appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: kept?.code ?? "restarted" }] });
@@ -439,7 +442,7 @@ export function settleSessionsAtStartup(): number {
   }
   // W1-F: a session that was mid-turn when Home stopped is settled too. An approval nobody could answer is dismissed, one stopped line says where it ended, and the
   // session goes quiet so Resume can pick it up.
-  const busy = db.select().from(codingSessions).where(inArray(codingSessions.state, ["queued", "starting", "working", "needs_you"])).all();
+  const busy = db.select().from(codingSessions).where(and(inArray(codingSessions.state, ["queued", "starting", "working", "needs_you"]), ne(codingSessions.provenance, DEV_SEED_PROVENANCE))).all();
   for (const row of busy) {
     const messages = listCodingMessages(row.personId, row.id);
     for (const message of messages) {

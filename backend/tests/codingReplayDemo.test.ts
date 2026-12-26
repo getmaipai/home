@@ -1,7 +1,7 @@
 // P1-DEMO-01 and P1-DEMO-02: a replay agent that plays scripted events with no engine, and the demo Code sessions the dev workbench seeds for Sage.
 import { afterEach, describe, expect, test } from "bun:test";
 import { sqlite } from "@/db";
-import { codingSessionRefusal, createCodingSession, listCodingSessions } from "@/lib/codingSessions";
+import { codingSessionRefusal, createCodingSession, listCodingSessions, settleSessionsAtStartup } from "@/lib/codingSessions";
 import { setCodingRuntime, submitTurn, turnFinished, __resetCodingTurnsForTests } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
@@ -113,5 +113,24 @@ describe("the demo sessions as chat rows", () => {
       expect(parts).toBe(messages);
     }
     expect(ensureWorkspaceConversationsFor(sage)).toBe(0);
+  });
+});
+
+describe("the demo states survive a restart", () => {
+  const EXPECTED: Record<string, string> = {
+    "csess-demoactive": "needs_you", "csess-demopara": "working", "csess-demoparb": "working", "csess-demopara1": "working", "csess-demopara2": "needs_you",
+    "csess-demoparb1": "working", "csess-demofailed": "failed", "csess-demodone": "done", "csess-demoidlea": "idle", "csess-demoidleb": "done", "csess-demohandoff": "idle",
+    "csess-demopara3": "done", "csess-demoparb2": "done",
+  };
+  test("the list reports the seeded states, and a hub start does not settle a demo session; a real busy session still settles", () => {
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id, "clover");
+    const real = createCodingSession(sage, input({ mode: "ask" }));
+    sqlite.query("UPDATE coding_sessions SET state = 'working' WHERE id = ?").run(real.id);
+    const read = () => Object.fromEntries(listCodingSessions(sage).map((x) => [x.id, x.state]));
+    expect(read()).toMatchObject(EXPECTED);
+    settleSessionsAtStartup(); settleSessionsAtStartup();
+    expect(read()).toMatchObject(EXPECTED);
+    expect(read()[real.id]).toBe("idle");
   });
 });
