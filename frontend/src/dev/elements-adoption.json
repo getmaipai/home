@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T00:07:37.217Z",
+  "generatedAt": "2026-12-26T00:15:48.627Z",
   "kitTag": "ui-v0.5.1012",
   "items": [
     {
@@ -510,7 +510,7 @@
       "group": "charts/data",
       "verdict": "wire-after",
       "verdictReason": "Deferred until StructuredPart kind \"chart\" in backend/src/wire.ts and lib/composer.ts structuredPartForOutcomes.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "chat-header.tsx",
