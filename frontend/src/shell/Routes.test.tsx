@@ -920,3 +920,58 @@ describe("reminder aliases", () => {
     await waitFor(() => expect(view.getByText("/reminders").textContent).toBe("/reminders"));
   });
 });
+
+describe("coding chat right pane", () => {
+  const codeView = { session: { id: "csess-1", title: "t", mode: "ask", state: "idle", repo: { kind: "none", base_branch: "main", work_branch: "b" }, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-25T00:00:00Z" }, requests: [], queued_messages: [], terminal_allowed: false, coding_notice: null, waiting: null };
+  async function renderShell(settings: Array<{ key: string; value: unknown }>, workspace: string | null) {
+    const originalFetch = globalThis.fetch;
+    window.localStorage.removeItem("maipai.ambient.pane");
+    window.localStorage.removeItem("maipai.coding.pane");
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input.toString(), "http://home");
+      if (url.pathname === "/api/setup-checklist" || url.pathname === "/api/apps" || url.pathname === "/api/jobs") return Promise.resolve(Response.json([]));
+      if (url.pathname === "/api/settings") return Promise.resolve(Response.json(settings.map((s) => ({ scope: "person:person-abc123", ...s }))));
+      if (url.pathname === "/api/health") return Promise.resolve(healthResponse());
+      if (url.pathname.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers: [], last: "standard" }));
+      if (url.pathname === "/api/code/sessions/csess-1") return Promise.resolve(Response.json(codeView));
+      if (url.pathname.startsWith("/api/code/sessions/csess-1/messages")) return Promise.resolve(Response.json({ messages: [], has_earlier: false }));
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+    const { setChatWorkspace } = await import("@/shell/chatWorkspacePane");
+    setChatWorkspace(workspace, workspace ? "conv-1" : null);
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/ambient-test"]}><ToastProvider><Routes person={makePerson()} onSignedIn={() => {}} /></ToastProvider></MemoryRouter>);
+    return { view, restore: () => { globalThis.fetch = originalFetch; setChatWorkspace(null); } };
+  }
+
+  test("a coding chat opens its pane by default, with no companion docked", async () => {
+    const { view, restore } = await renderShell([{ key: "companions.allowed", value: false }], "csess-1");
+    try {
+      expect(await view.findByRole("tab", { name: "Changes" })).toBeTruthy();
+      expect(view.getByRole("button", { name: "Close pane" })).toBeTruthy();
+    } finally { restore(); }
+  });
+
+  test("a coding chat opens its pane by default with a companion docked", async () => {
+    const { view, restore } = await renderShell([{ key: "companions.allowed", value: true }, { key: "companions.dock", value: true }], "csess-1");
+    try { expect(await view.findByRole("tab", { name: "Changes" })).toBeTruthy(); } finally { restore(); }
+  });
+
+  test("closing the pane is remembered for the next coding chat", async () => {
+    const { view, restore } = await renderShell([{ key: "companions.allowed", value: false }], "csess-1");
+    try {
+      fireEvent.click(await view.findByRole("button", { name: "Close pane" }));
+      await waitFor(() => expect(view.queryByRole("tab", { name: "Changes" })).toBeNull());
+      expect(window.localStorage.getItem("maipai.coding.pane")).toBe("closed");
+      expect(view.getByRole("button", { name: "Show workspace" })).toBeTruthy();
+    } finally { restore(); }
+  });
+
+  test("a chat with no coding session gets no pane and no toggle", async () => {
+    const { view, restore } = await renderShell([{ key: "companions.allowed", value: false }], null);
+    try {
+      await waitFor(() => expect(document.querySelector('[data-slot="rail-workspace"]')).not.toBeNull());
+      expect(view.queryByRole("tab", { name: "Changes" })).toBeNull();
+      expect(view.queryByRole("button", { name: "Show workspace" })).toBeNull();
+    } finally { restore(); }
+  });
+});

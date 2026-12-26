@@ -41,3 +41,14 @@ export function orderWorkspaceTabs<T extends { id: string }>(tabs: T[]): T[] {
   const rank = (id: string) => { const at = LEAD_ORDER.indexOf(id); return at === -1 ? LEAD_ORDER.length : at; };
   return tabs.map((tab, index) => ({ tab, index })).sort((a, b) => rank(a.tab.id) - rank(b.tab.id) || a.index - b.index).map(({ tab }) => tab);
 }
+
+const CODING_PANE_KEY = "maipai.coding.pane";
+
+/** The person's own choice for a coding chat's pane. Absent means open by default. */
+export function recalledCodingPane(): "open" | "closed" | null {
+  try { const value = window.localStorage.getItem(CODING_PANE_KEY); return value === "open" || value === "closed" ? value : null; } catch { return null; }
+}
+
+export function rememberCodingPane(open: boolean): void {
+  try { window.localStorage.setItem(CODING_PANE_KEY, open ? "open" : "closed"); } catch { /* local storage may be unavailable */ }
+}
