@@ -209,6 +209,8 @@ export const codeApi = {
   restore: (id: string) => request<{ success: true }>(`/api/trash/coding_session/${id}/restore`, { method: "POST" }),
   /** Start the session's sandbox in the background (the next message then pays no start). Best effort. */
   warm: (id: string) => request<{ ok: true }>(`${base}/${id}/warm`, json({})).catch(() => undefined),
+  /** Start a helper (a child session) under this one. `worker` is local, claude-code, codex or claude-api; the brief is the helper's first task. Agreed shape from the sub-sessions track; an older hub answers 404. */
+  startHelper: (id: string, worker: string, brief: string) => request<{ session_id?: string }>(`${base}/${id}/children`, json({ worker, brief })),
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
   /** W2-G: `scope` "session" keeps an allow for commands and file writes for the rest of this session. */
   answer: (id: string, requestId: string, answer: "allow" | "deny", scope: "once" | "session" = "once") => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer, scope })),

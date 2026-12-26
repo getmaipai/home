@@ -98,6 +98,7 @@ import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { ActivityGlyph } from "@maipai/ui/src/elements/activity-glyph";
 import { Link } from "react-router-dom";
+import { CodingSessionDialogs, type SessionAction } from "@/apps/code/codingSessionDialogs";
 import { requestOpenWorkspacePane, useWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import type { PresenceRing } from "@/apps/chat/chatPresence";
 import { companionImageUrl } from "@/apps/chat/companionImage";
@@ -217,6 +218,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const [open, setOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
+  const [sessionAction, setSessionAction] = useState<SessionAction>(null);
   const [startWorkspaceOpen, setStartWorkspaceOpen] = useState(false);
   const workspace = useChatWorkspace();
 
@@ -247,6 +249,14 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     } catch { /* The bridge reports failed saves through the app's mutation path. */ }
   };
   const workspaceItems = workspaceAllowed ? <WorkspaceMenuItems data={data} onAttach={() => setWorkspacePickerOpen(true)} onDetach={() => void selectWorkspace(null)} onStart={() => setStartWorkspaceOpen(true)} onTabs={onPhone && data.codingSessionId && workspace.tabs.length > 0 ? requestOpenWorkspacePane : undefined} /> : null;
+  // A coding session ends or is deleted from here; the conversation's own Delete stays for plain chats.
+  const sessionItems = (
+    <>
+      <DropdownMenuItem onClick={() => setSessionAction("end")}>{i18n._({ id: "End session", message: "End session" })}</DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onClick={() => setSessionAction("delete")}><TrashIcon className="size-4" />{i18n._({ id: "Delete session", message: "Delete session" })}</DropdownMenuItem>
+    </>
+  );
+  const sessionDialogs = data.codingSessionId ? <CodingSessionDialogs sessionId={data.codingSessionId} action={sessionAction} onActionClose={() => setSessionAction(null)} onGone={() => void data.onWorkspaceChange?.(null)} /> : null;
   // A phone opens the workspace pane (a full-screen sheet from the shell) by event, like the desktop Show workspace control.
   const workspacePicker = (
     <>
@@ -301,11 +311,11 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           {data.pinnable ? <DropdownMenuItem onClick={() => void data.onPinChange(!data.pinned)}>{data.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}{data.pinned ? "Unpin" : "Pin"}</DropdownMenuItem> : null}
           <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
           {exportItems}
-          <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
+          {data.codingSessionId ? sessionItems : <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>}
           {data.ttsAvailable ? <><DropdownMenuSeparator /><DropdownMenuCheckboxItem checked={data.autoReadReplies} onCheckedChange={data.onAutoReadRepliesChange}>{i18n._({ id: "Read replies aloud", message: "Read replies aloud" })}</DropdownMenuCheckboxItem></> : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {workspacePicker}
+      {workspacePicker}{sessionDialogs}
       <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
     </>
   );
@@ -340,7 +350,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
                 {workspaceItems}
                 <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
                 {exportItems}
-                <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
+                {data.codingSessionId ? sessionItems : <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>}
               </DropdownMenuContent>
           </DropdownMenu>
         </header>}</WithCompanion>
@@ -350,7 +360,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
             <ChatHeaderRename title={data.title} onRename={data.onRename} onDone={() => setRenaming(false)} commitOnBlur={false} />
           </DialogContent>
         </Dialog>
-        {workspacePicker}
+        {workspacePicker}{sessionDialogs}
       </>
     );
   }
@@ -364,7 +374,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
             <ChatHeaderRename title={data.title} onRename={data.onRename} onDone={() => setRenaming(false)} commitOnBlur={false} />
           </DialogContent>
         </Dialog>
-        {workspacePicker}
+        {workspacePicker}{sessionDialogs}
         <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
       </>
     );
@@ -424,9 +434,10 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
                 <ArchiveIcon className="size-4" />
                 {i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
               {exportItems}
+              {data.codingSessionId ? sessionItems : (
               <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}>
                 <TrashIcon className="size-4" />
-                {i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
+                {i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>)}
               {data.ttsAvailable ? (
                 <>
                   <DropdownMenuSeparator />
@@ -441,7 +452,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           </DropdownMenu>
         </>
       )}
-      {workspacePicker}
+      {workspacePicker}{sessionDialogs}
       <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
     </div>
   );
