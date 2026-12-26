@@ -318,6 +318,9 @@ describe("the demo pull request session and the rewind session", () => {
       expect(new Set(marks.map((c) => c.message_id)).size).toBe(marks.length);
       const preview = await previewRestore("csess-demorewind", marks[0]!.id);
       expect(preview.files.length).toBeGreaterThanOrEqual(1);
+      // The session wire (spec shape: environment id pattern, checkpoint list) accepts both sessions, so the Code list and the session route answer instead of failing with a ZodError.
+      const listed = listCodingSessions(sage).map((x) => x.id);
+      expect(listed).toContain("csess-demopr"); expect(listed).toContain("csess-demorewind");
       const users = listCodingMessages(sage.id, "csess-demorewind").filter((m) => m.role === "user");
       expect(users).toHaveLength(2);
     } finally { if (saved === undefined) delete process.env.MAIPAI_CODING_ROOT; else process.env.MAIPAI_CODING_ROOT = saved; }

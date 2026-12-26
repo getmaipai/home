@@ -313,7 +313,7 @@ const PR_DEMO: Demo = { id: PR_SESSION, title: "Count the notes under each tag",
   { role: "user", parts: [{ type: "text", text: "Show how many notes sit under each tag on the tags screen, then open a pull request." }] },
   { role: "agent", parts: [{ type: "text", text: "Each tag now shows its note count. I pushed the branch and opened pull request 42. The checks are running; two have finished." }] },
 ] };
-const REWIND_DEMO: Demo = { id: REWIND_SESSION, title: "Reword the sort note", folder: "bramble-notes", env: "env-demohub", state: "idle", mode: "ask", minutesAgo: 14, changes: { files: 3, additions: 5, deletions: 2 }, messages: [
+const REWIND_DEMO: Demo = { id: REWIND_SESSION, title: "Reword the sort note", folder: "bramble-notes", env: "cenv-demohub01", state: "idle", mode: "ask", minutesAgo: 14, changes: { files: 3, additions: 5, deletions: 2 }, messages: [
   { role: "user", parts: [{ type: "text", text: "Reword the sort note in plain words and add a tags file." }] },
   { role: "agent", parts: [{ type: "text", text: "I reworded the sort note and added tags.txt with the first two counts." }] },
   { role: "user", parts: [{ type: "text", text: "Now add a changelog entry and finish the tag counts." }] },
