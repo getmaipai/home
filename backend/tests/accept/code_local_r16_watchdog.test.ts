@@ -17,9 +17,10 @@ import { __resetCodingTurnsForTests, __setBudgetMsForTests, __setSessionCapForTe
 import { __setIdleWatchForTests, idleLine, type IdleScheduler } from "@/lib/codingLocalWatch";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
-import { __resetBridgeForTests } from "@/lib/codingBridge";
+import { __resetBridgeForTests, pendingRequestsFor } from "@/lib/codingBridge";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
-import { createCodingSession } from "@/lib/codingSessions";
+import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
+import { listCodingMessages } from "@/lib/codingTranscript";
 import { resetDb } from "../reset-db";
 import { TestClient } from "../client";
 import { input, person as makePerson } from "../codingRig";
@@ -157,7 +158,7 @@ describe("R16c: the session caps queue the extra session (already worked)", () =
     expect(view.session.state).toBe("queued"); expect(view.waiting?.line).toContain("Too many code sessions");
     expect(started).not.toContain(a);
     release.get(theirs.id)?.(); await settled();
-    expect(turnState(ta)).toBe("running"); expect((await s.view(a)).waiting).toBeNull();
+    expect(turnState(ta)).toBe("running"); expect((await s.view(a)).waiting?.line).toBeNull(); // a running turn is still "waiting" on the view, but with no queue line
     release.get(a)?.(); await turnFinished(ta);
   });
 
@@ -184,9 +185,11 @@ describe("R16d: the kill switch ends everything (already worked)", () => {
     setHouseholdSettingValue("coding.paused", true); await Promise.all([turnFinished(ta), turnFinished(tb)]); await settled();
     expect(turnState(ta)).toBe("cancelled"); expect(turnState(tb)).toBe("cancelled");
     expect(aborted.has(a)).toBe(true); expect(stops).toContain(a);
-    const view = await s.view(a);
-    expect(view.session.state).toBe("idle"); expect(view.requests).toEqual([]);
-    expect(stoppedOf(await s.messages(a)).at(-1)).toEqual({ type: "stopped", reason: "denied" });
+    // With Coding paused every session route answers 403 with a plain sentence (the app door is closed too); the state is read from the records.
+    const closed = await s.client.get(`/api/code/sessions/${a}`); expect(closed.status).toBe(403);
+    const said = ((await closed.json()) as { error: string }).error; expect(said.length).toBeGreaterThan(20); expect(said).not.toMatch(/\u2014|\/Users|\/home\//);
+    expect(getCodingSession(s.owner, a)!.state).toBe("idle"); expect(pendingRequestsFor(s.owner.id, a)).toEqual([]);
+    expect(stoppedOf(listCodingMessages(s.owner.id, a)).at(-1)).toEqual({ type: "stopped", reason: "denied" });
     expect(started).not.toContain(b);
     expect((await s.client.post(`/api/code/sessions/${a}/messages`, { text: "again" })).status).toBe(403);
   });
