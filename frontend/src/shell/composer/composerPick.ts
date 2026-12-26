@@ -121,7 +121,7 @@ export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "th
   if (detail === "name") return agent.name;
   const model = agent.models.find((entry) => entry.value === choice.model)?.label ?? choice.model;
   if (agent.id === "local") return detail === "no-level" ? agent.name : `${agent.name} \u00b7 ${model}`;
-  return `${agent.name} \u00b7 ${model} \u00b7 ${choice.effort}`;
+  return detail === "no-level" ? `${agent.name} \u00b7 ${model}` : `${agent.name} \u00b7 ${model} \u00b7 ${choice.effort}`;
 }
 
 /** The fields a pick adds to the real create call. The local coder sends no worker (its level is the tier); an outside worker sends
