@@ -1,9 +1,10 @@
 // P2-T8: the routing hook between an outside agent's MCP client and Home's tools. The ACP client (lib/codingAcp*.ts, track T3B) hands every MCP request that
 // reaches the Home server (MCP over ACP, or a stdio shim that forwards the JSON) to `handleHomeMcpRequest` and writes the returned JSON-RPC result back; it passes
-// `homeMcpServersFor(worker)` into `session/new`. Both are no-ops for Pi (the local coder and the Claude API worker), which has no MCP, so nothing is ever offered to it.
+// `homeMcpOffered(worker)` to decide whether `session/new` names the Home server. Both are no-ops for Pi (the local coder and the Claude API worker), which has no MCP, so nothing is ever offered to it.
 // No new credential or route: the caller already runs inside the session's own turn, so `person` and `sessionId` come from the turn, never from the agent's message.
 import { CodingSessionError, getSessionRow } from "@/lib/codingSessions";
 import { callHomeTool, homeToolsFor } from "@/lib/codingChildren";
+import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
 
 /** The server name the agent sees; its tools show up as `home: start_local_helper`. */
@@ -15,7 +16,9 @@ export interface JsonRpcResponse { jsonrpc: "2.0"; id: string | number | null; r
 export function homeMcpOffered(worker: string | null | undefined): boolean { return homeToolsFor(worker).length > 0; }
 
 /** One MCP request from the agent of `sessionId`: initialize, tools/list or tools/call. An error is a JSON-RPC error with a plain sentence the agent can show, never a thrown exception. */
-export async function handleHomeMcpRequest(person: PersonRow, sessionId: string, request: JsonRpcRequest): Promise<JsonRpcResponse> {
+/** Returns null for a notification (no `id`, or a `notifications/` method): JSON-RPC sends no reply to those. */
+export async function handleHomeMcpRequest(person: PersonRow, sessionId: string, request: JsonRpcRequest): Promise<JsonRpcResponse | null> {
+  if (request.method.startsWith("notifications/") || (request.id === undefined && request.method !== "ping")) return null;
   const id = request.id ?? null;
   const ok = (result: unknown): JsonRpcResponse => ({ jsonrpc: "2.0", id, result });
   const fail = (code: number, message: string): JsonRpcResponse => ({ jsonrpc: "2.0", id, error: { code, message } });
@@ -23,6 +26,7 @@ export async function handleHomeMcpRequest(person: PersonRow, sessionId: string,
   if (!session) return fail(-32001, "That session was not found. It may have been deleted.");
   const tools = homeToolsFor(session.worker);
   switch (request.method) {
+    case "ping": return ok({});
     case "initialize": return ok({ protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: HOME_MCP_SERVER, version: "1" } });
     case "tools/list": return ok({ tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })) });
     case "tools/call": {
@@ -33,7 +37,8 @@ export async function handleHomeMcpRequest(person: PersonRow, sessionId: string,
       } catch (e) {
         // A refusal is a tool result the agent can read and adapt to, not a protocol failure.
         if (e instanceof CodingSessionError) return ok({ content: [{ type: "text", text: e.message }], isError: true });
-        throw e;
+        appendLogLine(`coding home_tool_failed session=${sessionId}`);
+        return ok({ content: [{ type: "text", text: "Home could not start the helper just now. Try again, or ask the person to start it from the session." }], isError: true });
       }
     }
     default: return fail(-32601, "Home does not offer that MCP method.");
