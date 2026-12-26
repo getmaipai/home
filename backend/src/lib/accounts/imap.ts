@@ -237,7 +237,7 @@ function contentToString(content: Buffer): string {
   return content.toString("utf8");
 }
 
-const MAX_ROW_COUNT = 10;
+const MAX_ROW_COUNT = 50;
 const MAX_RECIPIENTS = 10;
 const MAX_ATTACHMENT_NAME = 120;
 const DEFAULT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024 + 1;

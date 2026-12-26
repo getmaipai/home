@@ -28,7 +28,7 @@ import {
 /** The only origin this adapter ever calls. Every request URL starts with it. */
 export const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
 
-const MAX_ROW_COUNT = 10;
+const MAX_ROW_COUNT = 50;
 const MAX_RECIPIENTS = 10;
 const DEFAULT_MAX_BYTES = 20_000;
 const REQUEST_TIMEOUT_MS = 30_000;

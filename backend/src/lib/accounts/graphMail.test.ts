@@ -75,7 +75,7 @@ test("search builds $filter, maps rows and asks for a token per request", async 
   expect(call.method).toBe("GET");
   expect(call.headers["authorization"]).toBe(`Bearer ${TOKEN}`);
   const params = query(call.url);
-  expect(params.get("$top")).toBe("10");
+  expect(params.get("$top")).toBe("50");
   expect(params.get("$orderby")).toBe("receivedDateTime desc");
   expect(params.get("$select")).toBe("id,subject,from,receivedDateTime,isRead");
   expect(params.get("$filter")).toBe(

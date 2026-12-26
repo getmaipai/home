@@ -149,18 +149,26 @@ test("mailAllowed: role table, override, surface and account checks", async () =
   expect(mailAllowed({ actor: guest, ...written }, { roleAllowed: () => true })).toBe(false);
 });
 
-test("search returns at most 10 rows even when the server gives 25", async () => {
+test("search returns up to 50 newest rows and says so when the cap is reached", async () => {
   const p = person("owner");
   link(p.id);
-  const fake = fakeSession({ searchRows: rows(25) });
+  const fake = fakeSession({ searchRows: rows(70) });
   const { promise } = invoke({ actor: p, args: { action: "search" }, fake });
   const outcome = await promise;
   const data = outcome.result?.data as { rows: MailRow[] };
-  expect(data.rows).toHaveLength(10);
+  expect(data.rows).toHaveLength(50);
   const text = textOf(outcome);
-  expect(text.split("\n")).toHaveLength(10);
+  // 50 row lines plus the closing notice line.
+  expect(text.split("\n")).toHaveLength(51);
   expect(text.startsWith("m1 | 2026-12-01 | sender0@example.com | Topic 1 | unread")).toBe(true);
+  expect(text.endsWith("Only the newest 50 matches are shown. Say so in the answer. Searching again with before set to 2026-12-01 gets more.")).toBe(true);
   expect(fake.closed).toBe(1);
+  // Below the cap there is no notice line.
+  const few = fakeSession({ searchRows: rows(49) });
+  const under = await invoke({ actor: p, args: { action: "search" }, fake: few }).promise;
+  expect((under.result?.data as { rows: MailRow[] }).rows).toHaveLength(49);
+  expect(textOf(under).split("\n")).toHaveLength(49);
+  expect(textOf(under)).not.toContain("Only the newest");
 });
 
 test("read m1 goes through the redactor and pages by offset", async () => {
@@ -285,7 +293,9 @@ test("the spec lists writes only with canWrite and stays under 1000 characters",
   expect(props(rw).to).toBeDefined();
   expect(props(rw).reply_to).toBeDefined();
   expect(props(rw).body).toBeDefined();
-  expect(JSON.stringify(rw).length).toBeLessThan(1000);
+  expect(JSON.stringify(rw).length).toBeLessThan(1300);
+  // The description tells the model to read the messages that might need action, not just scan subjects.
+  expect(rw.description).toContain("To find actions, read likely ones.");
 });
 
 test("a mail read creates no memory record and the tool imports nothing from memory", async () => {

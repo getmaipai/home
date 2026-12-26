@@ -57,7 +57,7 @@ const META = (id: string, unread: boolean) => ({
   payload: { headers: [{ name: "From", value: "Marlow <marlow@example.com>" }, { name: "Subject", value: `Topic ${id}` }, { name: "Date", value: "Tue, 1 Dec 2026 08:00:00 +0000" }] },
 });
 
-test("gmail search: q from the person's fields, at most 10 rows, short ids, bearer token, no write scope used", async () => {
+test("gmail search: q from the person's fields, at most 50 rows, short ids, bearer token, no write scope used", async () => {
   const { calls, fn } = fakeFetch((call) => {
     if (call.url.includes("/messages?")) return json(200, LIST);
     if (call.url.includes("/messages/g1")) return json(200, META("g1", true));
@@ -69,7 +69,7 @@ test("gmail search: q from the person's fields, at most 10 rows, short ids, bear
   expect(list.host).toBe("gmail.googleapis.com");
   expect(list.pathname).toBe("/gmail/v1/users/me/messages");
   expect(list.searchParams.get("q")).toBe("from:marlow@example.com is:unread");
-  expect(list.searchParams.get("maxResults")).toBe("10");
+  expect(list.searchParams.get("maxResults")).toBe("50");
   expect(calls[0]!.headers["authorization"]).toBe(`Bearer ${TOKEN}`);
   expect(rows.map((r) => r.id)).toEqual(["m1", "m2"]);
   expect(rows[0]!.from).toBe("Marlow <marlow@example.com>");

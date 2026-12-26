@@ -70,7 +70,7 @@ export function googleRestScopes(verbs: LinkedAccountVerb[]): string[] {
 const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 const CALENDAR_BASE = "https://www.googleapis.com/calendar/v3";
 
-const MAX_ROW_COUNT = 10;
+const MAX_ROW_COUNT = 50;
 const MAX_RECIPIENTS = 10;
 const DEFAULT_MAX_BYTES = 20_000;
 const REQUEST_TIMEOUT_MS = 30_000;
