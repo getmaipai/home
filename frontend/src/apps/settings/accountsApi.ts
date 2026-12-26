@@ -3,7 +3,7 @@ import { i18n } from "@lingui/core";
 import { request } from "@/lib/api";
 
 /** What a linked account lets Home do. The hub sends these words; the view turns them into plain ones. */
-export type AccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write";
+export type AccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write";
 /** How the hub's last check went. "revoked" rows stay hidden from the list. */
 export type AccountStatus = "active" | "failing" | "expired" | "revoked";
 
@@ -45,6 +45,8 @@ export const accountsApi = {
   readiness: () => request<{ rows: ReadinessRow[] }>(`${base}/readiness`),
   /** A new password for a linked account. The hub checks it first and keeps the old one when it fails. */
   replace: (id: string, secret: string) => request<{ account: LinkedAccount }>(`${base}/${id}/replace`, json({ secret })),
+  /** Change the verbs Home may use for a linked account. */
+  setVerbs: (id: string, verbs: AccountVerb[]) => request<{ account: LinkedAccount }>(`${base}/${id}`, { method: "PATCH", body: JSON.stringify({ verbs }) }),
   disconnect: (id: string) => request<{ success: true }>(`${base}/${id}`, { method: "DELETE" }),
   /** Link a new account. Password providers send the secret here; oauth providers use the start routes below. */
   link: (input: { provider: ProviderId; account: string; label?: string; secret: string; verbs: AccountVerb[] }) =>
@@ -119,6 +121,8 @@ export function verbWords(verbs: AccountVerb[]): string {
     mail_send: i18n._({ id: "Send mail", message: "Send mail" }),
     calendar_read: i18n._({ id: "Read calendar", message: "Read calendar" }),
     calendar_write: i18n._({ id: "Change calendar", message: "Change calendar" }),
+    contacts_read: i18n._({ id: "Read contacts", message: "Read contacts" }),
+    contacts_write: i18n._({ id: "Change contacts", message: "Change contacts" }),
   };
   return verbs.map((verb) => words[verb]).join(", ");
 }

@@ -15,11 +15,8 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import type { Roster } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { accountsApi, PROVIDERS, providerInfo, providerName, statusLine, verbWords, type AccountStatus, type AccountVerb, type LinkedAccount, type ProviderId } from "@/apps/settings/accountsApi";
-import { IntegrationReadinessRows } from "@/apps/settings/IntegrationReadiness";
 
 const LINKED_ACCOUNTS = ["linked-accounts"] as const;
-/** The readiness card's query key, shared with IntegrationReadiness.tsx so a refresh reaches both lists. */
-const READINESS = ["accounts-readiness"] as const;
 /** A revoked row stays out of the list: Home already dropped its copy of the secret. */
 const isRevoked = (account: LinkedAccount): boolean => account.status === "revoked";
 /** A failed or expired sign-in needs a new password before Home can read again. */
@@ -28,7 +25,7 @@ const badgeVariant = (status: AccountStatus): "secondary" | "destructive" | "out
 const line = (error: unknown, fallback: string): string => errorLine(error, fallback);
 /** The six switches the link form draws, in the order a person reads them. Every provider Home can link has a CardDAV
  * or Graph contacts path (carddavPresetFor covers icloud, fastmail and google; microsoft uses Graph), so all six show. */
-const VERB_ROWS: { verb: AccountVerb | "contacts_read" | "contacts_write"; label: string }[] = [
+const VERB_ROWS: { verb: AccountVerb; label: string }[] = [
   { verb: "mail_read", label: "Read mail" },
   { verb: "mail_send", label: "Send mail" },
   { verb: "calendar_read", label: "Read calendar" },
@@ -49,15 +46,13 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
   const [address, setAddress] = useState("");
   const [name, setName] = useState("");
   const [secret, setSecret] = useState("");
-  const [verbs, setVerbs] = useState<Set<AccountVerb | "contacts_read" | "contacts_write">>(() => new Set<AccountVerb | "contacts_read" | "contacts_write">(["mail_read"]));
+  const [verbs, setVerbs] = useState<Set<AccountVerb>>(() => new Set<AccountVerb>(["mail_read"]));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [device, setDevice] = useState<{ handle: string; userCode: string; verificationUri: string } | null>(null);
   const info = providerInfo(provider);
-  // A change to the list also changes what Home can reach for, so the readiness card refetches with it.
   const refresh = useCallback(async () => {
     await client.invalidateQueries({ queryKey: LINKED_ACCOUNTS });
-    await client.invalidateQueries({ queryKey: READINESS });
   }, [client]);
   const replace = async () => {
     const account = replacing;
@@ -86,16 +81,28 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
       await refresh().catch(() => undefined);
     }
   };
-  const toggleVerb = (verb: AccountVerb | "contacts_read" | "contacts_write", on: boolean) => setVerbs((current) => {
+  const toggleVerb = (verb: AccountVerb, on: boolean) => setVerbs((current) => {
     const next = new Set(current);
     if (on) next.add(verb); else next.delete(verb);
     return next;
   });
+  const updateAccountVerb = async (account: LinkedAccount, verb: AccountVerb, on: boolean) => {
+    const next = new Set(account.verbs);
+    if (on) next.add(verb); else next.delete(verb);
+    if (next.size === 0) return;
+    setError(null);
+    try {
+      await accountsApi.setVerbs(account.id, [...next]);
+      await refresh();
+    } catch {
+      setError(i18n._({ id: "Home could not update this account. Try again.", message: "Home could not update this account. Try again." }));
+    }
+  };
   const linkAccount = async () => {
     setBusy(true);
     setError(null);
     try {
-      await accountsApi.link({ provider, account: address.trim(), label: name.trim() || undefined, secret: secret.trim(), verbs: [...verbs] as AccountVerb[] });
+      await accountsApi.link({ provider, account: address.trim(), label: name.trim() || undefined, secret: secret.trim(), verbs: [...verbs] });
       await refresh();
     } catch (reason) {
       setError(line(reason, i18n._({ id: "Home could not link this account. Check the address and the password, then try again.", message: "Home could not link this account. Check the address and the password, then try again." })));
@@ -106,7 +113,7 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
     setError(null);
     setNote(null);
     try {
-      const started = await accountsApi.oauthStart({ provider: "google", account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] as AccountVerb[] });
+      const started = await accountsApi.oauthStart({ provider: "google", account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] });
       window.open(started.url, "_blank", "noopener");
       setNote(i18n._({ id: "Finish signing in in the new tab, then press Refresh list.", message: "Finish signing in in the new tab, then press Refresh list." }));
     } catch (reason) {
@@ -118,7 +125,7 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
     setError(null);
     setNote(null);
     try {
-      const started = await accountsApi.deviceStart({ account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] as AccountVerb[] });
+      const started = await accountsApi.deviceStart({ account: address.trim(), label: name.trim() || undefined, verbs: [...verbs] });
       setDevice({ handle: started.handle, userCode: started.userCode, verificationUri: started.verificationUri });
     } catch (reason) {
       setError(line(reason, i18n._({ id: "Home could not start the Microsoft sign-in. Try again.", message: "Home could not start the Microsoft sign-in. Try again." })));
@@ -145,15 +152,20 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
     return () => clearInterval(timer);
   }, [device, refresh]);
   return <div className="flex flex-col gap-4">
-    <IntegrationReadinessRows />
     <Card><CardHeader><CardTitle>{i18n._({ id: "Connected accounts", message: "Connected accounts" })}</CardTitle><CardDescription>{i18n._({ id: "Link your own mail and calendar so Home can answer questions about them. Home keeps no copy of your mail. Your password is stored encrypted and is never shown again.", message: "Link your own mail and calendar so Home can answer questions about them. Home keeps no copy of your mail. Your password is stored encrypted and is never shown again." })}</CardDescription></CardHeader><CardContent>
       <div className="flex flex-col gap-3">
         <AsyncState data={query.data?.accounts.filter((account) => !isRevoked(account))} error={query.isError} isFetching={query.isFetching} onRetry={() => void query.refetch()} errorMessage={i18n._({ id: "Could not load your connected accounts.", message: "Could not load your connected accounts." })} loadingLabel={i18n._({ id: "Loading connected accounts", message: "Loading connected accounts" })} isEmpty={(rows) => rows.length === 0} emptyText={i18n._({ id: "No accounts linked yet.", message: "No accounts linked yet." })}>
           {(rows) => <ItemGroup variant="card" aria-label={i18n._({ id: "Connected accounts", message: "Connected accounts" })}>{rows.map((account, index) => <Item key={`${person.id}:${account.id}`}>
             <ItemContent>
               <ItemTitle>{account.label || account.account} <Badge variant={badgeVariant(account.status)}>{statusLine(account.status)}</Badge></ItemTitle>
-              <ItemDescription>{i18n._({ id: "{provider} · {account} · {verbs}", message: "{provider} · {account} · {verbs}", values: { provider: providerName(account.provider), account: account.account, verbs: verbWords(account.verbs) } })}</ItemDescription>
+              <ItemDescription>{account.auth === "password" ? `${providerName(account.provider)} · ${account.account}` : i18n._({ id: "{provider} · {account} · {verbs}", message: "{provider} · {account} · {verbs}", values: { provider: providerName(account.provider), account: account.account, verbs: verbWords(account.verbs) } })}</ItemDescription>
               {needsNewSecret(account.status) ? <ItemDescription>{i18n._({ id: "Replace the password to link it again.", message: "Replace the password to link it again." })}</ItemDescription> : null}
+              {account.auth === "password" ? <div className="flex flex-col gap-2">
+                {VERB_ROWS.map((row) => <div key={row.verb} className="flex items-center gap-2">
+                  <Switch id={`account-${account.id}-verb-${row.verb}`} checked={account.verbs.includes(row.verb)} disabled={account.verbs.length === 1 && account.verbs.includes(row.verb)} onCheckedChange={(on) => void updateAccountVerb(account, row.verb, on === true)} />
+                  <Label htmlFor={`account-${account.id}-verb-${row.verb}`}>{i18n._({ id: row.label, message: row.label })}</Label>
+                </div>)}
+              </div> : null}
             </ItemContent>
             <ItemActions>
               {account.auth === "password" ? <Button type="button" variant="outline" onClick={() => { setError(null); setReplaceSecret(""); setReplacing(account); }}>{i18n._({ id: "Replace password", message: "Replace password" })}</Button> : needsNewSecret(account.status) ? <Button type="button" variant="outline" onClick={() => { setError(null); setProvider(account.provider as ProviderId); setAddress(account.account); }}>{i18n._({ id: "Reconnect", message: "Reconnect" })}</Button> : null}

@@ -45,6 +45,8 @@ const post = (path: string, p: PersonRow, body: unknown) =>
   app.request(url(path), { method: "POST", headers: cookie(p), body: JSON.stringify(body) });
 const get = (path: string, p: PersonRow) => app.request(url(path), { headers: cookie(p) });
 const del = (path: string, p: PersonRow) => app.request(url(path), { method: "DELETE", headers: cookie(p) });
+const patch = (path: string, p: PersonRow, body: unknown) =>
+  app.request(url(path), { method: "PATCH", headers: cookie(p), body: JSON.stringify(body) });
 async function linkedId(res: Response): Promise<string> {
   return ((await res.json()) as { account: { id: string } }).account.id;
 }
@@ -115,6 +117,58 @@ test("replace swaps the secret only after a passed verify; a failed verify keeps
   const done = await post(`/${id}/replace`, p, { secret: "second-pass" });
   expect(done.status).toBe(200);
   expect(secretFor(p, id, "mail_read")).toBe("second-pass");
+});
+
+test("patch changes only the verbs: hlc and updatedAt move and the secret stays readable", async () => {
+  const p = person();
+  const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const before = stored(id);
+  const done = await patch(`/${id}`, p, { verbs: ["mail_read", "calendar_write"] });
+  expect(done.status).toBe(200);
+  const body = JSON.stringify(await done.json());
+  expect(body).not.toContain(SECRET);
+  expect(body.toLowerCase()).not.toContain("secret");
+  const after = stored(id);
+  expect(after.verbs).toEqual(["mail_read", "calendar_write"]);
+  expect(after.hlc).not.toBe(before.hlc);
+  expect(Date.parse(after.updatedAt)).toBeGreaterThanOrEqual(Date.parse(before.updatedAt));
+  expect(secretFor(p, id, "calendar_write")).toBe(SECRET);
+});
+
+test("another person gets 404 on patch and nothing changes", async () => {
+  const owner = person("owner");
+  const stranger = person("member");
+  const id = await linkedId(await post("/", owner, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const before = stored(id);
+  const denied = await patch(`/${id}`, stranger, { verbs: ["contacts_read"] });
+  expect(denied.status).toBe(404);
+  const after = stored(id);
+  expect(after.verbs).toEqual(before.verbs);
+  expect(after.hlc).toBe(before.hlc);
+  expect(after.updatedAt).toBe(before.updatedAt);
+});
+
+test("patch refuses an empty list, a repeated verb, a revoked row and a non-password row", async () => {
+  const p = person();
+  const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const empty = await patch(`/${id}`, p, { verbs: [] });
+  expect(empty.status).toBe(400);
+  const repeat = await patch(`/${id}`, p, { verbs: ["mail_read", "mail_read"] });
+  expect(repeat.status).toBe(400);
+  expect(stored(id).verbs).toEqual(["mail_read"]);
+
+  const oauthOwner = person("owner");
+  const oauthId = await linkedId(await post("/", oauthOwner, { provider: "other", account: "nova@example.com", secret: SECRET }));
+  db.update(linkedAccounts).set({ auth: "oauth" }).where(eq(linkedAccounts.id, oauthId)).run();
+  const oauthPatch = await patch(`/${oauthId}`, oauthOwner, { verbs: ["calendar_read"] });
+  // A password-only rule means an OAuth row is not updatable here, so the route answers as if the row were not theirs.
+  expect(oauthPatch.status).toBe(404);
+  expect(stored(oauthId).verbs).toEqual(["mail_read"]);
+
+  const revokedId = await linkedId(await post("/", p, { provider: "fastmail", account: "sage@fastmail.com", secret: SECRET }));
+  db.update(linkedAccounts).set({ status: "revoked", revokedAt: new Date().toISOString() }).where(eq(linkedAccounts.id, revokedId)).run();
+  const revokedPatch = await patch(`/${revokedId}`, p, { verbs: ["contacts_write"] });
+  expect(revokedPatch.status).toBe(404);
 });
 
 test("disconnect deletes the ciphertext: the column is empty and the row is revoked", async () => {

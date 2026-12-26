@@ -4,7 +4,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { listAccounts, linkAccount, replaceSecret, revokeAccount, markAccountFailing, AccountStoreError, type LinkedAccountVerb } from "./store";
+import { listAccounts, linkAccount, replaceSecret, setVerbs, revokeAccount, markAccountFailing, AccountStoreError, type LinkedAccountVerb } from "./store";
 import { revokeAtProvider, type OAuthDeps } from "./oauth";
 import { createLinkVerifier } from "./linkVerify";
 import { trigger } from "@/lib/notifications";
@@ -69,6 +69,8 @@ const LinkInputSchema = z.object({
   verbs: z.array(VerbSchema).default(["mail_read"]),
 });
 const ReplaceInputSchema = z.object({ secret: z.string().min(1) });
+// At least one verb and no repeats are refused here with words that say what to do next; the store checks them again.
+const PatchInputSchema = z.object({ verbs: z.array(VerbSchema).min(1, "Choose at least one permission, like read mail.") });
 const idParam = z.object({ id: z.string().min(1) });
 
 export const accountsRoutes = apiRouter();
@@ -145,6 +147,26 @@ accountsRoutes.openapi(createRoute({
   const replaced = replaceSecret(actorId, id, { secret });
   if (!replaced) return c.json({ error: "No such account. Reload the list and try again." }, 404);
   return c.json({ account: replaced }, 200);
+});
+
+accountsRoutes.openapi(createRoute({
+  method: "patch", path: "/{id}", tags: ["Accounts"],
+  summary: "Change what Home may do with a linked account. Only the owner's own password row can change; the secret never comes back.",
+  middleware: [requireAuth] as const,
+  request: { params: idParam, body: { content: { "application/json": { schema: PatchInputSchema } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ account: LinkedAccountSchema }) } }, description: "The account with its new permissions." },
+    ...errorResponses({ 400: "The permission list was empty or repeated a verb", 401: "Not signed in", 404: "No such account" }) },
+}), async (c) => {
+  const { id } = c.req.valid("param");
+  const { verbs } = c.req.valid("json");
+  const actorId = c.get("person").id;
+  try {
+    const updated = setVerbs(actorId, id, verbs as LinkedAccountVerb[]);
+    if (!updated) return c.json({ error: "No such account. Reload the list and try again." }, 404);
+    return c.json({ account: updated }, 200);
+  } catch (e) {
+    return c.json({ error: e instanceof AccountStoreError ? e.message : "The permissions could not be saved. Check the list and try again." }, 400);
+  }
 });
 
 accountsRoutes.openapi(createRoute({

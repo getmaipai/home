@@ -93,6 +93,20 @@ export function replaceSecret(personId: string, id: string, update: { secret: st
   return row ? wire(row) : null;
 }
 
+/** Sets the permission list on a live account the person owns: at least one verb, no repeats, and only for a row that uses a
+ * password (an OAuth row's scopes come from the provider). Bumps hlc and updatedAt; never touches or returns the secret.
+ * Null when there is no such row: unknown id, another person's, revoked, or not a password row. */
+export function setVerbs(personId: string, id: string, verbs: LinkedAccountVerb[]): LinkedAccountWire | null {
+  if (verbs.length === 0) throw new AccountStoreError("Choose at least one thing Home may do with this account, like read mail, and try again.");
+  if (new Set(verbs).size !== verbs.length) throw new AccountStoreError("The permission list repeats a verb. List each permission once and try again.");
+  const at = new Date().toISOString();
+  const row = db.update(linkedAccounts)
+    .set({ verbs, updatedAt: at, hlc: nextHlc() })
+    .where(and(eq(linkedAccounts.personId, personId), eq(linkedAccounts.id, id), eq(linkedAccounts.auth, "password"), sql`(${linkedAccounts.revokedAt} is null and ${linkedAccounts.status} != 'revoked')`))
+    .returning().get();
+  return row ? wire(row) : null;
+}
+
 /** Marks one live account the person owns as expired: the provider said its secret no longer works (an OAuth refresh token the
  * provider refused). statusOf then reports "expired" and secretFor returns null for it. True when a row changed. */
 export function markExpired(personId: string, id: string): boolean {
