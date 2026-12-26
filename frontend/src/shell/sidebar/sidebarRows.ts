@@ -24,6 +24,8 @@ export function kindFromHub(value: string | null | undefined): SidebarThread["la
 
 export interface SidebarThread {
   id: string;
+  /** The row's title, so line two never repeats it. */
+  title?: string | null;
   codingSessionId?: string | null;
   /** The last line said in the conversation (the hub's read-time preview). */
   preview?: string | null;
@@ -54,6 +56,20 @@ function rowLine(s: CodeSession, helpers: number): string {
   return stateWord(s.state);
 }
 
+/** Line two never repeats the title: the line equal to the title (ignoring case and end punctuation) is empty, and a line that starts with the title and then punctuation keeps only what follows. */
+export function withoutTitle(line: string | null | undefined, title: string | null | undefined): string {
+  const text = (line ?? "").trim();
+  const head = (title ?? "").trim().replace(/[\s.!?:;,\-–—]+$/u, "");
+  if (!text || !head) return text;
+  const lower = text.toLowerCase();
+  if (!lower.startsWith(head.toLowerCase())) return text;
+  const rest = text.slice(head.length);
+  if (/^[\s.!?:;,\-–—]*$/u.test(rest)) return "";
+  if (!/^\s*[:;,\-–—.]/u.test(rest) && !/^[.!?]/u.test(rest)) return text;
+  const tail = rest.replace(/^[\s.!?:;,\-–—]+/u, "");
+  return tail.charAt(0).toUpperCase() + tail.slice(1);
+}
+
 const join = (...parts: (string | null | undefined | false)[]): string => parts.filter((p): p is string => Boolean(p)).join(" · ");
 
 export function buildSidebarRows({ threads, sessions, codingOn }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; now?: Date }): Record<string, ThreadListRowInfo> {
@@ -65,11 +81,11 @@ export function buildSidebarRows({ threads, sessions, codingOn }: { threads: rea
   if (codingOn) for (const s of sessions) if (s.parent_session_id && !s.archived_at && threadOf.has(s.parent_session_id) && threadOf.has(s.id)) kids.set(s.parent_session_id, [...(kids.get(s.parent_session_id) ?? []), s]);
   for (const t of threads) {
     const s = codingOn && t.codingSessionId ? byId.get(t.codingSessionId) : undefined;
-    const avatar = t.companion ? { ...(t.companion.src ? { src: t.companion.src } : {}), initial: t.companion.name.trim().charAt(0).toUpperCase() || "?" } : undefined;
     if (!s) {
       const kind: RowKind = t.lastKind ?? "chat";
-      const line = join(codingOn && t.projectName, t.preview);
-      out[t.id] = { icon: KIND_ICON[kind], ...(line ? { line } : {}), ...(avatar ? { lineAvatar: avatar } : {}) };
+      const line = join(codingOn && t.projectName, withoutTitle(t.preview, t.title));
+      // The author chip shows only when a row's turns have more than one author kind; the hub does not report that yet, so no row carries it.
+      out[t.id] = { icon: KIND_ICON[kind], ...(line ? { line } : {}) };
       continue;
     }
     const helpers = kids.get(s.id) ?? [];
@@ -79,8 +95,11 @@ export function buildSidebarRows({ threads, sessions, codingOn }: { threads: rea
     const parentThread = s.parent_session_id ? threadOf.get(s.parent_session_id) : undefined;
     const nested = parentThread !== undefined && kids.get(s.parent_session_id!)?.some((k) => k.id === s.id) === true;
     // A row that needs you says so once, in its tag. Its line is the short ask (what the agent wants, never the word "Needs you"), else the last thing said, else nothing.
-    const ask = [s, ...waitingKids].find((x) => waitsOnOwner(x) && x.waiting_reason?.trim())?.waiting_reason?.trim();
-    const line = lifted ? ask ?? t.preview ?? "" : rowLine(s, helpers.length);
+    const ask = withoutTitle([s, ...waitingKids].find((x) => waitsOnOwner(x) && x.waiting_reason?.trim())?.waiting_reason, t.title);
+    const said = withoutTitle(t.preview, t.title);
+    // Nothing useful left after the title is stripped: the file-count fact, else "Paused" (it waits on you); never the word "Needs you" twice.
+    const waitFact = s.changes.files > 0 ? rowLine({ ...s, state: "idle" }, 0) : stateWord("paused");
+    const line = lifted ? ask || said || waitFact : withoutTitle(rowLine(s, helpers.length), t.title) || rowLine(s, helpers.length);
     out[t.id] = {
       icon: workerIconOfKind(s.agent_kind),
       ...(line ? { line } : {}),

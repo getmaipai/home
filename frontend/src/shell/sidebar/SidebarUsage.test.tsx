@@ -28,6 +28,18 @@ test("the reset time lives in the title, not in a second line of text", () => {
   expect(Array.from(row.children).map((c) => c.tagName)).toEqual(["SPAN", "DIV", "SPAN"]);
 });
 
+test("caption size, and a worker's name is never cut", () => {
+  const view = render(<SidebarUsage codingOn />);
+  const block = view.container.querySelector('[data-slot="sidebar-usage"]')!;
+  expect(block.className).toContain("text-supporting");
+  expect(block.className).not.toContain("text-caption");
+  for (const name of ["Claude Code", "Codex"]) {
+    const label = rowFor(view.container, name).firstElementChild!;
+    expect(label.className).not.toContain("truncate");
+    expect(label.className).toContain("whitespace-nowrap");
+  }
+});
+
 test("coding off: no usage block", () => {
   const view = render(<SidebarUsage codingOn={false} />);
   expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeNull();

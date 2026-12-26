@@ -20,12 +20,12 @@ export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
   });
   if (meters.length === 0) return null;
   return (
-    <div data-slot="sidebar-usage" role="group" aria-label={t("Usage")} className="flex flex-col gap-1 border-t px-3 py-2">
+    <div data-slot="sidebar-usage" role="group" aria-label={t("Usage")} className="grid grid-cols-[max-content_minmax(1.5rem,1fr)_max-content] items-center gap-x-2 gap-y-1 border-t px-3 py-2 text-supporting">
       {meters.map(({ key, name, w }) => (
-        <div key={key} data-slot="sidebar-usage-row" title={`${w.words}. ${w.resets}`} className="flex items-center gap-2 text-caption">
-          <span className="w-20 shrink-0 truncate text-foreground">{name}</span>
-          <div className="min-w-0 flex-1"><Progress value={w.usedPct} aria-label={`${name}: ${w.words}. ${w.resets}`} className={STATE_CLASS[w.state]} /></div>
-          <span className="shrink-0 tabular-nums text-muted-foreground">{figure(w)}</span>
+        <div key={key} data-slot="sidebar-usage-row" title={`${w.words}. ${w.resets}`} className="col-span-3 grid grid-cols-subgrid items-center">
+          <span className="whitespace-nowrap text-foreground">{name}</span>
+          <div className="min-w-0"><Progress value={w.usedPct} aria-label={`${name}: ${w.words}. ${w.resets}`} className={STATE_CLASS[w.state]} /></div>
+          <span className="whitespace-nowrap tabular-nums text-muted-foreground">{figure(w)}</span>
         </div>
       ))}
     </div>

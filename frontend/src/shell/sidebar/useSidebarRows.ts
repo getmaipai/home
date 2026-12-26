@@ -18,7 +18,7 @@ export function useSidebarRows({ state, codingOn, folders }: { state: ThreadStat
     const threads: SidebarThread[] = state.threadIds.map((id) => {
       const custom = (state.threadItems[id]?.custom ?? {}) as Custom;
       const companion = custom.companion_id ? byCompanion.get(custom.companion_id) : undefined;
-      return { id, codingSessionId: custom.coding_session_id ?? null, preview: custom.preview ?? null, projectName: custom.folder_id ? folderName.get(custom.folder_id) ?? null : null, ...(kindFromHub(custom.last_kind) ? { lastKind: kindFromHub(custom.last_kind)! } : {}), ...(companion ? { companion: { name: companion.name, ...(companion.portrait ? { src: companion.portrait } : {}) } } : {}) };
+      return { id, title: state.threadItems[id]?.title ?? null, codingSessionId: custom.coding_session_id ?? null, preview: custom.preview ?? null, projectName: custom.folder_id ? folderName.get(custom.folder_id) ?? null : null, ...(kindFromHub(custom.last_kind) ? { lastKind: kindFromHub(custom.last_kind)! } : {}), ...(companion ? { companion: { name: companion.name, ...(companion.portrait ? { src: companion.portrait } : {}) } } : {}) };
     });
     const list = codingOn && Array.isArray(sessions.data) ? sessions.data : [];
     const rows = buildSidebarRows({ threads, sessions: list, codingOn });
