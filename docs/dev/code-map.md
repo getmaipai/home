@@ -399,6 +399,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/MemoriesRedirect.tsx` | MemoriesRedirect, LegacyProfileMemoriesRedirect, MemoriesToMemory |
 | `frontend/src/shell/NotificationBell.tsx` | notificationLine, POLL_MS, NOTIFICATIONS_QUERY_KEY, NOTIFICATIONS_HISTORY_QUERY_KEY, useNotificationsQuery, usePendingNotificationCount |
 | `frontend/src/shell/PageHeading.tsx` | PageHeading |
+| `frontend/src/shell/QueuedChips.tsx` | QueuedChips |
 | `frontend/src/shell/RailProfile.tsx` | RailProfile |
 | `frontend/src/shell/ReplyAnnouncer.tsx` | ReplyAnnouncer |
 | `frontend/src/shell/RouteFallback.tsx` | RouteFallback |
@@ -868,7 +869,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingReplay.ts` | REPLAY_SCRIPT, replayAgentServing, markReplayServing, createReplayAgent |
-| `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_SESSION_FILES, diffCounts, replayChangesOf |
+| `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayChangesOf |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
 | `backend/src/lib/codingSandboxListener.ts` | sandboxBridgeAddress, sandboxBridgePort, inBridgeNetwork, guardSandboxRequest, sandboxListenerFailure, configureSandboxListener |
