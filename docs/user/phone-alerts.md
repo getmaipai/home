@@ -5,7 +5,7 @@ type: how-to
 audience: user
 ---
 
-You can get a short alert on your phone when MaiPai has something waiting for you and the app is not open. Tapping the alert opens your Activity page. This page shows how to turn it on, what leaves your home, and what to check if nothing arrives.
+You can get a short alert on your phone when MaiPai has something waiting for you and the app is not open. A coding session that needs you, finishes or stops with a problem is included. This page shows how to turn alerts on, choose what they say, and what to check if nothing arrives.
 
 Only adults can use this. If your account is a child or teen account, the switch does not appear.
 
@@ -30,9 +30,28 @@ The switch stays on when it worked. You set it up once for each phone or tablet,
 
 ## What you will get
 
-When something is waiting and you do not have MaiPai open, your phone shows a note that says "Something is waiting for you." Tap it and MaiPai opens your Activity page, where the details are. The alert itself never shows names, message text or titles.
+For most things, your phone shows a note that says "Something is waiting for you." Tap it and MaiPai opens your Activity page, where the details are.
+
+Coding sessions get their own alerts. Your phone shows a short line, and tapping it opens that session:
+
+- "Needs your answer" when the session asks you a question.
+- "Asks before it goes on" when it waits for your yes.
+- "Wants you to look at the changes" when it asks for a review.
+- "Finished its work" when it is done.
+- "Stopped with a problem" when it ran into trouble. This also covers an unattended run that stopped after repeated failing tests. You get one alert for each stop, never two.
+
+An alert never shows code, a file name, a command or anything you typed.
 
 If you already have MaiPai open on a screen, you will not get an alert, because you can see what is new.
+
+## Choose what coding alerts say
+
+Two more switches sit right under **Alert me when MaiPai is closed**. They appear only if Coding is turned on for you.
+
+- **Coding sessions** turns coding alerts on or off. It starts on. Turn it off if you want the plain "Something is waiting" alert only, with no coding lines.
+- **Show session names** puts the session's name on your lock screen. It starts off, so the alert says "A coding session" and nobody who sees your phone learns what you are working on. Turn it on if you want to tell your sessions apart at a glance.
+
+You can change both any time. They affect only your own alerts.
 
 ## What leaves your home
 
