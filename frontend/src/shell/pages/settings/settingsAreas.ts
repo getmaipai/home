@@ -17,7 +17,17 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
       const value = { id, label, ...page } as NonNullable<typeof section.pages>[number];
       if (index < 0) pages.push(value); else pages[index] = { ...pages[index]!, ...value };
     };
+    if (area.id === "settings" && section.id === "ai-media") {
+      const models = pages.find((page) => page.id === "models");
+      if (models) models.cards = (models.cards ?? []).filter((card) => !["ai.glance", "ai.always_on"].includes(card.view ?? ""));
+    }
+    if (area.id === "settings" && section.id === "notifications") {
+      const telegram = pages.find((page) => page.id === "telegram");
+      if (telegram) telegram.cards = (telegram.cards ?? []).map((card) => ({ ...card, collapsed: false }));
+    }
     if (area.id === "settings" && section.id === "assistant") {
+      const listening = pages.find((page) => page.id === "music");
+      if (listening) listening.bands = ["adult"];
       const chatPage = pages.find((page) => page.id === "chat");
       if (chatPage) chatPage.cards = (chatPage.cards ?? []).filter((card) => card.group !== "person.chat");
       if (chatPage) chatPage.cards = [...(chatPage.cards ?? []), { label: "Chat", group: "person.chat", scope: "person", bands: ["teen", "adult"] }, { label: "Companion tone", group: "household.chat", scope: "household", min_role: "admin" }];
@@ -37,7 +47,11 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
       addPage("telegram", "Telegram", { cards: [{ label: "Telegram", group: "household.notifications", scope: "household", min_role: "admin" }], min_role: "admin" });
       addPage("mail-calendar", "Mail and calendar", { cards: [{ label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", min_role: "admin" }, { label: "Your connections", group: "person.integrations", scope: "person" }] });
     }
-    if (area.id === "settings" && section.id === "privacy-memory") addPage("memories", "Memories", { view: "account.memories" });
+    if (area.id === "settings" && section.id === "privacy-memory") {
+      section.cards = (section.cards ?? []).map((card) => ({ ...card, links: card.links?.map((link) => link.label === "Signed-in devices" ? { ...link, href: "/settings/account/profile" } : link) }));
+      addPage("memories", "Memories", { view: "account.memories" });
+      addPage("advanced", "Advanced", { cards: [{ label: "Session lock", group: "person.security", scope: "person", levels: ["expert"], min_role: "admin" }, { label: "AI developer settings", group: "household.ai_developer", scope: "household", levels: ["expert"], min_role: "admin" }], min_role: "admin" });
+    }
     if (area.id === "settings" && section.id === "devices") {
       addPage("computers", "Computers", { view: "home.computers_admin", min_role: "admin" });
       addPage("who-connected", "Who is connected", { view: "home.agent_admin_status", min_role: "admin" });
@@ -57,7 +71,7 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
     ...section,
     pages,
     // STACK-MENU-SYNC-01: the Models tab draws the AI and models page itself (`home.engine_admin`), so its glance and always-on cards are not drawn a second time.
-    ...(section.cards ? { cards: [...section.cards.filter((card) => card.group !== "household.news" && !(section.id === "ai-media" && ["ai.glance", "ai.always_on"].includes(card.view ?? ""))).map((card) => ({
+    ...(section.cards ? { cards: [...section.cards.filter((card) => card.group !== "household.news").map((card) => ({
       ...card,
       ...(card.links ? { links: card.links.map((link) => link.label === "Memories" ? { ...link, href: "/settings/privacy-memory/memories" } : link) } : {}),
     })), ...(section.id === "connections" ? [

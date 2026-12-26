@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { activateLocale } from "../i18n";
 import { i18n } from "@lingui/core";
 import { SETTING_COPY } from "./settingCopy.generated";
-import { areaText, languageName, settingDoes, settingLabel, settingOptionLabel, settingReason, settingState } from "./settingCopy";
+import { areaText, languageName, settingDoes, settingHelp, settingLabel, settingOptionLabel, settingReason, settingState } from "./settingCopy";
 
 const first = Object.entries(SETTING_COPY).find(([id]) => id.endsWith(".label"))!;
 const key = first[0].slice("setting.".length, -".label".length);
@@ -55,4 +55,10 @@ test("the shipped es catalog translates an admin reason line with the person's n
   } finally {
     await activateLocale("en-US");
   }
+});
+
+test("US English settings copy spells licenses and recognition plainly and expands raw setting references", () => {
+  expect(areaText("Licences")).toBe("Licenses");
+  expect(settingHelp({ key: "robot.initiative.enabled", label: "Offers", help: "When on, spoken offers remain controlled by tiers_spoken." })).toContain("spoken offer tiers");
+  expect(settingHelp({ key: "robot.live_view.enabled", label: "Live view", help: "Only adults named in robot.live_view.who may view." })).toContain("adults allowed to view the robot camera");
 });

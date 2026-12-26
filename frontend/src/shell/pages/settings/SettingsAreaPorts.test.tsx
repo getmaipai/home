@@ -116,15 +116,12 @@ describe("ported from the old settings page", () => {
     expect(view.getByText("Don't notify me about shares from")).toBeTruthy();
   });
 
-  test("the Telegram card stays folded until opened, then holds its rows", async () => {
+  test("Telegram rows are on their own page, not the Notifications page", async () => {
     const view = open(makePerson("adult"), "/settings/notifications");
     await waitFor(() => expect(view.getByText("Show alerts on this device")).toBeTruthy());
     expect(view.queryByText("Telegram chat id")).toBeNull();
     fireEvent.click(view.getByRole("button", { name: /^Telegram/ }));
-    // The Telegram page holds the card folded.
-    const fold = await view.findByRole("button", { name: "Telegram" });
-    expect(document.body.querySelector('[data-setting-key="notifications.telegram.chat_id"]')).toBeNull();
-    fireEvent.click(fold);
+    // Its own page draws the rows open.
     await waitFor(() => expect(document.body.querySelector('[data-setting-key="notifications.telegram.chat_id"]')).not.toBeNull());
   });
 
@@ -156,7 +153,7 @@ describe("ported from the old settings page", () => {
 
   test("Data and privacy links to devices, storage and the privacy page", async () => {
     const view = open(makePerson("adult"), "/settings/privacy-memory");
-    await waitFor(() => expect(view.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/devices"));
+    await waitFor(() => expect(view.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/settings/account/profile"));
     const links = view.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining(["/storage", "/privacy"]));
   });

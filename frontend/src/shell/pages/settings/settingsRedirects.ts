@@ -98,7 +98,7 @@ export function aliasTarget(path: string, viewer: { canManageHousehold: boolean 
     "/settings/users": settingsPath("household", "people"),
     // Keep the area in Settings; its Manage links lead to the standalone pages.
     "/settings/commands": settingsPath("home-voice", "commands"),
-    "/settings/repairs": settingsPath("advanced"),
+    "/settings/repairs": "/settings/system/updates",
     "/settings/updates": "/updates",
     // AUDIT-UI-01: radio is a page of the Audio app (its Radio tab), not an app of its own.
     "/apps/radio": "/apps/audio/radio",

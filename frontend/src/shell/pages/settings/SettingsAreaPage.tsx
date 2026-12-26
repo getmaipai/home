@@ -130,8 +130,9 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const { capabilities, ready } = useSettingsCapabilities(person, true);
   const viewer: SettingsViewer = useMemo(() => ({ ...baseViewer(person), capabilities }), [person, capabilities]);
   const packageKeys = registryQuery.data ? packageAreaKeySet(packageAreas, registryQuery.data) : undefined;
+  const expertPage = area.id === "settings" && ((sectionId === "system" && ["network", "developer"].includes(routeDetailId ?? "")) || (sectionId === "privacy-memory" && routeDetailId === "advanced"));
   const registry = registryQuery.data
-    ? visibleRegistry(registryQuery.data, viewer.band, area.id === "settings" && sectionId === "system" ? registryQuery.data.filter((key) => key.level === "expert" && ["household.network_port", "household.ai_developer", "media.budget"].includes(key.lives_in)).map((key) => key.key) : [], packageKeys)
+    ? visibleRegistry(registryQuery.data, viewer.band, expertPage ? registryQuery.data.filter((key) => key.level === "expert").filter((key) => sectionId === "privacy-memory" ? ["person.security", "household.ai_developer"].includes(key.lives_in) : ["household.network_port", "household.ai_developer", "media.budget"].includes(key.lives_in)).map((key) => key.key) : [], packageKeys)
     : undefined;
 
   const scopes = scopesOf(area, viewer);

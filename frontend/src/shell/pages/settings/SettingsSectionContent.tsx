@@ -122,7 +122,7 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
     // HOME-04: a teen's morning brief is a guardian's switch; the hub lists it only on a teen's own page, shown and held.
     rowExtras: group === "person.notifications" ? { "brief.teen.enabled": { lockedReason: i18n._({ id: "Set by a guardian", message: "Set by a guardian" }) } } : undefined,
     matrix: card.matrix,
-    includeExpert: props.section.id === "system" && (props.tab === "network" || props.tab === "developer"),
+    includeExpert: (props.section.id === "system" && (props.tab === "network" || props.tab === "developer")) || (props.section.id === "privacy-memory" && props.tab === "advanced"),
   };
   const renderer = group === "person.coding" ? <CodingTerminalRenderer {...rendererProps} /> : group === "profile.ease" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : props.section.id === "clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
   if (props.section.id === "system" && props.tab === "network") return <>{renderer}{group === "household.network" && (viewer.role === "owner" || viewer.role === "admin") ? <Button asChild variant="outline"><Link to="/setup/away" state={{ from: returnPath }}>{i18n._({ id: "Set up away access", message: "Set up away access" })}</Link></Button> : null}</>;
@@ -180,6 +180,7 @@ export function SettingsSectionContent(props: SectionContentProps) {
         // Voice recognition owns person.voice_print.enrollment in its body; do not show its registry row again.
         if (section.id === "account" && card.group === "person.voice_print") return null;
         if (section.id === "assistant" && card.group === "device.voice") return <div key={`${card.scope}:${card.group}`}>{keysCard(card, viewer, props, returnPath, places)}</div>;
+        if (section.id === "notifications" && card.group === "person.telegram") return <div key={`${card.scope}:${card.group}`}>{keysCard(card, viewer, props, returnPath, places)}</div>;
         if (card.view) return <SettingsView key={`${card.scope}:${card.group ?? card.label}`} view={card.view} card={card} {...viewProps} />;
         if (card.links) return <SettingsLinks key={card.label} label={card.label} links={card.links.map((link) => ({ label: link.label, href: resolveHref(link.href, viewer) }))} />;
         return <div key={`${card.scope}:${card.group}`}>

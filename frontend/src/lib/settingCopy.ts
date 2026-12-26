@@ -13,7 +13,19 @@ export function settingText(key: string, field: string, english: string): string
   return text.replace(/\bbehaviour\b/g, "behavior").replace(/\bLicences\b/g, "Licenses");
 }
 export const settingLabel = (def: Def): string => settingText(def.key, "label", def.label);
-export const settingHelp = (def: Def): string | undefined => (def.help === undefined ? undefined : settingText(def.key, "help", def.help));
+export const settingHelp = (def: Def): string | undefined => {
+  if (def.help === undefined) return undefined;
+  let help = settingText(def.key, "help", def.help);
+  if (def.key === "robot.initiative.enabled") {
+    const tierLabel = SETTING_COPY["setting.robot.initiative.tiers_spoken.label"]?.en;
+    if (tierLabel) help = help.replace(/\btiers_spoken\b/g, tierLabel.toLowerCase());
+  }
+  if (def.key === "robot.live_view.enabled") {
+    const listLabel = SETTING_COPY["setting.robot.live_view.who.label"]?.en;
+    if (listLabel) help = help.replace(/\brobot\.live_view\.who\b/g, listLabel.toLowerCase());
+  }
+  return help;
+};
 export const settingOptionLabel = (def: Def, value: string, english: string): string => settingText(def.key, `option_label.${value}`, english);
 export const settingOptionNote = (def: Def, value: string, english: string): string => settingText(def.key, `option.${value}`, english);
 

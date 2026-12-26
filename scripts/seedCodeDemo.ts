@@ -128,7 +128,7 @@ export function seedCodeDemoSessions(db: Database, personId: string, companionId
   db.query("INSERT OR IGNORE INTO coding_computers (id, paired_by_person_id, key_id, name, platform, ceiling, offered_folders, hub_host, created_at, last_seen_at, provenance, hlc, updated_at) VALUES ($id, $p, $key, $name, 'macos', 'folders', $folders, 0, $at, $at, 'dev-seed', $hlc, $at)")
     .run({ $id: COMPUTER, $p: personId, $key: "key-demo-indigo", $name: "Indigo Studio", $folders: JSON.stringify(FOLDERS), $at: at, $hlc: `${now}:0:codedemo` });
   db.query("INSERT OR IGNORE INTO computer_access (id, person_id, computer_id, level, folders, approval, hub_data, granted_by_person_id, valid_from, provenance, hlc, updated_at) VALUES ($id, $p, $c, 'folders', $folders, 'ask_each', 0, $p, $at, 'dev-seed', $hlc, $at)")
-    .run({ $id: "cacc-demo-indigo", $p: personId, $c: COMPUTER, $folders: JSON.stringify(FOLDERS), $at: at, $hlc: `${now}:0:codedemo` });
+    .run({ $id: "cacc-demoindigo01", $p: personId, $c: COMPUTER, $folders: JSON.stringify(FOLDERS), $at: at, $hlc: `${now}:0:codedemo` });
   for (const d of DEMOS) {
     const last = iso(now - d.minutesAgo * 60_000);
     const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")

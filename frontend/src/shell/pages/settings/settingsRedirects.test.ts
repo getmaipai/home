@@ -69,6 +69,9 @@ describe("other moved routes", () => {
   test("the removed Offline data route lands on Search, Offline books", () => {
     expect(aliasTarget("/settings/offline-data", admin)).toBe("/settings/ai-media/books");
   });
+  test("repairs opens System, Updates and repairs", () => {
+    expect(aliasTarget("/settings/repairs", admin)).toBe("/settings/system/updates");
+  });
   test("customize keeps the audience gate", () => {
     expect(customizeTarget("adult")).toBe("/settings/assistant/skills");
     expect(customizeTarget("child")).toBe("/settings/assistant/chat");

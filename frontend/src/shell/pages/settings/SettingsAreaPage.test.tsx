@@ -306,11 +306,47 @@ describe("the settings route", () => {
     await waitFor(() => expect(where(view)).toBe("/settings/assistant/voice"));
   });
 
+  test("kit phone detail back button remains Settings (section label is not a kit prop)", async () => {
+    const view = open(makePerson("adult"), "/settings/assistant/chat", {}, 390);
+    await waitFor(() => expect(where(view)).toBe("/settings/assistant/chat"));
+    const back = document.body.querySelector("[data-slot=\"settings-back\"]");
+    expect(back?.textContent).toContain("Settings");
+  });
+
+  test("Telegram page draws its personal Telegram rows open", async () => {
+    const view = open(makePerson("adult"), "/settings/notifications/telegram");
+    expect(await view.findByText("Your Telegram chat id")).toBeTruthy();
+    expect(view.queryByRole("button", { name: "Telegram" })).toBeNull();
+  });
+
+  test("a child or teen has no blank Listening and playback menu row", async () => {
+    for (const role of ["teen", "child"] as const) {
+      const view = open(makePerson(role), "/settings/assistant");
+      await waitFor(() => expect(where(view)).toBe("/settings/assistant"));
+      expect(pageRow(view, "Listening and playback")).toBeNull();
+      cleanup(); fixture?.restore(); fixture = null;
+    }
+  });
+
   test("the data page shows its memory view and no empty Developer tools tab", async () => {
     const view = open(makePerson("owner"), "/settings/privacy-memory/memories");
     expect(await view.findByRole("switch", { name: "Enrollment sounds" })).toBeTruthy();
     expect(view.queryByRole("tab", { name: "Developer tools" })).toBeNull();
     expect(where(view)).toBe("/settings/privacy-memory/memories");
+  });
+
+  test("privacy advanced exposes expert settings to owner and admin only", async () => {
+    for (const role of ["owner", "admin"] as const) {
+      const view = open(makePerson(role), "/settings/privacy-memory/advanced");
+      expect(await view.findByText("Require PIN to unlock after inactivity")).toBeTruthy();
+      cleanup(); fixture?.restore(); fixture = null;
+    }
+    for (const role of ["teen", "child"] as const) {
+      const view = open(makePerson(role), "/settings/privacy-memory/advanced");
+      await waitFor(() => expect(where(view)).toBe("/settings/privacy-memory"));
+      expect(view.queryByText("Require PIN to unlock after inactivity")).toBeNull();
+      cleanup(); fixture?.restore(); fixture = null;
+    }
   });
 
   test("Backups area renders storage and all standalone management links", async () => {
