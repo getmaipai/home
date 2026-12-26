@@ -6811,8 +6811,8 @@ msgstr ""
 #: src/shell/pages/ChatPage.tsx:1229
 #: src/shell/pages/ChatPage.tsx:1727
 #: src/shell/pages/ChatPage.tsx:1727
-#: src/shell/pages/ChatPage.tsx:2156
-#: src/shell/pages/ChatPage.tsx:2156
+#: src/shell/pages/ChatPage.tsx:2161
+#: src/shell/pages/ChatPage.tsx:2161
 msgid "Chat settings"
 msgstr ""
 
@@ -8599,7 +8599,7 @@ msgid "Compare"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2184
+#: src/shell/pages/ChatPage.tsx:2189
 msgid "Compare with the bare model"
 msgstr ""
 
@@ -8998,8 +8998,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:392
 #: src/shell/pages/ChatPage.tsx:1733
-#: src/shell/pages/ChatPage.tsx:2152
-#: src/shell/pages/ChatPage.tsx:2156
+#: src/shell/pages/ChatPage.tsx:2157
+#: src/shell/pages/ChatPage.tsx:2161
 msgid "Conversations"
 msgstr ""
 
@@ -12269,7 +12269,7 @@ msgid "Do not tell me about this again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2172
+#: src/shell/pages/ChatPage.tsx:2177
 #: src/shell/pages/FilesPage.tsx:205
 msgid "Document"
 msgstr ""
@@ -27448,7 +27448,7 @@ msgid "Other tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2185
+#: src/shell/pages/ChatPage.tsx:2190
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr ""
 
@@ -27689,7 +27689,7 @@ msgid "Password"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2153
+#: src/shell/pages/ChatPage.tsx:2158
 msgid "Past conversations"
 msgstr ""
 
@@ -32570,7 +32570,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1729
-#: src/shell/pages/ChatPage.tsx:2156
+#: src/shell/pages/ChatPage.tsx:2161
 msgid "Search chats"
 msgstr ""
 
@@ -35574,6 +35574,11 @@ msgid "Start a helper"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:2063
+msgid "Start a new chat"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:145
 msgid "Start a new conversation"
 msgstr ""
@@ -37204,6 +37209,11 @@ msgid "api.error.companion_unavailable"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:2063
+msgid "That conversation is gone."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:97
 msgid "That could not be made again. Try again in a minute."
 msgstr ""
@@ -38124,7 +38134,7 @@ msgid "setting.music.dj.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2173
+#: src/shell/pages/ChatPage.tsx:2178
 msgid "The document from this reply"
 msgstr ""
 

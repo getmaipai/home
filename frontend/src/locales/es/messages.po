@@ -7501,8 +7501,8 @@ msgstr ""
 #: src/shell/pages/ChatPage.tsx:1229
 #: src/shell/pages/ChatPage.tsx:1727
 #: src/shell/pages/ChatPage.tsx:1727
-#: src/shell/pages/ChatPage.tsx:2156
-#: src/shell/pages/ChatPage.tsx:2156
+#: src/shell/pages/ChatPage.tsx:2161
+#: src/shell/pages/ChatPage.tsx:2161
 #, needs-review
 msgid "Chat settings"
 msgstr "Configuración del chat"
@@ -9468,7 +9468,7 @@ msgid "Compare"
 msgstr "Comparar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2184
+#: src/shell/pages/ChatPage.tsx:2189
 #, needs-review
 msgid "Compare with the bare model"
 msgstr "Comparar con el modelo base"
@@ -9896,8 +9896,8 @@ msgstr "Conversación con {name}"
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:392
 #: src/shell/pages/ChatPage.tsx:1733
-#: src/shell/pages/ChatPage.tsx:2152
-#: src/shell/pages/ChatPage.tsx:2156
+#: src/shell/pages/ChatPage.tsx:2157
+#: src/shell/pages/ChatPage.tsx:2161
 #, needs-review
 msgid "Conversations"
 msgstr "Conversaciones"
@@ -13489,7 +13489,7 @@ msgid "Do not tell me about this again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2172
+#: src/shell/pages/ChatPage.tsx:2177
 #: src/shell/pages/FilesPage.tsx:205
 #, needs-review
 msgid "Document"
@@ -30117,7 +30117,7 @@ msgid "Other tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2185
+#: src/shell/pages/ChatPage.tsx:2190
 #, needs-review
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr "Nuestra respuesta junto al mismo modelo sin enrutamiento, paquetes, personaje ni controles"
@@ -30385,7 +30385,7 @@ msgid "Password"
 msgstr "Contraseña"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2153
+#: src/shell/pages/ChatPage.tsx:2158
 #, needs-review
 msgid "Past conversations"
 msgstr "Conversaciones anteriores"
@@ -35701,7 +35701,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1729
-#: src/shell/pages/ChatPage.tsx:2156
+#: src/shell/pages/ChatPage.tsx:2161
 #, needs-review
 msgid "Search chats"
 msgstr "Buscar chats"
@@ -38991,6 +38991,11 @@ msgid "Start a helper"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:2063
+msgid "Start a new chat"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:145
 msgid "Start a new conversation"
 msgstr ""
@@ -40775,6 +40780,11 @@ msgid "api.error.companion_unavailable"
 msgstr "Esa compañía no está disponible para ti. Elige otra de la lista."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ChatPage.tsx:2063
+msgid "That conversation is gone."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:97
 msgid "That could not be made again. Try again in a minute."
 msgstr "No se pudo hacer otra vez. Inténtalo de nuevo en un minuto."
@@ -41776,7 +41786,7 @@ msgid "setting.music.dj.does"
 msgstr "El DJ habla entre canciones."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2173
+#: src/shell/pages/ChatPage.tsx:2178
 #, needs-review
 msgid "The document from this reply"
 msgstr "El documento de esta respuesta"
