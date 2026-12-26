@@ -4,13 +4,13 @@
 // settled or failed. A crash between leaves the row, so the next start tries again, and a session with an owed end does not start its next turn until it is confirmed.
 // A delete whose destroy fails stays owed too. Rule 6a: ids and reason codes only.
 //
-// The debts live in a store with five functions. The default is the temporary file store; when lib/codingSandboxEnds lands, change the one import below.
+// The debts live in the coding_sandbox_ends table through lib/codingSandboxEnds (five functions); tests pass their own store.
 import { and, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
 import { appendLogLine } from "@/lib/log";
 import { computerOfEnvironment } from "@/lib/codingComputers";
-import * as fileStore from "@/lib/codingLocalOrphanFileStore"; // swap: import * as fileStore from "@/lib/codingSandboxEnds"
+import * as sandboxEnds from "@/lib/codingSandboxEnds";
 
 export type SandboxAction = "stop" | "destroy";
 export interface OwedEnd { sessionId: string; action: SandboxAction; since: string; attempts: number }
@@ -22,8 +22,8 @@ export interface OwedStore {
   settled(sessionId: string, action: SandboxAction): void;
   failed(sessionId: string, action: SandboxAction, code: string): void;
 }
-let store: OwedStore = fileStore;
-export function setOwedStore(next: OwedStore | null): void { store = next ?? fileStore; }
+let store: OwedStore = sandboxEnds;
+export function setOwedStore(next: OwedStore | null): void { store = next ?? sandboxEnds; }
 
 /** The seam of a sandbox this module needs: the same stop and destroy the turn worker uses on Stop, the kill switch and delete. */
 export interface EndableSandbox { stop(sessionId: string): Promise<void>; destroy(sessionId: string): Promise<void> }
