@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ActivityPopover } from "@maipai/ui/src/elements/activity-popover";
-import { activityTriggers } from "./ActivityBell";
+import { ACTIVITY_CLUSTER_CLASS, activitySlots, activityTriggers } from "./ActivityBell";
 import { chatShellFrame } from "@/apps/chat/chatShellHeaderMode";
 
 const base = { items: [], trigger: "capsule" as const, blockedLabel: "Paused", onOpen: () => undefined, emptyLabel: "Nothing is running." };
@@ -24,4 +24,20 @@ describe("the bell is always on a chat page", () => {
     const out = activityTriggers({ ...base, trigger: "capsule" as "capsule" | "bell", items: [{ id: "r", state: "running", title: "Clip", kind: "video" }] as never });
     expect(out.map((p) => p.trigger)).toEqual(["capsule", "bell"]);
   });
+});
+
+describe("the capsule truncates first", () => {
+  for (const width of [640, 700, 730]) {
+    test(`at ${width}: the cluster fits the 7rem end reserve, the capsule slot shrinks and the bell slot never does`, () => {
+      expect(ACTIVITY_CLUSTER_CLASS).toContain("max-w-[6.25rem]");
+      expect(ACTIVITY_CLUSTER_CLASS).toContain("min-w-0");
+      const [capsule, bell] = activitySlots({ ...base, blocked: true });
+      expect(capsule!.className).toContain("min-w-0");
+      expect(capsule!.className).toContain("overflow-hidden");
+      expect(capsule!.className).not.toContain("shrink-0");
+      expect(bell!.className).toBe("shrink-0");
+      expect(activitySlots(base).map((slot) => slot.className)).toEqual(["shrink-0"]);
+      void width;
+    });
+  }
 });

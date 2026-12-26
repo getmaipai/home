@@ -143,3 +143,13 @@ export function activityTriggers<P extends Pick<ActivityPopoverProps, "items" | 
   const capsule = props.trigger === "capsule" && (props.blocked === true || props.items.some((item) => item.state === "running"));
   return capsule ? [props, { ...props, trigger: "bell" }] : [props];
 }
+
+/** The floating end cluster sits over the header's end reserve (pe-28, 7rem, less the 0.75rem page gutter), so it may never be wider than that: the capsule is the one slot that shrinks and clips, the bell and every other control keep their size. */
+export const ACTIVITY_CLUSTER_CLASS = "flex max-w-[6.25rem] min-w-0 items-center justify-end gap-1";
+export function activitySlots<P extends Pick<ActivityPopoverProps, "items" | "trigger" | "blocked">>(props: P): { key: string; className: string; props: P }[] {
+  return activityTriggers(props).map((item, index, all) => ({
+    key: item.trigger === "capsule" && all.length > 1 ? "capsule" : "bell",
+    className: item.trigger === "capsule" && all.length > 1 ? "min-w-0 shrink overflow-hidden" : "shrink-0",
+    props: item,
+  }));
+}
