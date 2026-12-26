@@ -23,12 +23,12 @@ describe("Claude Code row 16: levels", () => {
     await runTurn(c, seenHost().host);
     expect(modeSets(c.sent())).toEqual(["default", "plan"]);
   });
-  test("a new session starts at ask first; full access must be chosen and confirmed, and then every ask is answered yes without a card", async () => {
+  test("a new session starts at ask first, and full access is not offered (held for the owner's word): the route refuses it", async () => {
     const api = await claudeApi("start"); restore = api.restore;
     const made = (await (await api.client.post("/api/code/sessions", input({ worker: "claude-code" }))).json()) as { id: string };
     const view = (await (await api.client.get(`/api/code/sessions/${made.id}`)).json()) as { session: { mode: string } };
     expect(view.session.mode).toBe("ask");
-    expect((await api.client.put(`/api/code/sessions/${made.id}/mode`, { mode: "full_access" })).status).toBe(400); // no confirm
-    expect((await api.client.put(`/api/code/sessions/${made.id}/mode`, { mode: "full_access", confirm: "allow" })).status).toBe(200);
+    expect((await api.client.put(`/api/code/sessions/${made.id}/mode`, { mode: "full_access", confirm: "allow" })).status).toBe(400);
+    expect(((await (await api.client.get(`/api/code/sessions/${made.id}`)).json()) as { session: { mode: string } }).session.mode).toBe("ask");
   });
 });
