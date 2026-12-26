@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7ec05354-b813-4054-927c-a17d928caf92",
+  "id": "0faf5805-5889-4733-a24b-9c2d367afc91",
   "prevId": "d029dd2e-64e5-4e24-b5c4-2d312f78d525",
   "tables": {
     "activity_dismissals": {
@@ -2104,6 +2104,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "provenance": {
+          "name": "provenance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "text",
@@ -2924,6 +2931,13 @@
         },
         "at": {
           "name": "at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "provenance": {
+          "name": "provenance",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

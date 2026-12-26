@@ -46,9 +46,9 @@ export function setApiKey(person: PersonRow, provider: Provider, rawKey: string)
   if (!KEY_SHAPE[provider].test(key)) return { ok: false, reason: "bad_key", message: BAD_KEY[provider] };
   const at = new Date().toISOString(); const hint = hintFor(key);
   const secretEncrypted = encryptSecret(key);
-  const existing = db.select().from(codingCredentials).where(and(eq(codingCredentials.personId, person.id), eq(codingCredentials.provider, provider))).get();
-  if (existing) db.update(codingCredentials).set({ secretEncrypted, hint, updatedAt: at, hlc: nextHlc() }).where(eq(codingCredentials.id, existing.id)).run();
-  else db.insert(codingCredentials).values({ id: newId("ccred"), personId: person.id, provider, secretEncrypted, hint, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+  const provenance = "Entered by the person in Home";
+  db.insert(codingCredentials).values({ id: newId("ccred"), personId: person.id, provider, secretEncrypted, hint, provenance, createdAt: at, updatedAt: at, hlc: nextHlc() })
+    .onConflictDoUpdate({ target: [codingCredentials.personId, codingCredentials.provider], set: { secretEncrypted, hint, provenance, updatedAt: at, hlc: nextHlc() } }).run();
   return { ok: true, hint };
 }
 export function clearApiKey(person: Pick<PersonRow, "id">, provider: Provider): void {
@@ -136,10 +136,11 @@ export function recordUsage(person: PersonRow, u: UsageInput): RecordUsageResult
   if (!count(u.inputTokens) || !count(u.outputTokens) || !count(cached)) return { ok: false, reason: "invalid", message: "Token counts must be whole numbers, zero or more." };
   if (u.costUsd != null && !(typeof u.costUsd === "number" && Number.isFinite(u.costUsd) && u.costUsd >= 0 && u.costUsd < 1e6)) return { ok: false, reason: "invalid", message: "Cost must be zero or more." };
   if (!SESSION_ID.test(u.sessionId) || (u.parentSessionId != null && !SESSION_ID.test(u.parentSessionId))) return { ok: false, reason: "invalid", message: "Not a session id." };
+  if (u.at !== undefined && !(Number.isFinite(Date.parse(u.at)) && /^\d{4}-\d\d-\d\dT/.test(u.at))) return { ok: false, reason: "invalid", message: "Time must be an ISO date and time." };
   const id = newId("cuse");
   db.insert(codingUsage).values({
     id, personId: person.id, sessionId: u.sessionId, parentSessionId: u.parentSessionId ?? null, worker: label(u.worker) || "agent", agent: u.agent, model: label(u.model) || "unknown",
-    inputTokens: u.inputTokens, outputTokens: u.outputTokens, cachedTokens: cached, costUsd: u.costUsd ?? null, at: u.at ?? new Date().toISOString(), hlc: nextHlc(),
+    inputTokens: u.inputTokens, outputTokens: u.outputTokens, cachedTokens: cached, costUsd: u.costUsd ?? null, at: u.at ? new Date(u.at).toISOString() : new Date().toISOString(), provenance: `Reported by the ${u.agent} agent`, hlc: nextHlc(),
   }).run();
   return { ok: true, id };
 }

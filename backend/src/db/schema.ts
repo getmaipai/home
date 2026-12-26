@@ -3497,6 +3497,7 @@ export const codingCredentials = sqliteTable("coding_credentials", {
   provider: text("provider").notNull(),
   secretEncrypted: text("secret_encrypted").notNull(),
   hint: text("hint").notNull(),
+  provenance: text("provenance").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   hlc: text("hlc").notNull(),
@@ -3516,6 +3517,7 @@ export const codingUsage = sqliteTable("coding_usage", {
   cachedTokens: integer("cached_tokens").notNull().default(0),
   costUsd: real("cost_usd"),
   at: text("at").notNull(),
+  provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
 }, (table) => [index("coding_usage_person_at_idx").on(table.personId, table.at), index("coding_usage_session_idx").on(table.sessionId)]);
 

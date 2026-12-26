@@ -4,6 +4,7 @@ CREATE TABLE `coding_credentials` (
 	`provider` text NOT NULL,
 	`secret_encrypted` text NOT NULL,
 	`hint` text NOT NULL,
+	`provenance` text NOT NULL,
 	`created_at` text NOT NULL,
 	`updated_at` text NOT NULL,
 	`hlc` text NOT NULL,
@@ -24,6 +25,7 @@ CREATE TABLE `coding_usage` (
 	`cached_tokens` integer DEFAULT 0 NOT NULL,
 	`cost_usd` real,
 	`at` text NOT NULL,
+	`provenance` text NOT NULL,
 	`hlc` text NOT NULL,
 	FOREIGN KEY (`person_id`) REFERENCES `people`(`id`) ON UPDATE no action ON DELETE cascade
 );
