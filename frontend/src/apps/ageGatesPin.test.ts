@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { bandOf, isAdultRole, isChildBand, isChildOrGuestRole, isGuestRole, isMinor, type AgeBand } from "@/lib/audience";
 import { isOwnerOrAdminRole } from "@/lib/api";
 import { pickThinkingIcon } from "@/apps/chat/thinkingTopic";
+import { fixturePeople } from "@/apps/settings/agentAdminApi";
 
 // Pins what each person kind gets from the age checks the apps use, so moving them onto the audience helpers changes nothing.
 const ROLES = ["owner", "admin", "adult", "teen", "child", "guest", "unknown"] as const;
@@ -64,5 +65,10 @@ describe("app age gates keep what each kind of person gets", () => {
       }
       expect(pickThinkingIcon({ turns: ["the weather"], band, viewerIsOwner: true })).toBe("weather");
     }
+  });
+
+  test("admin overview: only owner, admin and adult roles are listed; teen, child, guest and unknown are not", () => {
+    const roster = ROLES.map((role) => ({ id: `id-${role}`, role }));
+    expect(fixturePeople(roster as never).map((entry) => entry.person_id)).toEqual(["id-owner", "id-admin", "id-adult"]);
   });
 });
