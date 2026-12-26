@@ -4923,7 +4923,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:199
+#: src/shell/composer/composerPick.ts:207
 msgid "Ask, give a task, or start on code"
 msgstr "Ask, give a task, or start on code"
 
@@ -5098,8 +5098,8 @@ msgid "Authenticator setup QR code"
 msgstr "Authenticator setup QR code"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:113
-#: src/shell/composer/composerPick.ts:116
+#: src/shell/composer/composerPick.ts:120
+#: src/shell/composer/composerPick.ts:123
 #: src/shell/composer/composerPickerGroups.ts:59
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
@@ -6701,7 +6701,7 @@ msgstr "Changed. Now: {proposed}."
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:43
-#: src/apps/code/SessionView.tsx:229
+#: src/apps/code/SessionView.tsx:228
 #: src/apps/code/useCodingPanel.tsx:32
 msgid "Changes"
 msgstr "Changes"
@@ -6804,7 +6804,7 @@ msgid "setting.tts.voice_id.option_label.charles"
 msgstr "Charles"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:232
+#: src/apps/code/SessionView.tsx:231
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/AmbientCompanionPane.tsx:393
@@ -7925,7 +7925,7 @@ msgid "Choose which sections show on Home and the order they come in."
 msgstr "Choose which sections show on Home and the order they come in."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:190
+#: src/shell/composer/composerPick.ts:198
 msgid "Choose who answers"
 msgstr "Choose who answers"
 
@@ -8368,7 +8368,7 @@ msgid "Clone settings"
 msgstr "Clone settings"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:220
+#: src/apps/code/SessionView.tsx:219
 #: src/apps/scheduled/PersonalWatchRows.tsx:101
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
@@ -8555,7 +8555,7 @@ msgid "failure.coding.restarting"
 msgstr "Coding is getting ready. Back soon."
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodeReadiness.ts:14
+#: src/apps/code/useCodeReadiness.ts:31
 msgid "Coding is not ready"
 msgstr "Coding is not ready"
 
@@ -8570,14 +8570,14 @@ msgid "Coding is on"
 msgstr "Coding is on"
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodeReadiness.ts:14
+#: src/apps/code/useCodeReadiness.ts:30
 msgid "Coding is paused"
 msgstr "Coding is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:288
-msgid "Coding is paused. Nothing runs until it is resumed. An admin can resume it in Settings, then Coding."
-msgstr "Coding is paused. Nothing runs until it is resumed. An admin can resume it in Settings, then Coding."
+#: src/apps/code/useCodeReadiness.ts:29
+msgid "Coding is starting"
+msgstr "Coding is starting"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:87
@@ -10606,7 +10606,7 @@ msgid "Could not restore this chat. Try again."
 msgstr "Could not restore this chat. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:266
+#: src/apps/code/SessionView.tsx:265
 msgid "Could not resume. Try again."
 msgstr "Could not resume. Try again."
 
@@ -10616,7 +10616,7 @@ msgid "Could not retry this session."
 msgstr "Could not retry this session."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:257
+#: src/apps/code/SessionView.tsx:256
 msgid "Could not retry. Try again."
 msgstr "Could not retry. Try again."
 
@@ -10884,7 +10884,7 @@ msgid "Could not search your network for a robot."
 msgstr "Could not search your network for a robot."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:263
+#: src/apps/code/SessionView.tsx:262
 msgid "Could not send that message now. Try again."
 msgstr "Could not send that message now. Try again."
 
@@ -10900,7 +10900,7 @@ msgid "Could not send that to {name}. Check that it is switched on, then try aga
 msgstr "Could not send that to {name}. Check that it is switched on, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:250
+#: src/apps/code/SessionView.tsx:249
 msgid "Could not send that. Try again."
 msgstr "Could not send that. Try again."
 
@@ -10910,7 +10910,7 @@ msgid "Could not send the Bark test."
 msgstr "Could not send the Bark test."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:261
+#: src/apps/code/SessionView.tsx:260
 msgid "Could not send your answer. Try again."
 msgstr "Could not send your answer. Try again."
 
@@ -11020,8 +11020,8 @@ msgid "Could not stop the training. Try again."
 msgstr "Could not stop the training. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:227
-#: src/apps/code/SessionView.tsx:251
+#: src/apps/code/SessionView.tsx:226
+#: src/apps/code/SessionView.tsx:250
 msgid "Could not stop. Try again."
 msgstr "Could not stop. Try again."
 
@@ -11046,7 +11046,7 @@ msgid "Could not test the connection."
 msgstr "Could not test the connection."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:228
+#: src/apps/code/SessionView.tsx:227
 msgid "Could not unarchive this session. Try again."
 msgstr "Could not unarchive this session. Try again."
 
@@ -14534,7 +14534,7 @@ msgid "Fits in {time}."
 msgstr "Fits in {time}."
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodeReadiness.ts:15
+#: src/apps/code/useCodeReadiness.ts:27
 #: src/shell/pages/RepairsPage.tsx:67
 msgid "Fix"
 msgstr "Fix"
@@ -19220,7 +19220,7 @@ msgid "Keep network"
 msgstr "Keep network"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:220
+#: src/apps/code/SessionView.tsx:219
 msgid "Keep open"
 msgstr "Keep open"
 
@@ -20401,7 +20401,7 @@ msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:408
-#: src/apps/code/SessionView.tsx:237
+#: src/apps/code/SessionView.tsx:236
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:48
 #: src/shell/ChatWorkspaceControls.tsx:58
@@ -22882,7 +22882,7 @@ msgid "setting.access.tier.max.label"
 msgstr "Max for"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:238
+#: src/apps/code/SessionView.tsx:237
 #: src/shell/ChatWorkspaceControls.tsx:65
 msgid "Max from the next message"
 msgstr "Max from the next message"
@@ -23131,7 +23131,7 @@ msgid "Message"
 msgstr "Message"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:255
+#: src/apps/code/SessionView.tsx:254
 msgid "Message {n} is waiting"
 msgstr "Message {n} is waiting"
 
@@ -24454,7 +24454,7 @@ msgstr "New Coding key"
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:414
 #: src/shell/AmbientCompanionPane.tsx:414
-#: src/shell/composer/composerPick.ts:192
+#: src/shell/composer/composerPick.ts:200
 msgid "New conversation"
 msgstr "New conversation"
 
@@ -29083,7 +29083,7 @@ msgid "Plan updated: {done} of {total} steps done."
 msgstr "Plan updated: {done} of {total} steps done."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:193
+#: src/shell/composer/composerPick.ts:201
 msgid "Plan, change nothing"
 msgstr "Plan, change nothing"
 
@@ -33484,7 +33484,7 @@ msgid "Send test"
 msgstr "Send test"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:205
+#: src/shell/composer/composerPick.ts:213
 msgid "Send this message to it"
 msgstr "Send this message to it"
 
@@ -33585,7 +33585,7 @@ msgid "Service, e.g. turn_off"
 msgstr "Service, e.g. turn_off"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:220
+#: src/apps/code/SessionView.tsx:219
 msgid "Session details"
 msgstr "Session details"
 
@@ -33706,7 +33706,7 @@ msgid "Set for this person"
 msgstr "Set for this person"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:189
+#: src/shell/composer/composerPick.ts:197
 msgid "Set how much it asks"
 msgstr "Set how much it asks"
 
@@ -36405,7 +36405,7 @@ msgstr "Stone"
 #: src/apps/chat/chatCodeCards.tsx:131
 #: src/apps/chat/guidedSessionChip.tsx:71
 #: src/apps/clock/StopwatchTab.tsx:66
-#: src/apps/code/SessionView.tsx:227
+#: src/apps/code/SessionView.tsx:226
 #: src/apps/reminders/ErrandTaskPage.tsx:65
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/StackChanInstallDialog.tsx:146
@@ -36515,7 +36515,7 @@ msgid "Stop task"
 msgstr "Stop task"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:191
+#: src/shell/composer/composerPick.ts:199
 msgid "Stop the answer"
 msgstr "Stop the answer"
 
@@ -37464,7 +37464,7 @@ msgid "Tempo in beats per minute"
 msgstr "Tempo in beats per minute"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:233
+#: src/apps/code/SessionView.tsx:232
 #: src/apps/code/TerminalPane.tsx:65
 #: src/shell/ChatWorkspaceTabs.tsx:30
 msgid "Terminal"
@@ -37949,7 +37949,7 @@ msgid "That message is no longer available. This chat is open at the end."
 msgstr "That message is no longer available. This chat is open at the end."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:262
+#: src/apps/code/SessionView.tsx:261
 msgid "That message is not waiting any more."
 msgstr "That message is not waiting any more."
 
@@ -40455,7 +40455,7 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr "This session ran out of its budget. Start a new session to carry on."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:53
+#: src/shell/composer/ComposerPicker.tsx:57
 msgid "This session stays with {name}"
 msgstr "This session stays with {name}"
 
@@ -41654,7 +41654,7 @@ msgstr "Typical reply ({turns, plural, one {# recent reply} other {# recent repl
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:123
-#: src/apps/code/SessionView.tsx:228
+#: src/apps/code/SessionView.tsx:227
 msgid "Unarchive"
 msgstr "Unarchive"
 
@@ -42750,7 +42750,7 @@ msgid "setting.access.tier.max.option.video"
 msgstr "Videos with full power."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:231
+#: src/apps/code/SessionView.tsx:230
 #: src/shell/pages/CompanionsPage.tsx:332
 #: src/shell/pages/FilesPage.tsx:453
 msgid "View"
@@ -43050,7 +43050,7 @@ msgid "waiting for {price}"
 msgstr "waiting for {price}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:290
+#: src/apps/code/codeTranscript.ts:288
 msgid "Waiting for a free slot"
 msgstr "Waiting for a free slot"
 
@@ -44267,13 +44267,13 @@ msgid "Who"
 msgstr "Who"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:52
+#: src/shell/composer/ComposerPicker.tsx:56
 #: src/shell/composer/PhoneMetaRow.tsx:20
 msgid "Who answers"
 msgstr "Who answers"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:50
+#: src/shell/composer/ComposerPicker.tsx:54
 msgid "Who answers: {name}"
 msgstr "Who answers: {name}"
 
@@ -44289,7 +44289,7 @@ msgid "Who can control what"
 msgstr "Who can control what"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:258
+#: src/apps/code/SessionView.tsx:257
 msgid "Who can fix this: {who}."
 msgstr "Who can fix this: {who}."
 
