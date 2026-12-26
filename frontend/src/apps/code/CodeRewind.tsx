@@ -126,11 +126,12 @@ type RewindAsk = { sessionId: string; messageId: string; kind: Kind };
 export function RewindHost({ sessionId }: { sessionId: string }) {
   const [ask, setAsk] = useState<RewindAsk | null>(null);
   useEffect(() => {
+    setAsk(null); // a Dialog asked in one session never shows for another
     const on = (e: Event) => { const d = (e as CustomEvent<RewindAsk>).detail; if (d?.sessionId === sessionId) setAsk(d); };
     window.addEventListener(REWIND_EVENT, on);
     return () => window.removeEventListener(REWIND_EVENT, on);
   }, [sessionId]);
-  return ask ? <RewindDialog sessionId={sessionId} messageId={ask.messageId} kind={ask.kind} onClose={() => setAsk(null)} /> : null;
+  return ask && ask.sessionId === sessionId ? <RewindDialog sessionId={sessionId} messageId={ask.messageId} kind={ask.kind} onClose={() => setAsk(null)} /> : null;
 }
 
 // The kit's own menu item look, the same string the kit gives its Export item (no size, padding or text class of Home's own).
