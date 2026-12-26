@@ -1,8 +1,11 @@
 // P3-FO-16-EXPORT: GET /api/code/sessions/{id}/export returns the person's own session as redacted Markdown, owner only, as an attachment, never cached.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { people } from "@/db/schema";
+import { db, sqlite } from "@/db";
+import { grants, people } from "@/db/schema";
+import { invalidatePass } from "@/lib/filter/passCache";
+import { nextHlc } from "@/lib/hlc";
 import { appendCodingMessage } from "@/lib/codingTranscript";
 import { codingWorkspace } from "@/lib/codingShare";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -74,11 +77,12 @@ describe("GET /api/code/sessions/{id}/export", () => {
     expect(exportCodingSession(stranger, "csess-abcdef123456")).toEqual(refused);
   });
 
-  test("coding switched off gives the household's copy with 403", async () => {
-    const s = await make(); setHouseholdSettingValue("coding.enabled", false);
+  test("coding switched off: the same 404 body as an unknown id", async () => {
+    const s = await make(); const unknownBody = await (await client.get("/api/code/sessions/csess-abcdef123456/export")).text();
+    setHouseholdSettingValue("coding.enabled", false);
     const res = await client.get(`/api/code/sessions/${s.id}/export`);
-    expect(res.status).toBe(403);
-    expect(((await res.json()) as { error: string }).error).toContain("turned off for this household");
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe(unknownBody);
   });
   test("a teen, a child and an owner demoted to teen (grant kept) get the same 404 as an unknown id", async () => {
     const s = await make(); say(s.id, "user", [{ type: "text", text: "old private words" }]);
@@ -107,5 +111,52 @@ describe("GET /api/code/sessions/{id}/export", () => {
     const res = await client.get(`/api/code/sessions/${s.id}/export`);
     expect(res.status).toBe(413);
     expect(((await res.json()) as { error: string }).error).toContain("too large to export");
+  });
+});
+
+const grantForStranger = (id: string) => { const at = new Date().toISOString(); db.insert(grants).values({ id: `grant-${crypto.randomBytes(6).toString("hex")}`, person: id, action: "use:code", effect: "allow", grantedByPersonId: id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run(); invalidatePass(id); };
+
+describe("a teen with an admin's Code grant: own local-coder sessions only", () => {
+  const grantCode = () => {
+    const at = new Date().toISOString();
+    db.insert(grants).values({ id: `grant-${crypto.randomBytes(6).toString("hex")}`, person: actor.id, action: "use:code", effect: "allow", grantedByPersonId: actor.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+    invalidatePass(actor.id);
+  };
+  const become = (role: "teen" | "child" | "guest") => { db.update(people).set({ role }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id); };
+  // Main records no worker kind yet; the Phase 2 column is `worker` (null means the local coder).
+  const addWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions ADD COLUMN worker text"); } catch { /* already there */ } };
+  const setWorker = (id: string, worker: string | null) => sqlite.run("UPDATE coding_sessions SET worker = ? WHERE id = ?", [worker, id]);
+  const unknown = async () => (await client.get("/api/code/sessions/csess-abcdef123456/export")).text();
+
+  test("a session whose worker kind is not recorded counts as an outside agent: refused", async () => {
+    const s = await make(); say(s.id, "user", [{ type: "text", text: "words" }]); grantCode(); become("teen");
+    const body = await unknown();
+    const res = await client.get(`/api/code/sessions/${s.id}/export`);
+    expect(res.status).toBe(404); expect(await res.text()).toBe(body);
+  });
+  test("allowed on their own local session; refused on an outside-agent session", async () => {
+    addWorkerColumn();
+    const local = await make("Local one"); const codex = await make("Codex one");
+    say(local.id, "user", [{ type: "text", text: "local words" }]); say(codex.id, "user", [{ type: "text", text: "codex words" }]);
+    setWorker(codex.id, "codex"); grantCode(); become("teen");
+    const ok = await client.get(`/api/code/sessions/${local.id}/export`);
+    expect(ok.status).toBe(200); expect(await ok.text()).toContain("local words");
+    const body = await unknown();
+    const refused = await client.get(`/api/code/sessions/${codex.id}/export`);
+    expect(refused.status).toBe(404); expect(await refused.text()).toBe(body);
+  });
+  test("another person's session, an ungranted teen, a child with a grant and a guest are refused with the unknown-id body", async () => {
+    addWorkerColumn();
+    const s = await make(); say(s.id, "user", [{ type: "text", text: "words" }]);
+    const body = await unknown();
+    const stranger = person("teen"); grantForStranger(stranger.id);
+    expect(exportCodingSession(stranger, s.id)).toMatchObject({ ok: false, status: 404 });
+    become("teen"); expect((await client.get(`/api/code/sessions/${s.id}/export`)).status).toBe(404); // no grant
+    grantCode();
+    for (const role of ["child", "guest"] as const) {
+      become(role);
+      const res = await client.get(`/api/code/sessions/${s.id}/export`);
+      expect(res.status).toBe(404); expect(await res.text()).toBe(body);
+    }
   });
 });

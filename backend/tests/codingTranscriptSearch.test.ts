@@ -1,15 +1,27 @@
 // P3-FO-16-SEARCH: the chat search also finds text inside the person's own coding sessions (prose and tool lines), owner only, only for a person Code admits
 // at the adult band, bounded, with no new index. Turns already copied into conversation_turns are found by the existing full-text path and never doubled.
 import { beforeEach, describe, expect, test } from "bun:test";
+import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { codingSessions, conversations, people } from "@/db/schema";
+import { db, sqlite } from "@/db";
+import { codingSessions, conversations, grants, people } from "@/db/schema";
+import { invalidatePass } from "@/lib/filter/passCache";
+import { nextHlc } from "@/lib/hlc";
 import { appendCodingMessage } from "@/lib/codingTranscript";
 import { importCodingTranscript, setCodeTranscriptShadowForTest } from "@/lib/codingTranscriptImport";
 import { searchChats } from "@/lib/conversationSearch";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { searchCodingTurns } from "@/lib/codingTranscriptSearch";
 import { resetDb } from "./reset-db";
+
+const grantCode = (p: PersonRow) => {
+  const at = new Date().toISOString();
+  db.insert(grants).values({ id: `grant-${crypto.randomBytes(6).toString("hex")}`, person: p.id, action: "use:code", effect: "allow", grantedByPersonId: p.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+  invalidatePass(p.id);
+};
+// Main records no worker kind yet; the Phase 2 column is `worker` (null means the local coder). Added here the way the integration branch has it.
+const addWorkerColumn = () => { try { sqlite.exec("ALTER TABLE coding_sessions ADD COLUMN worker text"); } catch { /* already there */ } };
+const setWorker = (id: string, worker: string | null) => sqlite.run("UPDATE coding_sessions SET worker = ? WHERE id = ?", [worker, id]);
 import type { PersonRow } from "@/types";
 
 const now = "2026-12-22T12:00:00.000Z";
@@ -116,5 +128,35 @@ describe("search inside coding sessions", () => {
     expect(searchChats(sage, "narwhal", { limit: 10 }).messages).toHaveLength(4);
     importCodingTranscript(sage, "sess-lim"); // all four copied: the full-text path alone fills the page
     expect(searchChats(sage, "narwhal", { limit: 3 }).messages).toHaveLength(3);
+  });
+});
+
+describe("a teen with an admin's Code grant: own local-coder sessions only", () => {
+  test("a session whose worker kind is not recorded counts as an outside agent: refused", () => {
+    // runs before any test adds the worker column, as main stands today
+    const kid = person("person-codesearch-unknown-aaaa", "teen"); grantCode(kid); session("sess-unk", kid.id);
+    say("sess-unk", kid.id, "user", [{ type: "text", text: "tapir unknown" }]);
+    expect(searchChats(kid, "tapir").messages).toEqual([]);
+  });
+  test("allowed on their own local session; refused on an outside-agent session and on another person's", () => {
+    addWorkerColumn();
+    const kid = person("person-codesearch-teengrant-aaa", "teen"); grantCode(kid);
+    const adult = person("person-codesearch-grownup-aaaaa");
+    session("sess-local", kid.id); say("sess-local", kid.id, "user", [{ type: "text", text: "meerkat local" }]);
+    session("sess-codex", kid.id); setWorker("sess-codex", "codex"); say("sess-codex", kid.id, "user", [{ type: "text", text: "meerkat outside" }]);
+    session("sess-adult", adult.id); say("sess-adult", adult.id, "user", [{ type: "text", text: "meerkat grownup" }]);
+    db.insert(conversations).values({ id: "conv-teen-forged", personId: kid.id, surface: "chat", placement: "chat", mode: "chat", codingSessionId: "sess-adult", title: "x", status: "open", source: "hub", hlc: "1:0:test", createdAt: now, updatedAt: now }).run();
+    expect(ids(searchChats(kid, "meerkat"))).toEqual(["conv-sess-local"]);
+  });
+  test("an ungranted teen, a child with a grant and a guest get nothing, and Coding off gives an adult nothing", () => {
+    addWorkerColumn();
+    const plain = person("person-codesearch-ungranted-aaa", "teen"); session("sess-plain", plain.id); say("sess-plain", plain.id, "user", [{ type: "text", text: "lemur one" }]);
+    const child = person("person-codesearch-childgrant-aa", "child"); grantCode(child); session("sess-child", child.id); say("sess-child", child.id, "user", [{ type: "text", text: "lemur two" }]);
+    const guest = person("person-codesearch-guestaaaaaaaaa", "guest"); grantCode(guest); session("sess-guest", guest.id); say("sess-guest", guest.id, "user", [{ type: "text", text: "lemur three" }]);
+    for (const who of [plain, child, guest]) expect(searchChats(who, "lemur")).toMatchObject({ messages: [] });
+    const sage = person("person-codesearch-coffadult-aaa"); session("sess-sage", sage.id); say("sess-sage", sage.id, "user", [{ type: "text", text: "lemur four" }]);
+    expect(searchChats(sage, "lemur").messages).toHaveLength(1);
+    setHouseholdSettingValue("coding.enabled", false);
+    expect(searchChats(sage, "lemur").messages).toEqual([]);
   });
 });
