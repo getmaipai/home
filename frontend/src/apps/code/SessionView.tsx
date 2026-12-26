@@ -46,7 +46,8 @@ const TRANSCRIPT_PAGE = 50;
 
 /** A plain chat's turns (the ones before the hand-off) as transcript messages, so one thread shows the whole conversation: the person's words, then the companion's answer marked as the companion's. */
 export function leadingMessages(turns: readonly { id: string; userText: string; replyText: string; createdAt: string; code_session?: unknown }[], companionId: string): CodeMessage[] {
-  return turns.filter((t) => !t.code_session).flatMap((t, i): CodeMessage[] => [
+  // A turn id "coding:<session>:<seq>" is the session's own transcript mirrored into the chat; the thread already draws it from the session, so it never leads.
+  return turns.filter((t) => !t.code_session && !t.id.startsWith("coding:")).flatMap((t, i): CodeMessage[] => [
     { id: `lead-${t.id}-u`, seq: -1000 + i * 2, role: "user", created_at: t.createdAt, parts: [{ type: "text", text: t.userText }] },
     ...(t.replyText ? [{ id: `lead-${t.id}-a`, seq: -999 + i * 2, role: "agent" as const, created_at: t.createdAt, parts: [{ type: "text" as const, text: t.replyText, author: { kind: "companion" as const, id: companionId } }] }] : []),
   ]);

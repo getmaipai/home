@@ -92,3 +92,13 @@ describe("the chat view of a coding conversation", () => {
     expect(document.querySelector('[data-slot="code-thread-body"]')!.className).toContain("scroll-pt-16");
   });
 });
+
+describe("the chat turns that lead a coding thread", () => {
+  test("a turn the hub mirrored from the session's own transcript is not drawn twice", () => {
+    const turns = [
+      { id: "t1", userText: "Why do links break?", replyText: "Old page names.", createdAt: at(1) },
+      { id: "coding:csess-t1:2", userText: "Fix the footer links.", replyText: "Fixed.", createdAt: at(11) },
+    ];
+    expect(leadingMessages(turns, "companion").map((m) => m.id)).toEqual(["lead-t1-u", "lead-t1-a"]);
+  });
+});
