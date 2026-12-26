@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { audienceBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { codexChoiceOf, codexChoiceSteps, codexContextLine, readCodexOffer, setCodexChoice } from "@/lib/codingAcpCodex";
 import { contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow } from "@/lib/codingSessions";
@@ -15,7 +15,7 @@ import type { PersonRow } from "@/types";
 export const codingCodexRoutes = apiRouter();
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found" };
 /** The two standing checks for an outside agent, said plainly. Null when the person may use Codex. */
-const refusal = (person: PersonRow): string | null => audienceBand(person) !== "adult" ? "Only adults can use an outside coding agent. Ask an adult in your home."
+const refusal = (person: PersonRow): string | null => !isOutsideAgentAudience(person) ? "Only adults can use an outside coding agent. Ask an adult in your home."
   : !outsideCredentialReady(person.id, "codex") ? outsideSetupLine("codex") : null;
 let offerSource: Parameters<typeof readCodexOffer>[1] | null = null;
 /** Tests point the offer at a stand-in adapter. */

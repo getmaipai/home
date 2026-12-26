@@ -8,7 +8,7 @@ import { people } from "@/db/schema";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { audienceBand, isAdultBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { resetValue, setValue } from "@/lib/settings";
 import { MODE_ORDER, OUTSIDE_WORKERS, outsideOverviewFor } from "@/lib/codingOutsideAdmin";
 import { listOutsideSends, outsideSendCounts } from "@/lib/codingOutsideAudit";
@@ -20,7 +20,7 @@ const refuse = (c: Context) => c.json({ error: NO }, 403);
 const ok = (schema: z.ZodTypeAny, description: string) => ({ 200: { content: { "application/json": { schema } }, description } });
 
 const Row = z.object({ person_id: z.string(), claude_code: z.boolean(), codex: z.boolean(), claude_api: z.boolean(), max_mode: z.enum(MODE_ORDER), max_external_sessions: z.number().nullable() });
-const adults = (): PersonRow[] => (db.select().from(people).all() as PersonRow[]).filter((p) => isAdultBand(audienceBand(p)));
+const adults = (): PersonRow[] => (db.select().from(people).all() as PersonRow[]).filter((p) => isOutsideAgentAudience(p));
 
 const overviewR = createRoute({ method: "get", path: "/", tags: ["Code"], summary: "Admin: which adults may use each outside coding agent (yes or no), their permission ceiling and session cap", middleware: [requireAuth] as const,
   responses: { ...ok(z.object({ people: z.array(Row) }), "Per person."), ...errorResponses({ 401: "Not signed in", 403: "Owner or admin only" }) } });
@@ -79,7 +79,7 @@ const mineR = createRoute({ method: "get", path: "/sends", tags: ["Code"], summa
   responses: { ...ok(z.object({ sends: z.array(Send) }), "Newest first."), ...errorResponses({ 400: "Not valid", 401: "Not signed in", 403: "Adults only" }) } });
 codingOutsideOwnRoutes.openapi(mineR, (c) => {
   const me = c.get("person");
-  if (!isAdultBand(audienceBand(me))) return c.json({ error: "Outside coding agents are for adults." }, 403) as never;
+  if (!isOutsideAgentAudience(me)) return c.json({ error: "Outside coding agents are for adults." }, 403) as never;
   const q = c.req.valid("query");
   c.header("cache-control", "no-store");
   return c.json({ sends: listOutsideSends({ personId: me.id, sessionId: q.session_id, from: q.from, to: q.to, limit: q.limit }) }, 200);

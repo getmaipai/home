@@ -5,7 +5,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { audienceBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { usesAcp } from "@/lib/codingAcp";
 import { codingWorkspace } from "@/lib/codingShare";
 import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
@@ -42,7 +42,7 @@ codingNativeContextRoutes.openapi(commandsR, (c) => {
     const person = c.get("person"); const row = owned(person, c.req.valid("param").id);
     const worker = String(row.worker ?? "local");
     if (!usesAcp(worker)) return c.json({ worker, available: false, commands: [], note: null }, 200);
-    if (audienceBand(person) !== "adult") return c.json({ error: WORKER_LINE }, 403) as never;
+    if (!isOutsideAgentAudience(person)) return c.json({ error: WORKER_LINE }, 403) as never;
     const commands = nativeCommandViews(row.id);
     return c.json({ worker, available: commands.length > 0, commands, note: commands.length ? null : "The agent lists its commands after the first message of the session." }, 200);
   } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status) as never; throw e; }
@@ -61,7 +61,7 @@ codingNativeContextRoutes.openapi(filesR, async (c) => {
   try {
     const person = c.get("person"); const row = owned(person, c.req.valid("param").id);
     const worker = String(row.worker ?? "local");
-    if (audienceBand(person) !== "adult") return c.json({ worker, files: [], mcp: [] }, 200);
+    if (!isOutsideAgentAudience(person)) return c.json({ worker, files: [], mcp: [] }, 200);
     const files = (await instructionFilesIn(codingWorkspace(person.id, row.id))).map((f) => ({ ...f, read_by_this_session: (f.read_by as string[]).includes(worker) }));
     return c.json({ worker, files, mcp: await mcpPresence(person.id) }, 200);
   } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status) as never; throw e; }

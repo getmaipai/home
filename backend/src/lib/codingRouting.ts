@@ -7,7 +7,7 @@
 //  - addMediaToProject: copies one shared picture into the session's workspace, only when the person presses Add to project.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
 import { repoRoot } from "@/lib/paths";
 import { readableItem } from "@/lib/media/access";
 import { serveItemArtwork, serveItemBytes } from "@/lib/media/serve";
@@ -19,6 +19,12 @@ import { sendMessage } from "@/lib/codingTurns";
 import type { PersonRow } from "@/types";
 
 export type Route = "answer" | "task" | "code";
+
+/** A companion's words and pictures reach a coding session only for an adult whose Coding access is on now (P2-T9-4: children and teens are never routed to code, a grant or not). */
+function requireAdultForCompanionToCode(person: PersonRow): void {
+  const refusal = codingSessionRefusal(person); if (refusal) throw new CodingSessionError("not_allowed", refusal);
+  if (!isOutsideAgentAudience(person)) throw new CodingSessionError("not_allowed", "Only adults can send a companion's answer or picture to the coding agent. Ask an adult in your home.");
+}
 
 /** The label the agent sees in front of a text the person chose to send from the companion. One definition, used by the server and the tests. */
 export const SEND_TO_AGENT_LABEL = "Sent by the person from their companion's answer:";
@@ -54,6 +60,7 @@ export function appendCompanionAnswer(person: PersonRow, sessionId: string, answ
 
 /** "Send to agent" on one companion answer: exactly that message's text (or one text part of it), labeled, as the person's message. The server reads the text from the thread, never from the client. */
 export function sendToAgent(person: PersonRow, sessionId: string, choice: { message_id: string; part_index?: number }): ReturnType<typeof sendMessage> {
+  requireAdultForCompanionToCode(person);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const message = listCodingMessagesByIds(person.id, sessionId, [choice.message_id])[0];
   if (!message) throw new CodingSessionError("not_found", "That message was not found in this session.");
@@ -87,7 +94,7 @@ export async function readSharedMedia(person: PersonRow, src: string): Promise<S
 
 /** "Add to project": copies one companion picture into the session's workspace under assets/. Only this action puts media there. Returns the project-relative path. */
 export async function addMediaToProject(person: PersonRow, sessionId: string, choice: { message_id: string; part_index: number }, read: (person: PersonRow, src: string) => Promise<SharedMedia | null> = readSharedMedia): Promise<{ path: string }> {
-  const refusal = codingSessionRefusal(person); if (refusal) throw new CodingSessionError("not_allowed", refusal);
+  requireAdultForCompanionToCode(person);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const part = listCodingMessagesByIds(person.id, sessionId, [choice.message_id])[0]?.parts[choice.part_index];
   if (!part || part.type !== "image" || part.action !== "add_to_project") throw new CodingSessionError("bad_input", "That picture cannot be added to the project.");
