@@ -49,7 +49,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
             <span className="min-w-0 flex-1 truncate text-start font-mono">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</span>
             {changes.data?.available ? <span className="shrink-0 tabular-nums"><span className="text-[color:var(--pro-add,var(--muted-foreground))]">+{file.additions}</span> <span className="text-[color:var(--pro-del,var(--muted-foreground))]">-{file.deletions}</span></span> : null}
           </Button>
-          {expanded && lines ? <div className="pb-2"><CodeDiff filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} /></div> : null}
+          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} /></div> : null}
         </li>;
       })}
     </ul>
