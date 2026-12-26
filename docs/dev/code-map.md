@@ -267,6 +267,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/AddVoiceForm.tsx` | AddVoiceForm |
 | `frontend/src/apps/settings/AdminGatedContent.tsx` | AdminGatedContent |
 | `frontend/src/apps/settings/AgentAccounts.tsx` | agentName, whereLabel, AgentAccountsSettings |
+| `frontend/src/apps/settings/AgentAdminStatus.tsx` | AgentAdminStatus |
 | `frontend/src/apps/settings/AgentUsage.tsx` | AgentUsageSettings |
 | `frontend/src/apps/settings/AiFeatureModes.tsx` | AiFeatureModes |
 | `frontend/src/apps/settings/AiJobCardView.tsx` | AiAlwaysOnView |
