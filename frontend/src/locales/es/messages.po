@@ -6698,6 +6698,11 @@ msgid "setting.podcasts.skip.bumper.shows.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:143
+msgid "Burn {language} captions into video"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/library/TranscriptCaptionTracks.tsx:147
 msgid "Burn into video"
 msgstr ""
@@ -13978,6 +13983,11 @@ msgstr "Descargar {format}"
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:227
 msgid "Download {label}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:133
+msgid "Download {language} {format}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -33416,6 +33426,11 @@ msgid "Refresh"
 msgstr "Actualizar"
 
 #. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:154
+msgid "Refresh {language} captions"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:188
 #: src/apps/settings/ConnectedAccounts.tsx:190
 msgid "Refresh list"
@@ -44910,6 +44925,11 @@ msgid "Translated"
 msgstr "Traducido"
 
 #. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:109
+msgid "Translated to {language}. It is its own track."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/replyLanguage.tsx:73
 #, needs-review
 msgid "Translating to {language}"
@@ -45741,6 +45761,11 @@ msgstr ""
 #, needs-review
 msgid "Unknown browser"
 msgstr "Navegador desconocido"
+
+#. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:21
+msgid "Unknown language"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195

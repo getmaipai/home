@@ -17,8 +17,8 @@ const BURN_FAILED = "The captions could not be burned in. Check that the video e
 const REFRESH_FAILED = "The caption track could not be refreshed. Check that Home is ready, then try again.";
 
 // "und" is the transcript's own marker for a language nobody named; people see words, not codes.
-const languageName = (code: string, names: readonly { code: string; name: string }[] = []): string =>
-  code === "und" ? "Unknown language" : (names.find((entry) => entry.code === code)?.name ?? code);
+const trackLanguageLabel = (code: string, names: readonly { code: string; name: string }[] = []): string =>
+  code === "und" ? i18n._({ id: "Unknown language", message: "Unknown language" }) : (names.find((entry) => entry.code === code)?.name ?? code);
 
 export function CaptionTracks({ transcript }: { transcript: Transcript }) {
   const [tracks, setTracks] = useState<CaptionTrackSummary[]>([]);
@@ -106,7 +106,7 @@ export function CaptionTracks({ transcript }: { transcript: Transcript }) {
       const made = job.track;
       if (job.state === "done" && made) {
         setTracks((old) => [...old, made]);
-        setMessage(`Translated to ${languageName(made.language, languages)}. It is its own track.`);
+        setMessage(i18n._({ id: "Translated to {language}. It is its own track.", message: "Translated to {language}. It is its own track.", values: { language: trackLanguageLabel(made.language, languages) } }));
       } else {
         setMessage(job.error ?? TRANSLATE_FAILED);
       }
@@ -123,14 +123,14 @@ export function CaptionTracks({ transcript }: { transcript: Transcript }) {
       <h3 className="text-sm font-semibold">{i18n._({ id: "Caption tracks", message: "Caption tracks" })}</h3>
       {tracks.map((track) => (
         <div key={track.id} className="flex flex-wrap items-center gap-2 text-sm">
-          <span>{languageName(track.language, languages)}</span>
+          <span>{trackLanguageLabel(track.language, languages)}</span>
           <span>{track.translated ? i18n._({ id: "Translated", message: "Translated" }) : track.needs_refreshing ? i18n._({ id: "Needs refreshing", message: "Needs refreshing" }) : i18n._({ id: "Up to date", message: "Up to date" })}</span>
           {(["srt", "vtt"] as const).map((format) => (
             <Button key={format} asChild variant="secondary" size="sm">
               <a
                 href={transcriptApi.exportUrl(transcript.id, format, track.id)}
                 download={`captions-${track.language}.${format}`}
-                aria-label={`Download ${languageName(track.language, languages)} ${format.toUpperCase()}`}
+                aria-label={i18n._({ id: "Download {language} {format}", message: "Download {language} {format}", values: { language: trackLanguageLabel(track.language, languages), format: format.toUpperCase() } })}
               >
                 {format.toUpperCase()}
               </a>
@@ -140,7 +140,7 @@ export function CaptionTracks({ transcript }: { transcript: Transcript }) {
             type="button"
             variant="secondary"
             size="sm"
-            aria-label={`Burn ${languageName(track.language, languages)} captions into video`}
+            aria-label={i18n._({ id: "Burn {language} captions into video", message: "Burn {language} captions into video", values: { language: trackLanguageLabel(track.language, languages) } })}
             disabled={busy}
             onClick={() => void burn(track)}
           >
@@ -151,7 +151,7 @@ export function CaptionTracks({ transcript }: { transcript: Transcript }) {
               type="button"
               variant="secondary"
               size="sm"
-              aria-label={`Refresh ${languageName(track.language, languages)} captions`}
+              aria-label={i18n._({ id: "Refresh {language} captions", message: "Refresh {language} captions", values: { language: trackLanguageLabel(track.language, languages) } })}
               disabled={busy}
               onClick={() => void refresh(track)}
             >

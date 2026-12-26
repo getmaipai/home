@@ -6101,6 +6101,11 @@ msgid "setting.podcasts.skip.bumper.shows.label"
 msgstr "bumper show overrides"
 
 #. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:143
+msgid "Burn {language} captions into video"
+msgstr "Burn {language} captions into video"
+
+#. js-lingui-explicit-id
 #: src/shell/library/TranscriptCaptionTracks.tsx:147
 msgid "Burn into video"
 msgstr "Burn into video"
@@ -12749,6 +12754,11 @@ msgstr "Download {format}"
 #: src/shell/pages/MusicSongDetails.tsx:227
 msgid "Download {label}"
 msgstr "Download {label}"
+
+#. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:133
+msgid "Download {language} {format}"
+msgstr "Download {language} {format}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PersonMore.tsx:143
@@ -30539,6 +30549,11 @@ msgid "Refresh"
 msgstr "Refresh"
 
 #. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:154
+msgid "Refresh {language} captions"
+msgstr "Refresh {language} captions"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:188
 #: src/apps/settings/ConnectedAccounts.tsx:190
 msgid "Refresh list"
@@ -41062,6 +41077,11 @@ msgid "Translated"
 msgstr "Translated"
 
 #. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:109
+msgid "Translated to {language}. It is its own track."
+msgstr "Translated to {language}. It is its own track."
+
+#. js-lingui-explicit-id
 #: src/apps/chat/replyLanguage.tsx:73
 msgid "Translating to {language}"
 msgstr "Translating to {language}"
@@ -41810,6 +41830,11 @@ msgstr "Unknown"
 #: src/apps/settings/DevicesSection.tsx:203
 msgid "Unknown browser"
 msgstr "Unknown browser"
+
+#. js-lingui-explicit-id
+#: src/shell/library/TranscriptCaptionTracks.tsx:21
+msgid "Unknown language"
+msgstr "Unknown language"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
