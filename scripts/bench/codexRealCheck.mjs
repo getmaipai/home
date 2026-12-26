@@ -3,12 +3,12 @@
 // scratch folder, records every JSON-RPC line both ways as a fixture, and writes a per-row verdict. It spends a little of the signed-in person's
 // Codex quota (it prints the 5 hour and weekly percentages before and after). It never reads, copies or stores a login: it only starts the adapter.
 //
-//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures (default: all)
+//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation (default: all)
 //   MAIPAI_ACP_DIR=<folder with node_modules/.bin/codex-acp>  where the pinned adapter is installed
 //
 // Fixtures land in backend/tests/fixtures/codex-acp/<scenario>.ndjson (paths scrubbed); the verdict in data-scratch/codex-worker/real-check.json.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,10 +25,10 @@ const ENV_KEEP = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", 
 const baseEnv = () => Object.fromEntries(ENV_KEEP.filter((k) => typeof process.env[k] === "string").map((k) => [k, process.env[k]]));
 
 class Client {
-  constructor(cwd, { env = {}, cmd = bin } = {}) {
+  constructor(cwd, { env = {}, cmd = bin, exactEnv = false } = {}) {
     this.cwd = cwd; this.log = []; this.updates = []; this.asks = []; this.pending = new Map(); this.id = 0; this.buf = ""; this.stderr = "";
     this.answer = () => null;
-    this.child = spawn(cmd, [], { cwd, env: { ...baseEnv(), ...env }, stdio: ["pipe", "pipe", "pipe"] });
+    this.child = spawn(cmd, [], { cwd, env: exactEnv ? env : { ...baseEnv(), ...env }, stdio: ["pipe", "pipe", "pipe"] });
     this.pid = this.child.pid;
     this.exited = new Promise((resolve) => { this.child.on("exit", (code) => resolve(code)); this.child.on("error", (e) => { this.spawnError = e.code ?? String(e); for (const p of this.pending.values()) p.rej(new Error("spawn_failed")); resolve(null); }); });
     this.child.stdin.on("error", () => undefined);
@@ -163,6 +163,30 @@ const scenarios = {
     const failed = (o) => Object.values(o.steps).some((s) => !s.ok) || !!o.spawn_error || /error|fail|unauth|sign|log ?in/i.test(JSON.stringify(o.steps.prompt ?? ""));
     row("10", { adapter: failed(out["signed-out"]) && failed(out["network-down"]) && failed(out.missing), quota_exhausted: "hand-built fixture, not observed" });
     return out;
+  },
+  /** Rows 11, 12, 13: under an exact scrubbed environment and a throwaway per-person config home, the adapter sees no login of the computer's own user (no prompt, no quota).
+   *  Two homes at once stand for two people: each process has its own home and neither is signed in. A signed-in per-person home needs that person's own sign-in and is not made here. */
+  async isolation() {
+    const scrub = ["PATH", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "TERM"];
+    const person = async (name, extra) => {
+      const cwd = scratch(name); const env = Object.fromEntries(scrub.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+      const c = new Client(cwd, { env: { ...env, ...extra }, exactEnv: true }); const out = { pid: c.pid };
+      const code = async (f) => { try { await f(); return "ok"; } catch (e) { return e.rpc?.code ?? e.message; } };
+      await c.init(); out.quota = await code(() => c.req("quota/status", {}, 30_000)); out.session = await code(() => c.req("session/new", { cwd, mcpServers: [] }, 60_000));
+      out.auth = c.log.filter((e) => e.dir === "in" && e.msg.method === "auth/status_update").map((e) => e.msg.params?.state).pop() ?? null;
+      await c.stop(); save(`isolation-${name}`, [c], cwd);
+      const home = extra.CODEX_HOME ?? join(extra.HOME, ".codex");
+      out.credential_file = existsSync(join(home, "auth.json"));
+      return out;
+    };
+    const home = (n) => { const d = mkdtempSync(join(tmpdir(), `codex-home-${n}-`)); chmodSync(d, 0o700); return d; };
+    const [a, b] = await Promise.all([person("person-a", { HOME: process.env.HOME, CODEX_HOME: home("a") }), person("person-b", { HOME: home("b-user"), CODEX_HOME: home("b") })]);
+    const bare = await person("no-config-home", { HOME: home("c-user") });
+    const out = (r) => r.quota === -32000 && r.session === -32000 && r.auth === "unauthenticated" && !r.credential_file;
+    row("11", { adapter: out(a) && out(b), note: "own config home is honored; the signed-in side of a per-person home needs that person's own sign-in" });
+    row("12", { adapter: out(a) && out(b) && out(bare), note: "no fallback to the computer user's login: not in the keychain, not in the home folder" });
+    row("13", { adapter: a.pid !== b.pid && out(a) && out(b), note: "two processes at once, each with its own config home" });
+    return { a, b, bare };
   },
 };
 
