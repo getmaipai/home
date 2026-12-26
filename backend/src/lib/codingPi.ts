@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { modelTrouble } from "@/lib/codingModelTrouble";
+import { fullFolderError, fullFolderInLine, fullFolderInText } from "@/lib/codingLocalFailureCopy";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
 import { type AgentEvent, type CodingHost } from "@/lib/codingBridge";
 import type { ExecChunk, ExecSandbox } from "@/lib/codingSandbox";
@@ -175,7 +176,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       let allowCommands = row.mode === "auto_edit" && await host.permit({ effect: "command" }) === "allow";
       if (input.signal.aborted) return {};
       let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = !deps.exec && isLocalCompactRequest(input.message) ? LOCAL_COMPACT_COMMAND : guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
-      let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false;
+      let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false; let full = false;
       for (let pass = 0; pass <= maxAsks + 1; pass++) {
         row.mode = currentRoundMode(row.id, row.mode) as typeof row.mode; // R15: a mode switch applies from this round
         ({ allowWrites, allowCommands } = await roundAllowances(host, row.mode));
@@ -188,7 +189,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
-          while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
+          while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; if (!full) full = fullFolderInLine(line); let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
             observeLocal(row.id, raw); const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
@@ -204,6 +205,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           message = `The exact action you requested is now permitted once. Continue the task and do that action: ${blocked.effect === "command" ? `run ${blocked.key}` : `write ${blocked.key}`}.`;
           continue;
         }
+        if (full || (exit !== 0 && fullFolderInText(stderr))) throw fullFolderError();
         if (exit !== 0) throw new CodingTurnError(/ECONNREFUSED|fetch failed|ETIMEDOUT|EHOSTUNREACH/.test(stderr) ? "gateway_unreachable" : modelTrouble(row.id) ?? "agent_exit");
         if (!close && lastKind && !["text", "question", "review"].includes(lastKind)) { close = true; continued = true; message = "Tell me briefly what happened and what remains. Do not run anything."; continue; }
         break;

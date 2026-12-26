@@ -1,6 +1,7 @@
 // CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the Pi driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
+import { busySessionIdsAtStartup, endLeftoverRuns } from "@/lib/codingLocalOrphan";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
@@ -27,6 +28,7 @@ export function mintSessionKeyFor(input: { personId: string; sessionId: string; 
 }
 
 export function startCodingRuntime(): void {
+  const leftover = busySessionIdsAtStartup(); // read before the settle moves them to idle
   settleSessionsAtStartup();
   const sweep = (): void => { try { notifyExpiringWorkspaces(); } catch { /* a courtesy sweep never stops startup */ } };
   sweep();
@@ -43,5 +45,6 @@ export function startCodingRuntime(): void {
   const agent = createPiAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
   const computerAgent = createComputerCodingAgent(async (who) => mintSessionKeyFor(who));
   setCodingRuntime({ agent, computerAgent, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
+  void endLeftoverRuns(sandbox, leftover);
   watchCodingKillSwitch();
 }

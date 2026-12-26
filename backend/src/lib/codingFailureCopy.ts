@@ -1,6 +1,7 @@
 // CODE-FIX-01: the one map from a Code turn's failure reason code to a plain sentence with the next step, in the same style as lib/jobQueueCopy.ts.
 // Rule 6a: the code is all that is stored or logged (never the error text); the sentence is made here, from the code, when a session is sent to the app.
 // A person never sees a code. An unknown code reads as the generic line.
+import { localFailureLine } from "@/lib/codingLocalFailureCopy";
 
 /** The reason codes a failed turn keeps (`CodingTurnError.reason`, `SandboxClientError.reason`, `restarted` from a restart) and the sentence each one reads as. */
 export const CODING_FAILURE_COPY = {
@@ -34,5 +35,5 @@ const GENERIC = "The agent stopped because of a problem on this computer. Tap Re
 
 /** The plain sentence, with its next step, for a stored reason code. Any other code reads as the generic line. */
 export function codingFailureLine(code: string | undefined | null): string {
-  return code && Object.prototype.hasOwnProperty.call(CODING_FAILURE_COPY, code) ? CODING_FAILURE_COPY[code as CodingFailureCode] : GENERIC;
+  return code && Object.prototype.hasOwnProperty.call(CODING_FAILURE_COPY, code) ? CODING_FAILURE_COPY[code as CodingFailureCode] : (code ? localFailureLine(code) : null) ?? GENERIC;
 }

@@ -40,6 +40,7 @@ import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 import { runWithIdleWatch } from "@/lib/codingLocalWatch";
 import { queueLocalCompaction } from "@/lib/codingLocalCompact";
+import { assertLeftoverEnded, destroyRecordingFailure } from "@/lib/codingLocalOrphan";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -381,6 +382,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
   };
   try {
     let at = Date.now();
+    await assertLeftoverEnded(rt.sandbox, turn.sessionId); // an old run whose end was not confirmed is ended first, or this turn does not start
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
     const initialSession = getSessionRow(turn.personId, turn.sessionId);
     if (initialSession?.mode === "unattended" && !unattendedBranches.has(turn.sessionId)) {
@@ -773,7 +775,7 @@ export async function undoToCheckpoint(person: PersonRow, sessionId: string, che
 function endSession(person: Pick<PersonRow, "id">, sessionId: string): Promise<void> {
   stopCodingSession(person, sessionId);
   clearQueue(sessionId); // W3-H: a deleted session keeps no waiting messages, in the trash or out of it
-  return (async () => { try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ } })();
+  return destroyRecordingFailure(runtime?.sandbox, sessionId); // a failed destroy is recorded and retried at startup
 }
 
 /** Delete stops anything running, destroys the sandbox and moves the record to the trash. */
