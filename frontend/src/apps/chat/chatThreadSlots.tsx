@@ -678,7 +678,7 @@ export function ChatWelcome() {
       <EngineStartingLoader />
       <EmptyState>
         {hero && !on ? <CharacterHero name={hero.name} seed={hero.name} media={hero.media} /> : null}
-        <EmptyStateGreeting size="lg" className="text-title">{on ? "Temporary chat" : i18n._({ id: "What are we doing?", message: "What are we doing?" })}</EmptyStateGreeting>
+        <EmptyStateGreeting size="lg" className="text-title text-foreground">{on ? "Temporary chat" : i18n._({ id: "What are we doing?", message: "What are we doing?" })}</EmptyStateGreeting>
         {on ? <p className="text-muted-foreground text-center text-supporting">{i18n._({ id: "This chat won't be saved to your history.", message: "This chat won't be saved to your history." })}</p> : null}
       </EmptyState>
       {/* Room between the greeting and the composer now that the chips no longer sit there. */}

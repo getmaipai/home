@@ -29,6 +29,8 @@ describe("chat welcome", () => {
       await waitFor(() => expect(view.container.querySelector('[data-slot="empty-state-greeting"]')).not.toBeNull());
       const greeting = view.container.querySelector('[data-slot="empty-state-greeting"]')!;
       expect(greeting.textContent).toBe("What are we doing?");
+      // G1: the heading is drawn in the foreground token, never a muted or inherited gray.
+      expect(greeting.className).toContain("text-foreground");
       expect(greeting.textContent).not.toContain("Rivera");
       expect(view.queryByText("Sprout")).toBeNull();
       expect(view.queryByText("How can I help you today?")).toBeNull();
