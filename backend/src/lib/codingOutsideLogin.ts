@@ -17,7 +17,7 @@ const realSpawner: Spawner = (cmd, env) => Bun.spawn(cmd, { env, stdin: "ignore"
 let spawner: Spawner = realSpawner; let stubbed = false;
 
 export type ConnectState = "idle" | "starting" | "waiting" | "signed_in" | "failed" | "timed_out" | "cancelled" | "terminal_required";
-export type ConnectView = { state: ConnectState; url: string | null; code: string | null; expires_at: string | null; message: string | null };
+export type ConnectView = { state: ConnectState; url: string | null; code: string | null; expires_at: string | null; message: string | null; command: string | null };
 type Attempt = { proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
 const attempts = new Map<string, Attempt>();
 const key = (personId: string, agent: LoginAgent): string => `${personId}:${agent}`;
@@ -33,20 +33,22 @@ const M = {
   noLink: "The sign-in did not start. Check the internet connection on this home, then tap Connect again.",
   timedOut: "The sign-in was not finished in time. Tap Connect to get a new link, then finish it within 10 minutes.",
   failed: "The sign-in did not finish. Tap Connect to try again, and make sure you approve it on the page the link opens.",
-  terminal: "This program signs in with a code you paste back, which Home does not carry. Ask an admin to sign in to it in a terminal on this home or on your paired computer, then tap Check.",
+  terminal: "This program signs in with a code you paste back, which Home does not carry. Run the command below in a terminal on this home or on your paired computer, finish the sign-in there, then tap Check.",
 };
+/** Claude Code: nothing is spawned. The exact command for this person's own config home only; the program's authorize link is never seen by Home. */
+const terminalView = (personId: string): ConnectView => ({ ...IDLE, state: "terminal_required", message: M.terminal, command: `CLAUDE_CONFIG_DIR='${personAgentEnv(personId).CLAUDE_CONFIG_DIR}' claude auth login` });
 const view = (a: Attempt): ConnectView => ({
   state: a.state,
   url: a.state === "waiting" ? a.url : null, code: a.state === "waiting" ? a.code : null,
   expires_at: a.state === "waiting" || a.state === "starting" ? new Date(a.expiresAt).toISOString() : null,
-  message: a.message,
+  message: a.message, command: null,
 });
-const IDLE: ConnectView = { state: "idle", url: null, code: null, expires_at: null, message: null };
+const IDLE: ConnectView = { state: "idle", url: null, code: null, expires_at: null, message: null, command: null };
 const active = (a: Attempt | undefined): a is Attempt => !!a && (a.state === "starting" || a.state === "waiting");
 
 export async function startConnect(personId: string, agent: LoginAgent): Promise<ConnectView> {
   const args = ARGS[agent];
-  if (!args) return { ...IDLE, state: "terminal_required", message: M.terminal };
+  if (!args) return terminalView(personId);
   const k = key(personId, agent);
   const existing = attempts.get(k);
   if (active(existing)) { await existing.seen; return view(existing); }
@@ -95,7 +97,7 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
 
 /** Where this person's sign-in attempt stands. Never probes the login by itself. */
 export function connectState(personId: string, agent: LoginAgent): ConnectView {
-  if (!ARGS[agent]) return { ...IDLE, state: "terminal_required", message: M.terminal };
+  if (!ARGS[agent]) return terminalView(personId);
   const a = attempts.get(key(personId, agent));
   return a ? view(a) : IDLE;
 }

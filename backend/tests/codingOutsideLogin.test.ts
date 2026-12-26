@@ -75,7 +75,7 @@ describe("sign in on a headless hub", () => {
     const s = stub({ writeLogin: true }); __setLoginSpawnerForTests(s.spawner);
     const a = person("adult"); await startConnect(a.id, "codex");
     s.finish(0); await tick();
-    expect(connectState(a.id, "codex")).toEqual({ state: "signed_in", url: null, code: null, expires_at: null, message: null });
+    expect(connectState(a.id, "codex")).toEqual({ state: "signed_in", url: null, code: null, expires_at: null, message: null, command: null });
   });
   test("a program that quits with an error, or quits with no login, reads failed with a plain next step", async () => {
     for (const [exit, writeLogin] of [[1, false], [0, false]] as const) {
@@ -104,6 +104,10 @@ describe("sign in on a headless hub", () => {
     expect(cancelConnect(a.id, "codex").state).toBe("cancelled"); expect(s.killed.length).toBeGreaterThan(0);
     const c = await startConnect(a.id, "claude_code");
     expect(c.state).toBe("terminal_required"); expect(c.message).toMatch(/terminal/); expect(s.spawned).toHaveLength(1);
+    const other = person("adult");
+    expect(c.url).toBeNull(); expect(c.code).toBeNull();
+    expect(c.command).toBe(`CLAUDE_CONFIG_DIR='${personAgentEnv(a.id).CLAUDE_CONFIG_DIR}' claude auth login`);
+    expect(c.command).not.toContain(other.id); expect(JSON.stringify(connectState(a.id, "claude_code"))).not.toMatch(/https?:/);
   });
 });
 

@@ -71,7 +71,7 @@ codingAccountsRoutes.openapi(checkR, async (c) => {
 
 const Connect = z.object({
   state: z.enum(["idle", "starting", "waiting", "signed_in", "failed", "timed_out", "cancelled", "terminal_required"]),
-  url: z.string().nullable(), code: z.string().nullable(), expires_at: z.string().nullable(), message: z.string().nullable(),
+  url: z.string().nullable(), code: z.string().nullable(), expires_at: z.string().nullable(), message: z.string().nullable(), command: z.string().nullable(),
 });
 const ConnectParams = z.object({ agent: z.enum(LOGIN_AGENTS) });
 const connectR = createRoute({ method: "post", path: "/{agent}/connect", tags: ["Code"], summary: "Start the program's own sign-in inside my own config home; returns the link and one-time code to finish it on my phone (Home types and keeps no credential). One attempt at a time; a second call returns the one running", middleware: [requireAuth] as const,
