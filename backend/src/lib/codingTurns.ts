@@ -25,6 +25,7 @@ import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
+import { recordUsage } from "@/lib/codingAccounts";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
@@ -463,6 +464,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       updateSession(row.id, { state: hasUnansweredQuestion(row.personId, row.id) ? "needs_you" : "idle", lastActivityAt: new Date().toISOString(), ...(modelId ? { modelId } : {}),
         usage: { input_tokens: row.usage.input_tokens + (result.usage?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (result.usage?.output_tokens ?? 0) } });
     }
+    if (row && result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) recordTurnUsage(row, result);
     if (result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "system", parts: [{ type: "usage", input: result.usage.input_tokens, output: result.usage.output_tokens }] });
     if (!computerOfEnvironment(environmentId)) {
       await recordChanges(rt, turn.sessionId, turn.personId);
@@ -506,6 +508,16 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
     if (rt.gateway && ![...turns.values()].some((t) => t.state === "running" && t !== turn)) rt.gateway.release();
   }
   endOfTurn();
+}
+
+const USAGE_AGENT = { local: "local", codex: "codex", "claude-code": "claude_code", "claude-api": "claude_api" } as const;
+/** P2-T8: one usage row per finished turn in the accounts usage store, with the session's parent so a child's tokens roll up to it there too. A refusal is logged by reason code only; the turn never fails over it. */
+function recordTurnUsage(row: { id: string; personId: string; worker: string | null; parentSessionId: string | null }, result: CodingTurnResult): void {
+  const person = ownerOf(row.personId);
+  if (!person || !result.usage) return;
+  const worker = (row.worker ?? "local") as keyof typeof USAGE_AGENT;
+  const made = recordUsage(person, { agent: USAGE_AGENT[worker] ?? "local", model: result.modelId ?? "unknown", inputTokens: result.usage.input_tokens, outputTokens: result.usage.output_tokens, sessionId: row.id, parentSessionId: row.parentSessionId, worker });
+  if (!made.ok) appendLogLine(`coding usage_not_recorded session=${row.id} reason=${made.reason}`);
 }
 
 /** The person sends a message: it becomes one turn in the household queue. One turn per session at a time; messages typed meanwhile belong to the message queue (UI slice). */

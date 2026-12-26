@@ -321,3 +321,19 @@ describe("P2-T8-3 the MCP routing hook", () => {
     rig.agent.finishAll();
   });
 });
+
+describe("P2-T8-5 the accounts usage store carries the parent link", () => {
+  test("a_child_turn_writes_a_usage_row_with_its_parent_and_the_store_rolls_it_up", async () => {
+    const { usageSummary } = await import("@/lib/codingAccounts");
+    const a = makePerson(); const parent = createCodingSession(a, input());
+    rig.agent.autoFinish();
+    await turnFinished(submitTurn(a, parent.id, "own").turn_id);
+    const made = await spawnChild(a, parent.id, { worker: "local", brief: "child work" }); await turnFinished(made.turn_id);
+    const sums = usageSummary(a, {});
+    const byId = Object.fromEntries(sums.sessions.map((s) => [s.session_id, s]));
+    expect(byId[made.child.id]).toMatchObject({ parent_session_id: parent.id, own: { input_tokens: 10, output_tokens: 5 } });
+    expect(byId[parent.id]!.own.input_tokens).toBe(10);
+    expect(byId[parent.id]!.with_children).toMatchObject({ input_tokens: 20, output_tokens: 10 });
+    expect(getCodingSession(a, parent.id)!.usage_with_children).toEqual({ input_tokens: 20, output_tokens: 10 }); // both sources agree
+  });
+});
