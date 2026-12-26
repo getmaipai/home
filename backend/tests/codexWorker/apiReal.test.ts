@@ -225,7 +225,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     const end = await until(id, (v) => ["idle", "failed"].includes(v.session.state) && !v.waiting, 40_000);
     await sleep(2500);
     const left = adapters(); const line = /session_max_time/.test(await said(id));
-    row(17, { api: running > baseline && stopped >= 1 && line && left <= baseline, api_facts: { baseline, running, stopped, line, left, state: end.v.session.state, codes: await codes(id) }, api_note: "a hung turn cannot be made on purpose with a working network: it is proven on a recording, and the real adapter's silent prompt with the network down is in row 10's measurements" });
+    row(17, { api: running > baseline && stopped >= 1 && line && left <= baseline, adapter: running > baseline && line && left <= baseline, adapter_note: "the real adapter stopped at Home's time limit and exited; a stall in the middle of a turn and an ask nobody answers are proven on recordings", api_facts: { baseline, running, stopped, line, left, state: end.v.session.state, codes: await codes(id) }, api_note: "a hung turn cannot be made on purpose with a working network: it is proven on a recording, and the real adapter's silent prompt with the network down is in row 10's measurements" });
     expect(left).toBeLessThanOrEqual(baseline);
   }, 300_000);
 
