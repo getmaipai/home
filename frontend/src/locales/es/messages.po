@@ -571,6 +571,7 @@ msgstr "{count} con error"
 
 #. js-lingui-explicit-id
 #: src/shell/ChatWorkspaceCards.tsx:41
+#: src/shell/composer/PhoneMetaRow.tsx:18
 msgid "{count} files changed"
 msgstr ""
 
@@ -2057,6 +2058,11 @@ msgstr "1 día"
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastShowHeader.tsx:37
 msgid "1 Episode"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/PhoneMetaRow.tsx:18
+msgid "1 file changed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9830,6 +9836,11 @@ msgid "Context build"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/composer/PhoneMetaRow.tsx:35
+msgid "Context used"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:691
 msgid "setting.device.ambient.option_label.continual"
 msgstr ""
@@ -17568,7 +17579,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:14
+#: src/shell/ChatWorkspaceFooter.tsx:19
 msgid "Hide status"
 msgstr "Ocultar estado"
 
@@ -36492,6 +36503,11 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr "Tiempo de espera del bloqueo de sesión, en minutos, para {name}"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/PhoneMetaRow.tsx:23
+msgid "Session mode"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:73
 msgid "Session record"
 msgstr "Registro de la sesión"
@@ -37382,7 +37398,7 @@ msgid "Show sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:14
+#: src/shell/ChatWorkspaceFooter.tsx:19
 msgid "Show status"
 msgstr "Mostrar estado"
 
