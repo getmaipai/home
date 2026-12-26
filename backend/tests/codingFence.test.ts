@@ -7,7 +7,8 @@ import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createAcpAgent } from "@/lib/codingAcp";
 import { FENCE_PART } from "@/lib/codingAgentInstall";
-import { FENCE_RUNTIME, OUTSIDE_FOLDER_LINE, SIGN_IN_FOLDER_LINE, fenceRefusalOf, assertConfigAllowed, assertModeAllowed, createFence, FENCE_UNAVAILABLE_LINE, fenceSettings, PROVIDER_HOSTS, srtPath } from "@/lib/codingFence";
+import { codexModeFor } from "@/lib/codingAcpCodex";
+import { CODEX_FENCED_ENV, FENCE_RUNTIME, OUTSIDE_FOLDER_LINE, SIGN_IN_FOLDER_LINE, fenceRefusalOf, assertConfigAllowed, assertModeAllowed, createFence, FENCE_UNAVAILABLE_LINE, fenceSettings, PROVIDER_HOSTS, srtPath } from "@/lib/codingFence";
 import { __resetOutsideForTests, outsideCredentialReady, outsideSetupLine, setOutsideCredentialCheck, setOutsideFenceCheck } from "@/lib/codingOutside";
 import { dataDir } from "@/lib/paths";
 import { __setPersonHomeRootForTests, personAgentEnv } from "@/lib/codingPersonHome";
@@ -133,6 +134,27 @@ describe("ask check in the agent", () => {
     expect(bad.asked).toEqual([]); expect(String(bad.streamed.find((e) => e.kind === "tool_end")?.detail.output)).toBe("picked r1");
     const good = await turn(`askpath ${ws}/notes.txt`);
     expect(good.asked.length).toBe(1);
+  });
+});
+
+describe("codex inside the fence", () => {
+  test("the Codex launch carries the host-sandbox switch and the Claude launch does not; a real child sees it", () => {
+    const f = fence();
+    const codex = f.wrap({ cmd: "/usr/bin/env", args: [] }, { worker: "codex", personId: "alice", cwd: ws });
+    const claude = f.wrap({ cmd: "/usr/bin/env", args: [] }, { worker: "claude-code", personId: "alice", cwd: ws });
+    try {
+      expect(codex.launch.env).toEqual({ ...CODEX_FENCED_ENV }); expect(claude.launch.env).toBeUndefined();
+      if (haveRuntime) {
+        const out = spawnSync(codex.launch.cmd, codex.launch.args, { encoding: "utf8", timeout: 30_000, cwd: ws, env: { ...process.env, ...codex.launch.env } });
+        expect(out.stdout).toContain("CODEX_ACP_EXTERNAL_SANDBOX=true");
+      }
+    } finally { codex.dispose(); claude.dispose(); }
+  });
+  test("fenced, every Home mode uses the host-sandbox preset (plan keeps the plan switch); unfenced keeps the asking presets; Codex full access is never chosen", () => {
+    for (const mode of ["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]) {
+      expect(codexModeFor(mode, true)).toEqual({ mode: "external-sandbox", plan: mode === "plan" });
+      expect(["read-only", "workspace-write"]).toContain(codexModeFor(mode).mode);
+    }
   });
 });
 

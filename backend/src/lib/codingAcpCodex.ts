@@ -11,7 +11,8 @@ import { codingSessions } from "@/db/schema";
 import { personAgentEnv } from "@/lib/codingPersonHome";
 import { ACP_ADAPTERS, acpInstalled, acpLaunchFor, acpRoot, adapterEnv, type AcpWorkerHooks } from "@/lib/codingAcp";
 import { AcpClient, AcpError, type AcpLaunch } from "@/lib/codingAcpClient";
-import { hubFenceLine, hubFenceOrNull } from "@/lib/codingFence";
+import { CODEX_FENCED_ENV, hubFenceLine, hubFenceOrNull } from "@/lib/codingFence";
+export { CODEX_FENCED_ENV };
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { CodingTurnError } from "@/lib/codingTurns";
 
@@ -54,7 +55,11 @@ export function codexChoiceSteps(options: CodexOptions, want: { model?: string |
 }
 
 /** Home's session mode to Codex's own approval preset. Home never picks full access, and never the auto review preset: an ask always comes to the person. */
-export function codexModeFor(homeMode: string): { mode: "read-only" | "workspace-write"; plan: boolean } {
+export function codexModeFor(homeMode: string, fenced = false): { mode: "read-only" | "workspace-write" | "external-sandbox"; plan: boolean } {
+  // Inside Home's fence Codex's own sandbox cannot start (macOS refuses a sandbox inside a sandbox, measured on the real adapter), so every Home mode uses the
+  // adapter's host-sandbox preset, offered when it is started with CODEX_FENCED_ENV. It asks before each command and edit; Home's brake answers (yes for edits by
+  // itself and for Full access inside the folder). Codex's own full-access preset is never used.
+  if (fenced) return { mode: "external-sandbox", plan: homeMode === "plan" };
   if (homeMode === "plan") return { mode: "read-only", plan: true };
   if (homeMode === "auto_edit" || homeMode === "unattended") return { mode: "workspace-write", plan: false };
   // full_access stays in Codex's asking preset on purpose: Home's brake answers yes inside the session folder, and Codex's own full-access preset is never used.
@@ -135,6 +140,8 @@ export interface CodexHookDeps {
   installedVersion?(): string | null;
   /** Where the limits also go (the accounts store's `recordLimits`). */
   onLimits?(personId: string, limits: CodexLimits): void;
+  /** True when the adapter is started inside Home's fence (with `CODEX_FENCED_ENV`). */
+  fenced?(): boolean;
 }
 const storedMode = (sessionId: string): string => db.select({ mode: codingSessions.mode }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.mode ?? "ask";
 
@@ -157,7 +164,7 @@ export function createCodexHooks(deps: CodexHookDeps = {}): AcpWorkerHooks {
         if (error instanceof AcpError && error.code === -32603) throw new CodingTurnError("outside_network");
       }
       if (limits?.exhausted) throw new CodingTurnError("outside_quota");
-      const want = codexModeFor((deps.modeOf ?? storedMode)(ctx.sessionId));
+      const want = codexModeFor((deps.modeOf ?? storedMode)(ctx.sessionId), deps.fenced?.() ?? false);
       // Home's mode decides Codex's approval preset on every turn; without this Codex keeps the computer's own default, which may ask for nothing.
       await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.mode, value: want.mode }, 20_000);
       try { await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.plan, value: want.plan ? "plan" : "default" }, 20_000); } catch { /* an adapter without the plan option keeps its default */ }

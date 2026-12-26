@@ -17,6 +17,8 @@ import type { AcpLaunch } from "@/lib/codingAcpClient";
 // Kept as a literal on purpose: lib/codingAgentInstall.ts imports codingAcp, which imports this file, so importing FENCE_PART here would be a load cycle
 // (a const read before it is set). tests/codingFence.test.ts asserts this equals FENCE_PART and the pin in lib/acpPins/package.json.
 export const FENCE_RUNTIME = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
+/** What the Codex adapter must be started with inside the fence for its host-sandbox preset to be offered (Codex's own sandbox cannot start inside another). */
+export const CODEX_FENCED_ENV = { CODEX_ACP_EXTERNAL_SANDBOX: "true" } as const;
 export type FenceWorker = "claude-code" | "codex";
 
 /** The only hosts each worker may reach: the provider the person signed in to. Anything else is refused by the runtime's proxy. */
@@ -133,7 +135,7 @@ export function createFence(opts: FenceOptions): CodingFence {
       const file = join(dir, "settings.json");
       writeFileSync(file, JSON.stringify(settings), { mode: 0o600 }); chmodSync(file, 0o600);
       return {
-        launch: { cmd: srtPath(acpRoot), args: ["-s", file, "--", launch.cmd, ...launch.args], ...(launch.env ? { env: launch.env } : {}) },
+        launch: { cmd: srtPath(acpRoot), args: ["-s", file, "--", launch.cmd, ...launch.args], ...(launch.env || ctx.worker === "codex" ? { env: { ...(launch.env ?? {}), ...(ctx.worker === "codex" ? CODEX_FENCED_ENV : {}) } } : {}) },
         dispose: () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* a leftover settings file holds only paths */ } },
       };
     },
