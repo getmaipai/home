@@ -22,7 +22,7 @@ import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
 import { activityLine } from "./codeActivity";
-import { freeSlotWords, pausedWords, stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
+import { freeSlotWords, stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_ENVIRONMENTS_KEY, CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
 import { OPEN_SESSION_ALLOWANCES_EVENT } from "@/shell/workspacePaneSignal";
@@ -137,7 +137,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const environments = useQuery({ queryKey: CODE_ENVIRONMENTS_KEY, queryFn: codeApi.environments, retry: false, enabled: view.data?.session.environment_id?.startsWith("cenv-pc") === true });
   const tree = useQuery({ queryKey: ["code-tree", id, view.data?.session.last_activity_at], queryFn: () => codeApi.tree(id), retry: false, enabled: view.data !== undefined });
   const [now, setNow] = useState(() => Date.now());
-  const readiness = useCodeReadiness();
+  const readiness = useCodeReadiness(true, view.data?.session.state);
   const ready = useQuery({ queryKey: ["code-ready"], queryFn: codeApi.ready, retry: false, enabled: false });
   const own = messages.data?.messages ?? [];
   // Where a chat became a coding chat: the session's own notice when it has one, else one line made here, right after the plain turns.
@@ -208,12 +208,11 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   }
 
   const useStandard = waiting?.offers_standard ? [{ label: i18n._({ id: "Use Standard for this message", message: "Use Standard for this message" }), onSelect: () => void run(() => codeApi.useStandard(id, waiting.turn_id), i18n._({ id: "That message is not waiting for Max any more.", message: "That message is not waiting for Max any more." })) }] : [];
-  const statusLine = waiting?.line ?? view.data.coding_notice ?? (session.state === "needs_you" ? waitingWords() : stateWord(session.state));
-  // S14: a quiet notice when Coding is paused (nothing runs, and where to resume) or the message waits for a free slot; Coding that is off adds nothing here.
-  const paused = session.state === "paused" || readiness.reason === "not_paused";
+  const statusLine = waiting?.line ?? (session.state === "needs_you" ? waitingWords() : stateWord(session.state));
+  // One readiness state, one notice (useCodeReadiness): starting, not ready and paused speak through the composer notice alone; the free-slot line shows only while Coding is ready.
   const waitReason = (waiting as { reason?: string } | null)?.reason ?? "";
-  const freeSlot = waiting !== null && (!waiting.line || /^coding\..*sessions$/.test(waitReason));
-  const quietNotices = [...notices.map((n) => n.text), ...(paused ? [pausedWords()] : []), ...(freeSlot ? [freeSlotWords()] : [])];
+  const freeSlot = readiness.state === "ready" && waiting !== null && (!waiting.line || /^coding\..*sessions$/.test(waitReason));
+  const quietNotices = [...notices.map((n) => n.text), ...(freeSlot ? [freeSlotWords()] : [])];
   // S5: only the newest page of a long transcript is loaded, so its counts would be too small; the line then says only when the session was last active.
   const activity = activityLine({ messages: own, running: busyNow, now: busyNow ? now : Date.now(), lastActivityAt: session.last_activity_at, partial: messages.data?.hasEarlier === true });
   const [first, ...rest] = tabs;

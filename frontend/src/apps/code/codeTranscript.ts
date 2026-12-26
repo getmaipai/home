@@ -284,7 +284,5 @@ export const tokenWords = (n: number): string => n >= 1_000_000 ? `${(n / 1_000_
 
 /** S13: the line on an ask nobody answered before it timed out (a real no keeps "You said no"). */
 export const timedOutWords = (): string => i18n._({ id: "Timed out, nobody answered", message: "Timed out, nobody answered" });
-/** S14: Coding is paused for the household; nothing runs, and an admin resumes it in Settings. */
-export const pausedWords = (): string => i18n._({ id: "Coding is paused. Nothing runs until it is resumed. An admin can resume it in Settings, then Coding.", message: "Coding is paused. Nothing runs until it is resumed. An admin can resume it in Settings, then Coding." });
 /** S14: a message held because the household or the person is running as many sessions as allowed. */
 export const freeSlotWords = (): string => i18n._({ id: "Waiting for a free slot", message: "Waiting for a free slot" });

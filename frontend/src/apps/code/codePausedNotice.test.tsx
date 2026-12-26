@@ -29,11 +29,11 @@ afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 
 const open = () => renderWithQueryClient(<MemoryRouter initialEntries={["/apps/code/csess-abc123"]}><CodePage /></MemoryRouter>);
 
-test("S14 paused Coding says nothing runs until it is resumed, and where to resume", async () => {
+test("S14 paused Coding shows the one short paused notice", async () => {
   readiness = { ready: false, reason: "not_paused", line: "Code is not ready. Coding is paused.", can_fix: false };
   const page = open();
-  await waitFor(() => expect(page.getByText(/Coding is paused\. Nothing runs until it is resumed\./)).toBeTruthy());
-  expect(page.container.textContent).toContain("Settings, then Coding");
+  await waitFor(() => expect(page.getByText("Coding is paused")).toBeTruthy());
+  expect(page.container.textContent).not.toContain("Nothing runs until");
 });
 
 test("S14 Coding that is off draws no pause notice", async () => {
