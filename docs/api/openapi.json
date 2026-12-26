@@ -49716,7 +49716,8 @@
                             "folder",
                             "sandbox",
                             "exec",
-                            "gateway"
+                            "gateway",
+                            "agents"
                           ]
                         },
                         "say": {
@@ -49752,7 +49753,8 @@
                               "folder",
                               "sandbox",
                               "exec",
-                              "gateway"
+                              "gateway",
+                              "agents"
                             ]
                           },
                           "ok": {
@@ -49768,6 +49770,13 @@
                               "the computer's owner",
                               "nobody"
                             ]
+                          },
+                          "optional": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ],
+                            "description": "Advisory: a red optional item never keeps Code from being ready."
                           }
                         },
                         "required": [
