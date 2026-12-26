@@ -1,5 +1,9 @@
 // P2 gap C: one watchdog and one set of caps for every Code worker (the local coder, Claude Code, Codex, Claude API, a paired computer).
 // Nothing here knows a worker: a turn is quiet when no event reached the host, an ask expires to a no, a session lives for a bounded time.
+// Reuse check (checked before writing this file): `withTimeout` with `STREAM_IDLE_TIMEOUT_MS` in lib/modelDownload.ts bounds one stream read, so it has no pause for an ask, no longer limit for a tool call
+// and no session table; `checkStalledSidecarStarts` and `expireStalledStart` in lib/sidecars.ts judge an engine start that never became ready, not a running turn; `AbortSignal.timeout` is one fixed deadline that
+// activity cannot reset and the test clock cannot drive; the per-message budget (`budgetMs`) and `expirePausedSessions` in lib/codingTurns.ts and the computer-ask timer in lib/codingBridge.ts are each one fixed
+// deadline. None can be the quiet watch, the stop grace or the session caps, so this file adds them once; the ask timer and the message budget keep their own code and now read this clock.
 // Time comes from one injectable clock so tests drive it without waiting. Rule 6a: log lines carry ids and reason codes only.
 import { getHouseholdSettingValue } from "@/lib/settings";
 
