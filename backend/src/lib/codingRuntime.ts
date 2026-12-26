@@ -5,6 +5,8 @@ import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { ACP_WORKERS, createAcpAgent } from "@/lib/codingAcp";
+import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
+import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { codingWorkspace } from "@/lib/codingShare";
 import { audienceBand } from "@/lib/audience";
 import { codingSessions } from "@/db/schema";
@@ -53,6 +55,8 @@ export function startCodingRuntime(): void {
     personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
     mayUseOutside: (personId) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return !!who && audienceBand(who) === "adult"; },
   })]));
+  // Outside agents are off until a person sets up their own account in the credentials center (Settings, Accounts); checked at every send.
+  setOutsideCredentialCheck(accountsCredentialCheck);
   setCodingRuntime({ agent, computerAgent, agents, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
   watchCodingKillSwitch();
 }

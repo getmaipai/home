@@ -49,7 +49,8 @@ import type { Database } from "bun:sqlite";
 // TRACKER-TICK: tracker_ticks table (who ticked a tracker check, and when; append-only)
 // CODE-PROJECT-01: coding_projects and coding_worktrees tables (a folder or repository Home owns, and one session's own worktree of it)
 // P2-T6: coding_credentials and coding_usage tables (per-person Code accounts)
-export const CURRENT_SCHEMA_VERSION = 245;
+// P2-T3: coding_sessions.worker
+export const CURRENT_SCHEMA_VERSION = 246;
 
 export class SchemaTooNewError extends Error {
   constructor(
