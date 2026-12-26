@@ -1,19 +1,17 @@
 import { totalmem } from "node:os";
 import { createConnection } from "node:net";
 import { checkInstallPreflight, isSupportedInstallPlatform } from "@/lib/installPreflight";
-import { getStackClient, isRemoteStackSelected } from "@/lib/stackEngine";
-import { getEngineLinkState } from "@/lib/stack/link";
+import { getStackClient, isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
+import { getEngineLink, getEngineLinkState } from "@/lib/stack/link";
 import { classDir } from "@/lib/paths";
 import { checkHubDisk } from "./placementDiskChecks";
 import { checkNvidiaSysmemFallback, type NvidiaSysmemFallbackReader } from "./nvidiaSysmemFallback";
 import { planDiskCheck } from "./planDisk";
 import { getTailscaleStatus } from "@/lib/tailscale";
 import { REMOTE_ENGINE_HOST_KEY, REMOTE_ALLOW_TAILNET_KEY } from "@/lib/remoteStackSettings";
-import { getEngineLink } from "@/lib/stack/link";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { checkSearchInstance } from "@/lib/searchInstanceCheck";
-import { isStackConfigured } from "@/lib/stackEngine";
 import { getHouseholdSettingValue } from "@/lib/settings";
 
 export type CheckState = "green" | "amber" | "red" | "idle";

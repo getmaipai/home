@@ -115,7 +115,6 @@ export type DuplexReplyOptions = {
   directionRad?: number;
 };
 
-export type DuplexDirection = { rad: number };
 
 export type DuplexMessage =
   | Uint8Array

@@ -28,13 +28,7 @@ export function turnLine(rec: TurnRecord): string {
   return `[duplex] turn outcome=${rec.outcome} reason=${rec.reason}${field("stt_ms", rec.sttMs)}${field("gate_ms", rec.gateMs)}${field("model_ms", rec.modelMs)}${field("tts_ms", rec.ttsMs)}${field("send_ms", rec.sendMs)} total_ms=${rec.totalMs}`;
 }
 
-const counts = new Map<string, number>();
-/** How many turns ended each way since the hub started, as `outcome` or `outcome:reason`. For a bench or a diagnostic read; never sent anywhere. */
-export const turnOutcomeCounts = (): Record<string, number> => Object.fromEntries(counts);
-export const resetTurnOutcomeCounts = (): void => counts.clear();
-
-/** Logs the line and counts it. */
+/** Logs the line. */
 export function reportTurn(rec: TurnRecord, sink: (line: string) => void = (line) => console.info(line)): void {
-  for (const key of [rec.outcome, `${rec.outcome}:${rec.reason}`]) counts.set(key, (counts.get(key) ?? 0) + 1);
   sink(turnLine(rec));
 }

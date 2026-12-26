@@ -1107,13 +1107,5 @@ export function readMove(locations: BootLocations): DataLocation["move"] {
   }
 }
 
-/** Whether the folder at `path` is the live folder for its class by the
- * record this process holds. */
-export function isLiveFolder(locations: BootLocations, path: string): boolean {
-  const record = locations.record;
-  const marker = markerOrNull(path);
-  if (!record || !marker) return false;
-  return checkFolderMarker(path, { class: marker.class, householdFolderId: record.householdFolderId, generation: classGeneration(record, marker.class) }).ok;
-}
 
 export { stagingPath };
