@@ -140,9 +140,7 @@ describe("R10: the model", () => {
     // The adult reads that the model cannot be checked and not what is wrong with it: both still say what to do.
     expect(barProblems(otherLine)).toEqual([]);
   });
-  // The Stack's "still downloading" line (lib/stackCodingPieces.ts, missingFrom) says what is happening and gives no next step. Proposed:
-  // "The coding model is still downloading. Wait a few minutes, then send again."
-  test.todo("a model that is still downloading says what to do next (needs a change in lib/stackCodingPieces.ts)");
+  // A model that is still downloading says what to do next: asserted through the API in tests/stackCodingPieces.test.ts.
   test("the household is busy: the waiting line says what it waits for and that it starts by itself", async () => {
     __setSessionCapForTests(1);
     const a = owner(); const b = person(); const ca = clientFor(a); const cb = clientFor(b);
