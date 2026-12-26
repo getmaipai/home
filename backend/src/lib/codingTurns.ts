@@ -22,7 +22,7 @@ import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { createTurnHost, denyAllPending, denyPendingFor, hasPendingAsk, startTaint, type CodingHost } from "@/lib/codingBridge";
-import { dueSessions, liveSessionIds, quietWatch, raceAfterAbort, sessionActive, sessionReleased, sessionWentLive, SESSION_SWEEP_MS, StopGraceExpired, turnQuietMs, watchNow, type WatchStop } from "@/lib/codingWatchdog";
+import { dueSessions, liveSessionIds, quietWatch, raceAfterAbort, sessionActive, sessionReleased, sessionWentLive, SESSION_SWEEP_MS, StopGraceExpired, toolQuietMs, turnQuietMs, watchNow, type WatchStop } from "@/lib/codingWatchdog";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
@@ -385,7 +385,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
   const timer = owner ? setTimeout(() => { turn.stopReason ??= "wall_clock"; turn.abort.abort(); }, budgetMs(owner)) : null;
   timer?.unref?.();
   // P2 gap C: no sign of life for `coding.turn_quiet_seconds` stops the turn. Waiting on an unanswered approval is not silence (the ask has its own expiry).
-  const quiet = quietWatch({ quietMs: turnQuietMs(), paused: () => hasPendingAsk(turn.sessionId), onQuiet: () => { turn.stopReason ??= "quiet_stop"; log("turn_quiet", turn); turn.abort.abort(); } });
+  const toolsInFlight = new Set<string>();
+  const quiet = quietWatch({ quietMs: () => (toolsInFlight.size > 0 ? toolQuietMs() : turnQuietMs()), paused: () => hasPendingAsk(turn.sessionId), onQuiet: () => { turn.stopReason ??= "quiet_stop"; log("turn_quiet", turn); turn.abort.abort(); } });
   sessionWentLive(turn.sessionId);
   const stopped = (): void => {
     const reason = turn.stopReason ?? "user";
@@ -433,7 +434,13 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     let wroteFile = false;
     // W2-F: the tool-step boundary. The event is written first (the step ends), then the turn is stopped; the promoted message runs next.
     const host: CodingHost = { ...inner, alive: () => { quiet.touch(); sessionActive(turn.sessionId); },
-      ...(inner.stream ? { stream(event) { quiet.touch(); sessionActive(turn.sessionId); inner.stream!(event); } } : {}),
+      ...(inner.stream ? { stream(event) {
+        quiet.touch(); sessionActive(turn.sessionId);
+        // A tool call in flight (a silent build or test run) moves the turn to the longer tool limit until it ends.
+        const callId = String((event.detail as { tool_call_id?: unknown })?.tool_call_id ?? "");
+        if (callId && event.kind === "tool_start") { toolsInFlight.add(callId); if (toolsInFlight.size === 1) quiet.recheck(); }
+        else if (callId && event.kind === "tool_end" && toolsInFlight.delete(callId) && toolsInFlight.size === 0) quiet.recheck();
+        inner.stream!(event); } } : {}),
       emit(event) {
       quiet.touch(); sessionActive(turn.sessionId);
       if (event.kind === "file_write") wroteFile = true;

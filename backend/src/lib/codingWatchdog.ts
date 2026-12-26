@@ -19,6 +19,7 @@ export const watchClear = (handle: unknown): void => clock.clearTimer(handle);
 /** Defaults and minimums match the spec keys `coding.turn_quiet_seconds`, `coding.ask_expire_minutes`, `coding.session_max_hours`, `coding.session_idle_minutes`. */
 export const DEFAULT_TURN_QUIET_SECONDS = 300;
 export const DEFAULT_ASK_EXPIRE_MINUTES = 30;
+export const DEFAULT_TOOL_QUIET_MINUTES = 30;
 export const DEFAULT_SESSION_MAX_HOURS = 8;
 export const DEFAULT_SESSION_IDLE_MINUTES = 30;
 /** After a stop is asked, an agent that has not returned in this long is given up on: the turn ends, the slot and the process are released. */
@@ -32,6 +33,8 @@ function limit(key: string, fallback: number, min: number): number {
   return typeof value === "number" && Number.isFinite(value) && value >= min ? value : fallback;
 }
 export const turnQuietMs = (): number => limit("coding.turn_quiet_seconds", DEFAULT_TURN_QUIET_SECONDS, 30) * 1000;
+/** While a tool call is in flight (a build, a test run) the agent is silent by nature: the longer `coding.tool_quiet_minutes` applies instead, never less than the plain quiet limit. */
+export const toolQuietMs = (): number => Math.max(limit("coding.tool_quiet_minutes", DEFAULT_TOOL_QUIET_MINUTES, 1) * 60_000, turnQuietMs());
 export const askExpireMs = (): number => limit("coding.ask_expire_minutes", DEFAULT_ASK_EXPIRE_MINUTES, 1) * 60_000;
 export const sessionMaxMs = (): number => limit("coding.session_max_hours", DEFAULT_SESSION_MAX_HOURS, 1) * 3_600_000;
 export const sessionIdleMs = (): number => limit("coding.session_idle_minutes", DEFAULT_SESSION_IDLE_MINUTES, 1) * 60_000;
@@ -43,18 +46,24 @@ export type WatchStop = "quiet_stop" | "session_max_time" | "session_idle_stop";
  * A quiet-turn watch: `touch()` on every sign of life; when nothing touches for `quietMs`, `onQuiet` runs once. While `paused()` is true (a person is being asked something)
  * the clock does not run: waiting for an answer is the ask's own expiry, not silence. One timer, re-armed for the time left, so a busy turn costs nothing per event.
  */
-export function quietWatch(opts: { quietMs: number; paused?: () => boolean; onQuiet: () => void }): { touch(): void; stop(): void } {
+export function quietWatch(opts: { quietMs: number | (() => number); paused?: () => boolean; onQuiet: () => void }): { touch(): void; recheck(): void; stop(): void } {
+  const limitMs = (): number => (typeof opts.quietMs === "function" ? opts.quietMs() : opts.quietMs);
   let last = clock.now(); let handle: unknown = null; let done = false;
-  const arm = (ms: number): void => { handle = clock.setTimer(check, ms); };
+  const arm = (ms: number): void => { if (handle !== null) clock.clearTimer(handle); handle = clock.setTimer(check, ms); };
   function check(): void {
     if (done) return;
-    if (opts.paused?.()) { last = clock.now(); arm(opts.quietMs); return; }
-    const left = opts.quietMs - (clock.now() - last);
+    if (opts.paused?.()) { last = clock.now(); arm(limitMs()); return; }
+    const left = limitMs() - (clock.now() - last);
     if (left > 0) { arm(left); return; }
     done = true; opts.onQuiet();
   }
-  arm(opts.quietMs);
-  return { touch: () => { last = clock.now(); }, stop: () => { done = true; if (handle !== null) clock.clearTimer(handle); } };
+  arm(limitMs());
+  return {
+    touch: () => { last = clock.now(); },
+    /** The limit changed (a tool call started or ended): re-arm from the last sign of life so a shorter limit is not missed. */
+    recheck: () => { if (done) return; last = clock.now(); arm(limitMs()); },
+    stop: () => { done = true; if (handle !== null) clock.clearTimer(handle); },
+  };
 }
 
 /** The agent did not come back after its stop was asked. */

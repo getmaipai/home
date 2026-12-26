@@ -56,6 +56,13 @@ describe("quietWatch", () => {
     paused = false; await clock.advance(59_000); expect(fired).toBe(0);
     await clock.advance(62_000); expect(fired).toBe(1);
   });
+  test("a limit that is a function is read again: a longer limit while a tool runs, the short one back after", async () => {
+    const clock = fakeClock(); __setWatchClockForTests(clock); let fired = 0; let limit = 60_000;
+    const w = quietWatch({ quietMs: () => limit, onQuiet: () => { fired += 1; } });
+    limit = 30 * 60_000; w.recheck(); await clock.advance(29 * 60_000); expect(fired).toBe(0);
+    limit = 60_000; w.recheck(); await clock.advance(59_000); expect(fired).toBe(0);
+    await clock.advance(2_000); expect(fired).toBe(1);
+  });
   test("stop leaves no timer behind", async () => {
     const clock = fakeClock(); __setWatchClockForTests(clock);
     quietWatch({ quietMs: 60_000, onQuiet: () => undefined }).stop(); expect(clock.timers()).toBe(0);
@@ -143,6 +150,27 @@ describe("a hung turn", () => {
     expect(parts).toContainEqual({ type: "stopped", reason: "error", code: "quiet_stop" });
     expect(codingFailureLine("quiet_stop")).toMatch(/went quiet.*Retry/);
     await settled(); expect(turnState(t2.turn_id)).toBe("running"); // the slot it held is free
+  });
+  test("a silent tool call is not quiet until the tool limit, and the plain limit applies again once it ends", async () => {
+    const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60);
+    let host: Parameters<CodingAgent["runTurn"]>[0]["host"] | null = null;
+    setCodingRuntime({ agent: stuckAgent(async (h) => { host = h; }), sandbox: sandbox.sandbox });
+    const a = person(); const s = createCodingSession(a, input(10)); const t = submitTurn(a, s.id, "build"); await settled();
+    host!.stream!({ kind: "tool_start", detail: { tool_call_id: "c1", name: "execute" } });
+    await clock.advance(29 * 60_000); expect(turnState(t.turn_id)).toBe("running"); // a silent build is not outside_network
+    host!.stream!({ kind: "tool_end", detail: { tool_call_id: "c1", status: "done" } });
+    await clock.advance(59_000); expect(turnState(t.turn_id)).toBe("running");
+    await clock.advance(2_000); await settled(); // quiet again: stop asked (the agent ignores it; the grace ends it)
+    await clock.advance(21_000); await turnFinished(t.turn_id); expect(turnState(t.turn_id)).toBe("cancelled");
+  });
+  test("a tool call that never ends is stopped at the tool limit", async () => {
+    const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60);
+    let host: Parameters<CodingAgent["runTurn"]>[0]["host"] | null = null;
+    setCodingRuntime({ agent: stuckAgent(async (h) => { host = h; }), sandbox: sandbox.sandbox });
+    const a = person(); const s = createCodingSession(a, input(11)); const t = submitTurn(a, s.id, "hang"); await settled();
+    host!.stream!({ kind: "tool_start", detail: { tool_call_id: "c2", name: "execute" } });
+    await clock.advance(30 * 60_000 + 1_000); await clock.advance(21_000); await turnFinished(t.turn_id);
+    expect(turnState(t.turn_id)).toBe("cancelled");
   });
   test("a turn that keeps reporting is never called quiet", async () => {
     const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60);
