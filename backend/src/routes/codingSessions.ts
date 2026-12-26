@@ -44,6 +44,7 @@ import { sessionHandoff } from "@/lib/codingHandoff";
 import { forkFromMessage, previewRewind, rewindToMessage, undoRewind } from "@/lib/codingRewind";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { exportCodingSession } from "@/lib/codingTranscriptExport";
+import { autoFixPersonSpoke, autoFixState, disableAutoFix, enableAutoFix } from "@/lib/codingChecksAutoFix"; // CODE-PR-07: "Fix by itself", the person's own tap
 import { checkAgain, dismissChecksCard, fixFailedChecks, noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
@@ -335,6 +336,7 @@ const messageR = createRoute({
 codingSessionsRoutes.openapi(messageR, async (c) => {
   try {
     const person = c.get("person"); const id = c.req.valid("param").id; const body = c.req.valid("json");
+    autoFixPersonSpoke(person, id); // CODE-PR-07: the person's own message turns Fix by itself off
     const names = body.attachments?.length && typeof body.attachments[0] === "string" ? (body.attachments as string[]) : null;
     if (names) return c.json(sendMessage(person, id, await withLocalAttachments(person, id, body.text, names)), 202);
     const attachments = body.attachments?.length ? prepareAttachments(person, id, body.attachments as Parameters<typeof prepareAttachments>[2]) : undefined;
@@ -784,6 +786,30 @@ codingSessionsRoutes.openapi(checksRecheckR, (c) => {
     if (!checkAgain(c.get("person"), c.req.valid("param").id)) return c.json({ error: "This session has no open pull request to check. Open one from the session first." }, 404);
     return c.json({ ok: true as const }, 200);
   } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+// CODE-PR-07: "Fix failing checks by itself". Off by default; only the owning adult's own request with `confirm: true` turns it on for this one session (never the model or a tool call).
+const autoFixOn = z.object({ enabled: z.boolean() });
+const autoFixResponses = { 200: { content: { "application/json": { schema: autoFixOn } }, description: "Whether Fix by itself is on for this session." }, ...errorResponses(errors) };
+const autoFixOnR = createRoute({
+  method: "post", path: "/{id}/checks/auto-fix", tags: ["Code"], summary: "Turn on Fix by itself for this session (the owner's confirmation; never pushes)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ confirm: z.literal(true) }).strict() } }, required: true } }, responses: autoFixResponses,
+});
+codingSessionsRoutes.openapi(autoFixOnR, (c) => {
+  try { return c.json(enableAutoFix(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const autoFixOffR = createRoute({
+  method: "delete", path: "/{id}/checks/auto-fix", tags: ["Code"], summary: "Turn off Fix by itself for this session", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam }, responses: autoFixResponses,
+});
+codingSessionsRoutes.openapi(autoFixOffR, (c) => {
+  try { return c.json(disableAutoFix(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const autoFixGetR = createRoute({
+  method: "get", path: "/{id}/checks/auto-fix", tags: ["Code"], summary: "Whether Fix by itself is on for this session", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam }, responses: autoFixResponses,
+});
+codingSessionsRoutes.openapi(autoFixGetR, (c) => {
+  try { return c.json(autoFixState(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 const prR = createRoute({
   method: "post", path: "/{id}/pull-request", tags: ["Code"], summary: "Open a pull request for the session's branch (the person's confirmation; the secret check runs first)", middleware: [requireAuth] as const,

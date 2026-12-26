@@ -1,7 +1,7 @@
 // CODE-PR-05 (docs/design/code-pr-ci-loop-2026-12-25.md 3.3, 3.4, 3.6): the checks watcher. After a push of a branch that has a stored pull request, the core job
 // `coding.checks_watch` (every minute, quiet) reads the checks through the one reader (lib/codingChecks.ts) on a paced schedule, turns each answer into a `checks` part in the
 // session's transcript, and on a failure raises the existing `coding.needs_you` with a "Fix it" card. Fix it is the person's tap and goes through `submitTurn`; the model never
-// starts a fix by itself here (auto-fix is CODE-PR-07).
+// starts a fix by itself here; the only automatic start is the person's own per-session switch (lib/codingChecksAutoFix.ts, CODE-PR-07).
 // Rules this file keeps: adults who may still use Code, own sessions only, rechecked at every poll (`requirePullRequestAccess`, no second copy); every host call is the reader's
 // (guarded fetch, the person's token, redirectCap 0, one pacing bucket); a failed poll never throws; log lines carry counts only (rule 6a: no title, link, id or check name).
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -16,6 +16,7 @@ import { redactCredentials } from "@/lib/codingRedact";
 import { renderDataContextLine } from "@/lib/turnMachine/messages";
 import type { ContextItem } from "@/lib/turnMachine/contract";
 import { submitTurn } from "@/lib/codingTurns";
+import { __resetAutoFixForTests, autoFixWatchEnded, maybeAutoFix, sweepAutoFix } from "@/lib/codingChecksAutoFix";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { newCodingRequestId } from "@/lib/id";
 import { appendLogLine } from "@/lib/log";
@@ -49,7 +50,7 @@ interface Entry { pushedAt: number; step: number; nextAt: number; etag: string |
 const entries = new Map<string, Entry>(); // by pull request id; kept in memory, rebuilt (bounded by the six hours) after a restart
 const declined = new Map<string, string>(); // pull request id -> row.updatedAt when adopt said no; asked again only when the row changes
 const pauses = new Map<string, { until: number; streak: number }>(); // by connection id: a rate limit stops every read for that connection
-export function __resetChecksWatchForTests(): void { entries.clear(); pauses.clear(); declined.clear(); }
+export function __resetChecksWatchForTests(): void { __resetAutoFixForTests(); entries.clear(); pauses.clear(); declined.clear(); }
 
 type Row = typeof codingPullRequests.$inferSelect;
 const personOf = (id: string): PersonRow | undefined => db.select().from(people).where(eq(people.id, id)).get() as PersonRow | undefined;
@@ -129,6 +130,7 @@ function raise(person: PersonRow, row: Row, sessionId: string, head: string, ite
   updateSession(sessionId, { state: "needs_you" });
   void trigger("coding.needs_you", { session: sessionId }, { personId: person.id }).catch(() => undefined); // rule 6a: no session name, repository or check name in the line
   counts.raised++;
+  maybeAutoFix(person, row, sessionId, () => fixFailedChecks(person, sessionId)); // CODE-PR-07: only when the person turned it on for this session; the same function the Fix it tap runs
   return true;
 }
 
@@ -138,6 +140,7 @@ interface Counts { polled: number; stopped: number; raised: number }
 export async function runChecksWatch(now: number = Date.now()): Promise<{ idle: boolean }> {
   const counts: Counts = { polled: 0, stopped: 0, raised: 0 };
   try {
+    sweepAutoFix();
     const open = db.select().from(codingPullRequests).where(eq(codingPullRequests.state, "open")).all();
     const ids = new Set(open.map((r) => r.id));
     for (const id of [...entries.keys()]) if (!ids.has(id)) entries.delete(id);
@@ -171,7 +174,7 @@ function adopt(row: Row, now: number): boolean {
 
 async function tickOne(row: Row, entry: Entry | undefined, now: number, counts: Counts): Promise<void> {
   if (!entry || (entry.done && !entry.owed)) return;
-  if (now - entry.pushedAt > WATCH_LIMIT_MS) { entries.delete(row.id); counts.stopped++; return; } // six hours: no more calls
+  if (now - entry.pushedAt > WATCH_LIMIT_MS) { entries.delete(row.id); counts.stopped++; const sid = sessionIdOf(row); if (sid) autoFixWatchEnded(sid, row.personId, row.number); return; } // six hours: no more calls
   const person = personOf(row.personId);
   if (!person) { entries.delete(row.id); return; }
   try { requirePullRequestAccess(person); } catch { return; } // Coding off or paused, a minor, a disabled person: zero host calls, rechecked every tick
@@ -219,6 +222,7 @@ function apply(person: PersonRow, row: Row, entry: Entry, sessionId: string, res
   }
   if (res.stop) { // scope, auth or gone: stop watching this pull request until Check again, and say in plain words what to do
     entry.done = true; counts.stopped++;
+    autoFixWatchEnded(sessionId, row.personId, row.number); // its line goes first, so the stop below stays the newest part
     const kept = row.checks.items.map((i) => ({ name: i.name, state: i.state, link: i.link ?? null }));
     upsertPullRequest(person, { url: row.url, number: row.number, draft: row.draft, connectionId: row.connectionId, hostKind: row.hostKind, checks: { state: "unknown", items: row.checks.items }, checkedAt: stamp(now) });
     write(row, sessionId, partFor(row, row.headSha ?? "", "unknown", "stopped", kept, res.message ?? "Home stopped watching the checks. Open Check again once your git connection is fixed."));
@@ -229,7 +233,7 @@ function apply(person: PersonRow, row: Row, entry: Entry, sessionId: string, res
   if (res.notModified) { schedule(entry, now); upsertPullRequest(person, { url: row.url, number: row.number, draft: row.draft, connectionId: row.connectionId, hostKind: row.hostKind, checkedAt: stamp(now) }); return; }
   if (res.etag !== undefined) entry.etag = res.etag;
   if (res.pullState !== "open") {
-    entry.done = true; counts.stopped++;
+    entry.done = true; counts.stopped++; autoFixWatchEnded(sessionId, row.personId, row.number);
     upsertPullRequest(person, { url: row.url, number: row.number, draft: row.draft, connectionId: row.connectionId, hostKind: row.hostKind, state: res.pullState, checkedAt: stamp(now) });
     return;
   }
