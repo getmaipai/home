@@ -948,12 +948,21 @@ describe("coding chat right pane", () => {
     try {
       expect(await view.findByRole("tab", { name: "Changes" })).toBeTruthy();
       expect(view.getByRole("button", { name: "Close pane" })).toBeTruthy();
+      // A side column beside the thread, never a layer over it.
+      expect(document.querySelector('[data-slot="right-pane"][data-pinned]')).not.toBeNull();
+      expect(document.querySelector('[data-slot="right-pane-backdrop"]')).toBeNull();
     } finally { restore(); }
   });
 
   test("a coding chat opens its pane by default with a companion docked", async () => {
     const { view, restore } = await renderShell([{ key: "companions.allowed", value: true }, { key: "companions.dock", value: true }], "csess-1");
-    try { expect(await view.findByRole("tab", { name: "Changes" })).toBeTruthy(); } finally { restore(); }
+    try {
+      expect(await view.findByRole("tab", { name: "Changes" })).toBeTruthy();
+      // The coding tabs are their own strip: the companion's Talk, Activity and Customize tabs are not mixed in.
+      expect(view.queryByRole("tab", { name: "Talk" })).toBeNull();
+      expect(view.queryByRole("tab", { name: "Customize" })).toBeNull();
+      expect(document.querySelector('[data-slot="right-pane"][data-pinned]')).not.toBeNull();
+    } finally { restore(); }
   });
 
   test("closing the pane is remembered for the next coding chat", async () => {

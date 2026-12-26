@@ -20,7 +20,7 @@ import { useChatWorkspace } from "./chatWorkspacePane";
 const ChevronDownIcon = getIcon("chevron-down");
 
 /** "title" is the editable title and state (the pane header title slot), "actions" the stop, level, mode and context ring (its action slot), "all" both in one run (the phone drawer). */
-export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?: "all" | "title" | "actions"; fallback?: React.ReactNode } = {}) {
+export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?: "all" | "title" | "actions" | "pane-title" | "pane-actions"; fallback?: React.ReactNode } = {}) {
   const { sessionId } = useChatWorkspace();
   const client = useQueryClient();
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: !!sessionId, retry: false, refetchInterval: (q) => q.state.data?.session && isBusy(q.state.data.session.state) ? 1000 : 6000 });
@@ -35,7 +35,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: ["code-session", session?.id] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]); };
   const changeMode = async (mode: CodeSession["mode"]) => { if (!session) return; await codeApi.setMode(session.id, mode, mode === "auto_edit"); await refresh(); };
   const confirm = useSelfEditConfirm((mode) => { void changeMode(mode); });
-  if (!sessionId || !session || readiness.ready !== true || session.state === "paused") return part === "title" ? <>{fallback}</> : null;
+  if (!sessionId || !session || readiness.ready !== true || session.state === "paused") return part === "title" || part === "pane-title" ? <>{fallback}</> : null;
   if (!renaming && title !== session.title) setTitle(session.title);
   const changeTier = async (tier: TierId) => { await codeApi.setTier(session.id, tier); setMaxNext(tier === "max" && isBusy(session.state)); await client.invalidateQueries({ queryKey: CODE_TIERS_KEY }); await refresh(); };
   const rename = async () => { const next = title.trim(); if (!next || next === session.title) { setRenaming(false); return; } await codeApi.rename(session.id, next); setRenaming(false); await refresh(); };
@@ -62,6 +62,9 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const maxChip = maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null;
   const state = <span className={inPane && !isBusy(session.state) ? "sr-only" : undefined}>{stateWord(session.state)}</span>;
   const tail = <>{confirm.dialog}<span className="sr-only">{tierWord(session.tier ?? "standard")}</span></>;
+  // The docked pane's header: the title on its own row, then one quiet line (state, then the mode menu); Stop sits at the end only while the agent works.
+  if (part === "pane-title") return <span className="flex min-w-0 flex-col items-start leading-tight"><span className="flex w-full min-w-0 items-center overflow-hidden @container">{titleField}</span><span className="text-supporting text-muted-foreground">{stateWord(session.state)}</span>{confirm.dialog}</span>;
+  if (part === "pane-actions") return <>{stop}{maxChip}</>;
   if (inPane) return <span className="flex w-full min-w-24 items-center overflow-hidden @container">{titleField}{state}</span>;
   if (part === "actions") return <>{stop}{maxChip}{modeMenu}{confirm.dialog}</>;
   return <>

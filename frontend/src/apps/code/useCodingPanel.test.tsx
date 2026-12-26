@@ -20,8 +20,8 @@ test("the coding panel hook owns its tabs and undo without Code screen providers
   codeApi.changes = mock(async () => ({ available: true, files: [{ path: "src/a.ts", additions: 1, deletions: 0, binary: false }], diff: "diff --git a/src/a.ts b/src/a.ts\n@@ -0,0 +1 @@\n+hello\n", truncated: false })) as never;
   codeApi.undo = undo as never;
   codeApi.events = mock(async () => []) as never;
-  const { findByText, getByText, getByRole } = renderWithQueryClient(<Host />);
-  await findByText("src/a.ts");
+  const { findAllByText, getByText, getByRole } = renderWithQueryClient(<Host />);
+  expect((await findAllByText("src/a.ts")).length).toBeGreaterThan(0);
   expect(["changes:Changes", "files:Files", "activity:Activity", "plan:Plan", "notes:Notes"].every((label) => getByText(label))).toBe(true);
   fireEvent.click(getByRole("button", { name: "Undo" }));
   await waitFor(() => expect(undo).toHaveBeenCalledWith(session.id, "cchk-undo1"));

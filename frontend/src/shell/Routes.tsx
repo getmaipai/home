@@ -478,12 +478,9 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const ambientCompanionId = ambient?.kind === "bot" ? ambient.companionId : ambient?.companion.id ?? "";
   const ambientDeviceId = ambient?.kind === "bot" ? ambient.device.id : undefined;
   const sideChat = useSideChat(person, ambientCompanionId, incognito, onSideReply, undefined, ambientDeviceId);
-  const codingChatRef = useRef(false);
   const updatePaneState = (next: AmbientPaneState) => {
     setPaneState(next);
     try { window.localStorage.setItem("maipai.ambient.pane", JSON.stringify(next)); } catch { /* local storage may be unavailable */ }
-    // A coding chat opens its pane by default; closing it (or opening it again) is the person's choice and sticks for the next one.
-    if (codingChatRef.current) rememberCodingPane(next.open);
     if (next.open) { setLastLine(""); setPreviewOpen(false); window.dispatchEvent(new Event(AMBIENT_DONE_CLEARED_EVENT)); }
   };
   const openChatWithCall = useCallback(() => {
@@ -602,19 +599,17 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const chatWorkspace = useChatWorkspace();
   const phoneLayout = useIsPhoneLayout();
   const musicHosted = !!ambient && !phoneLayout;
-  // A conversation tied to a coding session (only an adult with coding on ever gets one) opens its workspace pane at desktop width; a phone uses the header's workspace sheet.
+  // A conversation tied to a coding session (only an adult with coding on ever gets one) opens its workspace as a side column at desktop width,
+  // a strip of its own beside the thread; a phone uses the header's workspace sheet. Closing it is the person's choice and sticks for the next one.
   const codingChat = Boolean(chatWorkspace.sessionId) && !phoneLayout;
-  codingChatRef.current = codingChat;
   const codingSessionId = codingChat ? chatWorkspace.sessionId : null;
-  const codingTabIds = chatWorkspace.tabs.map((tab) => tab.id);
-  const codingFirstTab = orderWorkspaceTabs(chatWorkspace.tabs)[0]?.id;
-  const [codingOnlyTab, setCodingOnlyTab] = useState<string>("");
-  useEffect(() => {
-    if (!codingSessionId || recalledCodingPane() === "closed") return;
-    setPaneState((current) => current.open ? current : { ...current, open: true });
-  }, [codingSessionId]);
-  // The first tab of a new coding chat is Changes, not the companion.
-  useEffect(() => { if (codingSessionId && codingFirstTab && ambient) ambientPaneProps.onActiveTabChange(codingFirstTab as never); }, [codingSessionId, codingFirstTab]); // eslint-disable-line react-hooks/exhaustive-deps -- once per coding chat
+  const [codingOpen, setCodingOpenState] = useState(() => recalledCodingPane() !== "closed");
+  const [codingPinned, setCodingPinned] = useState(true);
+  const setCodingOpen = (open: boolean) => { setCodingOpenState(open); rememberCodingPane(open); };
+  useEffect(() => { if (codingSessionId && recalledCodingPane() !== "closed") setCodingOpenState(true); }, [codingSessionId]);
+  const orderedCodingTabs = orderWorkspaceTabs(chatWorkspace.tabs);
+  const [codingTab, setCodingTab] = useState<string>("");
+  const codingActiveTab = orderedCodingTabs.some((tab) => tab.id === codingTab) ? codingTab : orderedCodingTabs[0]?.id ?? "";
   useEffect(() => { musicPane.setHosted(musicHosted); return () => musicPane.setHosted(false); }, [musicHosted]);
   const musicAsk = musicState.tab !== null ? musicState.nonce : 0;
   useEffect(() => { if (musicHosted && musicAsk > 0) setPaneState((current) => {
@@ -638,30 +633,30 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     return () => window.removeEventListener("keydown", onKey);
   });
   // CODE-08 step 7 (C24): an old Code link's ?tab=code-notes opens that workspace tab once it registers.
-  useCodeLinkTab({ search: location.search, scope: location.pathname, tabs: musicHosted ? chatWorkspace.tabs : [], select: (id) => ambientPaneProps.onActiveTabChange(id as never), open: () => updatePaneState({ ...paneState, open: true }) });
+  useCodeLinkTab({ search: location.search, scope: location.pathname, tabs: codingChat || musicHosted ? chatWorkspace.tabs : [], select: (id) => { if (codingChat) setCodingTab(id); else ambientPaneProps.onActiveTabChange(id as never); }, open: () => { if (codingChat) setCodingOpen(true); else updatePaneState({ ...paneState, open: true }); } });
   const ambientRightPane = ambient ? <RightPane
     {...ambientPaneProps}
     {...(musicHosted ? {
-      ...musicHostedPaneProps(ambientPaneProps, musicPaneTabs(), chatWorkspace.tabs, chatWorkspace.sessionId && String(musicState.tab ?? ambientPaneProps.activeTab).startsWith("code-") ? workspacePaneHeader() : undefined),
+      ...musicHostedPaneProps(ambientPaneProps, musicPaneTabs(), codingChat ? [] : chatWorkspace.tabs, chatWorkspace.sessionId && String(musicState.tab ?? ambientPaneProps.activeTab).startsWith("code-") ? workspacePaneHeader() : undefined),
       activeTab: (musicState.tab ?? ambientPaneProps.activeTab) as never,
       onActiveTabChange: ((id: string) => { if (isMusicTab(id)) musicPane.select(id); else { musicPane.release(); ambientPaneProps.onActiveTabChange(id as never); } }) as never,
       onOpenChange: (open: boolean) => { if (!open) musicPane.release(); ambientPaneProps.onOpenChange(open); },
     } : {})}
   /> : undefined;
-  const orderedCodingTabs = orderWorkspaceTabs(chatWorkspace.tabs);
-  // With no companion docked there is no ambient pane to carry the tabs, so the coding tabs get a pane of their own.
-  const codingOnlyPane = !ambient && codingChat && orderedCodingTabs.length > 0 ? <RightPane
-    open={paneState.open}
-    onOpenChange={(open) => updatePaneState({ ...paneState, open })}
-    pinned={paneState.pinned}
-    onPinnedChange={(pinned) => updatePaneState({ ...paneState, pinned })}
+  // The workspace tabs are their own strip, never mixed into the companion's tabs. The companion's pane opens from its avatar and takes the column while it is open.
+  const codingPane = codingChat && codingOpen && !paneState.open && orderedCodingTabs.length > 0 ? <RightPane
+    open
+    onOpenChange={setCodingOpen}
+    pinned={codingPinned}
+    onPinnedChange={setCodingPinned}
     companionTab={orderedCodingTabs[0]!}
     tabs={orderedCodingTabs.slice(1)}
-    activeTab={codingTabIds.includes(codingOnlyTab) ? codingOnlyTab : orderedCodingTabs[0]!.id}
-    onActiveTabChange={setCodingOnlyTab}
-    title={<ChatWorkspaceControls part="title" fallback={i18n._({ id: "Workspace", message: "Workspace" })} />}
-    headerActions={<ChatWorkspaceControls part="actions" />}
-    avatar={null}
+    activeTab={codingActiveTab}
+    onActiveTabChange={setCodingTab}
+    title={<ChatWorkspaceControls part="pane-title" fallback={i18n._({ id: "Workspace", message: "Workspace" })} />}
+    headerActions={<ChatWorkspaceControls part="pane-actions" />}
+    overflowTabs={["code-activity", "code-notes", "code-unattended"]}
+    avatar={ambientAvatar}
     pinLabel={i18n._({ id: "Pin pane", message: "Pin pane" })}
     closeLabel={i18n._({ id: "Close pane", message: "Close pane" })}
     label={i18n._({ id: "Workspace", message: "Workspace" })}
@@ -780,7 +775,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             Notifications, System status, Incognito, Settings, Help and Log
             out. Pages draw their own slim title bar; chat draws its own
             beside the history column. */}
-        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItems.map((item) => item.href === ACTIVITY_PATH && activityCountProps ? { ...item, ...activityCountProps } : item.href === "/chat" && chatWaitingProps ? { ...item, ...chatWaitingProps } : item), groups: RAIL_GROUPS.filter((group) => group.id !== "tools" || railVisiblePins.length > 0).map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label } ) : undefined })), expanded: railExpanded && !isChildBand(person.age_band) && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{codingChat ? <Button type="button" variant="ghost" size="sm" onClick={() => updatePaneState({ ...paneState, open: true })}>{i18n._({ id: "Show workspace", message: "Show workspace" })}</Button> : null}{person.role !== "guest" ? <ActivityPopover {...activityPopover} /> : null}{onChatPage ? null : ambientTopRight}</>} topRightBand={!(onChatPage && !onPhone)} fallbackTitle={onChatPage && !onPhone ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={ambientRightPane ?? codingOnlyPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes).map((app) => ({ ...app, pinned: app.pinned && railVisiblePins.includes(app.url) }))} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} /> : null}</></HeaderSearchOptionsContext.Provider>}>
+        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItems.map((item) => item.href === ACTIVITY_PATH && activityCountProps ? { ...item, ...activityCountProps } : item.href === "/chat" && chatWaitingProps ? { ...item, ...chatWaitingProps } : item), groups: RAIL_GROUPS.filter((group) => group.id !== "tools" || railVisiblePins.length > 0).map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label } ) : undefined })), expanded: railExpanded && !isChildBand(person.age_band) && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{codingChat && !codingOpen ? <Button type="button" variant="ghost" size="sm" onClick={() => setCodingOpen(true)}>{i18n._({ id: "Show workspace", message: "Show workspace" })}</Button> : null}{person.role !== "guest" ? <ActivityPopover {...activityPopover} /> : null}{onChatPage ? null : ambientTopRight}</>} topRightBand={!(onChatPage && !onPhone)} fallbackTitle={onChatPage && !onPhone ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={codingPane ?? ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes).map((app) => ({ ...app, pinned: app.pinned && railVisiblePins.includes(app.url) }))} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} /> : null}</></HeaderSearchOptionsContext.Provider>}>
           <Route path="chat" element={<ChatPage person={person} />} />
           <Route path="chat/projects" element={<ProjectsPage person={person} />} />
           <Route path="chat/projects/:id" element={<ChatPage person={person} />} />
