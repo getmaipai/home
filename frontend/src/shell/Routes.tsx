@@ -604,13 +604,17 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // a strip of its own beside the thread; a phone uses the header's workspace sheet. Closing it is the person's choice and sticks for the next one.
   const codingChat = Boolean(chatWorkspace.sessionId) && !phoneLayout;
   const codingSessionId = codingChat ? chatWorkspace.sessionId : null;
-  const [codingOpen, setCodingOpenState] = useState(() => recalledCodingPane() !== "closed");
+  // Below 1024 wide there is no room for a column beside the thread: the pane starts closed and opens as a sheet over it (never remembered as the desktop choice).
+  const narrowScreen = useBreakpoint().under(1024);
+  const [desktopOpen, setDesktopOpen] = useState(() => recalledCodingPane() !== "closed");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const codingOpen = narrowScreen ? sheetOpen : desktopOpen;
   const [codingPinned, setCodingPinned] = useState(true);
-  const setCodingOpen = (open: boolean) => { setCodingOpenState(open); rememberCodingPane(open); };
+  const setCodingOpen = (open: boolean) => { if (narrowScreen) { setSheetOpen(open); return; } setDesktopOpen(open); rememberCodingPane(open); };
   // The chat header draws "Show workspace" in its own action row: it reads the pane state from here and asks for the pane by event.
   useEffect(() => { setWorkspacePaneOpen(!codingChat || codingOpen); }, [codingChat, codingOpen]);
   useEffect(() => { const open = () => setCodingOpen(true); window.addEventListener(OPEN_WORKSPACE_PANE_EVENT, open); return () => window.removeEventListener(OPEN_WORKSPACE_PANE_EVENT, open); });
-  useEffect(() => { if (codingSessionId && recalledCodingPane() !== "closed") setCodingOpenState(true); }, [codingSessionId]);
+  useEffect(() => { if (codingSessionId && recalledCodingPane() !== "closed") setDesktopOpen(true); }, [codingSessionId]);
   const orderedCodingTabs = orderWorkspaceTabs(chatWorkspace.tabs);
   const [codingTab, setCodingTab] = useState<string>("");
   const codingActiveTab = orderedCodingTabs.some((tab) => tab.id === codingTab) ? codingTab : orderedCodingTabs[0]?.id ?? "";
@@ -651,7 +655,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const codingPane = codingChat && codingOpen && !paneState.open && orderedCodingTabs.length > 0 ? <RightPane
     open
     onOpenChange={setCodingOpen}
-    pinned={codingPinned}
+    pinned={codingPinned && !narrowScreen}
     onPinnedChange={setCodingPinned}
     companionTab={orderedCodingTabs[0]!}
     tabs={orderedCodingTabs.slice(1)}
@@ -661,7 +665,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     headerActions={<ChatWorkspaceControls part="pane-actions" />}
     width="25rem"
     overflowTabs={["code-activity", "code-notes", "code-unattended"]}
-    avatar={ambientAvatar}
+    avatar={null}
     pinLabel={i18n._({ id: "Pin pane", message: "Pin pane" })}
     closeLabel={i18n._({ id: "Close pane", message: "Close pane" })}
     label={i18n._({ id: "Workspace", message: "Workspace" })}

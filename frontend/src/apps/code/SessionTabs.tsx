@@ -18,7 +18,7 @@ import { ApplyBar } from "./ApplyBar";
 import { ContextRing } from "./ContextRing";
 import { MeasureLedger } from "./MeasureLedger";
 import { Stack } from "./layout";
-import { checkpointLine, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
+import { checkpointLine, contextFraction, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
 
 const empty = (icon: string, text: string) => <EmptyState icon={icon} text={text} />;
 
@@ -38,7 +38,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
   return <Stack data-slot="code-changes">
     {session.repo.kind === "hub_folder" ? <ApplyBar sessionId={session.id} busy={busy} /> : null}
     <h3 className="text-body font-semibold">{i18n._({ id: "Changes", message: "Changes" })}</h3>
-    <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>
+    <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : (files || listed.length) === 1 ? i18n._({ id: "1 file changed, +{additions} -{deletions}", message: "1 file changed, +{additions} -{deletions}", values: { additions, deletions } }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>
     {changes.isError ? <ErrorState title={codeErrorLine(changes.error, i18n._({ id: "Could not read the changes. Check that the session is still running, then try again.", message: "Could not read the changes. Check that the session is still running, then try again." }))} retrying={changes.isFetching} onRetry={() => void changes.refetch()} layout="inline" /> : null}
     <ul className="flex flex-col" data-slot="code-changed-files">
       {ordered.map((file) => {
@@ -64,11 +64,12 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
       <p className="truncate font-mono text-body text-muted-foreground">{repoLine(session.repo)}</p>
       {session.repo.kind !== "none" ? <p className="truncate font-mono text-body text-muted-foreground">{session.repo.base_branch}</p> : null}
     </Stack>
-    <Stack gap="tight" data-slot="code-context-block">
+    {/* A ring at "<1%" is filler: Context and Storage show only when they are filling up (the footer carries the quiet figure). */}
+    {context && (contextFraction(context.used_tokens, context.window_tokens) ?? 0) >= 0.65 ? <Stack gap="tight" data-slot="code-context-block">
       <h3 className="text-body font-semibold">{i18n._({ id: "Context", message: "Context" })}</h3>
-      {context ? <ContextRing context={context} /> : <p className="text-body text-muted-foreground">{i18n._({ id: "Not measured yet.", message: "Not measured yet." })}</p>}
-    </Stack>
-    {storage ? <Stack gap="tight" data-slot="code-storage-block">
+      <ContextRing context={context} />
+    </Stack> : null}
+    {storage && storage.cap_bytes > 0 && storage.held_bytes / storage.cap_bytes >= 0.8 ? <Stack gap="tight" data-slot="code-storage-block">
       <h3 className="text-body font-semibold">{i18n._({ id: "Storage", message: "Storage" })}</h3>
       <ContextRing storage={storage} />
     </Stack> : null}

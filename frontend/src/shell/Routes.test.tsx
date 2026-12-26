@@ -972,6 +972,10 @@ describe("coding chat right pane", () => {
       expect(view.queryByRole("tab", { name: "Talk" })).toBeNull();
       expect(view.queryByRole("tab", { name: "Customize" })).toBeNull();
       expect(document.querySelector('[data-slot="right-pane"][data-pinned]')).not.toBeNull();
+      // The header keeps title, state, Stop, pin and close: no companion avatar (the chat header already shows it).
+      const header = document.querySelector('[data-slot="right-pane"] aside header');
+      expect(header?.lastElementChild?.children.length).toBe(0);
+      expect(header?.querySelector("[data-slot=avatar], img")).toBeNull();
     } finally { restore(); }
   });
 
@@ -996,5 +1000,39 @@ describe("coding chat right pane", () => {
       expect(view.queryByRole("tab", { name: "Changes" })).toBeNull();
       expect(view.queryByRole("button", { name: "Show workspace" })).toBeNull();
     } finally { restore(); }
+  });
+});
+
+describe("coding pane below 1024 wide", () => {
+  test("starts closed and opens as an overlay sheet with a close button; the thread keeps its width", async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 800;
+    const originalFetch = globalThis.fetch;
+    window.localStorage.removeItem("maipai.coding.pane");
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input.toString(), "http://home");
+      if (url.pathname === "/api/setup-checklist" || url.pathname === "/api/apps" || url.pathname === "/api/jobs") return Promise.resolve(Response.json([]));
+      if (url.pathname === "/api/settings") return Promise.resolve(Response.json([{ scope: "person:person-abc123", key: "companions.allowed", value: false }]));
+      if (url.pathname === "/api/health") return Promise.resolve(healthResponse());
+      if (url.pathname.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers: [], last: "standard" }));
+      if (url.pathname === "/api/code/sessions/csess-1") return Promise.resolve(Response.json({ session: { id: "csess-1", title: "t", mode: "ask", state: "idle", repo: { kind: "none", base_branch: "main", work_branch: "b" }, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-25T00:00:00Z" }, requests: [], queued_messages: [], terminal_allowed: false, coding_notice: null, waiting: null }));
+      if (url.pathname.startsWith("/api/code/sessions/csess-1/messages")) return Promise.resolve(Response.json({ messages: [], has_earlier: false }));
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+    const { setChatWorkspace } = await import("@/shell/chatWorkspacePane");
+    setChatWorkspace("csess-1", "conv-1");
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/ambient-test"]}><ToastProvider><Routes person={makePerson()} onSignedIn={() => {}} /></ToastProvider></MemoryRouter>);
+    try {
+      await waitFor(() => expect(document.querySelector('[data-slot="rail-workspace"]')).not.toBeNull());
+      expect(document.querySelector('[data-slot="right-pane"]')).toBeNull();
+      // The chat header's Show workspace asks for the pane by this event.
+      act(() => { window.dispatchEvent(new Event("maipai:open-workspace-pane")); });
+      expect(await view.findByRole("tab", { name: "Changes" })).toBeTruthy();
+      expect(document.querySelector('[data-slot="right-pane"][data-pinned]')).toBeNull();
+      fireEvent.click(view.getByRole("button", { name: "Close pane" }));
+      await waitFor(() => expect(document.querySelector('[data-slot="right-pane"]')).toBeNull());
+      // A narrow screen's choice is not the desktop's remembered choice.
+      expect(window.localStorage.getItem("maipai.coding.pane")).toBeNull();
+    } finally { globalThis.fetch = originalFetch; window.innerWidth = width; setChatWorkspace(null); }
   });
 });

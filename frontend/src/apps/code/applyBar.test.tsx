@@ -39,12 +39,12 @@ const open = (kind: "hub_folder" | "none", busy = false) => renderWithQueryClien
 describe("the apply bar", () => {
   test("a scratch session gets no apply bar", async () => {
     open("none");
-    await within(document.body).findByText(/files changed/);
+    await within(document.body).findByText(/files? changed/);
     expect(within(document.body).queryByText("Apply to my folder")).toBeNull();
   });
   test("a hub folder session offers Apply to my folder, disabled while the session is working", async () => {
     open("hub_folder", true);
-    await within(document.body).findByText(/files changed/);
+    await within(document.body).findByText(/files? changed/);
     expect((within(document.body).getByRole("button", { name: "Apply to my folder" }) as HTMLButtonElement).disabled).toBe(true);
   });
   test("the plan loads on press, Apply posts once and shows Undo", async () => {

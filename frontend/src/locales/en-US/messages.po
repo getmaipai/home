@@ -1818,6 +1818,11 @@ msgid "1 Episode"
 msgstr "1 Episode"
 
 #. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:41
+msgid "1 file changed, +{additions} -{deletions}"
+msgstr "1 file changed, +{additions} -{deletions}"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:132
 #: src/shell/pages/status/StatusBoard.tsx:133
 msgid "1 hour"
@@ -2409,7 +2414,7 @@ msgid "A session needs you"
 msgstr "A session needs you"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:110
+#: src/apps/code/SessionTabs.tsx:111
 msgid "A session on a folder or repository can keep notes for next time. This one has neither."
 msgstr "A session on a folder or repository can keep notes for next time. This one has neither."
 
@@ -6626,7 +6631,7 @@ msgstr "Charles"
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:723
+#: src/shell/Routes.tsx:727
 #: src/shell/sidebar/sidebarRows.ts:140
 msgid "Chat"
 msgstr "Chat"
@@ -8208,7 +8213,7 @@ msgid "Close other big jobs, then choose Try again."
 msgstr "Close other big jobs, then choose Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:666
+#: src/shell/Routes.tsx:670
 msgid "Close pane"
 msgstr "Close pane"
 
@@ -8867,7 +8872,7 @@ msgstr "Content rules on News"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:29
-#: src/apps/code/SessionTabs.tsx:68
+#: src/apps/code/SessionTabs.tsx:69
 msgid "Context"
 msgstr "Context"
 
@@ -9274,7 +9279,7 @@ msgid "Could not change the morning brief. Try again."
 msgstr "Could not change the morning brief. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:106
+#: src/apps/code/SessionTabs.tsx:107
 msgid "Could not change the note. Try again."
 msgstr "Could not change the note. Try again."
 
@@ -9483,7 +9488,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:708
+#: src/shell/Routes.tsx:712
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -10096,7 +10101,7 @@ msgid "Could not open that conversation. Check your connection and try again."
 msgstr "Could not open that conversation. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:93
+#: src/apps/code/SessionTabs.tsx:94
 msgid "Could not open that file. Pick it again, or open another file."
 msgstr "Could not open that file. Pick it again, or open another file."
 
@@ -10205,7 +10210,7 @@ msgid "Could not read the changes. Check that the session is still running, then
 msgstr "Could not read the changes. Check that the session is still running, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:108
+#: src/apps/code/SessionTabs.tsx:109
 msgid "Could not read the project note. Try again."
 msgstr "Could not read the project note. Try again."
 
@@ -16106,8 +16111,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:722
-#: src/shell/Routes.tsx:783
+#: src/shell/Routes.tsx:726
+#: src/shell/Routes.tsx:787
 msgid "Home"
 msgstr "Home"
 
@@ -20089,7 +20094,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:725
+#: src/shell/Routes.tsx:729
 msgid "Library"
 msgstr "Library"
 
@@ -22614,8 +22619,8 @@ msgstr "Measures the problem first, fixes it, then checks each fix with proof."
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:724
-#: src/shell/Routes.tsx:783
+#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:787
 msgid "Media"
 msgstr "Media"
 
@@ -24768,7 +24773,7 @@ msgid "No next run"
 msgstr "No next run"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:121
+#: src/apps/code/SessionTabs.tsx:122
 msgid "No note yet. The agent saves one when it learns something worth keeping about this project."
 msgstr "No note yet. The agent saves one when it learns something worth keeping about this project."
 
@@ -25459,11 +25464,6 @@ msgstr "Not installed on this hub yet"
 #: src/apps/settings/stack/StackGeneral.tsx:50
 msgid "Not known while it is not answering"
 msgstr "Not known while it is not answering"
-
-#. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:69
-msgid "Not measured yet."
-msgstr "Not measured yet."
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:84
@@ -26879,7 +26879,7 @@ msgid "Only shows with this turned on are checked."
 msgstr "Only shows with this turned on are checked."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:92
+#: src/apps/code/SessionTabs.tsx:93
 msgid "Only the first files are listed."
 msgstr "Only the first files are listed."
 
@@ -28583,7 +28583,7 @@ msgid "PIN or password (required for {role})"
 msgstr "PIN or password (required for {role})"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:665
+#: src/shell/Routes.tsx:669
 msgid "Pin pane"
 msgstr "Pin pane"
 
@@ -28690,7 +28690,7 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #: src/apps/chat/chatCodeCards.tsx:60
 #: src/apps/chat/ChatThread.tsx:420
 #: src/apps/code/CodeThread.tsx:454
-#: src/apps/code/SessionTabs.tsx:128
+#: src/apps/code/SessionTabs.tsx:129
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
 msgid "Plan"
@@ -30259,7 +30259,7 @@ msgstr "Remix this song"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
-#: src/apps/code/SessionTabs.tsx:119
+#: src/apps/code/SessionTabs.tsx:120
 #: src/apps/reminders/PriceWatchesView.tsx:66
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
@@ -32089,7 +32089,7 @@ msgid "Saved"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:116
+#: src/apps/code/SessionTabs.tsx:117
 msgid "Saved {ago}"
 msgstr "Saved {ago}"
 
@@ -33619,7 +33619,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:52
-#: src/shell/Routes.tsx:783
+#: src/shell/Routes.tsx:787
 msgid "Settings"
 msgstr "Settings"
 
@@ -33913,7 +33913,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:684
+#: src/shell/Routes.tsx:688
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -36195,7 +36195,7 @@ msgstr "Stopwatch running"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:36
-#: src/apps/code/SessionTabs.tsx:72
+#: src/apps/code/SessionTabs.tsx:73
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:27
 #: src/shell/pageHeaderTitle.tsx:101
@@ -37129,12 +37129,12 @@ msgid "Testing…"
 msgstr "Testing…"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:77
+#: src/apps/code/SessionTabs.tsx:78
 msgid "Tests failed"
 msgstr "Tests failed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:77
+#: src/apps/code/SessionTabs.tsx:78
 msgid "Tests passed"
 msgstr "Tests passed"
 
@@ -37783,7 +37783,7 @@ msgid "The agent is asking first"
 msgstr "The agent is asking first"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:113
+#: src/apps/code/SessionTabs.tsx:114
 msgid "The agent keeps this note about the project and reads it when a new session starts here."
 msgstr "The agent keeps this note about the project and reads it when a new session starts here."
 
@@ -37839,7 +37839,7 @@ msgid "The agent wants to write to a file in its workspace."
 msgstr "The agent wants to write to a file in its workspace."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:127
+#: src/apps/code/SessionTabs.tsx:128
 msgid "The agent's plan shows here when it makes one."
 msgstr "The agent's plan shows here when it makes one."
 
@@ -38214,7 +38214,7 @@ msgid "The face samples could not be saved."
 msgstr "The face samples could not be saved."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:89
+#: src/apps/code/SessionTabs.tsx:90
 msgid "The files in the workspace show here."
 msgstr "The files in the workspace show here."
 
@@ -41319,7 +41319,7 @@ msgid "Undo the last apply"
 msgstr "Undo the last apply"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:118
+#: src/apps/code/SessionTabs.tsx:119
 msgid "Undo the last save"
 msgstr "Undo the last save"
 
@@ -41594,7 +41594,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
-#: src/shell/Routes.tsx:783
+#: src/shell/Routes.tsx:787
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -44191,8 +44191,8 @@ msgstr "Works through small steps alone and stops when tests keep failing."
 
 #. js-lingui-explicit-id
 #: src/shell/Routes.tsx:130
-#: src/shell/Routes.tsx:660
-#: src/shell/Routes.tsx:667
+#: src/shell/Routes.tsx:664
+#: src/shell/Routes.tsx:671
 msgid "Workspace"
 msgstr "Workspace"
 
