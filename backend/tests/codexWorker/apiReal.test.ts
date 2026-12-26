@@ -10,14 +10,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { db } from "@/db";
-import { people, sessions } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { codingSessions, people, sessions } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newPersonId } from "@/lib/id";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
 import { acpLaunchFor, createAcpAgent, type AcpAgentDeps } from "@/lib/codingAcp";
-import { codexChoiceOf, codexInstalledVersion, createCodexHooks, type CodexHookDeps } from "@/lib/codingAcpCodex";
+import { codexChoiceOf, codexHomeFor, codexInstalledVersion, createCodexHooks, type CodexHookDeps } from "@/lib/codingAcpCodex";
+import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
+import { __setPersonHomeRootForTests } from "@/lib/codingPersonHome";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime } from "@/lib/codingTurns";
@@ -50,7 +53,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     __resetCodingTurnsForTests(); registerQueueProvider(codingQueueProvider);
     setCodingRuntime({ agent: { runTurn: async () => ({}) }, sandbox: fakeSandbox().sandbox });
     registerCodingAgent("codex", createAcpAgent({
-      worker: "codex", launch: () => acpLaunchFor("codex", ACP_DIR), workspaceOf, personOf: () => who.id, mayUseOutside: () => true,
+      worker: "codex", launch: () => acpLaunchFor("codex", ACP_DIR), workspaceOf, personOf: (sessionId) => db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null, mayUseOutside: () => true,
       hooks: createCodexHooks({ installedVersion: () => codexInstalledVersion(ACP_DIR), ...hooks }), choices: ({ personId, sessionId }) => codexChoiceOf(personId, sessionId),
       mcpServers: () => [{ name: "home", command: process.execPath, args: [join(FIXTURES, "home-tool-echo.mjs")], env: [] }], ...over,
     }));
@@ -179,4 +182,38 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     row(10, { api: /not signed in/i.test(signedOut.line) && /could not reach/i.test(offline.line) && /does not match/i.test(version.line) && /not installed/i.test(missing.line), api_facts: facts, quota_exhausted: "fixture only (hand-built from the real quota/status shape)" });
     expect(signedOut.line).toMatch(/not signed in/i);
   }, 600_000);
+  test("rows 11, 12, 13: each person's Codex runs in their own config home; the computer's own Codex login is never used; two people never mix", async () => {
+    // Real adapter, no quota: nobody here has signed in inside their own home, so every answer must be "not signed in" even though this computer's user is signed in to Codex.
+    __setPersonHomeRootForTests(realpathSync(mkdtempSync(join(tmpdir(), "codex-people-"))));
+    const adult = (name: string): { row: PersonRow; api: typeof api } => {
+      const id = newPersonId(); const at = new Date().toISOString(); const token = `token-${id}`;
+      const row = db.insert(people).values({ id, displayName: name, role: "adult", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
+      db.insert(sessions).values({ id: `auth-${id}`, personId: id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: at } as never).run();
+      return { row, api: (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } }) };
+    };
+    const a = adult("Juniper"); const b = adult("Marlow");
+    const body = { title: "Mine", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: "cenv-abcdef12", worker: "codex" };
+    const create = async (p: typeof a) => { const res = await p.api("/api/code/sessions", { method: "POST", body: JSON.stringify(body) }); return { status: res.status, body: (await res.json()) as any }; };
+    try {
+      // Row 12: the real credentials check (Home's own wiring) says not connected for both, at create.
+      wire(); setOutsideCredentialCheck(accountsCredentialCheck);
+      const refusedA = await create(a); const refusedB = await create(b);
+      // Rows 11 and 13: even if the check were wrong and let them in, the adapter itself runs in each person's own home and finds no login there.
+      setOutsideCredentialCheck(() => true);
+      const offerA = (await (await a.api("/api/code/workers/codex/options?fresh=1")).json()) as any;
+      const sa = await create(a); const sb = await create(b);
+      const send = (p: typeof a, id: string) => p.api(`/api/code/sessions/${id}/messages`, { method: "POST", body: JSON.stringify({ text: "Reply with the single word ok. Use no tools." }) });
+      const [ra, rb] = await Promise.all([send(a, sa.body.id), send(b, sb.body.id)]);
+      const ended = async (p: typeof a, id: string) => { for (let i = 0; i < 120; i++) { const v = (await (await p.api(`/api/code/sessions/${id}`)).json()) as any; if (["idle", "failed"].includes(v.session.state) && !v.waiting) return /"code":"([a-z_]+)"/.exec(JSON.stringify(await (await p.api(`/api/code/sessions/${id}/messages`)).json()))?.[1] ?? ""; await sleep(500); } return "timeout"; };
+      const [codeA, codeB] = await Promise.all([ended(a, sa.body.id), ended(b, sb.body.id)]);
+      // Each adapter process left Codex's own state file in its own person's home (looked at by name only, never opened).
+      const usedOwnHome = (p: typeof a) => existsSync(join(codexHomeFor(p.row.id), "installation_id")) && !existsSync(join(codexHomeFor(p.row.id), "auth.json"));
+      const cross = [await b.api(`/api/code/sessions/${sa.body.id}`), await b.api(`/api/code/sessions/${sa.body.id}/messages`), await b.api(`/api/code/sessions/${sa.body.id}/events`), await b.api(`/api/code/workers/codex/sessions/${sa.body.id}/choice`), await b.api(`/api/code/sessions/${sa.body.id}/messages`, { method: "POST", body: JSON.stringify({ text: "hi" }) })].map((r) => r.status);
+      const facts = { refusedA: [refusedA.status, refusedA.body?.error], refusedB: refusedB.status, offerA: offerA.state, sent: [ra.status, rb.status], codeA, codeB, ownHomeA: usedOwnHome(a), ownHomeB: usedOwnHome(b), homesDiffer: codexHomeFor(a.row.id) !== codexHomeFor(b.row.id), cross };
+      row(11, { api: offerA.state === "not_signed_in" && codeA === "outside_login" && usedOwnHome(a), api_facts: facts, signed_in_side: "needs that person's own Codex sign-in inside their home: not made by this check" });
+      row(12, { api: refusedA.status === 403 && /not connected/i.test(String(refusedA.body?.error)) && refusedB.status === 403 && codeA === "outside_login" && codeB === "outside_login" });
+      row(13, { api: codeA === "outside_login" && codeB === "outside_login" && usedOwnHome(a) && usedOwnHome(b) && facts.homesDiffer && cross.every((st) => st === 403 || st === 404) });
+      expect(codeA).toBe("outside_login");
+    } finally { __setPersonHomeRootForTests(null); setOutsideCredentialCheck(() => true); wire(); }
+  }, 300_000);
 });
