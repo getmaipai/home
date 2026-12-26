@@ -18,12 +18,12 @@ afterEach(() => rig?.restore());
 const line = (v: unknown) => JSON.stringify(v) + "\n";
 const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "write", args: { path }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "write", path })}` }] } });
 const text = (t: string) => line({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: t } });
-const round = (events: string[]) => (async function* (): AsyncIterable<ExecChunk> { for (const t of events) yield { stream: "stdout", text: t }; yield { exit: 0 }; })();
+const round = (events: string[], gate?: Promise<void>) => (async function* (): AsyncIterable<ExecChunk> { await gate; for (const t of events) yield { stream: "stdout", text: t }; yield { exit: 0 }; })();
 
-async function fresh(play: (n: number, i: ExecInput) => string[]) {
+async function fresh(play: (n: number, i: ExecInput) => string[], gate?: Promise<void>) {
   rig = startRig();
   const calls: ExecInput[] = []; let rounds = 0; // only Pi rounds; the sandbox is also used for change counts and test runs after a turn
-  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (!i.env?.MAIPAI_APPROVAL) return round([]); calls.push(i); return round(play(rounds++, i)); } };
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (!i.env?.MAIPAI_APPROVAL) return round([]); calls.push(i); const n = rounds++; return round(play(n, i), n === 0 ? gate : undefined); } };
   setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => "http://127.0.0.1:1/v1", canMintKeys: () => true, sessionKey: async () => "session-secret" }), sandbox });
   client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
@@ -89,19 +89,45 @@ describe("R15 modes", () => {
     expect(next.allowWrites).toBe(false); expect(next.allowCommands).toBe(false);
     expect(next.grants).toEqual([]); // the one-time grant given under ask cannot write once the session is in plan
   });
-  test("switching to ask from auto_edit mid-turn applies at the next round", async () => {
-    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : [text("ok")]));
+  const until = async (ok: () => boolean) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 5)); expect(ok()).toBe(true); };
+  test("tightening from auto_edit to ask mid-turn is obeyed from the next round: no auto allowances, and the blocked write asks", async () => {
+    let release!: () => void; const gate = new Promise<void>((r) => { release = r; });
+    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : [text("ok")]), gate);
     const s = await make("auto_edit");
-    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write" }); await settled();
-    // auto_edit asks its allowance once at the start; a held ask here is the blocked write
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write" });
+    await until(() => calls.length === 1);
+    const first = approval(calls[0]!);
+    expect(first.mode).toBe("auto_edit"); expect(first.allowWrites).toBe(true); expect(first.allowCommands).toBe(true);
     const turn = activeTurnOf(s.id)!;
-    const held = await view(s.id);
-    for (const r of held.requests) await client.post(`/api/code/sessions/${s.id}/requests/${r.request_id}`, { answer: "allow" });
     expect((await put(s.id, "ask")).status).toBe(200);
-    await settled();
-    for (let i = 0; i < 4 && activeTurnOf(s.id) === turn; i++) { for (const r of (await view(s.id)).requests) await client.post(`/api/code/sessions/${s.id}/requests/${r.request_id}`, { answer: "allow" }); await settled(); }
-    await turnFinished(turn);
-    expect(approval(calls.at(-1)!).mode).toBe("ask");
+    release();
+    // The blocked write now asks the person (the mode is read live), instead of passing silently as it would in auto_edit.
+    let held: View = await view(s.id);
+    for (let i = 0; i < 200 && held.requests.length === 0; i++) { await new Promise((r) => setTimeout(r, 5)); held = await view(s.id); }
+    expect(held.requests.length).toBe(1);
+    expect((await client.post(`/api/code/sessions/${s.id}/requests/${held.requests[0]!.request_id}`, { answer: "allow" })).status).toBe(200);
+    await turnFinished(turn); await settled();
+    expect(calls).toHaveLength(2);
+    const next = approval(calls[1]!);
+    expect(next.mode).toBe("ask");
+    expect(next.allowWrites).toBe(false); expect(next.allowCommands).toBe(false);
+  });
+  test("loosening from ask to auto_edit mid-turn follows the create rule: refused without the person's Allow, applied from the next round with it", async () => {
+    let release!: () => void; const gate = new Promise<void>((r) => { release = r; });
+    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : [text("ok")]), gate);
+    const s = await make("ask");
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write" });
+    await until(() => calls.length === 1);
+    const turn = activeTurnOf(s.id)!;
+    expect(approval(calls[0]!).allowWrites).toBe(false);
+    expect((await put(s.id, "auto_edit")).status).toBe(403); // no Allow: nothing changes
+    expect((await view(s.id)).session.mode).toBe("ask");
+    expect((await put(s.id, "auto_edit", { confirm: "allow" })).status).toBe(200);
+    release();
+    await turnFinished(turn); await settled();
+    expect(calls).toHaveLength(2);
+    expect(approval(calls[1]!).mode).toBe("auto_edit");
+    expect(approval(calls[1]!).allowWrites).toBe(true);
   });
   test("a person whose role became teen is refused on every route that changes or runs the session", async () => {
     await fresh(() => [text("x")]);
