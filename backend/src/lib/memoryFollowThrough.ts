@@ -3,6 +3,7 @@
 // holds nothing of its own), the open-loop commitments and MEM-03's health and money words. No model writes the line.
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { db } from "@/db";
+import { notHeldSql } from "@/lib/discretion/integration";
 import { conversationTurns, memoryRecords, notificationDeliveries, people } from "@/db/schema";
 import { assistantNameFor } from "@/lib/assistantName";
 import { audienceBand, isAdultBand, isAdultRole } from "@/lib/audience";
@@ -61,7 +62,7 @@ export function pickFollowThroughItem(person: PersonRow, now: Date): { id: strin
   const skip = recentlyAsked(person.id, now);
   for (const id of mutedItems(person.id)) skip.add(id);
   const rows = db.select({ id: memoryRecords.id, text: memoryRecords.text, dueAt: memoryRecords.dueAt, createdAt: memoryRecords.createdAt, scope: memoryRecords.scope, sensitive: memoryRecords.sensitive }).from(memoryRecords)
-    .where(and(eq(memoryRecords.person, person.id), eq(memoryRecords.category, "commitment"), eq(memoryRecords.status, "active"), isNull(memoryRecords.deletedAt))).all()
+    .where(and(eq(memoryRecords.person, person.id), eq(memoryRecords.category, "commitment"), eq(memoryRecords.status, "active"), isNull(memoryRecords.deletedAt), notHeldSql())).all()
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   for (const row of rows) {
     if (skip.has(row.id) || row.scope !== "person" || row.sensitive) continue;

@@ -4,6 +4,7 @@
 // this file only decides what it may be told, and never reads a date out of the text of a record.
 import { and, desc, eq, gte, inArray, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db";
+import { notHeldSql } from "@/lib/discretion/integration";
 import { conversationTurns, memoryRecords, openQuestions } from "@/db/schema";
 import { markOpenQuestionAsked, queueOpenQuestion } from "@/lib/conversationHistory";
 
@@ -256,6 +257,7 @@ export function readOpeningRecords(personId: string, now: Date): OpeningRecord[]
     .from(memoryRecords)
     .where(
       and(
+        notHeldSql(),
         eq(memoryRecords.scope, "person"),
         eq(memoryRecords.person, personId),
         isNull(memoryRecords.deletedAt),

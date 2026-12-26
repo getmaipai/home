@@ -403,6 +403,17 @@ export const memoryRecords = sqliteTable("memory_records", {
   sensitive: integer("sensitive", { mode: "boolean" }).notNull().default(false),
   // NAT-07c: the judge's withholding tag at extraction; null on rows written before it existed.
   offerWithheld: integer("offer_withheld", { mode: "boolean" }),
+  // Discretion: the label. Null on rows written before it existed. See docs/design/companion/discretion-design.md.
+  discretion: integer("discretion", { mode: "boolean" }),
+  discretionTopics: text("discretion_topics"),
+  sourceKind: text("source_kind"),
+  discretionOwner: text("discretion_owner"),
+  audience: text("audience"),
+  subjects: text("subjects"),
+  releaseAt: text("release_at"),
+  fadesAt: text("fades_at"),
+  labelSource: text("label_source"),
+  lastSeenAt: text("last_seen_at"),
   // NAT-07b: why the record left the active set (end_date, decay, person, edit, forgotten); null on rows written before it and on archive paths that do not set it.
   archivedReason: text("archived_reason"),
   childDisclosure: text("child_disclosure").notNull().default("child_ok"),
@@ -3793,3 +3804,28 @@ export const goalReviews = sqliteTable("goal_reviews", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("goal_reviews_goal_idx").on(t.goalId, t.createdAt)]);
+
+export const discretionLog = sqliteTable("discretion_log", {
+  id: text("id").primaryKey(),
+  owner: text("owner").notNull(),
+  kind: text("kind", { enum: ["held", "withheld", "alert_sent", "leak"] }).notNull(),
+  at: text("at").notNull(),
+  memoryId: text("memory_id"),
+  surface: text("surface"),
+  listenerClasses: text("listener_classes"),
+  reasoning: text("reasoning"),
+  fadesAt: text("fades_at"),
+  alertKind: text("alert_kind"),
+}, (t) => [index("discretion_log_owner_idx").on(t.owner, t.at)]);
+
+export const discretionTopicEntries = sqliteTable("discretion_topic_entries", {
+  id: text("id").primaryKey(),
+  topicJson: text("topic_json").notNull(),
+  scope: text("scope", { enum: ["person", "household"] }).notNull(),
+  personId: text("person_id"),
+  status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull(),
+  proposedBy: text("proposed_by").notNull(),
+  decidedBy: text("decided_by"),
+  createdAt: text("created_at").notNull(),
+  decidedAt: text("decided_at"),
+});

@@ -61,6 +61,8 @@ import {
   codingMessages,
   codingEvents,
   codingTokenUsage,
+  discretionLog,
+  discretionTopicEntries,
   memoryRecords,
   memoryEmbeddings,
   pendingEmbeddings,
@@ -326,6 +328,8 @@ export function resetDb(): void {
   db.delete(memoryEmbeddings).run();
   db.delete(pendingEmbeddings).run();
   db.delete(pendingMemoryWork).run();
+  db.delete(discretionLog).run();
+  db.delete(discretionTopicEntries).run();
   db.delete(memoryRecords).run();
   db.delete(notificationHolds).run();
   db.delete(cameraAlertRules).run();

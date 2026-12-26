@@ -6,6 +6,7 @@ import type { PersonRow } from "@/types";
 import { memoryRecords, people } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
+import { notHeldSql } from "@/lib/discretion/integration";
 
 /** Measured OPENLOOP-01 classifier prompt, shared with its bench. */
 export const COMMITMENT_PROMPT = (text: string) => `Read what a person said. Decide whether they committed to doing something themselves in the future: a promise, a plan they own, or a task they said they must do. A past event, a wish, a maybe, a question, a request to you, or something another person will do is NOT a commitment.
@@ -75,7 +76,7 @@ export async function maybeRememberCommitment(input: { person: PersonRow; band: 
 
 function commitmentRows(personId: string): Array<{ id: string; text: string; due_at: string | null }> {
   return db.select({ id: memoryRecords.id, text: memoryRecords.text, due_at: memoryRecords.dueAt }).from(memoryRecords)
-    .where(and(eq(memoryRecords.person, personId), eq(memoryRecords.category, "commitment"), eq(memoryRecords.status, "active"), isNull(memoryRecords.deletedAt))).all();
+    .where(and(eq(memoryRecords.person, personId), eq(memoryRecords.category, "commitment"), eq(memoryRecords.status, "active"), isNull(memoryRecords.deletedAt), notHeldSql())).all();
 }
 
 const dayNumber = (date: Date) => Math.round(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / (24 * 3_600_000));

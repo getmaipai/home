@@ -1,0 +1,56 @@
+diff --git a/docs/design/RULES.md b/docs/design/RULES.md
+index 7740e16ad..94a89bc08 100644
+--- a/docs/design/RULES.md
++++ b/docs/design/RULES.md
+@@ -878,20 +878,25 @@ I1. **Home identifies without being asked.** On a source whose camera or listeni
+ I2. **What is taken in is dropped.** Apart from the face memory of I4 and the logo and thing memory below, frames, audio, transcripts, screen text and evidence stay in
+     memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A
+     spoken answer is stored as any reply is.
++    Discretion gist (Owner-approved 2026-12-24): a one-sentence gist of what was witnessed, a private screen included, may be kept
++    on the hub, encrypted like a print, as a person-scope record only its owner can read, labeled a discretion item or ordinary,
++    fading 30 days after last seen. Never kept: a frame, a crop, a transcript, the exact text of mail, messages or documents,
++    passwords, codes, card and account numbers, and sexual content involving a minor (`docs/SAFETY.md`).
+     Logo memory (Owner-approved 2026-12-16): Home may also keep a brand name and a fingerprint of its logo, encrypted like a face
+-    print, which an admin can see and forget. It never keeps the picture or crop, and nothing read off a private screen.
++    print, which an admin can count and forget. It never keeps the picture or crop, and nothing read off a private screen.
+     Thing memory (Owner-approved 2026-12-16): Home may also keep, for a thing outside a place record, its kind, brand, model,
+     facts with the date each was learned, and a fingerprint, encrypted like a face print, never written to a log, which an admin
+-    can see and forget. It never keeps a picture or crop, never a person, and nothing from a private screen.
+-I3. **Screens may be read.** Place records still keep nothing shown on a screen, and paper and mail stay unread in surveys.
++    can count and forget. It never keeps a picture or crop, never a person, and nothing from a private screen.
++I3. **Screens may be read.** What a person is doing on a screen may be understood and kept as in I2 (Owner-approved 2026-12-24).
++    Place records still keep nothing shown on a screen, and paper and mail stay unread in surveys.
+ I4. **Home remembers faces as a person does.** People met at home, learned from what is said with no enrollment, and performers in
+     published media may be kept as face prints, encrypted like today's, under the same age protections, and an admin can see and
+-    forget any of them. A stranger is never looked up on the internet by face, and no face is sent out of the home.
++    forget any of them (an admin can count and forget a person's discretion items, never read them, DS6). A stranger is never looked up on the internet by face, and no face is sent out of the home.
+ I5. **Only words leave the home,** never words describing a person or copied from a private screen (messages, mail, accounts,
+     documents, passwords). No picture or crop leaves it (place memory P4). Song lookup keeps its own setting and sends a
+     fingerprint, never audio.
+-I6. **Ratings and gates apply.** Child and teen ratings and search gates apply to what is fetched and said. Private screen content
+-    is never said aloud.
++I6. **Ratings and gates apply.** Child and teen ratings and search gates apply to what is fetched and said. No discretion item is
++    said aloud, to anyone, in any room, its owner alone included (Owner-approved 2026-12-24).
+ I7. **Another camera is added by an admin.** A camera that is not a robot needs an admin to add it, and follows the same data rules.
+ I8. **An upload is examined when its owner asks** (Owner-approved 2026-12-16). A picture, video or sound a person uploads in
+     chat may be examined to answer their question, using what Home already remembers. Home learns nothing new from it (no face,
+@@ -1115,3 +1120,19 @@ Governs: helper/src/desktop.ts, helper/desktop/**, backend/src/routes/codingComp
+ D1. **Only a paired computer's helper sees or drives its desktop, started there.** Off for child, teen, guest and unknown speakers by default (C3).
+     Each action waits for that person's allow; their input and stop key win; no frame is stored or leaves the home; rule 0 applies.
+     (Owner-approved: 2026-12-16.)
++
++## Discretion
++
++Record: [discretion design](companion/discretion-design.md). Owner-approved: 2026-12-24.
++
++Governs: backend/src/lib/discretion/**, backend/src/routes/discretion.ts
++
++DS1. **The never-kept list is fixed and checked at write time.**
++DS2. **A shipped topic list is the floor.** A hit makes an item a discretion item in code. A miss is not safe: anything witnessed, overheard or inferred goes to the judge.
++DS3. **A local judge, separate from the talking model, answers only "discretion or not".** It can add discretion, never remove a list hit or a person's mark. Under 0.7 confidence, past its budget or unavailable, the item is held. On a hub too slow to run it, everything witnessed, overheard or inferred is held.
++DS4. **One function decides what may be said, for every channel.** A discretion item never reaches the talking model.
++DS5. **The companion may decline and may never deny, invent or mislead.** Declines use two fixed lines.
++DS6. **Nobody reads another person's items, an admin or a parent included.** An admin sees a count and can delete.
++DS7. **Self-harm and injury alerts use the urgent tier** and state the kind and who, never the content.
++DS8. **Witnessed, overheard and inferred discretion items fade 30 days after last seen;** the owner can keep or forget.
++(Owner-approved: 2026-12-24.)
