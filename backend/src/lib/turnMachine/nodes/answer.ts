@@ -5,7 +5,7 @@ import { markUnsourcedNames } from "../fabrication";
 import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
-import { checkEffects, checkWriteClaims } from "../effectClaim";
+import { checkEffects, checkWriteClaims, EFFECTS } from "../effectClaim";
 import { guardMemoryClaims, memoryClaimBacking } from "../memoryClaim";
 import { partsFor, type AnalysisClaim } from "../researchPipeline";
 import { completeBackground } from "@/lib/llm";
@@ -317,7 +317,11 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       const accountCheck = state.mailAllowed || state.calendarAllowed || state.accountGap || usedCode;
       const draftTalk = /\bdraft/i.test(replyText); // rule: effect.draft_talk (DRAFT-OFFER-01)
       if (accountCheck || draftTalk) {
-        try { replyText = (await checkEffects(replyText, effectOutcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode, ...(accountCheck ? {} : { only: ["drafted"] as const }) })).text; } catch { /* leave the text as written */ }
+        const mailReceipt = effectOutcomes.some((outcome) => outcome.packageId === "mail" && outcome.status === "succeeded" && (outcome.args?.action === "search" || outcome.args?.action === "read"));
+        const only = accountCheck && mailReceipt && !/\bcalendar\b/i.test(replyText)
+          ? EFFECTS.filter((effect) => effect !== "found_calendar")
+          : accountCheck ? undefined : (["drafted"] as const);
+        try { replyText = (await checkEffects(replyText, effectOutcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode, ...(only ? { only } : {}) })).text; } catch { /* leave the text as written */ }
         // A streamed turn's stored reply is what the gate released, so the guarded words ride on the state too.
         state.effectCheckedText = replyText;
       }

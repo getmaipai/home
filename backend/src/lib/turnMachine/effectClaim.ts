@@ -17,7 +17,7 @@ export type WriteEffect = Extract<Effect, "list_changed" | "reminder_set" | "ala
 const WRITE_EFFECTS = new Set<WriteEffect>(["list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"]);
 const isWriteEffect = (effect: unknown): effect is WriteEffect => typeof effect === "string" && WRITE_EFFECTS.has(effect as WriteEffect);
 
-const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "drafted", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran", "list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"];
+export const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "drafted", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran", "list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"];
 const KNOWN_EFFECTS = new Set<string>(EFFECTS);
 
 /** The code-written line for an effect the reply claimed but no receipt backs. */

@@ -10,6 +10,8 @@ import { db } from "@/db";
 import { conversationTurns } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
+import { answerNode } from "@/lib/turnMachine/nodes/answer";
+import type { TurnState } from "@/lib/turnMachine/contract";
 import { createBenchPeople, type BenchPeople } from "../../scripts/bench/conversationRunner";
 import { useDefaultScriptedStack } from "../stackFixture";
 import { withStub } from "./toolHarness";
@@ -19,6 +21,8 @@ import type { MailSession } from "@/lib/accounts/mailSession";
 import type { CalendarSession } from "@/lib/accounts/calendarSession";
 import * as plugins from "@/lib/plugins";
 import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
+import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
+import { INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY } from "@/settings/integrationsUndoKeys";
 
 let people: BenchPeople;
 beforeEach(() => {
@@ -31,12 +35,93 @@ beforeEach(() => {
 });
 afterEach(() => {
   __setSessionDepsForBench(null); __resetLlmSupervisorForTests(); __resetPortOwnershipForTests();
+  __setClaimJudgeForTests(undefined);
   delete process.env.MAIPAI_LLAMA_SERVER_URL;
 });
 
 const call = (id: string, name: string, action: string, rest: Record<string, unknown> = {}) => ({ id, name, args: JSON.stringify({ action, ...rest }) });
 
 describe("account read follow-up through the turn machine", () => {
+  test("a capped 50-row search result can be read by its realistic short id", async () => {
+    const reads: string[] = [];
+    const fake: MailSession = {
+      async search() { return Array.from({ length: 75 }, (_, i) => ({ id: `srv-msg-${1000 + i}`, from: "ops@district.example", subject: "Field trip permission", date: `2026-12-${String(25 - Math.floor(i / 4)).padStart(2, "0")}`, unread: true, preview: "Please confirm the permission form by Friday." })); },
+      async read(id) { reads.push(id); return { text: "Permission form is due Friday, December 25. The bus leaves at 8:15 AM.", truncated: false }; },
+      async send() { throw new Error("unexpected send"); }, async saveDraft() { throw new Error("unexpected draft"); }, async deleteDraft() {}, async close() {},
+    };
+    __setSessionDepsForBench({ openImap: async () => fake });
+    let step = 0;
+    await withStub({
+      calls: (request) => {
+        if (request.tool_choice === "none") return undefined;
+        const n = step++;
+        return n === 0 ? [call("mail-search-1", "mail", "search", { text: "needs action this week" })]
+          : n === 1 ? [call("mail-read-1", "mail", "read", { id: "m50" })] : undefined;
+      },
+      reply: () => "The district email says the permission form is due Friday, December 25, and the bus leaves at 8:15 AM.",
+    }, async () => {
+      __setClaimJudgeForTests(async (prompt) => prompt.includes('"found_calendar"') ? '{"effects":["found_calendar"]}' : '{"effects":[]}');
+      const result = await runTurnNext(people.owner, "chat", "Triage this week's mail, say what needs action and by when");
+      expect(result.ok && result.kind).toBe("immediate");
+      expect(reads).toEqual(["srv-msg-1049"]);
+      if (result.ok && result.kind === "immediate") {
+        const saved = db.select({ outcomes: conversationTurns.outcomes }).from(conversationTurns).where(eq(conversationTurns.id, result.value.turn_id)).get();
+        const outcomes = JSON.parse(saved?.outcomes ?? "[]") as Array<{ packageId: string; status: string; args?: { action?: string } }>;
+        expect(outcomes.filter((o) => o.packageId === "mail").map((o) => o.args?.action)).toEqual(["search", "read"]);
+        expect(outcomes.filter((o) => o.packageId === "mail").every((o) => o.status === "succeeded")).toBe(true);
+        expect(result.value.reply.text).toContain("permission form is due Friday");
+        expect(result.value.reply.text).not.toContain("I did not look at your calendar");
+      }
+    });
+  });
+
+  test("a drafted reply claim after mail read without a draft receipt is still guarded", async () => {
+    __setClaimJudgeForTests(async () => '{"effects":["drafted"]}');
+    const result = await answerNode({
+      mailAllowed: true,
+      outcomes: [{ callId: "r", packageId: "mail", status: "succeeded", args: { action: "read" } }],
+    } as unknown as TurnState, { kind: "model_text", text: "I drafted a reply for you." }, new AbortController().signal);
+    expect(result.output.text).toContain("No draft was saved in your mail.");
+  });
+
+  test("an actual calendar claim without a calendar receipt is still replaced", async () => {
+    __setClaimJudgeForTests(async () => '{"effects":["found_calendar"]}');
+    await withStub({ calls: () => undefined, reply: () => "Your calendar has an appointment at 3 PM." }, async () => {
+      const result = await runTurnNext(people.owner, "chat", "Check my calendar, please.");
+      expect(result.ok && result.kind).toBe("immediate");
+      if (result.ok && result.kind === "immediate") expect(result.value.reply.text).toContain("I did not look at your calendar");
+    });
+  });
+
+  test("a mail receipt excuses an appointment claim unless the reply names the calendar", async () => {
+    const fake: MailSession = {
+      async search() { return [{ id: "one", from: "a@example.test", subject: "Dentist", date: "2026-12-25", unread: true, preview: "Appointment Friday at 3." }]; },
+      async read() { return { text: "Dentist Friday at 3 PM.", truncated: false }; },
+      async send() { throw new Error("unexpected send"); }, async saveDraft() { throw new Error("unexpected draft"); }, async deleteDraft() {}, async close() {},
+    };
+    __setSessionDepsForBench({ openImap: async () => fake });
+    __setClaimJudgeForTests(async () => '{"effects":["found_calendar"]}');
+    let phase = 0;
+    await withStub({
+      calls: (request) => request.tool_choice === "none" ? undefined : phase++ === 0 ? [call("s", "mail", "search", { subject: "Dentist" })] : undefined,
+      reply: () => "Your dentist appointment is Friday at 3 PM.",
+    }, async () => {
+      const result = await runTurnNext(people.owner, "chat", "Find the dentist appointment in my mail");
+      expect(result.ok && result.kind).toBe("immediate");
+      if (result.ok && result.kind === "immediate") expect(result.value.reply.text).toContain("Your dentist appointment is Friday at 3 PM.");
+    });
+    __setClaimJudgeForTests(async () => '{"effects":["found_calendar"]}');
+    phase = 0;
+    await withStub({
+      calls: (request) => request.tool_choice === "none" ? undefined : phase++ === 0 ? [call("s2", "mail", "search", { subject: "Dentist" })] : undefined,
+      reply: () => "Your calendar and dentist appointment are Friday at 3 PM.",
+    }, async () => {
+      const result = await runTurnNext(people.owner, "chat", "Find the dentist appointment in my mail");
+      expect(result.ok && result.kind).toBe("immediate");
+      if (result.ok && result.kind === "immediate") expect(result.value.reply.text).toContain("I did not look at your calendar");
+    });
+  });
+
   test("an instant adult turn searches mail, reads mail, then answers", async () => {
     const mailCalls: string[] = [];
     const fake: MailSession = {
