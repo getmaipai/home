@@ -48,6 +48,16 @@ describe("a live coding thread on a phone", () => {
     expect(view.getByText("Boost")).toBeTruthy();
     expect(view.queryByText("Max")).toBeNull();
   });
+  test("the open picker sheet is not clipped by an sr-only wrapper and is not inside the composer's stacking context", async () => {
+    const view = mount();
+    const trigger = await view.findByRole("button", { name: "Who answers" });
+    fireEvent.click(trigger);
+    const sheet = await view.findByRole("menu", { name: "Who answers" });
+    expect(sheet.closest(".sr-only")).toBeNull();
+    // Mounted on the body: the sticky composer footer is a stacking context that sits under the meta row and the thread.
+    expect(sheet.closest("form")).toBeNull();
+    expect(sheet.closest('[data-slot="composer-agent-picker"]')?.parentElement?.parentElement).toBe(document.body);
+  });
   test("the meta row says how many things this session may do without asking, and opens the allowances sheet", async () => {
     const view = mount();
     const entry = await view.findByRole("button", { name: /Allowed for this session/ });
