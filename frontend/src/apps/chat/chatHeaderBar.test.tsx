@@ -89,9 +89,12 @@ describe("ChatHeaderBar", () => {
   });
 
   test("the New screen draws no companion name or pill in the header (the hero names the companion)", async () => {
+    requestedIds = [];
     const view = renderBar(baseData({ conversationExists: false, companionId: null, defaultCompanionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }] }));
     await view.findByRole("button", { name: "Conversation actions" });
     expect(view.queryByText("Sprout")).toBeNull();
+    // The companion is still resolved (the hero reads the same default); only the header's name and pill are left off.
+    expect(requestedIds).toContain("sprout");
   });
 
   test("the companion pill shows companion activity without reserving a large media slot", async () => {
