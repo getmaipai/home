@@ -19,7 +19,7 @@ let spawner: Spawner = realSpawner; let stubbed = false;
 
 export type ConnectState = "idle" | "starting" | "waiting" | "signed_in" | "failed" | "timed_out" | "cancelled" | "terminal_required";
 export type ConnectView = { state: ConnectState; url: string | null; code: string | null; expires_at: string | null; message: string | null; command: string | null };
-type Attempt = { endedAt?: number; proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
+type Attempt = { refused?: boolean; endedAt?: number; proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
 const attempts = new Map<string, Attempt>();
 const key = (personId: string, agent: LoginAgent): string => `${personId}:${agent}`;
 export function __setLoginSpawnerForTests(s: Spawner | null): void {
@@ -31,11 +31,16 @@ export function __setLoginSpawnerForTests(s: Spawner | null): void {
 // A link or code counts as whole only once whitespace follows it (a chunk may end mid-link); `LOOSE` also accepts one at the very end of the output.
 const URL_DONE = /https:\/\/[^\s"'<>)]+(?=\s)/; const CODE_DONE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}(?=\s)/;
 const URL_LOOSE = /https:\/\/[^\s"'<>)]+/; const CODE_LOOSE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b/;
+/** The program's own words when the provider has device code sign-in switched off for the account. Only a yes or no is kept; the text is dropped. */
+const DEVICE_OFF = /device[ -]code (?:login|log-in|sign[ -]?in|auth\w*)[^.\n]{0,40}(?:not enabled|disabled|turned off|not allowed)|enable device[ -]code/i;
 const M = {
   notInstalled: "That program is not installed on this home yet. Ask an admin to install the coding component with the Stack, then try again.",
   noLink: "The sign-in did not start. Check the internet connection on this home, then tap Connect again.",
   timedOut: "The sign-in was not finished in time. Tap Connect to get a new link, then finish it within 10 minutes.",
   failed: "The sign-in did not finish. Tap Connect to try again, and make sure you approve it on the page the link opens.",
+  // Measured 2026-12-26 with a real ChatGPT account: the provider turns a device code down until the person switches the feature on in their own security settings.
+  deviceHint: "If ChatGPT says device code sign-in is turned off, open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again for a new code.",
+  deviceOff: "ChatGPT turned the code down because device code sign-in is turned off for this account. Open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again.",
   terminal: "This program signs in with a code you paste back, which Home does not carry. Run the command below in a terminal on this home, finish the sign-in there, then tap Check.",
 };
 /** Claude Code: nothing is spawned. The exact command for this person's own config home only; the program's authorize link is never seen by Home. */
@@ -44,7 +49,7 @@ const view = (a: Attempt): ConnectView => ({
   state: a.state,
   url: a.state === "waiting" ? a.url : null, code: a.state === "waiting" ? a.code : null,
   expires_at: a.state === "waiting" || a.state === "starting" ? new Date(a.expiresAt).toISOString() : null,
-  message: a.message, command: null,
+  message: a.state === "waiting" ? M.deviceHint : a.message, command: null,
 });
 const IDLE: ConnectView = { state: "idle", url: null, code: null, expires_at: null, message: null, command: null };
 const active = (a: Attempt | undefined): a is Attempt => !!a && (a.state === "starting" || a.state === "waiting");
@@ -66,12 +71,16 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
   const timer = setTimeout(() => { if (active(a)) { finish("timed_out", M.timedOut); proc.kill(); } }, LIFE_MS);
   let linkSeen: () => void = () => undefined;
   a.seen = new Promise<void>((r) => { const w = setTimeout(r, WAIT_MS); linkSeen = () => { clearTimeout(w); r(); }; });
+  // The program may quit before its last words were read: wait a moment for the output to end, so a refusal it printed is not missed.
+  let drained: () => void = () => undefined; const outputEnded = new Promise<void>((r) => { drained = r; });
   void proc.exited.then(async (exit) => {
-    clearTimeout(timer); linkSeen();
+    clearTimeout(timer);
+    await Promise.race([outputEnded, new Promise((r) => setTimeout(r, 500))]);
+    linkSeen();
     if (!active(a)) return;
     const ready = exit === 0 ? await loginReadyFor(personId, agent).catch(() => false) : false;
     if (!active(a)) return;
-    if (ready) { finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", M.failed);
+    if (ready) { finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", a.refused ? M.deviceOff : M.failed);
   }, () => { clearTimeout(timer); linkSeen(); finish("failed", M.failed); });
   // Only the link and the display code are kept; the output is held in memory just until both are whole, then dropped.
   let tail = "";
@@ -90,17 +99,20 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
         for (;;) {
           const { value, done } = await r.read();
           if (done) break;
+          const text = dec.decode(value);
+          if (DEVICE_OFF.test(text)) a.refused = true;
           if (a.state !== "starting") continue;
-          tail = (tail + dec.decode(value)).slice(-2000); settle(false);
+          tail = (tail + text).slice(-2000); settle(false);
         }
       } catch { /* a closed stream ends the read */ }
-      if (--open === 0) { settle(true); if (a.state === "starting") { a.url = null; a.code = null; } }
+      if (--open === 0) { drained(); settle(true); if (a.state === "starting") { a.url = null; a.code = null; } }
     })();
   }
+  if (open === 0) drained();
   await a.seen;
   if (a.state === "starting") {
     settle(true);
-    if (a.state === "starting") { if (a.url || a.code) a.state = "waiting"; else { finish("failed", M.noLink); proc.kill(); } }
+    if (a.state === "starting") { if (a.url || a.code) a.state = "waiting"; else { finish("failed", a.refused ? M.deviceOff : M.noLink); proc.kill(); } }
   }
   return view(a);
 }
