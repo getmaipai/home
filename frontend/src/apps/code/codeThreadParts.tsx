@@ -11,6 +11,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
 import { useCompanionAvatar } from "@/apps/chat/useCompanionAvatar";
 import { getIcon } from "@maipai/ui/src/icons";
+import { workerIconOfKind } from "@/shell/composer/workerIcons";
 
 /** "agent" or "companion:<id>". The author rides on each assistant message the thread draws. */
 export function authorOf(message: { metadata?: unknown; role?: string; content?: unknown }): string {
@@ -58,21 +59,22 @@ export function ActivityFact({ text }: { text?: string | null | undefined }) {
 }
 
 /** The mark above a turn: the companion's face and name for the companion's, the agent's name for the agent's. */
-export function AuthorMark({ author, companionName, agentName, avatar }: { author: string; companionName: string; agentName: string; avatar?: ReactNode }) {
+export function AuthorMark({ author, companionName, agentName, avatar, agentKind }: { author: string; companionName: string; agentName: string; avatar?: ReactNode; agentKind?: string }) {
   const companion = author.startsWith("companion:");
+  const WorkerIcon = getIcon(workerIconOfKind(agentKind));
   return <div data-slot="code-author" data-author={companion ? "companion" : "agent"} className="mb-1 flex items-center gap-2 text-supporting text-muted-foreground">
-    {companion ? (avatar ?? <span aria-hidden className="grid size-6 place-items-center rounded-full bg-muted text-supporting">{companionName.slice(0, 1)}</span>) : null}
+    {companion ? (avatar ?? <span aria-hidden className="grid size-6 place-items-center rounded-full bg-muted text-supporting">{companionName.slice(0, 1)}</span>) : <span data-slot="code-author-icon" aria-hidden className="grid size-6 place-items-center rounded-full bg-muted text-supporting"><WorkerIcon className="size-4" /></span>}
     <span>{companion ? companionName : agentName}</span>
   </div>;
 }
 
 /** The MessageBefore slot: reads the turn's author and draws its mark. */
-export function CodeAuthorMark({ companionName, agentName }: { companionName: string; agentName: string }) {
+export function CodeAuthorMark({ companionName, agentName, agentKind }: { companionName: string; agentName: string; agentKind?: string }) {
   const author = useAuiState((s) => (s.message.role === "assistant" ? authorOf(s.message) : null));
   const id = author?.startsWith("companion:") ? author.slice("companion:".length) : null;
   const { clips } = useCompanionAvatar(id === "companion" ? null : id);
   if (author === null || author === "system") return null;
-  return <AuthorMark author={author} companionName={companionName} agentName={agentName} avatar={clips ? <CompanionAvatar name={companionName} clips={clips} size="xs" animated={false} /> : undefined} />;
+  return <AuthorMark author={author} companionName={companionName} agentName={agentName} {...(agentKind ? { agentKind } : {})} avatar={clips ? <CompanionAvatar name={companionName} clips={clips} size="xs" animated={false} /> : undefined} />;
 }
 
 export const PrivacyLine = () => <p data-slot="code-privacy" className="text-supporting text-muted-foreground">{i18n._({ id: "Only what you send to the agent leaves this chat. Everything else stays on this hub.", message: "Only what you send to the agent leaves this chat. Everything else stays on this hub." })}</p>;
