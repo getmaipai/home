@@ -1,5 +1,6 @@
 // Bench lane, never the gate: runs the Claude Code capability rows against the REAL `claude` program through the pinned claude-agent-acp adapter,
 // using Home's own ACP agent (lib/codingAcp.ts) and the Claude Code hooks (lib/codingWorkers/claudeCode.ts).
+// The program runs in ONE person's own config home under the data folder, never the computer's own login (see --person below).
 // It spends the signed-in person's plan: every prompt is one line, in a throwaway folder, on the smallest model. It prints how many tokens it used.
 //
 //   cd backend && MAIPAI_DATA_DIR=$(mktemp -d) MAIPAI_ACP_DIR=<folder with node_modules/.bin/claude-agent-acp> bun scripts/bench/claudeCodeRealCheck.ts [rows] [--record <dir>] [--out <file>]
@@ -25,7 +26,10 @@ if (!acpInstalled("claude-code")) { console.error("The claude-agent-acp adapter 
 const RECORD = join(import.meta.dir, "..", "..", "tests", "fixtures", "acp-claude", "record.mjs");
 const MCP_ECHO = flag("--mcp");
 const cwd = mkdtempSync(join(tmpdir(), "claude-real-")); writeFileSync(join(cwd, "hello.txt"), "hello from the check\n");
-const SESSION = "csess-real-check"; const PERSON = "person-real-check";
+// The person whose own config home the program runs in (<data folder>/coding-accounts/<person>/claude). With a fresh data folder nobody is signed in there,
+// so every model turn reads "not signed in": that is the real proof that the computer's own login is never used. For the model rows, point
+// MAIPAI_DATA_DIR at the dev workbench's data folder and pass --person <id> of a person who signed in there with the program in a terminal.
+const SESSION = "csess-real-check"; const PERSON = flag("--person") ?? "person-real-check";
 const state = { model: "haiku" as string | null, effort: "low" as string | null, mode: "ask" };
 const memory = new Map<string, string>();
 const rows: Record<string, string> = {}; const notes: Record<string, unknown> = {}; const spent = { input: 0, output: 0, cached: 0, turns: 0 };
