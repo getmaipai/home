@@ -125,3 +125,16 @@ test("waiting cards leave the transcript and sit above the composer, oldest firs
   const shown = toThreadMessages(list, false).flatMap((m) => (m.content as readonly { toolName?: string }[]).map((p) => p.toolName));
   expect(shown).toEqual(["approval", "review"]);
 });
+
+describe("stop words for the local coder's own codes", () => {
+  test("each code has its own line that says what happened and what to do", () => {
+    expect(stopWords("error", "agent_idle")).toContain("stopped answering");
+    expect(stopWords("error", "agent_version")).toContain("not the version Home expects");
+    expect(stopWords("error", "leftover_run")).toContain("earlier run");
+    for (const code of ["agent_idle", "folder_full", "agent_version", "leftover_run"]) expect(stopWords("error", code)).toMatch(/send your message again/);
+  });
+  test("a full work folder is not mistaken for an old engine", () => {
+    expect(stopWords("error", "folder_full")).toContain("work folder is full");
+    expect(stopWords("error", "folder_full")).not.toContain("too old");
+  });
+});
