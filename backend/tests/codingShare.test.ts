@@ -39,7 +39,7 @@ async function readySession() {
 describe("Push and the secret check", () => {
   test("it fails closed when gitleaks is missing, shows a Repairs row, and nothing is pushed", async () => {
     const { a, s } = await readySession(); setSecretScanner(createGitleaksScanner(async () => "missing"));
-    await expect(pushCodingSession(a, s.id, true)).rejects.toThrow(/gitleaks\) is not installed/);
+    await expect(pushCodingSession(a, s.id, true)).rejects.toThrow(/secret check tool is not installed/);
     expect(listIssues().some((i) => i.source === "coding" && i.key === "gitleaks_missing" && !i.resolved_at)).toBe(true);
     expect(branches()).not.toContain("refs/heads/maipai/fix");
   });

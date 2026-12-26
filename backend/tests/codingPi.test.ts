@@ -270,10 +270,12 @@ describe("a Pi turn that fails or stops says why", () => {
   });
   test("Stop ends the exec and the turn is cancelled; an aborted signal returns an empty result", async () => {
     rig = startRig(); let ended = 0;
-    const sbx = fakeSandbox((i) => (async function* () { await new Promise<void>((r) => i.signal.addEventListener("abort", () => r())); ended += 1; })());
+    const sbx = fakeSandbox((i) => i.argv[3] !== "pi" ? once([]) : (async function* () { await new Promise<void>((r) => i.signal.addEventListener("abort", () => r())); ended += 1; })()); // only Pi waits for Stop: the turn-end checkpoint run is a separate exec that answers at once
     setCodingRuntime({ agent: createPiAgent(piDeps(sbx.sandbox)), sandbox: sbx.sandbox });
     const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
-    const t = submitTurn(a, s.id, "x"); await settled(); stopCodingSession(a, s.id); await turnFinished(t.turn_id);
+    const t = submitTurn(a, s.id, "x");
+    for (let i = 0; i < 200 && !sbx.calls.some((c) => c.argv[3] === "pi"); i++) await new Promise((r) => setTimeout(r, 10)); // the turn does async setup (window, transcript) before it starts Pi: stop only once Pi is running
+    stopCodingSession(a, s.id); await turnFinished(t.turn_id);
     expect(ended).toBe(1); expect(turnState(t.turn_id)).toBe("cancelled");
     const aborted = new AbortController(); aborted.abort();
     const agent = createPiAgent(piDeps(fakeSandbox(() => play([{ exit: 0 }])).sandbox));
