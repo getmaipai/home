@@ -824,10 +824,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/clonedVoiceTranscript.ts` | __setClonedVoiceTranscriberForTests, normalizeVoiceTranscript, updateClonedVoiceTranscript, transcribeClonedVoiceOnce, setClonedVoiceTranscript, transcribeSpanDraft |
 | `backend/src/lib/clonedVoices.ts` | MAX_BYTES, listClonedVoices, conversionModelPath, conversionIndexPath, saveVoiceConversion, deleteVoiceConversion |
 | `backend/src/lib/closeAppsProbe.ts` | HARMLESS_TEST_APP, probeCloseApps |
-| `backend/src/lib/closedBrowserPayload.ts` | closedBrowserPayload |
 | `backend/src/lib/closedBrowserPush.ts` | closedPushPublicKey, closedPushEnabled, saveClosedPushDevice, removeClosedPushDevice, removeClosedPushDevices, __setClosedPushSenderForTests |
 | `backend/src/lib/closedPushNeeded.ts` | closedPushNeeded |
-| `backend/src/lib/closedPushText.ts` | closedPushText |
 | `backend/src/lib/closingLine.ts` | CLOSING_LINE_POOLS, isClosingTurn, closingLineFor |
 | `backend/src/lib/codeDeletionFollows.ts` | deletionFollowsConversation, workspaceSessionsInTrash, trashWorkspaceSessionNow |
 | `backend/src/lib/codeGate.ts` | PROXY_HEADERS, isTailnetAddress, isPublicHost, fromSandboxNetwork, transportRefusal, requestsPerMinute |
@@ -1026,7 +1024,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
 | `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence, framesOf |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
-| `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, turnOutcomeCounts, resetTurnOutcomeCounts, reportTurn |
+| `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, reportTurn |
 | `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
 | `backend/src/lib/editSummary.ts` | editSummary |
@@ -1056,7 +1054,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/faceTiming.ts` | summarizeFaceMs, noteFacePassMs, __resetFaceTimingForTests |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |
-| `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, familyActiveCount, familyLastActive |
+| `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, familyActiveCount, __resetFamilyActivityForTests |
 | `backend/src/lib/favicons.ts` | pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests, __setFaviconFetchForTests |
 | `backend/src/lib/featureLevels.ts` | featureLevel, featurePin, qualityOfLevel, setFeatureLevelSnapshot, __resetFeatureLevelsForTests, oldBoostFeatures |
 | `backend/src/lib/feedbackDraftCases.ts` | FLAG_KINDS, FlagKindsSchema, draftCases |
@@ -1602,7 +1600,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notifications.ts` | registerNoticeSpeaker, trigger, nextMorning, quietHours, deliverHeldNotifications, notifyIfFlagged |
 | `backend/src/lib/offerAllowedAgain.ts` | offerAllowedAgain |
 | `backend/src/lib/offerDue.ts` | offerDue |
-| `backend/src/lib/offerKey.ts` | offerKey |
 | `backend/src/lib/offline/media.ts` | matches, playableItem, keepRefusal, missing, mediaManifest, mediaFile |
 | `backend/src/lib/offline/reference.ts` | referenceOfflineProvider |
 | `backend/src/lib/offline/registry.ts` | registerOfflineProvider, offlineProvider |
@@ -1789,8 +1786,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/promptPrefix.ts` | comparePrompt |
 | `backend/src/lib/promptSanitize.ts` | sanitizeForPrompt, stripInstructionSentences |
 | `backend/src/lib/pushAllowed.ts` | pushAllowed |
-| `backend/src/lib/pushDeviceLabel.ts` | pushDeviceLabel |
-| `backend/src/lib/pushDevices.ts` | setPushDevice |
 | `backend/src/lib/pushHostAllowed.ts` | pushHostAllowed |
 | `backend/src/lib/pushTtlSeconds.ts` | pushTtlSeconds |
 | `backend/src/lib/quickConnect.ts` | createQuickConnect, approveQuickConnect, recordQuickConnectWrongGuess, consumeQuickConnect, isQuickConnectPending, quickConnectKindForCode |
@@ -1908,8 +1903,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotsSwitchMigration.ts` | migrateRobotsSwitch |
 | `backend/src/lib/roleHealth.ts` | __setRoleHealthForTests, cachedRoleHealth, sharedStackRoles, __resetSharedStackReadsForTests, STACK_REFUSAL_KEY, localRoleHealthEntry |
 | `backend/src/lib/routing.ts` | embedUtterance, __embedCallCountForTests, __resetEmbedCallCountForTests |
-| `backend/src/lib/ruleChangeLine.ts` | ruleChangeLine |
-| `backend/src/lib/ruleForAction.ts` | ruleForAction |
 | `backend/src/lib/ruleNames.ts` | RUNGS, isTypedSourcePackage, isLookupPackage, rungOf, RULES, RULE_NAMES |
 | `backend/src/lib/ruleSentence.ts` | ruleSentence |
 | `backend/src/lib/runInGroups.ts` | runInGroups |
@@ -2102,7 +2095,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/talent/writer.ts` | TalentWriteError, __setTalentWriterSafetyForTests, __setTalentWriterMinorCheckForTests, OUTLINE_PROMPT, SEGMENT_PROMPT, checkText |
 | `backend/src/lib/taskCompanion.ts` | registerTaskCompanionCheck, carriedCompanionId |
 | `backend/src/lib/taskGrants.ts` | GRANT_KINDS, NEVER_GRANTABLE, DEFAULT_GRANT_USES, DEFAULT_GRANT_DAYS, MAX_GRANT_USES, MAX_GRANT_DAYS |
-| `backend/src/lib/taskProgress.ts` | taskProgress |
 | `backend/src/lib/teenBrief.ts` | TEEN_BRIEF_SOURCES, TeenBriefSourceError, guardedTeenBriefReader, composeTeenBrief |
 | `backend/src/lib/teenBriefChecks.ts` | teenBriefChecks |
 | `backend/src/lib/teenBriefSources.ts` | realTeenBriefReaders |
@@ -2333,7 +2325,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
 | `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone, instantAtLocal |
 | `backend/src/lib/watchDraft.ts` | WATCH_SOURCES, DEFAULT_EVERY_HOURS, DEFAULT_DAILY_CAP, watchFields, parseWatchDraft, draftWatch |
-| `backend/src/lib/watchDue.ts` | watchDue |
 | `backend/src/lib/watchNoticeAllowed.ts` | watchNoticeAllowed |
 | `backend/src/lib/weatherAdvice.ts` | weatherAdvice, adviceLine, adviceFromRecipeData, adviceChips |
 | `backend/src/lib/weatherAlerts.ts` | __resetWeatherAlertsForTests, __setWeatherAlertsFetcherForTests, isUsAlertCoordinate, weatherAlerts, notifyWeatherAlertsForHome, weatherAlertsEnabled |
