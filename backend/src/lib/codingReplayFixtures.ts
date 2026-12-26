@@ -37,6 +37,7 @@ export const REPLAY_SESSION_FILES: Record<string, string[]> = {
   "csess-demoparb": ["CHANGELOG.md"],
   "csess-demoparb1": ["CHANGELOG.md"],
   "csess-demoparb2": ["src/notes/smoke.test.ts"],
+  "csess-demopr": ["src/notes/sortNotes.ts", "src/notes/sortNotes.test.ts"],
 };
 
 /** Added and removed lines of one unified diff (the header lines do not count). */

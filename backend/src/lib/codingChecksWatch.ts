@@ -115,7 +115,7 @@ const itemWire = (i: CheckItem, withDetail: boolean): ChecksPart["items"][number
   return { name: i.name, state: i.state, kit_status: look.status, word: look.word, ...(i.link ? { link: i.link } : {}), ...(withDetail && i.detail ? { detail: i.detail } : {}) };
 };
 
-function partFor(row: Row, head: string, state: ChecksPart["state"], status: ChecksPart["status"], items: CheckItem[], message?: string): ChecksPart {
+export function partFor(row: Row, head: string, state: ChecksPart["state"], status: ChecksPart["status"], items: CheckItem[], message?: string): ChecksPart {
   const look = checkAppearance(status === "stopped" ? "stopped" : state);
   return { type: "checks", request_id: newCodingRequestId(), pull_request: row.number, head, state, status, kit_status: look.status, word: look.word, ...(message ? { message } : {}), items: items.map((i) => itemWire(i, state === "failing")) };
 }

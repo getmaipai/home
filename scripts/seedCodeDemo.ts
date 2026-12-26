@@ -15,7 +15,7 @@ const LIVE_STATES = new Set(["working", "needs_you"]);
 const FOLDERS = ["bramble-notes", "clover-site", "willow-docs"];
 
 type Part = Record<string, unknown>;
-interface Demo { id: string; title: string; folder: string; parent?: string; agent?: string; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
+interface Demo { id: string; /** The environment the session runs in; a paired computer when left out. */ env?: string; title: string; folder: string; parent?: string; agent?: string; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
 
 const DIFF = ["@@ -12,7 +12,7 @@ export function sortNotes(notes: Note[]): Note[] {", "   return [...notes]", "-    .sort((a, b) => a.createdAt - b.createdAt);", "+    .sort((a, b) => b.createdAt - a.createdAt);", " }"].join("\n");
 
@@ -122,6 +122,23 @@ const HANDOFF_CHAT = { id: "conv-demohandoff", title: "The website footer", sess
   { user: "Can you just fix them?", reply: "That is a job for a coding agent. I will hand it over now." },
 ] };
 
+/** The session row of a demo session (the first seed makes it; a second changes nothing). */
+function insertDemoSession(db: Database, d: Demo, personId: string, now: number): { changes: number } {
+  const iso = (ms: number) => new Date(ms).toISOString(); const at = iso(now); const last = iso(now - d.minutesAgo * 60_000);
+  return db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
+      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: d.env ?? ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(changesOf(d.id, d.changes)), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
+}
+
+/** The transcript rows of a demo session, message `from` up to (not including) `to`. */
+function insertDemoMessages(db: Database, d: Demo, personId: string, now: number, from = 0, to = Infinity): void {
+  const iso = (ms: number) => new Date(ms).toISOString();
+  withChanges(d).forEach((m, i) => {
+    if (i < from || i >= to) return;
+    db.query("INSERT OR IGNORE INTO coding_messages (id, session_id, person_id, seq, role, parts, created_at, hlc) VALUES ($id, $s, $p, $seq, $role, $parts, $at, $hlc)")
+      .run({ $id: messageId(d.id, i), $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (LIVE_STATES.has(d.state) ? (60 - i * 10) * 1000 : (d.minutesAgo + 5 - i) * 60_000)), $hlc: `${now}:${i}:codedemo` });
+  });
+}
+
 export function seedCodeDemoSessions(db: Database, personId: string, companionId: string | null = null): void {
   if (process.env.MAIPAI_DEV_SEED !== "1") return;
   const now = Date.now(); const iso = (ms: number) => new Date(ms).toISOString(); const at = iso(now);
@@ -130,15 +147,10 @@ export function seedCodeDemoSessions(db: Database, personId: string, companionId
   db.query("INSERT OR IGNORE INTO computer_access (id, person_id, computer_id, level, folders, approval, hub_data, granted_by_person_id, valid_from, provenance, hlc, updated_at) VALUES ($id, $p, $c, 'folders', $folders, 'ask_each', 0, $p, $at, 'dev-seed', $hlc, $at)")
     .run({ $id: "cacc-demo-indigo", $p: personId, $c: COMPUTER, $folders: JSON.stringify(FOLDERS), $at: at, $hlc: `${now}:0:codedemo` });
   for (const d of DEMOS) {
-    const last = iso(now - d.minutesAgo * 60_000);
-    const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
-      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(changesOf(d.id, d.changes)), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
+    const made = insertDemoSession(db, d, personId, now);
     seedDemoProject(db, d, personId, now);
     if (made.changes === 0) continue;
-    withChanges(d).forEach((m, i) => {
-      db.query("INSERT OR IGNORE INTO coding_messages (id, session_id, person_id, seq, role, parts, created_at, hlc) VALUES ($id, $s, $p, $seq, $role, $parts, $at, $hlc)")
-        .run({ $id: messageId(d.id, i), $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (LIVE_STATES.has(d.state) ? (60 - i * 10) * 1000 : (d.minutesAgo + 5 - i) * 60_000)), $hlc: `${now}:${i}:codedemo` });
-    });
+    insertDemoMessages(db, d, personId, now);
     seedWorkspaceChat(db, d, personId, now, companionId);
   }
 }
@@ -268,12 +280,18 @@ function buildDemoRepo(projectsRoot: string, worktreesRoot: string): void {
   put(conflict, "sortNotes.txt", "Notes are shown in the order you wrote them.\nPinned notes stay on top.\n"); demoGit(conflict, ["commit", "-q", "-am", "Describe the order in plain words"]);
 }
 
+/** The coding folder of this data folder (the hub's own, MAIPAI_CODING_ROOT when set inside it); null for anything outside the data folder, which seeds nothing. */
+function demoCodingRoot(dataDir: string): string | null {
+  const data = resolve(dataDir); const codingRoot = resolve(process.env.MAIPAI_CODING_ROOT?.trim() || process.env.STACK_CODING_ROOT?.trim() || join(data, "coding"));
+  return codingRoot !== data && !codingRoot.startsWith(data + sep) ? null : codingRoot;
+}
+
 /** The project `proj-demobramble` and two real worktrees: one 1 ahead and 2 behind its base with a clean update, one whose update from base conflicts in one file. Folders live only under the
  * data folder's coding folder (the hub's own, MAIPAI_CODING_ROOT when set inside it); anything else seeds nothing. */
 export function seedCodeDemoProject(db: Database, personId: string, dataDir: string): void {
   if (process.env.MAIPAI_DEV_SEED !== "1") return;
-  const data = resolve(dataDir); const codingRoot = resolve(process.env.MAIPAI_CODING_ROOT?.trim() || process.env.STACK_CODING_ROOT?.trim() || join(data, "coding"));
-  if (codingRoot !== data && !codingRoot.startsWith(data + sep)) return;
+  const codingRoot = demoCodingRoot(dataDir);
+  if (!codingRoot) return;
   const personRoot = join(codingRoot, personId);
   buildDemoRepo(join(personRoot, "projects"), join(personRoot, "worktrees", PROJECT_ID));
   const at = new Date().toISOString(); const hlc = `${Date.now()}:0:codedemo`;
@@ -283,4 +301,87 @@ export function seedCodeDemoProject(db: Database, personId: string, dataDir: str
     db.query("INSERT OR IGNORE INTO coding_worktrees (id, project_id, person_id, session_id, branch, base_branch, state, checkpoints, created_at, provenance, hlc, updated_at) VALUES ($id, $proj, $p, NULL, $branch, 'main', 'active', '[]', $at, 'dev-seed', $hlc, $at)")
       .run({ $id: w.id, $proj: PROJECT_ID, $p: personId, $branch: w.branch, $at: at, $hlc: hlc });
   }
+}
+
+// ---------------------------------------------------------------- a pull request with checks, and a session to rewind
+
+const PR_SESSION = "csess-demopr";
+const REWIND_SESSION = "csess-demorewind";
+const PR_URL = "https://example.com/bramble/notes/pull/42";
+const PR_HEAD = "3f9c1d7a2b84e65f0a1c9d3e7b5a4f2c8e6d1b09";
+const PR_DEMO: Demo = { id: PR_SESSION, title: "Count the notes under each tag", folder: "bramble-notes", state: "needs_you", mode: "ask", minutesAgo: 9, changes: { files: 2, additions: 14, deletions: 3 }, messages: [
+  { role: "user", parts: [{ type: "text", text: "Show how many notes sit under each tag on the tags screen, then open a pull request." }] },
+  { role: "agent", parts: [{ type: "text", text: "Each tag now shows its note count. I pushed the branch and opened pull request 42. The checks are running; two have finished." }] },
+] };
+const REWIND_DEMO: Demo = { id: REWIND_SESSION, title: "Reword the sort note", folder: "bramble-notes", env: "env-demohub", state: "idle", mode: "ask", minutesAgo: 14, changes: { files: 3, additions: 5, deletions: 2 }, messages: [
+  { role: "user", parts: [{ type: "text", text: "Reword the sort note in plain words and add a tags file." }] },
+  { role: "agent", parts: [{ type: "text", text: "I reworded the sort note and added tags.txt with the first two counts." }] },
+  { role: "user", parts: [{ type: "text", text: "Now add a changelog entry and finish the tag counts." }] },
+  { role: "agent", parts: [{ type: "text", text: "Done: the changelog says newest notes come first, and tags.txt has all three counts." }] },
+] };
+
+/** A hub-side stand-in for the sandbox: runs a checkpoint's git script in one real folder, as the sandbox would in its /workspace. Only the checkpoint lib calls it. */
+export function demoCheckpointSandbox(root: string): { exec: (i: { argv: string[]; env?: Record<string, string> }) => AsyncIterable<{ stream: "stdout" | "stderr"; text: string } | { exit: number }> } {
+  return { exec: (i) => (async function* () {
+    const run = Bun.spawn(i.argv, { cwd: root, stdout: "pipe", stderr: "pipe", env: { PATH: process.env.PATH ?? "", HOME: root, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0", ...(i.env ?? {}) } });
+    const out = await new Response(run.stdout).text(); const exit = await run.exited;
+    if (out) yield { stream: "stdout" as const, text: out };
+    yield { exit };
+  })() };
+}
+
+/** Sage's two sessions for the pull request and rewind screens, written through the hub's own stores so the shapes cannot drift: one session with a stored pull request and a checks card
+ * (one passed, one failed, one running), and one hub session whose folder is a real git repository with two turn checkpoints. Dev seed only; a second run changes nothing. The checkpoint
+ * seam stays bound to the demo folder afterwards, so run it in the seeding process, not inside a serving hub. */
+export async function seedCodeChangesDemo(db: Database, personId: string, dataDir: string): Promise<void> {
+  if (process.env.MAIPAI_DEV_SEED !== "1") return;
+  const codingRoot = demoCodingRoot(dataDir);
+  if (!codingRoot) return;
+  // The hub's libraries open the hub database named by the environment; the seeding process names this data folder before it loads them.
+  process.env.MAIPAI_DATA_DIR ||= resolve(dataDir);
+  const [{ db: hub }, { people }, store, watch, transcript, checkpoints] = await Promise.all([
+    import("../backend/src/db"), import("../backend/src/db/schema"), import("../backend/src/lib/codingPullRequestStore"),
+    import("../backend/src/lib/codingChecksWatch"), import("../backend/src/lib/codingTranscript"), import("../backend/src/lib/codingCheckpoints"),
+  ]);
+  const person = hub.select().from(people).all().find((p) => p.id === personId);
+  if (!person) return;
+  const now = Date.now();
+
+  // 1. The pull request session: its stored pull request, then the checks card the watcher writes when a check fails.
+  if (insertDemoSession(db, PR_DEMO, personId, now).changes > 0) {
+    seedDemoProject(db, PR_DEMO, personId, now); insertDemoMessages(db, PR_DEMO, personId, now); seedWorkspaceChat(db, PR_DEMO, personId, now, null);
+  }
+  const items = [
+    { name: "Unit tests", state: "passing" as const, link: null },
+    { name: "Lint", state: "failing" as const, link: "https://example.com/bramble/notes/runs/1", detail: { title: "Lint found 2 problems", summary: "src/tags/TagsScreen.tsx has an unused import and a missing key.", annotations: [] } },
+    { name: "Build", state: "pending" as const, link: null },
+  ];
+  const row = store.upsertPullRequest(person as never, { sessionId: PR_SESSION, connectionId: "gconn-demo", hostKind: "github", number: 42, url: PR_URL, draft: false, state: "open", headSha: PR_HEAD,
+    checks: { state: "failing", items: items.map((i) => ({ name: i.name, state: i.state, ...(i.link ? { link: i.link } : {}) })) }, checkedAt: new Date(now).toISOString() });
+  const written = transcript.listCodingMessages(personId, PR_SESSION).some((m) => m.parts.some((p) => p.type === "checks"));
+  if (!written) transcript.appendCodingMessage({ sessionId: PR_SESSION, personId, role: "system", parts: [watch.partFor(row, PR_HEAD, "failing", "waiting", items)] });
+
+  // 2. The rewind session: a hub session (no paired computer) in a real folder, two user turns, a checkpoint after each through the checkpoint library.
+  if (checkpoints.listCheckpoints(REWIND_SESSION).length > 0) return;
+  const folder = join(codingRoot, personId, "worktrees", "proj-demobramble", REWIND_SESSION);
+  if (!existsSync(join(folder, ".git"))) {
+    mkdirSync(folder, { recursive: true });
+    demoGit(folder, ["init", "-q", "-b", "main"]);
+    writeFileSync(join(folder, "sortNotes.txt"), "Notes are sorted by date, oldest first.\nPinned notes stay on top.\n"); writeFileSync(join(folder, "README.txt"), "Bramble notes: a small notes app.\n");
+    demoGit(folder, ["add", "-A"]); demoGit(folder, ["commit", "-q", "-m", "Start the notes app"]);
+  }
+  checkpoints.bindCheckpointSeam(demoCheckpointSandbox(folder), () => null);
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const rows: CodingMessageRow[] = REWIND_DEMO.messages.map((m, i) => ({ id: messageId(REWIND_SESSION, i), sessionId: REWIND_SESSION, personId, seq: i + 1, role: m.role, parts: m.parts, createdAt: iso(now - (REWIND_DEMO.minutesAgo + 5 - i) * 60_000), hlc: `${now}:${i}:codedemo` }));
+  const turns = mapTranscriptToTurns(REWIND_SESSION, rows.map((r) => ({ seq: r.seq, role: r.role, parts: r.parts as { type: string }[], created_at: r.createdAt })));
+  insertDemoSession(db, REWIND_DEMO, personId, now);
+  seedDemoProject(db, REWIND_DEMO, personId, now);
+  const put = (file: string, text: string) => writeFileSync(join(folder, file), text);
+  insertDemoMessages(db, REWIND_DEMO, personId, now, 0, 2);
+  put("sortNotes.txt", "Notes are shown newest first.\nPinned notes stay on top.\n"); put("tags.txt", "work: 4\nhome: 7\n");
+  await checkpoints.recordTurnCheckpoint(REWIND_SESSION, personId, turns[0]!.key);
+  insertDemoMessages(db, REWIND_DEMO, personId, now, 2, 4);
+  put("CHANGELOG.txt", "Newest notes come first.\n"); put("tags.txt", "work: 4\nhome: 7\nschool: 2\n"); put("README.txt", "Bramble notes: a small notes app with tags.\n");
+  await checkpoints.recordTurnCheckpoint(REWIND_SESSION, personId, turns[1]!.key);
+  seedWorkspaceChat(db, REWIND_DEMO, personId, now, null);
 }

@@ -290,3 +290,36 @@ describe("the demo chats open", () => {
     }
   });
 });
+
+describe("the demo pull request session and the rewind session", () => {
+  test("one session has a stored pull request and a checks part (passed, failed, running); one hub session has two real checkpoints and a restore preview that lists files; a second seed adds nothing", async () => {
+    const { mkdtempSync, realpathSync } = await import("node:fs"); const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
+    const { seedCodeDemoProject, seedCodeChangesDemo } = await import("../../scripts/seedCodeDemo");
+    const { pullRequestWireForSession } = await import("@/lib/codingPullRequestStore");
+    const { listCheckpoints, previewRestore } = await import("@/lib/codingCheckpoints");
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1";
+    const dataDir = realpathSync(mkdtempSync(join(tmpdir(), "maipai-demo-chg-"))); const saved = process.env.MAIPAI_CODING_ROOT; process.env.MAIPAI_CODING_ROOT = join(dataDir, "coding");
+    try {
+      seedCodeDemoSessions(sqlite, sage.id); seedCodeDemoProject(sqlite, sage.id, dataDir);
+      await seedCodeChangesDemo(sqlite, sage.id, dataDir); await seedCodeChangesDemo(sqlite, sage.id, dataDir);
+      const pr = pullRequestWireForSession(sage.id, "csess-demopr");
+      expect(pr).toMatchObject({ number: 42, draft: false, state: "open" });
+      expect(pr!.url.startsWith("https://example.com/")).toBe(true);
+      expect(pr!.checks!.items.map((i) => i.state).sort()).toEqual(["failing", "passing", "pending"]);
+      expect((sqlite.query("SELECT count(*) AS n FROM coding_pull_requests").get() as { n: number }).n).toBe(1);
+      const parts = listCodingMessages(sage.id, "csess-demopr").flatMap((m) => m.parts).filter((p) => p.type === "checks");
+      expect(parts).toHaveLength(1);
+      expect(parts[0]).toMatchObject({ type: "checks", status: "waiting", state: "failing", pull_request: 42 });
+      expect((parts[0] as { items: { state: string }[] }).items.map((i) => i.state).sort()).toEqual(["failing", "passing", "pending"]);
+      const session = sqlite.query("SELECT environment_id AS e FROM coding_sessions WHERE id = 'csess-demorewind'").get() as { e: string };
+      expect(session.e.startsWith("cenv-pc")).toBe(false);
+      const marks = listCheckpoints("csess-demorewind");
+      expect(marks.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(marks.map((c) => c.message_id)).size).toBe(marks.length);
+      const preview = await previewRestore("csess-demorewind", marks[0]!.id);
+      expect(preview.files.length).toBeGreaterThanOrEqual(1);
+      const users = listCodingMessages(sage.id, "csess-demorewind").filter((m) => m.role === "user");
+      expect(users).toHaveLength(2);
+    } finally { if (saved === undefined) delete process.env.MAIPAI_CODING_ROOT; else process.env.MAIPAI_CODING_ROOT = saved; }
+  }, 60_000);
+});

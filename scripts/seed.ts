@@ -2,7 +2,7 @@
 // Intent: seed the demo household (Sage, Marlow, Nova) into a data folder for dev and screenshots.
 import { Database } from "bun:sqlite";
 import { join, resolve } from "node:path";
-import { seedCodeDemoProject, seedCodeDemoSessions, seedDemoChats } from "./seedCodeDemo";
+import { seedCodeChangesDemo, seedCodeDemoProject, seedCodeDemoSessions, seedDemoChats } from "./seedCodeDemo";
 import { seedToursDisabledForCapture } from "./screenshotTourSeed";
 import { DEMO_ALBUMS, writeDemoMusic } from "./seedMusic";
 
@@ -123,6 +123,8 @@ export async function seedDemoHousehold(options: SeedOptions): Promise<SeedResul
     if (process.env.MAIPAI_DEV_SEED === "1") seedComp18Errands(db, people.sage, companionList.default_id);
     seedCodeDemoSessions(db, people.sage, companionList.default_id);
     seedCodeDemoProject(db, people.sage, options.dataDir);
+    // The pull request and rewind demo sessions go through the hub's own stores; if Code is off for Sage the rest of the demo still seeds.
+    await seedCodeChangesDemo(db, people.sage, options.dataDir).catch((e: unknown) => console.warn(`seed: the pull request and rewind demo sessions were skipped (${e instanceof Error ? e.message : "unknown error"}). Turn Coding on for Sage, then reseed.`));
     const defaultCompanion = companionList.companions?.find((c) => c.id === companionList.default_id);
     seedDemoChats(db, people, { id: companionList.default_id, name: defaultCompanion?.name ?? defaultCompanion?.display_name ?? "Your companion" });
   } finally {
