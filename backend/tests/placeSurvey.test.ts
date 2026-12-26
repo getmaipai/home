@@ -67,7 +67,7 @@ describe("a survey of a new room", () => {
 });
 
 describe("a return visit", () => {
-  test("a survey merges stored copies before matching", async () => {
+  test("a survey with duplicate saved rooms deletes nothing", async () => {
     const view = (vector: number[]): SurveyView => ({ yaw_deg: 0, pitch_deg: 0, light: "bright", model_id: "image-tool-dinov2-base", model_sha256: SHA, vector });
     const things: SurveyThing[] = [{ label: "door", class: "object", bearing_deg: 0 }];
     createPlace({ name: "The room with the door", views: [view([1, 0, 0])], things, now: "2026-12-16T01:00:00.000Z" });
@@ -75,8 +75,11 @@ describe("a return visit", () => {
     renamePlace(named, "Hall");
     await sweep("merge", fakeStack({ vector: [1, 0, 0], objects: [{ label: "door", x: 0.5 }] }));
     await finishSurvey({ deviceId: "dev-1", surveyId: "merge", now: "2026-12-18T01:00:00.000Z" });
-    expect(listPlaces()).toHaveLength(1);
-    expect(listPlaces()[0]!.id).toBe(named);
+    expect(listPlaces()).toHaveLength(2);
+    expect(listPlaces().map((place) => place.id)).toContain(named);
+    expect(db.select().from(entities).all()).toHaveLength(2);
+    expect(db.select().from(placeViews).all()).toHaveLength(2);
+    expect(db.select().from(placeLandmarks).all()).toHaveLength(2);
   });
   test("the same room is known and its things are seen again", async () => {
     const deps = fakeStack({ vector: [1, 0, 0], objects: [{ label: "couch", x: 0.5 }] });

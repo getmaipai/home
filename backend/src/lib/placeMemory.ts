@@ -14,6 +14,9 @@ import { redirectCurrentPlace } from "@/lib/placeRoom";
 /** Each place keeps at most this many views, oldest first out, so a place that is visited often does not grow without end. */
 export const MAX_VIEWS_PER_PLACE = 28;
 
+/** Automatic survey processing must not merge or delete saved places or landmarks before real recordings are reviewed. */
+export const AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED = false;
+
 export interface SurveyView {
   yaw_deg: number;
   pitch_deg: number;
@@ -188,7 +191,7 @@ export function recordSighting(placeId: string, survey: Survey, now: string): Si
         .where(eq(placeLandmarks.id, thing.id))
         .run();
     }
-    if (result.dropped.length > 0) db.delete(placeLandmarks).where(inArray(placeLandmarks.id, result.dropped.map((thing) => thing.id))).run();
+    if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED && result.dropped.length > 0) db.delete(placeLandmarks).where(inArray(placeLandmarks.id, result.dropped.map((thing) => thing.id))).run();
     for (const added of result.added) {
       const source = things.find((thing) => thing.label === added.label && thing.bearing_deg === added.bearing_deg && thing.class === added.class);
       if (source) insertThing(placeId, source, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);

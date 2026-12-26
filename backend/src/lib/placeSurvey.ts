@@ -5,7 +5,7 @@
 import { getStackClient } from "@/lib/stackEngine";
 import sharp from "sharp";
 import { activeTurnCount } from "@/lib/turnActivity";
-import { createPlace, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 import { ACCEPT_SCORE, rankPlaces } from "@/lib/placeMatch";
 import { noteFinishedSurvey } from "@/lib/placeRoom";
 import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings, type ReadThing } from "@/lib/placeLookup";
@@ -158,12 +158,12 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   const survey: Survey = { views: pending.views, things: pending.things };
   const nowMs = Date.now();
   for (const [deviceId, candidate] of candidates) if (candidate.expiresAt <= nowMs) candidates.delete(deviceId);
-  mergeDuplicatePlaces();
+  if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
   const match = matchSurvey(survey);
   if (match.verdict === "known" && match.placeId) {
     candidates.delete(input.deviceId);
     const counts = recordSighting(match.placeId, survey, input.now);
-    mergeDuplicatePlaces();
+    if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
     // PLACE-05 step 2: queue the after-survey lookups in the background; the response below is never delayed by them.
     queueLookups(match.placeId, pending.things);
     // PLACE-04: this robot is in that place from now on, so its next turn knows where it stands.
@@ -199,7 +199,7 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
     if (!combined.things.some((one) => one.class === thing.class && canonicalPlaceLabel(one.label) === canonicalPlaceLabel(thing.label) && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG)) combined.things.push(thing);
   }
   const id = createPlace({ name: nameFor(combined.things), views: combined.views, things: combined.things, now: input.now });
-  mergeDuplicatePlaces();
+  if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
   // PLACE-05 step 2: a new place gets its lookups queued too, once its records exist.
   queueLookups(id, combined.things);
   const added = combined.things.filter((one) => one.class === "object").length;
