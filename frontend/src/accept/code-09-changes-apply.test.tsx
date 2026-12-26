@@ -57,7 +57,7 @@ describe("chat workspace Changes tab: apply and undo", () => {
     await body.findByText("Applied to your folder.");
     expect(calls.filter((c) => c.startsWith("POST") && c.endsWith("/apply")).length).toBe(1);
     fireEvent.click(body.getByRole("button", { name: "Undo" }));
-    await body.findByText("Your folder is back the way it was.");
+    await body.findByText("Folder restored.");
     expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/apply/undo"))).toBe(true);
   });
   test("an apply the folder refuses names the files and what to do", async () => {
@@ -73,7 +73,7 @@ describe("chat workspace Changes tab: apply and undo", () => {
   test("a scratch session offers no apply", async () => {
     session = { repo: { kind: "none", base_branch: "main", work_branch: "work" } };
     await openChangesTab();
-    await within(document.body).findByText(/files changed/);
+    await within(document.body).findByText(/files? changed/);
     expect(within(document.body).queryByRole("button", { name: "Apply to my folder" })).toBeNull();
   });
   test("an apply made earlier can be taken back from the chat", async () => {
@@ -82,7 +82,7 @@ describe("chat workspace Changes tab: apply and undo", () => {
     const body = within(document.body);
     fireEvent.click(await body.findByRole("button", { name: "Apply to my folder" }));
     fireEvent.click(await body.findByRole("button", { name: "Undo the last apply" }));
-    await body.findByText("Your folder is back the way it was.");
+    await body.findByText("Folder restored.");
     expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/apply/undo"))).toBe(true);
   });
   test("undo to a checkpoint calls the undo route with that checkpoint", async () => {

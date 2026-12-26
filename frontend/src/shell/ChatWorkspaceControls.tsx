@@ -11,6 +11,7 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { codeApi, type CodeSession } from "@/apps/code/codeApi";
 import { ContextRing } from "@/apps/code/ContextRing";
 import { tierOptions } from "@/apps/code/NewSession";
+import { noteModeChange } from "./modeChangeHint";
 import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { useCodeSessionLive } from "@/apps/code/useCodeSessionLive";
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
@@ -35,7 +36,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const [title, setTitle] = useState("");
   const [maxNext, setMaxNext] = useState(false);
   const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: ["code-session", session?.id] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]); };
-  const changeMode = async (mode: CodeSession["mode"]) => { if (!session) return; await codeApi.setMode(session.id, mode, mode === "auto_edit"); await refresh(); };
+  const changeMode = async (mode: CodeSession["mode"]) => { if (!session) return; await codeApi.setMode(session.id, mode, mode === "auto_edit"); noteModeChange(session.id, session.state === "working"); await refresh(); };
   const confirm = useSelfEditConfirm((mode) => { void changeMode(mode); });
   if (!sessionId || !session || readiness.ready !== true || session.state === "paused") return part === "title" || part === "pane-title" ? <>{fallback}</> : null;
   if (!renaming && title !== session.title) setTitle(session.title);

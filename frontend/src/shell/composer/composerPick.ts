@@ -43,18 +43,18 @@ const words = (id: string, message: string) => i18n._({ id, message });
 /** Fixture agent list: model and effort lists come from each agent in Phase 2; usage comes from the Accounts data. */
 export function codeAgentFixtures(): readonly CodeAgentFixture[] {
   return [
-    { id: "local", name: words("Local coder", "Local coder"), note: words("Runs on this Home. Nothing leaves it.", "Runs on this Home. Nothing leaves it."), ready: true, usage: words("stays home", "stays home"),
+    { id: "local", name: words("Local coder", "Local coder"), note: words("Stays on this Home.", "Stays on this Home."), ready: true, usage: words("stays home", "stays home"),
       models: [{ value: "standard", label: words("Standard", "Standard"), detail: words("everyday coding", "everyday coding") }, { value: "boost", label: words("Boost", "Boost"), detail: words("harder tasks", "harder tasks") }, { value: "max", label: words("Max", "Max"), detail: words("the strongest", "the strongest") }],
       efforts: [], defaultModel: "standard", defaultEffort: "medium", meters: [] },
-    { id: "claude-code", name: "Claude Code", note: words("Your Claude subscription, through Claude Code", "Your Claude subscription, through Claude Code"), ready: true, usage: "41%",
+    { id: "claude-code", name: "Claude Code", note: words("Your Claude plan", "Your Claude plan"), ready: true, usage: "41%",
       models: [{ value: "fable-5.2", label: "Fable 5.2", detail: words("most capable", "most capable") }, { value: "opus-5.5", label: "Opus 5.5", detail: words("hard problems", "hard problems") }, { value: "sonnet-5.5", label: "Sonnet 5.5", detail: words("everyday coding", "everyday coding") }, { value: "haiku-5.5", label: "Haiku 5.5", detail: words("fast and light", "fast and light") }],
       efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "high",
       meters: [{ id: "week", label: words("Weekly limit", "Weekly limit"), value: words("23% used", "23% used"), percent: 23 }] },
-    { id: "codex", name: "Codex", note: words("Your ChatGPT plan, through Codex", "Your ChatGPT plan, through Codex"), ready: true, usage: "18%",
+    { id: "codex", name: "Codex", note: words("Your ChatGPT plan", "Your ChatGPT plan"), ready: true, usage: "18%",
       models: [{ value: "gpt-6-luna", label: "GPT-6 Luna", detail: words("listed by Codex", "listed by Codex") }],
       efforts: ["low", "medium", "high", "xhigh"], defaultModel: "gpt-6-luna", defaultEffort: "medium",
       meters: [{ id: "week", label: words("Week", "Week"), value: words("18% used", "18% used"), percent: 18 }] },
-    { id: "claude-api", name: "Claude API", note: words("Your API key, billed per use", "Your API key, billed per use"), ready: false, usage: "",
+    { id: "claude-api", name: "Claude API", note: words("Pay per use", "Pay per use"), ready: false, usage: "",
       models: [{ value: "opus-5.5", label: "Opus 5.5" }, { value: "sonnet-5.5", label: "Sonnet 5.5" }, { value: "haiku-5.5", label: "Haiku 5.5" }],
       efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "medium",
       meters: [{ id: "month", label: words("This month", "This month"), value: "$6.20" }, { id: "session", label: words("This session", "This session"), value: "$0.00" }] },
@@ -69,9 +69,9 @@ export const FULL_ACCESS_AVAILABLE = false;
 export interface PermissionDef { id: PermissionMode; label: string; line: string; warning?: string }
 export function permissionDefs(fullAccess: boolean = FULL_ACCESS_AVAILABLE): readonly PermissionDef[] {
   const all: PermissionDef[] = [
-    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), line: i18n._({ id: "The agent plans and makes no edits.", message: "The agent plans and makes no edits." }) },
-    { id: "ask", label: i18n._({ id: "Asks first", message: "Asks first" }), line: i18n._({ id: "Asks before edits and commands.", message: "Asks before edits and commands." }) },
-    { id: "auto_edit", label: i18n._({ id: "Auto-accept edits", message: "Auto-accept edits" }), line: i18n._({ id: "Edits files and runs commands without asking.", message: "Edits files and runs commands without asking." }) },
+    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), line: i18n._({ id: "Plans only. No edits.", message: "Plans only. No edits." }) },
+    { id: "ask", label: i18n._({ id: "Asks first", message: "Asks first" }), line: i18n._({ id: "Asks before edits or commands.", message: "Asks before edits or commands." }) },
+    { id: "auto_edit", label: i18n._({ id: "Auto-accept edits", message: "Auto-accept edits" }), line: i18n._({ id: "Edits, runs commands, no asking.", message: "Edits, runs commands, no asking." }) },
     { id: "full_access", label: i18n._({ id: "Full access", message: "Full access" }), line: i18n._({ id: "Does everything without asking.", message: "Does everything without asking." }),
       warning: i18n._({ id: "Full access lets the agent run any command without asking.", message: "Full access lets the agent run any command without asking." }) },
   ];
@@ -80,18 +80,50 @@ export function permissionDefs(fullAccess: boolean = FULL_ACCESS_AVAILABLE): rea
 export function permissionWords(mode: PermissionMode): string { return (permissionDefs(true).find((def) => def.id === mode) ?? permissionDefs(true)[1]!).label; }
 export const PERMISSION_MODES: readonly PermissionMode[] = permissionDefs().map((def) => def.id);
 
+/** What a worker's options route reported (same shape for every worker); the local coder's levels are the tier names the hub returns. */
+export interface LiveWorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string }[]; current: { model: string | null; effort: string | null } }
+export interface LiveAgentData { codex?: LiveWorkerOptions; "claude-code"?: LiveWorkerOptions; tiers?: readonly string[] }
+const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** S1: the picker's agent list. The lists come from the programs (a route that answers); a route that does not answer keeps the fixture.
+ * A worker that is not ready shows the route's own line and no lists. The Claude API row stays hidden (not available on this home). */
+export function mergeLiveAgents(fixtures: readonly CodeAgentFixture[], live: LiveAgentData): readonly CodeAgentFixture[] {
+  return fixtures.filter((agent) => agent.id !== "claude-api").map((agent): CodeAgentFixture => {
+    if (agent.id === "local") {
+      if (!live.tiers || live.tiers.length === 0) return agent;
+      const models = live.tiers.map((tier) => agent.models.find((m) => m.value === tier) ?? { value: tier, label: cap(tier) });
+      return { ...agent, models, defaultModel: models.some((m) => m.value === agent.defaultModel) ? agent.defaultModel : models[0]!.value };
+    }
+    const options = agent.id === "codex" ? live.codex : agent.id === "claude-code" ? live["claude-code"] : undefined;
+    if (!options || !Array.isArray(options.models) || !Array.isArray(options.efforts)) return agent;
+    if (options.state !== "ready") return { ...agent, ready: false, note: options.line ?? agent.note, usage: "", models: [], efforts: [], meters: [] };
+    const models = options.models.map((m) => ({ value: m.id, label: m.name, ...(m.description ? { detail: m.description } : {}) }));
+    const efforts = options.efforts.map((e) => e.id as Effort);
+    return { ...agent, ready: true, models, efforts, meters: [],
+      defaultModel: options.current.model ?? models[0]?.value ?? agent.defaultModel, defaultEffort: (options.current.effort ?? efforts[0] ?? agent.defaultEffort) as Effort };
+  });
+}
+
 export function defaultChoiceForAgent(agent: CodeAgentFixture): ComposerChoice {
   return { kind: "code", agent: agent.id, model: agent.defaultModel, effort: agent.defaultEffort };
 }
 
-/** The words the closed control shows: "Auto", the chat style, or the worker with its model and effort. */
-export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "thinking") => string): string {
+/** How much the closed picker says. One definition of where the level shows: a phone has room for the worker name only (the sheet holds the
+ * rest); where a Level control sits beside the mode (a session is open on a wider screen) the label leaves the level out; otherwise it is whole. */
+export type PickerLabelDetail = "full" | "no-level" | "name";
+export function pickerLabelDetail({ phone, levelControlVisible }: { phone: boolean; levelControlVisible: boolean }): PickerLabelDetail {
+  return phone ? "name" : levelControlVisible ? "no-level" : "full";
+}
+
+/** The words the closed control shows: "Auto", the chat style, or the worker with its model and effort (less, per `detail`). */
+export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "thinking") => string, detail: PickerLabelDetail = "full"): string {
   if (choice.kind === "auto") return i18n._({ id: "Auto", message: "Auto" });
   if (choice.kind === "chat") return chatWord(choice.id);
   const agent = codeAgentFixtures().find((entry) => entry.id === choice.agent);
   if (!agent) return i18n._({ id: "Auto", message: "Auto" });
+  if (detail === "name") return agent.name;
   const model = agent.models.find((entry) => entry.value === choice.model)?.label ?? choice.model;
-  if (agent.id === "local") return `${agent.name} \u00b7 ${model}`;
+  if (agent.id === "local") return detail === "no-level" ? agent.name : `${agent.name} \u00b7 ${model}`;
   return `${agent.name} \u00b7 ${model} \u00b7 ${choice.effort}`;
 }
 
@@ -162,11 +194,11 @@ export interface ComposerSlash { id: string; label: string; description: string;
 /** The five composer commands, for a person with coding on. */
 export function composerSlashCommands(handlers: SlashHandlers): ComposerSlash[] {
   return [
-    { id: "mode", label: "/mode", description: i18n._({ id: "Change how much the agent asks first", message: "Change how much the agent asks first" }), execute: handlers.openPermission },
+    { id: "mode", label: "/mode", description: i18n._({ id: "Set how much it asks", message: "Set how much it asks" }), execute: handlers.openPermission },
     { id: "model", label: "/model", description: i18n._({ id: "Choose who answers", message: "Choose who answers" }), execute: handlers.openPicker },
-    { id: "stop", label: "/stop", description: i18n._({ id: "Stop the answer in progress", message: "Stop the answer in progress" }), execute: handlers.stop },
-    { id: "new", label: "/new", description: i18n._({ id: "Start a new conversation", message: "Start a new conversation" }), execute: handlers.newChat },
-    { id: "plan", label: "/plan", description: i18n._({ id: "Plan first, change nothing yet", message: "Plan first, change nothing yet" }), execute: handlers.plan },
+    { id: "stop", label: "/stop", description: i18n._({ id: "Stop the answer", message: "Stop the answer" }), execute: handlers.stop },
+    { id: "new", label: "/new", description: i18n._({ id: "New conversation", message: "New conversation" }), execute: handlers.newChat },
+    { id: "plan", label: "/plan", description: i18n._({ id: "Plan, change nothing", message: "Plan, change nothing" }), execute: handlers.plan },
   ];
 }
 

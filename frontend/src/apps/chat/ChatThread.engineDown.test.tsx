@@ -167,7 +167,7 @@ describe("Send", () => {
     fireEvent.change(input, { target: { value: "hello" } });
     await waitFor(() => expect(input.value).toBe("hello"));
     expect(isDisabled(view.getByRole("button", { name: /^Send/ }))).toBe(true);
-    expect(view.container.querySelector('[data-slot="message-queue"]')).toBeNull();
+    expect(view.container.querySelector('[data-slot="queued-chips"]')).toBeNull();
   });
 });
 

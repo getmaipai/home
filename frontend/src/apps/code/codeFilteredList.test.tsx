@@ -119,7 +119,7 @@ describe("the Code screen under filtered_view", () => {
     await waitFor(() => expect(listRequests.some((u) => u.searchParams.get("q") === "app-2")).toBe(true));
     await waitFor(() => expect(names()).toEqual(["Session 2"]));
     fireEvent.change(box(), { target: { value: "nothing-like-it" } });
-    expect(await within(document.body).findByText("No session matches that. Clear the search to see them all.")).toBeTruthy();
+    expect(await within(document.body).findByText("No match. Clear the search.")).toBeTruthy();
   });
   test("the archived toggle shows the server's archived count and asks for archived rows only when opened", async () => {
     open();
@@ -193,7 +193,7 @@ describe("the Code screen under filtered_view", () => {
   test("an empty {} reply is an empty list and never throws", async () => {
     emptyReply = true;
     open();
-    expect(await within(document.body).findByText("Your sessions will show up here. Start one with New session.")).toBeTruthy();
+    expect(await within(document.body).findByText("No sessions yet. Start one.")).toBeTruthy();
     expect(rows().length).toBe(0);
   });
   test("a phone shows the list as the page itself, with New session opening the composer", async () => {

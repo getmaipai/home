@@ -6,6 +6,7 @@ import type { CodeSession } from "@/apps/code/codeApi";
 import { waitsOnOwner } from "@/apps/code/codeList";
 import { whereWords } from "@/apps/code/SessionRow";
 import { stateWord } from "@/apps/code/codeTranscript";
+import { workerIconOfKind } from "@/shell/composer/workerIcons";
 
 export type RowKind = "chat" | "code" | "picture" | "video" | "song" | "voice";
 /** The kit icon for the kind of the last activity. */
@@ -42,30 +43,21 @@ export function compactWaited(since: string, now: Date = new Date()): string {
   return i18n._({ id: "{n}d", message: "{n}d", values: { n: Math.floor(minutes / 1440) } });
 }
 
-const agentName = (kind: CodeSession["agent_kind"]): string => ({
-  local: i18n._({ id: "Local", message: "Local" }),
-  codex: i18n._({ id: "Codex", message: "Codex" }),
-  claude_code: i18n._({ id: "Claude Code", message: "Claude Code" }),
-  claude_helper: i18n._({ id: "Claude Code helper", message: "Claude Code helper" }),
-})[kind ?? "local"];
-
 const running = (s: CodeSession) => s.state === "working" || s.state === "starting" || s.state === "queued";
 const failed = (s: CodeSession) => s.state === "failed" || s.state === "blocked";
 
-/** What the session is doing now, in a few plain words. */
-function activity(s: CodeSession): string {
-  if (s.state === "needs_you") return s.waiting_reason ?? i18n._({ id: "needs you", message: "needs you" });
-  if (failed(s)) return s.failure ?? stateWord(s.state);
-  if (s.state === "working") return i18n._({ id: "working", message: "working" });
-  if (s.state === "starting") return i18n._({ id: "starting", message: "starting" });
-  if (s.state === "queued") return i18n._({ id: "waiting its turn", message: "waiting its turn" });
+/** The one fact on line two of a coding row, at most four words. A row that needs you says only that (the question lives in the chat); who works shows as the icon, not words. */
+function rowLine(s: CodeSession, helpers: number, lifted: boolean): string {
+  if (lifted) return stateWord("needs_you");
+  if (failed(s)) return stateWord(s.state);
+  if (running(s)) return helpers > 0 ? i18n._({ id: "{count, plural, one {# helper working} other {# helpers working}}", message: "{count, plural, one {# helper working} other {# helpers working}}", values: { count: helpers } }) : stateWord(s.state);
   if (s.changes.files > 0) return i18n._({ id: "{count, plural, one {# file changed} other {# files changed}}", message: "{count, plural, one {# file changed} other {# files changed}}", values: { count: s.changes.files } });
   return stateWord(s.state);
 }
 
 const join = (...parts: (string | null | undefined | false)[]): string => parts.filter((p): p is string => Boolean(p)).join(" · ");
 
-export function buildSidebarRows({ threads, sessions, codingOn, now = new Date() }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; now?: Date }): Record<string, ThreadListRowInfo> {
+export function buildSidebarRows({ threads, sessions, codingOn }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; now?: Date }): Record<string, ThreadListRowInfo> {
   const out: Record<string, ThreadListRowInfo> = {};
   const byId = new Map(sessions.map((s) => [s.id, s] as const));
   const threadOf = new Map<string, string>();
@@ -87,21 +79,13 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
     const lifted = own || waitingKids.length > 0;
     const parentThread = s.parent_session_id ? threadOf.get(s.parent_session_id) : undefined;
     const nested = parentThread !== undefined && kids.get(s.parent_session_id!)?.some((k) => k.id === s.id) === true;
-    const waitSince = [...(own ? [s] : []), ...waitingKids].map((w) => w.last_activity_at).sort()[0];
-    const helpersWord = helpers.length > 0 ? i18n._({ id: "{count, plural, one {# helper} other {# helpers}}", message: "{count, plural, one {# helper} other {# helpers}}", values: { count: helpers.length } }) : "";
-    // A child names its worker; a parent says where and who works, then counts its helpers; a finished or waiting one just says what happened.
-    const line = nested
-      ? join(agentName(s.agent_kind), activity(s))
-      : own || failed(s) || s.state === "done" || s.state === "idle"
-        ? join(whereWords(s.repo), activity(s), helpersWord)
-        : join(whereWords(s.repo), [`${agentName(s.agent_kind)} ${activity(s)}`, helpersWord].filter(Boolean).join(", "));
+    const line = rowLine(s, helpers.length, lifted);
     out[t.id] = {
-      icon: KIND_ICON.code,
+      icon: workerIconOfKind(s.agent_kind),
       line,
       ...(running(s) ? { running: true } : {}),
       ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : {}),
       ...(lifted && !nested ? { attention: true } : {}),
-      ...(lifted && waitSince ? { waited: compactWaited(waitSince, now) } : {}),
       ...(nested && parentThread ? { parentId: parentThread } : {}),
     };
   }

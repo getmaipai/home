@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { ChatHeader } from "@maipai/ui/src/elements/chat-header";
 import { ChatWorkspaceFooter } from "@/shell/ChatWorkspaceFooter";
+import { setEmbeddedThread } from "@/shell/chatWorkspacePane";
 import { RightPane } from "@maipai/ui/src/elements/right-pane";
 import { TierChip, TierSegment, type TierId } from "@maipai/ui/src/elements/tier-segment";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
@@ -20,9 +21,11 @@ import { unsettled, withPending, type PendingMessage } from "./threadWindow";
 import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
-import { stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
+import { activityLine } from "./codeActivity";
+import { freeSlotWords, stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_ENVIRONMENTS_KEY, CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
+import { OPEN_SESSION_ALLOWANCES_EVENT } from "@/shell/workspacePaneSignal";
 import { NewSessionChoices } from "./NewSessionChoices";
 import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
 import { TerminalPane } from "./TerminalPane";
@@ -77,6 +80,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const [surface, setSurface] = useState<"chat" | "terminal">("chat");
   // A session opens on its chat, whatever the last one was left on.
   useEffect(() => { setSurface("chat"); }, [id]);
+  useEffect(() => { if (!embedded) return; setEmbeddedThread(id); return () => setEmbeddedThread(null); }, [embedded, id]);
   // CODE-NOTIFY-01: the alert opens this screen, so the card that waits is brought to the middle once per opening. After that the scroll belongs to the person.
   const threadBox = useRef<HTMLDivElement | null>(null);
   const scrolledFor = useRef<string | null>(null);
@@ -125,6 +129,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const [paneTab, setPaneTab] = useState("changes");
   /** W3-G: the "Runs in" sheet, open from the header. */
   const [permissionsOpen, setPermissionsOpen] = useState(false);
+  useEffect(() => { if (!embedded) return; const open = () => setPermissionsOpen(true); window.addEventListener(OPEN_SESSION_ALLOWANCES_EVENT, open); return () => window.removeEventListener(OPEN_SESSION_ALLOWANCES_EVENT, open); }, [embedded]);
   const [newOpen, setNewOpen] = useState(false);
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
 
@@ -132,7 +137,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const environments = useQuery({ queryKey: CODE_ENVIRONMENTS_KEY, queryFn: codeApi.environments, retry: false, enabled: view.data?.session.environment_id?.startsWith("cenv-pc") === true });
   const tree = useQuery({ queryKey: ["code-tree", id, view.data?.session.last_activity_at], queryFn: () => codeApi.tree(id), retry: false, enabled: view.data !== undefined });
   const [now, setNow] = useState(() => Date.now());
-  const readiness = useCodeReadiness();
+  const readiness = useCodeReadiness(true, view.data?.session.state);
   const ready = useQuery({ queryKey: ["code-ready"], queryFn: codeApi.ready, retry: false, enabled: false });
   const own = messages.data?.messages ?? [];
   // Where a chat became a coding chat: the session's own notice when it has one, else one line made here, right after the plain turns.
@@ -203,7 +208,13 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   }
 
   const useStandard = waiting?.offers_standard ? [{ label: i18n._({ id: "Use Standard for this message", message: "Use Standard for this message" }), onSelect: () => void run(() => codeApi.useStandard(id, waiting.turn_id), i18n._({ id: "That message is not waiting for Max any more.", message: "That message is not waiting for Max any more." })) }] : [];
-  const statusLine = waiting?.line ?? view.data.coding_notice ?? (session.state === "needs_you" ? waitingWords() : stateWord(session.state));
+  const statusLine = waiting?.line ?? (session.state === "needs_you" ? waitingWords() : stateWord(session.state));
+  // One readiness state, one notice (useCodeReadiness): starting, not ready and paused speak through the composer notice alone; the free-slot line shows only while Coding is ready.
+  const waitReason = (waiting as { reason?: string } | null)?.reason ?? "";
+  const freeSlot = readiness.state === "ready" && waiting !== null && (!waiting.line || /^coding\..*sessions$/.test(waitReason));
+  const quietNotices = [...notices.map((n) => n.text), ...(freeSlot ? [freeSlotWords()] : [])];
+  // S5: only the newest page of a long transcript is loaded, so its counts would be too small; the line then says only when the session was last active.
+  const activity = activityLine({ messages: own, running: busyNow, now: busyNow ? now : Date.now(), lastActivityAt: session.last_activity_at, partial: messages.data?.hasEarlier === true });
   const [first, ...rest] = tabs;
   const pane = <RightPane open={paneOpen} onOpenChange={setPaneOpen} pinned={phone ? false : pinned} onPinnedChange={setPinned} companionTab={first!} tabs={rest} activeTab={paneTab} onActiveTabChange={setPaneTab} avatar={null} pinLabel={i18n._({ id: "Keep open", message: "Keep open" })} closeLabel={i18n._({ id: "Close", message: "Close" })} label={i18n._({ id: "Session details", message: "Session details" })} />;
 
@@ -237,7 +248,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
             onSend={(message) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
               return run(async () => { try { await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
-            state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
+            state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: quietNotices, activity, onCompact: async () => { const answer = await codeApi.compact(id); await refresh(); return answer.message; }, held: useStandard, speaker: view.data.speaker,
               notice: embedded ? <ComputerNotice quiet level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: stageStart(list, now) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),

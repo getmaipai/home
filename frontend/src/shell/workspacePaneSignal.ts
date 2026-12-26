@@ -20,3 +20,7 @@ export function requestOpenWorkspacePane(): void { window.dispatchEvent(new Even
 /** The phone meta row's files count asks for the pane on its Changes tab. One name, owned here. */
 export const OPEN_WORKSPACE_CHANGES_EVENT = "maipai:open-workspace-changes";
 export function requestOpenWorkspaceChanges(): void { window.dispatchEvent(new Event(OPEN_WORKSPACE_CHANGES_EVENT)); }
+
+/** The phone meta row's "Allowed for this session" entry asks the coding session view to open its allowances sheet (the one PermissionSheet). */
+export const OPEN_SESSION_ALLOWANCES_EVENT = "maipai:open-session-allowances";
+export function requestOpenSessionAllowances(): void { window.dispatchEvent(new Event(OPEN_SESSION_ALLOWANCES_EVENT)); }

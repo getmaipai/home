@@ -45,22 +45,29 @@ describe("coding off", () => {
 });
 
 describe("coding rows", () => {
-  test("a working session shows the activity glyph, its project and who works", () => {
+  test("the worker shows as its own icon, never as words", () => {
+    const icon = (kind: CodeSession["agent_kind"]) => buildSidebarRows({ threads: [thread("t", { codingSessionId: "s" })], sessions: [session("s", { agent_kind: kind })], codingOn: true, now }).t;
+    expect(icon("claude_code")?.icon).toBe("terminal");
+    expect(icon("codex")?.icon).toBe("code");
+    expect(icon("local")?.line).toBe("Ready");
+  });
+  test("a working session shows the activity glyph and one word", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "working" })], codingOn: true, now });
-    expect(rows.t).toMatchObject({ icon: "code", running: true, line: "clover-site · Local working" });
+    expect(rows.t).toMatchObject({ icon: "cpu", running: true, line: "Working" });
   });
-  test("a waiting session pins to Needs you with the time waited and an amber badge", () => {
+  test("a waiting session pins to Needs you with an amber badge and no time or question", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "needs_you", agent_kind: "claude_code", waiting_reason: "Asks to install a package", last_activity_at: ago(11) })], codingOn: true, now });
-    expect(rows.t).toMatchObject({ icon: "code", badge: "needs_you", attention: true, waited: "11m", line: "clover-site · Asks to install a package" });
+    expect(rows.t).toMatchObject({ icon: "terminal", badge: "needs_you", attention: true, line: "Needs you" });
+    expect(rows.t?.waited).toBeUndefined();
   });
-  test("a failed session gets the red badge and says why", () => {
+  test("a failed session gets the red badge and one short word", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "failed", failure: "The mail host refused the login." })], codingOn: true, now });
-    expect(rows.t).toMatchObject({ badge: "failed", line: "clover-site · The mail host refused the login." });
+    expect(rows.t).toMatchObject({ badge: "failed", line: "The agent stopped" });
     expect(rows.t?.attention).toBeUndefined();
   });
   test("a finished session counts its changed files", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1" })], sessions: [session("s1", { state: "done", changes: { files: 3, additions: 1, deletions: 1 } })], codingOn: true, now });
-    expect(rows.t?.line).toBe("clover-site · 3 files changed");
+    expect(rows.t?.line).toBe("3 files changed");
   });
 });
 
@@ -78,12 +85,15 @@ describe("sub-sessions", () => {
     expect(rows.tp?.parentId).toBeUndefined();
   });
   test("the parent line counts its helpers", () => {
-    expect(rows.tp?.line).toBe("clover-site · Local working, 3 helpers");
-    expect(rows.t1?.line).toBe("Codex · working");
+    const calm = buildSidebarRows({ threads: [thread("tp", { codingSessionId: "p" }), thread("t1", { codingSessionId: "c1" }), thread("t3", { codingSessionId: "c3" })], sessions: sessions.filter((x) => x.id !== "c2"), codingOn: true, now });
+    expect(calm.tp?.line).toBe("2 helpers working");
+    expect(rows.t1?.line).toBe("Working");
   });
   test("a child's needs-you bubbles to the parent: badge, Needs you pin and the child's wait", () => {
-    expect(rows.t2).toMatchObject({ badge: "needs_you", line: "Claude Code · Asks to install a package" });
-    expect(rows.tp).toMatchObject({ badge: "needs_you", attention: true, waited: "2m" });
+    expect(rows.t2).toMatchObject({ badge: "needs_you", line: "Needs you" });
+    expect(rows.t2?.waited).toBeUndefined();
+    expect(rows.tp).toMatchObject({ badge: "needs_you", attention: true, line: "Needs you" });
+    expect(rows.tp?.waited).toBeUndefined();
   });
   test("a child whose parent has no row stands on its own", () => {
     const alone = buildSidebarRows({ threads: [thread("t1", { codingSessionId: "c1" })], sessions, codingOn: true, now });
@@ -138,7 +148,7 @@ describe("last-activity kind from the hub", () => {
 describe("top-level rows lead with project and activity", () => {
   test("a project row reads project, activity; a chat without a project reads its last line", () => {
     const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s" }), thread("u", { preview: "Plan the trip" })], sessions: [session("s", { state: "idle", changes: { files: 2, additions: 1, deletions: 1 } })], codingOn: true, now });
-    expect(rows.t?.line).toBe("clover-site · 2 files changed");
+    expect(rows.t?.line).toBe("2 files changed");
     expect(rows.u?.line).toBe("Plan the trip");
   });
 });

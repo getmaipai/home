@@ -38,24 +38,24 @@ export function CodingSessionDialogs({ sessionId, action, onActionClose, onGone 
       {action === "end" ? (
         <DestructiveConfirm
           message={i18n._({ id: "End this session?", message: "End this session?" })}
-          detail={i18n._({ id: "The work in progress stops now. The chat and its files stay, and you can start a new session in this chat.", message: "The work in progress stops now. The chat and its files stay, and you can start a new session in this chat." })}
+          detail={i18n._({ id: "Work stops now. Chat and files stay.", message: "Work stops now. Chat and files stay." })}
           confirmLabel={i18n._({ id: "End session", message: "End session" })}
           busyLabel={i18n._({ id: "Ending", message: "Ending" })}
           cancelLabel={i18n._({ id: "Keep going", message: "Keep going" })}
           busy={busy}
-          onConfirm={() => void run(() => codeApi.stop(sessionId), onActionClose, i18n._({ id: "The session did not end. Try again in a moment.", message: "The session did not end. Try again in a moment." }))}
+          onConfirm={() => void run(() => codeApi.stop(sessionId), onActionClose, i18n._({ id: "The session did not end. Try again.", message: "The session did not end. Try again." }))}
           onCancel={onActionClose}
         />
       ) : null}
       {action === "delete" ? (
         <DestructiveConfirm
           message={i18n._({ id: "Delete this session?", message: "Delete this session?" })}
-          detail={i18n._({ id: "It moves to Trash with its changes and notes, and the chat stays without a workspace.", message: "It moves to Trash with its changes and notes, and the chat stays without a workspace." })}
+          detail={i18n._({ id: "Goes to Trash with its changes. The chat stays.", message: "Goes to Trash with its changes. The chat stays." })}
           confirmLabel={i18n._({ id: "Delete session", message: "Delete session" })}
           busyLabel={i18n._({ id: "Deleting", message: "Deleting" })}
           cancelLabel={i18n._({ id: "Keep it", message: "Keep it" })}
           busy={busy}
-          onConfirm={() => void run(() => codeApi.remove(sessionId), () => { onActionClose(); onGone(); }, i18n._({ id: "The session was not deleted. Try again in a moment.", message: "The session was not deleted. Try again in a moment." }))}
+          onConfirm={() => void run(() => codeApi.remove(sessionId), () => { onActionClose(); onGone(); }, i18n._({ id: "The session was not deleted. Try again.", message: "The session was not deleted. Try again." }))}
           onCancel={onActionClose}
         />
       ) : null}
@@ -64,10 +64,10 @@ export function CodingSessionDialogs({ sessionId, action, onActionClose, onGone 
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{i18n._({ id: "Start a helper", message: "Start a helper" })}</DialogTitle>
-            <DialogDescription>{i18n._({ id: "{name} works on its own task beside this session and reports back here.", message: "{name} works on its own task beside this session and reports back here.", values: { name: KIND_NAMES[helperKind ?? ""] ?? helperKind } })}</DialogDescription>
+            <DialogDescription>{i18n._({ id: "{name} takes a side task, reports back.", message: "{name} takes a side task, reports back.", values: { name: KIND_NAMES[helperKind ?? ""] ?? helperKind } })}</DialogDescription>
           </DialogHeader>
           <Input value={brief} onChange={(e) => setBrief(e.target.value)} aria-label={i18n._({ id: "What should the helper do?", message: "What should the helper do?" })} placeholder={i18n._({ id: "What should the helper do?", message: "What should the helper do?" })} />
-          {error && helperKind ? <p role="alert" className="text-caption text-muted-foreground">{error}</p> : null}
+          {error && helperKind ? <p role="alert" className="text-supporting text-muted-foreground">{error}</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" disabled={busy} onClick={() => setHelperKind(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
             <Button type="button" disabled={busy || !brief.trim()} onClick={() => void run(() => codeApi.startHelper(sessionId, helperKind!, brief.trim()), () => setHelperKind(null), i18n._({ id: "This hub cannot start helpers yet. Update Home and try again.", message: "This hub cannot start helpers yet. Update Home and try again." }))}>{busy ? i18n._({ id: "Starting", message: "Starting" }) : i18n._({ id: "Start helper", message: "Start helper" })}</Button>

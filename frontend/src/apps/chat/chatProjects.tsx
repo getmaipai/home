@@ -142,7 +142,7 @@ export function useChatProjects({ person, temporary, onNewChatStarted, runtime }
       }}
       labels={{
         title: i18n._({ id: "New project", message: "New project" }),
-        summary: i18n._({ id: "Name the project and set its icon and instructions.", message: "Name the project and set its icon and instructions." }),
+        summary: i18n._({ id: "Name, icon, instructions.", message: "Name, icon, instructions." }),
         instructionsHelp: "These instructions shape answers in this project.",
       }}
     />

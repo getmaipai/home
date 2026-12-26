@@ -6,12 +6,12 @@ import { FULL_ACCESS_AVAILABLE, permissionDefs, permissionWords, type Permission
 
 /** The session mode for a coding session, one quiet select. A change applies to the next turn. A mode with a warning (Full access) shows it in
  * the menu and applies only after a second tap on "Allow". Muted tones only; the accent stays on send and "needs you". */
-export function ModeControl({ mode, onMode, fullAccess = FULL_ACCESS_AVAILABLE }: { mode: PermissionMode; onMode: (mode: PermissionMode) => void; fullAccess?: boolean }) {
+export function ModeControl({ mode, label, onMode, fullAccess = FULL_ACCESS_AVAILABLE }: { mode: PermissionMode; label?: string; onMode: (mode: PermissionMode) => void; fullAccess?: boolean }) {
   const [confirming, setConfirming] = useState<{ id: PermissionMode; warning: string } | null>(null);
   const defs = permissionDefs(fullAccess);
   return (
     <span data-slot="mode-control" className="inline-flex"><DropdownMenu onOpenChange={(open) => { if (!open) setConfirming(null); }}>
-      <DropdownMenuTrigger asChild><Button variant="ghost" size="xs" data-fact="mode" aria-label={i18n._({ id: "Session mode", message: "Session mode" })} className="text-muted-foreground">{permissionWords(mode)}</Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button variant="ghost" size="xs" data-fact="mode" aria-label={i18n._({ id: "Session mode", message: "Session mode" })} className="text-muted-foreground">{label ?? permissionWords(mode)}</Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {confirming ? <>
           <p className="max-w-64 px-2 py-1.5 text-supporting text-muted-foreground">{confirming.warning}</p>

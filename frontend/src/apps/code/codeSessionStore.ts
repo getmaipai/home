@@ -18,6 +18,12 @@ export function parseSessionFrames(buffer: string, chunk: string): { frames: Ses
       const value = JSON.parse(line) as Partial<SessionStreamFrame>;
       if (value.type === "heartbeat" || value.type === "end") frames.push(value as SessionStreamFrame);
       else if ((value.type === "coding_message" || value.type === "coding_message_update") && typeof value.seq === "number" && value.data) frames.push(value as SessionStreamFrame);
+      // S8: a frame type this screen does not know is never lost: one that carries a message is kept as a message, one that does not still asks for a refresh.
+      else if (typeof value.type === "string") {
+        const carried = value as { seq?: unknown; data?: unknown };
+        if (typeof carried.seq === "number" && carried.data && typeof carried.data === "object" && Array.isArray((carried.data as { parts?: unknown }).parts)) frames.push({ seq: carried.seq, type: "coding_message", data: carried.data as CodeMessage });
+        else frames.push({ type: "heartbeat" });
+      }
     } catch { /* Ignore an invalid line and keep reading the stream. */ }
   }
   return { frames, rest };

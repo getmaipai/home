@@ -115,10 +115,12 @@ export function useChatComposerNotice(person: Pick<Roster, "role" | "age_band">)
   const minor = person.age_band !== "adult";
   const apps = useStatusApps().data;
   if (readiness.hubDown) {
+    // One short line per state, the same shape as Coding's ("X is starting", "X is not ready" plus Fix); the dot follows the state. A child keeps the child words.
+    const offline = readiness.hubDown === "offline";
     const text = person.age_band === "child"
-      ? (readiness.hubDown === "offline" ? i18n._({ id: "I'm taking a break. Ask a grown-up.", message: "I'm taking a break. Ask a grown-up." }) : i18n._({ id: "One moment. Back soon.", message: "One moment. Back soon." }))
-      : (readiness.hubDown === "offline" ? i18n._({ id: "The AI isn't answering.", message: "The AI isn't answering." }) : i18n._({ id: "One moment. Back soon.", message: "One moment. Back soon." }));
-    return { text, repairsLink: readiness.hubDown === "offline" && isOwnerOrAdminRole(person.role) ? i18n._({ id: "Check Repairs", message: "Check Repairs" }) : null };
+      ? (offline ? i18n._({ id: "I'm taking a break. Ask a grown-up.", message: "I'm taking a break. Ask a grown-up." }) : i18n._({ id: "One moment. Back soon.", message: "One moment. Back soon." }))
+      : (offline ? i18n._({ id: "Chat is not ready", message: "Chat is not ready" }) : i18n._({ id: "Chat is starting", message: "Chat is starting" }));
+    return { text, repairsLink: offline && isOwnerOrAdminRole(person.role) ? i18n._({ id: "Fix", message: "Fix" }) : null, level: offline ? "red" : "amber" };
   }
   // TIER-HOME-03: chat is on its simpler model while a Max job runs. It still answers, so this is a line, never a hold on Send.
   if (chatAvailability(health) === "ready" && (health?.cause as string | undefined) === "tier_reduced" && notice) {

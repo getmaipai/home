@@ -36,20 +36,20 @@ export function PermissionSheet({ open, onOpenChange, session, isPhone }: { open
     <SheetContent side={isPhone ? "bottom" : "right"}>
       <SheetHeader>
         <SheetTitle>{i18n._({ id: "Runs in", message: "Runs in" })}</SheetTitle>
-        <SheetDescription>{i18n._({ id: "Where this session works and what it may do without asking again.", message: "Where this session works and what it may do without asking again." })}</SheetDescription>
+        <SheetDescription>{i18n._({ id: "Where it runs and what it may do.", message: "Where it runs and what it may do." })}</SheetDescription>
       </SheetHeader>
       <div className="px-4 pb-4"><Stack gap="tight" data-slot="code-permissions">
         <p className="text-row">{repoLine(session.repo)}</p>
         <p className="text-supporting">{modeName(session.mode)}</p>
-        <p className="text-supporting">{i18n._({ id: "Network: only the hosts you allow", message: "Network: only the hosts you allow" })}</p>
+        <p className="text-supporting">{i18n._({ id: "Network: allowed hosts only", message: "Network: allowed hosts only" })}</p>
         <h3 className="text-row">{i18n._({ id: "Allowed for this session", message: "Allowed for this session" })}</h3>
-        {allowances.isError ? <ErrorState title={codeErrorLine(allowances.error, i18n._({ id: "Could not read what this session allows. Check your connection, then open the sheet again.", message: "Could not read what this session allows. Check your connection, then open the sheet again." }))} retrying={allowances.isFetching} onRetry={() => void allowances.refetch()} layout="inline" /> : null}
+        {allowances.isError ? <ErrorState title={codeErrorLine(allowances.error, i18n._({ id: "Could not load allowances. Check your connection, then retry.", message: "Could not load allowances. Check your connection, then retry." }))} retrying={allowances.isFetching} onRetry={() => void allowances.refetch()} layout="inline" /> : null}
         {listed.length === 0 && !allowances.isError ? <p className="text-supporting">{i18n._({ id: "Nothing yet.", message: "Nothing yet." })}</p> : null}
         {listed.map((allowance) => <div key={allowance.id} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
           <span className="max-w-full min-w-0 font-mono text-row wrap-anywhere" title={`${effectWords(allowance.effect)}: ${allowance.detail}`}>{allowance.detail}</span>
           <div className="shrink-0"><Button size="sm" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate(allowance.id)}>{i18n._({ id: "Remove allowance", message: "Remove allowance" })}</Button></div>
         </div>)}
-        {remove.isError ? <ErrorState title={codeErrorLine(remove.error, i18n._({ id: "That allowance is still on the list. Open the sheet again to see what stands.", message: "That allowance is still on the list. Open the sheet again to see what stands." }))} retrying={remove.isPending} onRetry={() => void allowances.refetch()} layout="inline" /> : null}
+        {remove.isError ? <ErrorState title={codeErrorLine(remove.error, i18n._({ id: "Allowance not removed. Try again.", message: "Allowance not removed. Try again." }))} retrying={remove.isPending} onRetry={() => void allowances.refetch()} layout="inline" /> : null}
       </Stack></div>
     </SheetContent>
   </Sheet></>;

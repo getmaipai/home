@@ -82,6 +82,7 @@ if [ "$("$R/bin/bun" --version 2>/dev/null || true)" != "$BUNV" ]; then
   grep " bun-linux-$b.zip\$" bun.sums | sed "s/bun-linux-$b.zip/bun.zip/" | sha256sum -c - >/dev/null
   unzip -oq bun.zip && mv "bun-linux-$b/bun" "$R/bin/bun"
 fi
+ln -sf bun "$R/bin/bunx"   # tests call bunx (lingui extract, the bundle check); the release zip ships only bun
 if [ -n "$DENOV" ] && [ "$("$R/bin/deno" --version 2>/dev/null | awk 'NR==1{print $2}')" != "$DENOV" ]; then
   curl -fsSL --max-time 300 -o deno.zip "https://github.com/denoland/deno/releases/download/v$DENOV/deno-$d-unknown-linux-gnu.zip"
   curl -fsSL --max-time 60 -o deno.sum "https://github.com/denoland/deno/releases/download/v$DENOV/deno-$d-unknown-linux-gnu.zip.sha256sum"
@@ -156,12 +157,16 @@ temp() { local m=0 v f; for f in ${TEMPF:-/sys/class/thermal/thermal_zone*/temp}
 free_mb=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999)
 [ "$free_mb" -ge "$MINFREE" ] || { echo "REMOTE-LOW-MEMORY $free_mb"; exit 99; }
 [ "$(temp)" -lt $((MAXC - 10)) ] || { echo "REMOTE-RC=143 PEAK-C=$(temp) HOT=1"; exit 143; }
+# Folders of worktrees that have not run here for two weeks are removed, so finished sessions do not fill the disk.
+find "$R/trees" -mindepth 2 -maxdepth 2 -name .remote-test-files -mtime +14 2>/dev/null | while IFS= read -r old; do rm -rf "$(dirname "$old")"; done
 # Files that left the worktree since the last copy go away here too, so a deleted test cannot keep running.
 find . -type f ! -path '*/node_modules/*' ! -name '.remote-test*' ! -name .deps-hash | sed 's|^\./||' | sort > .remote-test-have
 sort .remote-test-files | comm -23 .remote-test-have - | while IFS= read -r f; do rm -f -- "$f"; done
 h=$(cat bun.lock package.json backend/package.json frontend/package.json 2>/dev/null | sha256sum | cut -c1-16)
 if [ "$(cat .deps-hash 2>/dev/null)" != "$h" ] || [ ! -d node_modules ]; then
   timeout 600 bun install --frozen-lockfile --force > .remote-test-install.log 2>&1 || { tail -20 .remote-test-install.log; echo "REMOTE-INSTALL-FAILED"; exit 96; }
+  # Fill the Deno cache the way scripts/install.sh does. With an empty cache about 25 sandbox tests skip without a word (denoGate.test.ts).
+  if command -v deno >/dev/null 2>&1; then for e in backend/packages/*/handler_test.ts; do [ -f "$e" ] && DENO_NO_PACKAGE_JSON=1 timeout 120 deno cache --no-check "$e" >/dev/null 2>&1; done; fi
   echo "$h" > .deps-hash
 fi
 flock -u 9
@@ -201,6 +206,13 @@ RC="${VERDICT#REMOTE-RC=}"; RC="${RC%% *}"
 PEAK="$(echo "$VERDICT" | sed -n 's/.*PEAK-C=\([0-9]*\).*/\1/p')"
 case "$VERDICT" in *HOT=1*) not_run "the remote was too hot (${PEAK} C, limit ${MAXC} C) and the run was stopped; let it cool, then use fewer shards" ;; esac
 TAIL="(remote, not a gate result)${WAITED:-} ${TOOK}s peak ${PEAK} C log $LOG"
+# A failure in a file that is known to behave differently on the remote is flagged before the result line.
+UNTRUSTED="$HERE/remote-test-untrusted.txt"
+if [ "$RC" != 0 ] && [ -f "$UNTRUSTED" ]; then
+  if [ "$MODE" = files ]; then
+    for f in "${TARGETS[@]}"; do cause="$(awk -F'\t' -v f="${f#./}" '$1==f{print $2}' "$UNTRUSTED")"; [ -z "$cause" ] || say "note: ${f#./} cannot be trusted on the remote: $cause"; done
+  else say "note: $(grep -c "^$WS/" "$UNTRUSTED") $WS files cannot be trusted on the remote (scripts/jobs/remote-test-untrusted.txt); check the failing files against it"; fi
+fi
 case "$RC" in
   0) say "PASS $LABEL $TAIL"; exit 0 ;;
   124) say "TIMEOUT $LABEL after ${MINUTES}m $TAIL"; exit 124 ;;

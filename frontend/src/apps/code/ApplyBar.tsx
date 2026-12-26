@@ -20,7 +20,7 @@ type Phase =
   | { kind: "undone" }
   | { kind: "error"; line: string; files: string[] };
 
-const failed = () => i18n._({ id: "The apply did not go through. Check the session is still running, then try again.", message: "The apply did not go through. Check the session is still running, then try again." });
+const failed = () => i18n._({ id: "Apply failed. Check the session is running, then try again.", message: "Apply failed. Check the session is running, then try again." });
 
 export function ApplyBar({ sessionId, busy }: { sessionId: string; busy: boolean }) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -64,9 +64,9 @@ export function ApplyBar({ sessionId, busy }: { sessionId: string; busy: boolean
   return <Stack data-slot="code-apply-bar" gap="tight">
     {phase.kind === "idle" ? <Stack row gap="tight" className="items-center">
       <Button size="sm" disabled={busy || loading} onClick={() => void loadPlan()}><FolderIcon aria-hidden />{i18n._({ id: "Apply to my folder", message: "Apply to my folder" })}</Button>
-      <p className="text-supporting text-muted-foreground">{i18n._({ id: "See what changes first. You can undo it.", message: "See what changes first. You can undo it." })}</p>
+      <p className="text-supporting text-muted-foreground">{i18n._({ id: "Preview first. You can undo.", message: "Preview first. You can undo." })}</p>
     </Stack> : null}
-    {phase.kind === "nothing" ? <Confirmation icon="check" sentence={i18n._({ id: "There is nothing new to apply.", message: "There is nothing new to apply." })} /> : null}
+    {phase.kind === "nothing" ? <Confirmation icon="check" sentence={i18n._({ id: "Nothing new to apply.", message: "Nothing new to apply." })} /> : null}
     {phase.kind === "plan" ? <>
       <p className="text-body">{i18n._({ id: "{added} added, {modified} modified, {deleted} deleted", message: "{added} added, {modified} modified, {deleted} deleted", values: { added: phase.plan.added.length, modified: phase.plan.modified.length, deleted: phase.plan.deleted.length } })}</p>
       {group(i18n._({ id: "New", message: "New" }), phase.plan.added)}
@@ -80,7 +80,7 @@ export function ApplyBar({ sessionId, busy }: { sessionId: string; busy: boolean
     {/* An apply made earlier (before this page was opened) can still be taken back. */}
     {undoEarlier ? <Button size="sm" variant="ghost" disabled={busy || loading} onClick={() => void undo()}>{i18n._({ id: "Undo the last apply", message: "Undo the last apply" })}</Button> : null}
     {phase.kind === "done" ? <Confirmation icon="check" sentence={i18n._({ id: "Applied to your folder.", message: "Applied to your folder." })} undo={{ label: "Undo", action: "undo" }} {...(busy || loading ? {} : { onUndo: () => void undo() })} /> : null}
-    {phase.kind === "undone" ? <Confirmation icon="check" sentence={i18n._({ id: "Your folder is back the way it was.", message: "Your folder is back the way it was." })} /> : null}
+    {phase.kind === "undone" ? <Confirmation icon="check" sentence={i18n._({ id: "Folder restored.", message: "Folder restored." })} /> : null}
     {phase.kind === "error" ? <Alert variant="card" kind="problem" stateWord={i18n._({ id: "Not applied", message: "Not applied" })}>
       <AlertTitle>{phase.line}</AlertTitle>
       {phase.files.length > 0 ? <AlertDescription>{phase.files.map((file) => <span key={file} className="block truncate font-mono">{file}</span>)}</AlertDescription> : null}

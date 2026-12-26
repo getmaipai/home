@@ -1,4 +1,5 @@
 import { BackgroundInbox } from "@maipai/ui/src/elements/background-inbox";
+import { useJumpBand } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 // The chat thread's slot components (more-menu items, composer extras,
 // thinking indicator, welcome, reasoning group, sources and message footer),
@@ -41,7 +42,7 @@ import { quickReplyQuestion } from "@/apps/chat/chatQuickReply";
 import { suggestionsFor } from "@/shell/composer/modeSuggestions";
 import { GenerationLoader } from "@maipai/ui/src/elements/loading-state";
 import { MessageTiming, type TimingStat } from "@maipai/ui/src/elements/message-timing";
-import { MessageQueue } from "@maipai/ui/src/elements/message-queue";
+import { QueuedChips } from "@/shell/QueuedChips";
 import { StoppedRun } from "@maipai/ui/src/elements/stopped-run";
 import { ContextDisplay } from "@maipai/ui/src/elements/context-display";
 import { TaskCard } from "@maipai/ui/src/elements/task-card";
@@ -189,7 +190,7 @@ export function ChatComposerNotice() {
   );
 }
 
-/** The kit MessageQueue Element at Thread's ComposerQueue footer slot.
+/** The one queued-message chips component, at the ComposerQueue footer slot.
  * Removing a queued message places its text back into the kit composer,
  * where the person can edit and resend it. Queue state lives in the
  * assistant-ui runtime and is never written by this slot. */
@@ -197,22 +198,18 @@ function ChatQueueRow() {
   const aui = useAui();
   const queue = useAuiState((s) => s.composer.queue);
   if (queue.length === 0) return null;
-  return (
-    <MessageQueue
-      running=""
-      queued={queue.map((item) => ({ id: item.id, text: item.prompt }))}
-      onCancel={(id) => {
-        const item = queue.find((candidate) => candidate.id === id);
-        if (!item) return;
-        aui.composer.queueItem({ id }).remove();
-        aui.composer.setText(item.prompt);
-      }}
-    />
-  );
+  const takeBack = (id: string) => {
+    const item = queue.find((candidate) => candidate.id === id);
+    if (!item) return;
+    aui.composer.queueItem({ id }).remove();
+    aui.composer.setText(item.prompt);
+  };
+  return <QueuedChips queued={queue.map((item) => ({ id: item.id, text: item.prompt }))} onCancel={takeBack} onEdit={(item) => takeBack(item.id)} />;
 }
 
 /** The ComposerQueue footer slot holds activity Elements and queued messages. */
 export function ChatMessageQueue() {
+  const jumpBand = useJumpBand();
   const { pick: found, backgroundRuns: allRuns, busy, act, dismiss, problem } = useChatActivity();
   const backgroundRuns = allRuns.filter((run) => !run.id.startsWith("code:"));
   // Decision 19 and 23: a coding session's state lives in the sidebar row and its own thread, and its approvals are answered in the thread; no card for it here.
@@ -252,6 +249,7 @@ export function ChatMessageQueue() {
             : undefined;
   return (
     <>
+      {jumpBand}
       {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
       {pick && row && state ? (
         <TaskCard

@@ -3,7 +3,10 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { QueuedChips } from "./QueuedChips";
 
-afterEach(cleanup);
+const realMatchMedia = window.matchMedia;
+const media = (phone: boolean) => ((query: string) => ({ matches: phone && /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+
+afterEach(() => { cleanup(); window.matchMedia = realMatchMedia; });
 const items = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `q${i + 1}`, text: `message ${i + 1}` }));
 
 describe("QueuedChips", () => {
@@ -39,5 +42,32 @@ describe("QueuedChips", () => {
     const v = render(<QueuedChips queued={[{ id: "q1", text: "word ".repeat(60) }]} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
     const line = v.getByRole("button", { name: /^Edit/ });
     expect(line.className).toContain("truncate");
+  });
+  describe("on a phone (M3)", () => {
+    const phone = () => { window.matchMedia = media(true); };
+    test("Send now and Take back sit behind one More button, so the words get the row", () => {
+      phone();
+      const v = render(<QueuedChips queued={items(1)} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
+      expect(v.queryByRole("button", { name: /^send now$/i })).toBeNull();
+      expect(v.getByRole("button", { name: /^Edit/ }).className).toContain("line-clamp-2");
+      expect(v.getByRole("button", { name: /^Edit/ }).className).not.toContain("truncate");
+      expect(v.getByRole("button", { name: /More for "message 1"/ })).toBeTruthy();
+    });
+    test("the menu sends that message now", async () => {
+      phone();
+      const onSendNow = mock((_id: string) => {});
+      const v = render(<QueuedChips queued={items(2)} onCancel={() => {}} onSendNow={onSendNow} onEdit={() => {}} />);
+      fireEvent.pointerDown(v.getByRole("button", { name: /More for "message 2"/ }), { button: 0, ctrlKey: false });
+      fireEvent.click(await v.findByRole("menuitem", { name: /send now/i }));
+      expect(onSendNow).toHaveBeenCalledWith("q2");
+    });
+    test("the menu takes that message back (cancel)", async () => {
+      phone();
+      const onCancel = mock((_id: string) => {});
+      const v = render(<QueuedChips queued={items(2)} onCancel={onCancel} onSendNow={() => {}} onEdit={() => {}} />);
+      fireEvent.pointerDown(v.getByRole("button", { name: /More for "message 1"/ }), { button: 0, ctrlKey: false });
+      fireEvent.click(await v.findByRole("menuitem", { name: /take back/i }));
+      expect(onCancel).toHaveBeenCalledWith("q1");
+    });
   });
 });

@@ -41,7 +41,7 @@ describe("the Runs in sheet", () => {
     first.unmount(); cleanup();
     failList = true;
     renderWithQueryClient(<PermissionSheet open onOpenChange={() => undefined} session={session} isPhone={false} />);
-    expect(await within(document.body).findByText(/Could not read what this session allows|no/)).toBeTruthy();
+    expect(await within(document.body).findByText(/Could not load allowances|no/)).toBeTruthy();
   });
 
   test("each allowance row stacks on a phone: the details wrap and the remove button keeps its own line", async () => {

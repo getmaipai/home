@@ -53,9 +53,9 @@ describe("chat workspace controls", () => {
     const v = mount();
     await v.findByText("Workspace title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
-    expect(await v.findByText("Asks before it changes a file or runs a command.")).toBeInTheDocument();
-    expect(v.getByText("Edits files and runs commands by itself.")).toBeInTheDocument();
-    expect(v.getByText("Reads and proposes a plan. Changes nothing.")).toBeInTheDocument();
+    expect(await v.findByText("Asks before edits or commands.")).toBeInTheDocument();
+    expect(v.getByText("Edits and runs commands alone.")).toBeInTheDocument();
+    expect(v.getByText("Plans only. Changes nothing.")).toBeInTheDocument();
   });
 
   test("edit by itself shows the card and Keep asking changes nothing", async () => {
@@ -133,7 +133,7 @@ describe("the mode menu width", () => {
     const t = v.getByRole("button", { name: "Mode" });
     fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 });
     fireEvent.click(t);
-    await v.findByText("Asks before it changes a file or runs a command.");
+    await v.findByText("Asks before edits or commands.");
     const panel = document.querySelector('[data-slot="dropdown-menu-content"]')!;
     expect(panel.getAttribute("data-width")).toBe("content");
   });

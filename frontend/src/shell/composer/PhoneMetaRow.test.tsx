@@ -49,6 +49,32 @@ describe("PhoneMetaRow", () => {
   });
 });
 
+describe("PhoneMetaRow counts say what they count (M4)", () => {
+  const row = (extra: object = {}, f = facts) => render(<PhoneMetaRow facts={f} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} {...extra} />);
+  test("the changed-files count is written out, never a bare number", () => {
+    const view = row();
+    expect(view.container.querySelector("[data-fact=files]")?.textContent).toBe("6 files changed");
+    cleanup();
+    expect(row({}, { ...facts, filesChanged: 1 }).container.querySelector("[data-fact=files]")?.textContent).toBe("1 file changed");
+  });
+  test("zero changed files shows nothing", () => {
+    expect(row({}, { ...facts, filesChanged: 0 }).container.querySelector("[data-fact=files]")).toBeNull();
+  });
+  test("Allowed shows only when something is allowed, and says it is for this session", () => {
+    expect(row({ allowedCount: 0 }).container.querySelector("[data-fact=allowed]")).toBeNull();
+    cleanup();
+    const view = row({ allowedCount: 3 });
+    const allowed = view.container.querySelector("[data-fact=allowed]")!;
+    expect(allowed.textContent).toContain("Allowed");
+    expect(allowed.textContent).toContain("3");
+    expect(allowed.getAttribute("aria-label")).toBe("Allowed for this session, 3");
+  });
+  test("the row never shows the level: the picker owns it", () => {
+    const view = row({}, { ...facts, model: "Local coder" });
+    expect(view.container.textContent).not.toMatch(/Standard|Boost|Max/);
+  });
+});
+
 describe("PhoneMetaRow bottom edge (N4)", () => {
   test("the row clears the home indicator and drops that padding while the keyboard is open", () => {
     const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} />);
@@ -59,13 +85,14 @@ describe("PhoneMetaRow bottom edge (N4)", () => {
 });
 
 describe("PhoneMetaRow triggers", () => {
-  test("tapping the worker name asks the composer to open its picker; a locked worker is plain text", () => {
+  test("tapping the worker name asks the composer to open its picker; a locked worker still opens it (the sheet fixes the worker, model and effort stay editable)", () => {
     let taps = 0;
     const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => { taps += 1; }} />);
     fireEvent.click(view.getByRole("button", { name: /who answers/i }));
     expect(taps).toBe(1);
     view.rerender(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked onWorker={() => { taps += 1; }} />);
-    expect(view.queryByRole("button", { name: /who answers/i })).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: /who answers/i }));
+    expect(taps).toBe(2);
     expect(view.container.querySelector("[data-fact=model]")?.textContent).toBe("Codex");
   });
   test("the mode chooser offers the composer's own modes and reports the pick", () => {

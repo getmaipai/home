@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ChatAgeBandContext, ThinkingModeCapabilityContext, ThinkingModeContext } from "@/apps/chat/chatThreadContexts";
 import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
-import { getPick, resetPickStore, setPick } from "@/shell/composer/composerPick";
+import { getPick, resetPickStore, setPick, pickerLabelDetail } from "@/shell/composer/composerPick";
+import { setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 let modes: string[] = [];
@@ -29,7 +30,7 @@ beforeEach(() => { resetPickStore(); modes = []; });
 afterEach(cleanup);
 
 describe("Auto picker", () => {
-  test("closed it says Auto; open it lists On this Home and Outside agents with usage and a Set up row", () => {
+  test("closed it says Auto; open it lists On this Home and Outside agents with usage (Claude API is hidden: not available on this home)", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     expect(view.getByRole("button", { name: "Who answers: Auto" }).textContent).toContain("Auto");
     open(view, /^Who answers/);
@@ -39,7 +40,7 @@ describe("Auto picker", () => {
     expect(view.getByRole("menuitemradio", { name: /Codex, 41% of the 5 hour limit used/ })).toBeTruthy();
     expect(view.getByText("stays home").className).not.toContain("font-mono");
     expect(view.container.querySelectorAll('[data-slot="composer-agent-icon"] svg').length).toBeGreaterThanOrEqual(5);
-    expect(view.getByRole("menuitem", { name: /Claude API.*Set up/ })).toBeTruthy();
+    expect(view.queryByRole("menuitem", { name: /Claude API/ })).toBeNull();
   });
 
   test("a coding-off person sees only Auto and the chat choices: no outside agent, no local coder, no Set up, no permissions", () => {
@@ -90,4 +91,40 @@ describe("Auto picker", () => {
     fireEvent.click(view.getByRole("radio", { name: "Plan" }));
     expect(getPick().permission).toBe("plan");
   });
+});
+
+describe("Picker label stays on one line (M2)", () => {
+  test("the hook asks the kit to truncate and hands over the real label, with no non-breaking spaces or length cut", () => {
+    const seen: Array<{ truncate?: boolean; label: string }> = [];
+    function Probe() { const picker = useComposerPickerProps(true, false); seen.push({ truncate: picker.truncate, label: picker.label }); return null; }
+    act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "" } as never }));
+    renderWithQueryClient(<MemoryRouter><Probe /></MemoryRouter>);
+    const last = seen[seen.length - 1]!;
+    expect(last.truncate).toBe(true);
+    expect(last.label).toBe("Local coder \u00b7 Standard");
+    expect(last.label).not.toContain("\u00a0");
+    expect(last.label).not.toContain("\u2026");
+  });
+});
+
+describe("The level shows once (P3, P5)", () => {
+  const realMatchMedia = window.matchMedia;
+  const media = (phone: boolean) => { window.matchMedia = ((query: string) => ({ matches: phone && query.includes("max-width: 639"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia; };
+  afterEach(() => { window.matchMedia = realMatchMedia; setChatWorkspace(null); });
+  const labelAt = (phone: boolean, session: boolean) => {
+    media(phone); setChatWorkspace(session ? "s1" : null, null);
+    const seen: string[] = [];
+    function Probe() { seen.push(useComposerPickerProps(true, false).label); return null; }
+    act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "" } as never }));
+    renderWithQueryClient(<MemoryRouter><Probe /></MemoryRouter>);
+    return seen[seen.length - 1]!;
+  };
+  test("the detail rule is one function", () => {
+    expect(pickerLabelDetail({ phone: true, levelControlVisible: false })).toBe("name");
+    expect(pickerLabelDetail({ phone: false, levelControlVisible: true })).toBe("no-level");
+    expect(pickerLabelDetail({ phone: false, levelControlVisible: false })).toBe("full");
+  });
+  test("phone: the worker name only, never a cut word", () => { expect(labelAt(true, false)).toBe("Local coder"); expect(labelAt(true, true)).toBe("Local coder"); });
+  test("wide with a Level control beside the mode (a session is open): no level in the label", () => { expect(labelAt(false, true)).toBe("Local coder"); });
+  test("wide with no Level control: the level stays in the label", () => { expect(labelAt(false, false)).toBe("Local coder \u00b7 Standard"); });
 });

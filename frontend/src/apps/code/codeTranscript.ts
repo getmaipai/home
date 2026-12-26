@@ -224,7 +224,7 @@ export function contextInk(fraction: number | null): string {
 /** The kit ring has two tones: quiet while the window has room, the strong one once it is 60% full (the number beside it carries the warning and problem inks). */
 export const contextTone = (fraction: number | null): "muted" | "primary" => (fraction === null || fraction < 0.6 ? "muted" : "primary");
 /** Steps that stay outside every folded group: approvals, stops, notices, plans, the files-changed strip and the agent's numbered questions. */
-export const CODE_UNGROUPED: readonly string[] = ["approval", "stopped", "notice", "plan", "changes", "question", "review", "file_write", "image", "attached", "helpers"];
+export const CODE_UNGROUPED: readonly string[] = ["approval", "stopped", "notice", "plan", "changes", "question", "review", "file_write", "image", "attached", "helpers", "compaction", "details"];
 
 /** AV3: the choices of a numbered question, each carrying whether it is the option the agent suggested. `suggested` is 1-based; anything outside the range marks nothing. */
 export function questionChoices(options: readonly string[], suggested?: number): { id: string; label: string; suggested?: boolean }[] {
@@ -261,11 +261,11 @@ export function groupWords(parts: readonly { type: string; toolName?: string }[]
 /** One line of help for what the mode does before it touches the workspace. */
 export function modeHelp(mode: CodeSession["mode"]): string {
   switch (mode) {
-    case "ask": return i18n._({ id: "Asks before it changes a file or runs a command.", message: "Asks before it changes a file or runs a command." });
-    case "auto_edit": return i18n._({ id: "Edits files and runs commands by itself.", message: "Edits files and runs commands by itself." });
-    case "unattended": return i18n._({ id: "Works through small steps alone and stops when tests keep failing.", message: "Works through small steps alone and stops when tests keep failing." });
-    case "measure_first": return i18n._({ id: "Measures the problem first, fixes it, then checks each fix with proof.", message: "Measures the problem first, fixes it, then checks each fix with proof." });
-    default: return i18n._({ id: "Reads and proposes a plan. Changes nothing.", message: "Reads and proposes a plan. Changes nothing." });
+    case "ask": return i18n._({ id: "Asks before edits or commands.", message: "Asks before edits or commands." });
+    case "auto_edit": return i18n._({ id: "Edits and runs commands alone.", message: "Edits and runs commands alone." });
+    case "unattended": return i18n._({ id: "Works alone, stops on failures.", message: "Works alone, stops on failures." });
+    case "measure_first": return i18n._({ id: "Measures, fixes, then proves.", message: "Measures, fixes, then proves." });
+    default: return i18n._({ id: "Plans only. Changes nothing.", message: "Plans only. Changes nothing." });
   }
 }
 
@@ -287,3 +287,8 @@ export function byteWords(n: number): string {
   return `${value >= 10 || Number.isInteger(value) ? Math.round(value) : Math.round(value * 10) / 10} ${unit.name}`;
 }
 export const tokenWords = (n: number): string => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(n >= 100_000 || n % 1000 === 0 ? 0 : 1)}K` : String(n);
+
+/** S13: the line on an ask nobody answered before it timed out (a real no keeps "You said no"). */
+export const timedOutWords = (): string => i18n._({ id: "Timed out, nobody answered", message: "Timed out, nobody answered" });
+/** S14: a message held because the household or the person is running as many sessions as allowed. */
+export const freeSlotWords = (): string => i18n._({ id: "Waiting for a free slot", message: "Waiting for a free slot" });

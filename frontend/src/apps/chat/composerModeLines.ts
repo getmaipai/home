@@ -2,7 +2,7 @@
 // system-state words (noResourceWordsInUserCopy tests scan these lines on both sides).
 export const MODE_CHOICES = [
   { id: "instant", word: "Instant", line: "Quick answers." },
-  { id: "thinking", word: "Thinking", line: "Slower answers, only for you." },
+  { id: "thinking", word: "Thinking", line: "Slower, deeper answers." },
 ] as const;
 export type ModeChoiceId = (typeof MODE_CHOICES)[number]["id"];
 export const MODE_LINES: readonly string[] = MODE_CHOICES.flatMap((choice) => [choice.word, choice.line]);

@@ -19,7 +19,7 @@ describe("the New session card", () => {
   test("names the computer, the folder and what the agent may do, and Not now closes it", () => {
     let closed = 0;
     render(<MemoryRouter><Dialog open><DialogContent><NewSessionChoices session={session} computer="studio" speaker="Tessa" onClose={() => { closed += 1; }} /></DialogContent></Dialog></MemoryRouter>);
-    expect(within(document.body).getByText("Starts fresh. This chat stays as it is.")).toBeTruthy();
+    expect(within(document.body).getByText("Starts fresh. This chat stays.")).toBeTruthy();
     expect(document.querySelector('[data-slot="code-new-computer"]')?.textContent).toContain("studio");
     expect(within(document.body).getByText("Tessa may")).toBeTruthy();
     expect(within(document.body).getByText("Asks first")).toBeTruthy();

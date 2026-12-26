@@ -235,3 +235,36 @@ describe("the demo running steps' clocks", () => {
     expect(states).toContain("working");
   });
 });
+
+describe("the demo project with real worktrees to sync", () => {
+  test("proj-demobramble has a clean-update worktree (1 ahead, 2 behind) and a conflicting one, both real git folders under the data folder; seeding twice changes nothing", async () => {
+    const { mkdtempSync, existsSync, realpathSync } = await import("node:fs"); const { tmpdir } = await import("node:os"); const { join, sep } = await import("node:path");
+    const { seedCodeDemoProject } = await import("../../scripts/seedCodeDemo");
+    const { worktreeSyncStatus, updateWorktreeFromBase, listWorktrees, worktreeDirFor } = await import("@/lib/codingProjects");
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1";
+    const dataDir = realpathSync(mkdtempSync(join(tmpdir(), "maipai-demo-proj-"))); const saved = process.env.MAIPAI_CODING_ROOT; process.env.MAIPAI_CODING_ROOT = join(dataDir, "coding");
+    try {
+      seedCodeDemoProject(sqlite, sage.id, dataDir); seedCodeDemoProject(sqlite, sage.id, dataDir);
+      const list = await listWorktrees(sage, "proj-demobramble");
+      expect(list.map((w) => w.id).sort()).toEqual(["wtree-democlean", "wtree-democonflict"]);
+      for (const w of list) { expect(w.exists).toBe(true); expect(worktreeDirFor(sage, "proj-demobramble", w.id).startsWith(dataDir + sep)).toBe(true); expect(existsSync(worktreeDirFor(sage, "proj-demobramble", w.id))).toBe(true); }
+      const clean = await worktreeSyncStatus(sage, "proj-demobramble", "wtree-democlean");
+      expect(clean).toMatchObject({ base_branch: "main", ahead: 1, behind: 2, uncommitted: false, in_progress: null });
+      const bad = await updateWorktreeFromBase(sage, "proj-demobramble", "wtree-democonflict", {});
+      expect(bad.result).toBe("conflicts"); expect(bad.files).toEqual(["sortNotes.txt"]); expect(bad.aborted).toBe(true);
+      const ok = await updateWorktreeFromBase(sage, "proj-demobramble", "wtree-democlean", {});
+      expect(ok.result).toBe("updated");
+      expect(await worktreeSyncStatus(sage, "proj-demobramble", "wtree-democlean")).toMatchObject({ behind: 0 });
+      expect((sqlite.query("SELECT count(*) AS n FROM coding_worktrees WHERE project_id = 'proj-demobramble'").get() as { n: number }).n).toBe(2);
+    } finally { if (saved === undefined) delete process.env.MAIPAI_CODING_ROOT; else process.env.MAIPAI_CODING_ROOT = saved; }
+  }, 60_000);
+  test("a coding root outside the data folder seeds nothing", async () => {
+    const { mkdtempSync, realpathSync } = await import("node:fs"); const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
+    const { seedCodeDemoProject } = await import("../../scripts/seedCodeDemo");
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1";
+    const dataDir = realpathSync(mkdtempSync(join(tmpdir(), "maipai-demo-proj-"))); const other = realpathSync(mkdtempSync(join(tmpdir(), "maipai-elsewhere-")));
+    const saved = process.env.MAIPAI_CODING_ROOT; process.env.MAIPAI_CODING_ROOT = other;
+    try { seedCodeDemoProject(sqlite, sage.id, dataDir); expect((sqlite.query("SELECT count(*) AS n FROM coding_projects").get() as { n: number }).n).toBe(0); }
+    finally { if (saved === undefined) delete process.env.MAIPAI_CODING_ROOT; else process.env.MAIPAI_CODING_ROOT = saved; }
+  });
+});

@@ -50,24 +50,25 @@ describe("the Code readiness notice (CODE-FIX-02)", () => {
     await waitFor(() => expect(calls.some((c) => c.endsWith("/api/code/readiness"))).toBe(true));
     expect(document.querySelector("[data-chat-notice]")).toBeNull();
   });
-  test("not ready, owner or admin: the sentence with the next step and a Repairs link in Chat's notice line", async () => {
+  test("not ready, owner or admin: one short line and a Fix link in Chat's notice line", async () => {
     readiness = notReady(true);
     open("/apps/code");
-    const line = await within(document.body).findByText(/The engine cannot run commands in a sandbox yet/);
+    const line = await within(document.body).findByText("Coding is not ready");
     const notice = line.closest("[data-chat-notice]") as HTMLElement;
     expect(notice.getAttribute("data-level")).toBe("red");
-    expect(within(notice).getByRole("link", { name: "Open Repairs" }).getAttribute("href")).toBe("/repairs");
+    expect(within(notice).getByRole("link", { name: "Fix" }).getAttribute("href")).toBe("/repairs");
+    expect(notice.textContent).not.toContain("sandbox");
   });
-  test("not ready, anyone else: the plain line and no Repairs link", async () => {
+  test("not ready, anyone else: the same line and no Fix link", async () => {
     readiness = notReady(false);
     open("/apps/code");
-    const line = await within(document.body).findByText(/Ask an admin to check it in Settings, Coding/);
+    const line = await within(document.body).findByText("Coding is not ready");
     expect(within(line.closest("[data-chat-notice]") as HTMLElement).queryByRole("link")).toBeNull();
   });
   test("the session view shows the same line in place of the status line", async () => {
     readiness = notReady(true);
     open("/apps/code/csess-abc123");
-    expect(await within(document.body).findByText(/The engine cannot run commands in a sandbox yet/)).toBeTruthy();
+    expect(await within(document.body).findByText("Coding is not ready")).toBeTruthy();
     expect(document.querySelector('[data-slot="code-status"]')).toBeNull();
   });
 });
@@ -156,13 +157,26 @@ describe("the Code app page", () => {
     open("/apps/code/csess-abc123");
     await waitFor(() => expect(document.querySelector('[data-slot="code-subtitle"]')?.textContent).toBe("Scratch folder"));
   });
-  test("a waiting message spans the box with a Take back button that cancels it (CODE-UI-04)", async () => {
+  test("a waiting message is a quiet chip above the box with Send now and Take back (Q1-QUEUEDCHIP)", async () => {
     sessionState = "working"; queuedList = [{ id: "cqm-1", text: "Also keep the live versions" }];
     open("/apps/code/csess-abc123");
-    const button = await within(document.body).findByRole("button", { name: "Take back" });
-    expect(document.querySelector('[data-slot="message-queue"]')?.getAttribute("data-width")).toBe("fill");
+    const button = await within(document.body).findByRole("button", { name: /^Remove "Also keep the live versions" from the queue/ });
+    expect(document.querySelector('[data-slot="queued-chips"]')).toBeTruthy();
+    expect(document.querySelector('[data-slot="message-queue"]')).toBeNull();
     fireEvent.click(button);
     await waitFor(() => expect(calls.some((c) => c.includes("cqm-1"))).toBe(true));
+  });
+  test("at phone width the same screen keeps Send now and Take back behind a menu, never inline", async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+    try {
+      sessionState = "working"; queuedList = [{ id: "cqm-1", text: "Also keep the live versions" }];
+      open("/apps/code/csess-abc123");
+      await within(document.body).findByRole("button", { name: /^More for "Also keep the live versions"/ });
+      expect(document.querySelector('[data-slot="queued-chips"]')).toBeTruthy();
+      expect(within(document.body).queryByRole("button", { name: "Send now" })).toBeNull();
+      expect(within(document.body).queryByRole("button", { name: "Take back" })).toBeNull();
+    } finally { window.matchMedia = real; }
   });
   test("a working session shows the live line with the stage and the time, and the kit's stop button", async () => {
     sessionState = "working";
@@ -302,7 +316,7 @@ describe("the Code app page", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyDown(window, { key: "o", ctrlKey: true, shiftKey: true });
     // CODE-UI-04: in a session the keys open the small New session card; Start goes to the new-session page.
-    expect(await within(document.body).findByText("Starts fresh. This chat stays as it is.")).toBeTruthy();
+    expect(await within(document.body).findByText("Starts fresh. This chat stays.")).toBeTruthy();
     fireEvent.click(within(document.body).getByRole("button", { name: "Start" }));
     expect(await within(document.body).findByText("What should we build?")).toBeTruthy();
   });
@@ -350,7 +364,7 @@ describe("the Code app page", () => {
     const base = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith("/api/code/sessions") && (init?.method ?? "GET") === "GET" ? Promise.resolve(Response.json([])) : base(input, init)) as unknown as typeof fetch;
     open("/apps/code");
-    expect(await within(document.body).findByText(/Your sessions will show up here/)).toBeTruthy();
+    expect(await within(document.body).findByText(/No sessions yet/)).toBeTruthy();
   });
   test("the composer and the session list are reachable by their names", async () => {
     open("/apps/code/csess-abc123");

@@ -146,6 +146,22 @@ bash scripts/jobs/remote-test.sh backend/tests/app.test.ts      # named files of
 - **Remove it from the remote:** `rm -rf ~/maipai-remote-test` there. Nothing else is installed.
 - Code: `scripts/jobs/remote-test.sh`; test: `scripts/jobs/remoteTest.test.ts`.
 
+## Look at the app on the second machine
+
+Summary: `bash scripts/jobs/remote-workbench.sh start` runs Home's demo hub on the second machine at a commit, and `tunnel` opens it at `http://localhost:9790` on this machine. Use it to look at screens without taking the dev checkout here.
+
+```bash
+bash scripts/jobs/remote-workbench.sh start origin/main   # start or refresh at a commit this checkout has
+bash scripts/jobs/remote-workbench.sh tunnel              # Home on localhost:9790, its API on localhost:9791
+bash scripts/jobs/remote-workbench.sh status              # also: stop, untunnel
+```
+
+- **What runs:** `dev.sh start --own --no-stack` from the commit's tracked files, with demo data, on four cores. Sign in as Sage with the secret `dev.sh` prints.
+- **No AI engine there:** chat shows the engine as paused. Look at screens; do not judge answers.
+- **Not on the network:** the hub listens on the remote's loopback only; the tunnel binds to this machine's loopback.
+- **One at a time:** there is one remote workbench. A start replaces the commit; the demo data stays until the folder is removed.
+- The remote is the one `remote-test.sh` uses. Code: `scripts/jobs/remote-workbench.sh`.
+
 ## Voice first (VOICE-FIRST-01, 2026-12-22)
 
 Why: three robot turns on the live hub were silent for 12 s to 74 s while ten test shards shared the machine (load 8, low-memory reports).
