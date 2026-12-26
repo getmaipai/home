@@ -230,7 +230,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
         {confirmMode.dialog}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
-          {onComputer || embedded ? <ComputerNotice quiet={embedded} level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
+          {onComputer && !embedded ? <ComputerNotice level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
@@ -238,6 +238,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               return run(async () => { try { await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
             state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
+              notice: embedded ? <ComputerNotice quiet level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: stageStart(list, now) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),
               onWhere: () => setPermissionsOpen(true), onNewSession: () => setNewOpen(true), ...(view.data.runs_on ? { runsOn: view.data.runs_on } : {}),

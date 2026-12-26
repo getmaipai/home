@@ -95,8 +95,9 @@ export function CompanionFooter({ onSend }: { onSend?: () => void }) {
 }
 
 /** Decision 26: "Project attached", the line where a plain chat became a coding chat. The pane and footer appear beside it (their owner reads the same session). */
-export function ProjectAttached({ project, where }: { project: string; where?: string | undefined }) {
-  return <p data-slot="code-project-attached" role="status" className="text-body text-muted-foreground"><b className="font-medium text-foreground">{i18n._({ id: "Project attached:", message: "Project attached:" })}</b>{" "}<span className="font-mono">{project}</span>{where ? ` ${where}` : ""}</p>;
+export function ProjectAttached({ project, where, children }: { project: string; where?: string | undefined; children?: ReactNode }) {
+  const line = [i18n._({ id: "Project attached", message: "Project attached" }), project, ...(where ? where.split(", ") : [])].join(" \u00b7 ");
+  return <div data-slot="code-project-attached" role="status" className="flex flex-col gap-1"><p className="text-supporting text-muted-foreground">{line}</p>{children}</div>;
 }
 
 export interface HelperFacts { id: string; title: string; state: string; worker?: string | null | undefined; model?: string | null | undefined; effort?: string | null | undefined; branch?: string | null | undefined }

@@ -64,10 +64,12 @@ describe("the chat view of a coding conversation", () => {
     expect(notice[0]!.textContent).toContain("Admins can see who ran which commands on this computer");
     expect(notice[0]!.className).not.toContain("text-center");
   });
-  test("the notice and the plan strip sit on an opaque background so thread text never shows through", async () => {
+  test("R3: the admin note is inline in the thread (it scrolls away), not a sticky bar over it", async () => {
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
-    expect(document.querySelector('[data-slot="code-computer-notice"]')!.className).toContain("bg-background");
+    const note = document.querySelector('[data-slot="code-computer-notice"]')!;
+    expect(note.closest('[data-slot="aui_thread-viewport"]')).toBeTruthy();
+    expect(note.className).not.toMatch(/sticky|z-10|bg-background/);
   });
   test("dismissing the admin note is remembered", async () => {
     window.localStorage.removeItem("maipai.code.admin-note-dismissed");

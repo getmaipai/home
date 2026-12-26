@@ -60,6 +60,8 @@ export interface CodeThreadState {
   busy: boolean;
   /** W2-B: who the session speaks as (the person's own companion), so the composer can name them. */
   speaker?: { name: string; voice_id: string | null };
+  /** The admin-visibility note: drawn inline at the top of the thread (it scrolls away), never as a bar over it. */
+  notice?: ReactNode;
   stage: { label: string; elapsed: string; startedAt?: number } | null;
   held: readonly PendingAction[];
   queued: readonly { id: string; text: string }[];
@@ -226,7 +228,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       return <TerminalBlock command={String(args.summary ?? "")} lines={lines.lines} truncated={lines.truncated} done={result !== undefined} streaming={result === undefined} exitCode={typeof result?.exit_code === "number" ? result.exit_code : 0} />;
     }
     case "file_write": return fileDiffNode(String(args.summary ?? ""), result?.output);
-    case "attached": return <ProjectAttached project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined} />;
+    case "attached": return <ProjectAttached project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</ProjectAttached>;
     case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
     case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
     case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
@@ -269,7 +271,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
 };
 
 const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => { const s = useState_(); return <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, s)}</>; };
-const AuthorMarkSlot = () => { const s = useState_(); return <CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={i18n._({ id: "Local coder", message: "Local coder" })} />; };
+const AuthorMarkSlot = () => { const s = useState_(); return <CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} />; };
 const Welcome = () => <p className="p-6 text-center text-body text-muted-foreground">{i18n._({ id: "Nothing yet. Tell the agent what to do.", message: "Nothing yet. Tell the agent what to do." })}</p>;
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
@@ -394,10 +396,13 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
+  // R6: the helpers row exists only when this session started helpers; an empty one left a blank message (and its action footer) above the composer. Same query the cards read, so one fetch.
+  const helperList = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 5000 });
+  const hasHelpers = (Array.isArray(helperList.data) ? helperList.data : []).some((h) => h.parent_session_id === sessionId);
   // P2-T5-F3: only the newest rows are drawn; "earlier" first widens this window, then asks the hub for an older page.
   const [rowBudget, setRowBudget] = useState(THREAD_ROW_BUDGET);
   useEffect(() => { setRowBudget(THREAD_ROW_BUDGET); }, [sessionId]);
-  const allRows = useMemo(() => toThreadMessages(messages, running, state.failure !== null, sessionId), [messages, running, state.failure, sessionId]);
+  const allRows = useMemo(() => toThreadMessages(messages, running, state.failure !== null, hasHelpers ? sessionId : undefined), [messages, running, state.failure, sessionId, hasHelpers]);
   const windowed = useMemo(() => windowThreadMessages(allRows, rowBudget), [allRows, rowBudget]);
   const shownRows = windowed.rows;
   const earlierOptions = useMemo<ThreadEarlierOptions | undefined>(() => earlier || windowed.hidden > 0 ? {

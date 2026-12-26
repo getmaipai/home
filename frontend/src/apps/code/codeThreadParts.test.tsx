@@ -76,7 +76,10 @@ describe("helpers and the attached line", () => {
     expect(opened).toBe(1);
   });
   test("the attached line names the project and where it runs", () => {
-    expect(render(<ProjectAttached project="clover-site" where="Studio, fix/footer" />).container.textContent).toBe("Project attached: clover-site Studio, fix/footer");
+    // R4: one small muted line, folder, a dot, computer; no heading and no monospace name.
+    const view = render(<ProjectAttached project="clover-site" where="Studio, fix/footer" />);
+    expect(view.container.textContent).toBe("Project attached \u00b7 clover-site \u00b7 Studio \u00b7 fix/footer");
+    expect(view.container.querySelector("b, .font-mono")).toBeNull();
   });
 });
 
@@ -104,5 +107,13 @@ describe("the agent's turns never show a running bullet of their own", () => {
   test("the last message of a running turn is complete; the running line below it carries the state", () => {
     const [last] = toThreadMessages([{ id: "m1", seq: 1, role: "agent", created_at: at, parts: [{ type: "text", text: "On it." }] }], true).slice(-1);
     expect(last!.status).toEqual({ type: "complete", reason: "stop" });
+  });
+});
+
+describe("the helpers row", () => {
+  test("R6: no helpers message is added unless the session started helpers, so no blank row sits above the composer", () => {
+    const m = [{ id: "m1", seq: 1, role: "agent", created_at: at, parts: [{ type: "text", text: "On it." }] }] as CodeMessage[];
+    expect(toThreadMessages(m, false, false, undefined).some((x) => x.id?.startsWith("helpers-"))).toBe(false);
+    expect(toThreadMessages(m, false, false, "csess-1").some((x) => x.id === "helpers-csess-1")).toBe(true);
   });
 });
