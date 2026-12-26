@@ -327,7 +327,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (shells || companionId) {
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? i18n._({ id: "New", message: "New" }) : name} media={newScreen ? null : media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={() => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? "" : name} media={newScreen ? null : media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>
