@@ -74,3 +74,19 @@ test("phone: a conversation with no title yet still reads New chat, never a bare
   const button = await view.findByRole("button", { name: "New chat" });
   expect(button.textContent).toContain("New chat");
 });
+
+// Q1 load order: the thread body and the worker line can arrive before the title. While the title is pending the phone header holds both the chevron and the sub-line.
+test("phone: while the title is pending there is no chevron and no sub-line, then both appear with the title", async () => {
+  const pending = show({ ...base, title: "", titlePending: true, codingSessionId: "s1", phoneSubline: "Local coder · Needs you" });
+  await pending.findByRole("button", { name: "Chats" });
+  expect(pending.queryByText("Local coder · Needs you")).toBeNull();
+  // Only back, bell and actions: the title trigger (and its chevron) is not drawn.
+  expect(pending.container.querySelectorAll("header button, header a").length).toBe(3);
+  expect(pending.queryByRole("button", { name: "New chat" })).toBeNull();
+  expect(pending.getByRole("link", { name: "Notifications" })).toBeTruthy();
+  expect(pending.getByRole("button", { name: "Conversation actions" })).toBeTruthy();
+  pending.unmount();
+  const settled = show({ ...base, title: "Sort the notes newest first", codingSessionId: "s1", phoneSubline: "Local coder · Needs you" });
+  await settled.findByRole("button", { name: "Sort the notes newest first" });
+  expect(settled.getByText("Local coder · Needs you")).toBeTruthy();
+});
