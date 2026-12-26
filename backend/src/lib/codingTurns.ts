@@ -515,6 +515,8 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (!runtime) throw new CodingSessionError("not_allowed", "Code sessions are not available on this home yet. Try again after the next update.");
   const session = getSessionRow(person.id, sessionId);
   if (session?.state === "blocked") throw new CodingSessionError("busy", "This unattended run is blocked after repeated failing test cycles. Review the test results before starting another turn.");
+  // Architect condition: the adult check stands at every send, on the server, whatever the agent itself says.
+  if (session?.worker && session.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
   const notReady = runtimeFor(runtime, session ?? undefined).agent.ready?.(sessionId);
   if (notReady) throw new CodingSessionError("not_allowed", notReady);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
