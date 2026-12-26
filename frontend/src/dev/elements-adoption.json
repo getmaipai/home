@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T23:53:53.849Z",
+  "generatedAt": "2026-12-26T00:07:37.217Z",
   "kitTag": "ui-v0.5.1012",
   "items": [
     {
@@ -2051,7 +2051,7 @@
       "group": "status",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "step-list.tsx",
