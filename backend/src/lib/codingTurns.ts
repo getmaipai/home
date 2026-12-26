@@ -510,14 +510,18 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
   endOfTurn();
 }
 
-const USAGE_AGENT = { local: "local", codex: "codex", "claude-code": "claude_code", "claude-api": "claude_api" } as const;
-/** P2-T8: one usage row per finished turn in the accounts usage store, with the session's parent so a child's tokens roll up to it there too. A refusal is logged by reason code only; the turn never fails over it. */
+const USAGE_AGENT: Record<string, "local" | "codex" | "claude_code" | "claude_api"> = { local: "local", codex: "codex", "claude-code": "claude_code", "claude-api": "claude_api" };
+const wholeCount = (n: number): number => Math.max(0, Math.round(Number.isFinite(n) ? n : 0));
+/** P2-T8: one usage row per finished turn in the accounts usage store, with the session's parent so a child's tokens roll up to it there too. Counts are made whole numbers first. Nothing here ever fails the turn: a refusal or a write error is logged by reason code only. */
 function recordTurnUsage(row: { id: string; personId: string; worker: string | null; parentSessionId: string | null }, result: CodingTurnResult): void {
-  const person = ownerOf(row.personId);
-  if (!person || !result.usage) return;
-  const worker = (row.worker ?? "local") as keyof typeof USAGE_AGENT;
-  const made = recordUsage(person, { agent: USAGE_AGENT[worker] ?? "local", model: result.modelId ?? "unknown", inputTokens: result.usage.input_tokens, outputTokens: result.usage.output_tokens, sessionId: row.id, parentSessionId: row.parentSessionId, worker });
-  if (!made.ok) appendLogLine(`coding usage_not_recorded session=${row.id} reason=${made.reason}`);
+  try {
+    const person = ownerOf(row.personId);
+    const worker = row.worker ?? "local";
+    const agent = USAGE_AGENT[worker];
+    if (!person || !result.usage || !agent) { if (!agent) appendLogLine(`coding usage_not_recorded session=${row.id} reason=unmapped_worker`); return; }
+    const made = recordUsage(person, { agent, model: result.modelId ?? "unknown", inputTokens: wholeCount(result.usage.input_tokens), outputTokens: wholeCount(result.usage.output_tokens), sessionId: row.id, parentSessionId: row.parentSessionId, worker });
+    if (!made.ok) appendLogLine(`coding usage_not_recorded session=${row.id} reason=${made.reason}`);
+  } catch { appendLogLine(`coding usage_not_recorded session=${row.id} reason=write_failed`); }
 }
 
 /** The person sends a message: it becomes one turn in the household queue. One turn per session at a time; messages typed meanwhile belong to the message queue (UI slice). */
