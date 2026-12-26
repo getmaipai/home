@@ -418,7 +418,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/components/DataTableRowActions.tsx` | DataTableRowActions |
 | `frontend/src/shell/components/SearchTestResultBody.tsx` | SearchResultIcon, SearchTestResultBody |
 | `frontend/src/shell/components/dataTableModel.tsx` | useDataTableModel, tableColumns |
-| `frontend/src/shell/composer/ComposerPicker.tsx` | AGENT_ACCOUNTS_PATH, useComposerPickerProps, usePermissionPickerProps |
+| `frontend/src/shell/composer/ComposerPicker.tsx` | AGENT_ACCOUNTS_PATH, useComposerPickerProps |
 | `frontend/src/shell/composer/ComposerSlot.tsx` | ComposerSlot, useComposerSlashCommands |
 | `frontend/src/shell/drawerSections.tsx` | DrawerSectionsContext, useDrawerSections |
 | `frontend/src/shell/incognitoContext.tsx` | INCOGNITO_DISCARDED_EVENT, IncognitoProvider, useIncognitoContext |
