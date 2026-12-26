@@ -16,14 +16,14 @@ import { recordCodingEvent } from "@/lib/codingEvents";
 import type { ExecChunk } from "@/lib/codingSandbox";
 
 type ExecFn = (input: { sessionId: string; argv: string[]; cwd?: string; env?: Record<string, string>; signal: AbortSignal }) => AsyncIterable<ExecChunk>;
-let bound: { exec: ExecFn | undefined; start: ((input: { sessionId: string; environmentId: string }) => Promise<void>) | undefined; turnActive: (sessionId: string) => string | null } | null = null;
+let bound: { exec: ExecFn | undefined; start: ((input: { sessionId: string; environmentId: string }) => Promise<void>) | undefined; turnActive: (sessionId: string) => string | null; discard: ((person: PersonRow, sessionId: string) => Promise<unknown>) | undefined } | null = null;
 /** Sessions whose restore is running: the session is held (no message starts, no second restore) until it ends. */
 const restoring = new Set<string>();
 export const isRestoring = (sessionId: string): boolean => restoring.has(sessionId);
 export const RESTORE_RUNNING_LINE = "A restore is running for this session. Wait a moment, then send your message.";
 /** Called by codingTurns when the runtime is set: the sandbox to run git in and the way to ask whether a turn runs. */
-export function bindCheckpointSeam(sandbox: unknown | null, turnActive: (sessionId: string) => string | null): void {
-  bound = sandbox ? { exec: (sandbox as { exec?: ExecFn }).exec?.bind(sandbox), start: (sandbox as { start?: never }).start ? (i) => (sandbox as { start: (x: typeof i) => Promise<void> }).start(i) : undefined, turnActive } : null;
+export function bindCheckpointSeam(sandbox: unknown | null, turnActive: (sessionId: string) => string | null, discard?: (person: PersonRow, sessionId: string) => Promise<unknown>): void {
+  bound = sandbox ? { exec: (sandbox as { exec?: ExecFn }).exec?.bind(sandbox), start: (sandbox as { start?: never }).start ? (i) => (sandbox as { start: (x: typeof i) => Promise<void> }).start(i) : undefined, turnActive, discard } : null;
 }
 
 export const CHECKPOINT_MAX_FILES = 2000;
@@ -83,6 +83,20 @@ const toRow = (c: NonNullable<ReturnType<typeof rowsOf>>["checkpoints"] extends 
 
 export function listCheckpoints(sessionId: string): CheckpointRow[] { return (rowsOf(sessionId)?.checkpoints ?? []).map(toRow); }
 /** The checkpoint taken when the turn answering this user message ended; null when that turn changed nothing. */
+/** The nearest restore point at or before this user message: a quiet turn has none of its own, so the one before it stands in. Null when none exists. */
+export function checkpointBefore(sessionId: string, messageId: string): CheckpointRow | null {
+  const session = rowsOf(sessionId);
+  if (!session || computerOfEnvironment(session.environmentId)) return null;
+  const order = readCodingTranscriptForTurn(session.personId, sessionId).filter((m) => m.role === "user").map((m) => m.id);
+  const at = order.indexOf(messageId);
+  if (at < 0) return null;
+  let best: CheckpointRow | null = null; let bestAt = -1;
+  for (const c of listCheckpoints(sessionId)) {
+    const pos = c.kind === "git" && c.message_id ? order.indexOf(c.message_id) : -1;
+    if (pos >= 0 && pos <= at && pos >= bestAt) { best = c; bestAt = pos; }
+  }
+  return best;
+}
 export type CheckpointLookup = { checkpoint: CheckpointRow | null; reason: "none" | "unchanged" | "unsupported" };
 export function checkpointFor(sessionId: string, messageId: string): CheckpointLookup {
   const session = rowsOf(sessionId);
@@ -183,7 +197,7 @@ export async function previewRestore(sessionId: string, id: string, opts: { to?:
 }
 
 /** Puts the session's worktree back to a checkpoint. Needs `confirm: true`. Refuses while a turn runs; holds the session for the whole restore; saves the state before the restore as its own pinned checkpoint first (undo = restore that one). Only /workspace is touched, never a protected path. */
-export async function restoreCheckpoint(sessionId: string, id: string, opts: { to?: "after" | "before"; confirm?: boolean } = {}): Promise<{ restored_id: string | null; before_restore_id: string | null; files: number }> {
+export async function restoreCheckpoint(sessionId: string, id: string, opts: { to?: "after" | "before"; confirm?: boolean; inHold?: () => Promise<void> } = {}): Promise<{ restored_id: string | null; before_restore_id: string | null; files: number }> {
   const { session, exec } = needRestorable(sessionId);
   if (bound!.turnActive(sessionId)) throw new CodingSessionError("busy", "The agent is still working. Stop it or wait for it to finish, then go back to that message.");
   if (restoring.has(sessionId)) throw new CodingSessionError("busy", RESTORE_RUNNING_LINE);
@@ -199,6 +213,14 @@ export async function restoreCheckpoint(sessionId: string, id: string, opts: { t
     await dropRefs(sessionId, save(sessionId, { id: beforeId, at: new Date().toISOString(), label: "Before going back", files: saved.files, git: { tree: saved.tree, head: saved.head, message_id: null, turn_id: "restore", previous_id: prevGit?.id ?? null, pinned: true } }, [id, ...(t.restoredId ? [t.restoredId] : [])]));
     const r = await run(exec, sessionId, RESTORE, [t.tree, t.head ?? "-"]);
     if (r.exit !== 0 || r.out !== "RESTORED") throw new CodingSessionError(r.out === "MISSING" ? "not_found" : "busy", r.out === "MISSING" ? "That restore point is no longer in the repository. Pick a newer one." : "Going back did not finish. Your work before this attempt is saved as \"Before going back\"; try again.");
+    if (opts.inHold) {
+      // The caller's step (a thread marker) runs while the session is still held, so no message can slip in first. If it fails, the files go back as they were.
+      try { await opts.inHold(); }
+      catch {
+        await run(exec, sessionId, RESTORE, [saved.tree, saved.head ?? "-"]).catch(() => undefined);
+        throw new CodingSessionError("busy", "Going back did not finish, so nothing was changed. Try again.");
+      }
+    }
     recordCodingEvent({ sessionId, personId: session.personId, kind: "checkpoint_restored", detail: { checkpoint_id: id } });
     appendLogLine(`coding checkpoint_restored session=${sessionId} person=${session.personId}`);
     return { restored_id: t.restoredId, before_restore_id: beforeId, files: (session.checkpoints ?? []).find((c) => c.id === id)?.files ?? 0 };
@@ -236,7 +258,8 @@ export async function forkFromCheckpoint(person: PersonRow, sessionId: string, i
     if (r.exit !== 0 || r.out !== "RESTORED") throw new Error("apply");
   } catch (e) {
     appendLogLine(`coding checkpoint_fork_failed session=${sessionId} reason=${(e as Error).message === "chunk" || (e as Error).message === "fetch" || (e as Error).message === "apply" ? (e as Error).message : "error"}`);
-    throw new CodingSessionError("busy", "Home made the new session but could not put that state in it. Open the new session and try the branch again, or delete it.");
+    await bound?.discard?.(person, created.id).catch(() => undefined); // no orphan: the half-made session and its sandbox go
+    throw new CodingSessionError("busy", "Home could not put that state in a new session, so it made none. Try again.");
   }
   appendLogLine(`coding checkpoint_forked session=${sessionId} person=${person.id}`);
   return created;

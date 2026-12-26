@@ -99,7 +99,7 @@ export function runsOnForWorker(worker: CodingWorker): RunsOn { return worker ==
 let runtime: CodingRuntime | null = null;
 /** Wires the agent and the sandbox. Until the real ones exist nothing calls this outside tests, so no turn can start in production. */
 export function setCodingRuntime(next: CodingRuntime | null): void {
-  runtime = next; agentRegistry.clear(); bindCheckpointSeam(next?.sandbox ?? null, activeTurnOf);
+  runtime = next; agentRegistry.clear(); bindCheckpointSeam(next?.sandbox ?? null, activeTurnOf, deleteCodingSession);
   if (!next) return;
   agentRegistry.set("local", next.agent);
   if (next.computerAgent) agentRegistry.set("computer", next.computerAgent);
