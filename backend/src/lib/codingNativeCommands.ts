@@ -51,5 +51,10 @@ export function isNativeCommandMessage(sessionId: string, message: string): bool
 
 /** The prompt text for a turn. Home's earlier-thread summary goes in front of a plain message, never in front of a command: the adapter only runs a command when the text starts with it. */
 export function promptFor(sessionId: string, context: string, message: string): string {
-  return isNativeCommandMessage(sessionId, message) ? message : `${context}${message}`;
+  if (isNativeCommandMessage(sessionId, message)) return message;
+  // After a hub restart the list is empty until the adapter lists its commands again: a leading /word then still goes unchanged, so a first "/review" on an old session is not run as prose.
+  // Home's own names and the sign-in commands (Home's credentials center owns them) keep the prefix.
+  const name = leadingCommandOf(message);
+  if (name && nativeCommandsOf(sessionId).length === 0 && !isHomeName(name) && !NEVER_OFFERED.has(name.toLowerCase())) return message;
+  return `${context}${message}`;
 }

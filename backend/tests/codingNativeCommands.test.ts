@@ -67,6 +67,13 @@ describe("P2 item 11: a message that starts with a listed command passes through
     expect(promptFor("s1", "SUMMARY\n\n", "/unlisted thing")).toBe("SUMMARY\n\n/unlisted thing");
     expect(promptFor("s1", "", "/review")).toBe("/review");
   });
+  test("after a restart (no list yet) a leading /word still goes unchanged, except Home's names and the sign-in commands", () => {
+    expect(promptFor("fresh", "SUMMARY\n\n", "/review the diff")).toBe("/review the diff");
+    expect(promptFor("fresh", "SUMMARY\n\n", "/logout")).toBe("SUMMARY\n\n/logout");
+    expect(promptFor("fresh", "SUMMARY\n\n", "/login")).toBe("SUMMARY\n\n/login");
+    expect(promptFor("fresh", "SUMMARY\n\n", "/compact")).toBe("SUMMARY\n\n/compact");
+    expect(promptFor("fresh", "SUMMARY\n\n", "plain words")).toBe("SUMMARY\n\nplain words");
+  });
   test("through the real ACP agent: the list is read from the adapter before the prompt, and the prompt text reaches the adapter exactly as typed", async () => {
     const rig = claudeRig("commands", { prior: false });
     await runTurn(rig, seenHost().host, "hello");
