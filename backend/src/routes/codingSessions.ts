@@ -21,6 +21,7 @@ import { workspaceConversationForSession } from "@/lib/codeWorkspaceConversation
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
+import { addMediaToProject, sendToAgent } from "@/lib/codingRouting";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
@@ -312,6 +313,27 @@ const messageR = createRoute({
 });
 codingSessionsRoutes.openapi(messageR, (c) => {
   try { return c.json(sendMessage(c.get("person"), c.req.valid("param").id, c.req.valid("json").text), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+// P2-T9: the person's own pick on a companion answer. The server reads the text from the thread; the client only names the message.
+const sendToAgentR = createRoute({
+  method: "post", path: "/{id}/send-to-agent", tags: ["Code"], summary: "Send one companion answer to the agent, labeled (the only way companion words reach it)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ message_id: z.string().min(1).max(64), part_index: z.number().int().min(0).max(200).optional() }).strict() } } } },
+  responses: {
+    202: { content: { "application/json": { schema: z.object({ turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "A turn started or queued, or the text waits in the session's queue." },
+    ...errorResponses(errors),
+  },
+});
+codingSessionsRoutes.openapi(sendToAgentR, (c) => {
+  try { return c.json(sendToAgent(c.get("person"), c.req.valid("param").id, c.req.valid("json")), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const addToProjectR = createRoute({
+  method: "post", path: "/{id}/add-to-project", tags: ["Code"], summary: "Copy one companion picture into the session workspace (only on this action)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ message_id: z.string().min(1).max(64), part_index: z.number().int().min(0).max(200) }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ path: z.string() }) } }, description: "The project-relative path of the copied file." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(addToProjectR, (c) => {
+  try { return c.json(addMediaToProject(c.get("person"), c.req.valid("param").id, c.req.valid("json")), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const transcriptR = createRoute({
