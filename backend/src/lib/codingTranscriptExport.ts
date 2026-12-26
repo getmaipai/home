@@ -8,7 +8,7 @@ import { codingTranscriptReadable } from "@/lib/codingTranscriptAccess";
 import { codingWorkspace, codingWorkspaceRoot } from "@/lib/codingShare";
 import { redactCredentials } from "@/lib/codingRedact";
 import { getSessionRow } from "@/lib/codingSessions";
-import { listCodingMessages, type CodingMessageWire, type CodingPart } from "@/lib/codingTranscript";
+import { listCodingMessages, liveCodingMessages, type CodingMessageWire, type CodingPart } from "@/lib/codingTranscript";
 import { exportFilename } from "@/lib/conversationExport";
 import type { PersonRow } from "@/types";
 
@@ -83,7 +83,7 @@ export function exportCodingSession(person: PersonRow, sessionId: string): Codin
   // Size is summed in the database before any message is loaded or rendered.
   const stored = sqlite.query("SELECT COALESCE(SUM(LENGTH(parts)), 0) AS n FROM coding_messages WHERE session_id = ? AND person_id = ?").get(sessionId, person.id) as { n: number };
   if (stored.n > CODING_EXPORT_MAX_BYTES) return TOO_LARGE;
-  const body = renderCodingExport({ title: row.title.trim() || "Code session", startedAt: row.createdAt, personName: person.displayName, sessionId, personId: person.id, messages: listCodingMessages(person.id, sessionId) });
+  const body = renderCodingExport({ title: row.title.trim() || "Code session", startedAt: row.createdAt, personName: person.displayName, sessionId, personId: person.id, messages: liveCodingMessages(listCodingMessages(person.id, sessionId)) }); // turns a rewind hides are left out; Undo brings them back
   if (Buffer.byteLength(body, "utf8") > CODING_EXPORT_MAX_BYTES) return TOO_LARGE;
   return { ok: true, filename: exportFilename(row.title, row.createdAt, "md"), contentType: "text/markdown; charset=utf-8", body };
 }

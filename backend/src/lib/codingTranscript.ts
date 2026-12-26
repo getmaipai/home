@@ -189,3 +189,26 @@ export const firstTextOf = (parts: CodingPart[] | undefined): string | null => {
   return part && part.type === "text" ? part.text : null;
 };
 export const userTextOf = (messages: CodingMessageWire[]): string | null => firstTextOf(messages.findLast((m) => m.role === "user")?.parts);
+
+// CODE-REWIND-04: the one rule for which turns a rewind hides. A marker (a system message with a `rewind` part) hides seq `from_seq` up to its own seq, unless an
+// Undo marker (`undo_of`) cancels it. The worker's thread, chat search, the export and the rewind routes all read this.
+type RewindPart = Extract<CodingPart, { type: "rewind" }>;
+export const rewindOf = (m: { parts: CodingPart[] }): RewindPart | undefined => m.parts.find((p): p is RewindPart => p.type === "rewind");
+/** Markers that still hide a range: not themselves undo markers and not undone by a later one. */
+export function activeRewindMarkers(messages: readonly CodingMessageWire[]): { message: CodingMessageWire; part: RewindPart }[] {
+  const undone = new Set(messages.map((m) => rewindOf(m)?.undo_of).filter((x): x is string => typeof x === "string"));
+  return messages.flatMap((m) => { const part = rewindOf(m); return part && part.undo_of === undefined && !undone.has(m.id) ? [{ message: m, part }] : []; });
+}
+export type RewoundRange = { from: number; to: number };
+export const rewoundRangesOf = (messages: readonly CodingMessageWire[]): RewoundRange[] => activeRewindMarkers(messages).map((k) => ({ from: k.part.from_seq, to: k.message.seq }));
+export const isRewound = (ranges: readonly RewoundRange[], seq: number): boolean => ranges.some((r) => seq >= r.from && seq < r.to);
+/** The thread the worker still stands on: everything except messages inside an active rewound range and the markers themselves. */
+export function liveCodingMessages(messages: readonly CodingMessageWire[]): CodingMessageWire[] {
+  const ranges = rewoundRangesOf(messages);
+  return messages.filter((m) => !rewindOf(m) && !isRewound(ranges, m.seq));
+}
+/** The ranges a session's active rewinds hide, read from the marker rows alone (no transcript load), for callers that scan many sessions. */
+export function rewoundRangesForSession(personId: string, sessionId: string): RewoundRange[] {
+  const rows = sqlite.query(`SELECT id, session_id, seq, role, parts, created_at FROM coding_messages WHERE session_id = ? AND person_id = ? AND parts LIKE '%"type":"rewind"%'`).all(sessionId, personId) as { id: string; session_id: string; seq: number; role: CodingMessageWire["role"]; parts: string; created_at: string }[];
+  return rewoundRangesOf(rows.map((r) => ({ id: r.id, session_id: r.session_id, seq: r.seq, role: r.role, parts: JSON.parse(r.parts) as CodingPart[], created_at: r.created_at })));
+}

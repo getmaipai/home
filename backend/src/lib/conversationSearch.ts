@@ -8,6 +8,7 @@ import { audienceBand } from "@/lib/audience";
 import { matchQueryFor } from "@/lib/conversationHistory";
 import { workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
 import { codingTranscriptReader } from "@/lib/codingTranscriptAccess";
+import { isRewound, rewoundRangesForSession, type RewoundRange } from "@/lib/codingTranscript";
 import { searchCodingTurns } from "@/lib/codingTranscriptSearch";
 import type { PersonRow } from "@/types";
 
@@ -104,8 +105,17 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
   const trashed = workspaceSessionsInTrash(page.map((row) => row.codingSessionId));
+  const rewound = new Map<string, RewoundRange[]>(); // CODE-REWIND-04: a copied coding turn an active rewind hides is not found; Undo brings it back
+  const hidden = (row: Row): boolean => {
+    if (!row.codingSessionId) return false;
+    const seq = Number(row.turnId.slice(row.turnId.lastIndexOf(":") + 1)); // the copy's turn id is `coding:<session>:<first seq>`
+    if (!Number.isInteger(seq)) return false;
+    if (!rewound.has(row.codingSessionId)) rewound.set(row.codingSessionId, rewoundRangesForSession(actor.id, row.codingSessionId));
+    return isRewound(rewound.get(row.codingSessionId)!, seq);
+  };
   const messages = page
     .filter((row) => !row.codingSessionId || !trashed.has(row.codingSessionId))
+    .filter((row) => !hidden(row))
     .map((row): ChatSearchMessage => {
       const inUser = row.userSnippet.includes(MARK_OPEN);
       return {

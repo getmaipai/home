@@ -4,6 +4,7 @@
 // Owner only, adult band and a Code admission (the gate of requireCodingAccess), live sessions only. Bounded: at most CODING_SEARCH_SCAN_ROWS newest message rows are
 // read and at most CODING_SEARCH_MAX_RESULTS turns come back. No index table, no write.
 import { sqlite } from "@/db";
+import { isRewound, rewoundRangesForSession, type RewoundRange } from "@/lib/codingTranscript";
 import { codingTranscriptReader, sessionRunsLocally } from "@/lib/codingTranscriptAccess";
 import { mapTranscriptToTurns } from "@/lib/codingTranscriptTurns";
 import type { CodingMessageWire, CodingPart } from "@/lib/codingTranscript";
@@ -53,8 +54,11 @@ export function searchCodingTurns(actor: PersonRow, query: string, options: { co
   const truncated = rows.length >= cap;
 
   const bySession = new Map<string, { chat: { id: string; title: string | null; archived: boolean }; messages: CodingMessageWire[] }>();
+  const rewound = new Map<string, RewoundRange[]>(); // CODE-REWIND-04: turns an active rewind hides are not found (the one rule is codingTranscript.ts)
   for (const row of rows) {
     if (reader === "teen" && !sessionRunsLocally(row.sid)) continue; // a teen reads only their own local-coder sessions
+    if (!rewound.has(row.sid)) rewound.set(row.sid, rewoundRangesForSession(actor.id, row.sid));
+    if (isRewound(rewound.get(row.sid)!, row.seq)) continue;
     const entry = bySession.get(row.sid) ?? { chat: { id: row.cid, title: row.title, archived: Boolean(row.archived) }, messages: [] };
     if (!entry.messages.some((m) => m.seq === row.seq)) {
       entry.messages.push({ id: `${row.sid}:${row.seq}`, session_id: row.sid, seq: row.seq, role: row.role, parts: JSON.parse(row.parts) as CodingPart[], created_at: row.createdAt });

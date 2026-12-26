@@ -13,7 +13,7 @@ import { audienceBand } from "@/lib/audience";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { CodingSessionError, createCodingSession, getSessionRow, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
 import { activeTurnOf, deleteCodingSession } from "@/lib/codingTurns";
-import { appendCodingMessage, firstTextOf, listCodingMessages, replaceCodingMessageParts, type CodingMessageWire, type CodingPart } from "@/lib/codingTranscript";
+import { activeRewindMarkers as activeMarkers, appendCodingMessage, firstTextOf, listCodingMessages, liveCodingMessages, replaceCodingMessageParts, rewindOf, type CodingMessageWire, type CodingPart } from "@/lib/codingTranscript";
 import { nextCodingSeq } from "@/lib/codingPartsFirst";
 import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
@@ -28,18 +28,8 @@ type RewindPart = Extract<CodingPart, { type: "rewind" }>;
 const NOT_FOUND = "That session was not found. It may have been deleted.";
 type Plan = { files: true; id: string; to: "after" | "before" } | { files: false };
 
-const rewindOf = (m: CodingMessageWire): RewindPart | undefined => m.parts.find((p): p is RewindPart => p.type === "rewind");
-
-/** Marker messages that still hide a range: not themselves undo markers and not undone by a later one. */
-function activeMarkers(messages: readonly CodingMessageWire[]): { message: CodingMessageWire; part: RewindPart }[] {
-  const undone = new Set(messages.map((m) => rewindOf(m)?.undo_of).filter((x): x is string => typeof x === "string"));
-  return messages.flatMap((m) => { const part = rewindOf(m); return part && part.undo_of === undefined && !undone.has(m.id) ? [{ message: m, part }] : []; });
-}
-/** The thread the worker still stands on: everything except messages inside an active rewound range and the markers themselves. */
-function liveMessages(messages: readonly CodingMessageWire[]): CodingMessageWire[] {
-  const hidden = activeMarkers(messages).map((k) => ({ from: k.part.from_seq, to: k.message.seq }));
-  return messages.filter((m) => !rewindOf(m) && !hidden.some((h) => m.seq >= h.from && m.seq < h.to));
-}
+/** The thread the worker still stands on (the one rewound-turn rule lives in codingTranscript.ts). */
+const liveMessages = liveCodingMessages;
 const lineOf = (m: CodingMessageWire): string => m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ");
 /** What the worker is told for a kept thread: any earlier genuine compaction summary, then each kept message as one line (the format `compactCodingSession` and `compactionContextOf` use). The oldest content is trimmed past 40,000 characters. */
 function threadText(kept: readonly CodingMessageWire[]): string {
