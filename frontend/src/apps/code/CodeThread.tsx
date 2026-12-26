@@ -3,6 +3,7 @@
 // passes data and fills the kit's own slots: ComposerQueue (held request cards, the waiting line, failures), ComposerNotice (the status line), ComposerFooterEnd
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
 import { i18n } from "@lingui/core";
+import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -165,6 +166,8 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
 function NumberedQuestion({ requestId, question, options, suggested, answered, fill = false }: { requestId: string; question: string; options: readonly string[]; suggested?: number; answered?: string; fill?: boolean }) {
   const s = useState_();
+  // M5: on a phone the answers stack one per row; side by side they wrap to three lines each.
+  const phone = useIsPhoneLayout();
   const queryClient = useQueryClient();
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const [seen, setSeen] = useState(false);
@@ -185,7 +188,7 @@ function NumberedQuestion({ requestId, question, options, suggested, answered, f
       ref={nodeRef}
       steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
       numbered
-      {...(fill ? { width: "fill" as const, layout: "inline" as const } : {})}
+      {...(fill ? { width: "fill" as const, ...(phone ? {} : { layout: "inline" as const }) } : {})}
       {...((workerWords(s.session.agent_kind) ?? s.speaker?.name) ? { askedBy: (workerWords(s.session.agent_kind) ?? s.speaker?.name)! } : {})}
       collapsed={!seen && !forced && answered === undefined}
       onExpand={() => setForced(true)}
