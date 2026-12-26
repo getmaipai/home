@@ -3866,6 +3866,8 @@ export const codingPullRequests = sqliteTable("coding_pull_requests", {
   /** When the host was last read for this pull request; null until the first read. */
   checkedAt: text("checked_at"),
   fixAttempts: integer("fix_attempts").notNull().default(0),
+  /** CODE-PR-07: when the owner turned "Fix failing checks by itself" on for this pull request (epoch ms); null is off. Bound to this row, so a different pull request never inherits it; every end of the watch clears it. */
+  autoFixOnAt: integer("auto_fix_on_at"),
   createdAt: text("created_at").notNull(),
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),

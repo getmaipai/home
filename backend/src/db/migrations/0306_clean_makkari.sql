@@ -13,6 +13,7 @@ CREATE TABLE `coding_pull_requests` (
 	`checks` text DEFAULT '{"state":"none","items":[]}' NOT NULL,
 	`checked_at` text,
 	`fix_attempts` integer DEFAULT 0 NOT NULL,
+	`auto_fix_on_at` integer,
 	`created_at` text NOT NULL,
 	`provenance` text NOT NULL,
 	`hlc` text NOT NULL,

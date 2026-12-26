@@ -186,6 +186,52 @@ describe("what it does when on", () => {
   });
 });
 
+const onAt = (prId: string): number | null => db.select({ at: codingPullRequests.autoFixOnAt }).from(codingPullRequests).where(eq(codingPullRequests.id, prId)).get()!.at;
+
+describe("the switch is stored on the pull request row", () => {
+  test("turning it on stores it; after a restart it is still on and a failure starts one fix turn", async () => {
+    const { client, person, session, row } = setup();
+    expect(onAt(row.id)).toBeNull();
+    await client.post(auto(session.id), { confirm: true }); expect(onAt(row.id)).not.toBeNull();
+    __resetChecksWatchForTests(); __resetRateLimiterForTests(); // the restart: every in-memory table is gone
+    expect(await (await client.get(auto(session.id))).json()).toEqual({ enabled: true });
+    await pushed(person, session.id, 1);
+    expect(users(person, session.id)).toHaveLength(1); expect(getPullRequest(person, row.id)!.fixAttempts).toBe(1);
+    await finishTurn(person, session.id);
+  });
+  test("the attempt count survives a restart too: 3 then refused", async () => {
+    const { client, person, session, row } = setup();
+    await client.post(auto(session.id), { confirm: true });
+    for (let n = 1; n <= 3; n++) { await pushed(person, session.id, n); await finishTurn(person, session.id); __resetChecksWatchForTests(); }
+    await pushed(person, session.id, 4);
+    expect(users(person, session.id)).toHaveLength(3); expect(onAt(row.id)).toBeNull(); expect(lines(person, session.id)).toHaveLength(1);
+  });
+  test("every way it ends clears the column: the owner's off tap, the person's message, Coding off, a merge, a scope stop", async () => {
+    const off = async (how: (c: { client: TestClient; person: PersonRow; session: { id: string }; row: { id: string } }) => Promise<void>) => {
+      const ctx = setup(); await ctx.client.post(auto(ctx.session.id), { confirm: true }); expect(onAt(ctx.row.id)).not.toBeNull();
+      await how(ctx); expect(onAt(ctx.row.id)).toBeNull(); __resetChecksWatchForTests();
+    };
+    await off(async ({ client, session }) => { await client.delete(auto(session.id)); });
+    await off(async ({ client, session }) => { await client.post(`/api/code/sessions/${session.id}/messages`, { text: "stop" }); await settled(); rig.agent.finishAll(); await settled(); });
+    await off(async () => { setHouseholdSettingValue("coding.enabled", false); __resetRateLimiterForTests(); await runChecksWatch(clock + 1000); setHouseholdSettingValue("coding.enabled", true); });
+    await off(async ({ row }) => { db.update(codingPullRequests).set({ state: "merged" }).where(eq(codingPullRequests.id, row.id)).run(); __resetRateLimiterForTests(); await runChecksWatch(clock + 1000); });
+    await off(async ({ person, session }) => { forbid = true; await pushed(person, session.id, 1); });
+  });
+  test("a session with no open pull request cannot turn it on, and says what to do", async () => {
+    const me = signed("owner"); const session = createCodingSession(me.person, input());
+    const res = await me.client.post(auto(session.id), { confirm: true }); expect(res.status).toBe(404);
+    expect(((await res.json()) as { error: string }).error).toMatch(/pull request/i);
+  });
+  test("a new pull request on the session starts off, even right after a restart", async () => {
+    const { client, person, session, row } = setup();
+    await client.post(auto(session.id), { confirm: true });
+    db.update(codingPullRequests).set({ state: "closed" }).where(eq(codingPullRequests.id, row.id)).run();
+    __resetChecksWatchForTests(); __resetRateLimiterForTests(); await runChecksWatch(clock + 1000); expect(onAt(row.id)).toBeNull();
+    const next = upsertPullRequest(person, { sessionId: session.id, connectionId: row.connectionId, hostKind: "github", number: 7, url: "https://github.com/willow/app/pull/21", draft: false });
+    expect(onAt(next.id)).toBeNull(); await pushed(person, session.id, 1); expect(users(person, session.id)).toHaveLength(0);
+  });
+});
+
 describe("review fixes", () => {
   test("a pull request that ends elsewhere turns the switch off with a line; a later new pull request on the session never inherits it", async () => {
     const { client, person, session, row } = setup();
@@ -211,7 +257,7 @@ describe("review fixes", () => {
     await client.post(auto(session.id), { confirm: true });
     const other = upsertPullRequest(person, { sessionId: session.id, connectionId: row.connectionId, hostKind: "github", number: 8, url: "https://github.com/willow/app/pull/8", draft: false });
     expect(maybeAutoFix(person, other, session.id, () => fixFailedChecks(person, session.id))).toBe(false);
-    expect(users(person, session.id)).toHaveLength(0); expect(lines(person, session.id)).toHaveLength(1);
+    expect(users(person, session.id)).toHaveLength(0); expect(onAt(row.id)).not.toBeNull(); expect(onAt(other.id)).toBeNull();
   });
   test("a turn that was submitted is counted even when start throws afterwards; a start that submits nothing is not counted", async () => {
     const { client, person, session, row } = setup();
@@ -229,6 +275,6 @@ describe("it cannot push or merge", () => {
   test("the module has no way to write to a git host (source check), and the host saw only reads in every flow above", () => {
     const src = readFileSync(new URL("../src/lib/codingChecksAutoFix.ts", import.meta.url), "utf8").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n").replace(/\/\*\*[\s\S]*?\*\//g, "").replace(/\s\/\/ .*$/gm, "");
     expect(src).not.toMatch(/\b(push|merge|force|fetch|guardedFetch|guardedGet|runGit|spawn|exec|readChecks|gitCredentialFor|decryptSecret|token)\w*/i);
-    expect([...src.matchAll(/^import .* from "([^"]+)"/gm)].map((m) => m[1]).sort()).toEqual(["@/db", "@/db/schema", "@/lib/codingBridge", "@/lib/codingPullRequestStore", "@/lib/codingSessions", "@/lib/codingTranscript", "@/lib/id", "@/types", "drizzle-orm"].sort());
+    expect([...src.matchAll(/^import .* from "([^"]+)"/gm)].map((m) => m[1]).sort()).toEqual(["@/db", "@/db/schema", "@/lib/codingBridge", "@/lib/codingPullRequestStore", "@/lib/codingSessions", "@/lib/codingTranscript", "@/lib/hlc", "@/lib/id", "@/types", "drizzle-orm"].sort());
   });
 });

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8d1c5e43-fb86-47ec-92fd-b40ff0bf81cf",
+  "id": "52934987-de81-4c8d-8802-e9f5a2c0d6a9",
   "prevId": "52e24ab0-63eb-4cbd-aedd-d3c8f733d610",
   "tables": {
     "activity_dismissals": {
@@ -2966,6 +2966,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": 0
+        },
+        "auto_fix_on_at": {
+          "name": "auto_fix_on_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "created_at": {
           "name": "created_at",
