@@ -71,7 +71,7 @@ describe("opening a pull request", () => {
     setSecretScanner(async () => [{ path: "x.env", line: 2 }]);
     await expect(createCodingPullRequest(a, s.id, { confirm: true })).rejects.toThrow(/x\.env line 2/);
     const { createGitleaksScanner } = await import("@/lib/codingGitleaks"); setSecretScanner(createGitleaksScanner(async () => "missing"));
-    await expect(createCodingPullRequest(a, s.id, { confirm: true })).rejects.toThrow(/gitleaks\) is not installed/);
+    await expect(createCodingPullRequest(a, s.id, { confirm: true })).rejects.toThrow(/secret check tool is not installed/);
     expect(calls).toEqual([]); expect(branches()).not.toContain("refs/heads/maipai/fix");
   });
   test("a person without Coding access, another person's session, and a session with no repository are refused", async () => {
