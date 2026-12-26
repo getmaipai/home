@@ -15,7 +15,7 @@ import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ApiError } from "@/lib/api";
-import { codeApi, type CodeTier } from "./codeApi";
+import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
 import { stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
@@ -38,7 +38,16 @@ const ChatIcon = getIcon("message-circle");
 /** W2-E: how many messages the transcript opens on; earlier pages load in chunks of the same size. */
 const TRANSCRIPT_PAGE = 50;
 
-export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions?: () => void }) {
+/** A plain chat's turns (the ones before the hand-off) as transcript messages, so one thread shows the whole conversation: the person's words, then the companion's answer marked as the companion's. */
+export function leadingMessages(turns: readonly { id: string; userText: string; replyText: string; createdAt: string; code_session?: unknown }[], companionId: string): CodeMessage[] {
+  return turns.filter((t) => !t.code_session).flatMap((t, i): CodeMessage[] => [
+    { id: `lead-${t.id}-u`, seq: -1000 + i * 2, role: "user", created_at: t.createdAt, parts: [{ type: "text", text: t.userText }] },
+    ...(t.replyText ? [{ id: `lead-${t.id}-a`, seq: -999 + i * 2, role: "agent" as const, created_at: t.createdAt, parts: [{ type: "text" as const, text: t.replyText, author: { kind: "companion" as const, id: companionId } }] }] : []),
+  ]);
+}
+
+/** `embedded`: the chat page already draws the header and the workspace pane, so only the thread and its composer are drawn, led by the chat turns `lead`. */
+export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }: { id: string; onOpenSessions?: () => void; embedded?: boolean; lead?: readonly CodeMessage[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const phone = useBreakpoint().tier === "phone";
@@ -115,7 +124,12 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const [now, setNow] = useState(() => Date.now());
   const readiness = useCodeReadiness();
   const ready = useQuery({ queryKey: ["code-ready"], queryFn: codeApi.ready, retry: false, enabled: false });
-  const list = (messages.data?.messages ?? []).filter((m) => !m.parts.every((p) => p.type === "usage"));
+  const own = messages.data?.messages ?? [];
+  // Where a chat became a coding chat: the session's own notice when it has one, else one line made here, right after the plain turns.
+  const attached: CodeMessage[] = embedded && !own.some((m) => m.role === "system" && m.parts.some((p) => p.type === "notice")) ? [{ id: `attached-${id}`, seq: -1, role: "system", created_at: own[0]?.created_at ?? new Date(0).toISOString(), parts: [{ type: "notice", text: "" }] }] : [];
+  // Only the turns from before the work started; the chat's own copy of what the session did is already in the session.
+  const before = lead.filter((m) => own.length === 0 || Date.parse(m.created_at) < Date.parse(own[0]!.created_at));
+  const list = [...before, ...attached, ...own].filter((m) => !m.parts.every((p) => p.type === "usage"));
   const panel = useCodingPanel(id, list);
   const { tabs, openChanges } = panel;
   const session = view.data?.session;
@@ -183,7 +197,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   return (
     <Stack row gap="none" data-slot="code-session" className="min-h-0 min-w-0 flex-1">
       <Stack gap="none" className="min-h-0 min-w-0 flex-1">
-        <ChatHeader name={session.title} media={<TerminalIcon aria-hidden className="size-6" />} {...(phone && onOpenSessions ? { onMenu: onOpenSessions, menuControls: "code-sessions-sheet" } : {})}
+        {embedded ? null : <ChatHeader name={session.title} media={<TerminalIcon aria-hidden className="size-6" />} {...(phone && onOpenSessions ? { onMenu: onOpenSessions, menuControls: "code-sessions-sheet" } : {})}
           actions={<>
             {working ? <Button size="sm" variant="outline" onClick={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
             {session.archived_at ? <Button size="sm" variant="outline" data-slot="code-unarchive" onClick={() => void run(() => codeApi.archive(id, false), i18n._({ id: "Could not unarchive this session. Try again.", message: "Could not unarchive this session. Try again." }))}>{i18n._({ id: "Unarchive", message: "Unarchive" })}</Button> : null}
@@ -197,7 +211,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
           end={<div className="flex flex-wrap items-center gap-2" data-slot="code-header-tier">
             {(tiers.data?.tiers.length ?? 0) > 1 ? <TierSegment value={tier} onValueChange={(next) => void changeTier(next)} tiers={tierOptions(tiers.data!.tiers)} presentation={phone ? "dropdown" : "segment"} density="compact" label={i18n._({ id: "Level", message: "Level" })} /> : <TierChip tier={tier} />}
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
-          </div>} />
+          </div>} />}
         {surface === "terminal" && view.data.terminal_allowed ? <TerminalPane id={id} /> : null}
         <Dialog open={newOpen} onOpenChange={setNewOpen}><DialogContent size="sm">{newOpen ? <NewSessionChoices session={session} computer={view.data.runs_on?.computer} speaker={view.data.speaker?.name} onClose={() => setNewOpen(false)} /> : null}</DialogContent></Dialog>
         {confirmMode.dialog}
@@ -227,7 +241,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
           </ChatComposerNoticeContext.Provider>
         </div>
       </Stack>
-      {pane}
+      {embedded ? null : pane}
     </Stack>
   );
 }

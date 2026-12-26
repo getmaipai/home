@@ -28,8 +28,8 @@ describe("groupWords", () => {
 
 describe("what never folds", () => {
   test("approvals, stops, notices, plans and the files-changed strip stay outside every group", () => {
-    for (const name of ["approval", "stopped", "notice", "plan", "changes", "question", "review"]) expect(CODE_UNGROUPED).toContain(name);
-    for (const name of ["command", "read", "file_write", "fetch"]) expect(CODE_UNGROUPED).not.toContain(name);
+    for (const name of ["approval", "stopped", "notice", "plan", "changes", "question", "review", "file_write", "image", "attached", "helpers"]) expect(CODE_UNGROUPED).toContain(name);
+    for (const name of ["command", "read", "fetch"]) expect(CODE_UNGROUPED).not.toContain(name);
   });
 });
 

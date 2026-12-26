@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { AssistantRuntimeProvider, useLocalRuntime, type ChatModelAdapter } from "@assistant-ui/react";
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ChatMessageQueue } from "@/apps/chat/chatThreadSlots";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
@@ -128,50 +128,25 @@ describe("ChatMessageQueue activity Elements", () => {
 const codeRow: HomeJobView = { id: "code:cs-1", kind: "coding_session", state: "waiting_for_you", startedBy: "sage", forPerson: "sage", title: "Fix the build (on Desk)", actions: ["stop", "open"] };
 
 describe("ChatMessageQueue coding sessions", () => {
-  test("Allow once shows the whole request and posts to the Code route for this once", async () => {
+  // Decision 19 and 23: a coding session's state lives in the sidebar and its own thread; the chat footer draws no card for it.
+  test("a coding session that needs the person draws no card, no Allow once or Deny, and never asks for the sessions' computers", async () => {
     rows = [codeRow];
     held = true;
     const view = renderWithQueryClient(<Harness personRole="owner" />);
 
-    const allow = await waitFor(() => view.getByRole("button", { name: /Allow once/ }));
-    expect(view.container.textContent).toContain("rm -rf build");
-    expect(view.container.textContent).toContain("Desk");
-    expect(view.queryByRole("button", { name: /always|session/i })).toBeNull();
-    fireEvent.click(allow);
-    await waitFor(() => expect(calls).toContainEqual({ path: expect.stringContaining("/api/code/sessions/cs-1/requests/creq-1"), method: "POST", body: { answer: "allow", scope: "once" } }));
-    expect(calls.some((c) => c.path.includes("/api/approvals"))).toBe(false);
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/api/jobs"))).toBe(true));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(view.container.querySelector('[data-slot="task-card"]')).toBeNull();
+    expect(view.queryByRole("button", { name: /Allow once|Deny|Stop all/ })).toBeNull();
+    expect(view.container.textContent).not.toContain("Fix the build");
+    expect(calls.some((c) => c.method === "POST" || c.path.includes("/api/code/computers"))).toBe(false);
   });
 
-  test("Deny posts a deny", async () => {
-    rows = [codeRow];
-    held = true;
-    const view = renderWithQueryClient(<Harness personRole="owner" />);
-
-    fireEvent.click(await waitFor(() => view.getByRole("button", { name: /Deny/ })));
-    await waitFor(() => expect(calls).toContainEqual({ path: expect.stringContaining("/requests/creq-1"), method: "POST", body: { answer: "deny", scope: "once" } }));
-  });
-
-  test("an admin stops what runs on each computer after confirming", async () => {
-    running = [
-      { person_id: "nova", person: "Nova", computer_id: "pcaaaaaa", computer: "Desk", level: "look" },
-      { person_id: "ember", person: "Ember", computer_id: "pcbbbbbb", computer: "Den", level: "look" },
-    ];
-    const view = renderWithQueryClient(<Harness personRole="owner" />);
-
-    await waitFor(() => expect(view.getByRole("button", { name: "Stop all on Desk" })).toBeTruthy());
-    fireEvent.click(view.getByRole("button", { name: "Stop all on Den" }));
-    expect(calls.some((c) => c.method === "POST")).toBe(false);
-    fireEvent.click(await waitFor(() => view.getByRole("button", { name: "Stop all" })));
-    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/api/code/computers/pcbbbbbb/stop"))).toBe(true));
-  });
-
-  test("a non-admin never sees or asks for the computers", async () => {
+  test("running computers show no Stop all pill in the chat footer", async () => {
     running = [{ person_id: "nova", person: "Nova", computer_id: "pcaaaaaa", computer: "Desk", level: "look" }];
-    rows = [codeRow];
-    const view = renderWithQueryClient(<Harness personRole="teen" />);
+    const view = renderWithQueryClient(<Harness personRole="owner" />);
 
-    await waitFor(() => expect(view.container.querySelector('[data-slot="task-card"]')).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 100));
     expect(view.queryByRole("button", { name: /Stop all/ })).toBeNull();
-    expect(calls.some((c) => c.path.includes("/api/code/computers"))).toBe(false);
   });
 });

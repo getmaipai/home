@@ -63,7 +63,7 @@ export function AuthorMark({ author, companionName, agentName, avatar }: { autho
 export function CodeAuthorMark({ companionName, agentName }: { companionName: string; agentName: string }) {
   const author = useAuiState((s) => (s.message.role === "assistant" ? authorOf(s.message) : null));
   const id = author?.startsWith("companion:") ? author.slice("companion:".length) : null;
-  const { clips } = useCompanionAvatar(id);
+  const { clips } = useCompanionAvatar(id === "companion" ? null : id);
   if (author === null || author === "system") return null;
   return <AuthorMark author={author} companionName={companionName} agentName={agentName} avatar={clips ? <CompanionAvatar name={companionName} clips={clips} size="xs" animated={false} /> : undefined} />;
 }

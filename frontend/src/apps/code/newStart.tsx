@@ -4,6 +4,7 @@ import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@maipai/ui/src/ui/button";
+import { api } from "@/lib/api";
 import { codeApi, type CodeEnvironment } from "./codeApi";
 
 export interface ProjectRow { key: string; project: string; computer: string }
@@ -24,7 +25,9 @@ export function ProjectList({ rows, onPick }: { rows: readonly ProjectRow[]; onP
 /** Below the composer on New. Asks the hub for the person's coding environments; a person without coding gets an error or an empty list and sees nothing. */
 export function NewProjects() {
   const navigate = useNavigate();
-  const environments = useQuery({ queryKey: ["code-environments"], queryFn: () => codeApi.environments(), retry: false, staleTime: 60_000 });
+  // Coding is a per-person capability: without it nothing is asked and nothing is drawn.
+  const access = useQuery({ queryKey: ["coding-access-new"], queryFn: api.codingAccess, retry: false, staleTime: 60_000 });
+  const environments = useQuery({ queryKey: ["code-environments"], queryFn: () => codeApi.environments(), enabled: access.data?.allowed === true, retry: false, staleTime: 60_000 });
   const rows = projectRows(environments.data?.environments ?? []);
   return <ProjectList rows={rows} onPick={() => navigate("/apps/code", { state: { codeNew: true } })} />;
 }

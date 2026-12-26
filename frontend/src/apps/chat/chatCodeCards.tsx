@@ -145,15 +145,15 @@ export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   const navigate = useNavigate();
   const client = useQueryClient();
   const list = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 5000 });
-  const helpers = (list.data ?? []).filter((s) => s.parent_session_id === data.session_id);
+  const helpers = (Array.isArray(list.data) ? list.data : []).filter((s) => s.parent_session_id === data.session_id);
   const waiting = helpers.filter((h) => h.state === "needs_you");
-  const views = useQueries({ queries: waiting.map((h) => ({ queryKey: ["code-session", h.id], queryFn: () => codeApi.view(h.id), retry: false })) });
   const texts = useQueries({ queries: waiting.map((h) => ({ queryKey: ["code-chat-messages", h.id, h.state], queryFn: () => codeApi.messages(h.id), retry: false })) });
   const requestOf = (id: string): ReactNode => {
     const at = waiting.findIndex((h) => h.id === id);
-    const held = views[at]?.data?.requests[0];
-    const part = held ? parts(texts[at]?.data).find((p) => p.type === "approval" && p.request_id === held.request_id) : undefined;
-    if (!held || part?.type !== "approval") return undefined;
+    // The request the session is waiting on: the transcript's own pending approval, so the card never depends on a second lookup.
+    const part = parts(texts[at]?.data).find((p) => p.type === "approval" && p.status === "pending");
+    if (part?.type !== "approval") return undefined;
+    const held = { request_id: part.request_id, effect: part.effect };
     const words = approvalWords(held.effect);
     return <ApprovalCard state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={part.where ? computerWords(part.where) : words.subtitle} {...(part.detail ? { detail: part.detail } : {})} numbered scopes={["once"]}
       onDecide={(decision, scope) => { void codeApi.answer(id, held.request_id, decision, scope).then(() => Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-sessions-list"] })]), failed); }} />;

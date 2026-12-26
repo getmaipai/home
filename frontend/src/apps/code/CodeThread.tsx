@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
+import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -37,6 +38,7 @@ import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
+import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { CodeComposerContexts } from "./codeShared";
@@ -105,7 +107,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
     return [];
   }));
 }
-export function toThreadMessages(messages: readonly CodeMessage[], running: boolean, hideErrorStop = false): ThreadMessageLike[] {
+export function toThreadMessages(messages: readonly CodeMessage[], running: boolean, hideErrorStop = false, helpersOf?: string): ThreadMessageLike[] {
   const out: ThreadMessageLike[] = [];
   const lastReal = messages.reduce((at, m, i) => (m.role === "system" ? at : i), -1);
   // The newest stop that is drawn carries the Resume button, so a long transcript shows it once.
@@ -152,6 +154,8 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
     });
     flush(true);
   });
+  // Decision 26: the sessions this one started, as cards at the end of its thread.
+  if (helpersOf) out.push({ id: `helpers-${helpersOf}`, role: "assistant", createdAt: new Date(), content: [{ type: "tool-call", toolCallId: `helpers-${helpersOf}`, toolName: "helpers", args: { session_id: helpersOf }, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } });
   return out;
 }
 
@@ -222,6 +226,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     }
     case "file_write": return fileDiffNode(String(args.summary ?? ""), result?.output);
     case "attached": return <ProjectAttached project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined} />;
+    case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
     case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
     case "read": case "fetch": return <p className="truncate font-mono text-body text-muted-foreground">{String(args.summary ?? "")}</p>;
     case "search": return <p className="break-words font-mono text-body text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
@@ -380,7 +385,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
-    messages: useMemo(() => toThreadMessages(messages, running, state.failure !== null), [messages, running, state.failure]),
+    messages: useMemo(() => toThreadMessages(messages, running, state.failure !== null, sessionId), [messages, running, state.failure, sessionId]),
     isRunning: running,
     convertMessage: (m) => m,
     onNew: async (message: AppendMessage) => {
@@ -434,9 +439,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : navigate("/apps/code"))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
-        {plan?.type === "plan" && plan.items.length > 0 ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })}>
-          <div><h2>{i18n._({ id: "Task list", message: "Task list" })}</h2><Button variant="ghost" size="sm" onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
-          {todoVisible ? <ol>{plan.items.map((item, index) => <li key={`${index}-${item.text}`}>{item.done ? <><span aria-label={i18n._({ id: "Done", message: "Done" })}>✓ </span><s>{item.text}</s></> : item.text}</li>)}</ol> : null}
+        {plan?.type === "plan" && plan.items.length > 0 ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })} className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pt-2">
+          <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Task list", message: "Task list" })}</h2><Button variant="ghost" size="sm" onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
+          {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section> : null}
         <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />
       </MentionsContext.Provider>

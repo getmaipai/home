@@ -25,6 +25,7 @@ import { SectionSidebar, SectionSidebarDrawerSections, SectionSidebarShowButton 
 import { SidebarProvider } from "@maipai/ui/src/dashboard/components/ui/sidebar";
 import type { ProjectSettingsValue } from "@maipai/ui/src/elements/project-settings";
 import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
+import { SessionView, leadingMessages } from "@/apps/code/SessionView";
 import { codeApi } from "@/apps/code/codeApi";
 import { NewSession } from "@/apps/code/NewSession";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
@@ -1786,6 +1787,12 @@ export function ChatPage({ person }: { person: Roster }) {
   const requestedTurnId = pageSearchParams.get("turn") ?? undefined;
   const originMessageRole = pageSearchParams.get("message") === "user" ? "user" : "assistant";
   const openingConversationId = requestedConversationId !== unopenableConversationId ? requestedConversationId : undefined;
+  // Decision 19: a conversation linked to a coding session draws that session's thread (the chat turns before the hand-off first, then the work), in place of the plain thread.
+  const embeddedAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult", retry: false });
+  const embeddedConversation = useQuery({ queryKey: ["conversation", openingConversationId], queryFn: () => api.conversation(openingConversationId!), enabled: Boolean(openingConversationId) });
+  const embeddedSessionId = person.age_band === "adult" && embeddedAccess.data?.allowed === true && openingConversationId ? embeddedConversation.data?.coding_session_id ?? null : null;
+  const leadTurns = useQuery({ queryKey: ["chat-lead-turns", openingConversationId], queryFn: () => api.conversationTurns(openingConversationId!), enabled: embeddedSessionId !== null, retry: false });
+  const lead = useMemo(() => leadingMessages(leadTurns.data ?? [], "companion"), [leadTurns.data]);
   // A failed open only counts for that visit: going anywhere else forgets
   // it, so the same chat reached again later is held while it opens.
   useEffect(() => {
@@ -2052,22 +2059,24 @@ export function ChatPage({ person }: { person: Roster }) {
               <ConnectionStateContext.Provider value={{ ...connection, setConnection }}>
                 <PageContext.Provider value={projectPage?.context ?? null}>
                 <CompanionSpeechContext.Provider value={{ isSpeaking, liveVoiceListening: voiceSession.mode === "listening" }}>
-                <ChatThread
-                  personId={person.id}
-                  temporary={temporaryNext}
-                  onEditSend={(_messageId, turnId) => setPendingSupersedes(turnId ?? null)}
-                  thinkingModeVisible={thinkingModeVisible}
-                  canUseIncognito={!isMinor(person) && canHaveTemporaryChatRole(person.role)}
-                  onOpenSettings={() => navigate("/settings/chat")}
-                  openingConversationId={openingConversationId}
-                  originConversationId={requestedTurnId ? requestedConversationId : searchOrigin?.conversationId}
-                  originTurnId={requestedTurnId ?? searchOrigin?.turnId}
-                  originMessageRole={requestedTurnId ? originMessageRole : searchOrigin?.role}
-                  originNonce={requestedTurnId ? 0 : searchOrigin?.nonce}
-                  pageSlots={projectPage?.slots}
-                  projectFolderId={projectPage?.folderId}
-                  focusKey={`${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`}
-                />
+                {embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
+                  <ChatThread
+                    personId={person.id}
+                    temporary={temporaryNext}
+                    onEditSend={(_messageId, turnId) => setPendingSupersedes(turnId ?? null)}
+                    thinkingModeVisible={thinkingModeVisible}
+                    canUseIncognito={!isMinor(person) && canHaveTemporaryChatRole(person.role)}
+                    onOpenSettings={() => navigate("/settings/chat")}
+                    openingConversationId={openingConversationId}
+                    originConversationId={requestedTurnId ? requestedConversationId : searchOrigin?.conversationId}
+                    originTurnId={requestedTurnId ?? searchOrigin?.turnId}
+                    originMessageRole={requestedTurnId ? originMessageRole : searchOrigin?.role}
+                    originNonce={requestedTurnId ? 0 : searchOrigin?.nonce}
+                    pageSlots={projectPage?.slots}
+                    projectFolderId={projectPage?.folderId}
+                    focusKey={`${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`}
+                  />
+                )}
                 </CompanionSpeechContext.Provider>
                 </PageContext.Provider>
               </ConnectionStateContext.Provider>

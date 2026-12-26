@@ -1,3 +1,4 @@
+import { BackgroundInbox } from "@maipai/ui/src/elements/background-inbox";
 import { i18n } from "@lingui/core";
 // The chat thread's slot components (more-menu items, composer extras,
 // thinking indicator, welcome, reasoning group, sources and message footer),
@@ -41,7 +42,6 @@ import { MessageTiming, type TimingStat } from "@maipai/ui/src/elements/message-
 import { MessageQueue } from "@maipai/ui/src/elements/message-queue";
 import { StoppedRun } from "@maipai/ui/src/elements/stopped-run";
 import { ContextDisplay } from "@maipai/ui/src/elements/context-display";
-import { BackgroundInbox } from "@maipai/ui/src/elements/background-inbox";
 import { TaskCard } from "@maipai/ui/src/elements/task-card";
 // The Elements' own smaller `Button` (not the dashboard `Button` this
 // file otherwise uses), because this one renders as a sibling of Copy/
@@ -54,15 +54,13 @@ import { Button as KitButton } from "@maipai/ui/src/ui/button";
 import { Badge } from "@maipai/ui/src/dashboard/components/ui/badge";
 import { getIcon } from "@maipai/ui/src/icons";
 import { useFeedbackFormStore } from "@/apps/chat/chatActionBar";
-import { api, isOwnerOrAdminRole, type StatusAppsResponse, type TurnErrorDetail, type TurnStats } from "@/lib/api";
+import { api, type StatusAppsResponse, type TurnErrorDetail, type TurnStats } from "@/lib/api";
 import { CONTEXT_SEGMENT_KEYS, type ContextSegmentKey } from "@maipai/home-backend/src/wire";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@maipai/ui/src/ui/tooltip";
 import { StatusIndicator } from "@maipai/ui/src/ui/status";
 import { useStatusApps } from "@/shell/useStatusApps";
 import { appStatusToSidebar } from "@/shell/statusApps";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/ui/alert-dialog";
-import { computersApi } from "@/apps/code/codeApi";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { picturesApi } from "@/lib/picturesApi";
 import { videosApi } from "@/lib/videosApi";
 import { ReloadMainThreadContext } from "@/apps/chat/chatThreadContexts";
@@ -210,45 +208,14 @@ function ChatQueueRow() {
   );
 }
 
-/** PC-CHATCODE-01: for an owner or admin only, one card per paired computer with sessions running, with the Computers page's stop (same route, same
- * confirmation). RULES 6a: computer and counts only, never a title or a folder. */
-function ChatComputerStops() {
-  const person = useContext(WakeWordPersonContext);
-  const admin = person !== null && isOwnerOrAdminRole(person.role);
-  const client = useQueryClient();
-  const overview = useQuery({ queryKey: ["admin-computers-overview"], queryFn: computersApi.overview, enabled: admin, retry: false, refetchInterval: 10_000 });
-  const [stopping, setStopping] = useState<{ id: string; name: string } | null>(null);
-  const stop = useMutation({ mutationFn: (id: string) => computersApi.stopAll(id), onSettled: () => client.invalidateQueries({ queryKey: ["admin-computers-overview"] }) });
-  if (!admin) return null;
-  const running = overview.data?.running ?? [];
-  const computers = [...new Map(running.map((r) => [r.computer_id, { id: r.computer_id, name: r.computer, count: running.filter((o) => o.computer_id === r.computer_id).length }])).values()];
-  const stopAll = i18n._({ id: "Stop all", message: "Stop all" });
-  return (
-    <>
-      {stop.isError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not stop that. Try again.", message: "Could not stop that. Try again." })} /> : null}
-      {computers.map((c) => (
-        <TaskCard key={c.id} label={c.name} state="working" calm size="comfortable"
-          result={i18n._({ id: "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}", message: "{count, plural, =0 {No session running} one {# session running} other {# sessions running}}", values: { count: c.count } })}
-          actions={<KitButton type="button" variant="destructive" disabled={stop.isPending} aria-label={i18n._({ id: "Stop all on {computer}", message: "Stop all on {computer}", values: { computer: c.name } })} onClick={() => setStopping(c)}>{stopAll}</KitButton>} />
-      ))}
-      <AlertDialog open={stopping !== null} onOpenChange={(open) => { if (!open) setStopping(null); }}><AlertDialogContent><AlertDialogHeader>
-        <AlertDialogTitle>{i18n._({ id: "Stop every session on {computer}?", message: "Stop every session on {computer}?", values: { computer: stopping?.name ?? "" } })}</AlertDialogTitle>
-        <AlertDialogDescription>{i18n._({ id: "The agent stops at once for everyone working there. What it already changed stays.", message: "The agent stops at once for everyone working there. What it already changed stays." })}</AlertDialogDescription>
-      </AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{i18n._({ id: "Cancel", message: "Cancel" })}</AlertDialogCancel>
-        <AlertDialogAction variant="destructive" onClick={() => { if (stopping) stop.mutate(stopping.id); setStopping(null); }}>{stopAll}</AlertDialogAction>
-      </AlertDialogFooter></AlertDialogContent></AlertDialog>
-    </>
-  );
-}
-
 /** The ComposerQueue footer slot holds activity Elements and queued messages. */
 export function ChatMessageQueue() {
-  const { pick, backgroundRuns, busy, act, dismiss, problem } = useChatActivity();
+  const { pick: found, backgroundRuns: allRuns, busy, act, dismiss, problem } = useChatActivity();
+  const backgroundRuns = allRuns.filter((run) => !run.id.startsWith("code:"));
+  // Decision 19 and 23: a coding session's state lives in the sidebar row and its own thread, and its approvals are answered in the thread; no card for it here.
+  const pick = found?.row.id.startsWith("code:") ? undefined : found;
   const row = pick?.row;
-  const code = row?.id.startsWith("code:") ?? false;
-  const labelOf = (key: string) => code && key === "approve" ? i18n._({ id: "Allow once", message: "Allow once" })
-    : code && key === "deny" ? i18n._({ id: "Deny", message: "Deny" })
-    : key === "stop" ? "Stop" : key === "approve" ? "Approve" : key === "deny" ? "Deny" : "Open";
+  const labelOf = (key: string) => key === "stop" ? "Stop" : key === "approve" ? "Approve" : key === "deny" ? "Deny" : "Open";
   const actions = row ? [
     ...row.actions.map((key) => (
       <KitButton
@@ -298,7 +265,6 @@ export function ChatMessageQueue() {
       ) : null}
       {backgroundRuns.length > 0 ? <BackgroundInbox runs={backgroundRuns} calm size="comfortable" /> : null}
       <GuidedSessionChip />
-      <ChatComputerStops />
       <ChatWorkspaceQueue />
       {/* A model download is shown once, by the shell install strip at the bottom of the page, never here. */}
       <ChatQueueRow />

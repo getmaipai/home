@@ -1,0 +1,59 @@
+// Track F (driver pass 1): the chat view of a conversation tied to a coding session draws the session's parts with the kit Elements, not plain text lines.
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { cleanup, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { SessionView, leadingMessages } from "./SessionView";
+
+const realFetch = globalThis.fetch;
+const session = { id: "csess-t1", title: "Fix the footer", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, mode: "ask", state: "idle", tier: "standard", changes: { files: 1, additions: 1, deletions: 1 }, last_activity_at: "2026-12-25T10:00:00.000Z" };
+const at = (minutes: number) => new Date(Date.UTC(2026, 11, 25, 10, minutes)).toISOString();
+const DIFF = "@@ -1 +1 @@\n-a\n+b";
+const messages = [
+  { id: "m0", seq: 1, role: "system", created_at: at(10), parts: [{ type: "notice", text: "handed over" }] },
+  { id: "m1", seq: 2, role: "user", created_at: at(11), parts: [{ type: "text", text: "Fix the footer links." }] },
+  { id: "m2", seq: 3, role: "agent", created_at: at(12), parts: [
+    { type: "tool", tool: "read", status: "done", summary: "a.ts" },
+    { type: "tool", tool: "command", status: "done", summary: "bun test", exit_code: 0, output: "" },
+    { type: "tool", tool: "file_write", status: "done", summary: "src/Footer.tsx", output: DIFF },
+    { type: "text", text: "Side note from me.", author: { kind: "companion", id: "clover" } },
+    { type: "image", src: "/chat-art/music.webp", alt: "A sketch", author: { kind: "companion", id: "clover" }, action: "add_to_project" },
+  ] },
+];
+beforeEach(() => {
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const path = String(input);
+    if (path.includes("/messages/page")) return Promise.resolve(Response.json({ messages, has_earlier: false }));
+    if (path.endsWith("/messages")) return Promise.resolve(Response.json(messages));
+    if (path.endsWith("/api/code/sessions/csess-t1")) return Promise.resolve(Response.json({ session, waiting: null, requests: [], queued_messages: [], queued: [], runs_on: { computer: "Studio", branch: "code/x" } }));
+    if (path.endsWith("/api/code/sessions")) return Promise.resolve(Response.json([session]));
+    if (path.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers: ["standard"], last: "standard" }));
+    return Promise.resolve(Response.json({}));
+  }) as unknown as typeof fetch;
+});
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
+
+const lead = leadingMessages([{ id: "t1", userText: "Why do links break?", replyText: "Old page names, usually.", createdAt: at(1) }, { id: "t2", userText: "copy of the work", replyText: "Ran: x", createdAt: at(30) }], "companion");
+const open = () => renderWithQueryClient(<WakeWordPersonContext.Provider value={{ id: "person-a" } as never}><MemoryRouter><SessionView id="csess-t1" embedded lead={lead} /></MemoryRouter></WakeWordPersonContext.Provider>);
+
+describe("the chat view of a coding conversation", () => {
+  test("draws a tool burst, an inline diff, the Project attached line and marked companion turns", async () => {
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
+    expect(document.querySelector('[data-slot="inline-diff"]')).toBeTruthy();
+    expect(document.querySelector('[data-slot="code-project-attached"]')).toBeTruthy();
+    expect(document.querySelectorAll('[data-slot="code-author"][data-author="companion"]').length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-slot="code-companion-picture"]')).toBeTruthy();
+  });
+  test("the plain turns from before the work come first; a later copy of the work is not repeated", async () => {
+    open();
+    await waitFor(() => expect(document.body.textContent).toContain("Why do links break?"));
+    expect(document.body.textContent).not.toContain("copy of the work");
+  });
+  test("the thread has no old workspace cards (needs-you card, Running elsewhere, Stop all)", async () => {
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
+    for (const word of ["Running elsewhere", "Stop all", "session running"]) expect(document.body.textContent).not.toContain(word);
+  });
+});
