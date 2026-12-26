@@ -3,7 +3,7 @@
 // scratch folder, records every JSON-RPC line both ways as a fixture, and writes a per-row verdict. It spends a little of the signed-in person's
 // Codex quota (it prints the 5 hour and weekly percentages before and after). It never reads, copies or stores a login: it only starts the adapter.
 //
-//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation steer attach fenced (default: all)
+//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation steer attach fenced srt (default: all)
 //   MAIPAI_ACP_DIR=<folder with node_modules/.bin/codex-acp>  where the pinned adapter is installed
 //
 // Fixtures land in backend/tests/fixtures/codex-acp/<scenario>.ndjson (paths scrubbed); the verdict in data-scratch/codex-worker/real-check.json.
@@ -237,6 +237,37 @@ const scenarios = {
     const denied = await run("fenced-host-deny", { CODEX_ACP_EXTERNAL_SANDBOX: "true" }, "external-sandbox", "reject_once");
     const facts = { own, host, denied };
     row("19", { nested_own_sandbox_command_ran: own.file_made, host_sandbox_preset_offered: host.offered.includes("external-sandbox"), host_sandbox_asks_then_runs: host.asks > 0 && host.file_made, host_sandbox_deny_holds: denied.asks > 0 && !denied.file_made, nested: facts });
+    return facts;
+  },
+  /** Row 19, a first look inside the fence runtime itself (set MAIPAI_SRT to its `srt` program). The settings follow the shape lib/codingFence.ts builds on the
+   *  fence branch: reads denied under every user home, re-opened for the session folder, the person's own config home and the adapter. No login exists in the
+   *  throwaway person home, so no turn runs and no quota is used: this shows the adapter starts and offers the host sandbox preset there, that the computer
+   *  user's own Codex folder cannot even be listed, and that Codex still answers "not signed in" (it found no other login). */
+  async srt() {
+    const srt = process.env.MAIPAI_SRT?.trim(); if (!srt || !existsSync(srt)) return { skipped: "set MAIPAI_SRT to the fence runtime's srt program" };
+    const cwd = scratch("srt"); const base = realpathSync(mkdtempSync(join(tmpdir(), "codex-check-person-")));
+    for (const d of ["home", "claude", "codex"]) mkdirSync(join(base, d), { mode: 0o700 });
+    const other = realpathSync(mkdtempSync(join(tmpdir(), "codex-check-other-"))); writeFileSync(join(other, "canary.txt"), "not-yours\n");
+    const nodeRoot = dirname(dirname(realpathSync(process.execPath)));
+    const settingsFile = join(realpathSync(mkdtempSync(join(tmpdir(), "codex-check-fence-"))), "settings.json");
+    writeFileSync(settingsFile, JSON.stringify({ network: { allowedDomains: ["api.openai.com", "chatgpt.com", "auth.openai.com"], deniedDomains: [] },
+      filesystem: { denyRead: ["/Users", "/Volumes", "/home", other], allowRead: [cwd, join(base, "home"), join(base, "claude"), join(base, "codex"), acpDir, realpathSync(acpDir), nodeRoot], allowWrite: [cwd, join(base, "home"), join(base, "claude"), join(base, "codex")], denyWrite: [] } }), { mode: 0o600 });
+    const inFence = (cmd, args) => new Promise((resolve) => { const ch = spawn(srt, ["-s", settingsFile, "--", cmd, ...args], { stdio: ["ignore", "pipe", "pipe"] }); let out = ""; ch.stdout.on("data", (d) => { out += d; }); ch.on("exit", (code) => resolve({ code, out })); ch.on("error", () => resolve({ code: -1, out: "" })); });
+    const canary = await inFence("/bin/cat", [join(other, "canary.txt")]);
+    const ownerCodex = await inFence("/bin/ls", [join(homedir(), ".codex")]);
+    const ownFolder = await inFence("/bin/cat", [join(cwd, "hello.txt")]);
+    const env = { PATH: process.env.PATH, HOME: join(base, "home"), CODEX_HOME: join(base, "codex"), TMPDIR: process.env.TMPDIR ?? "/tmp", CODEX_ACP_EXTERNAL_SANDBOX: "true" };
+    const c = new Client(cwd, { cmd: srt, args: ["-s", settingsFile, "--", bin], env, exactEnv: true });
+    let init = null, quota = null, made = null;
+    try { init = await c.init(); } catch (e) { init = { error: e.message }; }
+    try { quota = await c.req("quota/status", {}, 30_000); } catch (e) { quota = { error: e.message, code: e.rpc?.code ?? null }; }
+    try { made = await c.req("session/new", { cwd, mcpServers: [] }, 60_000); } catch (e) { made = { error: e.message, code: e.rpc?.code ?? null }; }
+    const auth = c.log.filter((e) => e.dir === "in" && e.msg.method === "auth/status_update").map((e) => e.msg.params?.status ?? e.msg.params?.state ?? null).at(-1) ?? null;
+    await c.stop(); save("srt", [c], cwd);
+    const facts = { adapter_started: !!init?.agentCapabilities, quota, session: made?.sessionId ? { modes: (made.configOptions ?? []).find((o) => o.id === "mode")?.options?.map((o) => o.value) } : made, auth,
+      canary_read: canary.code === 0 && canary.out.includes("not-yours"), computer_user_codex_folder_listed: ownerCodex.code === 0, own_folder_read: ownFolder.code === 0 && ownFolder.out.includes("hello"),
+      login_file_in_person_home: existsSync(join(base, "codex", "auth.json")), stderr_tail: c.stderr.split(homedir()).join("/home/person").slice(-300) };
+    row("19", { srt_first_look: facts.adapter_started && !facts.canary_read && !facts.computer_user_codex_folder_listed && facts.own_folder_read && !facts.login_file_in_person_home, srt: facts });
     return facts;
   },
   /** Row 15: a note and a picture attached to a prompt as the protocol's own blocks (the adapter reports image and embedded context). */
