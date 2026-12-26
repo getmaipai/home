@@ -341,6 +341,13 @@ describe("who may touch what (P2-T7-10, P2-T7-11)", () => {
     expect((await json<{ projects: unknown[] }>(await other.get("/api/code/projects"))).projects).toEqual([]);
     expect((await other.get(`/api/code/projects/${project.id}`)).status).toBe(404);
     expect((await other.post(wtUrl(project.id, wt.id, "/commit"), { message: "x" })).status).toBe(404);
+    const p = `/api/code/projects/${project.id}`, w = `${p}/worktrees/${wt.id}`;
+    for (const [m, url, b] of [["GET", `${p}/branches`], ["GET", `${p}/worktrees`], ["POST", `${p}/worktrees`, {}], ["POST", `${p}/cleanup`, {}], ["DELETE", p], ["GET", w], ["DELETE", w],
+      ["GET", `${w}/changes`], ["GET", `${w}/checkpoints`], ["POST", `${w}/checkpoints`, {}], ["POST", `${w}/undo`, { checkpoint_id: "cp-abcdef1234" }], ["POST", `${w}/commit`, { message: "x" }],
+      ["POST", `${w}/push`, { confirm: true }], ["POST", `${w}/finish`, {}], ["GET", `${p}/worktrees/by-session/csess-abcdef1234`]] as [string, string, unknown?][]) {
+      const res = await other.request(url, { method: m, ...(b !== undefined ? { body: b } : {}) });
+      expect([m, url, res.status]).toEqual([m, url, 404]);
+    }
   });
   test("a_worktree_whose_git_link_was_redirected_is_refused", async () => {
     const { project } = await addRepoProject();
