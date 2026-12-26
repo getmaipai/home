@@ -9,7 +9,8 @@
 # What it does: copies the files git knows about (no node_modules, no data folders, nothing secret-shaped) to this worktree's own folder
 # under ~/maipai-remote-test on the remote, installs from the lockfile there, runs with a time limit (default 40 minutes) and a job cap
 # (default 6 shards, at most 8), and saves the log under data-scratch/runs/. Two whole suites and four named-file runs at a time (lease.sh run --slots); a run that
-# waits for a slot says so in its result line. It does not start when the remote has under 6 GB of free memory.
+# waits for a slot says so in its result line. It does not start when the remote has under 6 GB of free memory,
+# and a run whose tests pass 4 GB of memory is stopped (scripts/lib/capped.sh). Processes a run leaves behind are stopped when it ends.
 # Exit: 0 pass, 1 fail, 124 time limit, 75 not run (remote unreachable, busy, not set up or too hot), 2 wrong use.
 # It is not the gate: scripts/check.sh and scripts/land.sh --checked run on this machine only. Details: docs/dev/dev-jobs.md.
 set -u
@@ -141,12 +142,12 @@ for tag in $(grep -ho 'file:\.\./\.\./commons-tags/[^/"]*' backend/package.json 
 done
 
 {
-  printf 'RROOT=%q TREE=%q MODE=%q WS=%q SROOT=%q SHARDS=%q MINUTES=%q MAXC=%q TEMPF=%q MINFREE=%q BUNV=%q\n' "$RROOT" "$TREE" "$MODE" "$WS" "$SROOT" "$SHARDS" "$MINUTES" "$MAXC" "$TEMPF" "${MAIPAI_REMOTE_TEST_MIN_FREE_MB:-6000}" "$(bun --version 2>/dev/null)"
+  printf 'RROOT=%q TREE=%q MODE=%q WS=%q SROOT=%q SHARDS=%q MINUTES=%q MAXC=%q TEMPF=%q MINFREE=%q MAXRSS=%q BUNV=%q\n' "$RROOT" "$TREE" "$MODE" "$WS" "$SROOT" "$SHARDS" "$MINUTES" "$MAXC" "$TEMPF" "${MAIPAI_REMOTE_TEST_MIN_FREE_MB:-6000}" "${MAIPAI_REMOTE_TEST_MAX_RSS_MB:-4000}" "$(bun --version 2>/dev/null)"
   printf 'FILES=('; [ ${#FILES[@]} -eq 0 ] || printf '%q ' "${FILES[@]}"; printf ')\n'
   cat <<'REMOTE'
 set -u
 R="$HOME/$RROOT"; T="$R/trees/$TREE"
-export PATH="$R/bin:$PATH" TMPDIR="$R/tmp/$TREE.$$" DENO_DIR="$R/deno-cache" BUN_INSTALL_CACHE_DIR="$R/bun-cache" MAIPAI_JOBS_OFF=1 MAIPAI_REMOTE_TEST=1
+export PATH="$R/bin:$PATH" TMPDIR="$R/tmp/$TREE.$$" DENO_DIR="$R/deno-cache" BUN_INSTALL_CACHE_DIR="$R/bun-cache" MAIPAI_JOBS_OFF=1 MAIPAI_REMOTE_TEST=1 MAIPAI_TEST_MAX_RSS_MB="$MAXRSS"
 [ "$(bun --version 2>/dev/null)" = "$BUNV" ] || { echo "REMOTE-NOT-SET-UP"; exit 96; }
 cd "$T" || exit 97
 # Runs of one worktree share this folder: the tidy-up and install step is one at a time, the tests themselves run side by side.
@@ -166,13 +167,19 @@ fi
 flock -u 9
 rm -rf "$TMPDIR"; mkdir -p "$TMPDIR"; PEAKF="$T/.remote-test-peak.$$"; HOTF="$T/.remote-test-hot.$$"
 if [ "$MODE" = suite ]; then cmd=(bun scripts/gate/shardTests.ts --dir "$WS" --root "$SROOT" --shards "$SHARDS")
-else cd "$WS" || exit 97; cmd=(bun test --timeout 20000 "${FILES[@]}"); fi
+else cd "$WS" || exit 97; cmd=("$T/scripts/lib/capped.sh" -- bun test --timeout 20000 "${FILES[@]}"); fi
+# Anything a finished run left behind goes away: every process started with this run's temp folder, and, before a run, any process under
+# the trees that is older than the longest allowed run. A test process that ignores a polite stop is stopped hard.
+sweep() { local d p; for d in /proc/[0-9]*; do p=${d#/proc/}; [ "$p" = "$$" ] || [ "$p" = "$BASHPID" ] && continue; { tr '\0' '\n' < "$d/environ"; } 2>/dev/null | grep -qx "TMPDIR=$TMPDIR" && kill "-$1" "$p" 2>/dev/null; done; }
+for d in /proc/[0-9]*; do p=${d#/proc/}; c=$(readlink "$d/cwd" 2>/dev/null) || continue
+  case "$c" in "$R"/trees/*) e=$(ps -o etimes= -p "$p" 2>/dev/null | tr -d ' '); [ "${e:-0}" -gt 6000 ] && kill -KILL "$p" 2>/dev/null ;; esac; done
 timeout --kill-after=15 "${MINUTES}m" nice -n 5 "${cmd[@]}" &
 P=$!
 echo 0 > "$PEAKF"; rm -f "$HOTF"
 ( peak=0; while kill -0 $P 2>/dev/null; do t=$(temp); [ "$t" -gt "$peak" ] && { peak=$t; echo "$peak" > "$PEAKF"; }
-    if [ "$t" -ge "$MAXC" ]; then touch "$HOTF"; kill -TERM -- -$P 2>/dev/null || kill -TERM $P; break; fi; sleep 5; done ) &
+    if [ "$t" -ge "$MAXC" ]; then touch "$HOTF"; kill -TERM -- -$P 2>/dev/null || kill -TERM $P; sleep 5; sweep KILL; break; fi; sleep 5; done ) &
 wait $P; rc=$?
+sweep TERM; sleep 1; sweep KILL
 rm -rf "$TMPDIR"
 echo "REMOTE-RC=$rc PEAK-C=$(cat "$PEAKF") HOT=$([ -f "$HOTF" ] && echo 1 || echo 0)"
 rm -f "$PEAKF" "$HOTF"
@@ -196,6 +203,7 @@ case "$VERDICT" in *HOT=1*) not_run "the remote was too hot (${PEAK} C, limit ${
 TAIL="(remote, not a gate result)${WAITED:-} ${TOOK}s peak ${PEAK} C log $LOG"
 case "$RC" in
   0) say "PASS $LABEL $TAIL"; exit 0 ;;
-  124|137) say "TIMEOUT $LABEL after ${MINUTES}m $TAIL"; exit 124 ;;
+  124) say "TIMEOUT $LABEL after ${MINUTES}m $TAIL"; exit 124 ;;
+  137) say "FAIL $LABEL: stopped, a test used more than ${MAIPAI_REMOTE_TEST_MAX_RSS_MB:-4000} MB of memory or was killed; run the files one at a time to find it $TAIL"; exit 1 ;;
   *) say "FAIL $LABEL $TAIL"; exit 1 ;;
 esac
