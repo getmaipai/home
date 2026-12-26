@@ -2,7 +2,7 @@
 // spec `coding-session`. Its `tier` is the person's stored wish: it survives a restart, and every turn clamps it again and writes the corrected value
 // back (`correctStoredTier`). `model_id` is provenance written from the agent's reply, never a choice, and Home never maps a tier to a model (rule E).
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
-import { outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
+import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
@@ -268,6 +268,9 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const body = parsed.data;
   // Architect condition: an outside agent is for adults. A child or teen never starts a session on one, whatever the client sent.
   if (body.worker && body.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  // P2 admin: only a worker an admin turned on for this person, and never a mode above the person's ceiling.
+  const policyLine = body.worker && body.worker !== "local" ? outsidePolicyRefusal(person.id, body.worker, body.mode) : null;
+  if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
   if (body.worker && body.worker !== "local" && body.worker !== "claude-api" && !outsideCredentialReady(person.id, body.worker)) throw new CodingSessionError("not_allowed", outsideSetupLine(body.worker));
   if (body.worker === "claude-api") throw new CodingSessionError("not_allowed", "The Claude API agent is not available on this home yet. Pick the local coder, Claude Code or Codex.");
   // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
@@ -397,6 +400,9 @@ export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "as
   requireCodingAccess(person);
   const row = getSessionRow(person.id, id);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  // P2 admin: raising an outside session above the person's ceiling is refused here too, not only at the next send.
+  const policyLine = row.worker && row.worker !== "local" ? outsidePolicyRefusal(person.id, row.worker as "claude-code" | "codex" | "claude-api", mode) : null;
+  if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
   if (mode === "full_access") {
     // The owner's own second yes, for this one session. Never a default, never kept for the next session.
     if (confirm !== "allow") throw new CodingSessionError("not_allowed", "Full access needs your Allow first. Choose Allow to let it, or keep asking.");

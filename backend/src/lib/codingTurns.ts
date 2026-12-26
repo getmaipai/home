@@ -15,8 +15,10 @@ import { randomSuffix } from "@/lib/id";
 import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrite } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
 import { audienceBand } from "@/lib/audience";
-import { outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
-import { jobQueueCopy, type JobQueueReason } from "@/lib/jobQueueCopy";
+import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
+import { outsidePolicyFor } from "@/lib/codingOutsideAdmin";
+import { recordOutsideSend } from "@/lib/codingOutsideAudit";
+import { waitLine, type WaitKind } from "@/lib/codingWaitLine";
 import { refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQueue, type QueueJob } from "@/lib/jobs/householdQueue";
 import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
@@ -76,7 +78,7 @@ export function getCodingAgent(id: string): CodingAgent | undefined { return age
 export function listCodingAgents(): string[] { return [...agentRegistry.keys()]; }
 /** The workers this person can pick right now (the picker's list): the local coder always, an outside worker only when its agent is registered and the person has set up their own account for it. Claude API stays absent until its agent is registered. */
 export function workersAvailableFor(personId: string): CodingWorker[] {
-  const outside = (["claude-code", "codex", "claude-api"] as const).filter((w) => agentRegistry.has(w) && outsideCredentialReady(personId, w));
+  const outside = (["claude-code", "codex", "claude-api"] as const).filter((w) => agentRegistry.has(w) && !outsidePolicyRefusal(personId, w) && outsideCredentialReady(personId, w));
   return ["local", ...outside];
 }
 const noAgent = (reason: string): CodingAgent => ({ ready: () => reason, runTurn: async () => { throw new CodingTurnError("agent_config"); } });
@@ -111,7 +113,7 @@ export function setCodingRuntime(next: CodingRuntime | null): void {
 
 type TurnState = "queued" | "running" | "done" | "failed" | "cancelled";
 /** Why a queued turn waits, as the queue's own reason codes: the two caps (`coding.*`). */
-type WaitReason = "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions";
+type WaitReason = "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions" | "coding.person.max_external_sessions";
 interface Turn {
   id: string; sessionId: string; personId: string; message: string;
   /** P2-G11: what the person attached; held in memory with the turn, never stored with the picture bytes. */
@@ -170,8 +172,11 @@ function runningTurns(): Turn[] { return [...turns.values()].filter((turn) => ho
 const waitOf = (turn: Turn): WaitReason | null => turn.runsOn === "external" ? capReasonFor(turn) : turn.capReason ?? capReasonFor(turn);
 function capReasonFor(turn: Turn): WaitReason | null {
   if (turn.runsOn === "external") {
-    const busy = [...turns.values()].filter((other) => holdsSlot(other) && other.runsOn === "external" && other.id !== turn.id).length;
-    return busy >= externalSessionCap() ? "coding.max_external_sessions" : null;
+    const busy = [...turns.values()].filter((other) => holdsSlot(other) && other.runsOn === "external" && other.id !== turn.id);
+    if (busy.length >= externalSessionCap()) return "coding.max_external_sessions";
+    // P2 admin: a person's own number of outside sessions at once (`coding.person.max_external_sessions`), always inside the home cap.
+    const own = outsidePolicyFor(turn.personId).maxExternalSessions;
+    return own !== null && busy.filter((other) => other.personId === turn.personId).length >= own ? "coding.person.max_external_sessions" : null;
   }
   const running = runningTurns().filter((other) => other.id !== turn.id);
   if (running.length >= householdSessionCap()) return "coding.max_sessions";
@@ -291,6 +296,20 @@ async function startTurn(turn: Turn): Promise<void> {
     log("turn_refused_at_start", turn);
     settle(turn, "cancelled"); clearQueue(turn.sessionId); refreshHouseholdQueue();
     return;
+  }
+  // P2 admin: an outside turn is checked against what the admin allows once more now (a turn that waited may have been switched off) and the send is written to
+  // the audit trail before anything leaves the home; a send that cannot be written down does not go.
+  if (turn.runsOn === "external" && session.worker && session.worker !== "local") {
+    let refused = outsidePolicyRefusal(turn.personId, session.worker as CodingWorker, session.mode);
+    if (!refused) { try { recordOutsideSend({ personId: turn.personId, sessionId: turn.sessionId, worker: session.worker, bytes: Buffer.byteLength(turn.message, "utf8") }); } catch { refused = "The send could not be written to the audit trail, so nothing was sent. Try again."; } }
+    if (refused) {
+      turn.stopReason ??= "denied";
+      updateSession(session.id, { state: "idle" });
+      noteDenied(turn);
+      log("turn_refused_outside", turn);
+      settle(turn, "cancelled"); clearQueue(turn.sessionId); refreshHouseholdQueue();
+      return;
+    }
   }
   // Every local turn clamps again: the stored tier is a wish and the turn's tier is the truth (design 3.2). An outside agent takes no model tier.
   if (turn.runsOn === "local") turn.tier = correctStoredTier(session).tier;
@@ -571,6 +590,9 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (session?.state === "blocked") throw new CodingSessionError("busy", "This unattended run is blocked after repeated failing test cycles. Review the test results before starting another turn.");
   // Architect condition: the adult check stands at every send, on the server, whatever the agent itself says.
   if (session?.worker && session.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  // P2 admin: only the workers an admin turned on for this person, and never above the person's permission ceiling, at every send.
+  const policyLine = session?.worker && session.worker !== "local" ? outsidePolicyRefusal(person.id, session.worker as CodingWorker, session.mode) : null;
+  if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
   // Off by default and per person: an outside agent runs only for a person who set up their own account for it, checked at every send.
   if (session?.worker && session.worker !== "local" && !outsideCredentialReady(person.id, session.worker as CodingWorker)) throw new CodingSessionError("not_allowed", outsideSetupLine(session.worker as CodingWorker));
   const notReady = runtimeFor(runtime, session ?? undefined).agent.ready?.(sessionId);
@@ -601,13 +623,15 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   return { turn_id: turn.id, tier: turn.tier };
 }
 
-/** What the person sees under the composer for a queued turn: the queue's own words for what it waits for (design 3.3). Null when the turn is not waiting. */
-export function turnQueueLine(person: PersonRow, turnId: string): string | null {
+/** What the person sees under the composer for a queued turn: the queue's own words for what it waits for (design 3.3), with the number that holds it when a cap does. Null when the turn is not waiting. */
+export function turnWaitInfo(person: PersonRow, turnId: string): { kind: WaitKind; line: string } | null {
   const turn = turns.get(turnId);
   if (!turn || turn.personId !== person.id || turn.state !== "queued") return null;
-  const reason = (waitOf(turn) ?? turn.queueReason ?? "queue") as JobQueueReason;
-  return jobQueueCopy("queued", reason, turn.position, null, audienceBand(person) === "adult" ? "adult" : "child");
+  const reason = waitOf(turn) ?? turn.queueReason ?? "queue";
+  const own = outsidePolicyFor(person.id).maxExternalSessions;
+  return waitLine(reason, audienceBand(person) === "adult" ? "adult" : "child", { householdExternalCap: externalSessionCap(), personExternalCap: own === null ? null : Math.min(own, externalSessionCap()) }, turn.position);
 }
+export function turnQueueLine(person: PersonRow, turnId: string): string | null { return turnWaitInfo(person, turnId)?.line ?? null; }
 
 // The message queue (design 3.3, the kit's `message-queue`): a message typed while the agent works waits here, in order, and a person can take one back.
 // W3-H: it lives in the database (`coding_queued_messages`), one row per waiting message, so a restart leaves it where it was. At most MAX_QUEUED_MESSAGES long per
