@@ -34,9 +34,12 @@ export const PI_ACP_PIN = { pkg: "pi-acp", version: "0.0.36" } as const;
 export const MCP_PASSTHROUGH_WORKERS: readonly CodingWorker[] = ["claude-code", "codex"];
 export const usesAcp = (worker: string): worker is AcpWorker => (ACP_WORKERS as readonly string[]).includes(worker);
 
-/** Where the adapters are installed: `<root>/node_modules/.bin/<bin>`. The Stack installs them with the coding component; Home installs nothing and never fetches at turn time. */
+/** Where the adapters are: `<root>/node_modules/.bin/<bin>`. The Stack installs them with the coding component; Home downloads nothing. */
 export function acpRoot(env: NodeJS.ProcessEnv = process.env): string { return env.MAIPAI_ACP_DIR?.trim() || join(dataDir, "acp"); }
 export function acpLaunchFor(worker: AcpWorker, root: string = acpRoot()): AcpLaunch { return { cmd: join(root, "node_modules", ".bin", ACP_ADAPTERS[worker].bin), args: [] }; }
+/** The one sentence for "the coding agents are not here": the session start, the Codex offer and the status route all say it. */
+export const CODING_COMPONENT_MISSING_LINE = "The coding component is not installed on this home yet, so Codex and Claude Code are off. Ask an admin to install the coding component with the Stack, then try again.";
+/** The one readiness check for an adapter (its launcher is there); the status route reads this too. */
 export const acpInstalled = (worker: AcpWorker, root: string = acpRoot()): boolean => existsSync(acpLaunchFor(worker, root).cmd);
 
 type Diff = { path: string; added: number; removed: number };
@@ -278,7 +281,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
     ready: (sessionId) => {
       const person = sessionId ? deps.personOf(sessionId) : null;
       if (person && !deps.mayUseOutside(person)) return "Only adults can use this coding agent. Ask an adult in your home to start the session.";
-      if (!deps.launch && !acpInstalled(deps.worker)) return `This coding agent is not installed on this home yet. Ask an admin to install the coding component with the Stack, then try again (it needs ${adapter.needs}).`;
+      if (!deps.launch && !acpInstalled(deps.worker)) return CODING_COMPONENT_MISSING_LINE;
       if (!deps.launch && !deps.fence) return FENCE_UNAVAILABLE_LINE;
       const fenceLine = deps.fence?.unavailable(); if (fenceLine) return fenceLine;
       return null;

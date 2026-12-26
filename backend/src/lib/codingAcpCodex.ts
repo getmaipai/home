@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
 import { disconnectPersonLogin, personAgentEnv, personHomeFor } from "@/lib/codingPersonHome";
-import { ACP_ADAPTERS, acpInstalled, acpLaunchFor, acpRoot, adapterEnv, type AcpWorkerHooks } from "@/lib/codingAcp";
+import { ACP_ADAPTERS, CODING_COMPONENT_MISSING_LINE, acpInstalled, acpLaunchFor, acpRoot, adapterEnv, type AcpWorkerHooks } from "@/lib/codingAcp";
 import { AcpClient, AcpError, type AcpLaunch } from "@/lib/codingAcpClient";
 import { CODEX_FENCED_ENV, hubFenceLine, hubFenceOrNull } from "@/lib/codingFence";
 export { CODEX_FENCED_ENV };
@@ -205,7 +205,7 @@ export interface CodexOffer { options: CodexOptions; limits: CodexLimits | null;
 const OFFER_LINES = {
   not_signed_in: "Codex is not signed in on this home's computer. Sign in to Codex there (Settings, Accounts shows how), then try again.",
   offline: "Home could not reach Codex's online service. Check the internet connection, then try again.",
-  not_installed: "Codex is not installed on this home yet. Ask an admin to install the coding component with the Stack, then try again.",
+  not_installed: CODING_COMPONENT_MISSING_LINE,
   not_responding: "Codex did not answer in time. Try again in a moment. If it keeps happening, ask an admin to check the setup in Settings, Accounts.",
   wrong_version: "The installed Codex program does not match what Home expects. Ask an admin to update the coding component with the Stack, then try again.",
 } as const;

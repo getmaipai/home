@@ -1,6 +1,6 @@
 # The coding component: where Home looks for the outside agents
 
-Type: dev reference. Summary: the Stack installs the coding component (the Codex and Claude Code adapters, the programs they bring, the sandbox fence and the secret scanner). Home downloads and installs nothing; it finds the programs from one function, says plainly when the component is missing, out of date or incomplete, and raises one Repairs item.
+Type: dev reference. Summary: the Stack installs the coding component (the Codex and Claude Code adapters, the programs they bring, the sandbox fence and the secret scanner). Home downloads and installs nothing; it finds the programs from one function and says plainly when the component is missing or incomplete. It judges no versions and raises no Repairs item.
 
 ## What Home does
 
