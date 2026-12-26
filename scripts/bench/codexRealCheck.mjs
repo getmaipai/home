@@ -3,7 +3,7 @@
 // scratch folder, records every JSON-RPC line both ways as a fixture, and writes a per-row verdict. It spends a little of the signed-in person's
 // Codex quota (it prints the 5 hour and weekly percentages before and after). It never reads, copies or stores a login: it only starts the adapter.
 //
-//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation steer attach (default: all)
+//   node scripts/bench/codexRealCheck.mjs [scenario ...]      scenarios: probe start permission stop resume failures isolation steer attach fenced (default: all)
 //   MAIPAI_ACP_DIR=<folder with node_modules/.bin/codex-acp>  where the pinned adapter is installed
 //
 // Fixtures land in backend/tests/fixtures/codex-acp/<scenario>.ndjson (paths scrubbed); the verdict in data-scratch/codex-worker/real-check.json.
@@ -26,10 +26,10 @@ const ENV_KEEP = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", 
 const baseEnv = () => Object.fromEntries(ENV_KEEP.filter((k) => typeof process.env[k] === "string").map((k) => [k, process.env[k]]));
 
 class Client {
-  constructor(cwd, { env = {}, cmd = bin, exactEnv = false } = {}) {
+  constructor(cwd, { env = {}, cmd = bin, args = [], exactEnv = false } = {}) {
     this.cwd = cwd; this.log = []; this.updates = []; this.asks = []; this.pending = new Map(); this.id = 0; this.buf = ""; this.stderr = "";
     this.answer = () => null;
-    this.child = spawn(cmd, [], { cwd, env: exactEnv ? env : { ...baseEnv(), ...env }, stdio: ["pipe", "pipe", "pipe"] });
+    this.child = spawn(cmd, args, { cwd, env: exactEnv ? env : { ...baseEnv(), ...env }, stdio: ["pipe", "pipe", "pipe"] });
     this.pid = this.child.pid;
     this.exited = new Promise((resolve) => { this.child.on("exit", (code) => resolve(code)); this.child.on("error", (e) => { this.spawnError = e.code ?? String(e); for (const p of this.pending.values()) p.rej(new Error("spawn_failed")); resolve(null); }); });
     this.child.stdin.on("error", () => undefined);
@@ -213,6 +213,30 @@ const scenarios = {
     const facts = { first: one, second: two, second_answered_while_first_ran: secondWithin10s, after_cancel: after, history_kept: /sleep/.test(after.said ?? ""), modes, plan, process_gone: !alive(pid) };
     row("14", { adapter: facts.history_kept && after.ok && facts.process_gone, steer_inside_a_turn: !!secondWithin10s && secondWithin10s.ok, ...facts });
     row("16", { adapter: modes["workspace-write"] === "workspace-write" && modes["agent-full-access"] === "agent-full-access" && modes["read-only"] === "read-only" && plan.plan === "plan" && plan.default === "default", modes, plan });
+    return facts;
+  },
+  /** Row 19, one fact for the fence design: macOS cannot start a sandbox inside a sandbox. Does a Codex command still run when the adapter itself is started
+   *  inside one (an allow-everything profile here, so only the nesting is tested)? The preset is workspace-write, which runs commands in Codex's own sandbox. */
+  async fenced() {
+    const wrapped = { cmd: "/usr/bin/sandbox-exec", args: ["-p", "(version 1)(allow default)", bin] };
+    const run = async (name, env, mode, answerKind) => {
+      const cwd = scratch(name); const c = new Client(cwd, { ...wrapped, env }); await c.init();
+      const made = await c.req("session/new", { cwd, mcpServers: [] }); const sid = made.sessionId;
+      const offered = (made.configOptions ?? []).find((o) => o.id === "mode")?.options?.map((o) => o.value) ?? [];
+      await setOpt(c, sid, "reasoning_effort", "low"); await setOpt(c, sid, "mode", mode);
+      c.answer = (options) => options.find((o) => o.kind === answerKind)?.optionId ?? null;
+      const t = await c.prompt(sid, "Run the shell command `echo fence-7731 > made.txt` once. Then reply with the single word ran if it worked, or failed if it did not. Do not try another way.", 120_000);
+      await c.stop(); save(name, [c], cwd);
+      const calls = t.updates.filter((u) => u.sessionUpdate === "tool_call" || u.sessionUpdate === "tool_call_update").map((u) => `${u.sessionUpdate}:${u.status ?? ""}`);
+      return { mode, offered, file_made: existsSync(join(cwd, "made.txt")), said: text(t.updates).slice(0, 80), calls, asks: c.asks.length, ask_options: (c.asks[0]?.options ?? []).map((o) => `${o.kind}:${o.name}`) };
+    };
+    // Codex's own sandbox inside another sandbox: the command cannot start.
+    const own = await run("fenced", {}, "workspace-write", "reject_once");
+    // The adapter's host sandbox preset (offered only with CODEX_ACP_EXTERNAL_SANDBOX=true): Codex starts no sandbox of its own and asks before a command or an edit.
+    const host = await run("fenced-host", { CODEX_ACP_EXTERNAL_SANDBOX: "true" }, "external-sandbox", "allow_once");
+    const denied = await run("fenced-host-deny", { CODEX_ACP_EXTERNAL_SANDBOX: "true" }, "external-sandbox", "reject_once");
+    const facts = { own, host, denied };
+    row("19", { nested_own_sandbox_command_ran: own.file_made, host_sandbox_preset_offered: host.offered.includes("external-sandbox"), host_sandbox_asks_then_runs: host.asks > 0 && host.file_made, host_sandbox_deny_holds: denied.asks > 0 && !denied.file_made, nested: facts });
     return facts;
   },
   /** Row 15: a note and a picture attached to a prompt as the protocol's own blocks (the adapter reports image and embedded context). */
