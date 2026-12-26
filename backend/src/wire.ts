@@ -585,7 +585,11 @@ export interface ConversationSummary {
   turn_count: number;
   last_turn_at: string | null;
   created_at: string;
+  /** What the newest activity of this chat was, read from the parts of its latest turn: chat, code, picture, video, song or voice. On the plain list only
+   * (the Code filter's rows keep their old keys). Read side; nothing is stored. */
+  last_kind?: ConversationLastKind;
 }
+export type ConversationLastKind = "chat" | "code" | "picture" | "video" | "song" | "voice";
 
 /** GET /api/conversations/:id/turns' per-turn shape (step 3's contract):
  * the turn plus which memory records trace their provenance to it -

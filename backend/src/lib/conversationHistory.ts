@@ -100,7 +100,7 @@ import type { Rung } from "@/lib/ruleNames";
 import type { PluginResult } from "@maipai/spec/interpreters/ts/recipe-interpreter.js";
 import type { PersonRow } from "@/types";
 import { canReadErrorDetail, statsForViewer } from "@/lib/turnErrorDetail";
-import type { ConversationRow, ConversationSummary, ConversationTurnWithMemoryIds, Media, StructuredPart, TurnValue } from "@/wire";
+import type { ConversationLastKind, ConversationRow, ConversationSummary, ConversationTurnWithMemoryIds, Media, StructuredPart, TurnValue } from "@/wire";
 import type { TurnAskField } from "@/wire";
 export type { ConversationSummary, ConversationTurnWithMemoryIds } from "@/wire";
 export type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
@@ -1839,6 +1839,36 @@ export const resumeConversation = sqlite.transaction((actor: PersonRow, id: stri
   return { ok: true, value: toConversationRecord(updated) };
 });
 
+const SPOKEN_SURFACES = new Set(["robot", "pod", "phone"]);
+/** The `last_kind` of each listed chat, from the parts of its newest turn in two grouped statements for the whole page (never a turn's text). Order: code, video, song, picture, voice, else chat. */
+function lastKindsOf(rows: readonly ConversationRow[]): Map<string, ConversationLastKind> {
+  const out = new Map<string, ConversationLastKind>();
+  const ids = rows.map((r) => r.id);
+  const newest = new Map<string, { id: string; media: string | null; audio: string | null; images: string | null; blocks: string | null; plugin_id: string | null }>();
+  const jobTurns = { music: new Set<string>(), video: new Set<string>(), picture: new Set<string>() };
+  for (let i = 0; i < ids.length; i += 400) {
+    const chunk = ids.slice(i, i + 400); const marks = chunk.map(() => "?").join(",");
+    for (const t of sqlite.prepare(`SELECT t.conversation_id AS cid, t.id, t.media, t.audio, t.images, t.blocks, t.plugin_id FROM conversation_turns t WHERE t.conversation_id IN (${marks}) AND t.id = (SELECT id FROM conversation_turns WHERE conversation_id = t.conversation_id ORDER BY created_at DESC, id DESC LIMIT 1)`).all(...chunk) as Array<{ cid: string; id: string; media: string | null; audio: string | null; images: string | null; blocks: string | null; plugin_id: string | null }>) newest.set(t.cid, t);
+  }
+  const turnIds = [...newest.values()].map((t) => t.id);
+  for (let i = 0; i < turnIds.length; i += 400) {
+    const chunk = turnIds.slice(i, i + 400); const marks = chunk.map(() => "?").join(",");
+    const sql = ["music_jobs", "video_jobs", "picture_jobs"].map((table, n) => `SELECT turn_id, ${n} AS k FROM ${table} WHERE turn_id IN (${marks})`).join(" UNION ALL ");
+    for (const j of sqlite.prepare(sql).all(...chunk, ...chunk, ...chunk) as Array<{ turn_id: string; k: number }>) [jobTurns.music, jobTurns.video, jobTurns.picture][j.k]!.add(j.turn_id);
+  }
+  for (const r of rows) {
+    const t = newest.get(r.id);
+    let kind: ConversationLastKind = "chat";
+    if (r.codingSessionId) kind = "code";
+    else if (t && (t.plugin_id === "film" || jobTurns.video.has(t.id))) kind = "video";
+    else if (t && jobTurns.music.has(t.id)) kind = "song";
+    else if (t && (jobTurns.picture.has(t.id) || t.media !== null || t.images !== null || (t.blocks?.includes('"image_gallery"') ?? false))) kind = "picture";
+    else if ((t && t.audio !== null) || SPOKEN_SURFACES.has(r.surface)) kind = "voice";
+    out.set(r.id, kind);
+  }
+  return out;
+}
+
 function toConversationSummary(row: ConversationRow, turnCount: number, lastTurnAt: string | null): ConversationSummary {
   return {
     id: row.id,
@@ -2134,6 +2164,7 @@ export function listConversationPage(
   const lines = codeView ? codeRowLines(rows.map((row) => bySession.get(row.codingSessionId ?? "")).filter((s): s is NonNullable<typeof s> => s !== undefined)) : new Map<string, { failure: string | null; waiting_reason: string | null }>();
   const ownAdultView = actor.id === target && speakerAgeBand(actor, new Date()) === "adult";
   const ownMinorView = actor.id === target && !ownAdultView;
+  const lastKinds = workspaceOnly ? null : lastKindsOf(rows);
   const items = rows.map((r) => {
     const agg = byConversation.get(r.id) ?? { count: 0, last: null };
     const turn = latestUserTurn.get(r.id);
@@ -2149,7 +2180,7 @@ export function listConversationPage(
       coding_session_repo: session.repo, coding_session_tier: session.tier, coding_session_mode: session.mode, coding_session_model_id: session.modelId ?? null,
       coding_session_reviews_waiting: waiting.get(session.id) ?? 0, coding_session_needs_you: needsYouOf(r), coding_session_last_activity_at: session.lastActivityAt, coding_session_pinned_at: session.pinnedAt ?? null,
     } : {};
-    return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, ...(workspaceOnly ? { coding_session_unread: unread } : {}), ...workspaceFields, preview };
+    return { ...toConversationSummary(r, agg.count, agg.last), coding_session_state: r.codingSessionId ? workspaceStates.get(r.codingSessionId) ?? null : null, ...(workspaceOnly ? { coding_session_unread: unread } : {}), ...workspaceFields, ...(lastKinds ? { last_kind: lastKinds.get(r.id)! } : {}), preview };
   });
   return { ok: true, items, nextCursor, ...(totals ? { totals } : {}) };
 }

@@ -7,7 +7,8 @@ import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { createReplayAgent } from "@/lib/codingReplay";
 import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
-import { seedCodeDemoSessions } from "../../scripts/seedCodeDemo";
+import { listConversationPage } from "@/lib/conversationHistory";
+import { seedCodeDemoSessions, seedDemoChats } from "../../scripts/seedCodeDemo";
 import { fakeSandbox } from "./codingFakes";
 import { input, owner, person, settled, startRig } from "./codingRig";
 
@@ -132,5 +133,30 @@ describe("the demo states survive a restart", () => {
     settleSessionsAtStartup(); settleSessionsAtStartup();
     expect(read()).toMatchObject(EXPECTED);
     expect(read()[real.id]).toBe("idle");
+  });
+});
+
+describe("the demo ordinary chats", () => {
+  test("Sage's list mixes plain, picture, song and voice chats with the code ones, over three days; the teen and the child get ordinary chats only", () => {
+    rig = startRig(); const sage = owner(); const teen = person("teen"); const kid = person("child"); process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id, "clover");
+    seedDemoChats(sqlite, { sage: sage.id, marlow: teen.id, nova: kid.id }, { id: "clover", name: "Clover" });
+    seedDemoChats(sqlite, { sage: sage.id, marlow: teen.id, nova: kid.id }, { id: "clover", name: "Clover" });
+    const items = listConversationPage(sage, undefined, undefined, {}).items as unknown as { title: string; last_kind: string; created_at: string; companion_id: string | null; last_turn_at: string | null }[];
+    const byTitle = Object.fromEntries(items.map((i) => [i.title, i.last_kind]));
+    expect(byTitle["Dishwasher research"]).toBe("chat"); expect(byTitle["Weekend menu"]).toBe("chat"); expect(byTitle["Birthday card picture"]).toBe("picture");
+    expect(byTitle["A song about the lake"]).toBe("song"); expect(byTitle["Voice note on the way home"]).toBe("voice"); expect(byTitle["Sort the notes newest first"]).toBe("code");
+    expect(items.filter((i) => i.title === "Dishwasher research").length).toBe(1);
+    expect(items.filter((i) => i.last_kind === "picture").length).toBeGreaterThanOrEqual(2);
+    const days = new Set(items.filter((i) => i.last_kind !== "code").map((i) => (i.last_turn_at ?? "").slice(0, 10)));
+    expect(days.size).toBeGreaterThanOrEqual(3);
+    for (const who of [teen, kid]) {
+      const own = listConversationPage(who, undefined, undefined, {}).items as unknown as { last_kind: string; coding_session_id: string | null }[];
+      expect(own.length).toBeGreaterThanOrEqual(5); expect(own.every((i) => i.coding_session_id === null)).toBe(true);
+      const kinds = own.map((i) => i.last_kind);
+      expect(kinds.filter((k) => k === "chat").length).toBeGreaterThanOrEqual(3); expect(kinds).toContain("picture"); expect(kinds.some((k) => k === "song" || k === "video")).toBe(true);
+    }
+    const turn = sqlite.query("SELECT answered_by FROM conversation_turns WHERE conversation_id IN (SELECT id FROM conversations WHERE title = 'Dishwasher research')").get() as { answered_by: string };
+    expect(JSON.parse(turn.answered_by).companion_id).toBe("clover");
   });
 });

@@ -327,7 +327,7 @@ describe("statements per list call do not grow with the sessions", () => {
     expect(small).toBe(PLAIN_LIST_STATEMENTS);
   });
 });
-const PLAIN_LIST_STATEMENTS = 2; // measured on the code before CODE-09 (the conversations read and the one grouped aggregate)
+const PLAIN_LIST_STATEMENTS = 3; // the conversations read, the one grouped aggregate, and last_kind's newest-turn read (plus one job read when a chat has a turn); constant at any size
 
 describe("parity with the Code app's own list for the same sessions (differential)", () => {
   test("same sessions, same state, folder, tier, model, needs-you, unread, pin and archive; the same order apart from the pinned group", () => {

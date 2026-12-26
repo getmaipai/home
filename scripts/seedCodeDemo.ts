@@ -153,3 +153,41 @@ function seedHandoffChat(db: Database, personId: string, now: number): void {
       .run({ $id: `turn-demohandoff${i}`, $p: personId, $c: HANDOFF_CHAT.id, $u: t.user, $r: t.reply, $at: at(28 - i * 2), $hlc: `${now}:${i}:codedemo` });
   });
 }
+
+/** Ordinary chats for the sidebar to mix with the Code ones: plain, picture, song and voice, over Today, Yesterday and Earlier, each answered by the companion. Marlow and Nova get plain chats only. */
+export function seedDemoChats(db: Database, who: { sage: string; marlow: string; nova: string }, companion: { id: string; name: string } | null): void {
+  if (process.env.MAIPAI_DEV_SEED !== "1") return;
+  const now = Date.now();
+  const iso = (hoursAgo: number) => new Date(now - hoursAgo * 3_600_000).toISOString();
+  const answeredBy = companion ? JSON.stringify({ companion_id: companion.id, name: companion.name, look: null, via: "conversation" }) : null;
+  const chats: { id: string; person: string; title: string; hoursAgo: number; user: string; reply: string; surface?: string; media?: object; audio?: object[]; music?: boolean; plugin?: string }[] = [
+    { id: "conv-demochat1", person: who.sage, title: "Dishwasher research", hoursAgo: 2, user: "Which dishwasher is the quietest under 700 dollars?", reply: "Look for a rating of 44 decibels or lower. Two models in that range also have a third rack, which helps with the long pans." },
+    { id: "conv-demochat2", person: who.sage, title: "Birthday card picture", hoursAgo: 5, user: "Make a picture for a birthday card: a small cake with three candles.", reply: "Here is a small cake with three candles, in soft colors.", media: { kind: "image", url: "/chat-art/family.webp", thumbnail: null, source: "companion" } },
+    { id: "conv-demochat3", person: who.sage, title: "Weekend menu", hoursAgo: 27, user: "Plan a simple weekend menu for four.", reply: "Saturday: a big salad with grilled chicken. Sunday: a tray of roasted vegetables with rice and a lemon dressing." },
+    { id: "conv-demochat4", person: who.sage, title: "A song about the lake", hoursAgo: 30, user: "Write me a short song about the lake in the morning.", reply: "I made a two-minute song with a slow guitar and a soft chorus about the lake at sunrise.", music: true },
+    { id: "conv-demochat5", person: who.sage, title: "Voice note on the way home", hoursAgo: 120, user: "Remind me what we needed from the store.", reply: "You needed oat milk, lemons and a new sponge.", audio: [{ id: "aud-demovoice1", name: "voice-note.m4a", media_type: "audio/mp4", duration_ms: 7000 }] },
+    { id: "conv-demochat6", person: who.sage, title: "Packing list for the trip", hoursAgo: 240, user: "Make a packing list for a three day trip to the coast.", reply: "Layers, a rain jacket, walking shoes, sunscreen, a charger and a small first aid kit." },
+    { id: "conv-demochat9", person: who.sage, title: "Garden layout sketch", hoursAgo: 75, user: "Sketch a layout for a small vegetable garden, four beds.", reply: "Here is a layout with four raised beds and a path down the middle.", media: { kind: "image", url: "/chat-art/morning.webp", thumbnail: null, source: "companion" } },
+    { id: "conv-demochat7", person: who.marlow, title: "Science project ideas", hoursAgo: 4, user: "I need an idea for a science project about plants.", reply: "Try growing the same seed in three light levels and measure the height each day for two weeks." },
+    { id: "conv-demochat10", person: who.marlow, title: "Study plan for the quiz", hoursAgo: 28, user: "Help me plan studying for Friday's history quiz.", reply: "Two short sessions a day: one to read your notes, one to quiz yourself with five questions." },
+    { id: "conv-demochat11", person: who.marlow, title: "Poster for the school fair", hoursAgo: 52, user: "Make a picture for a school fair poster with a big sun.", reply: "Here is a bright poster with a big sun and space for the date.", media: { kind: "image", url: "/chat-art/good-night.webp", thumbnail: null, source: "companion" } },
+    { id: "conv-demochat12", person: who.marlow, title: "A song for the soccer team", hoursAgo: 100, user: "Write a short cheer song for our soccer team.", reply: "I made a one-minute cheer with a clapping beat and a chorus you can shout.", music: true },
+    { id: "conv-demochat13", person: who.marlow, title: "Best pizza toppings", hoursAgo: 200, user: "What are good pizza toppings that are not boring?", reply: "Try pear with blue cheese, or corn with green chile, or sausage with honey." },
+    { id: "conv-demochat8", person: who.nova, title: "Dinosaur facts", hoursAgo: 26, user: "What is the biggest dinosaur?", reply: "One of the biggest was Argentinosaurus. It was as long as three school buses." },
+    { id: "conv-demochat14", person: who.nova, title: "Bedtime story about a fox", hoursAgo: 3, user: "Tell me a short story about a fox who is shy.", reply: "A shy fox named Pip found a lantern in the woods and made a friend of every firefly." },
+    { id: "conv-demochat15", person: who.nova, title: "My rainbow drawing", hoursAgo: 50, user: "Draw a rainbow over a little house.", reply: "Here is a rainbow over a little house with a red door.", media: { kind: "image", url: "/chat-art/listening.webp", thumbnail: null, source: "companion" } },
+    { id: "conv-demochat16", person: who.nova, title: "A short film about a snail", hoursAgo: 80, user: "Make a little movie about a snail going to school.", reply: "I made a short film of a snail crossing the playground. It has a happy ending.", plugin: "film" },
+    { id: "conv-demochat17", person: who.nova, title: "Why is the sky blue", hoursAgo: 150, user: "Why is the sky blue?", reply: "Sunlight has every color in it. The air scatters blue light the most, so the sky looks blue." },
+    { id: "conv-demochat18", person: who.nova, title: "Counting game", hoursAgo: 260, user: "Can we play a counting game?", reply: "Yes. I will say a number and you say the next two. Ready? Four." },
+  ];
+  for (const c of chats) {
+    const at = iso(c.hoursAgo);
+    db.query("INSERT OR IGNORE INTO conversations (id, person_id, surface, placement, mode, companion_id, title, title_source, status, source, hlc, created_at, updated_at) VALUES ($id, $p, $surface, 'chat', 'chat', $comp, $title, 'user', 'open', 'hub', $hlc, $at, $at)")
+      .run({ $id: c.id, $p: c.person, $surface: c.surface ?? "chat", $comp: companion?.id ?? null, $title: c.title, $hlc: `${now}:0:chatdemo`, $at: at });
+    const turnId = `turn-${c.id.slice(5)}`;
+    db.query("INSERT OR IGNORE INTO conversation_turns (id, person_id, surface, conversation_id, user_text, reply_text, answered_by, media, audio, plugin_id, source, safety_action, created_at, hlc, judge_status, status, branch_chosen) VALUES ($id, $p, $surface, $c, $u, $r, $by, $media, $audio, $plugin, 'model', 'allow', $at, $hlc, 'done', 'done', 1)")
+      .run({ $id: turnId, $p: c.person, $surface: c.surface ?? "chat", $c: c.id, $u: c.user, $r: c.reply, $by: answeredBy, $media: c.media ? JSON.stringify(c.media) : null, $audio: c.audio ? JSON.stringify(c.audio) : null, $plugin: c.plugin ?? null, $at: at, $hlc: `${now}:0:chatdemo` });
+    if (c.music) db.query("INSERT OR IGNORE INTO music_jobs (id, person_id, conversation_id, turn_id, companion_id, task, request, state, progress, created_at, updated_at, hlc) VALUES ($id, $p, $c, $t, $comp, 'song', '{}', 'done', 1, $at, $at, $hlc)")
+      .run({ $id: `mj-${c.id.slice(5)}`, $p: c.person, $c: c.id, $t: turnId, $comp: companion?.id ?? null, $at: at, $hlc: `${now}:0:chatdemo` });
+  }
+}
