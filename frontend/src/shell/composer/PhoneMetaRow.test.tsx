@@ -30,7 +30,9 @@ describe("PhoneMetaRow", () => {
     const rows = view.container.querySelectorAll("[data-slot=phone-meta-row]");
     expect(rows.length).toBe(1);
     const row = rows[0]!;
-    expect(row.className).not.toMatch(/flex-wrap/);
+    // A fact that does not fit is dropped whole: the row is one clipped line.
+    expect(row.className).toMatch(/overflow-hidden/);
+    expect(row.className).toMatch(/h-6/);
     expect(row.querySelector("[data-fact=mode]")?.textContent).toContain("Asks first");
     expect(row.querySelector("[data-fact=files]")?.textContent).toContain("6");
     expect(row.querySelector("[data-fact=model]")?.textContent).toContain("Codex");
@@ -208,12 +210,10 @@ describe("ChatWorkspaceFooter mode reaches the hub", () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(getPick().permission).toBe("ask");
   });
-  test("the activity fact sits in the strip's second line, inside the padded block, never loose below it", () => {
+  test("the activity fact shares the status row with the facts, and the worker name is in the UI face", () => {
     const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} activity="Working 1:41" />);
-    const block = view.container.querySelector("[data-slot=phone-meta]")!;
-    const fact = block.querySelector("[data-fact=activity]");
-    expect(fact?.textContent).toBe("Working 1:41");
-    expect(fact?.closest("[data-slot=phone-meta]")).toBe(block);
-    expect(fact?.closest("div")?.className).toMatch(/justify-between/);
+    const row = view.container.querySelector("[data-slot=phone-meta-row]")!;
+    expect(row.querySelector("[data-fact=activity]")?.textContent).toBe("Working 1:41");
+    expect(row.querySelector("[data-fact=model]")?.className).not.toMatch(/font-mono/);
   });
 });

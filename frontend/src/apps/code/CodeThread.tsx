@@ -353,6 +353,8 @@ const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-sta
 const FileIcon = getIcon("file-text");
 type MentionItem = { id: string; type: string; label: string; description?: string };
 const MentionsContext = createContext<readonly MentionItem[]>([]);
+/** The kit lets the picked mode's placeholder win over the field's own, so the field reports the line that fits and the thread puts it in the mode. */
+const FitLineContext = createContext<(line: string) => void>(() => undefined);
 /** The composer's opening line as the field shows it: the whole phrase when it fits, else the short word, never a cut phrase (a phone always shows the short word). */
 export function codeFieldCandidates(long: string, phone: boolean): string[] {
   const short = i18n._({ id: "Message", message: "Message" });
@@ -365,6 +367,8 @@ function CodeInput() {
   const phone = useIsPhoneLayout();
   const long = waiting.some((w) => w.name === "question") ? i18n._({ id: "Or type your own answer", message: "Or type your own answer" }) : state?.speaker ? messageWords(state.speaker.name) : i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   const { ref, placeholder } = useFittingPlaceholder(codeFieldCandidates(long, phone));
+  const report = useContext(FitLineContext);
+  useEffect(() => report(placeholder), [report, placeholder]);
   const folder = state ? whereWords(state.session.repo) : "";
   return <ComposerPrimitive.Unstable_TriggerPopoverRoot>
     <ComposerInputField ref={ref} placeholder={placeholder} />
@@ -402,11 +406,11 @@ export function threadComponents(embedded: boolean, phone = false): typeof THREA
 }
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
-export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false }: { answering?: boolean; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
+export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false, line }: { answering?: boolean; line?: string; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
   const placeholder = i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   // W2-B: with a speaker the placeholder names the companion; without one the plain line stands.
   // CODE-UI-04: while a question waits above the box, the box is where the person types an answer of their own.
-  const opening = answering ? i18n._({ id: "Or type your own answer", message: "Or type your own answer" }) : speaker ? messageWords(speaker.name) : placeholder;
+  const opening = line !== undefined ? line : answering ? i18n._({ id: "Or type your own answer", message: "Or type your own answer" }) : speaker ? messageWords(speaker.name) : placeholder;
   const modes: ComposerModeData[] = [
     { id: "ask", label: modeName("ask"), icon: "shield-check", placeholder: opening, description: modeHelp("ask") },
     // CODE-UI-04: acting without asking is the risky mode, so the row draws its name in the attention colour.
@@ -482,7 +486,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     onCancel: async () => onStop(),
     adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },
   });
-  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
+  const [fitLine, setFitLine] = useState<string | undefined>(undefined);
+  const composerModes = codeComposerModes({ ...(fitLine !== undefined ? { line: fitLine } : {}), mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
   const mentions = useMemo(() => mentionItems(tree), [tree]);
   // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over the transcript; Escape closes it and
   // leaves the turn running, since stopping takes its own double Escape here.
@@ -536,7 +541,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     <StateContext.Provider value={commandNotice || attachNotice ? { ...state, ...(commandNotice ? { commandNotice } : {}), ...(attachNotice ? { attachNotice } : {}) } : state}><WaitingContext.Provider value={waiting}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
-      <MentionsContext.Provider value={mentions}>
+      <FitLineContext.Provider value={setFitLine}><MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
         {plan?.type === "plan" && plan.items.length > 0 ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })} data-slot="code-plan-strip" className="relative z-10 mx-auto flex w-full max-w-3xl flex-col gap-1 border-b border-border bg-background px-4 py-1">
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
@@ -545,7 +550,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body">
         <Thread scrollToBottomOffset={JUMP_BAND_OFFSET} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
-      </MentionsContext.Provider>
+      </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>
     </WaitingContext.Provider></StateContext.Provider>
   </AssistantRuntimeProvider>;
