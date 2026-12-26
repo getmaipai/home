@@ -1,7 +1,7 @@
 # Module map
 
 Hand-written; names, not line numbers. Read this first, then open the file. For one screen or package page use the generated
-[code-map.md](code-map.md). Recipes ("where do I change X"): [recipes.md](recipes.md). Scripts: [process.md](process.md).
+[code-map.md](code-map.md). Which tests cover each source file: [test-index.md](test-index.md) (generated). Recipes ("where do I change X"): [recipes.md](recipes.md). Scripts: [process.md](process.md).
 Rules that override everything: [../design/RULES.md](../design/RULES.md).
 
 ## Repo shape
