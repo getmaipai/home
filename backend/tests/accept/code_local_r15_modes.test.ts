@@ -33,7 +33,7 @@ const make = async (mode = "ask") => (await (await client.post("/api/code/sessio
 const put = (id: string, mode: string, extra: object = {}) => client.put(`/api/code/sessions/${id}/mode`, { mode, ...extra });
 type View = { session: { mode: string }; requests: { request_id: string }[] };
 const view = async (id: string) => (await (await client.get(`/api/code/sessions/${id}`)).json()) as View;
-const approval = (c: ExecInput) => JSON.parse(c.env!.MAIPAI_APPROVAL) as { mode: string; allowWrites: boolean; allowCommands: boolean; grants: unknown[] };
+const approval = (c: ExecInput) => JSON.parse(c.env!.MAIPAI_APPROVAL!) as { mode: string; allowWrites: boolean; allowCommands: boolean; grants: unknown[] };
 
 describe("R15 modes", () => {
   test("a switch between turns applies to the next turn, and the session view reports the mode", async () => {

@@ -22,6 +22,7 @@ import { computerOfEnvironment } from "@/lib/codingComputers";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
+import { withLocalAttachments } from "@/lib/codingLocalTurnAttach";
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
@@ -307,14 +308,14 @@ codingSessionsRoutes.openapi(resumeR, (c) => {
 
 const messageR = createRoute({
   method: "post", path: "/{id}/messages", tags: ["Code"], summary: "Send a message: it starts a turn, or joins the message queue while the agent works", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ text: z.string().min(1).max(200_000) }).strict() } } } },
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ text: z.string().min(1).max(200_000), attachments: z.array(z.string().max(200)).max(10).optional() }).strict() } } } },
   responses: {
     202: { content: { "application/json": { schema: z.object({ turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "A turn started or queued, or the message waits in the session's queue." },
     ...errorResponses(errors),
   },
 });
-codingSessionsRoutes.openapi(messageR, (c) => {
-  try { return c.json(sendMessage(c.get("person"), c.req.valid("param").id, c.req.valid("json").text), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+codingSessionsRoutes.openapi(messageR, async (c) => {
+  try { return c.json(sendMessage(c.get("person"), c.req.valid("param").id, await withLocalAttachments(c.get("person"), c.req.valid("param").id, c.req.valid("json").text, c.req.valid("json").attachments)), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const transcriptR = createRoute({

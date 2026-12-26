@@ -6,6 +6,7 @@
 // process for the agent and is never put in a job, a log or an error.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { codingWorkspace } from "@/lib/codingShare";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -652,7 +653,7 @@ export function sendNow(person: PersonRow, sessionId: string, messageId: string)
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (!moveToFrontOfQueue(sessionId, messageId)) throw new CodingSessionError("not_found", "That message is not waiting any more.");
   const turn = [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"));
-  if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; }
+  if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; releaseAskForSendNow(sessionId, () => { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }); }
   else if (!turn) {
     // No turn runs: the front message starts now.
     const next = takeFirstFromQueue(sessionId)!;
