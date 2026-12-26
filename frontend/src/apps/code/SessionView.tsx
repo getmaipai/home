@@ -229,7 +229,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
         <Dialog open={newOpen} onOpenChange={setNewOpen}><DialogContent size="sm">{newOpen ? <NewSessionChoices session={session} computer={view.data.runs_on?.computer} speaker={view.data.speaker?.name} onClose={() => setNewOpen(false)} /> : null}</DialogContent></Dialog>
         {confirmMode.dialog}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
-        <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
+        <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : (embedded ? "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" : "flex min-h-0 flex-1 flex-col pb-[max(var(--phone-nav-offset),env(safe-area-inset-bottom,0px))]")} data-slot="code-thread" ref={threadBox}>
           {onComputer && !embedded ? <ComputerNotice level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /> : null}
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}

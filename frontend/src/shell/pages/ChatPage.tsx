@@ -68,6 +68,7 @@ import { CHAT_CAPABILITIES_QUERY_KEY, chatCapabilitiesFrom, modelThinks, NO_CHAT
 import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
 import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { consumeSupersedes, setPendingSupersedes } from "@/apps/chat/chatEditSupersedes";
+import { useKeyboardInset } from "@/shell/composer/useKeyboardInset";
 import { consumeComposerHint } from "@/apps/chat/chatComposerHint";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
 import { useChatListPaging } from "@/apps/chat/useChatListPaging";
@@ -1240,6 +1241,8 @@ function ChatHeaderActions() {
 }
 
 export function ChatPage({ person }: { person: Roster }) {
+  // A phone keyboard lifts the composer in a populated thread too (tokens.css sizes the workspace by --keyboard-inset).
+  useKeyboardInset();
   // Chat is a work surface: the kit's pro skin (13px body text, hairlines) applies while it is open, so the sidebar rows read the skin tokens.
   useEffect(() => {
     const root = document.documentElement;
@@ -2188,8 +2191,8 @@ export function ChatPage({ person }: { person: Roster }) {
             zero-footprint content) fires on every click, including one
             inside the real desktop canvas next to it. */}
         <Sheet open={!isDesktopCanvas && openArtifactId !== null && coordinatedSheets.open !== "companion"} onOpenChange={(next) => { if (next && !isDesktopCanvas) coordinatedSheets.show("artifact"); else if (!next) closeArtifact(); }}>
-          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile artifact sheet; max-h-[85vh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
-          <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto lg:hidden">
+          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile artifact sheet; max-h-[85dvh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
+          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:hidden">
             {/* eslint-disable-next-line shadcn/no-restyle -- sr-only hides the header visually while keeping it accessible */}
             <SheetHeader className="sr-only">
               <SheetTitle>{i18n._({ id: "Document", message: "Document" })}</SheetTitle>
@@ -2200,8 +2203,8 @@ export function ChatPage({ person }: { person: Roster }) {
         </Sheet>
         {!isDesktopCanvas && imageEditor.props !== null ? <ImageEditor {...imageEditor.props} variant="screen" /> : null}
         <Sheet open={compareTarget !== null} onOpenChange={(next) => { if (!next) closeCompare(); }}>
-          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile compare sheet; max-h-[85vh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
-          <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto lg:hidden">
+          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile compare sheet; max-h-[85dvh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
+          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:hidden">
             {/* eslint-disable-next-line shadcn/no-restyle -- sr-only hides the header visually while keeping it accessible */}
             <SheetHeader className="sr-only">
               <SheetTitle>{i18n._({ id: "Compare with the bare model", message: "Compare with the bare model" })}</SheetTitle>

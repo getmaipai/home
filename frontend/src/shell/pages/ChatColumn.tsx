@@ -148,7 +148,7 @@ export function useChatColumn({ isDesktop, railSlot = CHAT_COLUMN_SLOT }: { isDe
 export const chatColumnSheetContent = {
   "data-chat-column-mobile": "",
   side: "left" as const,
-  className: "w-80 max-w-[calc(100vw-2rem)] gap-0 p-0 [&_[data-slot='sheet-close']]:right-3 [&_[data-slot='sheet-close']]:top-3.5 lg:hidden",
+  className: "w-80 max-w-[calc(100vw-2rem)] gap-0 p-0 pb-[env(safe-area-inset-bottom)] [&_[data-slot='sheet-close']]:right-3 [&_[data-slot='sheet-close']]:top-3.5 lg:hidden",
   // While the search field has focus, Escape belongs to the field (it clears the text, then closes the field); only an Escape outside the field closes the sheet.
   onEscapeKeyDown: (event: KeyboardEvent) => {
     if (event.target instanceof HTMLInputElement && event.target.type === "search") event.preventDefault();
