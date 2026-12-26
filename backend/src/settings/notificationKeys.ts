@@ -264,6 +264,8 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "person.telegram",
     honoured_by: ["home"],
   }),
+  // CODE-NOTIFY-03: the Telegram switch of `coding.session_failed`, beside its siblings `coding.needs_you` and `coding.session_done` (the spec holds those two).
+  SettingsKey.parse({ key: "notifications.coding.session_failed.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me when a coding session stops with a problem", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   SettingsKey.parse({ key: "notifications.browser.needs_you.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me when someone needs me in the browser", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   // Memory outcomes: `memory.updated` (lib/notificationTypes.ts) has
   // been `configurable: true` and triggered since getmaipai/home#64,
