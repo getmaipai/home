@@ -16,4 +16,5 @@ for (const line of readFileSync(from, "utf8").split("\n").filter(Boolean)) {
   if (u?._meta?.claudeCode?.toolResponse?.agentId) u._meta.claudeCode.toolResponse.agentId = "helper-1";
   out.push(r);
 }
-writeFileSync(to, out.map((r) => JSON.stringify(r)).join("\n") + "\n");
+// The program writes a long dash in some of its own lines; the repository keeps none.
+writeFileSync(to, (out.map((r) => JSON.stringify(r)).join("\n") + "\n").split("\u2014").join("-"));
