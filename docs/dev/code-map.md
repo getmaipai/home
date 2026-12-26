@@ -233,6 +233,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/people/NewPersonForm.tsx` | NewPersonForm |
 | `frontend/src/apps/people/ProfileForm.tsx` | ProfileForm |
 | `frontend/src/apps/people/VoiceEnrollmentBody.tsx` | VoiceEnrollmentBody |
+| `frontend/src/apps/projects/AddProjectForm.tsx` | AddProjectForm |
+| `frontend/src/apps/projects/ProjectDetailPage.tsx` | ProjectDetailPage |
+| `frontend/src/apps/projects/ProjectsPage.tsx` | ProjectEntry, ProjectsPage |
+| `frontend/src/apps/projects/ProjectsRoutes.tsx` | ProjectsRoutes |
+| `frontend/src/apps/projects/StateBadge.tsx` | stateBadgeProps |
+| `frontend/src/apps/projects/projectsTestKit.tsx` | session, SESSIONS, ENVIRONMENTS, person, hubAnswers, renderAt |
 | `frontend/src/apps/reminders/ComingUpRow.tsx` | TimerCountdown, ComingUpRow |
 | `frontend/src/apps/reminders/CreateListSheet.tsx` | CreateListSheet |
 | `frontend/src/apps/reminders/DeviceSchedulesView.tsx` | DeviceSchedulesView |
