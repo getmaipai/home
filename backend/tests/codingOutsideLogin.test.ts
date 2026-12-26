@@ -173,7 +173,7 @@ describe("routes", () => {
     const cancel = await c.post("/api/code/accounts/codex/connect/cancel", {});
     expect(await cancel.json()).toMatchObject({ state: "cancelled", url: null });
     const claude = await c.post("/api/code/accounts/claude_code/connect", {});
-    expect(await claude.json()).toMatchObject({ state: "terminal_required" });
+    expect(await claude.json()).toMatchObject({ state: "terminal_required", url: null, command: expect.stringContaining("claude auth login") });
     expect((await new TestClient().get("/api/code/accounts/codex/connect")).status).toBe(401);
   });
 });
