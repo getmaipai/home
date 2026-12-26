@@ -2740,6 +2740,7 @@ commons_archive_sha256() {
     ui-v0.5.1034) printf '%s\n' "20a505f33e035a8fe85b85a9e2068070bf25f2cd9a59aaee20dcbd4bce40eee6" ;;
     spec-v0.1.627) printf '%s\n' "1dcef4b7447e25c765e77ae02d2ff83581d71f910cf512ffebca8ae1b12d89a9" ;;
     ui-v0.5.1035) printf '%s\n' "b6128b56395728d6f6dde0238e5b9e9f6c74d959e39c75dab83e733f1afc562e" ;;
+    spec-v0.1.628) printf '%s\n' "f1a0588cbf385aaa2381d81fe35c0c4d3b7da39e7dd12b3b0d676068da3ed5bb" ;;
     *) return 1 ;;
   esac
 }
