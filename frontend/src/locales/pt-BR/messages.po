@@ -21052,7 +21052,7 @@ msgid "setting.coding.person.daily_tokens.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:18
+#: src/apps/code/ReviewComments.tsx:20
 msgid "Line {line}"
 msgstr ""
 
@@ -28317,7 +28317,7 @@ msgid "Outbound connections"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:20
+#: src/apps/code/ReviewComments.tsx:22
 msgid "Outdated"
 msgstr ""
 
@@ -31742,7 +31742,7 @@ msgid "Resets {when}"
 msgstr "Reinicia {when}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:21
+#: src/apps/code/ReviewComments.tsx:23
 msgid "Resolved"
 msgstr ""
 
@@ -32098,7 +32098,7 @@ msgid "Review ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:15
+#: src/apps/code/ReviewComments.tsx:16
 msgid "Review comments"
 msgstr ""
 
@@ -35806,6 +35806,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/useChatAvailability.ts:139
 msgid "Some chat features are limited."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/ReviewComments.tsx:17
+msgid "Some comments could not be read. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id

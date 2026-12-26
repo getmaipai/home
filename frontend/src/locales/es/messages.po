@@ -22960,7 +22960,7 @@ msgid "setting.coding.person.daily_tokens.help"
 msgstr "Limita los tokens de código diarios de esta persona. Sin valor sigue el límite del hogar. Cero significa sin límite. El límite del hogar siempre gana."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:18
+#: src/apps/code/ReviewComments.tsx:20
 msgid "Line {line}"
 msgstr ""
 
@@ -30834,7 +30834,7 @@ msgid "Outbound connections"
 msgstr "Conexiones salientes"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:20
+#: src/apps/code/ReviewComments.tsx:22
 msgid "Outdated"
 msgstr ""
 
@@ -34546,7 +34546,7 @@ msgid "Resets {when}"
 msgstr "Se restablece {when}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:21
+#: src/apps/code/ReviewComments.tsx:23
 msgid "Resolved"
 msgstr ""
 
@@ -34937,7 +34937,7 @@ msgid "Review ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:15
+#: src/apps/code/ReviewComments.tsx:16
 msgid "Review comments"
 msgstr ""
 
@@ -38970,6 +38970,11 @@ msgstr ""
 #, needs-review
 msgid "Some chat features are limited."
 msgstr "Algunas funciones del chat están limitadas."
+
+#. js-lingui-explicit-id
+#: src/apps/code/ReviewComments.tsx:17
+msgid "Some comments could not be read. Try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1079

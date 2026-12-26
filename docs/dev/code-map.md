@@ -864,7 +864,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingChatAddress.ts` | codingChatConversation, codingChatAddress |
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, bindCheckpointSeam, CHECKPOINT_MAX_FILES, CHECKPOINT_MAX_BYTES, TOO_BIG_LINE |
 | `backend/src/lib/codingChecks.ts` | __setChecksDepsForTests, GIT_HOST_BUCKET, consumeGitHostBucket, safeLink, readChecks, hostRead |
-| `backend/src/lib/codingChecksAutoFix.ts` | MAX_AUTO_FIX_ATTEMPTS, __resetAutoFixForTests, enableAutoFix, disableAutoFix, autoFixState, turnOffAutoFix |
+| `backend/src/lib/codingChecksAutoFix.ts` | MAX_AUTO_FIX_ATTEMPTS, __resetAutoFixForTests, enableAutoFix, disableAutoFix, autoFixState, autoFixWatchEnded |
 | `backend/src/lib/codingChecksWatch.ts` | WATCH_LIMIT_MS, NONE_GRACE_MS, checkAppearance, __resetChecksWatchForTests, noteBranchPushed, checkAgain |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, SpawnChildInput, spawnChild, childrenOf |

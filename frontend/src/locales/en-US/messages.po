@@ -20936,7 +20936,7 @@ msgid "setting.coding.person.daily_tokens.help"
 msgstr "Limits this person's coding tokens each day. Unset follows the home cap. Zero means no cap. The home cap always wins."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:18
+#: src/apps/code/ReviewComments.tsx:20
 msgid "Line {line}"
 msgstr "Line {line}"
 
@@ -28180,7 +28180,7 @@ msgid "Outbound connections"
 msgstr "Outbound connections"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:20
+#: src/apps/code/ReviewComments.tsx:22
 msgid "Outdated"
 msgstr "Outdated"
 
@@ -31592,7 +31592,7 @@ msgid "Resets {when}"
 msgstr "Resets {when}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:21
+#: src/apps/code/ReviewComments.tsx:23
 msgid "Resolved"
 msgstr "Resolved"
 
@@ -31947,7 +31947,7 @@ msgid "Review ({count})"
 msgstr "Review ({count})"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ReviewComments.tsx:15
+#: src/apps/code/ReviewComments.tsx:16
 msgid "Review comments"
 msgstr "Review comments"
 
@@ -35636,6 +35636,11 @@ msgstr "Software"
 #: src/apps/chat/useChatAvailability.ts:139
 msgid "Some chat features are limited."
 msgstr "Some chat features are limited."
+
+#. js-lingui-explicit-id
+#: src/apps/code/ReviewComments.tsx:17
+msgid "Some comments could not be read. Try again."
+msgstr "Some comments could not be read. Try again."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1079
