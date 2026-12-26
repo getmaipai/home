@@ -6,11 +6,20 @@ import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { createJob } from "@/lib/jobs";
+import { rmSync } from "node:fs";
+import { householdCompanionFolder, listLinkIds } from "@/lib/householdCompanions";
+import { __reloadPersonasForTests } from "@/lib/persona";
 
 beforeEach(() => resetDb());
 
 beforeAll(installExplicitCompanions);
-afterAll(removeExplicitCompanions);
+// SHARD-LEAK-01: "Set as my default" writes a link folder (hc-link-<synth>-<n>) into the shared data directory and reloads PERSONAS. Remove
+// every link this file made, so a later file in the same process (companionFixtures reads PERSONAS) sees only the shipped companions.
+afterAll(() => {
+  removeExplicitCompanions();
+  for (const id of listLinkIds()) { const dir = householdCompanionFolder(id); if (dir) rmSync(dir, { recursive: true, force: true }); }
+  __reloadPersonasForTests();
+});
 
 interface Card { id: string; type: string; is_default: boolean; dials: Array<{ label: string; value: string }>; who_can_use: string }
 interface Listing { allowed: boolean; companions: Card[]; robots: Array<{ id: string; companion_id: string }> | null }

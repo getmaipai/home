@@ -3,10 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PERSONAS } from "@/lib/persona";
+import { listPackageIds } from "@/lib/plugins";
 import { checkReply, compileMarkers, parseFixture, type CompanionFixture } from "@/lib/companionFixtureCheck";
 
 const DIR = join(import.meta.dir, "fixtures", "companion-character");
-const ids = PERSONAS.map((p) => p.id);
+// Only the shipped companions: a link or household synth another file in this process made is not a shipped companion and has no fixture.
+const shipped = new Set(listPackageIds());
+const ids = PERSONAS.filter((p) => shipped.has(p.id)).map((p) => p.id);
 const load = (id: string): CompanionFixture => {
   const parsed = parseFixture(JSON.parse(readFileSync(join(DIR, `${id}.json`), "utf8")));
   if (!parsed.ok) throw new Error(parsed.error);

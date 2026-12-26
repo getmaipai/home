@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { reserveFreePort } from "./fixtures/reserveFreePort";
 import { waitForBackendPort } from "../../scripts/screenshotRuntime";
+import { killProcessesUnder } from "../../scripts/gate/shardTests";
 import { seedDemoHousehold } from "../../scripts/seed";
 import { coverPng, DEMO_ALBUMS, synthTune, wavWithId3 } from "../../scripts/seedMusic";
 import { TOUR_AUTOSTART_SETTING } from "../../scripts/screenshotTourSeed";
@@ -40,11 +41,18 @@ beforeAll(async () => {
   seeded = await seedDemoHousehold({ baseUrl: base, dataDir });
 }, 60_000);
 
-afterAll(() => {
-  for (const proc of [backend, ...commandBackends.map((entry) => entry.process)]) { try { proc.kill("SIGKILL"); } catch { /* already exited */ } }
+// KIWIX-LEAK-01: SIGKILL gives the backend no chance to stop its kiwix-serve sidecar, which then outlives the test (38 orphans,
+// some 21 h old). SIGTERM first so the hub's own shutdown stops its sidecars, SIGKILL only if it does not exit, then sweep
+// anything still running from inside these data folders.
+afterAll(async () => {
+  const procs = [backend, ...commandBackends.map((entry) => entry.process)];
+  for (const proc of procs) { try { proc.kill("SIGTERM"); } catch { /* already exited */ } }
+  await Promise.all(procs.map((proc) => Promise.race([proc.exited, Bun.sleep(10_000)])));
+  for (const proc of procs) { try { proc.kill("SIGKILL"); } catch { /* already exited */ } }
+  for (const dir of [dataDir, ...commandBackends.map((entry) => entry.dataDir)]) killProcessesUnder(dir);
   for (const entry of commandBackends) rmSync(entry.dataDir, { recursive: true, force: true });
   rmSync(dataDir, { recursive: true, force: true });
-});
+}, 30_000);
 
 describe("seedDemoHousehold", () => {
   test("creates the three demo people and returns their ids", async () => {
