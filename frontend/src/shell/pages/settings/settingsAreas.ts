@@ -37,6 +37,17 @@ for (const area of SETTINGS_AREAS.filter((candidate) => candidate.id === "settin
   area.groups = area.groups.map((group) => ({ ...group, sections: group.sections.flatMap((id) => (id === "household" ? [id, "computers"] : [id])) }));
 }
 
+// CODE-REVAMP-E: Accounts and Usage for the coding agents, in a group of their own. Both need the person's coding access (the same capability as the Terminal
+// tab) and an adult role, so a coding-off adult never sees them and a child or teen never does, with or without the capability. Phase 1 draws fixture data.
+for (const area of SETTINGS_AREAS.filter((candidate) => candidate.id === "settings")) {
+  const gate = { scope: "person" as const, kind: "view" as const, min_role: "adult" as const, needs: ["coding.allowed_for_me"] };
+  area.sections.push(
+    { id: "agent-accounts", label: "Accounts", icon: "key", view: "account.agent_accounts", ...gate } as SettingsAreaDef["sections"][number],
+    { id: "agent-usage", label: "Usage", icon: "gauge", view: "account.agent_usage", ...gate } as SettingsAreaDef["sections"][number],
+  );
+  area.groups = [...area.groups.slice(0, 1), { label: "Coding agents", sections: ["agent-accounts", "agent-usage"] }, ...area.groups.slice(1)];
+}
+
 // SCHEDULED-JOBS-01 part C: Routines, the person's own scheduled and standing jobs. For a household adult: a teen or
 // a child does not see the area at all (areaAllows reads `audience.min_role`).
 SETTINGS_AREAS.push({ id: "routines", title: "Routines", audience: { min_role: "adult" }, groups: [{ label: "Routines", sections: ["routines"] }], sections: [{ id: "routines", label: "Routines", icon: "clock", kind: "view", view: "home.routines", min_role: "adult" }] } as SettingsAreaDef);

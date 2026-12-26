@@ -41,6 +41,8 @@ import { ReferenceLibrarySettings } from "@/apps/settings/ReferenceLibrarySettin
 import { MediaKidsView, MediaMusicView, MediaPicturesView, MediaStylesView, MediaVideosView } from "@/shell/pages/settings/MediaCardViews";
 import { CommandsSection } from "@/apps/settings/CommandsSection";
 import { CodingKeysSettings } from "@/apps/settings/CodingSettings";
+import { AgentAccountsSettings } from "@/apps/settings/AgentAccounts";
+import { AgentUsageSettings } from "@/apps/settings/AgentUsage";
 import { ConnectedAccountsSettings } from "@/apps/settings/ConnectedAccounts";
 import { HouseSettings } from "@/shell/pages/settings/HouseSettings";
 import { RoutinesView } from "@/shell/pages/settings/RoutinesView";
@@ -137,6 +139,8 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "account.profile": AccountProfile,
   "account.memories": AccountMemories,
   "account.coding_keys": CodingKeysSettings,
+  "account.agent_accounts": AgentAccountsSettings,
+  "account.agent_usage": AgentUsageSettings,
   "account.connected_accounts": ConnectedAccountsSettings,
   "account.voice": AccountVoiceControls,
   "home.without_asking": WithoutAsking,

@@ -24,7 +24,8 @@ const sections = SETTINGS_AREAS.find((area) => area.id === "settings")!.sections
 describe("Settings in Spanish", () => {
   for (const section of sections) {
     test(`/settings/${section.id} shows ${section.id} in Spanish`, async () => {
-      fixture = mockHome({});
+      // The coding agent pages (Accounts, Usage) open only for a person with coding access.
+      fixture = mockHome({ codingAccess: true });
       const person = makePerson("owner");
       const view = renderWithQueryClient(
         <MemoryRouter initialEntries={[`/settings/${section.id}`]}>

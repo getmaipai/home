@@ -47,7 +47,7 @@ export interface HomeFixture {
   restore: () => void;
 }
 
-export function mockHome({ robots = false, robotsEnabled = robots, wakeword = false, hasChild = false, setupChecklist = [], pinnedApps, stackGeneral = { where: "this_computer", reachable: true, version: "0.4.2", problems: 0, critical: 0, info: 0, reason: null }, stackHealth = [], apps, extraKeys = [], places = [], attention = { items: [], areas: {} } }: { apps?: unknown[]; extraKeys?: SettingsKey[]; places?: Array<Record<string, unknown>>; robots?: boolean; robotsEnabled?: boolean; wakeword?: boolean; hasChild?: boolean; setupChecklist?: Array<{ id: string; title: string; reason: string; done: boolean; open: { label: string; href: string } }>; pinnedApps?: string[]; stackGeneral?: Record<string, unknown>; stackHealth?: Array<Record<string, unknown>>; attention?: { items: Array<{ id: string; kind: "problem" | "missing" | "not_set_up"; area: string; title: string; line: string; action: { label: string; href: string } }>; areas: Record<string, { state: "ok" | "missing" | "problem" | "off" | "not_set_up"; summary: string }> } } = {}): HomeFixture {
+export function mockHome({ robots = false, robotsEnabled = robots, wakeword = false, hasChild = false, setupChecklist = [], pinnedApps, stackGeneral = { where: "this_computer", reachable: true, version: "0.4.2", problems: 0, critical: 0, info: 0, reason: null }, stackHealth = [], apps, extraKeys = [], places = [], attention = { items: [], areas: {} }, codingAccess = false }: { codingAccess?: boolean; apps?: unknown[]; extraKeys?: SettingsKey[]; places?: Array<Record<string, unknown>>; robots?: boolean; robotsEnabled?: boolean; wakeword?: boolean; hasChild?: boolean; setupChecklist?: Array<{ id: string; title: string; reason: string; done: boolean; open: { label: string; href: string } }>; pinnedApps?: string[]; stackGeneral?: Record<string, unknown>; stackHealth?: Array<Record<string, unknown>>; attention?: { items: Array<{ id: string; kind: "problem" | "missing" | "not_set_up"; area: string; title: string; line: string; action: { label: string; href: string } }>; areas: Record<string, { state: "ok" | "missing" | "problem" | "off" | "not_set_up"; summary: string }> } } = {}): HomeFixture {
   const original = globalThis.fetch;
   const requests: string[] = [];
   const scopes: string[] = [];
@@ -69,6 +69,7 @@ export function mockHome({ robots = false, robotsEnabled = robots, wakeword = fa
     if (apps && route0(url) === "/api/apps") return Promise.resolve(Response.json(apps));
     if (route0(url) === "/api/entities") return Promise.resolve(Response.json(places));
     if (url.includes("/api/settings/registry")) return Promise.resolve(Response.json(registry));
+    if (url.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: codingAccess, can_create: codingAccess }));
     if (url.endsWith("/api/settings/capabilities")) return Promise.resolve(Response.json({ robotsEnabled }));
     if (url.endsWith("/api/voice/cloned")) return Promise.resolve(Response.json({ voices: [] }));
     if (url.endsWith("/api/plugins/stats")) return Promise.resolve(Response.json({ total: 0, plugin: 0, model: 0, commandError: 0, fallthroughRate: null, byPlugin: [] }));

@@ -16,6 +16,7 @@ import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { settingsArea } from "@/shell/pages/settings/settingsAreas";
 import { Fragment, useState } from "react";
 import { formatDate } from "@/lib/format";
+import { meetsMinRole } from "@/apps/people/roles";
 import { PageHeading } from "@/shell/PageHeading";
 import { isAttentionSnoozed, SNOOZABLE_ATTENTION_IDS, snoozeAttention } from "@/shell/pages/settings/attentionSnooze";
 
@@ -30,7 +31,9 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const [showAllAttention, setShowAllAttention] = useState(false);
   const [, setSnoozeTick] = useState(0);
   const attention = useQuery({ queryKey: ["settings-attention"], queryFn: api.settingsAttention, staleTime: 30_000 });
-  const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role };
+  // CODE-REVAMP-E: the Accounts and Usage links need the person's coding access; a child or teen never asks, so they never see the links.
+  const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: meetsMinRole(person.role, "adult") });
+  const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role, capabilities: codingAccess.data?.allowed === true ? ["coding.allowed_for_me"] : [] };
   const area = settingsArea("settings") ?? emptyArea;
   const visibleSections = area.sections.filter((section) => sectionVisible(section, viewer));
   const shownGroups: Array<[string, typeof visibleSections]> = area.groups.map((group) => [
