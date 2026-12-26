@@ -20,7 +20,7 @@ import { paneModel, sourceLabelOf, trackIsPlayable, trackUnavailableLine, type T
 import { saveQueueAsPlaylist } from "./musicQueueSave";
 import { playedAgo, say } from "./MusicQueuePane.helpers";
 import { VirtualRows } from "./virtualRows";
-import { musicPane, QUEUE_TAB, RECENT_TAB, type MusicPaneTab } from "./musicPane";
+import { QUEUE_TAB, RECENT_TAB, type MusicPaneTab } from "./musicPane";
 
 const icon = (name: string) => { const One = getIcon(name); return <One aria-hidden="true" />; };
 interface RecentSong { id: string; title: string; subtitle: string | null; artwork_url: string | null; played_at: string; duration_s: number | null }
@@ -175,6 +175,3 @@ export function musicPaneTabs(): Array<{ id: MusicPaneTab; label: string; conten
     { id: RECENT_TAB, label: say("Recent"), content: <RecentTab /> },
   ];
 }
-
-/** Where the bar's queue button sends the person: the shell pane when it can carry the tabs, else the drawer. */
-export const openMusicQueue = (tab: MusicPaneTab = QUEUE_TAB) => musicPane.request(tab);

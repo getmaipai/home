@@ -4,8 +4,6 @@
 // they save through the same routes as the edit tools, so a change made here or in chat is one change to one record.
 // A page cannot be a schema page: the schema has no node for an editor card, so (like the Now playing page) it is drawn here, inside
 // the app's own sidebar chrome. Pictures are made in chat, songs on the Make a song page; each page says so and opens chat with the right ask.
-import { StatusCard } from "@maipai/ui/src/elements/status-card";
-import { errorLine } from "@/lib/hubReachability";
 import { i18n } from "@lingui/core";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -16,7 +14,6 @@ import { SongStyleCard, type SongStylePatch } from "@maipai/ui/src/elements/song
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { DestructiveConfirm } from "@maipai/ui/src/primitives/DestructiveConfirm";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
-import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { MusicWorkspace, SongGallery, studioAddress, stemsAddress, remixAddress } from "./MusicWorkspacePage";
 import type { MusicCard } from "@/lib/musicApi";
 import { MusicStudioView } from "./MusicStudioView";
@@ -32,12 +29,6 @@ export const isStudioPage = (packageId: string, pageId: string): boolean => pack
 type Kind = MusicCardKind;
 export const COLLECTION: Record<Kind, string> = { band: "bands", album: "albums", song_style: "styles" };
 const PRODUCER: Record<Kind, string> = { band: "make_band", album: "make_album", song_style: "make_song_style" };
-const PAGE_OF: Record<Kind, string> = { band: "make-band", album: "make-album", song_style: "make-style" };
-const ASK: () => Record<Kind, string> = () => ({
-  band: i18n._({ id: "Make me a band, with a back story, a look and a first song. Ask me what sound I want if you need to.", message: "Make me a band, with a back story, a look and a first song. Ask me what sound I want if you need to." }),
-  album: i18n._({ id: "Make me an album, with a cover and a first song. Ask me what sound I want if you need to.", message: "Make me an album, with a cover and a first song. Ask me what sound I want if you need to." }),
-  song_style: i18n._({ id: "Save a song style for me. Ask me what sound I want if you need to.", message: "Save a song style for me. Ask me what sound I want if you need to." }),
-});
 
 const toKind = (value: string | null): Kind | null => (value === "band" || value === "album" || value === "song_style" ? value : null);
 
@@ -56,7 +47,6 @@ export function createBody(kind: Kind, patch: BandPatch & AlbumPatch & SongStyle
     }),
   };
 }
-
 /** The address of a made thing's editor. */ export const editPath = (kind: Kind, id: string): string => `/apps/audio/edit?kind=${kind}&id=${encodeURIComponent(id)}`; function Heading({ title, line }: { title: string; line?: string }) { return <header className="flex flex-col gap-1 px-4 lg:px-0"> <h2 className="text-section">{title}</h2> {line ? <p className="text-supporting text-muted-foreground max-w-xl">{line}</p> : null} </header>; } /** The page's frame: heading, the card passed in as children, and a line under it. The kit card itself is rendered by the caller. */
 function Frame({ testId, title, line, children, footer }: { testId: string; title: string; line?: string; children: ReactNode; footer: ReactNode }) {
   return <section className="flex flex-col gap-4" data-testid={testId}>
@@ -64,39 +54,6 @@ function Frame({ testId, title, line, children, footer }: { testId: string; titl
     <div className="px-4 lg:px-0">{children}</div>
     {footer}
   </section>;
-}
-
-/** The chat route that makes the same thing with Home's help (pictures, songs and the words need a chat turn). */
-function AskHome({ kind }: { kind: Kind }) {
-  return <p className="text-muted-foreground px-4 text-sm lg:px-0">
-    {i18n._({ id: "Want Home to write it and draw the pictures?", message: "Want Home to write it and draw the pictures?" })}{" "}
-    <Link className="text-foreground font-medium underline underline-offset-4" to={`/chat?ask=${encodeURIComponent(ASK()[kind])}`}>{i18n._({ id: "Make it in chat", message: "Make it in chat" })}</Link>
-  </p>;
-}
-
-/** A blank card in edit mode: save makes the record, then the editor opens on it. */
-export function CreatePage({ kind, adult }: { kind: Kind; adult: boolean }) {
-  const navigate = useNavigate();
-  const { push } = useToast();
-  const queryClient = useQueryClient();
-  const [problem, setProblem] = useState("");
-  if (!adult) return <Navigate to="/" replace />;
-  const save = (patch: BandPatch & AlbumPatch & SongStylePatch) => {
-    setProblem("");
-    request<{ id: string }>(`/api/music/${COLLECTION[kind]}`, { method: "POST", body: JSON.stringify(createBody(kind, patch)) })
-      .then((made) => { void queryClient.invalidateQueries({ queryKey: ["music-made"] }); push(i18n._({ id: "{kind, select, band {Saved. Your band is in My creations.} album {Saved. Your album is in My creations.} other {Saved. Your style is in My creations.}}", message: "{kind, select, band {Saved. Your band is in My creations.} album {Saved. Your album is in My creations.} other {Saved. Your style is in My creations.}}", values: { kind } })); navigate(editPath(kind, made.id)); })
-      .catch((error: unknown) => setProblem(errorLine(error, i18n._({ id: "{kind, select, band {That band was not saved. Try again.} album {That album was not saved. Try again.} other {That style was not saved. Try again.}}", message: "{kind, select, band {That band was not saved. Try again.} album {That album was not saved. Try again.} other {That style was not saved. Try again.}}", values: { kind } }))));
-  };
-  const heading = kind === "band" ? i18n._({ id: "Make a band", message: "Make a band" }) : kind === "album" ? i18n._({ id: "Make an album", message: "Make an album" }) : i18n._({ id: "Make a song style", message: "Make a song style" });
-  const line = kind === "band" ? i18n._({ id: "Name your band and say how it sounds. Add the pictures later in chat.", message: "Name your band and say how it sounds. Add the pictures later in chat." })
-    : kind === "album" ? i18n._({ id: "Name the album and say how it sounds. Home adds the cover and the songs in chat.", message: "Name the album and say how it sounds. Home adds the cover and the songs in chat." })
-      : i18n._({ id: "A style is a sound you can reuse. Words only, never lyrics.", message: "A style is a sound you can reuse. Words only, never lyrics." });
-  return <Frame testId={`music-${PAGE_OF[kind]}`} title={heading} line={line} footer={<AskHome kind={kind} />}>
-    {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
-    {kind === "band" ? <Band key="new" name="" actions={[]} editable defaultEditing onEdit={save} />
-      : kind === "album" ? <Album key="new" title="" actions={[]} editable defaultEditing onEdit={save} />
-        : <SongStyleCard key="new" title="" sound="" actions={[]} editable defaultEditing onEdit={save} />}
-  </Frame>;
 }
 
 type Made = { id: string; name?: string; title?: string; portrait_file_id?: string | null; cover_file_id?: string | null; origin?: string; style?: { genres?: string[] }; genres?: string[]; track_media_ids?: string[] };

@@ -176,16 +176,6 @@ msgid "{added} added, {modified} modified, {deleted} deleted"
 msgstr "{added} añadidos, {modified} modificados, {deleted} eliminados"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:46
-msgid "{ads} of ads"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:44
-msgid "{ads} of ads will be skipped"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/projects/ProjectDetailPage.tsx:40
 msgid "{ahead} ahead, {behind} behind {base}"
 msgstr "{ahead} por delante, {behind} por detrás de {base}"
@@ -899,7 +889,6 @@ msgstr "{kind, select, band {Abriendo tu banda} album {Abriendo tu álbum} other
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:217
-#: src/shell/pages/MusicStudioPages.tsx:87
 #, needs-review
 msgid "{kind, select, band {Saved. Your band is in My creations.} album {Saved. Your album is in My creations.} other {Saved. Your style is in My creations.}}"
 msgstr "{kind, select, band {Guardado. Tu banda está en Mis creaciones.} album {Guardado. Tu álbum está en Mis creaciones.} other {Guardado. Tu estilo está en Mis creaciones.}}"
@@ -918,7 +907,6 @@ msgstr "{kind, select, band {Esa banda no está aquí. Puede que se haya descart
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:218
-#: src/shell/pages/MusicStudioPages.tsx:88
 #, needs-review
 msgid "{kind, select, band {That band was not saved. Try again.} album {That album was not saved. Try again.} other {That style was not saved. Try again.}}"
 msgstr "{kind, select, band {Esa banda no se guardó. Intenta de nuevo.} album {Ese álbum no se guardó. Intenta de nuevo.} other {Ese estilo no se guardó. Intenta de nuevo.}}"
@@ -1050,11 +1038,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkillTry.tsx:48
 msgid "{left} practice phrases left"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:46
-msgid "{length}, {ads} of ads"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2901,12 +2884,6 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:394
 msgid "setting.companion.speech_rate.tutor.option.light"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:93
-#, needs-review
-msgid "A style is a sound you can reuse. Words only, never lyrics."
-msgstr "Un estilo es un sonido que puedes reutilizar. Solo palabras, nunca letras."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1821
@@ -6582,12 +6559,6 @@ msgstr "Colores brillantes y movimiento suave."
 #, needs-review
 msgid "Bring a song"
 msgstr "Trae una canción"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicWorkspacePage.tsx:39
-#, needs-review
-msgid "Bring a song to change its style, remove vocals, split stems, or sing it in another household voice."
-msgstr "Trae una canción para cambiar su estilo, quitar las voces, separar los elementos o cantarla con otra voz del hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:245
@@ -16434,21 +16405,6 @@ msgid "Found a secret in {path} and held it back"
 msgstr "Se encontró un secreto en {path} y se retuvo"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/skipPlan.ts:29
-msgid "Found by matching the same sound as other episodes"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/skip/skipPlan.ts:30
-msgid "Found by the AI, {confidence}% sure"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/skip/skipPlan.ts:28
-msgid "Found by you"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:419
 #, needs-review
 msgid "failure.tool.found_nothing.verb"
@@ -24284,7 +24240,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:165
 #: src/shell/pages/musicComposerMode.ts:169
-#: src/shell/pages/MusicStudioPages.tsx:90
 #: src/shell/pages/MusicWorkspacePage.tsx:99
 #, needs-review
 msgid "Make a band"
@@ -24355,7 +24310,6 @@ msgstr "Hacer una canción"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:163
-#: src/shell/pages/MusicStudioPages.tsx:90
 #: src/shell/pages/MusicWorkspacePage.tsx:101
 #, needs-review
 msgid "Make a song style"
@@ -24405,7 +24359,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:169
-#: src/shell/pages/MusicStudioPages.tsx:90
 #: src/shell/pages/MusicWorkspacePage.tsx:100
 #, needs-review
 msgid "Make an album"
@@ -24497,12 +24450,6 @@ msgid "Make it again exactly"
 msgstr "Hacerla otra vez igual"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:73
-#, needs-review
-msgid "Make it in chat"
-msgstr "Hacerlo en el chat"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:156
 #: src/shell/pages/MusicSongDetails.tsx:170
 #: src/shell/pages/MusicSongDetails.tsx:173
@@ -24520,18 +24467,6 @@ msgstr "Crear clave"
 #, needs-review
 msgid "Make MaiPai feel like yours."
 msgstr "Haz que MaiPai sea tuyo."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:37
-#, needs-review
-msgid "Make me a band, with a back story, a look and a first song. Ask me what sound I want if you need to."
-msgstr "Hazme una banda, con una historia, una estética y una primera canción. Pregúntame qué sonido quiero si lo necesitas."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:38
-#, needs-review
-msgid "Make me an album, with a cover and a first song. Ask me what sound I want if you need to."
-msgstr "Hazme un álbum, con una portada y una primera canción. Pregúntame qué sonido quiero si lo necesitas."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:109
@@ -26374,12 +26309,6 @@ msgid "setting.music.identify.online.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:92
-#, needs-review
-msgid "Name the album and say how it sounds. Home adds the cover and the songs in chat."
-msgstr "Nombra el álbum y di cómo suena. Home añade la portada y las canciones en el chat."
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:214
 #, needs-review
 msgid "setting.coding.network_allowlist.help"
@@ -26394,12 +26323,6 @@ msgstr ""
 #: src/shell/pages/musicComposerMode.ts:72
 msgid "Name your album. You add the sound and the cover next."
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:91
-#, needs-review
-msgid "Name your band and say how it sounds. Add the pictures later in chat."
-msgstr "Nombra tu banda y di cómo suena. Añade las imágenes después en el chat."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:167
@@ -35433,12 +35356,6 @@ msgid "Save"
 msgstr "Guardar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:39
-#, needs-review
-msgid "Save a song style for me. Ask me what sound I want if you need to."
-msgstr "Guárdame un estilo de canción. Pregúntame qué sonido quiero si lo necesitas."
-
-#. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:117
 #: src/shell/library/useSaveAsCharacter.tsx:42
 msgid "Save as an element"
@@ -38342,11 +38259,6 @@ msgid "Skip to main content"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:41
-msgid "Skipped {time} of ads"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/PodcastShowHeader.tsx:39
 msgid "Skipped {time} of ads in this show"
 msgstr ""
@@ -39159,12 +39071,6 @@ msgstr "Separar en pistas"
 #, needs-review
 msgid "Split into stems (done)"
 msgstr "Dividir en componentes (hecho)"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicWorkspacePage.tsx:38
-#, needs-review
-msgid "Splitting a song into stems is not available on this Home yet."
-msgstr "Separar una canción en elementos aún no está disponible en este Home."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:164
@@ -41373,7 +41279,6 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/MusicLibrary.tsx:242
 #: src/shell/pages/MusicRemix.tsx:43
 #: src/shell/pages/MusicSpeechPage.tsx:74
-#: src/shell/pages/MusicStudioPages.tsx:95
 #: src/shell/pages/MusicStudioView.tsx:169
 #: src/shell/pages/MusicStudioView.tsx:170
 #: src/shell/pages/MusicStudioView.tsx:173
@@ -47297,12 +47202,6 @@ msgstr "Deja que el robot despierte en voz baja con una segunda frase más suave
 #: src/apps/code/NewSession.tsx:79
 msgid "Walk me through how this project is laid out and where to start."
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioPages.tsx:72
-#, needs-review
-msgid "Want Home to write it and draw the pictures?"
-msgstr "¿Quieres que Home lo escriba y dibuje las imágenes?"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:14

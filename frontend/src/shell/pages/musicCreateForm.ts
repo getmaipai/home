@@ -133,7 +133,6 @@ export function createBody(form: CreateForm): MakeSongBody {
 
 export interface SoundForm { seconds: string; loop: boolean; stick: "words" | "surprise" }
 export const EMPTY_SOUND: SoundForm = { seconds: "3", loop: false, stick: "words" };
-export const SOUND_SECONDS = ["3", "5", "10", "20", "30", "60"] as const;
 /** The body for a sound: the composer's words plus the sound chips; takes ride only above one. */
 export function soundBody(description: string, sound: SoundForm, takes: number): MakeSoundBody {
   const seconds = Number(sound.seconds);

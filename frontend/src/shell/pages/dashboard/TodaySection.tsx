@@ -14,8 +14,6 @@ import { formatRelativeLong } from "@/lib/format";
 import { ArrangeHome, ARRANGE_KEY, displayTitle } from "@/shell/pages/dashboard/ArrangeHome";
 import { api, type HomeWidgets, type WidgetData, type WidgetDescriptor } from "@/lib/api";
 
-/** Design note section 6: never more than four Today cards before "More". */
-export const TODAY_CARD_BUDGET = 4;
 /** A value too long to sit beside its title (a headline digest) is drawn as a line under it instead. */
 const longValue = (value: unknown): boolean => typeof value === "string" && value.length > 24;
 

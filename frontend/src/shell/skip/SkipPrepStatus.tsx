@@ -2,9 +2,8 @@ import { useContext, useEffect, useRef } from "react";
 import { i18n } from "@lingui/core";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
-import { clock } from "@/shell/media/NowPlayingStage";
 import { useSkipPlan } from "./useSkipPlan";
-import { formatSkipDuration, skipWatchBusy, type SkipAdInfo, type SkipWatch } from "./skipPlan";
+import { skipWatchBusy, type SkipWatch } from "./skipPlan";
 
 /** Calm words for where an episode's ad-skip preparation stands. The Stack's percent is within the current step. */
 export function skipWatchLabel(watch: SkipWatch): string {
@@ -32,18 +31,6 @@ export function SkipPrepStatus({ watch, onRetry, showReady = false }: { watch: S
     <span>{label}</span>
     {watch.phase === "failed" && watch.can_retry && onRetry ? <Button type="button" variant="outline" size="sm" onClick={onRetry}>{i18n._({ id: "Try again", message: "Try again" })}</Button> : null}
   </span>;
-}
-
-/** The one line about ads in an episode: what was skipped, what will be skipped, or how much of the length is ads. Empty when none were found. */
-export function adLineOf(ad: SkipAdInfo | undefined, skippedNow?: number): string {
-  if (!ad) return "";
-  const skipped = skippedNow ?? ad.skipped_seconds;
-  if (skipped > 0) return i18n._({ id: "Skipped {time} of ads", message: "Skipped {time} of ads", values: { time: clock(skipped) } });
-  if (ad.found_seconds <= 0) return "";
-  const ads = formatSkipDuration(ad.found_seconds);
-  if (ad.will_skip_seconds > 0) return i18n._({ id: "{ads} of ads will be skipped", message: "{ads} of ads will be skipped", values: { ads: formatSkipDuration(ad.will_skip_seconds) } });
-  const length = ad.duration_s ? formatSkipDuration(ad.duration_s) : "";
-  return length ? i18n._({ id: "{length}, {ads} of ads", message: "{length}, {ads} of ads", values: { length, ads } }) : i18n._({ id: "{ads} of ads", message: "{ads} of ads", values: { ads } });
 }
 
 /** The episode page keeps no status text: the broom and its sheet say where the scan stands. This only opens the episode again when a scan that was running while it
