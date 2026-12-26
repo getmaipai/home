@@ -64,14 +64,26 @@ describe("the chat view of a coding conversation", () => {
     expect(notice[0]!.textContent).toContain("Admins can see who ran which commands on this computer");
     expect(notice[0]!.className).not.toContain("text-center");
   });
-  test("R3 (phone clip): the admin note sits above the scrolling thread, so a thread scrolled to its end never clips it to a bare Got it", async () => {
+  test("R3 (inline note): the admin note lives inside the scrolling thread content, never pinned, so it scrolls away and never clips a message", async () => {
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
     const note = document.querySelector('[data-slot="code-computer-notice"]')!;
-    expect(note.closest('[data-slot="aui_thread-viewport"]')).toBeNull();
+    expect(note.closest('[data-slot="aui_thread-viewport"]')).not.toBeNull();
+    expect(note.closest('.sticky')).toBeNull();
     expect(note.textContent).toContain("Admins can see who ran which commands on this computer, command text included.");
     expect(note.querySelector("button")?.textContent).toBe("Got it");
     expect(note.className).not.toMatch(/sticky|z-10|bg-background|\bh-\d/);
+  });
+  test("G6 (plan strip): the plan strip is one thin row inside the scrolling thread, not pinned under the header", async () => {
+    messages.push({ id: "m9", seq: 9, role: "agent", created_at: at(20), parts: [{ type: "plan", items: [{ text: "One", done: true }, { text: "Two", done: false }] }] } as never);
+    try {
+      open();
+      await waitFor(() => expect(document.querySelector('[data-slot="code-plan-strip"]')).toBeTruthy());
+      const strip = document.querySelector('[data-slot="code-plan-strip"]')!;
+      expect(strip.closest('[data-slot="aui_thread-viewport"]')).not.toBeNull();
+      expect(strip.closest(".sticky")).toBeNull();
+      expect(strip.className).not.toMatch(/sticky|z-10|bg-background/);
+    } finally { messages.pop(); }
   });
   test("dismissing the admin note is remembered", async () => {
     window.localStorage.removeItem("maipai.code.admin-note-dismissed");

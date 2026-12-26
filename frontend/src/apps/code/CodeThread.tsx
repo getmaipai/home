@@ -13,6 +13,7 @@ import { createSttSocket } from "@/lib/voice/sttSocket";
 import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
+import { InThreadTop } from "./InThreadTop";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
@@ -530,6 +531,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     window.addEventListener("maipai:compact-session", onEvent);
     return () => window.removeEventListener("maipai:compact-session", onEvent);
   }, [compact, sessionId]);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const plan = [...messages].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan");
   const slashCommands = useMemo<ThreadSlashCommand[]>(() => [
     { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: () => compact() },
@@ -564,11 +566,12 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <FitLineContext.Provider value={setFitLine}><MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
-        {plan?.type === "plan" && plan.items.length > 0 ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })} data-slot="code-plan-strip" className="relative z-10 mx-auto flex w-full max-w-3xl flex-col gap-1 border-b border-border bg-background px-4 py-1">
+
+        <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body" ref={bodyRef}>
+        {plan?.type === "plan" && plan.items.length > 0 ? <InThreadTop box={bodyRef}><section aria-label={i18n._({ id: "Task list", message: "Task list" })} data-slot="code-plan-strip" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-0 py-1">
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
-        </section> : null}
-        <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body">
+        </section></InThreadTop> : null}
         <Thread scrollToBottomOffset={JUMP_BAND_OFFSET} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
       </MentionsContext.Provider></FitLineContext.Provider>
