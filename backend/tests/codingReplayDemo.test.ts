@@ -160,3 +160,19 @@ describe("the demo ordinary chats", () => {
     expect(JSON.parse(turn.answered_by).companion_id).toBe("clover");
   });
 });
+
+describe("the demo conversation ids are stable", () => {
+  test("seeding into two fresh hubs, and again on top, gives the same conversation ids: none is random", () => {
+    const seedAll = () => {
+      rig = startRig(); const sage = owner(); const teen = person("teen"); const kid = person("child"); process.env.MAIPAI_DEV_SEED = "1";
+      const run = () => { seedCodeDemoSessions(sqlite, sage.id, "clover"); seedDemoChats(sqlite, { sage: sage.id, marlow: teen.id, nova: kid.id }, { id: "clover", name: "Clover" }); };
+      run(); run();
+      const ids = (sqlite.query("SELECT id FROM conversations ORDER BY id").all() as { id: string }[]).map((r) => r.id);
+      rig.restore(); return ids;
+    };
+    const first = seedAll(); const second = seedAll();
+    expect(first.length).toBeGreaterThanOrEqual(13 + 14);
+    expect(second).toEqual(first);
+    expect(first.every((id) => /^conv-demo[a-z0-9]+$/.test(id))).toBe(true);
+  });
+});
