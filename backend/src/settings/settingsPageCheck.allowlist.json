@@ -1,0 +1,107 @@
+[
+  {
+    "id": "raw-token:robot.live_view.enabled:robot.live_view.who",
+    "rule": "raw-token",
+    "detail": "robot.live_view.enabled contains robot.live_view.who"
+  },
+  {
+    "id": "row-cap:settings/appearance/tab:appearance",
+    "rule": "row-cap",
+    "detail": "settings/appearance/tab:appearance has 16 setting rows"
+  },
+  {
+    "id": "row-cap:settings/apps/tab:integrations",
+    "rule": "row-cap",
+    "detail": "settings/apps/tab:integrations has 51 setting rows"
+  },
+  {
+    "id": "row-cap:settings/apps/tab:robot",
+    "rule": "row-cap",
+    "detail": "settings/apps/tab:robot has 14 setting rows"
+  },
+  {
+    "id": "row-cap:settings/backups/tab:storage",
+    "rule": "row-cap",
+    "detail": "settings/backups/tab:storage has 21 setting rows"
+  },
+  {
+    "id": "row-cap:settings/media/tab:music",
+    "rule": "row-cap",
+    "detail": "settings/media/tab:music has 38 setting rows"
+  },
+  {
+    "id": "row-cap:settings/notifications/tab:notifications",
+    "rule": "row-cap",
+    "detail": "settings/notifications/tab:notifications has 51 setting rows"
+  },
+  {
+    "id": "row-cap:settings/privacy/tab:sites",
+    "rule": "row-cap",
+    "detail": "settings/privacy/tab:sites has 12 setting rows"
+  },
+  {
+    "id": "row-cap:settings/search/tab:search",
+    "rule": "row-cap",
+    "detail": "settings/search/tab:search has 27 setting rows"
+  },
+  {
+    "id": "row-cap:settings/stack/tab:maintain",
+    "rule": "row-cap",
+    "detail": "settings/stack/tab:maintain has 55 setting rows"
+  },
+  {
+    "id": "row-cap:settings/stack/tab:models",
+    "rule": "row-cap",
+    "detail": "settings/stack/tab:models has 20 setting rows"
+  },
+  {
+    "id": "unplaced:household:companions",
+    "rule": "unplaced",
+    "detail": "household:companions"
+  },
+  {
+    "id": "unplaced:household:household.chat",
+    "rule": "unplaced",
+    "detail": "household:household.chat"
+  },
+  {
+    "id": "unplaced:household:household.weather",
+    "rule": "unplaced",
+    "detail": "household:household.weather"
+  },
+  {
+    "id": "unplaced:person:maps",
+    "rule": "unplaced",
+    "detail": "person:maps"
+  },
+  {
+    "id": "unplaced:person:news",
+    "rule": "unplaced",
+    "detail": "person:news"
+  },
+  {
+    "id": "unplaced:person:person.clock",
+    "rule": "unplaced",
+    "detail": "person:person.clock"
+  },
+  {
+    "id": "unplaced:person:person.integrations",
+    "rule": "unplaced",
+    "detail": "person:person.integrations"
+  },
+  {
+    "id": "unplaced:person:person.memory",
+    "rule": "unplaced",
+    "detail": "person:person.memory"
+  },
+  {
+    "id": "unplaced:person:person.rest",
+    "rule": "unplaced",
+    "detail": "person:person.rest"
+  },
+  {
+    "id": "unplaced:person:weather",
+    "rule": "unplaced",
+    "detail": "person:weather"
+  }
+]
