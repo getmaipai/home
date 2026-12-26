@@ -51,6 +51,11 @@ export function runningNode(label: string, startedAt?: number): ReactNode {
   return <RunningLine word={label} {...(startedAt !== undefined ? { startedAt } : {})} />;
 }
 
+/** The session's one quiet activity fact (Working 1:53, or turns, tokens and when it was last active). It lives in a status row, never as a line in the footer's middle and never floating. */
+export function ActivityFact({ text }: { text?: string | null | undefined }) {
+  return text ? <span data-slot="code-activity" data-fact="activity" className="whitespace-nowrap tabular-nums text-supporting text-muted-foreground">{text}</span> : null;
+}
+
 /** The mark above a turn: the companion's face and name for the companion's, the agent's name for the agent's. */
 export function AuthorMark({ author, companionName, agentName, avatar }: { author: string; companionName: string; agentName: string; avatar?: ReactNode }) {
   const companion = author.startsWith("companion:");

@@ -297,6 +297,11 @@ html.dark body {
 [data-slot="chat-pane"] .aui-thread-viewport-footer {
   background-color: var(--shell-main);
 }
+/* U2: while the footer dock floats over the transcript (sticky), its top edge is a hairline, so the Jump to latest pill in the dock's
+ * reserved band reads as part of the dock and never as a layer over a message. Same divider token as the status row. */
+.aui-thread-viewport-footer.sticky {
+  border-top: 1px solid var(--shell-divider);
+}
 /* Other pages sit on --page, so their title bar is a touch apart from it. */
 [data-slot="rail-page-header"] {
   background: var(--page);

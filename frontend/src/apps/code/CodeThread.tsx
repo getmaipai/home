@@ -45,7 +45,7 @@ import { setPick } from "@/shell/composer/composerPick";
 import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
-import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
+import { ActivityFact, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
@@ -308,7 +308,6 @@ const Queue = () => {
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
     {s.attachNotice ? <p role="alert" data-slot="attachment-chip-error" className="text-center text-body text-muted-foreground">{s.attachNotice}</p> : null}
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
-    {s.activity ? <p data-slot="code-activity" className="text-center text-supporting text-muted-foreground">{s.activity}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
     {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
     {s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt) : null}
@@ -345,7 +344,7 @@ const WhereStart = () => {
 };
 // CODE-UI-04: the model's name as the Stack words it, then how full the context is.
 const ModelLead = () => { const s = useState_(); return <ModelWords name={s.context?.model_name} />; };
-const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ContextRing context={s.context} /></span>; };
+const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ActivityFact text={s.activity} /><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
 // CODE-UI-04: the @ file list lives inside the composer (its own trigger root around the kit's field), so it opens just above the box

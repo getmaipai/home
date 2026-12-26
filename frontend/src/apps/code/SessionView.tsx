@@ -266,7 +266,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               onOpenChanges: (path) => { setPaneTab(openChanges(path)); setPaneOpen(true); } }} />
           </ChatComposerNoticeContext.Provider>
           {/* The chat page draws its own status footer under the composer; in a coding chat that is this one (the chat thread is not drawn here). */}
-          {embedded ? <ChatWorkspaceFooter /> : null}
+          {embedded ? <ChatWorkspaceFooter activity={activity} /> : null}
         </div>
       </Stack>
       {embedded ? null : pane}
