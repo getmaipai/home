@@ -7,7 +7,7 @@ import type { PersonRow } from "@/types";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { AgeBand } from "@/lib/ageBand";
 import { adultWhoAllowed } from "@/lib/apiKeys";
-import { audienceBand, isAdultBand } from "@/lib/audience";
+import { audienceBand, isAdultBand, isPlainAdultRole } from "@/lib/audience";
 import { isOwnerOrAdmin } from "@/lib/access";
 import {
   CodingSessionError, codingSessionRefusal, createCodingSession, getCodingSession, listCodingEnvironments, listCodingSessions, DEFAULT_CODING_ENVIRONMENT_ID, type CodingSessionWire,
@@ -63,7 +63,7 @@ export interface CodeOfferInput { actor: PersonRow; band: AgeBand; surface: stri
 export function codeAllowed(input: CodeOfferInput): boolean {
   if (input.surface !== "chat" || input.surfaceClass !== "written" || input.spoken || input.bare || input.temporary) return false;
   if (input.attachedSessionId) {
-    if (input.actor.role !== "adult" || !isAdultBand(input.band) || !isAdultBand(audienceBand(input.actor))) return false;
+    if (!isPlainAdultRole(input.actor.role) || !isAdultBand(input.band) || !isAdultBand(audienceBand(input.actor))) return false;
     if (!getCodingSession(input.actor, input.attachedSessionId)) return false;
     return true;
   }
