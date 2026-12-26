@@ -32,9 +32,11 @@ export const RETENTION_POINTS: readonly RetentionPoint[] = [
   // reach these writers. The move's audit row is the admin's counts-only record, never message content.
   { id: "code_transcript", class: "transcript", guard: "lib/codingTranscriptImport.ts", writers: ["lib/codingTranscriptImport.ts", "lib/codingTurnRows.ts"] },
   { id: "code_transcript_audit", class: "tool_audit", guard: "lib/codingTranscriptMove.ts", writers: ["lib/codingTranscriptMove.ts"] },
+  // The outside-agent audit trail: who sent how many bytes to which provider and when. Counts only, never content (rule 6a). Written only for an admitted adult.
+  { id: "code_outside_send", class: "tool_audit", guard: "lib/codingOutsideAudit.ts", writers: ["lib/codingOutsideAudit.ts"] },
 ];
 
 /** The tables that hold chat-derived data. A new writer of any of these must be added to RETENTION_POINTS. */
-export const RETENTION_TABLES = ["conversationTurns", "memoryRecords", "attachments", "toolAudit"] as const;
+export const RETENTION_TABLES = ["conversationTurns", "memoryRecords", "attachments", "toolAudit", "codingOutsideSends"] as const;
 // Episodes, their embeddings and the rolling summary are derived only from stored turns, so a chat whose transcript is not kept has none
 // to derive from; the transcript guard covers them.

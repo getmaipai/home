@@ -3528,6 +3528,20 @@ export const codingUsage = sqliteTable("coding_usage", {
   hlc: text("hlc").notNull(),
 }, (table) => [index("coding_usage_person_at_idx").on(table.personId, table.at), index("coding_usage_session_idx").on(table.sessionId)]);
 
+/** P2 admin audit (spec coding-outside-send): one send of a person's message to an outside coding agent. Counts only (bytes, attachments): never text, a path or a key (rule 6a). */
+export const codingOutsideSends = sqliteTable("coding_outside_sends", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").notNull(),
+  worker: text("worker").notNull(),
+  provider: text("provider").notNull(),
+  bytes: integer("bytes").notNull(),
+  attachments: integer("attachments").notNull().default(0),
+  at: text("at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("coding_outside_sends_person_at_idx").on(table.personId, table.at), index("coding_outside_sends_session_idx").on(table.sessionId)]);
+
 /** PRICEWATCH-01 (spec price-watch): one page one person watches for a price at or below their number. */
 export const priceWatches = sqliteTable("price_watches", {
   id: text("id").primaryKey(),
