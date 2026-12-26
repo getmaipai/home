@@ -4066,7 +4066,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:34
 #: src/apps/settings/FeatureAccess.tsx:97
-#: src/shell/composer/PhoneMetaRow.tsx:32
+#: src/shell/composer/PhoneMetaRow.tsx:29
 msgid "Allowed"
 msgstr ""
 
@@ -4106,7 +4106,7 @@ msgid "Allowed for this session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:32
+#: src/shell/composer/PhoneMetaRow.tsx:29
 msgid "Allowed for this session, {count}"
 msgstr "Allowed for this session, {count}"
 
@@ -8835,7 +8835,7 @@ msgid "Compact conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:498
+#: src/apps/code/CodeThread.tsx:503
 msgid "Compacting this conversation."
 msgstr ""
 
@@ -9199,7 +9199,7 @@ msgid "Context build"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:23
+#: src/shell/composer/PhoneMetaRow.tsx:22
 msgid "Context used"
 msgstr ""
 
@@ -14295,7 +14295,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:371
+#: src/apps/code/CodeThread.tsx:375
 #: src/apps/code/useCodingPanel.tsx:33
 #: src/shell/AmbientCompanionPane.tsx:404
 msgid "Files"
@@ -14307,7 +14307,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:371
+#: src/apps/code/CodeThread.tsx:375
 msgid "Files in {folder}"
 msgstr ""
 
@@ -20508,7 +20508,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:417
+#: src/apps/code/CodeThread.tsx:421
 #: src/apps/code/SessionView.tsx:236
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:48
@@ -23235,7 +23235,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:103
-#: src/apps/code/CodeThread.tsx:358
+#: src/apps/code/CodeThread.tsx:360
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr ""
@@ -23271,8 +23271,8 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
-#: src/apps/code/CodeThread.tsx:406
+#: src/apps/code/CodeThread.tsx:368
+#: src/apps/code/CodeThread.tsx:410
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -24636,7 +24636,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:386
 #: src/apps/chat/chatHeaderBar.tsx:464
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:538
+#: src/apps/code/CodeThread.tsx:543
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -27899,8 +27899,8 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
-#: src/apps/code/CodeThread.tsx:409
+#: src/apps/code/CodeThread.tsx:368
+#: src/apps/code/CodeThread.tsx:413
 msgid "Or type your own answer"
 msgstr ""
 
@@ -29185,7 +29185,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
 #: src/apps/chat/ChatThread.tsx:427
-#: src/apps/code/CodeThread.tsx:543
+#: src/apps/code/CodeThread.tsx:548
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -29194,7 +29194,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:542
+#: src/apps/code/CodeThread.tsx:547
 msgid "Plan {done} of {total}"
 msgstr ""
 
@@ -29343,7 +29343,7 @@ msgid "setting.audio.speed.video.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:426
+#: src/apps/code/CodeThread.tsx:430
 msgid "Please look at the files I added."
 msgstr ""
 
@@ -37317,7 +37317,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:425
 #: src/apps/chat/ChatThread.tsx:426
-#: src/apps/code/CodeThread.tsx:541
+#: src/apps/code/CodeThread.tsx:546
 msgid "Task list"
 msgstr ""
 
@@ -44489,7 +44489,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/composer/ComposerPicker.tsx:56
-#: src/shell/composer/PhoneMetaRow.tsx:21
+#: src/shell/composer/PhoneMetaRow.tsx:20
 msgid "Who answers"
 msgstr ""
 
