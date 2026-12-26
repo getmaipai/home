@@ -296,15 +296,19 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const compactItem = data.codingSessionId ? <DropdownMenuItem onClick={() => window.dispatchEvent(new CustomEvent("maipai:compact-session", { detail: { sessionId: data.codingSessionId } }))}><CompactGlyph className="size-4" />{i18n._({ id: "Compact conversation", message: "Compact conversation" })}</DropdownMenuItem> : null;
   // The room plan: the title always wins, so what the row cannot hold moves into the "..." menu (chatHeaderRoom.ts).
   const present: HeaderAction[] = [];
-  if (data.codingSessionId) present.push("helper");
-  if (data.codingSessionId && !onPhone && !workspacePaneOpen) present.push("workspace");
+  // I3: the Helper and Show workspace slots always hold their place (hidden, not removed) so the header never shifts between chats.
+  const helperActive = Boolean(data.codingSessionId);
+  const workspaceActive = Boolean(data.codingSessionId) && !workspacePaneOpen;
+  present.push("helper");
+  if (!onPhone) present.push("workspace");
   if (chatSettings) present.push("settings");
   const room = headerRoom(rowWidth, present, title.length, data.codingSessionId ? data.phoneSubline : undefined);
   const helperItems = HELPER_KINDS.map((kind) => <DropdownMenuItem key={kind.id} onSelect={() => window.dispatchEvent(new CustomEvent("maipai:start-helper", { detail: { sessionId: data.codingSessionId, kind: kind.id } }))}>{kind.label()}</DropdownMenuItem>);
   const settingsButton = <Button asChild variant="ghost" size="icon" className="text-muted-foreground"><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><SettingsGlyph className="size-[18px]" aria-hidden="true" /></Link></Button>;
-  const overflowItems = room.overflow.length ? <>
-    {room.overflow.includes("helper") ? <DropdownMenuSub><DropdownMenuSubTrigger><PlusGlyph className="size-4" />{i18n._({ id: "Start a helper", message: "Start a helper" })}</DropdownMenuSubTrigger><DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent></DropdownMenuSub> : null}
-    {room.overflow.includes("workspace") ? <DropdownMenuItem onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" />{i18n._({ id: "Show workspace", message: "Show workspace" })}</DropdownMenuItem> : null}
+  const hasOverflow = room.overflow.some((action) => action === "settings" || (action === "helper" ? helperActive : workspaceActive));
+  const overflowItems = hasOverflow ? <>
+    {helperActive && room.overflow.includes("helper") ? <DropdownMenuSub><DropdownMenuSubTrigger><PlusGlyph className="size-4" />{i18n._({ id: "Start a helper", message: "Start a helper" })}</DropdownMenuSubTrigger><DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent></DropdownMenuSub> : null}
+    {workspaceActive && room.overflow.includes("workspace") ? <DropdownMenuItem onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" />{i18n._({ id: "Show workspace", message: "Show workspace" })}</DropdownMenuItem> : null}
     {room.overflow.includes("settings") ? <DropdownMenuItem asChild><Link to={CHAT_SETTINGS_PATH}><SettingsGlyph className="size-4" />{i18n._({ id: "Chat settings", message: "Chat settings" })}</Link></DropdownMenuItem> : null}
     <DropdownMenuSeparator />
   </> : null;
@@ -313,15 +317,17 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "txt")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as text", message: "Export chat as text" })}</DropdownMenuItem>
   </> : null;
 
+  // An empty slot is a hidden, non-interactive stand-in with the same Button look, so the row does not move between chats.
+  const slotPlaceholder = (slot: "helper" | "workspace", label: string) => <Button asChild variant="ghost" size="sm" className="invisible"><span data-header-slot={slot} aria-hidden="true">{slot === "helper" ? <PlusGlyph className="size-4" /> : <WorkspaceGlyph className="size-4" />}<span className="max-lg:sr-only">{label}</span></span></Button>;
   const actions = (
     <>
       {trailing}
       {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
       {data.companionRing === "working" || data.companionRing === "thinking" ? <ActivityGlyph variant="dots" label={data.companionActivityLine} /> : null}
-      {room.inline.includes("workspace") ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Show workspace", message: "Show workspace" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show workspace", message: "Show workspace" })}</span></Button> : null}
-      {room.inline.includes("helper") ? <DropdownMenu>
+      {room.inline.includes("workspace") ? !workspaceActive ? slotPlaceholder("workspace", i18n._({ id: "Show workspace", message: "Show workspace" })) : <Button type="button" variant="ghost" size="sm" data-header-slot="workspace" className="text-muted-foreground" aria-label={i18n._({ id: "Show workspace", message: "Show workspace" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show workspace", message: "Show workspace" })}</span></Button> : null}
+      {room.inline.includes("helper") ? !helperActive ? slotPlaceholder("helper", i18n._({ id: "Helper", message: "Helper" })) : <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Start a helper", message: "Start a helper" })}><PlusGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Helper", message: "Helper" })}</span></Button>
+          <Button type="button" variant="ghost" size="sm" data-header-slot="helper" className="text-muted-foreground" aria-label={i18n._({ id: "Start a helper", message: "Start a helper" })}><PlusGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Helper", message: "Helper" })}</span></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" density="compact">
           {helperItems}
