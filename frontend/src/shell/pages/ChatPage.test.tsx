@@ -276,7 +276,7 @@ describe("ChatPage (SHELL-02's first slice)", () => {
     }
   });
 
-  test("ordinary new chat greets the person by name and puts the generic starter chips under the composer, with no where-it-runs or can-make-mistakes line", async () => {
+  test("ordinary new chat shows one quiet heading and no starter chips, with no where-it-runs or can-make-mistakes line", async () => {
     const restore = stubFetch();
     try {
       const view = renderPage(
@@ -284,17 +284,12 @@ describe("ChatPage (SHELL-02's first slice)", () => {
           <ChatPage person={makePerson()} />
         </MemoryRouter>,
       );
-      await view.findByRole("button", { name: "Explain how rainbows form" });
-      const greeting = view.container.querySelector('[data-slot="empty-state-greeting"]')!;
-      expect(greeting.textContent).not.toContain("How can I help you today?");
-      expect(greeting.textContent).toContain((makePerson().display_name ?? "").split(" ")[0]!);
+      expect(await view.findByText("What are we doing?")).toBeVisible();
+      expect(view.queryByText("How can I help you today?")).toBeNull();
+      expect(view.queryByRole("button", { name: "Explain how rainbows form" })).toBeNull();
+      expect(view.container.querySelector('[data-slot="empty-state-suggestions"]')).toBeNull();
       expect(view.queryByText("Runs on your own hub. Your chats stay at home.")).toBeNull();
       expect(view.queryByText(/can make mistakes/i)).toBeNull();
-      expect(await view.findByRole("button", { name: "Explain how rainbows form" })).toBeVisible();
-      // The chips follow the composer in the page, which is what "under the input" means on screen.
-      const composer = view.container.querySelector("textarea")!;
-      const chips = view.container.querySelector('[data-slot="empty-state-suggestions"]')!;
-      expect(composer.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     } finally {
       restore();
     }
@@ -312,8 +307,8 @@ describe("ChatPage (SHELL-02's first slice)", () => {
       );
       expect(await view.findByText("Temporary chat")).toBeVisible();
       expect(await view.findByText("This chat won't be saved to your history.")).toBeVisible();
-      // The starter chips are one fixed generic list, the same in Incognito.
-      expect(await view.findByRole("button", { name: "Explain how rainbows form" })).toBeVisible();
+      // No starter chips in Incognito either.
+      expect(view.queryByRole("button", { name: "Explain how rainbows form" })).toBeNull();
       expect(view.queryByText("Runs on your own hub. Your chats stay at home.")).toBeNull();
     } finally {
       restore();

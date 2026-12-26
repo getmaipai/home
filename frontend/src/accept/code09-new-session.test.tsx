@@ -99,9 +99,12 @@ test("code09-new-session: sending starts the session on the chosen mode and open
     await view.findByText("Plain chat");
     fireEvent.click(await within(filterOf(view)).findByRole("button", { name: "New session" }));
     await view.findByText("What should we build?");
-    const trigger = within(document.body).getAllByText("Asks first")[0]!;
+    // The chat page's own composer also says "Asks first" (the agent picker), so the mode control is the one inside the New session dialog.
+    const trigger = within(document.querySelector('[role="dialog"]') as HTMLElement).getAllByText("Asks first")[0]!;
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(trigger);
-    fireEvent.click(await within(document.body).findByText("Plans only"));
+    // The chat page's own composer has a hidden mode menu with the same words; the dialog's list is the one inside the dialog.
+    const choice = (await within(document.querySelector('[role="dialog"]') as HTMLElement).findAllByText("Plans only"))[0]!;
+    fireEvent.click(choice);
     const composer = document.querySelector('[role="dialog"] textarea') as HTMLTextAreaElement;
     fireEvent.change(composer, { target: { value: "Tidy the garage notes" } });
     fireEvent.keyDown(composer, { key: "Enter" });
