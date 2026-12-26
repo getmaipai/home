@@ -28,3 +28,7 @@ Dev tier, explanation. A Code session keeps one main worker and hands parts of i
 - Helper events from a worker (`helper_start`, `helper_end`) become one row each in `coding_helpers`, not sessions. The retention class is `code_helper_summary`.
 - `usage_with_children` is the session's own tokens plus its live children's. `usage` never changes.
 - A child's held approval appears in the parent's `requests` with `child_session_id`, and the owner answers it through the parent. A child that needs the person makes the parent read `needs_you` (derived, never stored).
+
+## Reuse check
+
+Nothing prebuilt covers a session that owns child sessions, so this adds no new store or queue. A child is a `coding_sessions` row (one more nullable link on the existing table), its turn runs through the existing household queue and both lane caps, its worktree comes from the projects API, its asks use the existing approval bridge, and its tokens are the existing per-session usage. The only new table is `coding_helpers`, for a worker's own sub-agent summaries, because those are not sessions. The spec key `coding.max_children_per_session` was added to `@maipai/spec` first (spec-v0.1.617) and pinned here.
