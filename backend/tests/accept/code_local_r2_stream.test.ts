@@ -83,7 +83,7 @@ describe("R2: what a turn does reaches the stream", () => {
     const boss = owner(); const client = clientFor(boss);
     const source = join(ensureProjectsRoot(boss.id), "thermostat"); mkdirSync(source, { recursive: true });
     writeFileSync(join(source, "app.ts"), "export const target = 18;\n");
-    const created = await (await client.post("/api/code/sessions", { title: "Fix the thermostat bug", repo: { kind: "hub_folder", path: "projects/thermostat", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow" })).json() as { id: string };
+    const created = await (await client.post("/api/code/sessions", { title: "Fix the thermostat bug", repo: { kind: "hub_folder", path: "projects/thermostat", base_branch: "main", work_branch: "maipai/thermostat" }, environment_id: "cenv-default", mode: "auto_edit", confirm: "allow" })).json() as { id: string };
     const stack = fakeStack({
       pi: (sessionId) => {
         // The agent's edit lands in the session's own workspace, exactly where the diff is read from.
