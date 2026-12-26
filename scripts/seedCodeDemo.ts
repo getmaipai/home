@@ -15,7 +15,7 @@ const LIVE_STATES = new Set(["working", "needs_you"]);
 const FOLDERS = ["bramble-notes", "clover-site", "willow-docs"];
 
 type Part = Record<string, unknown>;
-interface Demo { id: string; title: string; folder: string; parent?: string; agent?: string; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
+interface Demo { id: string; title: string; folder: string; parent?: string; agent?: string; tier?: "standard" | "boost" | "max"; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
 
 const DIFF = ["@@ -12,7 +12,7 @@ export function sortNotes(notes: Note[]): Note[] {", "   return [...notes]", "-    .sort((a, b) => a.createdAt - b.createdAt);", "+    .sort((a, b) => b.createdAt - a.createdAt);", " }"].join("\n");
 
@@ -102,6 +102,10 @@ const DEMOS: Demo[] = [
     { role: "user", parts: [{ type: "text", text: "Run a smoke test of the notes app." }] },
     { role: "agent", parts: [{ type: "text", text: "All six checks passed." }, { type: "tool", tool: "command", status: "done", summary: "bun test smoke", exit_code: 0, output: " 6 pass\n 0 fail" }] },
   ] },
+  { id: "csess-demomax", title: "Untangle the notes sync", folder: "bramble-notes", agent: "local", tier: "max", state: "idle", mode: "ask", minutesAgo: 30, changes: { files: 0, additions: 0, deletions: 0 }, messages: [
+    { role: "user", parts: [{ type: "text", text: "Notes edited on two devices sometimes overwrite each other. Find out why." }] },
+    { role: "agent", parts: [{ type: "text", text: "The sync keeps the newest save and drops the other. A plan: merge by line when both devices edited the same note." }] },
+  ] },
 ];
 
 /** The hub's own project and worktree records for a demo session's folder, so the Projects screens read /api/code/projects. The folder is not on disk: a worktree answers `exists: false` and the screens say so. */
@@ -131,8 +135,8 @@ export function seedCodeDemoSessions(db: Database, personId: string, companionId
     .run({ $id: "cacc-demo-indigo", $p: personId, $c: COMPUTER, $folders: JSON.stringify(FOLDERS), $at: at, $hlc: `${now}:0:codedemo` });
   for (const d of DEMOS) {
     const last = iso(now - d.minutesAgo * 60_000);
-    const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
-      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(changesOf(d.id, d.changes)), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
+    const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', $tier, $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
+      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $tier: d.tier ?? "standard", $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(changesOf(d.id, d.changes)), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
     seedDemoProject(db, d, personId, now);
     if (made.changes === 0) continue;
     withChanges(d).forEach((m, i) => {

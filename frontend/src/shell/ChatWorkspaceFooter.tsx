@@ -54,7 +54,10 @@ export function ChatWorkspaceFooter({ activity }: { activity?: string | null | u
   const confirm = useSelfEditConfirm(apply);
   // S2: a phone has no header, so the Level of a local-coder session sits in the meta row; one level on offer needs no control.
   const offered = tiers.data?.tiers ?? [];
-  const level = view.data?.session.agent_kind === "local" && offered.length > 1 ? { value: view.data.session.tier ?? "standard", tiers: offered, onChange: (next: CodeTier) => { void codeApi.setTier(sessionId!, next).then(() => queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }), () => undefined); } } : undefined;
+  const heldTier: CodeTier = view.data?.session.tier ?? "standard";
+  // A session already on a level the hub no longer lists (or lists alone) still names it; the held level joins the list.
+  const levels: readonly CodeTier[] = offered.includes(heldTier) ? offered : [...offered, heldTier];
+  const level = view.data?.session.agent_kind === "local" && (offered.length > 1 || heldTier !== "standard") ? { value: heldTier, tiers: levels, onChange: (next: CodeTier) => { void codeApi.setTier(sessionId!, next).then(() => queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }), () => undefined); } } : undefined;
   const hint = useModeChangeHint(sessionId, view.data?.session.state === "working");
   if (!sessionId || !view.data) return null;
   const facts = workspaceFooterFacts(view.data, context.data);
