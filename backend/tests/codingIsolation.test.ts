@@ -60,6 +60,8 @@ const ROUTES: Record<string, Route> = {
   "GET /api/code/workers/claude-code/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id) with the same 404 (codingClaudeCodeChoice.test.ts)"),
   "PUT /api/code/workers/claude-code/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id) with the same 404 (codingClaudeCodeChoice.test.ts)"),
   "GET /api/code/agents": own("the hub's read-only status of the helper programs; no person's records, any signed-in person may read it (codingAgentInstall.test.ts)"),
+  "GET /api/code/sessions/:id/commands": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
+  "GET /api/code/sessions/:id/context-files": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
   "GET /api/code/readiness": own("the hub's readiness line, no person's records"),
   "POST /api/code/sessions": own("another person's computer is refused as an environment"),
   "GET /api/code/sessions": own("lists"),

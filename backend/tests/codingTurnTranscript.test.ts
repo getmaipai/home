@@ -182,7 +182,7 @@ describe("the gates are unchanged", () => {
     const importers: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".ts") && readFileSync(p, "utf8").includes("codingTurnTranscript")) importers.push(p.slice(root.length + 1)); } };
     walk(root);
-    expect(importers.sort()).toEqual(["lib/codingPi.ts", "lib/codingTurnTranscript.ts", "lib/codingTurns.ts"]);
+    expect(importers.sort()).toEqual(["lib/codingCheckpoints.ts", "lib/codingPi.ts", "lib/codingTurnTranscript.ts", "lib/codingTurns.ts"]);
   });
 });
 

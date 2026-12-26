@@ -766,12 +766,13 @@ export function cancelQueuedMessage(person: Pick<PersonRow, "id">, sessionId: st
   return removeFromQueue(sessionId, messageId);
 }
 /** W2-F: Send now. Moves one waiting message to the front of the session's queue and stops the running turn at its next completed tool event, so that message runs next; the other waiting messages keep their order. With no turn running, the front message starts now. Owner only. */
+const outsideWorkerOf = (sessionId: string): boolean => { const w = db.select({ worker: codingSessions.worker }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.worker; return !!w && w !== "local"; };
 export function sendNow(person: PersonRow, sessionId: string, messageId: string): { ok: true } {
   requireCodingAccess(person);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (!moveToFrontOfQueue(sessionId, messageId)) throw new CodingSessionError("not_found", "That message is not waiting any more.");
   const turn = [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"));
-  if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; releaseAskForSendNow(sessionId, () => { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }); }
+  if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; /* The local coder parks its round on an ask, so no step ends it: its ask is closed as declined and the round stops now. An outside agent keeps its card: the run stops at its next finished step, after the person answers. */ if (!outsideWorkerOf(sessionId)) releaseAskForSendNow(sessionId, () => { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }); }
   else if (!turn) {
     // No turn runs: the front message starts now.
     const next = takeFirstFromQueue(sessionId)!;
