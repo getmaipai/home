@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
@@ -69,7 +69,7 @@ function makePerson(overrides: Partial<Roster> = {}): Roster {
 }
 
 
-test("chat entry shows the companion name, none of the companion's other work, and a click asks the shell to open the companion panel", async () => {
+test("the New screen has no companion pill and shows none of the companion's other work", async () => {
   const originalActivity = api.companionActivity;
   const originalCompanions = api.companions;
   const originalSettings = api.settingsValues;
@@ -80,18 +80,12 @@ test("chat entry shows the companion name, none of the companion's other work, a
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
     const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
-    const identities = await view.findAllByRole("button", { name: "Companion settings" });
-    const identity = identities.find((button) => button.closest("header"))!;
-    expect(identity).toHaveTextContent("Tessa");
-    // PRESENCE-01: another chat's work never shows over this (empty) chat.
+    // New screen (the hero names the companion): no companion pill in the header, and another chat's work never shows over this empty chat.
+    await view.findAllByRole("button", { name: "Conversation actions" });
+    expect(view.queryByRole("button", { name: "Companion settings" })).toBeNull();
     expect(view.queryByText(/Plan a garden/)).toBeNull();
     expect(view.queryByRole("menu")).toBeNull();
-    // The shell (Routes.tsx) listens for this event and opens the companion panel; the shell-level tabs are covered by large_text_chrome.test.tsx.
-    let opened = 0;
-    const onOpen = () => { opened += 1; };
-    window.addEventListener("maipai:open-companion-pane", onOpen);
-    try { fireEvent.click(identity); } finally { window.removeEventListener("maipai:open-companion-pane", onOpen); }
-    expect(opened).toBe(1);
+    // The pill's name, its click asking the shell to open the companion panel, and its ring on an existing chat: chat_companion_pill.test.tsx.
   } finally {
     api.companionActivity = originalActivity;
     api.companions = originalCompanions;

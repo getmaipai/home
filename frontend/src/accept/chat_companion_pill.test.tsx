@@ -12,7 +12,7 @@ afterEach(cleanup);
 
 const data: ChatHeaderData = {
   title: "Dinner", ttsAvailable: false, autoReadReplies: false, onAutoReadRepliesChange: () => {}, onRename: async () => {}, onDelete: async () => {},
-  pinnable: true, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {},
+  pinnable: true, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {}, conversationExists: true,
 };
 
 function Publish() { useSetChatHeaderData(data); return null; }
@@ -34,7 +34,7 @@ test("Chat has one companion pill that opens its pane, with a header sized avata
   fireEvent.click(pill);
   window.removeEventListener("maipai:open-companion-pane", onOpen);
   expect(opened).toBe(1);
-  const avatar = pill.querySelector(".size-10");
+  const avatar = pill.querySelector(".size-7");
   expect(avatar).not.toBeNull();
   expect(avatar?.classList.contains("size-16")).toBe(false);
   expect(pill.className).toContain("me-2");
