@@ -14,6 +14,7 @@ import { ROBOT_MAY_ADDRESS_KEY, getDeviceSettingValue, getHouseholdSettingValue,
 import type { UnpromptedLevel } from "@/lib/unpromptedDial";
 import type { Band, SceneInput, SettingsInput, SpeakMode, WakeMode } from "@/lib/proactive/governor";
 import type { PersonRow } from "@/types";
+import { isChildBand } from "@/lib/audience";
 
 const PRESENT_MS = 120_000;
 
@@ -36,7 +37,7 @@ export function sceneInputFor(deviceId: string, owner: PersonRow, nowMs: number,
   const activity = state?.activity ?? "idle";
   const band = audienceBand(owner) as Band;
   return {
-    now: nowMs, present, bandInView: present ? band : null, adultInView: band !== "child", childInView: band === "child",
+    now: nowMs, present, bandInView: present ? band : null, adultInView: !isChildBand(band), childInView: isChildBand(band),
     activity, asleep: activity === "sleeping", lastTurnAt: turnAt, onCall: !offersAllowed(deviceId, nowMs), mediaPlaying: mediaPlaying(deviceId, nowMs),
     quietHours: quietHours(owner, new Date(nowMs)).active, nearest: nearestRobot(deviceId, owner.id, nowMs), connected: isDeviceConnected(deviceId),
     lastLowTierAt, hourlyCount: unpromptedCount(owner.id, nowMs),

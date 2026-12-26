@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { errandGrants, errands } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newErrandGrantId } from "@/lib/id";
+import { isAdultBand } from "@/lib/audience";
 
 export const ERRAND_GRANT_KIND = "house_actions";
 export const ERRAND_GRANT_LABEL = "Run these home scenes";
@@ -71,7 +72,7 @@ export function revokeErrandGrant(personId: string, grantId: string, now: Date =
 /** Counts one use for a scene by name, only when a live grant of the errand's owner names it. Never throws; false means "needs you". */
 export function claimErrandGrant(input: { personId: string; errandId: string; band: string; scene?: string; device?: string; now?: Date }): boolean {
   try {
-    if (input.band !== "adult") return false;
+    if (!isAdultBand(input.band)) return false;
     const stamp = (input.now ?? new Date()).toISOString();
     const candidates = db.select().from(errandGrants)
       .where(and(eq(errandGrants.errandId, input.errandId), eq(errandGrants.personId, input.personId), eq(errandGrants.kind, ERRAND_GRANT_KIND), isNull(errandGrants.revokedAt), gt(errandGrants.usesLeft, 0), gt(errandGrants.expiresAt, stamp))).orderBy(errandGrants.expiresAt).all();

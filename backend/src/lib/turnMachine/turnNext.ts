@@ -442,7 +442,7 @@ function logResult(state: TurnState, actor: PersonRow, surface: Surface, text: s
   // THIN-7C: a bare turn is never the judge's (ADMIN-COMPARE-01 b).
   // VISION-02d (ATT-01's rule): a child's or teen's picture turn never
   // enters the memory judge; an adult's follows the existing policy.
-  const minorPictureTurn = (state.images?.length ?? 0) > 0 && state.plan.age_band !== "adult";
+  const minorPictureTurn = (state.images?.length ?? 0) > 0 && !isAdultBand(state.plan.age_band);
   // A turn cut off before any of its reply reached the person (a Stop right after sending, a reopened voice turn) leaves no
   // judge-eligible row, however its words classify: nothing was said back, so nothing is learned from it.
   const nothingDelivered = value.reply.text.trim() === "";
@@ -751,7 +751,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   if (fieldAnswer && pendingAsk?.fields) {
     // Identity (turn id, above), package, actor, band, conversation (the ask is read from this request's conversation) and
     // expiry are all checked before any value is read. A mismatch is the same 409 a stale confirm tap gets.
-    const stale = !pendingAsk.packageId || pendingAsk.actorId !== actor.id || band !== "adult" || speakerIsAnonymous(speaker)
+    const stale = !pendingAsk.packageId || pendingAsk.actorId !== actor.id || !isAdultBand(band) || speakerIsAnonymous(speaker)
       || surface !== "chat" || temporary || opts.ephemeral === true
       || !pendingAsk.expiresAt || !(Date.parse(pendingAsk.expiresAt) > Date.now());
     if (stale) return { ok: false, result: { ok: false, status: 409, code: "ask_stale", error: "This form has expired or no longer belongs to this chat. Ask again to get a new form." } };
@@ -766,7 +766,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const blockedPendingAnswer = pendingAsk?.kind === "confirm" && (
     pendingAskDecision?.kind === "deny"
     || pendingAskDecision?.kind === "ask_parent"
-    || (band !== "adult" && pendingAskDecision?.kind !== "ask_self")
+    || (!isAdultBand(band) && pendingAskDecision?.kind !== "ask_self")
   );
   if (blockedPendingAnswer) {
     setPendingAsk(conversation.id, null);
@@ -1009,7 +1009,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     persona,
     answerVia,
     topicBlock: topicBlockForTurn(actor, band),
-    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), band === "adult" && !bare && !opts.background ? learningLine(actor.id, Date.now(), String(getHouseholdSettingValue("household.locale") ?? "en").split("-")[0]) : "", await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
+    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), isAdultBand(band) && !bare && !opts.background ? learningLine(actor.id, Date.now(), String(getHouseholdSettingValue("household.locale") ?? "en").split("-")[0]) : "", await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
     plan,
     planBasis,
     safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() },
@@ -1084,7 +1084,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // commands") still holds, now with one safety evaluation, traced
   // once, for every turn including a resumed one.
   const preConfirmed = resumedFormProposal
-    ?? (approvalOffer ? undefined : pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, band !== "adult", latestTurnId) ?? undefined) : undefined);
+    ?? (approvalOffer ? undefined : pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, !isAdultBand(band), latestTurnId) ?? undefined) : undefined);
   const confirmResumes = pendingAsk?.kind === "confirm" && preConfirmed !== undefined
     && (askAnswer !== undefined || pendingAsk.turnId === latestTurnId);
   let offerContext: BegunTurn["offerContext"];
