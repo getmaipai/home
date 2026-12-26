@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people, sessions } from "@/db/schema";
+import { codingPullRequests, people, sessions } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { storeConnection } from "@/lib/gitConnections";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
@@ -17,7 +17,8 @@ import { isSessionTainted } from "@/lib/codingBridge";
 import { createGrant } from "@/lib/grants";
 import { invalidatePass } from "@/lib/filter/passCache";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { __resetChecksWatchForTests, noteBranchPushed, runChecksWatch } from "@/lib/codingChecksWatch";
+import { maybeAutoFix } from "@/lib/codingChecksAutoFix";
+import { __resetChecksWatchForTests, fixFailedChecks, noteBranchPushed, runChecksWatch } from "@/lib/codingChecksWatch";
 import type { PersonRow } from "@/types";
 import { TestClient } from "./client";
 import { input, settled, startRig } from "./codingRig";
@@ -182,6 +183,45 @@ describe("what it does when on", () => {
     const { updateSession } = await import("@/lib/codingSessions"); updateSession(session.id, { state: "blocked" });
     await pushed(person, session.id, 1);
     expect(users(person, session.id)).toHaveLength(0); expect(stateOf(person, session.id)).toBe("blocked");
+  });
+});
+
+describe("review fixes", () => {
+  test("a pull request that ends elsewhere turns the switch off with a line; a later new pull request on the session never inherits it", async () => {
+    const { client, person, session, row } = setup();
+    await client.post(auto(session.id), { confirm: true });
+    db.update(codingPullRequests).set({ state: "merged" }).where(eq(codingPullRequests.id, row.id)).run(); // merged on the host's own page
+    __resetRateLimiterForTests(); await runChecksWatch(clock + 1000);
+    expect(lines(person, session.id)).toHaveLength(1); expect(await (await client.get(auto(session.id))).json()).toEqual({ enabled: false });
+    upsertPullRequest(person, { sessionId: session.id, connectionId: row.connectionId, hostKind: "github", number: 7, url: "https://github.com/willow/app/pull/17", draft: false });
+    await pushed(person, session.id, 1);
+    expect(checksParts(person, session.id).filter((p) => p.status === "waiting")).toHaveLength(1); expect(users(person, session.id)).toHaveLength(0);
+  });
+  test("a watch dropped silently (the entry is gone because the row is) also turns it off", async () => {
+    const { client, person, session, row } = setup();
+    await client.post(auto(session.id), { confirm: true });
+    await pushed(person, session.id, 1); await finishTurn(person, session.id);
+    db.update(codingPullRequests).set({ state: "closed" }).where(eq(codingPullRequests.id, row.id)).run();
+    __resetRateLimiterForTests(); await runChecksWatch(clock + 1000);
+    expect(lines(person, session.id)).toHaveLength(1);
+  });
+  test("a switch bound to one pull request does not start a fix for another", async () => {
+    const { client, person, session, row } = setup();
+    await pushed(person, session.id, 1); // card waits, switch off
+    await client.post(auto(session.id), { confirm: true });
+    const other = upsertPullRequest(person, { sessionId: session.id, connectionId: row.connectionId, hostKind: "github", number: 8, url: "https://github.com/willow/app/pull/8", draft: false });
+    expect(maybeAutoFix(person, other, session.id, () => fixFailedChecks(person, session.id))).toBe(false);
+    expect(users(person, session.id)).toHaveLength(0); expect(lines(person, session.id)).toHaveLength(1);
+  });
+  test("a turn that was submitted is counted even when start throws afterwards; a start that submits nothing is not counted", async () => {
+    const { client, person, session, row } = setup();
+    await pushed(person, session.id, 1); // card waits, switch off
+    await client.post(auto(session.id), { confirm: true });
+    expect(maybeAutoFix(person, row, session.id, () => { throw new Error("refused before sending"); })).toBe(false);
+    expect(getPullRequest(person, row.id)!.fixAttempts).toBe(0);
+    expect(maybeAutoFix(person, row, session.id, () => { fixFailedChecks(person, session.id); throw new Error("failed after sending"); })).toBe(true);
+    expect(users(person, session.id)).toHaveLength(1); expect(getPullRequest(person, row.id)!.fixAttempts).toBe(1);
+    await finishTurn(person, session.id);
   });
 });
 

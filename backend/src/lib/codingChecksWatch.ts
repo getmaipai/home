@@ -16,7 +16,7 @@ import { redactCredentials } from "@/lib/codingRedact";
 import { renderDataContextLine } from "@/lib/turnMachine/messages";
 import type { ContextItem } from "@/lib/turnMachine/contract";
 import { submitTurn } from "@/lib/codingTurns";
-import { __resetAutoFixForTests, autoFixWatchEnded, maybeAutoFix, sweepAutoFix } from "@/lib/codingChecksAutoFix";
+import { __resetAutoFixForTests, autoFixBind, autoFixWatchEnded, maybeAutoFix, sweepAutoFix } from "@/lib/codingChecksAutoFix";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { newCodingRequestId } from "@/lib/id";
 import { appendLogLine } from "@/lib/log";
@@ -143,7 +143,7 @@ export async function runChecksWatch(now: number = Date.now()): Promise<{ idle: 
     sweepAutoFix();
     const open = db.select().from(codingPullRequests).where(eq(codingPullRequests.state, "open")).all();
     const ids = new Set(open.map((r) => r.id));
-    for (const id of [...entries.keys()]) if (!ids.has(id)) entries.delete(id);
+    for (const id of [...entries.keys()]) if (!ids.has(id)) { entries.delete(id); autoFixWatchEnded(id); }
     for (const id of [...declined.keys()]) if (!ids.has(id)) declined.delete(id);
     for (const row of open) {
       try {
@@ -174,18 +174,19 @@ function adopt(row: Row, now: number): boolean {
 
 async function tickOne(row: Row, entry: Entry | undefined, now: number, counts: Counts): Promise<void> {
   if (!entry || (entry.done && !entry.owed)) return;
-  if (now - entry.pushedAt > WATCH_LIMIT_MS) { entries.delete(row.id); counts.stopped++; const sid = sessionIdOf(row); if (sid) autoFixWatchEnded(sid, row.personId, row.number); return; } // six hours: no more calls
+  if (now - entry.pushedAt > WATCH_LIMIT_MS) { entries.delete(row.id); counts.stopped++; autoFixWatchEnded(row.id, row.number); return; } // six hours: no more calls
   const person = personOf(row.personId);
-  if (!person) { entries.delete(row.id); return; }
+  if (!person) { entries.delete(row.id); autoFixWatchEnded(row.id, row.number); return; }
   try { requirePullRequestAccess(person); } catch { return; } // Coding off or paused, a minor, a disabled person: zero host calls, rechecked every tick
   const sessionId = sessionIdOf(row);
-  if (!sessionId) { entries.delete(row.id); return; } // own sessions only
+  if (!sessionId) { entries.delete(row.id); autoFixWatchEnded(row.id, row.number); return; } // own sessions only
+  autoFixBind(sessionId, person.id, row.id);
   if (entry.owed) { if (raise(person, row, sessionId, entry.owed.head, entry.owed.items, counts)) entry.owed = null; return; }
   if (now < entry.nextAt) return;
   const pause = pauses.get(row.connectionId);
   if (pause && now < pause.until) return;
   const address = addressOf(row);
-  if (!address) { entries.delete(row.id); return; }
+  if (!address) { entries.delete(row.id); autoFixWatchEnded(row.id, row.number); return; }
   const result = await readChecks(person, { connectionId: row.connectionId, hostKind: row.hostKind, ...address, headSha: row.headSha ?? "", number: row.number, etag: entry.etag });
   counts.polled++;
   apply(person, row, entry, sessionId, result, now, counts);
@@ -222,7 +223,7 @@ function apply(person: PersonRow, row: Row, entry: Entry, sessionId: string, res
   }
   if (res.stop) { // scope, auth or gone: stop watching this pull request until Check again, and say in plain words what to do
     entry.done = true; counts.stopped++;
-    autoFixWatchEnded(sessionId, row.personId, row.number); // its line goes first, so the stop below stays the newest part
+    autoFixWatchEnded(row.id, row.number); // its line goes first, so the stop below stays the newest part
     const kept = row.checks.items.map((i) => ({ name: i.name, state: i.state, link: i.link ?? null }));
     upsertPullRequest(person, { url: row.url, number: row.number, draft: row.draft, connectionId: row.connectionId, hostKind: row.hostKind, checks: { state: "unknown", items: row.checks.items }, checkedAt: stamp(now) });
     write(row, sessionId, partFor(row, row.headSha ?? "", "unknown", "stopped", kept, res.message ?? "Home stopped watching the checks. Open Check again once your git connection is fixed."));
@@ -233,7 +234,7 @@ function apply(person: PersonRow, row: Row, entry: Entry, sessionId: string, res
   if (res.notModified) { schedule(entry, now); upsertPullRequest(person, { url: row.url, number: row.number, draft: row.draft, connectionId: row.connectionId, hostKind: row.hostKind, checkedAt: stamp(now) }); return; }
   if (res.etag !== undefined) entry.etag = res.etag;
   if (res.pullState !== "open") {
-    entry.done = true; counts.stopped++; autoFixWatchEnded(sessionId, row.personId, row.number);
+    entry.done = true; counts.stopped++; autoFixWatchEnded(row.id, row.number);
     upsertPullRequest(person, { url: row.url, number: row.number, draft: row.draft, connectionId: row.connectionId, hostKind: row.hostKind, state: res.pullState, checkedAt: stamp(now) });
     return;
   }

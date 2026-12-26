@@ -7,8 +7,8 @@
 // person is no longer admitted. The switch lives in memory only (the note names no column, and a restart turning it off is the safe side). Log lines: none here (rule 6a).
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people } from "@/db/schema";
-import { getPullRequest, requirePullRequestAccess, upsertPullRequest, type PullRequestRow } from "@/lib/codingPullRequestStore";
+import { codingPullRequests, codingWorktrees, people } from "@/db/schema";
+import { getPullRequest, pullRequestForSession, requirePullRequestAccess, upsertPullRequest, type PullRequestRow } from "@/lib/codingPullRequestStore";
 import { CodingSessionError, getSessionRow } from "@/lib/codingSessions";
 import { appendCodingMessage, listCodingMessages } from "@/lib/codingTranscript";
 import { pendingRequestsFor } from "@/lib/codingBridge";
@@ -18,8 +18,8 @@ import type { PersonRow } from "@/types";
 export const MAX_AUTO_FIX_ATTEMPTS = 3;
 const START_STATES = ["idle", "needs_you"]; // never working, queued, starting, paused, blocked, done, failed or archived
 
-/** session id -> the owner and how many messages of the person's the thread held when the switch was last set or an automatic fix was sent. A later one means the person spoke. */
-const on = new Map<string, { personId: string; users: number }>();
+/** session id -> the owner and how many messages of the person's the thread held when the switch was last set or an automatic fix was sent. A later one means the person spoke. `prId` binds the switch to the one pull request it was turned on for (null until the watcher first sees one for the session); another pull request never inherits it. */
+const on = new Map<string, { personId: string; users: number; prId: string | null }>();
 export function __resetAutoFixForTests(): void { on.clear(); }
 
 const userMessages = (personId: string, sessionId: string): number => listCodingMessages(personId, sessionId).filter((m) => m.role === "user").length;
@@ -30,11 +30,17 @@ function ownSession(person: PersonRow, sessionId: string): void {
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
 }
 
+function worktreePullRequest(personId: string, sessionId: string) {
+  const wt = db.select().from(codingWorktrees).where(eq(codingWorktrees.sessionId, sessionId)).get();
+  return wt && wt.personId === personId ? db.select().from(codingPullRequests).where(eq(codingPullRequests.worktreeId, wt.id)).get() ?? null : null;
+}
+
 /** The person's own tap. Owner and adults only; another person's, an admin's and an unknown session all read "not found". */
 export function enableAutoFix(person: PersonRow, sessionId: string, confirm: true): { enabled: true } {
   if (confirm !== true) throw new CodingSessionError("not_allowed", "Fix by itself needs your own confirmation. Tap it in the session to turn it on.");
   ownSession(person, sessionId);
-  on.set(sessionId, { personId: person.id, users: userMessages(person.id, sessionId) });
+  const open = pullRequestForSession(person, sessionId) ?? worktreePullRequest(person.id, sessionId);
+  on.set(sessionId, { personId: person.id, users: userMessages(person.id, sessionId), prId: open && open.state === "open" ? open.id : null });
   return { enabled: true };
 }
 
@@ -59,9 +65,14 @@ export function turnOffAutoFix(sessionId: string, personId: string, message: str
   } catch { /* a failed line never fails the watcher */ }
 }
 
-/** The watcher stopped, finished or lost its pull request: the switch goes with it. */
-export function autoFixWatchEnded(sessionId: string, personId: string, pullRequest: number): void {
-  turnOffAutoFix(sessionId, personId, "Fix by itself is off because Home stopped watching the checks on this pull request. Turn it on again when you want it.", pullRequest);
+const ENDED = "Fix by itself is off because Home stopped watching the checks on this pull request. Turn it on again when you want it.";
+/** The watch of one pull request ended or was dropped for any reason: the switch bound to it goes with it. */
+export function autoFixWatchEnded(prId: string, pullRequest = 0): void {
+  for (const [sessionId, st] of [...on]) if (st.prId === prId) turnOffAutoFix(sessionId, st.personId, ENDED, pullRequest);
+}
+/** The watcher reads this session's pull request: a switch not yet bound binds to it now. */
+export function autoFixBind(sessionId: string, personId: string, prId: string): void {
+  const st = on.get(sessionId); if (st && st.personId === personId && st.prId === null) st.prId = prId;
 }
 
 /** The person sent their own message (the messages route calls this first, so a message that only joins the queue counts too). */
@@ -77,6 +88,7 @@ export function sweepAutoFix(): void {
       if (!person) { on.delete(sessionId); continue; }
       try { requirePullRequestAccess(person); } catch { turnOffAutoFix(sessionId, st.personId, "Fix by itself is off because Coding is not available to you right now. Turn it on again once it is."); continue; }
       if (!getSessionRow(person.id, sessionId)) { on.delete(sessionId); continue; }
+      if (st.prId) { const pr = db.select({ state: codingPullRequests.state, number: codingPullRequests.number }).from(codingPullRequests).where(eq(codingPullRequests.id, st.prId)).get(); if (!pr || pr.state !== "open") { turnOffAutoFix(sessionId, st.personId, ENDED, pr?.number ?? 0); continue; } }
       if (userMessages(person.id, sessionId) > st.users) turnOffAutoFix(sessionId, st.personId, "Fix by itself is off because you sent a message. Turn it on again if you want it.");
     } catch { /* never throws */ }
   }
@@ -91,6 +103,8 @@ export function maybeAutoFix(person: PersonRow, row: PullRequestRow, sessionId: 
   try {
     const st = on.get(sessionId);
     if (!st || st.personId !== person.id) return false;
+    if (st.prId !== null && st.prId !== row.id) { turnOffAutoFix(sessionId, person.id, ENDED, row.number); return false; } // another pull request never inherits the switch
+    if (st.prId === null) st.prId = row.id;
     if (userMessages(person.id, sessionId) > st.users) { turnOffAutoFix(sessionId, person.id, "Fix by itself is off because you sent a message. Turn it on again if you want it.", row.number); return false; }
     try { requirePullRequestAccess(person); } catch { turnOffAutoFix(sessionId, person.id, "Fix by itself is off because Coding is not available to you right now. Turn it on again once it is.", row.number); return false; }
     const session = getSessionRow(person.id, sessionId);
@@ -100,9 +114,13 @@ export function maybeAutoFix(person: PersonRow, row: PullRequestRow, sessionId: 
       turnOffAutoFix(sessionId, person.id, `Fix by itself tried ${MAX_AUTO_FIX_ATTEMPTS} times on this pull request and is now off. The checks still fail: tap Fix it to try once more, or look at them yourself.`, row.number);
       return false;
     }
-    start();
-    upsertPullRequest(person, { url: fresh.url, number: fresh.number, draft: fresh.draft, connectionId: fresh.connectionId, hostKind: fresh.hostKind, fixAttempts: fresh.fixAttempts + 1 });
-    st.users += 1; // the fix message is Home's, not the person's
-    return true;
+    // Count first, so a submitted turn is always counted; give the attempt back only when nothing was submitted.
+    const before = userMessages(person.id, sessionId);
+    const count = (n: number) => upsertPullRequest(person, { url: fresh.url, number: fresh.number, draft: fresh.draft, connectionId: fresh.connectionId, hostKind: fresh.hostKind, fixAttempts: n });
+    count(fresh.fixAttempts + 1);
+    let submitted = true;
+    try { start(); } catch { submitted = userMessages(person.id, sessionId) > before; if (!submitted) count(fresh.fixAttempts); }
+    st.users = userMessages(person.id, sessionId); // the fix message is Home's, not the person's
+    return submitted;
   } catch { return false; }
 }
