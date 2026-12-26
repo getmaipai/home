@@ -1,6 +1,8 @@
 // CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the Pi driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
+import { homeMcpOffered } from "@/lib/codingHomeMcp";
+import { homeToolForTurns, sweepHomeToolSockets } from "@/lib/codingHomeToolSocket";
 import { endLeftoverRuns, oweLeftoverStops } from "@/lib/codingLocalOrphan";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
@@ -62,6 +64,8 @@ export function startCodingRuntime(): void {
   setOutsideFenceCheck(() => fence.unavailable());
   const agents = Object.fromEntries(ACP_WORKERS.map((worker) => [worker, createAcpAgent({
     worker, fence,
+    // Home's one tool for an outside agent (start a local helper), on one owner-only socket per turn; offered to Claude Code and Codex only.
+    ...(homeMcpOffered(worker) ? { homeTool: homeToolForTurns() } : {}),
     ...(worker === "codex" ? { hooks: createCodexHooks({ fenced: () => true, installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", codexLimitsPayload(limits)); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => { const e = codexChoiceOf(personId, sessionId).effort; return e ? { effort: e } : {}; } } : {}),
     ...(worker === "claude-code" ? { hooks: claudeCodeHooks({ modelOf: (sessionId) => workerChoiceOf(sessionId).model_id, modeOf: (sessionId) => db.select({ mode: codingSessions.mode }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.mode ?? "ask" }), choices: ({ sessionId }: { personId: string; sessionId: string }) => { const e = workerChoiceOf(sessionId).effort; return e ? { effort: e } : {}; } } : {}),
     onLoginLost: (personId: string) => forgetLoginState(personId, worker === "codex" ? "codex" : "claude_code"),
@@ -76,5 +80,6 @@ export function startCodingRuntime(): void {
   setOutsidePolicyCheck(outsideRefusalLine);
   setCodingRuntime({ agent, computerAgent, agents, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
   void endLeftoverRuns(sandbox);
+  try { sweepHomeToolSockets(); } catch { /* a leftover socket is an empty file in a folder only Home can enter */ }
   watchCodingKillSwitch();
 }

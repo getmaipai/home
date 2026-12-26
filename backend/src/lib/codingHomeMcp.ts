@@ -27,6 +27,8 @@ export async function handleHomeMcpRequest(person: PersonRow, sessionId: string,
   const tools = homeToolsFor(session.worker);
   switch (request.method) {
     case "ping": return ok({});
+    // The newer MCP revision has no initialize: a client asks what the server is with server/discover (both programs do when the server is carried over ACP).
+    case "server/discover": return ok({ resultType: "complete", ttlMs: 60_000, cacheScope: "private", supportedVersions: ["2026-07-28"], capabilities: { tools: {} }, serverInfo: { name: HOME_MCP_SERVER, version: "1" } });
     case "initialize": return ok({ protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: HOME_MCP_SERVER, version: "1" } });
     case "tools/list": return ok({ tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })) });
     case "tools/call": {
@@ -37,7 +39,7 @@ export async function handleHomeMcpRequest(person: PersonRow, sessionId: string,
       } catch (e) {
         // A refusal is a tool result the agent can read and adapt to, not a protocol failure.
         if (e instanceof CodingSessionError) return ok({ content: [{ type: "text", text: e.message }], isError: true });
-        appendLogLine(`coding home_tool_failed session=${sessionId}`);
+        appendLogLine("coding home_tool_failed");
         return ok({ content: [{ type: "text", text: "Home could not start the helper just now. Try again, or ask the person to start it from the session." }], isError: true });
       }
     }

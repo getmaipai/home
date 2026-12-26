@@ -55,7 +55,9 @@ const tailOf = (text: string): string => (text.length > OUTPUT_KEEP ? `[earlier 
 export interface ComputerAsk { approval: "ask_each" | "no_ask"; name: string; level: "look" | "folders" | "machine"; folder: string }
 export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk;
   /** An outside program asks to leave its own plan mode and start the work (ACP `switch_mode`). Never answered by a level: Plans only says no, every other level shows the card. */
-  plan_approval?: boolean }
+  plan_approval?: boolean;
+  /** An outside program starts a local helper through Home's own tool (CODE-HOMETOOL-ACP-01). The level decides as for a command, but each start is its own decision: no "for this session", and the brief's words are never read as a shell command. */
+  helper_start?: boolean }
 /** What the person reads when a program in Plans only asked to leave its plan mode. */
 export const PLAN_ONLY_LINE = "Plans only: Home did not let the program leave plan mode.";
 /** A card about a computer that nobody answers is a no. */
@@ -337,7 +339,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       if (level === "full_access") {
         const why = fullAccessRefusal(person, session.worker);
         if (why) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
-        else if (fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
+        else if (!request.helper_start && fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
       }
       // The program asks to leave its own plan mode. Plans only never lets it, and says so; at every other level the person decides (below: no level, allowance or
       // "for this session" answers it). A yes changes nothing in Home: the session's level changes only through the mode route.
@@ -361,12 +363,12 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // ask: a held host request. The approval card is the transcript part; the session reads "needs you" until the person answers.
       const detail = detailOf(request.detail);
       // W2-G: an allowance from earlier in this session covers the same effect on the same command or path. A tainted session asks again every time.
-      if (!computer && !request.plan_approval && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
+      if (!computer && !request.plan_approval && !request.helper_start && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && !request.plan_approval && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && !request.plan_approval && !request.helper_start && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {

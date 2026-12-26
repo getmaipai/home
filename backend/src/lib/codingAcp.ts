@@ -18,6 +18,7 @@ import { acpChoicesOf, recordAcpChoices, recordContextMeter } from "@/lib/coding
 import { closeAfterAbort, quietWatch } from "@/lib/codingWatchdog";
 import { FENCE_UNAVAILABLE_LINE, assertConfigAllowed, assertModeAllowed, fenceRefusalOf, type CodingFence } from "@/lib/codingFence";
 import { recordNativeCommands } from "@/lib/codingNativeCommands";
+import { helperStartRequest, isHomeToolAsk, type HomeToolTurn } from "@/lib/codingHomeToolSocket";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -265,6 +266,8 @@ export interface AcpAgentDeps {
   choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
   /** Home's MCP server entries for `session/new`; used only for the workers that can pass MCP through. */
   mcpServers?(ctx: { personId: string; sessionId: string }): AcpMcpServer[];
+  /** Home's own tool for this worker, on one owner-only socket per turn (CODE-HOMETOOL-ACP-01, lib/codingHomeToolSocket.ts). Null when it cannot be offered for this turn. */
+  homeTool?(ctx: { personId: string; sessionId: string; host: CodingHost; live(): boolean }): Promise<HomeToolTurn | null>;
 }
 
 /** What an adapter program may see: no hub secrets and never the operator's own login. Only what a command line tool needs to run; its HOME, XDG_*, CODEX_HOME and CLAUDE_CONFIG_DIR come from the person's own config home (`person`), and every provider variable of the hub's environment is dropped. */
@@ -294,7 +297,13 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       if (!deps.launch && !deps.fence) throw new CodingTurnError("no_access");
       const fenceLine = deps.fence?.unavailable(); if (fenceLine) throw new CodingTurnError("no_access");
       const cwd = deps.workspaceOf({ personId, sessionId: input.sessionId });
-      const fenced = deps.fence ? deps.fence.wrap(launch(), { worker: deps.worker, personId, cwd }) : null;
+      // Home's tool is declared only where it can work: outside a fence, or inside one that can name a single socket (macOS). Otherwise nothing is declared at all.
+      let ended = false;
+      const tool = deps.homeTool && (MCP_PASSTHROUGH_WORKERS as readonly string[]).includes(deps.worker) && (!deps.fence || deps.fence.allowsOneSocket?.() === true)
+        ? await deps.homeTool({ personId, sessionId: input.sessionId, host: input.host, live: () => !ended && !input.signal.aborted }).catch(() => null) : null;
+      let fenced: ReturnType<CodingFence["wrap"]> | null = null;
+      try { fenced = deps.fence ? deps.fence.wrap(launch(), { worker: deps.worker, personId, cwd, ...(tool ? { unixSockets: [tool.path] } : {}) }) : null; }
+      catch (e) { await tool?.close(); throw e; }
       const open = new Set<string>();
       const host: CodingHost = input.host;
       const known = new Map<string, Record<string, any>>(); let pendingAsks = 0;
@@ -330,16 +339,19 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             const seen = rawAsk.toolCall?.toolCallId ? known.get(String(rawAsk.toolCall.toolCallId)) : undefined;
             const ask = seen ? { ...rawAsk, toolCall: { ...seen, ...Object.fromEntries(Object.entries(rawAsk.toolCall ?? {}).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0))) } } as typeof rawAsk : rawAsk;
             try {
-            const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
+            // The program's own ask for Home's tool: shown as a helper start (never as a shell command), and a yes covers exactly that one call.
+            const helper = tool !== null && isHomeToolAsk(ask);
+            const request = helper ? helperStartRequest(typeof ask.toolCall?.rawInput?.brief === "string" ? ask.toolCall.rawInput.brief : "") : permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
             // The ask-layer fence (second layer behind the operating system fence): a path outside the session's folder is refused whatever the level, and the program is told no.
-            if (deps.fence && fenceRefusalOf({ personId, workspace: cwd }, request)) return optionFor(ask.options, false);
-            const askEvent: CodingStreamEvent = { kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: (request.effect === "command" || request.effect === "file_write") && !request.plan_approval ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } };
+            if (deps.fence && !helper && fenceRefusalOf({ personId, workspace: cwd }, request)) return optionFor(ask.options, false);
+            const askEvent: CodingStreamEvent = { kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: (request.effect === "command" || request.effect === "file_write") && !request.plan_approval && !request.helper_start ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } };
             // The ask goes through Home's own brake and card. "For this session" is Home's own allowance (the bridge auto-allows the same command or path again); the adapter's `allow_always` is never sent back.
             const answerP = host.permit(request);
             // The ask is shown only when the brake holds for the person: an allowance or a plain yes answers at once and shows no card.
             const held = await Promise.race([answerP.then(() => false), new Promise<boolean>((r) => setTimeout(() => r(true), 0))]);
             if (held) host.stream?.(askEvent);
             const answer = await answerP;
+            if (helper && answer === "allow") tool?.credit();
             return optionFor(ask.options, answer === "allow");
             } finally { pendingAsks--; sign(); }
           },
@@ -356,7 +368,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         const prior = store.get(personId, input.sessionId);
         let loaded = false;
         // A load replays the old conversation as updates: they are ignored (`live` is still false), and a session the adapter no longer has starts a new one.
-        const mcpServers = mcpServersFor(deps.worker, deps.mcpServers, { personId, sessionId: input.sessionId });
+        const mcpServers = [...mcpServersFor(deps.worker, deps.mcpServers, { personId, sessionId: input.sessionId }), ...(tool ? [tool.server] : [])];
         let result: any = null;
         if (prior && init.agentCapabilities?.loadSession) { try { result = await client.request("session/load", { sessionId: prior, cwd, mcpServers }, 120_000); acpId = prior; loaded = true; } catch { /* fall through to a new session */ } }
         if (!loaded) { result = await client.request<{ sessionId: string }>("session/new", { cwd, mcpServers }, 120_000); acpId = result.sessionId; store.set(personId, input.sessionId, acpId); }
@@ -402,7 +414,9 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       } finally {
         input.signal.removeEventListener("abort", stop);
         releaseClose();
+        ended = true;
         await client.close();
+        await tool?.close();
         fenced?.dispose();
       }
     },

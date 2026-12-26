@@ -851,7 +851,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingAttachmentStore.ts` | saveAttachments, loadAttachments, forgetAttachments, forgetSessionAttachments, savedAttachmentSessions |
 | `backend/src/lib/codingAttachments.ts` | MAX_ATTACHMENTS, MAX_IMAGE_BYTES, MAX_EMBEDDED_FILE_BYTES, IMAGE_MIMES, OUTSIDE_FOLDER_LINE, API_NO_PICTURES_LINE |
 | `backend/src/lib/codingBoundary.ts` | isCompanionPart, agentVisibleLine, agentVisibleThread |
-| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf, UNATTENDED_EDIT_CAP |
+| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, PLAN_ONLY_LINE, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, bindCheckpointSeam, CHECKPOINT_MAX_FILES, CHECKPOINT_MAX_BYTES, TOO_BIG_LINE |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
@@ -870,6 +870,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingHandoff.ts` | sessionHandoff |
 | `backend/src/lib/codingHealthIssue.ts` | syncCodingHealthIssue |
 | `backend/src/lib/codingHomeMcp.ts` | HOME_MCP_SERVER, homeMcpOffered, handleHomeMcpRequest |
+| `backend/src/lib/codingHomeToolSocket.ts` | HOME_TOOL_BRIDGE, HOME_TOOL_NAME, HOME_TOOL_CALLS_PER_TURN, HOME_TOOL_BRIEF_MAX, homeToolCounters, __setHomeToolSocketRootForTests |
 | `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, heldBytes |
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
 | `backend/src/lib/codingInstructions.ts` | MEASURE_FIRST_INSTRUCTIONS, voiceBlock, codingInstructions, measureFirstClosing |

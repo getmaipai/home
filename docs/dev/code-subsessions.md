@@ -21,7 +21,11 @@ Dev tier, explanation. A Code session keeps one main worker and hands parts of i
 
 ## Home tool for outside agents
 
-`homeToolsFor(worker)` returns `start_local_helper` for `codex` and `claude-code`, and nothing for `local` or `claude-api` (both run on Pi, which has no MCP). `handleHomeMcpRequest(person, sessionId, request)` in `lib/codingHomeMcp.ts` is the one hook the ACP client calls for every MCP request that reaches the Home server (`initialize`, `tools/list`, `tools/call`), and `homeMcpOffered(worker)` says whether `session/new` should name the server. The ACP client does not call them yet; that wiring is the ACP track's. The tool only ever starts a local child.
+`homeToolsFor(worker)` returns `start_local_helper` for `codex` and `claude-code`, and nothing for `local` or `claude-api` (both run on Pi, which has no MCP). `handleHomeMcpRequest(person, sessionId, request)` in `lib/codingHomeMcp.ts` is the one hook the ACP client calls for every MCP request that reaches the Home server (`initialize`, `tools/list`, `tools/call`), and `homeMcpOffered(worker)` says whether `session/new` should name the server. The tool only ever starts a local child.
+
+The program reaches the tool over one unix socket per turn (`lib/codingHomeToolSocket.ts`). Home makes the socket in `coding-sock/` under the data folder (folder 0700, socket 0600, a random name), accepts one connection, and removes it when the turn ends; leftovers are swept at start. `session/new` names a stdio tool server `home` whose command is the system's `/usr/bin/nc -U <socket>`, and the fence lists that one path in `allowUnixSockets`. Home opens no TCP port for it. The fence cannot filter sockets by path on Linux, so there the tool is not declared inside the fence.
+
+Every `tools/call` is checked again: the person, the session, that the turn still runs, at most 3 calls per turn, and a brief of at most 8,000 characters. Home's own ask (`helper_start`, shown as "Start a local helper" plus the brief's first line) must be a yes: Plans only says no, Asks first shows a card with no "for this session", Edits by itself and above run it. When the program asked first, that yes covers the one call. A refusal is a tool result the agent can read. Only an outcome and a duration are logged.
 
 ## What the parent sees
 

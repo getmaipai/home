@@ -45,10 +45,10 @@ export function assertConfigAllowed(worker: string, configId: string, value: str
 }
 
 export interface FenceSettings {
-  network: { allowedDomains: string[]; deniedDomains: string[] };
+  network: { allowedDomains: string[]; deniedDomains: string[]; /** The one socket Home serves its own tool on for this turn (macOS only: Linux cannot filter sockets by path). */ allowUnixSockets?: string[] };
   filesystem: { denyRead: string[]; allowRead: string[]; allowWrite: string[]; denyWrite: string[] };
 }
-export interface FenceInput { worker: FenceWorker; workspace: string; personBase: string; acpRoot: string; denyRoots: string[]; readExtras?: string[] }
+export interface FenceInput { worker: FenceWorker; workspace: string; personBase: string; acpRoot: string; denyRoots: string[]; readExtras?: string[]; unixSockets?: string[] }
 
 /** realpath that also works for a path that does not exist yet: the nearest existing parent is resolved, the rest is appended. */
 const real = (p: string): string => {
@@ -64,7 +64,7 @@ export function fenceSettings(i: FenceInput): FenceSettings {
   // the program starts shares its fence, so the operating system cannot tell the two apart: the ask check below (fenceRefusalOf) is what keeps the agent from asking for them.
   const own = [i.workspace, ...["home", "claude", "codex"].map((d) => join(i.personBase, d))];
   return {
-    network: { allowedDomains: [...PROVIDER_HOSTS[i.worker]], deniedDomains: [] },
+    network: { allowedDomains: [...PROVIDER_HOSTS[i.worker]], deniedDomains: [], ...(i.unixSockets?.length ? { allowUnixSockets: [...i.unixSockets] } : {}) },
     filesystem: {
       denyRead: uniq(["/Users", "/Volumes", "/home", ...i.denyRoots.flatMap((r) => [r, real(r)])]),
       allowRead: uniq([...own.flatMap((p) => [p, real(p)]), i.acpRoot, real(i.acpRoot), ...(i.readExtras ?? [])]),
@@ -87,7 +87,9 @@ export interface CodingFence {
   /** null when the fence can run; otherwise the plain line to show. */
   unavailable(): string | null;
   /** The launch the adapter must use for this person and session; call dispose when the process has ended. */
-  wrap(launch: AcpLaunch, ctx: { worker: FenceWorker; personId: string; cwd: string }): { launch: AcpLaunch; dispose(): void };
+  wrap(launch: AcpLaunch, ctx: { worker: FenceWorker; personId: string; cwd: string; /** Exact socket paths the program may connect to: Home's own tool socket for this turn, nothing else. */ unixSockets?: string[] }): { launch: AcpLaunch; dispose(): void };
+  /** Whether this fence can let the program reach one named unix socket and no other (CODE-HOMETOOL-ACP-01). Without it Home's tool is not offered inside the fence. */
+  allowsOneSocket?(): boolean;
 }
 
 export interface FenceOptions { acpRoot: () => string; env?: NodeJS.ProcessEnv; denyRoots?: () => string[]; platformName?: string; selfTest?: boolean }
@@ -123,13 +125,14 @@ export function createFence(opts: FenceOptions): CodingFence {
   };
   return {
     unavailable,
+    allowsOneSocket: () => plat === "darwin",
     wrap(launch, ctx) {
       if (unavailable()) throw new Error("fence_unavailable");
       const acpRoot = opts.acpRoot();
       const personBase = dirname(personAgentEnv(ctx.personId).CODEX_HOME!);
       const prefix = nodePrefix(env);
       const denyRoots = opts.denyRoots?.() ?? [dataDir, codingWorkspaceRoot(), repoRoot()];
-      const settings = fenceSettings({ worker: ctx.worker, workspace: ctx.cwd, personBase, acpRoot, denyRoots, readExtras: prefix ? [prefix] : [] });
+      const settings = fenceSettings({ worker: ctx.worker, workspace: ctx.cwd, personBase, acpRoot, denyRoots, readExtras: prefix ? [prefix] : [], ...(plat === "darwin" && ctx.unixSockets?.length ? { unixSockets: ctx.unixSockets } : {}) });
       const dir = mkdtempSync(join(real(tmpdir()), "fence-"));
       const file = join(dir, "settings.json");
       writeFileSync(file, JSON.stringify(settings), { mode: 0o600 }); chmodSync(file, 0o600);
