@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
 import { ChatPage } from "@/shell/pages/ChatPage";
+import { ChatHeaderBar } from "@/apps/chat/chatHeaderBar";
 import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { IncognitoProvider } from "@/shell/incognitoContext";
 import { AmbientRingProvider } from "@/shell/ambientRing";
@@ -53,7 +54,7 @@ function mount(codingOn: boolean) {
   }) as unknown as typeof fetch;
   window.history.replaceState({}, "", "/chat");
   localStorage.setItem("maipai.chat.rail-collapsed", "0");
-  const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
+  const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatHeaderBar shells /><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
   return { view, restore: () => { globalThis.fetch = originalFetch; } };
 }
 const rowOf = (view: ReturnType<typeof render>, title: string) => view.getByText(title).closest<HTMLElement>('[data-slot="aui_thread-list-item"]')!;
@@ -90,3 +91,29 @@ test("sidebar rows, coding off: title and last line only, no code icon, no helpe
     expect(view.container.textContent).not.toMatch(/helper|Claude Code|Codex/);
   } finally { restore(); }
 });
+
+// Phone: the same list is one labeled tap away (decision 25): a visible "Chats" button opens it as a sheet, Needs you first, with the same search, filter and usage.
+for (const codingOn of [true, false]) {
+  test(`phone width, coding ${codingOn ? "on" : "off"}: a labeled Chats button opens the same list${codingOn ? " with Needs you first, filter and usage" : " with no coding controls"}`, async () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    const desktopMedia = window.matchMedia;
+    window.matchMedia = mock((query: string) => ({ matches: query.includes("max-width: 639"), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+    const { view, restore } = mount(codingOn);
+    try {
+      const button = await view.findByRole("button", { name: "Chats" });
+      expect(button.textContent).toContain("Chats"); // a visible label, not an icon alone
+      fireEvent.click(button);
+      const dialog = (await view.findByRole("heading", { name: "Conversations" })).closest('[role="dialog"]') as HTMLElement;
+      await within(dialog).findByText("Cat names");
+      expect(within(dialog).getByLabelText("Search chats")).toBeTruthy();
+      if (codingOn) {
+        await waitFor(() => expect(dialog.querySelector('[data-slot="aui_thread-list-group-label"]')?.textContent).toBe("Needs you"));
+        expect(dialog.querySelector('[data-slot="filter-menu"]')).toBeTruthy();
+        expect(dialog.querySelector('[data-slot="sidebar-usage"]')).toBeTruthy();
+      } else {
+        expect(dialog.querySelector('[data-slot="filter-menu"], [data-slot="sidebar-usage"]')).toBeNull();
+      }
+    } finally { window.matchMedia = desktopMedia; Object.defineProperty(window, "innerWidth", { configurable: true, value: width }); restore(); }
+  });
+}

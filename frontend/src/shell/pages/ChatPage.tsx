@@ -1736,7 +1736,7 @@ export function ChatPage({ person }: { person: Roster }) {
   newChatActionRef.current = newChatAction;
   const threadSidebar = (id: string, mobile = false) => (
     <SectionSidebar
-      standalone
+      {...(mobile ? {} : { standalone: true })}
       density="compact"
       collapsed={mobile ? false : column.collapsed}
       onCollapsedChange={(collapsed) => { if (mobile) setSheetOpen(!collapsed); else column.setCollapsedPreference(collapsed); }}
@@ -1748,7 +1748,7 @@ export function ChatPage({ person }: { person: Roster }) {
       primaryAction={newChatAction}
       footerSlot={codingOn ? <SidebarUsage /> : undefined}
       collapseShortcut={{ label: chatColumnShortcutLabel(), keys: "Meta+B Control+B" }}
-      sidebarProps={{ id, "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-touch-target-exempt": "", ...(mobile ? { "data-chat-column-mobile": "" } : {}) }}
+      sidebarProps={{ id, "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-touch-target-exempt": "", ...(mobile ? { "data-chat-column-mobile": "", className: "w-full pe-10" } : {}) }}
       body={threadSidebarBody}
     />
   );
@@ -2176,7 +2176,7 @@ export function ChatPage({ person }: { person: Roster }) {
               <SheetDescription>{i18n._({ id: "Past conversations", message: "Past conversations" })}</SheetDescription>
             </SheetHeader>
             {/* CHAT-16: not `standalone`: that column is hidden below lg, which left this phone drawer blank. The drawer brings its own provider. */}
-            <SidebarProvider keyboardShortcut={false}><SectionSidebar density="compact" headerActions={<TooltipIconButton tooltip={i18n._({ id: "Chat settings", message: "Chat settings" })} data-slot="chat-column-icon" asChild><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><VoiceSettingsIcon className="size-4.5" /></Link></TooltipIconButton>} search={{ value: column.search, onChange: column.setSearch, label: i18n._({ id: "Search chats", message: "Search chats" }) }} primaryAction={newChatAction} sidebarProps={{ id: "next-chat-threads", "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-chat-column-mobile": "", className: "w-full pe-10" }} body={threadSidebarBody} /></SidebarProvider>
+            <SidebarProvider keyboardShortcut={false}>{threadSidebar("next-chat-threads", true)}</SidebarProvider>
           </SheetContent>
         </Sheet>
         {/* CANVAS-SHEET-DESKTOP-01 (fixes #183): `open` is gated on
