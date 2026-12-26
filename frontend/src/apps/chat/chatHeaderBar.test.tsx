@@ -93,7 +93,8 @@ describe("ChatHeaderBar", () => {
     expect(await view.findByText("Sprout")).toBeVisible();
     expect(requestedIds).toContain("sprout");
     expect(view.container.querySelector("video")).toBeNull();
-    expect(view.container.querySelector('img[src="/sprout.png"]')).toBeNull();
+    // PRESENCE-01: a portrait-only companion draws through the kit avatar (a still, so the state ring can show).
+    expect(view.container.querySelector('img[src="/sprout.png"]')).not.toBeNull();
   });
 
   test("the companion pill shows companion activity without reserving a large media slot", async () => {

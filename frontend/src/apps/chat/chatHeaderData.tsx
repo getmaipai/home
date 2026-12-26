@@ -44,7 +44,8 @@ export interface ChatHeaderData {
   assistantReplySignal?: string | number;
   companionSpeaking?: boolean;
   companionActivityLine?: string;
-  companionBackgroundActivity?: readonly { state: string; needs_you?: boolean; kind?: string; created_at?: string; updated_at?: string }[];
+  /** The kit avatar ring for THIS chat (idle, thinking, working, needs-you, done), or none for an idle plain chat. */
+  companionRing?: import("@/apps/chat/chatPresence").PresenceRing;
   onOpenCompanion?: () => void;
   /** The signed-in person's selected companion for a not-yet-created chat. */
   defaultCompanionId?: string | null;
@@ -118,11 +119,12 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const assistantReplySignal = data?.assistantReplySignal;
   const companionSpeaking = data?.companionSpeaking;
   const companionActivityLine = data?.companionActivityLine;
+  const companionRing = data?.companionRing;
   const sheetOpen = data?.sheetOpen;
   const inShellBar = data?.inShellBar;
   useEffect(() => {
     setData(dataRef.current);
     return () => setData(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately narrower than `data` itself; see this function's own comment above.
-  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, setData]);
+  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, companionRing, setData]);
 }

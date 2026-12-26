@@ -1,16 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { companionBackgroundState, companionHeaderLine } from "@/apps/chat/useCompanionHeader";
+import { findChatSession, childStatesOf } from "@/apps/chat/useCompanionHeader";
 
-describe("companionHeaderLine", () => {
-  test("is empty while idle", () => expect(companionHeaderLine([])).toBeUndefined());
-  test("shows running work", () => expect(companionHeaderLine([{ title: "kettle errand", state: "running" }])).toBe("Working on: kettle errand"));
-  test("shows what needs the person", () => expect(companionHeaderLine([{ title: "pick a result", state: "waiting", needs_you: true }])).toBe("Needs you: pick a result"));
-  test("prefers a request waiting for the person", () => expect(companionHeaderLine([{ title: "work", state: "running" }, { title: "question", state: "waiting", needs_you: true }])).toBe("Needs you: question"));
+describe("findChatSession", () => {
+  const sessions = [{ id: "a", state: "working" }, { id: "b", state: "needs_you" }];
+  test("is this chat's own session only", () => expect(findChatSession(sessions, "b")).toEqual({ state: "needs_you" }));
+  test("a chat with no coding session has none, whatever else is waiting", () => {
+    expect(findChatSession(sessions, null)).toBeNull();
+    expect(findChatSession(sessions, undefined)).toBeNull();
+    expect(findChatSession(sessions, "zzz")).toBeNull();
+  });
 });
 
-test("companion background activity precedence is needs you, working, then done", () => {
-  const states = companionBackgroundState([
-    { state: "done" }, { state: "running" }, { state: "waiting", needs_you: true },
-  ]);
-  expect(states).toEqual({ needsYou: true, working: true, done: true });
+test("childStatesOf lists only this session's helpers", () => {
+  const rows = [{ id: "p", state: "working" }, { id: "c1", state: "needs_you", parent_session_id: "p" }, { id: "x", state: "failed", parent_session_id: "other" }];
+  expect(childStatesOf(rows, "p")).toEqual(["needs_you"]);
+  expect(childStatesOf(rows, null)).toEqual([]);
 });

@@ -865,6 +865,7 @@ function ChatTitleCatchUp({ incognito }: { incognito: boolean }) {
  * pushes it into the data context. Same side-effect-mount shape as
  * ArtifactCacheInvalidator/ChatDocumentTitle above, just carrying data
  * instead of a DOM/browser-API side effect. */
+const NO_SESSION_STATES: readonly { id: string; state: string; parent_session_id?: string | null }[] = [];
 const EMPTY_CODING_SESSIONS: Array<{ id: string; title: string }> = [];
 
 function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailable, pinnable, trying, person, conversationId, sheetOpen, onToggleSheet, inShellBar }: {
@@ -909,8 +910,6 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     ?? companionList.data?.default_id
     ?? null;
   const assistantName = useAssistantName(person.id);
-  const ambientCompanionId = conversation.data?.companion_id ?? defaultCompanionId ?? null;
-  const companionHeader = useCompanionHeader(ambientCompanionId, !incognito && !trying);
   const openCompanionPane = useCallback(() => window.dispatchEvent(new Event("maipai:open-companion-pane")), []);
   const title = useAuiState((s) => s.threadListItem.title) ?? "";
   const pinned = useAuiState((s) => isThreadPinned(s.threadListItem.custom));
@@ -962,6 +961,8 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     return () => setChatCompanionSwitch(null);
   }, [companionChoices, conversation.data?.companion_id, conversationId, defaultCompanionId, incognito, onCompanionChange, pinnable, trying, visibleSwitchNotice]);
   const companionSpeaking = useAuiState((s) => [...s.thread.messages].reverse().some((entry) => entry.role === "assistant" && entry.status.type === "running"));
+  // PRESENCE-01: the header reads this chat only: its own coding session (coding-on people) or thinking; never the companion's other chats.
+  const companionHeader = useCompanionHeader({ sessions: Array.isArray(codingSessions.data) ? codingSessions.data : NO_SESSION_STATES, codingSessionId: conversation.data?.coding_session_id, thinking: companionSpeaking && !incognito });
   const answeredByName = useAuiState((s) => [...s.thread.messages].reverse().map((entry) => entry.metadata?.custom?.answered_by as { companion_id?: string; name?: string } | undefined).find((speaker) => speaker?.name && speaker.companion_id === conversation.data?.companion_id)?.name);
   useEffect(() => {
     const reloadThreads = () => void aui.threads.reload();
@@ -991,8 +992,8 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     companionName: assistantName && (!conversation.data?.companion_id || conversation.data.companion_id === defaultCompanionId) ? assistantName : answeredByName,
     assistantReplySignal,
     companionSpeaking,
-    companionActivityLine: companionHeader.line,
-    companionBackgroundActivity: companionHeader.activity,
+    companionActivityLine: companionHeader.word,
+    companionRing: companionHeader.ring,
     onOpenCompanion: openCompanionPane,
     defaultCompanionId,
     companions: companionChoices,

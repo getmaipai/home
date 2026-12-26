@@ -68,7 +68,7 @@ import { i18n } from "@lingui/core";
 // gap itself is unchanged (still latent, still worth a real fix if a
 // much busier header slot is ever built here) - not re-litigated in
 // this comment a second time, see git history for the original.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
 import { useHandoffAction } from "@/apps/code/sessionActions";
@@ -87,7 +87,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@maipai/ui/src/ui/dropdown-menu";
-import { Avatar, AvatarImage } from "@maipai/ui/src/ui/avatar";
 import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { ChatHeader } from "@maipai/ui/src/elements/chat-header";
@@ -98,7 +97,8 @@ const ColumnOpenIcon = getIcon("panel-left-open");
 import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
-import { companionWorkMarker, useWorkSeenAt } from "@/shell/companionWork";
+import { ActivityGlyph } from "@maipai/ui/src/elements/activity-glyph";
+import type { PresenceRing } from "@/apps/chat/chatPresence";
 import { companionImageUrl } from "@/apps/chat/companionImage";
 import { useAmbientHeader } from "@/shell/ambientHeaderContext";
 
@@ -167,17 +167,18 @@ function ChatHeaderRename({ title, onRename, onDone, commitOnBlur = true }: { ti
  * `trailing` (the agent/task activity toggle's slot, when there is one)
  * sit on the right. */
 /** DOTS-CHAT-01: reads the companion for the kit header. Its own component so the presence hooks (runtime and router) run only when the preview switch is on. */
-function WithCompanion({ companionId, fallbackName, portrait, speaking, activity, children }: { companionId: string | null; fallbackName?: string; portrait?: string | null; speaking?: boolean; activity?: readonly { state: string; needs_you?: boolean; kind?: string; created_at?: string; updated_at?: string }[]; children: (name: string, media: ReactNode) => ReactNode }) {
+function WithCompanion({ companionId, fallbackName, portrait, speaking, ring, children }: { companionId: string | null; fallbackName?: string; portrait?: string | null; speaking?: boolean; ring?: PresenceRing; children: (name: string, media: ReactNode) => ReactNode }) {
   // The header draws in the shell bar, outside the chat runtime: a still and the name by query only, never a player.
   const { avatar, clips } = useCompanionAvatar(companionId);
   const stills = useCompanionStills(companionId ? [companionId] : []);
   const name = avatar?.name ?? fallbackName ?? "MaiPai";
-  const seenAt = useWorkSeenAt(companionId);
-  const ring = companionWorkMarker(activity, seenAt);
   const imageUrl = companionImageUrl(portrait, companionId ? stills[companionId] : undefined);
+  // A companion with only a portrait still gets the kit avatar (a one-frame idle clip), so its state ring shows too.
+  const stillClips = useMemo(() => imageUrl ? { idle: { still: imageUrl, loop: true } } : null, [imageUrl]);
   const media = avatar && clips
-    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring} size="header" />
-    : imageUrl ? <Avatar><AvatarImage src={imageUrl} alt="" /></Avatar> : <SeededAvatar name={name} seed={companionId ?? "default"} />;
+    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring ?? null} size="header" />
+    : stillClips ? <CompanionAvatar name={name} clips={stillClips} state="idle" ring={ring ?? null} size="header" />
+    : <SeededAvatar name={name} seed={companionId ?? "default"} />;
   return children(name, media);
 }
 
@@ -191,6 +192,16 @@ function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { dat
     {data.codingSessionId ? <>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready !== false ? <DropdownMenuItem disabled={readiness.ready === null} onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
   </>;
 }
+
+/** DECISION-26: a coding chat can start a helper (a sub-session) of any kind. Phase 1 only announces the choice on the page (the sub-session cards in the thread listen);
+ * routing is Phase 2. The menu is for coding chats only, so a plain chat never shows it. */
+const PlusGlyph = getIcon("plus");
+const HELPER_KINDS = [
+  { id: "local", label: () => i18n._({ id: "Local", message: "Local" }) },
+  { id: "claude-code", label: () => i18n._({ id: "Claude Code", message: "Claude Code" }) },
+  { id: "codex", label: () => i18n._({ id: "Codex", message: "Codex" }) },
+  { id: "claude-api", label: () => i18n._({ id: "Claude API", message: "Claude API" }) },
+] as const;
 
 export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMenu, menuExpanded, menuControls, onHistory, onCall }: { phoneRow?: boolean; trailing?: ReactNode } & ShellsProps = {}) {
   const ambient = useAmbientHeader();
@@ -269,7 +280,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     </>
   );
 
-  const companionId = data.conversationExists ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
+  // PRESENCE-01: the companion fronts every coding chat too, even one that was never given its own companion.
+  const companionId = data.conversationExists && !data.codingSessionId ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
   const selectedName = data.companions.find(({ id }) => id === companionId)?.name ?? data.companionName;
   // CHAT-16: a phone has no column beside the chat, so the list opens from a visible button (the same sheet the desktop column becomes).
   const openList = inBar ? data.onToggleSheet : onHistory;
@@ -282,6 +294,15 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     <>
       {trailing}
       {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
+      {data.companionRing === "working" || data.companionRing === "thinking" ? <ActivityGlyph variant="dots" label={data.companionActivityLine} /> : null}
+      {data.codingSessionId ? <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Start a helper", message: "Start a helper" })}><PlusGlyph className="size-4" />{i18n._({ id: "Helper", message: "Helper" })}</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" density="compact">
+          {HELPER_KINDS.map((kind) => <DropdownMenuItem key={kind.id} onSelect={() => window.dispatchEvent(new CustomEvent("maipai:start-helper", { detail: { sessionId: data.codingSessionId, kind: kind.id } }))}>{kind.label()}</DropdownMenuItem>)}
+        </DropdownMenuContent>
+      </DropdownMenu> : null}
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })}><MoreIcon className="size-[18px]" /></Button>
@@ -304,7 +325,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (shells || companionId) {
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} activity={data.companionBackgroundActivity}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={name} media={media} mediaSize="sm" activityLine={data.companionActivityLine} onOpenCompanionPane={() => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={name} media={media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={() => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>

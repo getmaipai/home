@@ -1,31 +1,19 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { chatPresence, type ChatPresence } from "@/apps/chat/chatPresence";
 
-export function companionHeaderLine(activity: readonly { title: string; state: string; needs_you?: boolean }[]): string | undefined {
-  const waiting = activity.find((item) => item.needs_you);
-  if (waiting) return `Needs you: ${waiting.title}`;
-  const working = activity.find((item) => item.state === "running" || item.state === "queued");
-  return working ? `Working on: ${working.title}` : undefined;
+/** This chat's own coding session, from the list the chat page already loads. Never another chat's, never the companion's other work. */
+export function findChatSession<T extends { id: string; state: string }>(sessions: readonly T[], codingSessionId: string | null | undefined): { state: string } | null {
+  const found = codingSessionId ? sessions.find((session) => session.id === codingSessionId) : undefined;
+  return found ? { state: found.state } : null;
 }
 
-export function companionBackgroundState(activity: readonly { state: string; needs_you?: boolean }[]): { needsYou: boolean; working: boolean; done: boolean } {
-  return {
-    needsYou: activity.some((item) => item.needs_you),
-    working: activity.some((item) => item.state === "running" || item.state === "queued"),
-    done: activity.some((item) => item.state === "done"),
-  };
+/** The states of the helpers (sub-sessions) a session started, when the list carries a parent id. */
+export function childStatesOf(sessions: readonly { id: string; state: string; parent_session_id?: string | null }[], codingSessionId: string | null | undefined): string[] {
+  return codingSessionId ? sessions.filter((session) => session.parent_session_id === codingSessionId).map((session) => session.state) : [];
 }
 
-export function useCompanionHeader(companionId: string | null | undefined, enabled = true) {
-  const query = useQuery({
-    queryKey: ["companion-dock-activity", companionId ?? null],
-    queryFn: () => api.companionActivity(companionId!),
-    enabled: enabled && Boolean(companionId),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-  });
-  const activity = useMemo(() => query.data?.activity.filter((item) => item.kind !== "chat") ?? [], [query.data?.activity]);
-  const line = useMemo(() => companionHeaderLine(activity), [activity]);
-  return { line, activity };
+export function useCompanionHeader({ sessions, codingSessionId, thinking }: { sessions: readonly { id: string; state: string; parent_session_id?: string | null }[]; codingSessionId: string | null | undefined; thinking: boolean }): ChatPresence {
+  const state = findChatSession(sessions, codingSessionId)?.state;
+  const children = childStatesOf(sessions, codingSessionId).join(",");
+  return useMemo(() => chatPresence({ session: state ? { state } : null, thinking, childStates: children ? children.split(",") : [] }), [state, thinking, children]);
 }

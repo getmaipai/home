@@ -69,7 +69,7 @@ function makePerson(overrides: Partial<Roster> = {}): Roster {
 }
 
 
-test("chat entry shows the companion name and status, and a click asks the shell to open the companion panel", async () => {
+test("chat entry shows the companion name, none of the companion's other work, and a click asks the shell to open the companion panel", async () => {
   const originalActivity = api.companionActivity;
   const originalCompanions = api.companions;
   const originalSettings = api.settingsValues;
@@ -83,7 +83,8 @@ test("chat entry shows the companion name and status, and a click asks the shell
     const identities = await view.findAllByRole("button", { name: "Companion settings" });
     const identity = identities.find((button) => button.closest("header"))!;
     expect(identity).toHaveTextContent("Tessa");
-    expect(view.getAllByText("Working on: Plan a garden").length).toBeGreaterThan(0);
+    // PRESENCE-01: another chat's work never shows over this (empty) chat.
+    expect(view.queryByText(/Plan a garden/)).toBeNull();
     expect(view.queryByRole("menu")).toBeNull();
     // The shell (Routes.tsx) listens for this event and opens the companion panel; the shell-level tabs are covered by large_text_chrome.test.tsx.
     let opened = 0;

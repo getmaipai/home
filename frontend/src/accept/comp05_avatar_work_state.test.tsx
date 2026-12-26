@@ -11,12 +11,12 @@ import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } fro
 const originalActivity = api.companionActivity;
 afterEach(() => { cleanup(); api.companionActivity = originalActivity; });
 function Bridge() {
-  const data: ChatHeaderData = { title: "A chat", ttsAvailable: false, autoReadReplies: false, onAutoReadRepliesChange: () => {}, onRename: async () => {}, onDelete: async () => {}, pinnable: false, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {}, companionBackgroundActivity: [{ state: "running" }, { state: "waiting", needs_you: true }, { state: "done" }] };
+  const data: ChatHeaderData = { title: "A chat", ttsAvailable: false, autoReadReplies: false, onAutoReadRepliesChange: () => {}, onRename: async () => {}, onDelete: async () => {}, pinnable: false, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {}, companionRing: "needs-you" };
   useSetChatHeaderData(data);
   return null;
 }
 
-test("real chat header avatar exposes working, needs you, and done background states", async () => {
+test("real chat header avatar shows the ring the chat page computed for this chat", async () => {
   api.companionActivity = async () => ({ activity: [
     { id: "w", kind: "errand", title: "Library", state: "running", created_at: "", updated_at: "" },
     { id: "n", kind: "errand", title: "Choose a book", state: "waiting", needs_you: true, created_at: "", updated_at: "" },

@@ -117,3 +117,8 @@ describe("PageHeaderActions", () => {
     expect(actionsAt("/people", "owner").container).toBeEmptyDOMElement();
   });
 });
+
+test("the Projects pages read as Projects (the list and a project's page)", () => {
+  expect(headerEntryFor("/projects")?.label).toBe("Projects");
+  expect(headerEntryFor("/projects/bramble-notes")?.label).toBe("Projects");
+});
