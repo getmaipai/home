@@ -15,6 +15,7 @@ import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { codeErrorLine } from "./codeShared";
 import { codeApi, type CodeContext, type CodeStorage, type CodeSession, type ProjectNoteView } from "./codeApi";
 import { ApplyBar } from "./ApplyBar";
+import { useLineComment } from "./LineComment";
 import { ContextRing } from "./ContextRing";
 import { MeasureLedger } from "./MeasureLedger";
 import { Stack } from "./layout";
@@ -25,6 +26,7 @@ const empty = (icon: string, text: string) => <EmptyState icon={icon} text={text
 export function ChangesTab({ session, activity, context, storage, onUndo, onPush, onPullRequest, busy, selectedPath }: { session: CodeSession; context: CodeContext | undefined; /** CODE-09 usage ring: the person's storage cap in use; absent when it cannot be read (a minor, an error). */ storage?: CodeStorage | undefined; activity: SessionActivity; onUndo: (checkpointId: string) => void; onPush: () => void; onPullRequest: () => void; busy: boolean; /** The file a row of the transcript's strip pointed at, shown first. */ selectedPath?: string | null }) {
   const [confirming, setConfirming] = useState<"push" | "pr" | null>(null);
   const [openPath, setOpenPath] = useState<string | null | undefined>(undefined);
+  const comment = useLineComment(session);
   const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at], queryFn: () => codeApi.changes(session.id), retry: false });
   const { files, additions, deletions } = session.changes;
   const hosted = session.repo.kind === "github" || session.repo.kind === "gitea";
@@ -36,6 +38,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
     ? <span className="flex items-center gap-2"><Button size="sm" disabled={busy} onClick={() => { setConfirming(null); run(); }}>{i18n._({ id: "Confirm", message: "Confirm" })}</Button><Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button></span>
     : <Button size="sm" variant="outline" disabled={busy || files === 0} onClick={() => setConfirming(what)}>{label}</Button>;
   return <Stack data-slot="code-changes">
+    {comment.dialog}
     {session.repo.kind === "hub_folder" ? <ApplyBar sessionId={session.id} busy={busy} /> : null}
     <h3 className="text-body font-semibold">{i18n._({ id: "Changes", message: "Changes" })}</h3>
     <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : (files || listed.length) === 1 ? i18n._({ id: "1 file changed, +{additions} -{deletions}", message: "1 file changed, +{additions} -{deletions}", values: { additions, deletions } }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>
@@ -49,7 +52,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
             <span className="min-w-0 flex-1 truncate text-start font-mono">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</span>
             {changes.data?.available ? <span className="shrink-0 tabular-nums"><span className="text-[color:var(--pro-add,var(--muted-foreground))]">+{file.additions}</span> <span className="text-[color:var(--pro-del,var(--muted-foreground))]">-{file.deletions}</span></span> : null}
           </Button>
-          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} /></div> : null}
+          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} /></div> : null}
         </li>;
       })}
     </ul>

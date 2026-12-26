@@ -685,7 +685,7 @@ msgid "{feature} level"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:41
+#: src/apps/code/SessionTabs.tsx:44
 msgid "{files} files changed, +{additions} -{deletions}"
 msgstr ""
 
@@ -1480,6 +1480,11 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:40
+msgid "{path}, line {line}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/sidebar/SidebarUsage.tsx:13
 msgid "{percent}% 5 hour"
 msgstr "{percent}% de 5 horas"
@@ -1895,7 +1900,7 @@ msgid "1 file changed"
 msgstr "1 arquivo alterado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:41
+#: src/apps/code/SessionTabs.tsx:44
 msgid "1 file changed, +{additions} -{deletions}"
 msgstr "1 arquivo alterado, +{additions} -{deletions}"
 
@@ -2507,7 +2512,7 @@ msgid "A session needs you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:111
+#: src/apps/code/SessionTabs.tsx:114
 msgid "A session on a folder or repository can keep notes for next time. This one has neither."
 msgstr ""
 
@@ -4906,7 +4911,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:175
+#: src/shell/composer/composerPick.ts:199
 msgid "Ask, give a task, or start on code"
 msgstr "Pergunte, dê uma tarefa ou comece com código"
 
@@ -5080,8 +5085,8 @@ msgid "Authenticator setup QR code"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:89
-#: src/shell/composer/composerPick.ts:92
+#: src/shell/composer/composerPick.ts:113
+#: src/shell/composer/composerPick.ts:116
 #: src/shell/composer/composerPickerGroups.ts:59
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
@@ -5653,7 +5658,7 @@ msgid "Bills due"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:49
+#: src/apps/code/SessionTabs.tsx:52
 msgid "binary file"
 msgstr ""
 
@@ -6264,8 +6269,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:77
 #: src/apps/code/codingSessionDialogs.tsx:72
+#: src/apps/code/LineComment.tsx:45
 #: src/apps/code/ProjectFolder.tsx:33
-#: src/apps/code/SessionTabs.tsx:36
+#: src/apps/code/SessionTabs.tsx:38
 #: src/apps/goals/GoalForm.tsx:33
 #: src/apps/memory/PersonMemories.tsx:121
 #: src/apps/notes/NoteHistory.tsx:56
@@ -6574,7 +6580,7 @@ msgid "Change companion"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:165
+#: src/shell/composer/composerPick.ts:189
 msgid "Change how much the agent asks first"
 msgstr "Mude quanto o agente pergunta antes de agir"
 
@@ -6689,7 +6695,7 @@ msgid "Changed. Now: {proposed}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:40
+#: src/apps/code/SessionTabs.tsx:43
 #: src/apps/code/SessionView.tsx:225
 #: src/apps/code/useCodingPanel.tsx:32
 msgid "Changes"
@@ -7930,7 +7936,7 @@ msgid "Choose which sections show on Home and the order they come in."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:166
+#: src/shell/composer/composerPick.ts:190
 msgid "Choose who answers"
 msgstr "Escolha quem responde"
 
@@ -8735,6 +8741,16 @@ msgid "area.Commands"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:39
+msgid "Comment on a line"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:52
+msgid "Comment on line {line}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:48
 msgid "Commit"
 msgstr "Commit"
@@ -8913,7 +8929,7 @@ msgid "setting.news.default_topics.teen.option.technology"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:36
+#: src/apps/code/SessionTabs.tsx:38
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
@@ -9126,7 +9142,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:29
-#: src/apps/code/SessionTabs.tsx:69
+#: src/apps/code/SessionTabs.tsx:72
 msgid "Context"
 msgstr ""
 
@@ -9544,7 +9560,7 @@ msgid "Could not change the morning brief. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:107
+#: src/apps/code/SessionTabs.tsx:110
 msgid "Could not change the note. Try again."
 msgstr ""
 
@@ -10369,7 +10385,7 @@ msgid "Could not open that conversation. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:94
+#: src/apps/code/SessionTabs.tsx:97
 msgid "Could not open that file. Pick it again, or open another file."
 msgstr ""
 
@@ -10473,12 +10489,12 @@ msgid "Could not read that watch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:42
+#: src/apps/code/SessionTabs.tsx:45
 msgid "Could not read the changes. Check that the session is still running, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:109
+#: src/apps/code/SessionTabs.tsx:112
 msgid "Could not read the project note. Try again."
 msgstr ""
 
@@ -10922,6 +10938,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:43
 msgid "Could not send your choice."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:33
+msgid "Could not send your comment. Check your connection, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -13586,7 +13607,7 @@ msgstr ""
 #: src/apps/code/NewSession.tsx:62
 #: src/apps/code/NewSessionChoices.tsx:65
 #: src/apps/code/NewSessionChoices.tsx:66
-#: src/apps/code/SessionTabs.tsx:63
+#: src/apps/code/SessionTabs.tsx:66
 msgid "Environment"
 msgstr ""
 
@@ -24977,7 +24998,7 @@ msgid "No change was made."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:41
+#: src/apps/code/SessionTabs.tsx:44
 msgid "No changes yet."
 msgstr ""
 
@@ -25217,7 +25238,7 @@ msgid "No next run"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:122
+#: src/apps/code/SessionTabs.tsx:125
 msgid "No note yet. The agent saves one when it learns something worth keeping about this project."
 msgstr ""
 
@@ -27332,7 +27353,7 @@ msgid "Only shows with this turned on are checked."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:93
+#: src/apps/code/SessionTabs.tsx:96
 msgid "Only the first files are listed."
 msgstr ""
 
@@ -27594,7 +27615,7 @@ msgid "Open one to play it and see everything you can do."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:59
+#: src/apps/code/SessionTabs.tsx:62
 msgid "Open pull request"
 msgstr ""
 
@@ -29153,7 +29174,7 @@ msgstr ""
 #: src/apps/chat/chatCodeCards.tsx:62
 #: src/apps/chat/ChatThread.tsx:423
 #: src/apps/code/CodeThread.tsx:515
-#: src/apps/code/SessionTabs.tsx:129
+#: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
 #: src/shell/composer/composerPick.ts:72
@@ -29166,7 +29187,7 @@ msgid "Plan {done} of {total}"
 msgstr "Plano {done} de {total}"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:169
+#: src/shell/composer/composerPick.ts:193
 msgid "Plan first, change nothing yet"
 msgstr "Primeiro o plano, sem mudar nada ainda"
 
@@ -29805,7 +29826,7 @@ msgid "Pull request"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:59
+#: src/apps/code/SessionTabs.tsx:62
 msgid "Pull request #{number}"
 msgstr ""
 
@@ -29821,7 +29842,7 @@ msgid "Push alerts are not available from this Home server. Ask an admin to chec
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:58
+#: src/apps/code/SessionTabs.tsx:61
 #: src/apps/projects/WorktreeRow.tsx:68
 msgid "Push branch"
 msgstr ""
@@ -30747,7 +30768,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
-#: src/apps/code/SessionTabs.tsx:120
+#: src/apps/code/SessionTabs.tsx:123
 #: src/apps/reminders/PriceWatchesView.tsx:66
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
@@ -32604,7 +32625,7 @@ msgid "Saved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:117
+#: src/apps/code/SessionTabs.tsx:120
 msgid "Saved {ago}"
 msgstr ""
 
@@ -33519,6 +33540,7 @@ msgid "Semitones, -12 to 12. A negative number lowers the voice."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:46
 #: src/apps/reminders/ErrandTaskPage.tsx:92
 #: src/shell/ChatWorkspaceCards.tsx:37
 #: src/shell/library/LibraryViewer.tsx:210
@@ -33588,7 +33610,7 @@ msgid "Send test"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:181
+#: src/shell/composer/composerPick.ts:205
 msgid "Send this message to it"
 msgstr "Envie esta mensagem a ele"
 
@@ -36128,7 +36150,7 @@ msgid "Start a new chat"
 msgstr "Começar um chat novo"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:168
+#: src/shell/composer/composerPick.ts:192
 msgid "Start a new conversation"
 msgstr "Começar uma conversa nova"
 
@@ -36638,7 +36660,7 @@ msgid "Stop task"
 msgstr "Parar a tarefa"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:167
+#: src/shell/composer/composerPick.ts:191
 msgid "Stop the answer in progress"
 msgstr "Parar a resposta em andamento"
 
@@ -36756,7 +36778,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:36
-#: src/apps/code/SessionTabs.tsx:73
+#: src/apps/code/SessionTabs.tsx:76
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:27
 #: src/shell/pageHeaderTitle.tsx:101
@@ -37700,12 +37722,12 @@ msgid "Testing…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:78
+#: src/apps/code/SessionTabs.tsx:81
 msgid "Tests failed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:78
+#: src/apps/code/SessionTabs.tsx:81
 msgid "Tests passed"
 msgstr ""
 
@@ -38358,7 +38380,7 @@ msgid "The agent is asking first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:114
+#: src/apps/code/SessionTabs.tsx:117
 msgid "The agent keeps this note about the project and reads it when a new session starts here."
 msgstr ""
 
@@ -38419,7 +38441,7 @@ msgid "The agent wants to write to a file in its workspace."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:128
+#: src/apps/code/SessionTabs.tsx:131
 msgid "The agent's plan shows here when it makes one."
 msgstr ""
 
@@ -38707,7 +38729,7 @@ msgid "The details you want MaiPai to remember."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:56
+#: src/apps/code/SessionTabs.tsx:59
 msgid "The diff is long, so only the first part is shown."
 msgstr ""
 
@@ -38797,7 +38819,7 @@ msgid "The face samples could not be saved."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:90
+#: src/apps/code/SessionTabs.tsx:93
 msgid "The files in the workspace show here."
 msgstr ""
 
@@ -40639,7 +40661,7 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:39
+#: src/shell/composer/ComposerPicker.tsx:40
 msgid "This session stays with {name}"
 msgstr "Esta sessão fica com {name}"
 
@@ -41940,7 +41962,7 @@ msgid "Undo the last apply"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:119
+#: src/apps/code/SessionTabs.tsx:122
 msgid "Undo the last save"
 msgstr ""
 
@@ -43203,7 +43225,7 @@ msgid "Volume"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:52
+#: src/apps/code/SessionTabs.tsx:55
 msgid "vs {branch}"
 msgstr ""
 
@@ -44474,13 +44496,13 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:38
+#: src/shell/composer/ComposerPicker.tsx:39
 #: src/shell/composer/PhoneMetaRow.tsx:22
 msgid "Who answers"
 msgstr "Quem responde"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:36
+#: src/shell/composer/ComposerPicker.tsx:37
 msgid "Who answers: {name}"
 msgstr "Quem responde: {name}"
 
@@ -45637,6 +45659,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:113
 msgid "Your coding sessions"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:42
+msgid "Your comment"
 msgstr ""
 
 #. js-lingui-explicit-id
