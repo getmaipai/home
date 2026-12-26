@@ -59,6 +59,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  for (const client of renderedClients.splice(0)) { client.cancelQueries(); client.clear(); }
   // A chat with no title is asked for one on a timer that no component owns; left running, it read through the next file's fetch
   // stub (useMusicBlock.test.tsx counted 17 reads where it made 2).
   __stopTitlePollsForTests();
@@ -78,8 +79,12 @@ afterEach(() => {
 // react-query (`api.artifactCurrent`) - HealthSection.test.tsx's own
 // pattern, a fresh no-retry client per render so a failed fetch in one
 // test doesn't hang the next on a retry backoff.
+// Every page this file renders gets its own QueryClient; each one keeps its cached answers and a 5 minute garbage timer alive after the
+// test, so 142 tests held every client (and its DOM) until the run ended (2.5 GB). They are cleared after each test.
+const renderedClients: QueryClient[] = [];
 function renderPage(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  renderedClients.push(client);
   // App.tsx's own tree wraps every route in TooltipProvider - the rail
   // toggle's own tooltip (CHAT-UI-03) needs it too, or Radix throws.
   // `queryClient` returned alongside (renderWithQueryClient.tsx's own
@@ -504,7 +509,7 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       fireEvent.pointerDown(row.querySelector('[data-slot="aui_thread-list-item-more"]')!, { button: 0, ctrlKey: false, pointerType: "mouse" });
       fireEvent.click(await view.findByRole("menuitem", { name: "Unpin" }));
       await waitFor(() => expect(view.calls.some((call) => call.method === "PATCH" && call.url.endsWith("conv-search-pinned") && call.body === '{"pinned":false}')).toBe(true));
-      await waitFor(() => expect(view.queryByText("Pinned", { selector: '[data-slot="aui_thread-list-group-label"]' })).toBeNull());
+      await waitForGone(() => view.queryByText("Pinned", { selector: '[data-slot="aui_thread-list-group-label"]' }));
       const labels = Array.from(view.container.querySelectorAll('[data-slot="aui_thread-list-group-label"]')).map((label) => label.textContent);
       // PROJECTS-01b: an adult's (empty) Projects section, with its "+", sits
       // above the day groups.
@@ -530,7 +535,7 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
     try {
       const input = openThreadSearch(view);
       fireEvent.change(input, { target: { value: "garden" } });
-      await waitFor(() => expect(view.queryByText("Shopping list")).toBeNull());
+      await waitForGone(() => view.queryByText("Shopping list"));
       fireEvent.keyDown(input, { key: "Enter" });
       await waitFor(() => expect(view.getByTestId("conversation-location").textContent).toBe("?conversation=conv-search-pinned"));
     } finally { view.restore(); }
@@ -541,7 +546,7 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
     try {
       const input = openThreadSearch(view) as HTMLInputElement;
       fireEvent.change(input, { target: { value: "garden" } });
-      await waitFor(() => expect(view.queryByText("Shopping list")).toBeNull());
+      await waitForGone(() => view.queryByText("Shopping list"));
       fireEvent.keyDown(input, { key: "Escape" });
       await waitFor(() => expect(input.value).toBe(""));
       expect(view.getByText("Shopping list")).toBeVisible();
@@ -596,7 +601,7 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       await waitFor(() => expect(within(dialog).getByRole("searchbox", { name: "Search chats" })).toHaveValue(""));
       expect(view.getByRole("heading", { name: "Conversations" })).toBeTruthy();
       fireEvent.keyDown(within(dialog).getByRole("searchbox", { name: "Search chats" }), { key: "Escape" });
-      await waitFor(() => expect(within(dialog).queryByRole("searchbox", { name: "Search chats" })).toBeNull());
+      await waitForGone(() => within(dialog).queryByRole("searchbox", { name: "Search chats" }));
       expect(view.getByRole("heading", { name: "Conversations" })).toBeTruthy();
       await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Search chats" })));
     } finally {
@@ -636,7 +641,7 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       fireEvent.pointerDown(within(row as HTMLElement).getByRole("button", { name: "More options" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
       fireEvent.click(await view.findByRole("menuitem", { name: "Delete" }));
       // CHAT-06: hidden at once, the hub delete waits out the Undo window (and goes out when the page is left).
-      await waitFor(() => expect(view.queryByText("Garden today")).toBeNull());
+      await waitForGone(() => view.queryByText("Garden today"));
       expect(view.calls.some((call) => call.method === "DELETE")).toBe(false);
       flushPendingChatDeletes();
       await waitFor(() => expect(view.calls.some((call) => call.method === "DELETE" && call.url.includes("conv-search-today"))).toBe(true));
@@ -692,7 +697,7 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       expect(within(dialog).getByRole("button", { name: "Restore Old taxes" })).toBeTruthy();
       // Choosing an archived row closes the drawer.
       fireEvent.click(within(archived).getByText("Old taxes"));
-      await waitFor(() => expect(view.queryByRole("heading", { name: "Conversations" })).toBeNull());
+      await waitForGone(() => view.queryByRole("heading", { name: "Conversations" }));
     } finally {
       fetchStub.restore();
       Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
@@ -1896,7 +1901,7 @@ describe("ChatPage (APPROVE-CARD-01: the confirm tool-call card)", () => {
       expect(await view.findByText("Sure, locking the doors.")).toBeVisible();
       expect(turnRequestBodies()[1]).toMatchObject({ ask_answer: { turn_id: "turn-confirm4", approved: true } });
       // Answered: the card is gone and the shortcut no longer answers it again.
-      await waitFor(() => expect(view.queryByRole("button", { name: /^Allow once/ })).toBeNull());
+      await waitForGone(() => view.queryByRole("button", { name: /^Allow once/ }));
       fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(turnRequestBodies()).toHaveLength(2);
@@ -2766,7 +2771,7 @@ describe("ChatPage (PROJECTS-01b: projects in the column)", () => {
       fireEvent.click(project.querySelector('[data-slot="aui_thread-list-project-trigger"]')!);
       expect(await within(column()).findByText("Raised beds")).toBeTruthy();
       fireEvent.click(project.querySelector('[data-slot="aui_thread-list-project-trigger"]')!);
-      await waitFor(() => expect(within(column()).queryByText("Raised beds")).toBeNull());
+      await waitForGone(() => within(column()).queryByText("Raised beds"));
       void view;
     } finally {
       restore();
@@ -2844,7 +2849,7 @@ describe("ChatPage (PROJECTS-01b: projects in the column)", () => {
       fireEvent.change(within(dialog).getByLabelText("Instructions"), { target: { value: "Keep it short." } });
       fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
       await waitFor(() => expect(calls).toEqual([{ method: "POST", body: { name: "Recipes" } }, { method: "PATCH", body: { instructions: "Keep it short." } }]));
-      await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+      await waitForGone(() => within(document.body).queryByRole("dialog"));
     } finally {
       globalThis.fetch = original;
     }
@@ -2866,7 +2871,7 @@ describe("ChatPage (PROJECTS-01b: projects in the column)", () => {
       const dialog = await within(document.body).findByRole("dialog");
       fireEvent.change(within(dialog).getByRole("textbox", { name: "Project name" }), { target: { value: "Nope" } });
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+      await waitForGone(() => within(document.body).queryByRole("dialog"));
       expect(writes).toEqual([]);
     } finally {
       globalThis.fetch = original;
@@ -3713,7 +3718,7 @@ describe("ChatPage (INCOGNITO-01 session flag wiring)", () => {
       expect(nameLookups).toBe(1);
       fireEvent.click(view.getByRole("button", { name: "Stop trying" }));
       await waitFor(() => expect(view.getByTestId("try-location").textContent).not.toContain("try="));
-      await waitFor(() => expect(sessionStorage.getItem("maipai.incognito")).toBeNull());
+      await waitForGone(() => sessionStorage.getItem("maipai.incognito"));
     } finally { api.editCompanion = originalCompanion; restore(); }
   });
   test.each([
