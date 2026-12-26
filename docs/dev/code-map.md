@@ -874,7 +874,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingContextFiles.ts` | instructionFilesIn, mcpPresenceFor, mcpPresence |
 | `backend/src/lib/codingDriver.ts` | AGENT_IN_TERMINAL, agentInTerminal, setAgentInTerminal |
 | `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents |
-| `backend/src/lib/codingFailedNotice.ts` | __setFailedNoticeTriggerForTests, noticeSessionFailed, noticeSessionLimitStop |
+| `backend/src/lib/codingFailedNotice.ts` | __setFailedNoticeTriggerForTests, noticeSessionFailed, noticeSessionLimitStop, noticeSessionBlocked |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingFence.ts` | FENCE_RUNTIME, CODEX_FENCED_ENV, PROVIDER_HOSTS, FENCE_UNAVAILABLE_LINE, assertModeAllowed, assertConfigAllowed |
 | `backend/src/lib/codingFullAccess.ts` | __setFullAccessPolicyForTests, FULL_ACCESS_WARNING, FULL_ACCESS_OFF_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WORKER_LINE, FULL_ACCESS_ADULT_LINE |
