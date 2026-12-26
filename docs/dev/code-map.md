@@ -466,13 +466,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/ActivityListSection.tsx` | ACTIVITY_LIST_CAP, ActivityListSection |
 | `frontend/src/shell/pages/ActivityPage.tsx` | groupByDay, ActivityPage |
 | `frontend/src/shell/pages/AllAppsPage.tsx` | AllAppsPage |
-| `frontend/src/shell/pages/BackupsPage.tsx` | BackupsIcon, BackupsPage |
+| `frontend/src/shell/pages/BackupsPage.tsx` | BackupsPage |
 | `frontend/src/shell/pages/BringSong.tsx` | BRING_SONG_LINE, BringSong |
 | `frontend/src/shell/pages/BrowserPage.tsx` | BROWSER_START_ADDRESS, BrowserPage |
 | `frontend/src/shell/pages/ChatColumn.tsx` | CHAT_COLUMN_ID, CHAT_COLUMN_AUTO_COLLAPSE_MAX_WIDTH, CHAT_SETTINGS_PATH, chatColumnShortcutLabel, useChatThreadListState, searchableThreadsFor |
 | `frontend/src/shell/pages/ChatPage.tsx` | ChatPage |
 | `frontend/src/shell/pages/ChatShortcutReference.tsx` | OPEN_SHORTCUTS_EVENT, ChatShortcutReference, ChatShortcutRegistration |
-| `frontend/src/shell/pages/CommandsPage.tsx` | CommandsIcon, CommandsPage |
+| `frontend/src/shell/pages/CommandsPage.tsx` | CommandsPage |
 | `frontend/src/shell/pages/CompanionAudienceDialog.tsx` | CompanionAudienceDialog |
 | `frontend/src/shell/pages/CompanionsPage.tsx` | CompanionsPage, CompanionDetailPage |
 | `frontend/src/shell/pages/DashboardPage.tsx` | DashboardPage |
@@ -504,7 +504,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/NotFoundPage.tsx` | NotFoundPage |
 | `frontend/src/shell/pages/NotesFoldersSection.tsx` | NotesFoldersSection |
 | `frontend/src/shell/pages/PackageAppPage.tsx` | audioSidebarActivePage, contextTitleFor, shouldShowPackageBack, PackageAppPage |
-| `frontend/src/shell/pages/PerformancePage.tsx` | PerformanceIcon, PerformancePage |
+| `frontend/src/shell/pages/PerformancePage.tsx` | PerformancePage |
 | `frontend/src/shell/pages/PersonContentSection.tsx` | OWN_CONTENT_KEYS, useOwnContentKeys, PersonContentSection |
 | `frontend/src/shell/pages/PersonProfilePage.tsx` | PersonProfilePage |
 | `frontend/src/shell/pages/PersonRestSection.tsx` | PERSON_REST_GROUP_IDS, PersonRestSection |
@@ -517,22 +517,22 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PodcastShowToolbar.tsx` | PodcastShowToolbar |
 | `frontend/src/shell/pages/PodcastSkipSettingsPage.tsx` | PodcastSkipSettingsPage, PodcastShowSkipSettingsAction |
 | `frontend/src/shell/pages/PodcastTimeSaved.tsx` | adTime, PodcastTimeSaved |
-| `frontend/src/shell/pages/PrivacyPage.tsx` | PrivacyIcon, PrivacyPage |
+| `frontend/src/shell/pages/PrivacyPage.tsx` | PrivacyPage |
 | `frontend/src/shell/pages/ProjectsPage.tsx` | ProjectsHeaderAction, ProjectsPage |
 | `frontend/src/shell/pages/ReferencePage.tsx` | ReferencePage |
-| `frontend/src/shell/pages/RepairsPage.tsx` | RepairsIcon, RepairsPage |
+| `frontend/src/shell/pages/RepairsPage.tsx` | RepairsPage |
 | `frontend/src/shell/pages/SignInPage.tsx` | SignInPage |
 | `frontend/src/shell/pages/SoundExtras.tsx` | SoundTakes, AddSoundToSong |
-| `frontend/src/shell/pages/StatusPage.tsx` | StatusIcon, StatusPage |
+| `frontend/src/shell/pages/StatusPage.tsx` | StatusPage |
 | `frontend/src/shell/pages/StorageLocationsSection.tsx` | StorageLocationsSection |
 | `frontend/src/shell/pages/StorageMove.tsx` | StorageMove |
-| `frontend/src/shell/pages/StoragePage.tsx` | StorageIcon, StoragePage |
+| `frontend/src/shell/pages/StoragePage.tsx` | StoragePage |
 | `frontend/src/shell/pages/TrashPage.tsx` | TrashPage |
 | `frontend/src/shell/pages/TurnErrorDetails.tsx` | hasErrorFacts, detailAsText, TurnErrorDetails |
 | `frontend/src/shell/pages/TurnTracePage.tsx` | TurnTracePage |
 | `frontend/src/shell/pages/UiShowcasePage.tsx` | UiShowcasePage |
-| `frontend/src/shell/pages/UpdatesPage.tsx` | UpdatesIcon, UpdatesPage |
-| `frontend/src/shell/pages/UsersPage.tsx` | UsersIcon, UsersPage |
+| `frontend/src/shell/pages/UpdatesPage.tsx` | UpdatesPage |
+| `frontend/src/shell/pages/UsersPage.tsx` | UsersPage |
 | `frontend/src/shell/pages/VoicesPage.tsx` | VoicesIcon, VoicesPage |
 | `frontend/src/shell/pages/WikipediaPage.tsx` | wikipediaBooks, WikipediaPage |
 | `frontend/src/shell/pages/companionFlow/AnimateStep.tsx` | tileWord, AnimateStep |
