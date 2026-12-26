@@ -84456,6 +84456,70 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "worker": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ],
+                      "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                    },
+                    "effort": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ],
+                      "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                    },
+                    "parent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^csess-[a-z0-9]{6,}$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "delegate",
+                                "helper",
+                                "review"
+                              ],
+                              "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                    },
                     "tests": {
                       "type": "object",
                       "nullable": true,
@@ -84891,6 +84955,70 @@
                         "type": "string",
                         "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                         "description": "Hybrid logical clock: wall_ms:counter:node."
+                      },
+                      "worker": {
+                        "type": "string",
+                        "enum": [
+                          "local",
+                          "claude-code",
+                          "codex",
+                          "claude-api"
+                        ],
+                        "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                      },
+                      "model": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                        "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                      },
+                      "effort": {
+                        "type": "string",
+                        "enum": [
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ],
+                        "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                      },
+                      "parent": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "session_id": {
+                                "type": "string",
+                                "pattern": "^csess-[a-z0-9]{6,}$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "delegate",
+                                  "helper",
+                                  "review"
+                                ],
+                                "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                              }
+                            },
+                            "required": [
+                              "session_id",
+                              "kind"
+                            ],
+                            "additionalProperties": false,
+                            "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                       },
                       "tests": {
                         "type": "object",
@@ -85594,6 +85722,70 @@
                           "type": "string",
                           "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                           "description": "Hybrid logical clock: wall_ms:counter:node."
+                        },
+                        "worker": {
+                          "type": "string",
+                          "enum": [
+                            "local",
+                            "claude-code",
+                            "codex",
+                            "claude-api"
+                          ],
+                          "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                        },
+                        "model": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                          "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                        },
+                        "effort": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ],
+                          "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                        },
+                        "parent": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "session_id": {
+                                  "type": "string",
+                                  "pattern": "^csess-[a-z0-9]{6,}$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "delegate",
+                                    "helper",
+                                    "review"
+                                  ],
+                                  "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                                }
+                              },
+                              "required": [
+                                "session_id",
+                                "kind"
+                              ],
+                              "additionalProperties": false,
+                              "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                         },
                         "tests": {
                           "type": "object",
@@ -86398,6 +86590,70 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "worker": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ],
+                      "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                    },
+                    "effort": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ],
+                      "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                    },
+                    "parent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^csess-[a-z0-9]{6,}$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "delegate",
+                                "helper",
+                                "review"
+                              ],
+                              "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                    },
                     "tests": {
                       "type": "object",
                       "nullable": true,
@@ -86868,6 +87124,70 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "worker": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ],
+                      "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                    },
+                    "effort": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ],
+                      "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                    },
+                    "parent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^csess-[a-z0-9]{6,}$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "delegate",
+                                "helper",
+                                "review"
+                              ],
+                              "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                    },
                     "tests": {
                       "type": "object",
                       "nullable": true,
@@ -87332,6 +87652,70 @@
                       "type": "string",
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
+                    },
+                    "worker": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ],
+                      "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                    },
+                    "effort": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ],
+                      "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                    },
+                    "parent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^csess-[a-z0-9]{6,}$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "delegate",
+                                "helper",
+                                "review"
+                              ],
+                              "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
                     "tests": {
                       "type": "object",
@@ -87798,6 +88182,70 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "worker": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ],
+                      "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                    },
+                    "effort": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ],
+                      "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                    },
+                    "parent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^csess-[a-z0-9]{6,}$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "delegate",
+                                "helper",
+                                "review"
+                              ],
+                              "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                    },
                     "tests": {
                       "type": "object",
                       "nullable": true,
@@ -88263,6 +88711,70 @@
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
                     },
+                    "worker": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ],
+                      "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                    },
+                    "effort": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ],
+                      "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                    },
+                    "parent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^csess-[a-z0-9]{6,}$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "delegate",
+                                "helper",
+                                "review"
+                              ],
+                              "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                    },
                     "tests": {
                       "type": "object",
                       "nullable": true,
@@ -88709,6 +89221,70 @@
                       "type": "string",
                       "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
                       "description": "Hybrid logical clock: wall_ms:counter:node."
+                    },
+                    "worker": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ],
+                      "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                    },
+                    "effort": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ],
+                      "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                    },
+                    "parent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "session_id": {
+                              "type": "string",
+                              "pattern": "^csess-[a-z0-9]{6,}$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "delegate",
+                                "helper",
+                                "review"
+                              ],
+                              "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                            }
+                          },
+                          "required": [
+                            "session_id",
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
                     "tests": {
                       "type": "object",
@@ -89598,8 +90174,29 @@
                           "folder_import",
                           "folder_import_refused",
                           "folder_apply",
-                          "folder_apply_refused"
+                          "folder_apply_refused",
+                          "text_delta",
+                          "tool_start",
+                          "tool_end",
+                          "approval_ask",
+                          "question",
+                          "plan_update",
+                          "usage",
+                          "state",
+                          "helper_start",
+                          "helper_end"
                         ]
+                      },
+                      "turn_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "description": "The turn the event belongs to. Optional; audit kinds omit it."
+                      },
+                      "seq": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Order of the event inside its session stream. Optional; audit kinds omit it."
                       },
                       "detail": {
                         "type": "object",
@@ -89628,7 +90225,7 @@
                       "hlc"
                     ],
                     "additionalProperties": false,
-                    "description": "CODE-SPEC-01 (Home docs/design/local-coding-2026-10-17.md section 4.2). One line of a Code session's audit trail: what the agent did. Person scope, owner only, exportable with the session. `secret_found` carries the path and line, never the value. Household logs never carry this record; they hold typed events with no person, text, path or id."
+                    "description": "CODE-SPEC-01 (Home docs/design/local-coding-2026-10-17.md section 4.2). One line of a Code session's audit trail: what the agent did. Person scope, owner only, exportable with the session. `secret_found` carries the path and line, never the value. Household logs never carry this record; they hold typed events with no person, text, path or id. PHASE2-STREAM: the same record also carries the live stream of a session driven through an agent adapter: text_delta, tool_start, tool_end, approval_ask, question, plan_update, usage, state, helper_start, helper_end. Their typed `detail` is `coding-event-body.schema.json`; `turn_id` and `seq` order them inside a turn. Additive: the audit kinds and their open `detail` are unchanged."
                   }
                 }
               }
