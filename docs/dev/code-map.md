@@ -1196,7 +1196,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/householdVoiceCheck.ts` | HOUSEHOLD_PREVIEW_SENTENCE, renderHouseholdVoice, cacheHouseholdPreview, dropHouseholdPreview, householdPreviewAudio |
 | `backend/src/lib/httpCachePolicy.ts` | backoffSeconds, parseRetryAfter, maxAgeSeconds, effectiveTtlSeconds |
 | `backend/src/lib/hubEndpoints.ts` | normalizeEndpointUrl, guessEndpointKind, detectLanIps, listManagedEndpoints, listHubEndpoints, nextEndpointPriority |
-| `backend/src/lib/hubIdentity.ts` | getHubInstanceId, getHubName, setHubName, __resetHubIdentityForTests |
+| `backend/src/lib/hubIdentity.ts` | getHubComputerLabel, getHubInstanceId, getHubName, setHubName, __resetHubIdentityForTests |
 | `backend/src/lib/hubRestart.ts` | HUB_RESTART_EXIT_CODE, scheduleHubRestart, __setHubRestartSchedulerForTests |
 | `backend/src/lib/hubShutdown.ts` | SHUTDOWN_DEADLINE_MS, shutdownEngines, __resetHubShutdownForTests |
 | `backend/src/lib/i18nServer.ts` | notificationLanguage, renderNotification, renderNotificationFor, spokenNotificationLine |
