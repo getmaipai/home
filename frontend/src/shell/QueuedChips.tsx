@@ -20,11 +20,11 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
   const more = queued.length - shown.length;
   return (
     <div data-slot="queued-chips" className="flex w-full min-w-0 flex-col gap-1.5">
-      <ul className="flex min-w-0 flex-col gap-1.5">
+      <ul className="flex min-w-0 flex-col gap-2">
         {shown.map((q) => {
           const words = queuedWords(q.text);
           return (
-            <li key={q.id} className="bg-foreground/[0.04] flex min-w-0 items-start gap-1.5 rounded-lg py-0.5 pr-0.5 pl-2.5">
+            <li key={q.id} className="bg-card border-border flex min-w-0 items-start gap-1.5 rounded-lg border py-1 pr-1 pl-3">
               <span className="text-muted-foreground text-supporting shrink-0 py-1">{i18n._({ id: "Queued", message: "Queued" })}</span>
               <button type="button" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: words } })} onClick={() => onEdit(q)} className={phone ? "text-foreground/80 text-supporting min-w-0 flex-1 py-1 text-left line-clamp-2" : "text-foreground/80 text-supporting min-w-0 flex-1 truncate py-1 text-left"}>{words}</button>
               {phone ? <DropdownMenu>
@@ -34,7 +34,7 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
                   <DropdownMenuItem onSelect={() => onCancel(q.id)}>{i18n._({ id: "Take back", message: "Take back" })}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu> : <>
-                {onSendNow ? <Button variant="ghost" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button> : null}
+                {onSendNow ? <Button variant="outline" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button> : null}
                 <Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Remove \"{text}\" from the queue", message: "Remove \"{text}\" from the queue", values: { text: words } })} onClick={() => onCancel(q.id)}><X /></Button>
               </>}
             </li>

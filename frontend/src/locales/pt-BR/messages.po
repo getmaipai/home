@@ -3286,7 +3286,7 @@ msgid "Add to household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:87
+#: src/apps/code/codeThreadParts.tsx:94
 msgid "Add to project"
 msgstr "Adicionar ao projeto"
 
@@ -3342,7 +3342,7 @@ msgid "Added by {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:87
+#: src/apps/code/codeThreadParts.tsx:94
 msgid "Added to project"
 msgstr "Adicionado ao projeto"
 
@@ -8282,7 +8282,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:216
-#: src/apps/code/codeThreadParts.tsx:137
+#: src/apps/code/codeThreadParts.tsx:144
 #, needs-review
 msgid "Claude Code"
 msgstr "Claude Code"
@@ -8293,7 +8293,7 @@ msgid "Claude Code · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:138
+#: src/apps/code/codeThreadParts.tsx:145
 #, needs-review
 msgid "Claude Code helper"
 msgstr "Ajudante do Claude Code"
@@ -8618,7 +8618,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:217
-#: src/apps/code/codeThreadParts.tsx:136
+#: src/apps/code/codeThreadParts.tsx:143
 #, needs-review
 msgid "Codex"
 msgstr "Codex"
@@ -21787,7 +21787,7 @@ msgstr "Local"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:316
-#: src/apps/code/codeThreadParts.tsx:135
+#: src/apps/code/codeThreadParts.tsx:142
 msgid "Local coder"
 msgstr "Programador local"
 
@@ -22231,7 +22231,7 @@ msgid "Made by this companion"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:90
+#: src/apps/code/codeThreadParts.tsx:97
 msgid "Made by your companion; it stays on this hub until you add or send it."
 msgstr "Feito pelo seu companheiro; fica neste hub até você adicionar ou enviar."
 
@@ -27658,7 +27658,7 @@ msgid "Only use your own voice, or the voice of someone who said yes."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:78
+#: src/apps/code/codeThreadParts.tsx:85
 msgid "Only what you send to the agent leaves this chat. Everything else stays on this hub."
 msgstr "Só o que você envia ao agente sai deste chat. Todo o resto fica neste hub."
 
@@ -27700,7 +27700,7 @@ msgstr "Ah, que divertido."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:112
-#: src/apps/code/codeThreadParts.tsx:129
+#: src/apps/code/codeThreadParts.tsx:136
 #: src/shell/activityRows.tsx:21
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
@@ -30048,7 +30048,7 @@ msgid "Project actions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:111
+#: src/apps/code/codeThreadParts.tsx:118
 msgid "Project attached"
 msgstr "Projeto anexado"
 
@@ -33949,8 +33949,8 @@ msgid "setting.notifications.time_sensitive.robot.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:88
-#: src/apps/code/codeThreadParts.tsx:100
+#: src/apps/code/codeThreadParts.tsx:95
+#: src/apps/code/codeThreadParts.tsx:107
 msgid "Send to agent"
 msgstr "Enviar ao agente"
 
@@ -34026,8 +34026,8 @@ msgid "Sent the announcement to {name}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:88
-#: src/apps/code/codeThreadParts.tsx:100
+#: src/apps/code/codeThreadParts.tsx:95
+#: src/apps/code/codeThreadParts.tsx:107
 msgid "Sent to agent"
 msgstr "Enviado ao agente"
 
