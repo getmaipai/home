@@ -104,9 +104,11 @@ const STATE_WORD: Record<string, string> = { queued: "waiting to start", startin
 
 /** One helper session, a card in its parent's thread: state, worker, model, effort, branch and Open; a request it holds is answered on the card (`request`). */
 export function subSessionCard(helper: HelperFacts, onOpen: () => void, request?: ReactNode): ReactNode {
-  const meta = [helper.worker, helper.model, helper.effort, helper.branch, STATE_WORD[helper.state] ?? helper.state].filter((x): x is string => typeof x === "string" && x !== "").join(" · ");
-  // A helper that waits on a request opens with it showing, so the question is never hidden behind a click.
-  return <TaskCard {...(request !== undefined ? { open: true } : {})} key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button>}>{request}</TaskCard>;
+  // The state is the card's own small word; worker, model, effort and branch read in full on their own line (a long name must never end in an ellipsis).
+  const meta = STATE_WORD[helper.state] ?? helper.state;
+  const facts = [helper.worker, helper.model, helper.effort, helper.branch].filter((x): x is string => typeof x === "string" && x !== "").join(" \u00b7 ");
+  // The card is always open: its facts line and any request it holds show without a click.
+  return <TaskCard open key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button>}>{facts ? <p data-slot="helper-facts" className="text-supporting text-muted-foreground">{facts}</p> : null}{request}</TaskCard>;
 }
 
 /** The worker's name as a person says it. Absent on a session from before workers were recorded. */

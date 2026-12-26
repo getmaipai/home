@@ -39,7 +39,7 @@ import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots"
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
-import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode } from "./codeThreadParts";
+import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { CodeComposerContexts } from "./codeShared";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
@@ -107,7 +107,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
     return [];
   }));
 }
-export function toThreadMessages(messages: readonly CodeMessage[], running: boolean, hideErrorStop = false, helpersOf?: string): ThreadMessageLike[] {
+export function toThreadMessages(messages: readonly CodeMessage[], _running: boolean, hideErrorStop = false, helpersOf?: string): ThreadMessageLike[] {
   const out: ThreadMessageLike[] = [];
   const lastReal = messages.reduce((at, m, i) => (m.role === "system" ? at : i), -1);
   // The newest stop that is drawn carries the Resume button, so a long transcript shows it once.
@@ -126,9 +126,9 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
     let content: Content = [];
     // Decision 22: a companion's side answer or picture is its own turn in the thread; the agent's parts around it stay the agent's.
     let author = "agent"; let turn = 0;
-    const flush = (last: boolean) => {
+    const flush = (_last: boolean) => {
       if (content.length === 0) return;
-      out.push({ id: turn === 0 ? m.id : `${m.id}~${turn}`, role: "assistant", createdAt, content, metadata: { custom: { author } }, status: last && running && mi === messages.length - 1 ? { type: "running" } : { type: "complete", reason: "stop" } });
+      out.push({ id: turn === 0 ? m.id : `${m.id}~${turn}`, role: "assistant", createdAt, content, metadata: { custom: { author } }, status: { type: "complete", reason: "stop" } });
       turn += 1; content = [];
     };
     m.parts.forEach((p, i) => {
@@ -183,7 +183,7 @@ function NumberedQuestion({ requestId, question, options, suggested, answered, f
       steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
       numbered
       {...(fill ? { width: "fill" as const, layout: "inline" as const } : {})}
-      {...(s.speaker ? { askedBy: s.speaker.name } : {})}
+      {...((workerWords(s.session.agent_kind) ?? s.speaker?.name) ? { askedBy: (workerWords(s.session.agent_kind) ?? s.speaker?.name)! } : {})}
       collapsed={!seen && !forced && answered === undefined}
       onExpand={() => setForced(true)}
       choice={receipt}

@@ -5,7 +5,8 @@ import { messageWords, modeName, waitingWords } from "./codeWords";
 describe("the speaker words", () => {
   test("each string carries the name", () => {
     expect(messageWords("Nova")).toBe("Message Nova. Type @ to point at a file.");
-    expect(waitingWords("Nova")).toBe("Waiting for Nova");
+    // The status line under a question the agent asked the person: it waits for the person, never "for" the companion.
+    expect(waitingWords()).toBe("Waiting for you");
   });
 });
 

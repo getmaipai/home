@@ -1,6 +1,6 @@
 // Track F (driver pass 1): the chat view of a conversation tied to a coding session draws the session's parts with the kit Elements, not plain text lines.
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
@@ -68,5 +68,17 @@ describe("the chat view of a coding conversation", () => {
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
     expect(document.querySelector('[data-slot="code-computer-notice"]')!.className).toContain("bg-background");
+  });
+  test("dismissing the admin note is remembered", async () => {
+    window.localStorage.removeItem("maipai.code.admin-note-dismissed");
+    const first = open();
+    await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
+    fireEvent.click(first.getByRole("button", { name: "Got it" }));
+    expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeNull();
+    cleanup();
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
+    expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeNull();
+    window.localStorage.removeItem("maipai.code.admin-note-dismissed");
   });
 });

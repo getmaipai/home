@@ -191,7 +191,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   }
 
   const useStandard = waiting?.offers_standard ? [{ label: i18n._({ id: "Use Standard for this message", message: "Use Standard for this message" }), onSelect: () => void run(() => codeApi.useStandard(id, waiting.turn_id), i18n._({ id: "That message is not waiting for Max any more.", message: "That message is not waiting for Max any more." })) }] : [];
-  const statusLine = waiting?.line ?? view.data.coding_notice ?? (session.state === "needs_you" && view.data.speaker ? waitingWords(view.data.speaker.name) : stateWord(session.state));
+  const statusLine = waiting?.line ?? view.data.coding_notice ?? (session.state === "needs_you" ? waitingWords() : stateWord(session.state));
   const [first, ...rest] = tabs;
   const pane = <RightPane open={paneOpen} onOpenChange={setPaneOpen} pinned={phone ? false : pinned} onPinnedChange={setPinned} companionTab={first!} tabs={rest} activeTab={paneTab} onActiveTabChange={setPaneTab} avatar={null} pinLabel={i18n._({ id: "Keep open", message: "Keep open" })} closeLabel={i18n._({ id: "Close", message: "Close" })} label={i18n._({ id: "Session details", message: "Session details" })} />;
 

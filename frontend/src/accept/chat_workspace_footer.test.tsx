@@ -17,8 +17,9 @@ describe("right pane tab order", () => {
 
 describe("status footer facts", () => {
   test("read the session view and the context measure", () => {
-    const facts = workspaceFooterFacts({ session, runs_on: { computer: "Indigo Studio", branch: "feature-x" } } as never, { used_tokens: 32_000, window_tokens: 100_000, source: "engine", model_name: "Sonnet" });
-    expect(facts).toEqual({ permissionMode: "Asks first", filesChanged: 6, model: "Sonnet", contextPercent: 32, repo: "bramble-notes", branch: "feature-x" });
+    // The footer names the worker as a person says it, never the raw model id the context measure reports.
+    const facts = workspaceFooterFacts({ session: { ...(session as object), agent_kind: "claude_code" }, runs_on: { computer: "Indigo Studio", branch: "feature-x" } } as never, { used_tokens: 32_000, window_tokens: 100_000, source: "engine", model_name: "qwen4-35b-a3b-heretic-v2-ud-q4-k-xl" });
+    expect(facts).toEqual({ permissionMode: "Asks first", filesChanged: 6, model: "Claude Code", contextPercent: 32, repo: "bramble-notes", branch: "feature-x" });
   });
   test("a missing measure leaves the context and model out instead of inventing them", () => {
     const facts = workspaceFooterFacts({ session } as never, undefined);

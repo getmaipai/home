@@ -5,9 +5,8 @@ import { i18n } from "@lingui/core";
 export const messageWords = (name: string): string =>
   i18n._({ id: "Message {name}. Type @ to point at a file.", message: "Message {name}. Type @ to point at a file.", values: { name } });
 
-/** The status line while the companion waits on the person. The "{name} asks" line is the kit question card's own. */
-export const waitingWords = (name: string): string =>
-  i18n._({ id: "Waiting for {name}", message: "Waiting for {name}", values: { name } });
+/** The status line while the session waits on the person. The "{name} asks" line is the kit question card's own. */
+export const waitingWords = (): string => i18n._({ id: "Waiting for you", message: "Waiting for you" });
 
 /** The composer's mode pill names, in plain words: what each mode does, not the engine's term. */
 export function modeName(id: string): string {

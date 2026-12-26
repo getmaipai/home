@@ -1,5 +1,6 @@
 "use client";
 
+import { FIND_IN_SESSION_EVENT } from "@/shell/chatSearch/ChatFindInSession";
 import { useCodeLinkTab } from "@/shell/useCodeLinkTab";
 import { i18n } from "@lingui/core";
 // CHAT-HEADER-01: the conversation's own title and actions, in the
@@ -190,7 +191,7 @@ function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { dat
   const handoff = useHandoffAction();
   return <>
     <DropdownMenuSeparator />
-    {data.codingSessionId ? <>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready !== false ? <DropdownMenuItem disabled={readiness.ready === null} onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
+    {data.codingSessionId ? <><DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(FIND_IN_SESSION_EVENT))}>{i18n._({ id: "Find in session", message: "Find in session" })}</DropdownMenuItem>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready !== false ? <DropdownMenuItem disabled={readiness.ready === null} onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
   </>;
 }
 

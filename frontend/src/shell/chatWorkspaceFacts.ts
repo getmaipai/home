@@ -1,6 +1,7 @@
 import type { StatusFooterProps } from "@maipai/ui/src/elements/status-footer";
 import type { CodeContext, CodeView } from "@/apps/code/codeApi";
 import { modeName } from "@/apps/code/codeWords";
+import { workerWords } from "@/apps/code/codeThreadParts";
 
 export type WorkspaceFooterFacts = Pick<StatusFooterProps, "permissionMode" | "filesChanged" | "model" | "contextPercent" | "repo" | "branch">;
 
@@ -12,7 +13,8 @@ export function workspaceFooterFacts(view: Pick<CodeView, "session" | "runs_on">
   return {
     permissionMode: modeName(session.mode),
     filesChanged: session.changes.files,
-    model: context?.model_name ?? undefined,
+    // The worker as a person says it (Local coder, Claude Code, Codex), never the raw model id.
+    model: workerWords(session.agent_kind),
     contextPercent: percent,
     repo,
     branch: view.runs_on?.branch ?? (session.repo.kind === "none" ? undefined : session.repo.work_branch),

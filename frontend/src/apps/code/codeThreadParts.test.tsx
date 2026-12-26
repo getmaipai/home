@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { threadComponents, toThreadMessages } from "./CodeThread";
-import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, toolBurstNode } from "./codeThreadParts";
+import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, subSessionCard, toolBurstNode } from "./codeThreadParts";
 import type { CodeMessage } from "./codeApi";
 
 afterEach(cleanup);
@@ -88,5 +88,21 @@ describe("one place for status in the coding chat", () => {
     const standalone = threadComponents(false);
     expect(typeof standalone.ComposerFooterLead).toBe("function");
     expect(typeof standalone.ComposerFooterEnd).toBe("function");
+  });
+});
+
+describe("a helper card", () => {
+  test("shows the worker, model, effort and branch in full on their own line, with only the state in the small corner", () => {
+    const view = render(<>{subSessionCard({ id: "h1", title: "Dark theme", state: "working", worker: "Claude Code helper", model: "sonnet", effort: "high", branch: "code/dark" }, () => undefined)}</>);
+    const facts = view.container.querySelector('[data-slot="helper-facts"]')!;
+    expect(facts.textContent).toBe("Claude Code helper \u00b7 sonnet \u00b7 high \u00b7 code/dark");
+    expect(view.container.textContent).toContain("working");
+  });
+});
+
+describe("the agent's turns never show a running bullet of their own", () => {
+  test("the last message of a running turn is complete; the running line below it carries the state", () => {
+    const [last] = toThreadMessages([{ id: "m1", seq: 1, role: "agent", created_at: at, parts: [{ type: "text", text: "On it." }] }], true).slice(-1);
+    expect(last!.status).toEqual({ type: "complete", reason: "stop" });
   });
 });
