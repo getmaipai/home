@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
+import { notify } from "@/lib/notify";
 import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
@@ -465,16 +466,18 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // W2-C: the same Speak button and sentence bar as Chat.
   const voiceId = state.speaker?.voice_id;
   const speech = useMemo(() => createChatSpeechAdapter(voiceId), [voiceId]);
-  // CODE-UI-04: the same mic as Chat, shown only once the hub's own speech-to-text is installed (nothing leaves the home; never a dead button).
+  // I4: the same mic as Chat, always drawn (the dictate button is in every composer). While the hub's own speech-to-text is not installed, a click
+  // explains the one-time download instead of opening a socket (nothing leaves the home; the same gating as Chat). It reads the status live on each click.
   const sttStatus = useQuery({ queryKey: ["stt-status"], queryFn: api.sttStatus, retry: false });
-  const sttInstalled = sttStatus.data?.installed === true;
-  const dictation = useMemo(() => sttInstalled ? createSttDictationAdapter({
+  const sttInstalledRef = useRef(true);
+  sttInstalledRef.current = sttStatus.data?.installed ?? true;
+  const dictation = useMemo(() => createSttDictationAdapter({
     createSocket: createSttSocket,
     turnSchedulerRef: { current: null },
-    sttInstalled: () => true,
-    onNotInstalled: () => undefined,
+    sttInstalled: () => sttInstalledRef.current,
+    onNotInstalled: () => notify.warning(i18n._({ id: "Voice input needs a one-time download that hasn't finished on this hub yet.", message: "Voice input needs a one-time download that hasn't finished on this hub yet." }), { id: "stt-not-installed" }),
     onFinalReady: () => undefined,
-  }) : undefined, [sttInstalled]);
+  }), []);
   // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
@@ -509,7 +512,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
     },
     onCancel: async () => onStop(),
-    adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },
+    adapters: { attachments, speech, dictation },
   });
   const [fitLine, setFitLine] = useState<string | undefined>(undefined);
   const composerModes = codeComposerModes({ ...(fitLine !== undefined ? { line: fitLine } : {}), mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
