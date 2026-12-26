@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T00:40:24.486Z",
+  "generatedAt": "2026-12-26T00:58:59.810Z",
   "kitTag": "ui-v0.5.1015",
   "items": [
     {
@@ -1207,7 +1207,7 @@
       "group": "filter",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.1015; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "flow-graph.tsx",
