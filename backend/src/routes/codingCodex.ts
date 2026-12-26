@@ -1,7 +1,7 @@
 // The Codex worker's own routes, /api/code/workers/codex. Thin: what Codex offers (models, effort levels, limits) is read from the adapter by lib/codingAcpCodex.ts,
 // never listed here. Adults only, and only a person who set up their own Codex account: the same two checks that stand before every send. No route returns a login or a key.
 import { createRoute, z } from "@hono/zod-openapi";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -20,12 +20,14 @@ const refusal = (person: PersonRow): string | null => audienceBand(person) !== "
 let offerSource: Parameters<typeof readCodexOffer>[1] | null = null;
 /** Tests point the offer at a stand-in adapter. */
 export function __setCodexOfferSourceForTests(source: Parameters<typeof readCodexOffer>[1] | null): void { offerSource = source; }
-const offerFor = (person: PersonRow, fresh = false) => readCodexOffer(person.id, { ...(offerSource ?? { cwd: mkdtempSync(join(tmpdir(), "codex-offer-")) }), fresh });
+/** The empty folder the adapter is started in to read its lists: one per person, used again each time, so asking often leaves nothing behind. */
+const offerFolder = (personId: string): string => { const dir = join(tmpdir(), "maipai-codex-offer", personId.replace(/[^a-zA-Z0-9_-]/g, "_")); mkdirSync(dir, { recursive: true, mode: 0o700 }); return dir; };
+const offerFor = (person: PersonRow, fresh = false) => readCodexOffer(person.id, { ...(offerSource ?? { cwd: offerFolder(person.id) }), fresh });
 
 const Choice = z.object({ id: z.string(), name: z.string(), description: z.string().optional() });
 const Limits = z.object({ windows: z.array(z.object({ window: z.string(), label: z.string(), used_percent: z.number(), window_minutes: z.number().nullable(), resets_at: z.string().nullable() })), exhausted: z.boolean() }).nullable();
 const Offer = z.object({
-  state: z.enum(["ready", "not_signed_in", "offline", "not_installed", "wrong_version"]),
+  state: z.enum(["ready", "not_signed_in", "offline", "not_installed", "wrong_version", "not_responding"]),
   /** What went wrong and what to do when the state is not ready. */
   line: z.string().nullable(),
   models: z.array(Choice), efforts: z.array(Choice), current: z.object({ model: z.string().nullable(), effort: z.string().nullable() }), limits: Limits,
