@@ -39,7 +39,13 @@ export function RobotCompanionChoices({ deviceId }: { deviceId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [voices, setVoices] = useState<StackVoice[]>([]);
-  useEffect(() => { let active = true; void api.stackVoices().then((result) => { if (active) setVoices(result.voices); }).catch(() => undefined); return () => { active = false; }; }, []);
+  const [voicesError, setVoicesError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void api.stackVoices().then((result) => { if (active) setVoices(result.voices); })
+      .catch((failure: unknown) => { if (active) setVoicesError(errorLine(failure, i18n._({ id: "Could not load the voice list. Check the connection and reload.", message: "Could not load the voice list. Check the connection and reload." }))); });
+    return () => { active = false; };
+  }, []);
   const load = useCallback(async () => {
     try { setInfo(await api.robotCompanion(deviceId)); }
     catch (failure) { setError(errorLine(failure, i18n._({ id: "Could not load this robot's companion. Check the connection and try again.", message: "Could not load this robot's companion. Check the connection and try again." }))); }
@@ -99,6 +105,7 @@ export function RobotCompanionChoices({ deviceId }: { deviceId: string }) {
         {!info.home_location_set ? (
           <Alert><AlertDescription>{i18n._({ id: "The weather needs a Home location.", message: "The weather needs a Home location." })} <Link to="/settings/household?tab=general">{i18n._({ id: "Set it in Settings, Home, General.", message: "Set it in Settings, Home, General." })}</Link></AlertDescription></Alert>
         ) : null}
+        {voicesError ? <Alert variant="destructive"><AlertDescription>{voicesError}</AlertDescription></Alert> : null}
         {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
       </FieldGroup>}
     </Section>

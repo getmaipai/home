@@ -10128,6 +10128,11 @@ msgid "Could not load the synths. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotCompanionChoices.tsx:46
+msgid "Could not load the voice list. Check the connection and reload."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/reader/ReaderArticle.tsx:75
 msgid "Could not load this article."
 msgstr ""

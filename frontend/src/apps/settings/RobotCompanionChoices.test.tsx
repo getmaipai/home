@@ -31,6 +31,16 @@ describe("RobotCompanionChoices", () => {
   });
 });
 
+describe("a voice list that cannot load", () => {
+  test("says so with a next step and still shows the companion choices", async () => {
+    spyOn(api, "stackVoices").mockRejectedValue(new Error("offline"));
+    spyOn(api, "robotCompanion").mockResolvedValue(info());
+    const view = render(<MemoryRouter><RobotCompanionChoices deviceId="d1" /></MemoryRouter>);
+    await view.findByText("Could not load the voice list. Check the connection and reload.");
+    expect(view.getAllByText("Companion").length).toBeGreaterThan(0);
+  });
+});
+
 describe("a robot with its own voice and a companion", () => {
   test("says the robot's own voice is what speaks and one tap gives the companion's voice back", async () => {
     spyOn(api, "stackVoices").mockResolvedValue({ voices: [voice("voice-own1234", "Own Voice")] });
