@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AssistantRuntimeProvider, useLocalRuntime, type ChatModelAdapter, type ThreadMessageLike } from "@assistant-ui/react";
 import { ChatThread } from "@/apps/chat/ChatThread";
+import { JUMP_BAND_OFFSET } from "@/apps/chat/threadJumpBand";
 import { AdminContext } from "@/apps/chat/chatThreadContexts";
 import { ChatAvailabilityContext } from "@/apps/chat/useChatAvailability";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
@@ -70,6 +71,17 @@ async function setup() {
 }
 
 describe("CHAT-10 scroll follow rules", () => {
+  // M6: scrolled up, the pill moves into the footer's reserved top row, not onto the transcript.
+  test("scrolled up, the footer reserves a row for the pill and the pill's offset points into it", async () => {
+    const t = await setup();
+    expect(t.view.container.querySelector('[data-slot="thread-jump-band"]')).toBeNull();
+    await t.scrollTo(t.bottom() - 200);
+    await waitFor(() => expect(t.view.container.querySelector('[data-slot="thread-jump-band"]')).not.toBeNull());
+    expect(t.view.container.querySelector<HTMLElement>(".aui-thread-root")?.style.getPropertyValue("--thread-scroll-to-bottom-offset")).toBe(`${JUMP_BAND_OFFSET}px`);
+    await t.scrollTo(t.bottom());
+    await waitFor(() => expect(t.view.container.querySelector('[data-slot="thread-jump-band"]')).toBeNull());
+  });
+
   test("at the bottom the transcript follows streamed text and shows no jump button", async () => {
     const t = await setup();
     await t.scrollTo(t.bottom());

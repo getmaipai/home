@@ -114,6 +114,8 @@ const MoreIcon = getIcon("more-horizontal");
 const ChevronLeftIcon = getIcon("chevron-left");
 const ChevronDownIcon = getIcon("chevron-down");
 const BellGlyph = getIcon("bell");
+// The kit header names its Call button after `name`, which is now the title (M1), so the call control is drawn here with the companion's name.
+const PhoneGlyph = getIcon("phone");
 const DownloadIcon = getIcon("download");
 
 function ChatHeaderRename({ title, onRename, onDone, commitOnBlur = true }: { title: string; onRename: (title: string) => Promise<void>; onDone: () => void; commitOnBlur?: boolean }) {
@@ -240,7 +242,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const inBar = data.inShellBar === true;
   // HEADER-BAND-01: past a phone the shell floats the bell and avatar over the top right of the page. The tablet row and the
   // companion-shells bar run edge to edge, so they leave room for it; the desktop header already reserves it (pe-28).
-  const reserveEnd = !onPhone && !inBar && (shells || phoneRow) ? "compact" as const : false;
+  // M1: the floating control is the bell, or the wider Paused capsule in its place, so the full band is kept (the capsule is about 6rem).
+  const reserveEnd = !onPhone && !inBar && (shells || phoneRow) ? true : false;
   if (inBar) phoneRow = true;
   const workspaceAllowed = data.person?.age_band === "adult" && data.codingAllowed !== false && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
   const selectWorkspace = async (sessionId: string | null) => {
@@ -370,7 +373,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (shells || companionId) {
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? i18n._({ id: "New chat", message: "New chat" }) : name} media={newScreen ? null : media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? i18n._({ id: "New chat", message: "New chat" }) : data.title || name} media={newScreen ? null : media} mediaSize="md" activityLine={newScreen ? data.companionActivityLine : data.codingSessionId && data.phoneSubline ? data.phoneSubline : [name, data.companionActivityLine].filter(Boolean).join(" · ")} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} actions={<>{actions}{onCall ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Call {name}", message: "Call {name}", values: { name } })} onClick={onCall}><PhoneGlyph aria-hidden="true" /></Button> : null}</>} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>

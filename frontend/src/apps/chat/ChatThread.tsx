@@ -1,4 +1,5 @@
 import { useChatDraft } from "./chatDrafts";
+import { JUMP_BAND_OFFSET } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { ChatWorkspaceCards } from "@/shell/ChatWorkspaceCards";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
@@ -408,7 +409,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
           sendButtonTourId="chat.send"
           temporary={temporary}
           slashCommands={allSlashCommands}
-          scrollToBottomOffset={56}
+          scrollToBottomOffset={JUMP_BAND_OFFSET}
           components={{
             ...THREAD_SLOTS,
             ToolFallback: BoundToolFallbackGuard,

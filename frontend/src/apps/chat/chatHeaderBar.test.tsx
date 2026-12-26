@@ -103,8 +103,8 @@ describe("ChatHeaderBar", () => {
       companions: [{ id: "tessa", name: "Tessa" }],
       companionActivityLine: "Working on: library errand",
     }));
-    expect(await view.findByText("Tessa")).toBeVisible();
-    expect(await view.findByText("Working on: library errand")).toBeVisible();
+    expect(await view.findByText("What's 2 plus 2?")).toBeVisible();
+    expect(await view.findByText("Tessa · Working on: library errand")).toBeVisible();
     expect(view.container.querySelector(".size-16")).toBeNull();
     expect(view.container.querySelector(".size-40")).toBeNull();
   });
@@ -341,7 +341,22 @@ describe("ChatHeaderBar", () => {
       expect(await view.findByText("MaiPai")).toBeVisible();
       expect(view.queryByText("Working on: kettle errand")).toBeNull();
       view.rerender(<QueryClientProvider client={new QueryClient()}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><TestBridge data={baseData({ companionActivityLine: "Working on: kettle errand" })} /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
-      expect(await view.findByText("Working on: kettle errand")).toBeVisible();
+      expect(await view.findByText("MaiPai · Working on: kettle errand")).toBeVisible();
+    });
+
+    // M1: the conversation's title comes first, the worker and state under it; the header leaves room for the capsule the shell floats at the end.
+    test("the title leads, the companion and its state sit under it, and the end reserve fits the Paused capsule", async () => {
+      const view = renderShells(baseData({ title: "Sort the notes newest first", companionId: "tessa", companions: [{ id: "tessa", name: "Tessa" }], companionActivityLine: "Needs you" }));
+      const pill = await view.findByRole("button", { name: "Companion settings" });
+      const lines = Array.from(pill.querySelectorAll("span.truncate")).map((node) => node.textContent);
+      expect(lines).toEqual(["Sort the notes newest first", "Tessa · Needs you"]);
+      expect(view.container.querySelector("header")?.className).toContain("pe-28");
+    });
+
+    test("a coding chat's second line is the worker, project and state", async () => {
+      const view = renderShells(baseData({ title: "Sort the notes newest first", codingSessionId: "s1", phoneSubline: "Local coder · bramble-notes · Needs you", companionId: "tessa", companions: [{ id: "tessa", name: "Tessa" }], companionActivityLine: "Needs you" }));
+      const pill = await view.findByRole("button", { name: "Companion settings" });
+      expect(Array.from(pill.querySelectorAll("span.truncate")).map((node) => node.textContent)).toEqual(["Sort the notes newest first", "Local coder · bramble-notes · Needs you"]);
     });
 
     test("the companion pill is one button that opens the pane and has no picker menu", async () => {
@@ -403,7 +418,7 @@ describe("HEADER-BAND-01: the bar keeps clear of the bell and avatar the shell f
   test("the tablet row (phoneRow) leaves room at its end, so the actions menu is not under the avatar", async () => {
     const view = renderBar(data(), true);
     await view.findByRole("button", { name: "Conversation actions" });
-    expect(view.container.querySelector("header")?.className).toContain("pe-20");
+    expect(view.container.querySelector("header")?.className).toContain("pe-28");
   });
   test("the bar inside the desktop header, which already reserves the band, adds no second reserve", async () => {
     const view = renderBar(data(), false);

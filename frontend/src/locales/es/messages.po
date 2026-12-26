@@ -6739,6 +6739,11 @@ msgid "setting.calendar.clash_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:373
+msgid "Call {name}"
+msgstr "Llamar a {name}"
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:102
 #, needs-review
 msgid "Call {number}"

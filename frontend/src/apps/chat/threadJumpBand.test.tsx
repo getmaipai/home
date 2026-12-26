@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { act, cleanup, render } from "@testing-library/react";
+import { JUMP_BAND_OFFSET, JumpBand } from "@/apps/chat/threadJumpBand";
+
+afterEach(cleanup);
+
+// M6: the kit's "Jump to latest" pill is drawn at `top: calc(-3.5rem - offset)` of the sticky footer. The footer's top row is reserved for it
+// while it shows, so it never sits on transcript content or on the working line.
+function pill(hidden: boolean) {
+  const button = document.createElement("button");
+  button.setAttribute("data-slot", "aui_jump-to-latest");
+  button.hidden = hidden;
+  document.body.append(button);
+  return button;
+}
+
+describe("the jump-to-latest band", () => {
+  test("the offset puts the pill's top at the footer's top edge, inside the reserved row", () => {
+    // top = -3.5rem (-56px) - offset
+    expect(-56 - JUMP_BAND_OFFSET).toBe(0);
+  });
+
+  test("draws nothing while the pill is hidden, so the footer keeps its height", () => {
+    const button = pill(true);
+    const view = render(<div data-slot="aui_composer-queue"><JumpBand /></div>);
+    expect(view.container.querySelector('[data-slot="thread-jump-band"]')).toBeNull();
+    expect(view.container.querySelector('[data-slot="aui_composer-queue"]')).toBeEmptyDOMElement();
+    button.remove();
+  });
+
+  test("reserves a 44 px row at the footer's top while the pill shows, and gives it back when the pill hides", async () => {
+    const button = pill(true);
+    const view = render(<div><JumpBand /></div>);
+    expect(view.container.querySelector('[data-slot="thread-jump-band"]')).toBeNull();
+    await act(async () => { button.hidden = false; await new Promise((r) => setTimeout(r, 20)); });
+    const band = view.container.querySelector('[data-slot="thread-jump-band"]');
+    expect(band).not.toBeNull();
+    expect(band?.className).toContain("h-11");
+    expect(band?.getAttribute("aria-hidden")).toBe("true");
+    await act(async () => { button.hidden = true; await new Promise((r) => setTimeout(r, 20)); });
+    expect(view.container.querySelector('[data-slot="thread-jump-band"]')).toBeNull();
+    button.remove();
+  });
+});
