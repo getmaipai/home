@@ -51,7 +51,7 @@ describe("the waiting card a session screen opens on", () => {
     open();
     const cards = await waitFor(() => { const found = document.querySelectorAll('[data-waiting="true"]'); if (!found.length) throw new Error("no waiting card"); return [...found]; });
     expect(cards).toHaveLength(1); // the settled approval above it is not a waiting card
-    expect(within(cards[0] as HTMLElement).getByText(/Run a command\?/)).toBeTruthy();
+    expect(within(cards[0] as HTMLElement).getByText(/The agent wants to run a command/)).toBeTruthy();
     await waitFor(() => expect(scrolls).toHaveLength(1));
     expect(scrolls[0]!.contains(cards[0]!)).toBe(true);
     expect(pageScrolls).toBe(0);
