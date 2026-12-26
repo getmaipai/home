@@ -27,7 +27,7 @@ import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/cod
 export function codexRig(name: string, over: Partial<AcpAgentDeps> & { proc?: number; hooks?: CodexHookDeps; answer?: "allow" | "deny" } = {}) {
   const logFile = join(mkdtempSync(join(tmpdir(), "codex-rig-")), "sent.ndjson");
   const streamed: CodingStreamEvent[] = []; const asked: PermissionRequest[] = []; const emitted: unknown[] = [];
-  const host: CodingHost = { emit: (e) => { emitted.push(e); }, stream: (e) => { streamed.push(e); }, permit: async (r) => { asked.push(r); return over.answer ?? "allow"; } };
+  const host: CodingHost = { emit: (e) => { emitted.push(e); }, stream: (e) => { streamed.push(e); }, permit: async (r) => { asked.push(r); await new Promise((res) => setTimeout(res, 15)); /* a held card: the brake did not answer at once */ return over.answer ?? "allow"; } };
   const { proc = 0, hooks, answer: _a, ...deps } = over;
   const agent = createAcpAgent({ worker: "codex", launch: () => ({ ...replayLaunch(name, proc), env: { REPLAY_LOG: logFile, REPLAY_OK: "session/set_config_option" } }), workspaceOf: () => mkdtempSync(join(tmpdir(), "codex-ws-")), personOf: () => "p1", mayUseOutside: () => true, store: { get: () => null, set: () => undefined }, hooks: createCodexHooks({ modeOf: () => "ask", ...hooks }), ...deps });
   const lines = (): any[] => (existsSync(logFile) ? readFileSync(logFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
