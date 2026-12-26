@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { createCodingSession, DEFAULT_CODING_ENVIRONMENT_ID, listCodingEnvironments } from "@/lib/codingSessions";
-import { getHubName, setHubName } from "@/lib/hubIdentity";
+import { getHubComputerLabel, setHubName } from "@/lib/hubIdentity";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { TestClient } from "./client";
 import { startRig, input } from "./codingRig";
@@ -27,7 +27,7 @@ describe("GET /api/code/sessions/environments", () => {
     const reply = await get();
     expect(reply.default_id).toBe(DEFAULT_CODING_ENVIRONMENT_ID);
     expect(reply.environments.map((e) => e.id)).toContain(DEFAULT_CODING_ENVIRONMENT_ID);
-    expect(reply.environments[0]!.computer).toBe(getHubName());
+    expect(reply.environments[0]!.computer).toBe(getHubComputerLabel());
   });
   test("it is a list, so a paired computer's environments can join later", () => {
     expect(Array.isArray(listCodingEnvironments())).toBe(true);
