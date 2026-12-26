@@ -7,6 +7,7 @@
 // last reported them and read back as absent when it did not, so the screen hides the meter instead of guessing.
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { personAgentEnv } from "@/lib/codingPersonHome";
 import { codingCredentials, codingUsage, people } from "@/db/schema";
 import { audienceBand, isAdultBand } from "@/lib/audience";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
@@ -69,18 +70,19 @@ export function apiKeyForRun(person: PersonRow, provider: Provider): string | nu
 // ---- Logins on this computer ----------------------------------------------------------------------------------------------------------------
 export type LoginState = "ready" | "not_set_up" | "not_installed" | "not_checked";
 export type ProbeResult = { ran: boolean; exit: number | null; out: string };
-type Probe = (program: LoginAgent) => Promise<ProbeResult>;
+/** The program is asked inside one person's own config home (`env`), never the operator's. */
+type Probe = (program: LoginAgent, env: Record<string, string>) => Promise<ProbeResult>;
 const PROBE_ARGS: Record<LoginAgent, string[]> = { claude_code: ["claude", "auth", "status"], codex: ["codex", "login", "status"] };
 const PROBE_MS = 5_000;
-const realProbe: Probe = async (program) => {
+const realProbe: Probe = async (program, personEnv) => {
   const [cmd, ...args] = PROBE_ARGS[program];
   const home = process.env.HOME ?? "";
   const path = [process.env.PATH ?? "", `${home}/.local/bin`, "/opt/homebrew/bin", "/usr/local/bin"].join(":");
   const bin = Bun.which(cmd!, { PATH: path } as never);
   if (!bin) return { ran: false, exit: null, out: "" };
   try {
-    // The program gets a bare environment: no Home secrets, no keys. It reads its own login the way it always does.
-    const proc = Bun.spawn([bin, ...args], { env: { PATH: path, HOME: home, NO_COLOR: "1" }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+    // The program gets a bare environment: no Home secrets, no keys, and the person's own config home instead of the operator's. A person with no login there reads as not signed in.
+    const proc = Bun.spawn([bin, ...args], { env: { PATH: path, NO_COLOR: "1", ...personEnv }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const timer = setTimeout(() => proc.kill(), PROBE_MS);
     const [out, exit] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
     clearTimeout(timer);
@@ -89,8 +91,12 @@ const realProbe: Probe = async (program) => {
 };
 let probe: Probe = realProbe;
 export function __setLoginProbeForTests(p: Probe | null): void { probe = p ?? realProbe; loginCache.clear(); }
-/** A login belongs to this computer (the hub's user), not to a person: every adult sees the same state, and the Accounts screen must say "on this computer". */
+/** A login belongs to one person's own config home, never to the computer's user: the state is cached per person and program. */
 const loginCache = new Map<string, { state: LoginState; at: number }>();
+const loginKey = (personId: string, agent: LoginAgent): string => `${personId}:${agent}`;
+/** Connected or not for one person and program, from the last check (never probes). Admin overview only. */
+export const cachedLoginState = (personId: string, agent: LoginAgent): LoginState => loginCache.get(loginKey(personId, agent))?.state ?? "not_checked";
+export function forgetLoginState(personId: string, agent: LoginAgent): void { loginCache.delete(loginKey(personId, agent)); }
 const LOGIN_CACHE_MS = 30_000;
 
 /** Reduces a probe to one state. Only a yes or no is read; every other byte of the output is dropped here and never leaves this function. */
@@ -106,10 +112,10 @@ function loginStateOf(r: ProbeResult): LoginState {
 export type AgentStatus = { id: "claude_code" | "codex" | "claude_api" | "openai_api"; kind: "login" | "api_key"; state: LoginState; hint?: string };
 export async function detectLogin(person: PersonRow, agent: LoginAgent, opts: { fresh?: boolean } = {}): Promise<AgentStatus> {
   if (!mayHaveExternalCredential(person)) throw new Error(NOT_ALLOWED);
-  const hit = loginCache.get(agent);
+  const key = loginKey(person.id, agent); const hit = loginCache.get(key);
   if (hit && !opts.fresh && Date.now() - hit.at < LOGIN_CACHE_MS) return { id: agent, kind: "login", state: hit.state };
-  const state = loginStateOf(await probe(agent));
-  loginCache.set(agent, { state, at: Date.now() });
+  const state = loginStateOf(await probe(agent, personAgentEnv(person.id)));
+  loginCache.set(key, { state, at: Date.now() });
   return { id: agent, kind: "login", state };
 }
 
@@ -118,7 +124,7 @@ export type CredentialStatus = { allowed: boolean; agents: AgentStatus[] };
 export function credentialStatus(person: PersonRow): CredentialStatus {
   if (!mayHaveExternalCredential(person)) return { allowed: false, agents: [] };
   const rows = db.select().from(codingCredentials).where(eq(codingCredentials.personId, person.id)).all();
-  const login = (id: LoginAgent): AgentStatus => ({ id, kind: "login", state: loginCache.get(id)?.state ?? "not_checked" });
+  const login = (id: LoginAgent): AgentStatus => ({ id, kind: "login", state: loginCache.get(loginKey(person.id, id))?.state ?? "not_checked" });
   const key = (p: Provider): AgentStatus => {
     const row = rows.find((r) => r.provider === p);
     return row ? { id: AGENT_OF_PROVIDER[p], kind: "api_key", state: "ready", hint: row.hint } : { id: AGENT_OF_PROVIDER[p], kind: "api_key", state: "not_set_up" };

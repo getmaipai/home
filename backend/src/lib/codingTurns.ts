@@ -15,12 +15,13 @@ import { randomSuffix } from "@/lib/id";
 import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrite } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
 import { audienceBand } from "@/lib/audience";
+import { outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { jobQueueCopy, type JobQueueReason } from "@/lib/jobQueueCopy";
 import { refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQueue, type QueueJob } from "@/lib/jobs/householdQueue";
 import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
-import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type CodingHost } from "@/lib/codingBridge";
+import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type CodingHost, type CodingStreamEvent } from "@/lib/codingBridge";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
@@ -60,14 +61,32 @@ export interface CodingSandbox {
 }
 /** The sandbox's door to the coding gateway (lib/codingSandboxListener.ts): `ensure` binds it and says whether it is up; `release` lets it go when no turn runs. */
 export interface CodingGatewayDoor { ensure(): Promise<boolean>; release(): void }
-export interface CodingRuntime { agent: CodingAgent; sandbox: CodingSandbox; gateway?: CodingGatewayDoor; computerAgent?: CodingAgent }
+/** `agent` is worker `local` and `computerAgent` is the paired-computer agent; `agents` adds more by worker id. All of them land in the registry below. */
+export interface CodingRuntime { agent: CodingAgent; sandbox: CodingSandbox; gateway?: CodingGatewayDoor; computerAgent?: CodingAgent; agents?: Record<string, CodingAgent> }
 /** A session on a paired computer has no hub sandbox: its helper starts, confines and stops the work there. */
 const NO_HUB_SANDBOX: CodingSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined };
-const runtimeFor = (rt: CodingRuntime, environmentId: string): CodingRuntime => !computerOfEnvironment(environmentId) ? rt
-  : { agent: rt.computerAgent ?? { ready: () => "Coding on another computer is not available on this home yet.", runTurn: async () => { throw new CodingTurnError("computer_offline"); } }, sandbox: NO_HUB_SANDBOX };
+/** P2-T3: the agent registry, a map keyed by worker id (`local`, `claude-code`, `codex`, `claude-api`, plus `computer` for a paired computer). */
+const agentRegistry = new Map<string, CodingAgent>();
+export function registerCodingAgent(id: string, agent: CodingAgent): void { agentRegistry.set(id, agent); }
+export function getCodingAgent(id: string): CodingAgent | undefined { return agentRegistry.get(id); }
+export function listCodingAgents(): string[] { return [...agentRegistry.keys()]; }
+/** The workers this person can pick right now (the picker's list): the local coder always, an outside worker only when its agent is registered and the person has set up their own account for it. Claude API stays absent until its agent is registered. */
+export function workersAvailableFor(personId: string): CodingWorker[] {
+  const outside = (["claude-code", "codex", "claude-api"] as const).filter((w) => agentRegistry.has(w) && outsideCredentialReady(personId, w));
+  return ["local", ...outside];
+}
+const noAgent = (reason: string): CodingAgent => ({ ready: () => reason, runTurn: async () => { throw new CodingTurnError("agent_config"); } });
+/** The agent and sandbox for a session: a paired computer uses the `computer` agent with no hub sandbox, anything else its worker's agent (absent means local). */
+const runtimeFor = (rt: CodingRuntime, session: { environmentId?: string; worker?: string | null } | string | undefined): CodingRuntime => {
+  const environmentId = typeof session === "string" ? session : session?.environmentId ?? "";
+  const worker = typeof session === "object" ? session?.worker ?? "local" : "local";
+  if (computerOfEnvironment(environmentId)) return { agent: agentRegistry.get("computer") ?? noAgent("Coding on another computer is not available on this home yet."), sandbox: NO_HUB_SANDBOX };
+  const agent = agentRegistry.get(worker) ?? noAgent("This coding agent is not set up on this home yet. Set it up in Settings, Accounts, then try again.");
+  return { ...rt, agent };
+};
 /** A turn failure with a reason code the log and the app can tell apart. */
 export class CodingTurnError extends Error {
-  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending" | "agent_unverified" | "no_access" | "over_ceiling" | "hub_data_refused" | "agent_config") { super(reason); this.name = "CodingTurnError"; }
+  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending" | "agent_unverified" | "no_access" | "over_ceiling" | "hub_data_refused" | "agent_config" | "outside_quota" | "outside_version" | "outside_network" | "outside_login") { super(reason); this.name = "CodingTurnError"; }
 }
 
 /** Where a turn's work runs: `local` uses the home's models and the local queue; `external` is an outside agent on its own lane. */
@@ -78,7 +97,13 @@ export function runsOnForWorker(worker: CodingWorker): RunsOn { return worker ==
 
 let runtime: CodingRuntime | null = null;
 /** Wires the agent and the sandbox. Until the real ones exist nothing calls this outside tests, so no turn can start in production. */
-export function setCodingRuntime(next: CodingRuntime | null): void { runtime = next; }
+export function setCodingRuntime(next: CodingRuntime | null): void {
+  runtime = next; agentRegistry.clear();
+  if (!next) return;
+  agentRegistry.set("local", next.agent);
+  if (next.computerAgent) agentRegistry.set("computer", next.computerAgent);
+  for (const [id, agent] of Object.entries(next.agents ?? {})) agentRegistry.set(id, agent);
+}
 
 type TurnState = "queued" | "running" | "done" | "failed" | "cancelled";
 /** Why a queued turn waits, as the queue's own reason codes: the two caps (`coding.*`). */
@@ -254,7 +279,7 @@ async function startTurn(turn: Turn): Promise<void> {
   if (turn.runsOn === "local") turn.tier = correctStoredTier(session).tier;
   turn.state = "running"; turn.startedAt = Date.now();
   updateSession(session.id, { state: "starting" });
-  void runTurn(turn, session.environmentId);
+  void runTurn(turn, session);
 }
 
 /** The Changes count after a turn that ran: read inside the sandbox; when it cannot be read the old number stays.
@@ -349,8 +374,9 @@ export async function warmCodingSession(person: PersonRow, sessionId: string): P
   catch (e) { log("warm_failed", { id: "none", sessionId, personId: person.id }, `reason=${(e as { reason?: string }).reason ?? "error"}`); return false; }
 }
 
-async function runTurn(turn: Turn, environmentId: string): Promise<void> {
-  const rt = runtimeFor(runtime!, environmentId);
+async function runTurn(turn: Turn, session: { environmentId: string; worker?: string | null }): Promise<void> {
+  const environmentId = session.environmentId;
+  const rt = runtimeFor(runtime!, session);
   log("turn_started", turn, `tier=${turn.tier}`);
   const owner = ownerOf(turn.personId);
   const timer = owner ? setTimeout(() => { turn.stopReason ??= "wall_clock"; turn.abort.abort(); }, budgetMs(owner)) : null;
@@ -409,7 +435,12 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
         turn.stopReason ??= "user";
         turn.abort.abort();
       }
-    } };
+    },
+    // An agent that speaks the spec stream (ACP adapters) ends a step with a tool_end of any kind, a command included: "send now" stops there too.
+    ...(inner.stream ? { stream(event: CodingStreamEvent) {
+      inner.stream!(event);
+      if (turn.sendNowPending && event.kind === "tool_end") { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }
+    } } : {}) };
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
     const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host });
@@ -495,7 +526,11 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (!runtime) throw new CodingSessionError("not_allowed", "Code sessions are not available on this home yet. Try again after the next update.");
   const session = getSessionRow(person.id, sessionId);
   if (session?.state === "blocked") throw new CodingSessionError("busy", "This unattended run is blocked after repeated failing test cycles. Review the test results before starting another turn.");
-  const notReady = runtimeFor(runtime, session?.environmentId ?? "").agent.ready?.(sessionId);
+  // Architect condition: the adult check stands at every send, on the server, whatever the agent itself says.
+  if (session?.worker && session.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  // Off by default and per person: an outside agent runs only for a person who set up their own account for it, checked at every send.
+  if (session?.worker && session.worker !== "local" && !outsideCredentialReady(person.id, session.worker as CodingWorker)) throw new CodingSessionError("not_allowed", outsideSetupLine(session.worker as CodingWorker));
+  const notReady = runtimeFor(runtime, session ?? undefined).agent.ready?.(sessionId);
   if (notReady) throw new CodingSessionError("not_allowed", notReady);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (agentInTerminal(sessionId)) throw new CodingSessionError("busy", AGENT_IN_TERMINAL);
@@ -503,7 +538,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if ([...turns.values()].some((turn) => turn.sessionId === sessionId && (turn.state === "queued" || turn.state === "running"))) {
     throw new CodingSessionError("busy", "This session is still working on your last message. Wait for it, or stop it first.");
   }
-  const runsOn: RunsOn = opts.runsOn ?? "local";
+  const runsOn: RunsOn = opts.runsOn ?? runsOnForWorker((session.worker ?? "local") as CodingWorker);
   const choice = runsOn === "external" ? { tier: "standard" as Tier } : correctStoredTier(session);
   let finish = () => undefined as void;
   const done = new Promise<void>((resolve) => { finish = resolve; });
@@ -678,7 +713,7 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
   const keep = Math.max(1, Math.min(20, Math.floor(keepLast)));
   const earlier = messages.slice(0, -keep);
   if (earlier.length < 2) return { message: "There is too little thread to compact yet." };
-  const agent = runtimeFor(runtime!, row.environmentId).agent;
+  const agent = runtimeFor(runtime!, row).agent;
   if (!agent.compact) throw new CodingSessionError("bad_input", "This engine cannot compact yet.");
   const thread = earlier.map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n");
   const trimNote = "[Oldest content trimmed.]\n\n";
@@ -799,4 +834,4 @@ export function destroySandboxForPurge(sessionId: string): Promise<boolean> {
 }
 
 /** Tests only: forget every turn and the retry timer. The waiting messages stay where they are: that is the restart W3-H is about. */
-export function __resetCodingTurnsForTests(): void { turns.clear(); unattendedBranches.clear(); budgetOverrideMs = null; runtime = null; capOverride = null; }
+export function __resetCodingTurnsForTests(): void { turns.clear(); unattendedBranches.clear(); budgetOverrideMs = null; runtime = null; agentRegistry.clear(); capOverride = null; }

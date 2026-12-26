@@ -837,12 +837,15 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codeWorkspaceConversations.ts` | ensureWorkspaceConversation, workspaceConversationForSession, mirrorSessionToConversation, mirrorConversationToSession, ensureWorkspaceConversationsFor, setAfterWorkspaceSessionSelectionForTest |
 | `backend/src/lib/coding/chatTool.ts` | CODE_TOOL_ID, CODE_ACTIONS, validCodeArgs, codeToolSpec, codeAllowed, codeAskPrompt |
 | `backend/src/lib/codingAccounts.ts` | PROVIDERS, LOGIN_AGENTS, mayHaveExternalCredential, setApiKey, clearApiKey, apiKeyForRun |
+| `backend/src/lib/codingAcp.ts` | ACP_ADAPTERS, ACP_WORKERS, PI_RPC_WORKERS, PI_ACP_PIN, MCP_PASSTHROUGH_WORKERS, usesAcp |
+| `backend/src/lib/codingAcpClient.ts` | AcpError, AcpClient |
+| `backend/src/lib/codingAcpCodex.ts` | codexOptionsOf, CODEX_CONFIG, codexChoiceSteps, codexModeFor, windowMinutes, codexLimitsOf |
 | `backend/src/lib/codingAgentDefaults.ts` | AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, agentContextTokens, TELEMETRY_OFF_ENV, agentEnv |
 | `backend/src/lib/codingAgentWindow.ts` | driverOf, openAgentWindow, closeAgentWindow |
 | `backend/src/lib/codingApply.ts` | ApplyRefusal, planApply, applyPlan, recoverApply, undoApply |
 | `backend/src/lib/codingApplyRecover.ts` | recoverAllApplies |
 | `backend/src/lib/codingApplySession.ts` | applyPlanFor, applyFor, undoFor |
-| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, detailOf, UNATTENDED_EDIT_CAP, unattendedMayEdit |
+| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf, UNATTENDED_EDIT_CAP |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, createComputerCodingAgent |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
@@ -862,8 +865,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
 | `backend/src/lib/codingNetworkAllowlist.ts` | NETWORK_ALLOWLIST_KEY, MAX_ALLOWED_HOSTS, DEFAULT_MODE_WARNING, parseNetworkAllowlist, householdAllowedHosts, allowedHostsForPerson |
 | `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, OPENCODE_CONFIG_HOME, OPENCODE_TOOL_DIR, ASK_PERSON_TOOL |
+| `backend/src/lib/codingOutside.ts` | outsideNoticeFor, setOutsideCredentialCheck, outsideCredentialReady, outsideSetupLine, recordContextMeter, contextMeterOf |
+| `backend/src/lib/codingOutsideCredentials.ts` | accountsCredentialCheck, primeOutsideLogins, codexLimitsPayload |
+| `backend/src/lib/codingOutsideLogin.ts` | __setLoginSpawnerForTests, startConnect, disconnect |
 | `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
+| `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personHomeRoot, personAgentEnv, disconnectPersonLogin, personHomeFor |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, MAX_UNATTENDED_APPROVAL_ASKS, SANDBOX_PROMPT, CODE_AGENT_MANIFEST, mapPiEvent |
 | `backend/src/lib/codingProjectGit.ts` | ProjectGitError, validBranch, CHECKPOINT_REF_PREFIX, git, isRepoRoot, hasCommits |
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
@@ -877,6 +884,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayChangesOf |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
+| `backend/src/lib/codingSandboxEnds.ts` | owe, owed, owedFor, settled, failed |
 | `backend/src/lib/codingSandboxListener.ts` | sandboxBridgeAddress, sandboxBridgePort, inBridgeNetwork, guardSandboxRequest, sandboxListenerFailure, configureSandboxListener |
 | `backend/src/lib/codingSessions.ts` | CodingSessionListed, TRASH_DAYS, CodingSessionError, CreateCodingSessionInput, codingSessionRefusal, requireCodingAccess |
 | `backend/src/lib/codingShare.ts` | setSecretScanner, activeScanner, codingWorkspaceRoot, __setWorkspaceRootForTests, codingWorkspace, codingPersonFolder |
@@ -897,10 +905,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTurnPartsWriteThrough.ts` | codingTurnPartsWriteCounts, __setTurnPartsFaultForTests, __resetTurnPartsWriteCountsForTests, writeThroughCodingMessage |
 | `backend/src/lib/codingTurnRows.ts` | upsertTurnRow, turnMessages, turnDraftOf |
 | `backend/src/lib/codingTurnTranscript.ts` | TURN_READS_PART_FIELDS, codingTurnTranscriptCounts, __resetTurnTranscriptCountsForTests, turnTranscriptFromPartsOn, readCodingTranscriptForTurn, compactionContextOf |
-| `backend/src/lib/codingTurns.ts` | CodingTurnError, runsOnForWorker, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs |
+| `backend/src/lib/codingTurns.ts` | registerCodingAgent, getCodingAgent, listCodingAgents, workersAvailableFor, CodingTurnError, runsOnForWorker |
 | `backend/src/lib/codingUnattended.ts` | nextAction, branchNameFor, commitMessageFor, isPushCommand |
 | `backend/src/lib/codingUpload.ts` | UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES, uploadToWorkspace |
 | `backend/src/lib/codingVoice.ts` | codingVoiceFor |
+| `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, isDemoSession, sessionChanges, workspaceBranch, sessionTree, sessionFile |
 | `backend/src/lib/comingUp.ts` | listComingUp, createTimer, extendTimer, doneComingUp, snoozeComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |

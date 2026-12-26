@@ -2115,6 +2115,13 @@
       "when": 1798247421624,
       "tag": "0302_spooky_bulldozer",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "6",
+      "when": 1798254212271,
+      "tag": "0303_closed_loa",
+      "breakpoints": true
     }
   ]
 }
