@@ -120,6 +120,9 @@ import { AskHandoff } from "@/apps/chat/AskHandoff";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 import { selectedSpeakerFromCache } from "@/apps/chat/selectedSpeaker";
 import { incognitoHeaderCompanion } from "@/apps/chat/incognitoCompanion";
+import { phoneSubline } from "@/apps/chat/chatPhoneHeader";
+import { whereWords } from "@/apps/code/SessionRow";
+import { workerWords } from "@/apps/code/codeThreadParts";
 import { chatShellHeaderMode } from "@/apps/chat/chatShellHeaderMode";
 import { useCompanionHeader } from "@/apps/chat/useCompanionHeader";
 import { ArtifactOpenContext, AdminContext, ChatAgeBandContext, type CompareTarget, CompareOpenContext, SourcesOpenContext, DetailsOpenContext, ThinkingModeContext, ThinkingModeCapabilityContext, BareModeContext, TemporaryChatContext, DraftConversationContext, WakeWordPersonContext, ConnectionStateContext, ChatComposerNoticeContext, CompanionSpeechContext, type ConnectionState } from "@/apps/chat/chatThreadContexts";
@@ -969,6 +972,11 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
   const companionSpeaking = useAuiState((s) => [...s.thread.messages].reverse().some((entry) => entry.role === "assistant" && entry.status.type === "running"));
   // PRESENCE-01: the header reads this chat only: its own coding session (coding-on people) or thinking; never the companion's other chats.
   const companionHeader = useCompanionHeader({ sessions: Array.isArray(codingSessions.data) ? codingSessions.data : NO_SESSION_STATES, codingSessionId: conversation.data?.coding_session_id, thinking: companionSpeaking && !incognito });
+  // PH1: the phone header's muted line for a coding chat: worker, project, state. A plain chat shows the companion's name instead (the header decides).
+  const phoneHeaderLine = (() => {
+    const session = Array.isArray(codingSessions.data) ? codingSessions.data.find((entry) => entry.id === conversation.data?.coding_session_id) : undefined;
+    return session ? phoneSubline({ worker: workerWords(session.agent_kind), project: whereWords(session.repo), state: companionHeader.word }) : undefined;
+  })();
   const answeredByName = useAuiState((s) => [...s.thread.messages].reverse().map((entry) => entry.metadata?.custom?.answered_by as { companion_id?: string; name?: string } | undefined).find((speaker) => speaker?.name && speaker.companion_id === conversation.data?.companion_id)?.name);
   useEffect(() => {
     const reloadThreads = () => void aui.threads.reload();
@@ -1000,6 +1008,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     assistantReplySignal,
     companionSpeaking,
     companionActivityLine: companionHeader.word,
+    phoneSubline: phoneHeaderLine,
     companionRing: companionHeader.ring,
     onOpenCompanion: openCompanionPane,
     defaultCompanionId,

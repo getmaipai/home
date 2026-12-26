@@ -99,6 +99,7 @@ import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { ActivityGlyph } from "@maipai/ui/src/elements/activity-glyph";
+import { Link } from "react-router-dom";
 import { requestOpenWorkspacePane, useWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import type { PresenceRing } from "@/apps/chat/chatPresence";
 import { companionImageUrl } from "@/apps/chat/companionImage";
@@ -111,6 +112,9 @@ const PinOffIcon = getIcon("pin-off");
 const HistoryIcon = getIcon("history");
 const ArchiveIcon = getIcon("archive");
 const MoreIcon = getIcon("more-horizontal");
+const ChevronLeftIcon = getIcon("chevron-left");
+const ChevronDownIcon = getIcon("chevron-down");
+const BellGlyph = getIcon("bell");
 const DownloadIcon = getIcon("download");
 
 function ChatHeaderRename({ title, onRename, onDone, commitOnBlur = true }: { title: string; onRename: (title: string) => Promise<void>; onDone: () => void; commitOnBlur?: boolean }) {
@@ -329,6 +333,43 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       <Dialog open={startWorkspaceOpen} onOpenChange={setStartWorkspaceOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession conversationId={data.conversationId} onStarted={() => setStartWorkspaceOpen(false)} /></DialogContent></Dialog>
     </>
   );
+  if (onPhone && (shells || companionId)) {
+    // PH1: two lines. A round back control to the chat list, the title with a chevron (its menu is this conversation's actions), a muted line under it,
+    // and two round icons at the end (the bell, then the overflow). Every control is named and 44px or more.
+    const phoneTitle = newScreen ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
+    return (
+      <>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <header className="flex min-h-16 w-full min-w-0 items-center gap-2 px-3 py-2">
+          <Button type="button" variant="outline" size="icon" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
+          <span className="flex shrink-0 items-center justify-center">{media}</span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <DropdownMenu open={open} onOpenChange={setOpen}>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="sm" height="auto" align="start" aria-label={phoneTitle}><span className="truncate">{phoneTitle}</span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" density="compact">
+                <DropdownMenuItem onClick={() => setRenaming(true)}><PencilIcon className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
+                {workspaceItems}
+                <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
+                {exportItems}
+                <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {newScreen ? null : <span className="truncate px-1 text-caption text-muted-foreground">{data.codingSessionId && data.phoneSubline ? data.phoneSubline : name}</span>}
+          </div>
+          <Button asChild variant="outline" size="icon" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
+          <Button type="button" variant="outline" size="icon" shape="pill" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })} onClick={() => setOpen(true)}><MoreIcon className="size-5" /></Button>
+        </header>}</WithCompanion>
+        <Dialog open={renaming} onOpenChange={setRenaming}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>
+            <ChatHeaderRename title={data.title} onRename={data.onRename} onDone={() => setRenaming(false)} commitOnBlur={false} />
+          </DialogContent>
+        </Dialog>
+        {workspacePicker}
+      </>
+    );
+  }
   if (shells || companionId) {
     return (
       <>
