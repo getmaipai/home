@@ -26,7 +26,7 @@ describe("Claude Code row 15: attachments", () => {
     expect(prompt.find((b) => b.type === "image")).toMatchObject({ mimeType: "image/png", data: PNG });
     const file = prompt.find((b) => b.type === "resource" || b.type === "resource_link")!;
     expect(JSON.stringify(file)).toContain("notes.md");
-    await until(async () => ((await (await api.client.get(`/api/code/sessions/${id}`)).json()) as { session: { state: string } }).session.state === "idle"); // the turn ends before the rig is torn down
+    await until(async () => { const v = (await (await api.client.get(`/api/code/sessions/${id}`)).json()) as { session: { state: string } }; return !["queued", "starting", "working"].includes(v.session.state); }); // the turn ends before the rig is torn down
   });
   test("a file outside the session's own folder is refused with a line that says why", async () => {
     const api = await claudeApi("start"); restore = api.restore;
