@@ -49,8 +49,7 @@ export async function encryptFile(plainPath: string, outPath: string, onChunk?: 
     const tag = cipher.getAuthTag();
     const header = Buffer.concat([iv, tag]);
     const fd = await fs.open(outPath, "r+");
-    await fd.write(header, 0, header.length, 0);
-    await fd.close();
+    try { await fd.write(header, 0, header.length, 0); } finally { await fd.close(); }
   } catch {
     await fs.unlink(outPath).catch(() => {});
     throw new Error(`could not read or encrypt ${plainPath}`);
@@ -94,8 +93,13 @@ export async function decryptFile(inPath: string, outPath: string, onChunk?: (ch
     decipher,
     tap(onChunk),
     createWriteStream(outPath, { autoClose: false, mode: 0o600 }),
-  ).catch(() => {
-    throw new Error(`could not decrypt ${inPath}`);
+  ).catch((err: unknown) => {
+    // Only a failed tag check means the key or the archive is wrong. A full disk or a folder that cannot be
+    // written is a different problem, and saying "wrong key" would send the person the wrong way.
+    const code = (err as NodeJS.ErrnoException | null)?.code;
+    const message = err instanceof Error ? err.message : String(err);
+    if (code && /^E[A-Z]+$/.test(code)) throw new Error(`could not write the restored copy of ${inPath} (${code})`, { cause: err });
+    throw new Error(`could not decrypt ${inPath}`, { cause: err instanceof Error ? err : new Error(message) });
   });
 }
 

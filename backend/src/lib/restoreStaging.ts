@@ -145,7 +145,7 @@ export function verifyRestorable(path: string): void {
   try {
     probe = new Database(path, { readonly: true });
   } catch {
-    throw new RestoreRefused("that backup did not open as a database, so it was not staged");
+    throw new RestoreRefused("that backup did not open as a database, so it was not staged. Choose another backup.");
   }
   try {
     // The version is read and checked FIRST, in its own guard. A backup
@@ -157,7 +157,7 @@ export function verifyRestorable(path: string): void {
     try {
       version = (probe.query("PRAGMA user_version").get() as { user_version: number } | undefined)?.user_version ?? 0;
     } catch {
-      throw new RestoreRefused("that file is not a MaiPai Home backup, so it was not staged");
+      throw new RestoreRefused("that file is not a MaiPai Home backup, so it was not staged. Choose another backup.");
     }
     if (version > CURRENT_SCHEMA_VERSION) {
       throw new RestoreRefused(
@@ -178,7 +178,7 @@ export function verifyRestorable(path: string): void {
           | { n: number }
           | undefined)?.n ?? 0;
     } catch {
-      throw new RestoreRefused("that file is not a MaiPai Home backup, so it was not staged");
+      throw new RestoreRefused("that file is not a MaiPai Home backup, so it was not staged. Choose another backup.");
     }
     if (people === 0) {
       throw new RestoreRefused("that backup contains no people, so restoring it would lock everyone out. It was not staged.");
