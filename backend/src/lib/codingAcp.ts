@@ -246,6 +246,8 @@ export interface AcpAgentDeps {
   quietMs?: number;
   /** The longer quiet limit while a tool call is running (a silent test run or build). Default 30 min. */
   quietToolMs?: number;
+  /** Called when a turn fails because the person's sign-in ran out (drop the cached login state). */
+  onLoginLost?(personId: string): void;
   hooks?: AcpWorkerHooks;
   /** The person's model and effort choice for a session, read at every turn so a change mid-session applies from the next message. */
   choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
@@ -366,6 +368,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         if (input.signal.aborted) return {};
         if (error instanceof CodingTurnError) throw error;
         const mapped = deps.hooks?.mapError?.(error, client.stderrTail) ?? acpFailureOf(error, client.stderrTail);
+        // A sign-in that ran out: the cached "connected" is stale, so the next check reads the person's own folder again.
+        if (mapped.reason === "outside_login") deps.onLoginLost?.(personId);
         appendLogLine(`coding acp_failed worker=${deps.worker} session=${input.sessionId} reason=${mapped.reason}`);
         throw mapped;
       } finally {

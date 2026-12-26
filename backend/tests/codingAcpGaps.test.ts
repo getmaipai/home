@@ -78,3 +78,12 @@ describe("G17: a failed turn closes its open steps", () => {
     expect(t.streamed.filter((e) => e.kind === "tool_end").map((e) => e.detail)).toEqual([{ tool_call_id: "e1", status: "error" }]);
   }, 30_000);
 });
+
+describe("a sign-in that ran out drops the cached login", () => {
+  test("onLoginLost is called with the person on outside_login", async () => {
+    const lost: string[] = [];
+    const t = setup("auth", { onLoginLost: (p) => lost.push(p) });
+    await expect(t.run()).rejects.toMatchObject({ reason: "outside_login" });
+    expect(lost).toEqual(["p1"]);
+  }, 30_000);
+});

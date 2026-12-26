@@ -10,6 +10,8 @@ let rootOverride: string | null = null;
 export function __setPersonHomeRootForTests(dir: string | null): void { rootOverride = dir; }
 const root = (): string => rootOverride ?? join(dataDir, "coding-accounts");
 
+/** The folder every person's config home lives under (read only to see who has connected before). */
+export const personHomeRoot = (): string => root();
 function ensure(dir: string): string { mkdirSync(dir, { recursive: true, mode: 0o700 }); chmodSync(dir, 0o700); return dir; }
 function personDir(personId: string): string {
   if (!PERSON_ID.test(personId)) throw new Error("bad_person");

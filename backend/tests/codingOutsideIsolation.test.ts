@@ -194,3 +194,31 @@ describe("the sign-in exchange is never kept", () => {
     for (const f of walk(logsDir)) { const txt = readFileSync(f, "utf8"); expect(txt.includes(CODE) || txt.includes(TOKEN)).toBe(false); }
   });
 });
+
+describe("review fixes", () => {
+  test("after a restart a person who connected before reads as connected once primed, with no first-send 'Not connected'", async () => {
+    const { primeOutsideLogins } = await import("@/lib/codingOutsideCredentials");
+    const { forgetLoginState } = await import("@/lib/codingAccounts");
+    __setLoginProbeForTests(probeByConfigHome);
+    const a = person("adult"); const b = person("adult");
+    writeFileSync(join(personAgentEnv(a.id).CODEX_HOME!, "auth.json"), "x"); personAgentEnv(b.id);
+    forgetLoginState(a.id, "codex"); forgetLoginState(b.id, "codex");
+    expect(accountsCredentialCheck(a.id, "codex")).toBe(false); // cold cache
+    await new Promise((r) => setTimeout(r, 50));
+    __setLoginProbeForTests(probeByConfigHome); // fresh cache, as after a restart
+    await primeOutsideLogins();
+    expect(accountsCredentialCheck(a.id, "codex")).toBe(true);
+    expect(accountsCredentialCheck(b.id, "codex")).toBe(false);
+  });
+  test("Codex limits reach the accounts store with their reset time", () => {
+    const { codexLimitsPayload } = require("@/lib/codingOutsideCredentials");
+    const a = person("adult"); const at = new Date(Date.now() + 3_600_000).toISOString();
+    recordLimits(a, "codex", codexLimitsPayload({ windows: [{ used_percent: 12, window_minutes: 300, resets_at: at }] }));
+    expect(limitsFor(a).codex!.windows[0]).toMatchObject({ used_percent: 12, resets_at: at.replace(/\.\d+Z$/, ".000Z") });
+  });
+  test("an outside worker on a paired computer is refused at create, in plain words", async () => {
+    setOutsideCredentialCheck(() => true);
+    const a = person("adult");
+    expect(() => createCodingSession(a, input({ worker: "codex", environment_id: "computer:pcnothere1" }))).toThrow(/paired computer|computer/i);
+  });
+});

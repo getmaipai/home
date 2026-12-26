@@ -5,10 +5,10 @@ import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { createCodexHooks, codexChoiceOf, codexInstalledVersion } from "@/lib/codingAcpCodex";
-import { recordLimits } from "@/lib/codingAccounts";
+import { forgetLoginState, recordLimits } from "@/lib/codingAccounts";
 import { claudeCodeHooks } from "@/lib/codingWorkers/claudeCode";
 import { ACP_WORKERS, createAcpAgent } from "@/lib/codingAcp";
-import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
+import { accountsCredentialCheck, codexLimitsPayload, primeOutsideLogins } from "@/lib/codingOutsideCredentials";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { codingWorkspace } from "@/lib/codingShare";
 import { audienceBand } from "@/lib/audience";
@@ -54,14 +54,16 @@ export function startCodingRuntime(): void {
   // Claude Code and Codex run through one ACP client; an adult check stands before every turn (a child or teen never reaches an outside agent).
   const agents = Object.fromEntries(ACP_WORKERS.map((worker) => [worker, createAcpAgent({
     worker,
-    ...(worker === "codex" ? { hooks: createCodexHooks({ installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", Object.fromEntries(limits.windows.map((w, i) => [i === 0 ? "primary" : "secondary", { used_percent: w.used_percent, window_minutes: w.window_minutes, resets_at: w.resets_at }]))); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => { const e = codexChoiceOf(personId, sessionId).effort; return e ? { effort: e } : {}; } } : {}),
+    ...(worker === "codex" ? { hooks: createCodexHooks({ installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", codexLimitsPayload(limits)); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => { const e = codexChoiceOf(personId, sessionId).effort; return e ? { effort: e } : {}; } } : {}),
     ...(worker === "claude-code" ? { hooks: claudeCodeHooks({ modelOf: (sessionId) => workerChoiceOf(sessionId).model_id, modeOf: (sessionId) => db.select({ mode: codingSessions.mode }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.mode ?? "ask" }), choices: ({ sessionId }: { personId: string; sessionId: string }) => { const e = workerChoiceOf(sessionId).effort; return e ? { effort: e } : {}; } } : {}),
+    onLoginLost: (personId: string) => forgetLoginState(personId, worker === "codex" ? "codex" : "claude_code"),
     workspaceOf: ({ personId, sessionId }) => codingWorkspace(personId, sessionId),
     personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
     mayUseOutside: (personId) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return !!who && audienceBand(who) === "adult"; },
   })]));
   // Outside agents are off until a person sets up their own account in the credentials center (Settings, Accounts); checked at every send.
   setOutsideCredentialCheck(accountsCredentialCheck);
+  void primeOutsideLogins().catch(() => undefined);
   setCodingRuntime({ agent, computerAgent, agents, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
   watchCodingKillSwitch();
 }

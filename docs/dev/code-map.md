@@ -857,11 +857,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingNetworkAllowlist.ts` | NETWORK_ALLOWLIST_KEY, MAX_ALLOWED_HOSTS, DEFAULT_MODE_WARNING, parseNetworkAllowlist, householdAllowedHosts, allowedHostsForPerson |
 | `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, OPENCODE_CONFIG_HOME, OPENCODE_TOOL_DIR, ASK_PERSON_TOOL |
 | `backend/src/lib/codingOutside.ts` | outsideNoticeFor, setOutsideCredentialCheck, outsideCredentialReady, outsideSetupLine, recordContextMeter, contextMeterOf |
-| `backend/src/lib/codingOutsideCredentials.ts` | accountsCredentialCheck |
+| `backend/src/lib/codingOutsideCredentials.ts` | accountsCredentialCheck, primeOutsideLogins, codexLimitsPayload |
 | `backend/src/lib/codingOutsideLogin.ts` | __setLoginSpawnerForTests, startConnect, disconnect |
 | `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
-| `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personAgentEnv, disconnectPersonLogin, personHomeFor |
+| `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personHomeRoot, personAgentEnv, disconnectPersonLogin, personHomeFor |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, MAX_UNATTENDED_APPROVAL_ASKS, SANDBOX_PROMPT, CODE_AGENT_MANIFEST, mapPiEvent |
 | `backend/src/lib/codingProjectGit.ts` | ProjectGitError, validBranch, CHECKPOINT_REF_PREFIX, git, isRepoRoot, hasCommits |
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |

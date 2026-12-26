@@ -265,6 +265,8 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const environmentId = body.environment_id.startsWith("computer:") ? `cenv-${body.environment_id.slice("computer:".length)}` : body.environment_id;
   let computerFolder: string | null = null;
   if (body.environment_id.startsWith("computer:") || computerOfEnvironment(environmentId)) {
+    // An outside agent runs on this home with its own folder; a paired computer runs its own agent, so the two never mix under one label.
+    if (body.worker && body.worker !== "local") throw new CodingSessionError("bad_input", "Claude Code and Codex run on this home, not on a paired computer. Pick this home as the place, or use the local coder on the computer.");
     // Only a computer an admin gave this person, and only a folder of that grant the computer reports right now.
     const computer = listOwnComputers(person.id).find((c) => `cenv-${c.id}` === environmentId);
     if (!computer) throw new CodingSessionError("bad_input", "You have no access to that computer. Ask an admin to give it to you, then start the session again.");
