@@ -25,9 +25,9 @@ import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMess
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
-import { listCodingMessages } from "@/lib/codingTranscript";
 import { readCodingMessagePageFromParts, readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
-import { codingChangeGeneration, framesAfter, waitForCodingChange } from "@/lib/codingStream";
+import { codingChangeGeneration, waitForCodingChange } from "@/lib/codingStream";
+import { newStreamState, streamDelta } from "@/lib/codingStreamDelta";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
@@ -202,10 +202,10 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
   let stopStream = () => undefined;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      const encoder = new TextEncoder(); let cursor = query.data.after;
+      const encoder = new TextEncoder(); const state = newStreamState(query.data.after);
       // CODE-08 step 5c: only the replay (a stream that starts at 0, its first read) may come from the chat copy; the source is chosen before the first byte and every later read, and every cursor reconnect, uses the old reader.
       let replay = query.data.after === 0;
-      let previous = new Map<number, string>(); let closed = false;
+      let closed = false;
       stopStream = () => { closed = true; };
       const write = (value: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`));
       void (async () => {
@@ -214,14 +214,10 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
             const generation = codingChangeGeneration(id);
             const current = getCodingSession(person, id);
             if (!current || current.archived_at || current.state === "archived") { write({ type: "end" }); break; }
-            const messages = replay ? readCodingMessagesFromParts(id, person) : listCodingMessages(person.id, id);
+            // Only the replay reads the whole transcript; every later wake reads the new tail and the messages the change journal names.
+            const initial = replay ? readCodingMessagesFromParts(id, person) : undefined;
             replay = false;
-            for (const frame of framesAfter(messages, cursor)) { write(frame); cursor = frame.seq; previous.set(frame.seq, JSON.stringify(frame.data.parts)); }
-            // A seq cursor cannot resume an old message revision. Within this connection, send updates when stored parts change.
-            for (const message of messages) {
-              const parts = JSON.stringify(message.parts), old = previous.get(message.seq);
-              if (old !== undefined && old !== parts) { write({ seq: message.seq, type: "coding_message_update", data: message }); previous.set(message.seq, parts); }
-            }
+            for (const frame of streamDelta(person, id, state, generation, initial).frames) write(frame);
             const beforeWait = codingChangeGeneration(id);
             await waitForCodingChange(id, abort, 15_000, generation);
             if (!abort.aborted && codingChangeGeneration(id) === beforeWait) write({ type: "heartbeat" });

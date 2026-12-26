@@ -1,6 +1,6 @@
 // CODE-AGENT-01: a Code session's transcript, stored like a conversation's message list in part form. Every part is credential-redacted on the way in
 // (lib/codingRedact.ts); what is stored is what the page shows, so a leaked token is never recoverable from disk.
-import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { codingMessages } from "@/db/schema";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
@@ -54,7 +54,7 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
   // CODE-08 step C: with coding.write_parts_first ON both tables are written in one transaction, copy first. A message that cannot be placed falls through to the old order below.
   if (partsFirstOn()) {
     const stored = appendPartsFirst({ sessionId: input.sessionId, personId: input.personId, role: input.role, parts: clean.value, id });
-    if (stored) { notifyCodingChange(input.sessionId); return { id, seq: stored.seq, redacted: clean.found }; }
+    if (stored) { notifyCodingChange(input.sessionId, id); return { id, seq: stored.seq, redacted: clean.found }; }
   }
   // The seq is taken and used inside one BEGIN IMMEDIATE transaction (the write lock is held from the MAX(seq) read to the insert), so two processes on one hub.db can never read the same top.
   // Inside an outer transaction (a savepoint) the outer one already holds that lock. A failed insert rolls back and rethrows the same error; the seq is only a number read, nothing is consumed.
@@ -65,7 +65,7 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
     return next;
   });
   writeThroughCodingMessage(id);
-  notifyCodingChange(input.sessionId);
+  notifyCodingChange(input.sessionId, id);
   return { id, seq, redacted: clean.found };
 }
 
@@ -73,10 +73,10 @@ export function appendCodingMessage(input: { sessionId: string; personId: string
 export function replaceCodingMessageParts(personId: string, messageId: string, parts: CodingPart[]): void {
   const clean = redactDeep(parts);
   const row = db.select({ sessionId: codingMessages.sessionId }).from(codingMessages).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).get();
-  if (row && partsFirstOn() && replacePartsFirst(personId, messageId, row.sessionId, clean.value)) { notifyCodingChange(row.sessionId); return; }
+  if (row && partsFirstOn() && replacePartsFirst(personId, messageId, row.sessionId, clean.value)) { notifyCodingChange(row.sessionId, messageId); return; }
   bumpTranscriptGeneration();
   db.update(codingMessages).set({ parts: clean.value as unknown as Record<string, unknown>[], hlc: nextHlc() }).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).run();
-  if (row) { writeThroughCodingMessage(messageId); notifyCodingChange(row.sessionId); }
+  if (row) { writeThroughCodingMessage(messageId); notifyCodingChange(row.sessionId, messageId); }
 }
 
 export const toWire = (r: typeof codingMessages.$inferSelect): CodingMessageWire => ({ id: r.id, session_id: r.sessionId, seq: r.seq, role: r.role, parts: r.parts as unknown as CodingPart[], created_at: r.createdAt });
@@ -88,6 +88,12 @@ export function listCodingMessages(personId: string, sessionId: string): CodingM
 /** W2-E: only the messages newer than `after` (seq greater than it), oldest first. The poll cursor: an empty tail is an empty list. */
 export function listCodingMessagesAfter(personId: string, sessionId: string, after: number): CodingMessageWire[] {
   return db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId), gt(codingMessages.seq, after))).orderBy(asc(codingMessages.seq)).all().map(toWire);
+}
+
+/** Track 5: just these messages (by id) of one session, oldest first; an id from another session or person is not returned. */
+export function listCodingMessagesByIds(personId: string, sessionId: string, ids: string[]): CodingMessageWire[] {
+  if (!ids.length) return [];
+  return db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId), inArray(codingMessages.id, ids))).orderBy(asc(codingMessages.seq)).all().map(toWire);
 }
 
 /** W2-E: one page of at most `limit` messages older than `before` (seq less than it), returned oldest first. `has_earlier` is true while a message sits below the window, so the reader knows whether another page is worth asking for. With no `before`, the newest window of the whole transcript. */

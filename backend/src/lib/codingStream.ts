@@ -5,9 +5,20 @@ type Waiter = { resolve: () => void; signal: AbortSignal };
 const listeners = new Map<string, Set<Waiter>>();
 const generations = new Map<string, number>();
 
-/** Wake readers after a persisted transcript change. */
-export function notifyCodingChange(sessionId: string): void {
-  generations.set(sessionId, (generations.get(sessionId) ?? 0) + 1);
+// A short per-session journal of which message each change touched, so a woken stream reads those rows and the new tail, not the whole transcript.
+// A change with no message id (or a reader that fell behind the journal) is "unknown": the reader falls back to one full read.
+type JournalEntry = { generation: number; messageId: string | null };
+const journals = new Map<string, JournalEntry[]>();
+const JOURNAL_MAX = 256;
+
+/** Wake readers after a persisted transcript change. `messageId` names the one message whose parts changed or were appended. */
+export function notifyCodingChange(sessionId: string, messageId: string | null = null): void {
+  const generation = (generations.get(sessionId) ?? 0) + 1;
+  generations.set(sessionId, generation);
+  const journal = journals.get(sessionId) ?? [];
+  journal.push({ generation, messageId });
+  if (journal.length > JOURNAL_MAX) journal.splice(0, journal.length - JOURNAL_MAX);
+  journals.set(sessionId, journal);
   const set = listeners.get(sessionId);
   if (!set) return;
   listeners.delete(sessionId);
@@ -35,6 +46,21 @@ export function waitForCodingChange(sessionId: string, signal: AbortSignal, time
     set.add(waiter);
     signal.addEventListener("abort", finish, { once: true });
   });
+}
+
+/** The message ids changed after `generation`; `complete` is false when the journal cannot say (it was trimmed, or a change named no message). */
+export function codingChangesSince(sessionId: string, generation: number): { ids: Set<string>; complete: boolean } {
+  const now = generations.get(sessionId) ?? 0;
+  const ids = new Set<string>();
+  if (now === generation) return { ids, complete: true };
+  const journal = journals.get(sessionId) ?? [];
+  if (!journal.length || journal[0]!.generation > generation + 1) return { ids, complete: false };
+  for (const entry of journal) {
+    if (entry.generation <= generation) continue;
+    if (!entry.messageId) return { ids, complete: false };
+    ids.add(entry.messageId);
+  }
+  return { ids, complete: true };
 }
 
 export function codingChangeGeneration(sessionId: string): number { return generations.get(sessionId) ?? 0; }
