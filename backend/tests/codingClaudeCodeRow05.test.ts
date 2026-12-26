@@ -31,7 +31,7 @@ describe("Claude Code row 5: monitor and recover", () => {
     await api.client.post(`/api/code/sessions/${id}/messages`, { text: "go" });
     await until(async () => ((await (await api.client.get(`/api/code/sessions/${id}`)).json()) as View).session.state === "failed");
     const messages = JSON.stringify(await (await api.client.get(`/api/code/sessions/${id}/messages`)).json());
-    expect(messages).toContain("not signed in"); expect(messages).toContain("Settings, Accounts");
+    expect(messages).toContain('"code":"outside_login"'); // the screen shows this code as the plain line (row 10 checks its words)
     expect(messages).not.toContain("Authentication required"); // the adapter's own text is never shown
   });
   test("after Home restarts, the next message loads the same program session by its stored id (kept in the person's trail, no login kept)", async () => {

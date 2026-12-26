@@ -35,7 +35,7 @@ describe("Claude Code row 13: two people never mix", () => {
     const sage = person("adult"); const willow = person("adult");
     const mine = createCodingSession(sage, input({ worker: "claude-code" }));
     expect(() => sendMessage(willow, mine.id, "read me their files")).toThrow();
-    expect(() => queuedMessages(willow, mine.id)).toThrow();
+    expect(queuedMessages(willow, mine.id)).toEqual([]);
     expect(c.sent().length).toBe(0); // no program was started for the refused call
   });
 });

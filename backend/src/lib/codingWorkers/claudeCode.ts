@@ -17,7 +17,7 @@ export const CLAUDE_OPTION = { model: "model", effort: "effort", mode: "mode" } 
  * Works alone follows its own rules. `auto`, `acceptEdits` and `bypassPermissions` are never used: they would act with no ask.
  */
 /** What "send now" does for Claude Code, said plainly (the adapter can queue prompts itself, but Home starts one program per turn and keeps its own queue). */
-export const CLAUDE_SEND_NOW = "Claude Code takes one message at a time here: send now stops the run in flight and sends your message on the same session.";
+export const CLAUDE_SEND_NOW = "Claude Code takes one message at a time here: send now stops the run at its next finished step and sends your message on the same session.";
 
 export function claudeModeFor(homeMode: string | null | undefined): "default" | "plan" { return homeMode === "plan" ? "plan" : "default"; }
 
@@ -77,7 +77,12 @@ export function claudeFailureOf(error: unknown, stderrTail = ""): CodingTurnErro
 export async function turnRemoteControlOff(client: AcpClient, sessionId: string, tries = 8, waitMs = 750): Promise<boolean> {
   for (let i = 0; i < tries; i++) {
     try { await client.request("session/prompt", { sessionId, prompt: [{ type: "text", text: "/remote-control off" }] }, 30_000); return true; }
-    catch (error) { if (!(error instanceof AcpError) || error.code !== -32600) return false; await new Promise((r) => setTimeout(r, waitMs)); }
+    catch (error) {
+      // A failure with a known reason (not signed in, limit reached) ends the turn here: the person's own message is never sent after it.
+      if (claudeFailureOf(error)) throw error;
+      if (!(error instanceof AcpError) || error.code !== -32600) return false;
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
   }
   return false;
 }
