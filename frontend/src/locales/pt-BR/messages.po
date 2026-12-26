@@ -152,7 +152,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:71
-#: src/shell/ChatWorkspaceCards.tsx:32
+#: src/shell/ChatWorkspaceCards.tsx:39
 msgid "{added} added, {modified} modified, {deleted} deleted"
 msgstr ""
 
@@ -473,7 +473,7 @@ msgid "{count} failed"
 msgstr "{count} com erro"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceCards.tsx:32
+#: src/shell/ChatWorkspaceCards.tsx:39
 msgid "{count} files changed"
 msgstr ""
 
@@ -3743,7 +3743,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/useSelfEditConfirm.tsx:39
 #: src/apps/setup/SetupWizard.tsx:471
-#: src/shell/ChatWorkspaceCards.tsx:27
+#: src/shell/ChatWorkspaceCards.tsx:34
 msgid "Allow"
 msgstr ""
 
@@ -4396,8 +4396,8 @@ msgstr ""
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
 #: src/apps/setup/HostTuneStep.tsx:128
-#: src/shell/ChatWorkspaceCards.tsx:32
-#: src/shell/ChatWorkspaceCards.tsx:32
+#: src/shell/ChatWorkspaceCards.tsx:39
+#: src/shell/ChatWorkspaceCards.tsx:39
 #: src/shell/library/TranscriptFindReplace.tsx:109
 #: src/shell/pages/UpdatesPage.tsx:200
 msgid "Apply"
@@ -6045,7 +6045,7 @@ msgstr ""
 #: src/apps/setup/SetupReviewPage.tsx:67
 #: src/apps/setup/StorageStep.tsx:32
 #: src/apps/setup/StorageStep.tsx:190
-#: src/shell/ChatWorkspaceCards.tsx:32
+#: src/shell/ChatWorkspaceCards.tsx:39
 #: src/shell/components/DataTableRowActions.tsx:53
 #: src/shell/pages/ActivityPage.tsx:243
 #: src/shell/pages/ActivityPage.tsx:268
@@ -12217,7 +12217,7 @@ msgid "area.Does the operating system need updates?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceCards.tsx:27
+#: src/shell/ChatWorkspaceCards.tsx:34
 msgid "Don't allow"
 msgstr ""
 
@@ -15792,6 +15792,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/SessionList.tsx:85
 msgid "Hide sessions"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceFooter.tsx:14
+msgid "Hide status"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24710,6 +24715,11 @@ msgid "No power reading"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceTabs.tsx:32
+msgid "No preview running. A page the agent starts shows here."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/PriceWatchesView.tsx:57
 msgid "No price read yet"
 msgstr ""
@@ -28898,6 +28908,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:126
+#: src/shell/ChatWorkspaceTabs.tsx:32
 #: src/shell/library/TranscriptFindReplace.tsx:107
 #: src/shell/pages/companionFlow/AnimateStep.tsx:134
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:231
@@ -32801,7 +32812,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:92
-#: src/shell/ChatWorkspaceCards.tsx:28
+#: src/shell/ChatWorkspaceCards.tsx:35
 #: src/shell/library/LibraryViewer.tsx:210
 #: src/shell/library/LibraryViewer.tsx:210
 #: src/shell/pages/companionFlow/TryItChat.tsx:43
@@ -33780,6 +33791,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/SessionList.tsx:85
 msgid "Show sessions"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/ChatWorkspaceFooter.tsx:14
+msgid "Show status"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -36799,7 +36815,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:194
 #: src/apps/code/TerminalPane.tsx:65
-#: src/shell/ChatWorkspaceTabs.tsx:28
+#: src/shell/ChatWorkspaceTabs.tsx:30
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -41015,7 +41031,7 @@ msgid "Unarchive"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceTabs.tsx:33
+#: src/shell/ChatWorkspaceTabs.tsx:37
 msgid "Unattended"
 msgstr ""
 
@@ -44623,7 +44639,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandTaskPage.tsx:91
-#: src/shell/ChatWorkspaceCards.tsx:28
+#: src/shell/ChatWorkspaceCards.tsx:35
 #, needs-review
 msgid "Your answer"
 msgstr "Sua resposta"
