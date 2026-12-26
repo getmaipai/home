@@ -65,7 +65,7 @@ cd "$T" || exit 97
 timeout 600 nice bun install --frozen-lockfile >/dev/null 2>&1 || { echo "remote-workbench: bun install failed on the remote"; exit 96; }
 echo "$SHA" > .workbench-commit
 run=(nice); command -v taskset >/dev/null 2>&1 && run=(taskset -c "$CORES" nice)
-timeout 300 "${run[@]}" bash scripts/dev.sh start --own --no-stack --port "$PORT" 2>&1 | grep -v "^Data:\|log:" | tail -6
+MAIPAI_DEV_REPLAY=1 timeout 300 "${run[@]}" bash scripts/dev.sh start --own --no-stack --port "$PORT" 2>&1 | grep -v "^Data:\|log:" | tail -6
 REMOTE
     } | remote; rc=$?
     [ "$rc" = 0 ] || { say "the demo hub did not start on the remote (exit $rc); the lines above say why."; exit 1; }

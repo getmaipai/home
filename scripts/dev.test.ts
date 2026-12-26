@@ -187,3 +187,12 @@ describe("RELIABILITY-PREVENT-05: dev hubs may use the live Stack on purpose", (
     for (const line of launch) expect(line).toContain("MAIPAI_ALLOW_LIVE_STACK=1");
   });
 });
+
+describe("demo hub replay agent (Q1-QUEUEDCHIP)", () => {
+  test("a private demo hub can ask for the replay agent, and the remote demo hub does", async () => {
+    const dev = await Bun.file(join(import.meta.dir, "dev.sh")).text();
+    expect(dev).toContain('MAIPAI_WORKBENCH="${MAIPAI_DEV_REPLAY:-$workbench}"');
+    const remote = await Bun.file(join(import.meta.dir, "jobs", "remote-workbench.sh")).text();
+    expect(remote).toMatch(/MAIPAI_DEV_REPLAY=1 timeout 300 .*bash scripts\/dev\.sh start --own/);
+  });
+});

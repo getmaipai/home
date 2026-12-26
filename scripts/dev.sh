@@ -395,7 +395,7 @@ case "$action" in
       cd "$root/backend"
       hub_coding_root="$(coding_root_for_hub)"
       [[ -z "$hub_coding_root" ]] || export MAIPAI_CODING_ROOT="$hub_coding_root"
-      MAIPAI_WORKBENCH="$workbench" MAIPAI_TEST_ALLOW_MULTIPLE_HUBS=1 MAIPAI_MDNS=off MAIPAI_LAN_EXPOSURE=loopback PORT="$backend_port" \
+      MAIPAI_WORKBENCH="${MAIPAI_DEV_REPLAY:-$workbench}" MAIPAI_TEST_ALLOW_MULTIPLE_HUBS=1 MAIPAI_MDNS=off MAIPAI_LAN_EXPOSURE=loopback PORT="$backend_port" \
         MAIPAI_DATA_DIR="$hub" MAIPAI_ALLOW_LIVE_STACK=1 MAIPAI_BACKUP_DIR="$hub/backups" MAIPAI_KEYSTORE_BACKEND=file \
         MAIPAI_TTS_DISABLE_SPAWN=1 MAIPAI_WYOMING_PORT=0 MAIPAI_BACKGROUND_URL=http://127.0.0.1:1 \
         MAIPAI_LLAMA_SERVER_URL= MAIPAI_EMBED_URL= MAIPAI_HUB_LOCK_PATH="$hub.lock" \
