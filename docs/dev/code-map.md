@@ -212,7 +212,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
 | `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab, PlanTab |
-| `frontend/src/apps/code/SessionView.tsx` | leadingMessages, SessionView |
+| `frontend/src/apps/code/SessionView.tsx` | leadingMessages, stageStart, SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
 | `frontend/src/apps/code/UnattendedTab.tsx` | UnattendedTab |
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
@@ -411,7 +411,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/activityRows.tsx` | isFinished, ACTIVITY_CARD_KIND, stateWord, actionLabel, sourceName, lineOf |
 | `frontend/src/shell/ambientRing.tsx` | AMBIENT_DONE_CLEARED_EVENT, ambientRingFromWake, effectiveAmbientRing, backgroundAmbientRing, chatAmbientRing, AmbientRingProvider |
 | `frontend/src/shell/audioSessionContext.tsx` | AudioSessionProvider, useAudioSession, useAudioSessionState, useMiniBar, useAudioRegistration |
-| `frontend/src/shell/chatSearch/ChatFindInSession.tsx` | ChatFindInSession |
+| `frontend/src/shell/chatSearch/ChatFindInSession.tsx` | FIND_IN_SESSION_EVENT, ChatFindInSession |
 | `frontend/src/shell/chatSearch/ChatSearchResults.tsx` | CHAT_SEARCH_MIN_CHARS, ChatSearchResults |
 | `frontend/src/shell/codeAlias.tsx` | CodeAlias |
 | `frontend/src/shell/companionWork.tsx` | readWorkSeenAt, markCompanionWorkSeen, companionWorkMarker, useWorkSeenAt, useCompanionWorkMarker, CompanionWorkAvatar |
