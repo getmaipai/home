@@ -1,4 +1,4 @@
-import { Children, Fragment, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 // M6: the kit's "Jump to latest" pill is absolutely placed at `top: calc(-3.5rem - var(--thread-scroll-to-bottom-offset))` of the thread's
 // sticky footer, so with no offset it hangs 56 px above the footer, on the transcript. While the pill shows, the footer's queue slot starts
@@ -22,11 +22,4 @@ function subscribe(onChange: () => void): () => void {
 export function useJumpBand(): ReactNode {
   const showing = useSyncExternalStore(subscribe, pillShowing, () => false);
   return showing ? <div data-slot="thread-jump-band" aria-hidden="true" className="h-11 shrink-0" /> : null;
-}
-
-/** The footer queue slot's one stack: the Jump band first, then the content, capped at 40% of the height and scrolling inside itself so a strip of transcript stays above the dock at every width. Content that draws nothing leaves the slot empty (the kit hides an empty slot). */
-export function DockQueue({ children }: { children?: ReactNode }) {
-  const band = useJumpBand();
-  const filled = Children.toArray(children).length > 0;
-  return <Fragment>{band}{filled ? <div data-slot="dock-queue" className="max-h-[40dvh] overflow-y-auto overflow-x-hidden overscroll-contain">{children}</div> : null}</Fragment>;
 }

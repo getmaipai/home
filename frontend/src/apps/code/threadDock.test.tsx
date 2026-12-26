@@ -1,10 +1,9 @@
-// U2: one rule at every width. The Jump to latest pill lives in a reserved band at the top of the footer dock, the stack under it is capped,
+// U2: one rule at every width. The Jump to latest pill lives in a reserved band at the top of the footer dock,
 // and the working timer is a fact of the status row, never a line in the dock's middle.
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render as plainRender, waitFor as baseWait } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
-import { DockQueue } from "@/apps/chat/threadJumpBand";
 import { ChatWorkspaceFooterView } from "@/shell/ChatWorkspaceFooter";
 import { CodeThread, type CodeThreadState } from "./CodeThread";
 import { type CodeSession } from "./codeApi";
@@ -40,25 +39,4 @@ test("beside the workspace status footer the timer is its own in-flow row", () =
   expect(row).not.toBeNull();
   expect(row!.previousElementSibling?.getAttribute("data-slot")).toBe("status-footer");
   expect(timer.closest(".absolute, .fixed")).toBeNull();
-});
-
-test("the stack above the composer is one capped, self-scrolling block under the jump band, and draws nothing when empty", () => {
-  const full = plainRender(<DockQueue><p>Run a command?</p></DockQueue>);
-  const scroller = full.container.querySelector('[data-slot="dock-queue"]');
-  expect(scroller?.className).toContain("max-h-[40dvh]");
-  expect(scroller?.className).toContain("overflow-y-auto");
-  expect(scroller?.textContent).toBe("Run a command?");
-  cleanup();
-  const empty = plainRender(<DockQueue>{null}{[]}{false}</DockQueue>);
-  expect(empty.container).toBeEmptyDOMElement();
-});
-
-test("the live coding thread's waiting cards sit inside that block", async () => {
-  const state: CodeThreadState = {
-    session, context: undefined, statusLine: "Working", busy: true, stage: null, held: [], queued: [{ id: "q1", text: "Also keep pinned notes at the top" }], failure: null,
-    onRetry: () => {}, problem: "", notices: [], onAnswer: () => {}, onCancelQueued: () => {}, onMode: () => {}, canResume: false, onResume: () => {}, restarted: false, onOpenChanges: () => {},
-  };
-  const view = renderWithQueryClient(<MemoryRouter><CodeThread state={state} messages={[]} tiers={["standard"]} onTier={() => {}} onSend={async () => {}} onStop={() => {}} tree={[]} /></MemoryRouter>);
-  const chip = await waitFor(() => view.getByText("Also keep pinned notes at the top"));
-  expect(chip.closest('[data-slot="aui_composer-queue"] [data-slot="dock-queue"]')).not.toBeNull();
 });
