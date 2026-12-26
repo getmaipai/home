@@ -102,6 +102,18 @@ const DEMOS: Demo[] = [
   ] },
 ];
 
+/** The hub's own project and worktree records for a demo session's folder, so the Projects screens read /api/code/projects. The folder is not on disk: a worktree answers `exists: false` and the screens say so. */
+function seedDemoProject(db: Database, d: Demo, personId: string, now: number): void {
+  const at = new Date(now).toISOString(); const hlc = `${now}:0:codedemo`;
+  const projectId = `proj-demo${d.folder.split("-")[0]}`;
+  db.query("INSERT OR IGNORE INTO coding_projects (id, person_id, computer_id, name, kind, path, remote_url, default_branch, created_at, provenance, hlc, updated_at) VALUES ($id, $p, NULL, $name, 'repo', $path, $remote, 'main', $at, 'Added in Home', $hlc, $at)")
+    .run({ $id: projectId, $p: personId, $name: d.folder, $path: `projects/${d.folder}`, $remote: `https://example.com/example/${d.folder}.git`, $at: at, $hlc: hlc });
+  const branch = `maipai/${d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30)}`;
+  const finished = d.state === "done";
+  db.query("INSERT OR IGNORE INTO coding_worktrees (id, project_id, person_id, session_id, branch, base_branch, state, checkpoints, created_at, finished_at, provenance, hlc, updated_at) VALUES ($id, $proj, $p, $s, $branch, 'main', $state, '[]', $at, $fin, 'Added in Home', $hlc, $at)")
+    .run({ $id: `wtree-${d.id.slice(6)}`, $proj: projectId, $p: personId, $s: d.id, $branch: branch, $state: finished ? "finished" : "active", $at: new Date(now - d.minutesAgo * 60_000).toISOString(), $fin: finished ? at : null, $hlc: hlc });
+}
+
 /** The demo chat that starts as plain talk and turns into the coding session above, in the same thread. */
 const HANDOFF_CHAT = { id: "conv-demohandoff", title: "The website footer", sessionId: "csess-demohandoff", turns: [
   { user: "The links at the bottom of the clover site feel out of date. What would you check?", reply: "I would look at where each link points first, then at the labels. Old page names are the usual cause." },
@@ -119,6 +131,7 @@ export function seedCodeDemoSessions(db: Database, personId: string, companionId
     const last = iso(now - d.minutesAgo * 60_000);
     const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
       .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(changesOf(d.id, d.changes)), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
+    seedDemoProject(db, d, personId, now);
     if (made.changes === 0) continue;
     withChanges(d).forEach((m, i) => {
       db.query("INSERT OR IGNORE INTO coding_messages (id, session_id, person_id, seq, role, parts, created_at, hlc) VALUES ($id, $s, $p, $seq, $role, $parts, $at, $hlc)")

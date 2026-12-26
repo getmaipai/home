@@ -34,7 +34,7 @@ export function ProjectList({ rows, onPick }: { rows: readonly ProjectRow[]; onP
 
 /** The three most recently used projects with the computer and the branch last worked on (Projects data; a project never used has its base branch). */
 export function recentProjectRows(groups: readonly ComputerGroup[]): ProjectRow[] {
-  return groups.filter((group) => group.online).flatMap((group) => group.projects.map((project) => ({ key: project.id, project: project.name, computer: group.name, branch: project.sessions[0]?.branch ?? project.baseBranch, at: project.lastActivityAt ?? "" })))
+  return groups.flatMap((group) => group.projects.map((project) => ({ key: project.id, project: project.name, computer: group.name, branch: project.sessions[0]?.branch ?? project.baseBranch, at: project.lastActivityAt ?? "" })))
     .sort((a, b) => b.at.localeCompare(a.at) || a.project.localeCompare(b.project)).slice(0, 3).map(({ at: _at, ...row }) => row);
 }
 

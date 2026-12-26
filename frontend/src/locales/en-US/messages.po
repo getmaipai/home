@@ -173,6 +173,11 @@ msgid "{ads} of ads will be skipped"
 msgstr "{ads} of ads will be skipped"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:39
+msgid "{ahead} ahead, {behind} behind {base}"
+msgstr "{ahead} ahead, {behind} behind {base}"
+
+#. js-lingui-explicit-id
 #: src/shell/skip/skipPlan.ts:66
 msgid "{amount} saved"
 msgstr "{amount} saved"
@@ -284,7 +289,7 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr "{count, plural, one {# face sample saved.} other {# face samples saved.}}"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:66
+#: src/apps/projects/WorktreeRow.tsx:17
 #: src/shell/sidebar/sidebarRows.ts:62
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# file changed} other {# files changed}}"
@@ -465,6 +470,11 @@ msgstr "{count, plural, one {Make a sound} other {Make # sounds}}"
 #: src/apps/settings/UsersSection.tsx:230
 msgid "{count, plural, one {Remove # person from your household?} other {Remove # people from your household?}}"
 msgstr "{count, plural, one {Remove # person from your household?} other {Remove # people from your household?}}"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:25
+msgid "{count, plural, one {Removed # finished worktree.} other {Removed # finished worktrees.}}"
+msgstr "{count, plural, one {Removed # finished worktree.} other {Removed # finished worktrees.}}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:762
@@ -2108,7 +2118,7 @@ msgid "A few things to pick up"
 msgstr "A few things to pick up"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:41
+#: src/apps/projects/ProjectDetailPage.tsx:67
 #: src/apps/projects/ProjectsPage.tsx:34
 msgid "A folder with no repository"
 msgstr "A folder with no repository"
@@ -2324,9 +2334,9 @@ msgid "A private browser that runs on your hub. Watch it, or take over to sign i
 msgstr "A private browser that runs on your hub. Watch it, or take over to sign in."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:48
-msgid "A project is a folder or repository on one of your computers. Sessions work in their own copy of it, so your files stay as they are until you apply a change."
-msgstr "A project is a folder or repository on one of your computers. Sessions work in their own copy of it, so your files stay as they are until you apply a change."
+#: src/apps/projects/AddProjectForm.tsx:39
+msgid "A project is a folder or repository in your projects folder on this hub. Sessions work in their own copy of it, so your files stay as they are until you commit a change."
+msgstr "A project is a folder or repository in your projects folder on this hub. Sessions work in their own copy of it, so your files stay as they are until you commit a change."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2558
@@ -2887,7 +2897,7 @@ msgid "Add a few more descriptors, such as the mood or the genre."
 msgstr "Add a few more descriptors, such as the mood or the genre."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:52
+#: src/apps/projects/AddProjectForm.tsx:43
 msgid "Add a folder"
 msgstr "Add a folder"
 
@@ -2917,7 +2927,7 @@ msgid "Add a place"
 msgstr "Add a place"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:47
+#: src/apps/projects/AddProjectForm.tsx:38
 msgid "Add a project"
 msgstr "Add a project"
 
@@ -3040,7 +3050,7 @@ msgid "Add connector"
 msgstr "Add connector"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:80
+#: src/apps/projects/AddProjectForm.tsx:74
 msgid "Add folder"
 msgstr "Add folder"
 
@@ -3072,7 +3082,7 @@ msgid "Add or replace recordings, add a whisper or angry one, or clean the sound
 msgstr "Add or replace recordings, add a whisper or angry one, or clean the sound. The voice keeps its name and everyone and every robot using it keeps it."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectsPage.tsx:77
+#: src/apps/projects/ProjectsPage.tsx:75
 msgid "Add project"
 msgstr "Add project"
 
@@ -3790,7 +3800,7 @@ msgid "All good."
 msgstr "All good."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:26
+#: src/apps/projects/ProjectDetailPage.tsx:52
 msgid "All projects"
 msgstr "All projects"
 
@@ -5789,11 +5799,6 @@ msgid "Brain"
 msgstr "Brain"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:73
-msgid "Branch"
-msgstr "Branch"
-
-#. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:297
 msgid "Branch {branch}"
 msgstr "Branch {branch}"
@@ -5807,6 +5812,11 @@ msgstr "Branch in new chat"
 #: src/apps/code/UnattendedTab.tsx:12
 msgid "Branch: {branch}"
 msgstr "Branch: {branch}"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:34
+msgid "Branches"
+msgstr "Branches"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2112
@@ -6117,7 +6127,10 @@ msgstr "Can use it now"
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
-#: src/apps/projects/AddProjectForm.tsx:79
+#: src/apps/projects/AddProjectForm.tsx:73
+#: src/apps/projects/WorktreeRow.tsx:60
+#: src/apps/projects/WorktreeRow.tsx:67
+#: src/apps/projects/WorktreeRow.tsx:76
 #: src/apps/reminders/ErrandsView.tsx:88
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
@@ -7051,6 +7064,11 @@ msgid "Checked just now."
 msgstr "Checked just now."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:38
+msgid "Checked out"
+msgstr "Checked out"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:163
 #: src/apps/settings/StackChanInstallDialog.tsx:21
 #: src/shell/pages/status/StatusComponents.tsx:159
@@ -7126,6 +7144,16 @@ msgstr "Checking..."
 #: src/shell/skip/AdDetailsSheet.tsx:98
 msgid "Checking…"
 msgstr "Checking…"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:46
+msgid "Checkpoint"
+msgstr "Checkpoint"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:46
+msgid "Checkpoint saved."
+msgstr "Checkpoint saved."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2637
@@ -7985,6 +8013,11 @@ msgid "Clean speech found"
 msgstr "Clean speech found"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:87
+msgid "Clean up"
+msgstr "Clean up"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2143
 msgid "setting.search.page_text_cleaning.label"
 msgstr "Clean up web pages before reading them"
@@ -8165,12 +8198,12 @@ msgid "Clone"
 msgstr "Clone"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:53
+#: src/apps/projects/AddProjectForm.tsx:44
 msgid "Clone a repository"
 msgstr "Clone a repository"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:80
+#: src/apps/projects/AddProjectForm.tsx:74
 msgid "Clone project"
 msgstr "Clone project"
 
@@ -8527,6 +8560,31 @@ msgid "area.Commands"
 msgstr "Commands"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:48
+msgid "Commit"
+msgstr "Commit"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:61
+msgid "Commit changes"
+msgstr "Commit changes"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:58
+msgid "Commit message"
+msgstr "Commit message"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:57
+msgid "Commit this worktree"
+msgstr "Commit this worktree"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:61
+msgid "Committed {sha}."
+msgstr "Committed {sha}."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:453
 msgid "Compact"
 msgstr "Compact"
@@ -8634,7 +8692,6 @@ msgstr "Complexity"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:56
-#: src/apps/projects/AddProjectForm.tsx:36
 #: src/apps/settings/ComputersAdmin.tsx:105
 msgid "Computer"
 msgstr "Computer"
@@ -12763,7 +12820,7 @@ msgid "Each row is a big job. Each column says what that category does while the
 msgstr "Each row is a big job. Each column says what that category does while the job runs. Chat is never paused, only made simpler."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:60
+#: src/apps/projects/ProjectDetailPage.tsx:89
 msgid "Each session works on its own branch in its own copy of the project."
 msgstr "Each session works on its own branch in its own copy of the project."
 
@@ -13487,6 +13544,11 @@ msgid "Everyone who shares your home."
 msgstr "Everyone who shares your home."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:57
+msgid "Everything changed in this worktree goes into one commit on its own branch. Your own checkout does not move."
+msgstr "Everything changed in this worktree goes into one commit on its own branch. Your own checkout does not move."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:176
 msgid "Everything else"
 msgstr "Everything else"
@@ -13966,6 +14028,11 @@ msgid "api.error.file_stays_until_deleted"
 msgstr "Files you added stay until you delete them."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:72
+msgid "Files, new files and the branch go back to how the checkpoint held them. Commits made after it are undone."
+msgstr "Files, new files and the branch go back to how the checkpoint held them. Commits made after it are undone."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:61
 msgid "Fill in at least one thing to change."
 msgstr "Fill in at least one thing to change."
@@ -14169,6 +14236,7 @@ msgid "setting.generation.picture_tier.option.boost"
 msgstr "Finer detail, and it takes longer."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:50
 #: src/apps/setup/SetupWizard.tsx:491
 msgid "Finish"
 msgstr "Finish"
@@ -14200,6 +14268,7 @@ msgid "Finish your character on the first screen before making animations."
 msgstr "Finish your character on the first screen before making animations."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:39
 #: src/apps/settings/ComputersAdmin.tsx:35
 #: src/shell/pages/CompanionsPage.tsx:326
 #: src/shell/pages/CompanionsPage.tsx:341
@@ -14290,10 +14359,14 @@ msgid "Folder {path}"
 msgstr "Folder {path}"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:58
-#: src/apps/projects/AddProjectForm.tsx:69
-msgid "Folder name"
-msgstr "Folder name"
+#: src/apps/projects/AddProjectForm.tsx:48
+msgid "Folder in your projects folder"
+msgstr "Folder in your projects folder"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:66
+msgid "Folder name (optional)"
+msgstr "Folder name (optional)"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:58
@@ -15092,7 +15165,7 @@ msgid "setting.news.default_topics.teen.option.sports"
 msgstr "Games, teams, athletes, scores, seasons and tournaments."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:59
+#: src/apps/projects/AddProjectForm.tsx:49
 msgid "garden-log"
 msgstr "garden-log"
 
@@ -15502,6 +15575,11 @@ msgstr "Go back to {tag}"
 #: src/shell/pages/UpdatesPage.tsx:329
 msgid "Go back to {tag}?"
 msgstr "Go back to {tag}?"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:72
+msgid "Go back to a checkpoint"
+msgstr "Go back to a checkpoint"
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:76
@@ -16456,6 +16534,11 @@ msgid "Home could not find its secure address. Refresh the status and try again.
 msgstr "Home could not find its secure address. Refresh the status and try again."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/projectErrors.tsx:7
+msgid "Home could not finish that. Check that the hub is running, then try again."
+msgstr "Home could not finish that. Check that the hub is running, then try again."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/FreeUpMemory.tsx:27
 msgid "Home could not free memory just now. Try again in a moment."
 msgstr "Home could not free memory just now. Try again in a moment."
@@ -16676,8 +16759,8 @@ msgid "Home couldn't load these setup choices. Refresh this page and try again."
 msgstr "Home couldn't load these setup choices. Refresh this page and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:32
-#: src/apps/projects/ProjectsPage.tsx:81
+#: src/apps/projects/ProjectDetailPage.tsx:58
+#: src/apps/projects/ProjectsPage.tsx:79
 msgid "Home couldn't load your projects. Check that the hub is running, then try again."
 msgstr "Home couldn't load your projects. Check that the hub is running, then try again."
 
@@ -17682,7 +17765,7 @@ msgid "https://example.com/mcp"
 msgstr "https://example.com/mcp"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:66
+#: src/apps/projects/AddProjectForm.tsx:63
 msgid "https://github.com/example/garden-log.git"
 msgstr "https://github.com/example/garden-log.git"
 
@@ -19137,6 +19220,11 @@ msgstr "Keeps track of whether you saved a copy for emergencies."
 #: src/lib/settingCopy.generated.ts:426
 msgid "setting.companions.dock.does"
 msgstr "Keeps your companion one tap away on every page."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:26
+msgid "Kept {count} that still hold work."
+msgstr "Kept {count} that still hold work."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:99
@@ -21605,7 +21693,6 @@ msgstr "Mail and calendar sign-in"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:205
-#: src/apps/projects/AddProjectForm.tsx:74
 msgid "main"
 msgstr "main"
 
@@ -22447,6 +22534,11 @@ msgstr "Mark done"
 #: src/shell/pages/CompanionsPage.tsx:83
 msgid "Mark ready"
 msgstr "Mark ready"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:50
+msgid "Marked finished. Clean up removes it when nothing is left uncommitted."
+msgstr "Marked finished. Clean up removes it when nothing is left uncommitted."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSegmentsPage.tsx:45
@@ -24509,6 +24601,11 @@ msgid "No book for children or teens is removed."
 msgstr "No book for children or teens is removed."
 
 #. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:35
+msgid "No branches to show yet."
+msgstr "No branches to show yet."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "No breaks were found in this episode."
 msgstr "No breaks were found in this episode."
@@ -24578,11 +24675,6 @@ msgstr "No companion"
 #: src/apps/settings/RobotCompanionChoices.tsx:77
 msgid "No companion matches. Try a person's name or a synth's name."
 msgstr "No companion matches. Try a person's name or a synth's name."
-
-#. js-lingui-explicit-id
-#: src/apps/projects/ProjectsPage.tsx:82
-msgid "No computer is paired for coding yet. Pair one in Settings, then add a project here."
-msgstr "No computer is paired for coding yet. Pair one in Settings, then add a project here."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:70
@@ -24893,7 +24985,7 @@ msgid "No project"
 msgstr "No project"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectsPage.tsx:63
+#: src/apps/projects/ProjectsPage.tsx:61
 msgid "No projects on this computer yet. Add a folder or clone a repository."
 msgstr "No projects on this computer yet. Add a folder or clone a repository."
 
@@ -24901,6 +24993,11 @@ msgstr "No projects on this computer yet. Add a folder or clone a repository."
 #: src/shell/pages/ProjectsPage.tsx:152
 msgid "No projects yet"
 msgstr "No projects yet"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectsPage.tsx:80
+msgid "No projects yet. Add a folder or clone a repository to start."
+msgstr "No projects yet. Add a folder or clone a repository to start."
 
 #. js-lingui-explicit-id
 #: src/shell/statusApps.ts:106
@@ -25032,7 +25129,7 @@ msgid "No session matches that. Clear the search to see them all."
 msgstr "No session matches that. Clear the search to see them all."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:49
+#: src/apps/projects/ProjectDetailPage.tsx:74
 msgid "No sessions in this project yet. Start one from a chat and it appears here."
 msgstr "No sessions in this project yet. Start one from a chat and it appears here."
 
@@ -25214,7 +25311,7 @@ msgid "No voices to browse yet. Install the Voice library from Apps, or make a v
 msgstr "No voices to browse yet. Install the Voice library from Apps, or make a voice from a recording on the Clone tab."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:62
+#: src/apps/projects/ProjectDetailPage.tsx:93
 msgid "No worktrees yet."
 msgstr "No worktrees yet."
 
@@ -25435,8 +25532,6 @@ msgid "Not connected"
 msgstr "Not connected"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:43
-#: src/apps/projects/ProjectsPage.tsx:43
 #: src/shell/pages/StatusPage.tsx:84
 msgid "Not connected yet"
 msgstr "Not connected yet"
@@ -26329,7 +26424,6 @@ msgid "setting.robot.initiative.accept_phrases.label"
 msgstr "Offer acceptance phrases"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectsPage.tsx:59
 #: src/apps/settings/HouseholdRobotsSection.tsx:196
 #: src/apps/settings/HouseholdRobotsSection.tsx:216
 #: src/apps/settings/robotLink.ts:18
@@ -26781,7 +26875,6 @@ msgid "Ongoing since {time} · {duration}"
 msgstr "Ongoing since {time} · {duration}"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectsPage.tsx:59
 #: src/apps/settings/HouseholdRobotsSection.tsx:103
 #: src/apps/settings/HouseholdRobotsSection.tsx:106
 #: src/apps/settings/HouseholdRobotsSection.tsx:196
@@ -29273,9 +29366,14 @@ msgid "Project for the result"
 msgstr "Project for the result"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:25
-#: src/apps/projects/ProjectsPage.tsx:70
-#: src/apps/projects/ProjectsPage.tsx:76
+#: src/apps/projects/AddProjectForm.tsx:52
+msgid "Project name (optional)"
+msgstr "Project name (optional)"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/ProjectDetailPage.tsx:50
+#: src/apps/projects/ProjectsPage.tsx:68
+#: src/apps/projects/ProjectsPage.tsx:74
 #: src/shell/pageHeaderTitle.tsx:115
 #: src/shell/pages/ProjectsPage.tsx:59
 #: src/shell/pages/ProjectsPage.tsx:135
@@ -29350,6 +29448,7 @@ msgstr "Pull request #{number}"
 
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:21
+#: src/apps/projects/WorktreeRow.tsx:49
 msgid "Push"
 msgstr "Push"
 
@@ -29360,18 +29459,30 @@ msgstr "Push alerts are not available from this Home server. Ask an admin to che
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:58
+#: src/apps/projects/WorktreeRow.tsx:68
 msgid "Push branch"
 msgstr "Push branch"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:80
+#: src/apps/projects/WorktreeRow.tsx:65
 msgid "Push this branch?"
 msgstr "Push this branch?"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:40
+msgid "Pushed"
+msgstr "Pushed"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:36
 msgid "Pushed the branch {branch}"
 msgstr "Pushed the branch {branch}"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:68
+msgid "Pushed the branch."
+msgstr "Pushed the branch."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:289
@@ -30747,7 +30858,7 @@ msgid "Repository"
 msgstr "Repository"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/AddProjectForm.tsx:65
+#: src/apps/projects/AddProjectForm.tsx:62
 msgid "Repository address"
 msgstr "Repository address"
 
@@ -33206,7 +33317,7 @@ msgstr "Session record"
 #: src/apps/code/SessionList.tsx:77
 #: src/apps/code/SessionList.tsx:82
 #: src/apps/code/SessionList.tsx:89
-#: src/apps/projects/ProjectDetailPage.tsx:47
+#: src/apps/projects/ProjectDetailPage.tsx:72
 #: src/apps/settings/DevicesSection.tsx:191
 msgid "Sessions"
 msgstr "Sessions"
@@ -35674,6 +35785,11 @@ msgid "setting.tours.autostart.enabled.label"
 msgstr "Start tours automatically"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/AddProjectForm.tsx:57
+msgid "Start version history if the folder has none"
+msgstr "Start version history if the folder has none"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:276
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:277
 msgid "Start with"
@@ -37620,7 +37736,7 @@ msgid "api.error.world_place_invalid"
 msgstr "That place is not valid. Enter a name and a time zone, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:33
+#: src/apps/projects/ProjectDetailPage.tsx:59
 msgid "That project is not on this list."
 msgstr "That project is not on this list."
 
@@ -40027,6 +40143,11 @@ msgid "This sender"
 msgstr "This sender"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:65
+msgid "This sends the branch to the repository's own remote after Home checks it for secrets. It never pushes your main branch and never forces."
+msgstr "This sends the branch to the repository's own remote after Home checks it for secrets. It never pushes your main branch and never forces."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:59
 msgid "This sends the password across your home network to the robot. OK on your own home network. Use the tailnet for networks away from home."
 msgstr "This sends the password across your home network to the robot. OK on your own home network. Use the tailnet for networks away from home."
@@ -40161,6 +40282,11 @@ msgstr "This week"
 #: src/shell/UpdateOverlay.tsx:62
 msgid "This window reloads by itself when the update is ready."
 msgstr "This window reloads by itself when the update is ready."
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:52
+msgid "This worktree's folder is not on this hub, so there is nothing to change here."
+msgstr "This worktree's folder is not on this hub, so there is nothing to change here."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:245
@@ -41332,6 +41458,11 @@ msgstr "Undo the last apply"
 #: src/apps/code/SessionTabs.tsx:119
 msgid "Undo the last save"
 msgstr "Undo the last save"
+
+#. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:47
+msgid "Undo to checkpoint"
+msgstr "Undo to checkpoint"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskGrants.tsx:89
@@ -42983,6 +43114,11 @@ msgid "Welcome to MaiPai Home"
 msgstr "Welcome to MaiPai Home"
 
 #. js-lingui-explicit-id
+#: src/apps/projects/WorktreeRow.tsx:74
+msgid "Went back to {label}."
+msgstr "Went back to {label}."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotStatusHistory.tsx:53
 msgid "Went offline"
 msgstr "Went offline"
@@ -44228,7 +44364,7 @@ msgid "Workspace title"
 msgstr "Workspace title"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/ProjectDetailPage.tsx:59
+#: src/apps/projects/ProjectDetailPage.tsx:86
 msgid "Worktrees"
 msgstr "Worktrees"
 
