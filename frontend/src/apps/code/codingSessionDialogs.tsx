@@ -67,7 +67,7 @@ export function CodingSessionDialogs({ sessionId, action, onActionClose, onGone 
             <DialogDescription>{i18n._({ id: "{name} works on its own task beside this session and reports back here.", message: "{name} works on its own task beside this session and reports back here.", values: { name: KIND_NAMES[helperKind ?? ""] ?? helperKind } })}</DialogDescription>
           </DialogHeader>
           <Input value={brief} onChange={(e) => setBrief(e.target.value)} aria-label={i18n._({ id: "What should the helper do?", message: "What should the helper do?" })} placeholder={i18n._({ id: "What should the helper do?", message: "What should the helper do?" })} />
-          {error && helperKind ? <p role="alert" className="text-caption text-muted-foreground">{error}</p> : null}
+          {error && helperKind ? <p role="alert" className="text-supporting text-muted-foreground">{error}</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" disabled={busy} onClick={() => setHelperKind(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
             <Button type="button" disabled={busy || !brief.trim()} onClick={() => void run(() => codeApi.startHelper(sessionId, helperKind!, brief.trim()), () => setHelperKind(null), i18n._({ id: "This hub cannot start helpers yet. Update Home and try again.", message: "This hub cannot start helpers yet. Update Home and try again." }))}>{busy ? i18n._({ id: "Starting", message: "Starting" }) : i18n._({ id: "Start helper", message: "Start helper" })}</Button>

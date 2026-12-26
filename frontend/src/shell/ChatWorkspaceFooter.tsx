@@ -17,7 +17,8 @@ import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspace
 /** The kit status footer with a small handle that folds it into a drawer. The fold is the person's own choice for this view. */
 export function ChatWorkspaceFooterView({ facts }: { facts: WorkspaceFooterFacts }) {
   // The session mode is shown once (the composer's own mode pill); the strip keeps the other facts.
-  const { permissionMode: _mode, ...rest } = facts;
+  const { permissionMode, ...rest } = facts;
+  void permissionMode;
   const [open, setOpen] = useState(true);
   const label = open ? i18n._({ id: "Hide status", message: "Hide status" }) : i18n._({ id: "Show status", message: "Show status" });
   const Chevron = getIcon(open ? "chevron-down" : "chevron-up");

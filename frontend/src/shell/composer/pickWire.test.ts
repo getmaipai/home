@@ -4,7 +4,7 @@ import { pickToCreateFields, workerRoute } from "./composerPick";
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
-const sent: Array<{ url: string; body: any }> = [];
+const sent: Array<{ url: string; body: { session: Record<string, unknown> } }> = [];
 const serve = () => {
   sent.length = 0;
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {

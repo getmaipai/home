@@ -21,7 +21,7 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
           const words = queuedWords(q.text);
           return (
             <li key={q.id} className="border-border bg-foreground/[0.04] dark:bg-foreground/[0.06] flex min-w-0 items-center gap-1 rounded-full border py-0.5 pr-1 pl-3">
-              <span className="text-muted-foreground text-caption shrink-0">{i18n._({ id: "Queued", message: "Queued" })}</span>
+              <span className="text-muted-foreground text-supporting shrink-0">{i18n._({ id: "Queued", message: "Queued" })}</span>
               <button type="button" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: words } })} onClick={() => onEdit(q)} className="text-foreground/80 text-body min-w-0 flex-1 truncate text-left">{words}</button>
               <Button variant="ghost" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button>
               <Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Remove \"{text}\" from the queue", message: "Remove \"{text}\" from the queue", values: { text: words } })} onClick={() => onCancel(q.id)}><X /></Button>
@@ -29,7 +29,7 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
           );
         })}
       </ul>
-      {more > 0 ? <span className="text-muted-foreground text-caption px-3">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: more } })}</span> : null}
+      {more > 0 ? <span className="text-muted-foreground text-supporting px-3">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: more } })}</span> : null}
     </div>
   );
 }

@@ -38,9 +38,9 @@ export function TitleSwitcher({ data, onPick, onAll }: { data: SwitcherData | un
           <Glyph name={item.icon} />
           <span className="flex min-w-0 flex-1 flex-col text-start">
             <span className="truncate">{item.title}</span>
-            {item.line ? <span className="truncate text-caption text-muted-foreground">{item.line}</span> : null}
+            {item.line ? <span className="truncate text-supporting text-muted-foreground">{item.line}</span> : null}
           </span>
-          {item.needsYou ? <span className="shrink-0 text-caption text-accent-foreground">{i18n._({ id: "Needs you", message: "Needs you" })}</span> : null}
+          {item.needsYou ? <span className="shrink-0 text-supporting text-accent-foreground">{i18n._({ id: "Needs you", message: "Needs you" })}</span> : null}
         </Button>
       ))}
       {onAll ? <Button type="button" variant="ghost" align="start" onClick={() => { onPick(); onAll(); }}>{i18n._({ id: "All chats", message: "All chats" })}</Button> : null}

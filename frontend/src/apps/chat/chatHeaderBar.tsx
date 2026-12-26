@@ -341,7 +341,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
                 <TitleSwitcher data={data.switcher} onPick={() => setSwitcherOpen(false)} onAll={openList} />
               </SheetContent>
             </Sheet>
-            {newScreen ? null : <span className="truncate px-1 text-caption text-muted-foreground">{data.codingSessionId && data.phoneSubline ? data.phoneSubline : name}</span>}
+            {newScreen ? null : <span className="truncate px-1 text-supporting text-muted-foreground">{data.codingSessionId && data.phoneSubline ? data.phoneSubline : name}</span>}
           </div>
           <Button asChild variant="outline" size="icon-lg" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
           <DropdownMenu open={open} onOpenChange={setOpen}>
