@@ -5118,7 +5118,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:120
 #: src/shell/composer/composerPick.ts:123
-#: src/shell/composer/composerPickerGroups.ts:59
+#: src/shell/composer/composerPickerGroups.ts:70
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -8853,7 +8853,7 @@ msgid "Companion and controls"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:59
+#: src/shell/composer/composerPickerGroups.ts:70
 msgid "companion decides"
 msgstr "o companheiro decide"
 
@@ -13284,7 +13284,7 @@ msgid "Effects"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:38
+#: src/shell/composer/composerPickerGroups.ts:43
 msgid "Effort"
 msgstr "Esforço"
 
@@ -20527,7 +20527,7 @@ msgstr ""
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:48
 #: src/shell/ChatWorkspaceControls.tsx:58
-#: src/shell/composer/composerPickerGroups.ts:37
+#: src/shell/composer/composerPickerGroups.ts:42
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr ""
@@ -23554,7 +23554,7 @@ msgid "Mode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:37
+#: src/shell/composer/composerPickerGroups.ts:42
 #: src/shell/library/LibraryViewer.tsx:160
 #: src/shell/pages/EnginesPage.tsx:40
 msgid "Model"
@@ -27122,7 +27122,7 @@ msgid "On this device only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:60
+#: src/shell/composer/composerPickerGroups.ts:71
 msgid "On this Home"
 msgstr "Neste Home"
 
@@ -27474,6 +27474,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:75
 msgid "Only you can use this skill."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:40
+msgid "Only your messages leave this Home"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -28024,7 +28029,7 @@ msgid "setting.coding.max_external_sessions.label"
 msgstr "Limite de agentes externos"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:61
+#: src/shell/composer/composerPickerGroups.ts:72
 msgid "Outside agents"
 msgstr "Agentes externos"
 
@@ -28431,7 +28436,7 @@ msgid "area.Performance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:40
+#: src/shell/composer/composerPickerGroups.ts:45
 msgid "Permissions"
 msgstr "Permissões"
 
@@ -33927,7 +33932,7 @@ msgid "setting.podcasts.skip.sponsor.default.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:27
+#: src/shell/composer/composerPickerGroups.ts:31
 msgid "Set up"
 msgstr "Configurar"
 
