@@ -4697,7 +4697,8 @@ describe("ChatPage (HANDSFREE-01(a): read typed replies aloud)", () => {
       await sendMessage(view, "say this reply");
       const firstReply = await view.findByText("Typed reply 1.");
       fireEvent.mouseEnter(firstReply.closest('[data-slot="aui_assistant-message-root"]') as HTMLElement);
-      expect(await view.findByRole("button", { name: "Read aloud" })).toBeVisible();
+      // The quiet Listen under the answer replaced the hover "Read aloud"; while the reply is being read it says "Stop listening".
+      expect(await view.findByRole("button", { name: /^(Listen|Stop listening)$/ })).toBeVisible();
       await waitFor(() => expect(env.ttsCalls()).toBeGreaterThan(0));
 
       await openHeaderMenu(view);
@@ -4732,7 +4733,7 @@ describe("ChatPage (HANDSFREE-01(a): read typed replies aloud)", () => {
       await sendMessage(view, "no tts configured");
       const reply = await view.findByText("Typed reply 1.");
       fireEvent.mouseEnter(reply.closest('[data-slot="aui_assistant-message-root"]') as HTMLElement);
-      expect(view.queryByRole("button", { name: "Read aloud" })).toBeNull();
+      expect(view.queryByRole("button", { name: /^(Read aloud|Listen|Stop listening)$/ })).toBeNull();
       await openHeaderMenu(view);
       expect(view.queryByText("Read replies aloud")).toBeNull();
     } finally {
