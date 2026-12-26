@@ -12,6 +12,7 @@ import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/cod
 import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWorker } from "@/lib/codingTurns";
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
+import { recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -72,7 +73,9 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
 function toolEnd(update: Record<string, any>, id: string, open: Set<string>): CodingStreamEvent {
   open.delete(id);
   const output = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n");
-  return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(output ? { output: output.slice(-4000) } : {}) } };
+  const changed = diffsOf(update).map((d) => `edited ${d.path} (+${d.added} -${d.removed})`).join("\n");
+  const shown = [changed, output].filter(Boolean).join("\n");
+  return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(shown ? { output: shown.slice(-4000) } : {}) } };
 }
 
 /** Claude Code reports its limit windows inside a usage update (`_meta["_claude/rateLimit"].unifiedWindows`); seconds since the epoch become an ISO time. Empty when it reported none, so the meter hides. */
@@ -113,6 +116,51 @@ export function optionFor(options: AcpPermissionAsk["options"], allow: boolean):
   return options.find((o) => o.kind === want)?.optionId ?? (allow ? null : options.find((o) => o.kind.startsWith("reject"))?.optionId ?? null);
 }
 
+/** An MCP server entry for `session/new` (stdio form). */
+export interface AcpMcpServer { name: string; command: string; args: string[]; env: { name: string; value: string }[] }
+/** Home's MCP tool is offered to Claude Code and Codex only: Pi (local, claude-api) has no MCP passthrough, so it gets none whatever the callback returns. */
+export function mcpServersFor(worker: string, make: ((ctx: { personId: string; sessionId: string }) => AcpMcpServer[]) | undefined, ctx: { personId: string; sessionId: string }): AcpMcpServer[] {
+  return (MCP_PASSTHROUGH_WORKERS as readonly string[]).includes(worker) && make ? make(ctx) : [];
+}
+
+/** What a `diff` content block changed: lines added and removed (a plain line count, never the text). */
+export function diffsOf(update: Record<string, any>): { path: string; added: number; removed: number }[] {
+  const out: { path: string; added: number; removed: number }[] = [];
+  for (const c of Array.isArray(update.content) ? update.content : []) {
+    if (c?.type !== "diff" || typeof c.path !== "string") continue;
+    const before = typeof c.oldText === "string" && c.oldText ? c.oldText.split("\n").filter((l: string, i: number, a: string[]) => !(i === a.length - 1 && l === "")) : [];
+    const after = typeof c.newText === "string" ? c.newText.split("\n").filter((l: string, i: number, a: string[]) => !(i === a.length - 1 && l === "")) : [];
+    const keep = new Set(before); const keepAfter = new Set(after);
+    out.push({ path: c.path, added: after.filter((l: string) => !keep.has(l)).length, removed: before.filter((l: string) => !keepAfter.has(l)).length });
+  }
+  return out;
+}
+
+/** Models and effort settings from a `session/new` or `session/load` result. */
+export function choicesOfResult(result: any): { models: { id: string; name: string }[]; efforts: { id: string; values: string[] }[] } {
+  const models = (Array.isArray(result?.models?.availableModels) ? result.models.availableModels : []).map((m: any) => ({ id: String(m.modelId ?? m.id ?? ""), name: String(m.name ?? m.modelId ?? m.id ?? "") })).filter((m: { id: string }) => m.id);
+  const efforts = (Array.isArray(result?.configOptions) ? result.configOptions : []).filter((o: any) => /effort|reasoning|thought/i.test(String(o?.id ?? ""))).map((o: any) => ({ id: String(o.id), values: (Array.isArray(o.options) ? o.options : []).map((v: any) => String(v?.value ?? v?.id ?? v)).filter(Boolean) }));
+  return { models, efforts };
+}
+
+/** An adapter failure as the person should read it. The adapter's own text is only inspected, never shown or stored. */
+export function acpFailureOf(error: unknown, stderrTail = ""): CodingTurnError {
+  const text = `${error instanceof Error ? error.message : String(error)} ${stderrTail}`;
+  if (error instanceof AcpError && error.code === -32000) return new CodingTurnError("outside_login");
+  if (/usage limit|rate.?limit|quota|\b429\b|too many requests|exceeded your/i.test(text)) return new CodingTurnError("outside_quota");
+  if (/unsupported (protocol )?version|protocol ?version|incompatible|version mismatch|unknown method|method not found/i.test(text)) return new CodingTurnError("outside_version");
+  if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|network|fetch failed|offline|getaddrinfo/i.test(text)) return new CodingTurnError("outside_network");
+  return new CodingTurnError("agent_exit");
+}
+
+/** Per-worker hooks: what one adapter needs beyond the shared flow (the Codex, Claude and local sessions plug in here). */
+export interface AcpTurnContext { personId: string; sessionId: string; worker: AcpWorker; host: CodingHost }
+export interface AcpWorkerHooks {
+  onSessionReady?(client: AcpClient, acpId: string, ctx: AcpTurnContext): Promise<void> | void;
+  afterPrompt?(client: AcpClient, response: any, ctx: AcpTurnContext): Promise<void> | void;
+  mapError?(error: unknown, stderrTail: string): CodingTurnError | null;
+}
+
 const SESSION_TAG = "acp_session:";
 /** The adapter's own session id for a Home session, kept as a `state` line of the person's trail so a later turn (even after a restart) can load it. */
 export interface AcpSessionStore { get(personId: string, sessionId: string): string | null; set(personId: string, sessionId: string, acpSessionId: string): void }
@@ -132,6 +180,11 @@ export interface AcpAgentDeps {
   mayUseOutside(personId: string): boolean;
   store?: AcpSessionStore;
   env?: NodeJS.ProcessEnv;
+  hooks?: AcpWorkerHooks;
+  /** The person's model and effort choice for a session, read at every turn so a change mid-session applies from the next message. */
+  choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
+  /** Home's MCP server entries for `session/new`; used only for the workers that can pass MCP through. */
+  mcpServers?(ctx: { personId: string; sessionId: string }): AcpMcpServer[];
 }
 
 /** What an adapter program may see: no hub secrets, only what a command line tool and its own login need. */
@@ -146,6 +199,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
   const adapter = ACP_ADAPTERS[deps.worker];
   const launch = deps.launch ?? (() => acpLaunchFor(deps.worker));
   const store = deps.store ?? trailSessionStore;
+  const applied = new Map<string, string>();
   return {
     ready: (sessionId) => {
       const person = sessionId ? deps.personOf(sessionId) : null;
@@ -159,15 +213,20 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       const cwd = deps.workspaceOf({ personId, sessionId: input.sessionId });
       const open = new Set<string>();
       const host: CodingHost = input.host;
-      let asks = 0; let acpId = ""; let live = false; let limits: ReturnType<typeof limitsOfUpdate> = [];
+      const wrote = new Set<string>(); let asks = 0; let acpId = ""; let live = false; let limits: ReturnType<typeof limitsOfUpdate> = [];
       const client = new AcpClient(launch(), {
         cwd, env: adapterEnv(deps.env ?? process.env),
         handlers: {
-          onUpdate: (u) => { if (!live) return; if ((u as any).sessionUpdate === "usage_update") { const found = limitsOfUpdate(u as Record<string, any>); if (found.length) limits = found; } for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
+          onUpdate: (u) => {
+            if (!live) return;
+            const up = u as Record<string, any>;
+            if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) limits = found; if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
+            for (const d of diffsOf(up)) if (!wrote.has(d.path)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
+            for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); },
           onPermission: async (ask) => {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
-            host.stream?.({ kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } });
-            // The ask goes through Home's own brake and card; the adapter's `allow_always` is never offered back.
+            host.stream?.({ kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: request.effect === "command" || request.effect === "file_write" ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } });
+            // The ask goes through Home's own brake and card. "For this session" is Home's own allowance (the bridge auto-allows the same command or path again); the adapter's `allow_always` is never sent back.
             const answer = await host.permit(request);
             return optionFor(ask.options, answer === "allow");
           },
@@ -180,14 +239,29 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         const prior = store.get(personId, input.sessionId);
         let loaded = false;
         // A load replays the old conversation as updates: they are ignored (`live` is still false), and a session the adapter no longer has starts a new one.
-        if (prior && init.agentCapabilities?.loadSession) { try { await client.request("session/load", { sessionId: prior, cwd, mcpServers: [] }, 120_000); acpId = prior; loaded = true; } catch { /* fall through to a new session */ } }
-        if (!loaded) { const made = await client.request<{ sessionId: string }>("session/new", { cwd, mcpServers: [] }, 120_000); acpId = made.sessionId; store.set(personId, input.sessionId, acpId); }
+        const mcpServers = mcpServersFor(deps.worker, deps.mcpServers, { personId, sessionId: input.sessionId });
+        let result: any = null;
+        if (prior && init.agentCapabilities?.loadSession) { try { result = await client.request("session/load", { sessionId: prior, cwd, mcpServers }, 120_000); acpId = prior; loaded = true; } catch { /* fall through to a new session */ } }
+        if (!loaded) { result = await client.request<{ sessionId: string }>("session/new", { cwd, mcpServers }, 120_000); acpId = result.sessionId; store.set(personId, input.sessionId, acpId); }
+        const offered = choicesOfResult(result);
+        if (offered.models.length || offered.efforts.length) recordAcpChoices(input.sessionId, offered);
+        // The person's model and effort, applied at the start of every turn when they differ from what this adapter session already has.
+        const want = deps.choices?.({ personId, sessionId: input.sessionId }) ?? {};
+        const key = `${input.sessionId}:${acpId}`; const wantKey = `${want.model ?? ""}|${want.effort ?? ""}`;
+        if (applied.get(key) !== wantKey) {
+          if (want.model) { try { await client.request("session/set_model", { sessionId: acpId, modelId: want.model }, 20_000); } catch { /* an adapter without model choice keeps its own */ } }
+          const effortOption = offered.efforts[0]?.id ?? "reasoning_effort";
+          if (want.effort) { try { await client.request("session/set_config_option", { sessionId: acpId, configId: effortOption, value: want.effort }, 20_000); } catch { /* same */ } }
+          applied.set(key, wantKey);
+        }
         // Claude Code asks for permission only in its default mode; the auto mode would run commands with no ask.
         if (deps.worker === "claude-code") { try { await client.request("session/set_mode", { sessionId: acpId, modeId: "default" }, 20_000); } catch { /* an adapter without modes already asks */ } }
+        await deps.hooks?.onSessionReady?.(client, acpId, { personId, sessionId: input.sessionId, worker: deps.worker, host });
         live = true;
         open.clear();
         if (input.signal.aborted) return {};
         const response = await client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] });
+        await deps.hooks?.afterPrompt?.(client, response, { personId, sessionId: input.sessionId, worker: deps.worker, host });
         const usage = usageOfResponse(response);
         if (usage) host.stream?.({ kind: "usage", detail: { ...usage, ...(limits.length ? { limits } : {}) } });
         if (response?.stopReason === "refusal") throw new CodingTurnError("model_refused");
@@ -195,10 +269,9 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       } catch (error) {
         if (input.signal.aborted) return {};
         if (error instanceof CodingTurnError) throw error;
-        // -32000 is the adapters' "authentication required": say so plainly, without the adapter's text.
-        if (error instanceof AcpError && error.code === -32000) throw new CodingTurnError("no_access");
-        appendLogLine(`coding acp_failed worker=${deps.worker} session=${input.sessionId} reason=${error instanceof AcpError ? "protocol" : "error"}`);
-        throw new CodingTurnError("agent_exit");
+        const mapped = deps.hooks?.mapError?.(error, client.stderrTail) ?? acpFailureOf(error, client.stderrTail);
+        appendLogLine(`coding acp_failed worker=${deps.worker} session=${input.sessionId} reason=${mapped.reason}`);
+        throw mapped;
       } finally {
         input.signal.removeEventListener("abort", stop);
         await client.close();

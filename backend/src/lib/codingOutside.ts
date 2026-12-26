@@ -18,3 +18,14 @@ export function setOutsideCredentialCheck(next: OutsideCredentialCheck | null): 
 export const outsideCredentialReady = (personId: string, worker: CodingWorker): boolean => (credentialCheck ? credentialCheck(personId, worker) : false);
 const NAME: Record<Exclude<CodingWorker, "local">, string> = { "claude-code": "Claude Code", codex: "Codex", "claude-api": "the Claude API" };
 export const outsideSetupLine = (worker: CodingWorker): string => `Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Accounts first. Nothing is sent to it until you do.`;
+
+/** The adapter's last context-window reading for a session (`usage_update {used, size}`): memory only, shown as the context meter. */
+const meters = new Map<string, { used: number; size: number }>();
+export function recordContextMeter(sessionId: string, meter: { used: number; size: number }): void { meters.set(sessionId, meter); }
+export const contextMeterOf = (sessionId: string): { used: number; size: number } | null => meters.get(sessionId) ?? null;
+/** The models and effort settings an adapter offered for a session, as read from `session/new` or `session/load`. */
+export interface AcpChoices { models: { id: string; name: string }[]; efforts: { id: string; values: string[] }[] }
+const choices = new Map<string, AcpChoices>();
+export function recordAcpChoices(sessionId: string, value: AcpChoices): void { choices.set(sessionId, value); }
+export const acpChoicesOf = (sessionId: string): AcpChoices | null => choices.get(sessionId) ?? null;
+export function __resetOutsideForTests(): void { meters.clear(); choices.clear(); credentialCheck = null; }
