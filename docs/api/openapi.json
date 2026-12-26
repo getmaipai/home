@@ -84476,6 +84476,19 @@
                         "command"
                       ]
                     },
+                    "parent_session_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_kind": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "codex",
+                        "claude_code",
+                        "claude_helper"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -84515,6 +84528,8 @@
                     "provenance",
                     "hlc",
                     "tests",
+                    "parent_session_id",
+                    "agent_kind",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -84897,6 +84912,19 @@
                           "command"
                         ]
                       },
+                      "parent_session_id": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "agent_kind": {
+                        "type": "string",
+                        "enum": [
+                          "local",
+                          "codex",
+                          "claude_code",
+                          "claude_helper"
+                        ]
+                      },
                       "pinned_at": {
                         "type": "string",
                         "nullable": true
@@ -84936,6 +84964,8 @@
                       "provenance",
                       "hlc",
                       "tests",
+                      "parent_session_id",
+                      "agent_kind",
                       "pinned_at",
                       "archived_at",
                       "unread",
@@ -85585,6 +85615,19 @@
                             "command"
                           ]
                         },
+                        "parent_session_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "agent_kind": {
+                          "type": "string",
+                          "enum": [
+                            "local",
+                            "codex",
+                            "claude_code",
+                            "claude_helper"
+                          ]
+                        },
                         "pinned_at": {
                           "type": "string",
                           "nullable": true
@@ -85708,6 +85751,8 @@
                         "provenance",
                         "hlc",
                         "tests",
+                        "parent_session_id",
+                        "agent_kind",
                         "pinned_at",
                         "archived_at",
                         "unread",
@@ -86373,6 +86418,19 @@
                         "command"
                       ]
                     },
+                    "parent_session_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_kind": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "codex",
+                        "claude_code",
+                        "claude_helper"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -86412,6 +86470,8 @@
                     "provenance",
                     "hlc",
                     "tests",
+                    "parent_session_id",
+                    "agent_kind",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -86828,6 +86888,19 @@
                         "command"
                       ]
                     },
+                    "parent_session_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_kind": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "codex",
+                        "claude_code",
+                        "claude_helper"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -86867,6 +86940,8 @@
                     "provenance",
                     "hlc",
                     "tests",
+                    "parent_session_id",
+                    "agent_kind",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -87278,6 +87353,19 @@
                         "command"
                       ]
                     },
+                    "parent_session_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_kind": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "codex",
+                        "claude_code",
+                        "claude_helper"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -87317,6 +87405,8 @@
                     "provenance",
                     "hlc",
                     "tests",
+                    "parent_session_id",
+                    "agent_kind",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -87728,6 +87818,19 @@
                         "command"
                       ]
                     },
+                    "parent_session_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_kind": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "codex",
+                        "claude_code",
+                        "claude_helper"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -87767,6 +87870,8 @@
                     "provenance",
                     "hlc",
                     "tests",
+                    "parent_session_id",
+                    "agent_kind",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -88178,6 +88283,19 @@
                         "command"
                       ]
                     },
+                    "parent_session_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_kind": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "codex",
+                        "claude_code",
+                        "claude_helper"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -88217,6 +88335,8 @@
                     "provenance",
                     "hlc",
                     "tests",
+                    "parent_session_id",
+                    "agent_kind",
                     "pinned_at",
                     "archived_at",
                     "unread",
@@ -88610,6 +88730,19 @@
                         "command"
                       ]
                     },
+                    "parent_session_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agent_kind": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "codex",
+                        "claude_code",
+                        "claude_helper"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -88649,6 +88782,8 @@
                     "provenance",
                     "hlc",
                     "tests",
+                    "parent_session_id",
+                    "agent_kind",
                     "pinned_at",
                     "archived_at",
                     "unread",
