@@ -66,3 +66,15 @@ check, never instead of it. A request is let through only when all of these hold
 Anything else, including no answer from Tailscale, is refused. The hub finds Tailscale's local socket from `TAILSCALE_SOCKET` when set, else
 `/var/run/tailscaled.socket`, else the user-mode daemon's socket under a home folder (`Library/Application Support/tailscale-user/tailscaled.sock`).
 Limiting this to named devices needs a household setting for the list (spec first); not built.
+
+## Watchdog and caps for every worker (P2 gap C)
+
+Page type: dev reference. One module, `backend/src/lib/codingWatchdog.ts`, bounds a Code turn for every worker (local coder, Claude Code, Codex, Claude API, a paired computer).
+
+- **Quiet turn.** No sign of life for `coding.turn_quiet_seconds` (300) stops the turn. While a tool call is in flight (a build or test run) `coding.tool_quiet_minutes` (30) applies instead. An unanswered ask pauses the clock.
+- **Stop grace.** Twenty seconds after any stop (the person's Stop, the quiet stop, a cap) an agent that has not returned is given up on: the turn ends, the sandbox stops, the slot frees, and the agent's late events are dropped. The ACP client closes its program on the same grace.
+- **Asks.** An approval nobody answers for `coding.ask_expire_minutes` (30) becomes a no with a plain notice. A turn that waits on an ask holds no queue slot.
+- **Session caps.** `coding.session_max_hours` (8) stops a session's agent even mid-turn; `coding.session_idle_minutes` (30) stops an unused one. The session record and its worktree stay.
+- **Restart.** `settleSessionsAtStartup` settles running and asking sessions to idle with the "restarted" line.
+
+Reuse check: `withTimeout` and `STREAM_IDLE_TIMEOUT_MS` (lib/modelDownload.ts) time one stream read; `checkStalledSidecarStarts` and `expireStalledStart` (lib/sidecars.ts) judge an engine start; `AbortSignal.timeout` is a fixed deadline; `budgetMs`, `expirePausedSessions` (lib/codingTurns.ts) and the computer-ask timer (lib/codingBridge.ts) are fixed deadlines. None resets on activity, pauses for an ask, grants a tool limit or counts a session, so `quietWatch` is not a duplicate of them.

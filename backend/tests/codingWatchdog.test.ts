@@ -172,6 +172,17 @@ describe("a hung turn", () => {
     await clock.advance(30 * 60_000 + 1_000); await clock.advance(21_000); await turnFinished(t.turn_id);
     expect(turnState(t.turn_id)).toBe("cancelled");
   });
+  test("after the grace gives up on an agent, what it still reports is dropped and a late ask is a no", async () => {
+    const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60);
+    let host: Parameters<CodingAgent["runTurn"]>[0]["host"] | null = null;
+    setCodingRuntime({ agent: stuckAgent(async (h) => { host = h; }), sandbox: sandbox.sandbox });
+    const a = person(); const s = createCodingSession(a, input(12)); const t = submitTurn(a, s.id, "hang"); await settled();
+    await clock.advance(61_000); await clock.advance(21_000); await turnFinished(t.turn_id);
+    const before = JSON.stringify(listCodingMessages(a.id, s.id));
+    host!.emit({ kind: "text", text: "late words" }); host!.stream?.({ kind: "text_delta", detail: { text: "late", channel: "answer" } });
+    expect(await host!.permit({ effect: "command", detail: { command: "ls" } })).toBe("deny");
+    expect(JSON.stringify(listCodingMessages(a.id, s.id))).toBe(before);
+  });
   test("a turn that keeps reporting is never called quiet", async () => {
     const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60);
     let beat: () => void = () => undefined;

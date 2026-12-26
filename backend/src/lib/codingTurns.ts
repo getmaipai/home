@@ -433,8 +433,11 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     const inner = timedHost(createTurnHost({ sessionId: turn.sessionId, personId: turn.personId, signal: turn.abort.signal }), (kind) => { mark(kind, at); });
     let wroteFile = false;
     // W2-F: the tool-step boundary. The event is written first (the step ends), then the turn is stopped; the promoted message runs next.
+    // After a stop the agent never answered (`abandoned`), the turn is over: anything it still reports is dropped, and a late ask is a no.
     const host: CodingHost = { ...inner, alive: () => { quiet.touch(); sessionActive(turn.sessionId); },
+      permit: (request) => (abandoned ? Promise.resolve("deny") : inner.permit(request)),
       ...(inner.stream ? { stream(event: CodingStreamEvent) {
+        if (abandoned) return;
         quiet.touch(); sessionActive(turn.sessionId);
         // A tool call in flight (a silent build or test run) moves the turn to the longer tool limit until it ends.
         const callId = String((event.detail as { tool_call_id?: unknown })?.tool_call_id ?? "");
@@ -445,6 +448,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
         if (turn.sendNowPending && event.kind === "tool_end") { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }
       } } : {}),
       emit(event) {
+      if (abandoned) return;
       quiet.touch(); sessionActive(turn.sessionId);
       if (event.kind === "file_write") wroteFile = true;
       const current = collectedAssistantText.get(turn.id) ?? [];
