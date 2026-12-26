@@ -841,7 +841,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingAcpClient.ts` | AcpError, AcpClient |
 | `backend/src/lib/codingAcpCodex.ts` | codexOptionsOf, CODEX_CONFIG, codexChoiceSteps, codexModeFor, windowMinutes, codexLimitsOf |
 | `backend/src/lib/codingAgentDefaults.ts` | AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, agentContextTokens, TELEMETRY_OFF_ENV, agentEnv |
-| `backend/src/lib/codingAgentInstall.ts` | codingProgramsFolder, codingProgramPath, codingProgramsMissing |
+| `backend/src/lib/codingAgentInstall.ts` | codingProgramsFolder, codingProgramPath |
 | `backend/src/lib/codingAgentWindow.ts` | driverOf, openAgentWindow, closeAgentWindow |
 | `backend/src/lib/codingApply.ts` | ApplyRefusal, planApply, applyPlan, recoverApply, undoApply |
 | `backend/src/lib/codingApplyRecover.ts` | recoverAllApplies |
@@ -864,7 +864,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingFence.ts` | FENCE_RUNTIME, CODEX_FENCED_ENV, PROVIDER_HOSTS, FENCE_UNAVAILABLE_LINE, assertModeAllowed, assertConfigAllowed |
 | `backend/src/lib/codingFullAccess.ts` | __setFullAccessPolicyForTests, FULL_ACCESS_WARNING, FULL_ACCESS_OFF_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WORKER_LINE, FULL_ACCESS_ADULT_LINE |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
-| `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, secretCheckTrouble, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
+| `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, secretCheckTrouble, secretScannerPath, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
 | `backend/src/lib/codingHandoff.ts` | sessionHandoff |
 | `backend/src/lib/codingHealthIssue.ts` | syncCodingHealthIssue |
 | `backend/src/lib/codingHomeMcp.ts` | HOME_MCP_SERVER, homeMcpOffered, handleHomeMcpRequest |
