@@ -316,7 +316,7 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr "{count, plural, one {# muestra facial guardada.} other {# muestras faciales guardadas.}}"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:19
+#: src/apps/projects/WorktreeRow.tsx:20
 #: src/shell/sidebar/sidebarRows.ts:55
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# archivo cambiado} other {# archivos cambiados}}"
@@ -1854,7 +1854,7 @@ msgid "{start} to {end}"
 msgstr "de {start} a {end}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:258
+#: src/apps/code/CodeThread.tsx:259
 msgid "{steps} steps"
 msgstr ""
 
@@ -2163,7 +2163,7 @@ msgid "settings.attention.robots.one"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:258
+#: src/apps/code/CodeThread.tsx:259
 msgid "1 step"
 msgstr ""
 
@@ -2688,7 +2688,7 @@ msgid "setting.home.access_token.help"
 msgstr "Un token de acceso de larga duración de tu página de perfil de Home Assistant, usado para controlar tus dispositivos de hogar inteligente."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:234
+#: src/apps/code/CodeThread.tsx:235
 #, needs-review
 msgid "A look, when you can"
 msgstr "Una revisión, cuando puedas"
@@ -4624,7 +4624,7 @@ msgid "Already set."
 msgstr "Ya está configurado."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:47
+#: src/apps/projects/WorktreeRow.tsx:48
 msgid "Already up to date with the base branch."
 msgstr ""
 
@@ -6614,7 +6614,7 @@ msgid "Branch"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/CodeThread.tsx:337
 msgid "Branch {branch}"
 msgstr ""
 
@@ -6990,10 +6990,10 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/projects/AddProjectForm.tsx:73
-#: src/apps/projects/WorktreeRow.tsx:80
-#: src/apps/projects/WorktreeRow.tsx:87
-#: src/apps/projects/WorktreeRow.tsx:94
-#: src/apps/projects/WorktreeRow.tsx:104
+#: src/apps/projects/WorktreeRow.tsx:82
+#: src/apps/projects/WorktreeRow.tsx:89
+#: src/apps/projects/WorktreeRow.tsx:96
+#: src/apps/projects/WorktreeRow.tsx:106
 #: src/apps/reminders/ErrandsView.tsx:88
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
@@ -7857,7 +7857,7 @@ msgid "Check"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:91
+#: src/apps/code/PullRequestChecks.tsx:83
 #: src/apps/settings/AddRobotSection.tsx:288
 #: src/apps/setup/PlanStep.tsx:117
 #: src/apps/setup/PlanStep.tsx:144
@@ -8132,12 +8132,12 @@ msgid "Checking…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:64
+#: src/apps/projects/WorktreeRow.tsx:66
 msgid "Checkpoint"
 msgstr "Punto de control"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:64
+#: src/apps/projects/WorktreeRow.tsx:66
 msgid "Checkpoint saved."
 msgstr "Punto de control guardado."
 
@@ -8165,6 +8165,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/scheduled/PersonalWatchRows.tsx:55
 msgid "Checks every {hours} hours during the day. Last checked: {checked}. Last notice: {notice}."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/ChecksFact.tsx:12
+msgid "Checks failed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/ChecksFact.tsx:12
+msgid "Checks passed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9388,7 +9398,7 @@ msgid "Close this and open Arrange again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:41
+#: src/apps/code/pullRequestShared.ts:13
 msgid "Closed"
 msgstr ""
 
@@ -9742,27 +9752,27 @@ msgid "Comment on line {line}"
 msgstr "Comentar la línea {line}"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:66
+#: src/apps/projects/WorktreeRow.tsx:68
 msgid "Commit"
 msgstr "Confirmar"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:81
+#: src/apps/projects/WorktreeRow.tsx:83
 msgid "Commit changes"
 msgstr "Confirmar cambios"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:78
+#: src/apps/projects/WorktreeRow.tsx:80
 msgid "Commit message"
 msgstr "Mensaje del commit"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:77
+#: src/apps/projects/WorktreeRow.tsx:79
 msgid "Commit this worktree"
 msgstr "Confirmar esta copia de trabajo"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:81
+#: src/apps/projects/WorktreeRow.tsx:83
 msgid "Committed {sha}."
 msgstr "Confirmado {sha}."
 
@@ -9782,7 +9792,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:507
+#: src/apps/code/CodeThread.tsx:508
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversación."
 
@@ -9798,7 +9808,7 @@ msgid "setting.news.default_topics.teen.option.business"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:300
+#: src/apps/code/CodeThread.tsx:301
 #: src/apps/library/appPresentation.ts:9
 #: src/apps/settings/RobotCompanionChoices.tsx:66
 #: src/apps/settings/RobotCompanionChoices.tsx:75
@@ -10289,7 +10299,7 @@ msgid "Conversation actions"
 msgstr "Acciones de la conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:261
+#: src/apps/code/CodeThread.tsx:262
 msgid "Conversation compacted"
 msgstr "Conversación compactada"
 
@@ -10570,6 +10580,11 @@ msgid "Could not change developer tools for {name}. Check that Home is running, 
 msgstr "No se pudieron cambiar las herramientas de desarrollador de {name}. Comprueba que Home esté en funcionamiento y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
+#: src/apps/code/AutoFixSwitch.tsx:24
+msgid "Could not change Fix by itself. Wait a moment, then tap the switch again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:44
 msgid "Could not change that errand."
 msgstr ""
@@ -10657,7 +10672,7 @@ msgid "Could not check {name}'s files. Their files will be deleted with them unl
 msgstr "No se pudieron revisar los archivos de {name}. Sus archivos se borrarán con ellos a menos que otra persona pueda verlos."
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:71
+#: src/apps/code/PullRequestChecks.tsx:63
 msgid "Could not check again. Check your git connection in Settings, then tap Check again."
 msgstr ""
 
@@ -12127,7 +12142,7 @@ msgid "Could not send your comment. Check your connection, then try again."
 msgstr "No se pudo enviar tu comentario. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:70
+#: src/apps/code/PullRequestChecks.tsx:62
 msgid "Could not set that aside. Try Not now again."
 msgstr ""
 
@@ -12188,7 +12203,7 @@ msgid "Could not start the camera"
 msgstr "No se pudo iniciar la cámara"
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:69
+#: src/apps/code/PullRequestChecks.tsx:61
 msgid "Could not start the fix. Wait a moment, then tap Fix it again."
 msgstr ""
 
@@ -13635,7 +13650,7 @@ msgid "Details copied."
 msgstr "Detalles copiados."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:263
+#: src/apps/code/CodeThread.tsx:264
 msgid "Details: {kind}"
 msgstr "Detalles: {kind}"
 
@@ -14278,7 +14293,7 @@ msgid "setting.storage.critical_free_gb.help"
 msgstr "Se genera un elemento de Reparaciones una vez que el espacio libre en el disco del hub cae por debajo de este valor."
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:42
+#: src/apps/code/pullRequestShared.ts:14
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:241
 #, needs-review
 msgid "Draft"
@@ -15288,7 +15303,7 @@ msgid "Everyone who shares your home."
 msgstr "Todos los que comparten tu hogar."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:77
+#: src/apps/projects/WorktreeRow.tsx:79
 msgid "Everything changed in this worktree goes into one commit on its own branch. Your own checkout does not move."
 msgstr "Todo lo que cambió en esta copia de trabajo va en un solo commit, en su propia rama. Tu copia no se mueve."
 
@@ -15609,7 +15624,7 @@ msgid "failure.tool.errored.verb"
 msgstr "falló"
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:21
+#: src/apps/code/PullRequestChecks.tsx:23
 #: src/apps/projects/projectWords.ts:13
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
@@ -15783,7 +15798,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr "Archivo no disponible. Pide al propietario que comparta un archivo adecuado."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:379
+#: src/apps/code/CodeThread.tsx:380
 #: src/apps/code/useCodingPanel.tsx:33
 #: src/shell/AmbientCompanionPane.tsx:404
 msgid "Files"
@@ -15795,7 +15810,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:379
+#: src/apps/code/CodeThread.tsx:380
 msgid "Files in {folder}"
 msgstr ""
 
@@ -15812,7 +15827,7 @@ msgid "api.error.file_stays_until_deleted"
 msgstr "Los archivos que añadiste se quedan hasta que los borres."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:100
+#: src/apps/projects/WorktreeRow.tsx:102
 msgid "Files, new files and the branch go back to how the checkpoint held them. Commits made after it are undone."
 msgstr "Los archivos, los archivos nuevos y la rama vuelven a como estaban en el punto de control. Los commits hechos después se deshacen."
 
@@ -16042,7 +16057,7 @@ msgid "setting.generation.picture_tier.option.boost"
 msgstr "Mayor detalle, y tarda más."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:69
+#: src/apps/projects/WorktreeRow.tsx:71
 #: src/apps/setup/SetupWizard.tsx:491
 #, needs-review
 msgid "Finish"
@@ -16077,7 +16092,7 @@ msgid "Finish your character on the first screen before making animations."
 msgstr "Termina tu personaje en la primera pantalla antes de hacer animaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:57
+#: src/apps/projects/WorktreeRow.tsx:58
 #: src/apps/settings/ComputersAdmin.tsx:35
 #: src/shell/pages/CompanionsPage.tsx:326
 #: src/shell/pages/CompanionsPage.tsx:341
@@ -16147,7 +16162,12 @@ msgid "Fix any wrong word. These words are saved with the voice so it matches th
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:94
+#: src/apps/code/AutoFixSwitch.tsx:30
+msgid "Fix failing checks by itself"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/PullRequestChecks.tsx:86
 msgid "Fix it"
 msgstr ""
 
@@ -17545,7 +17565,7 @@ msgid "Go back to {tag}?"
 msgstr "¿Volver a {tag}?"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:100
+#: src/apps/projects/WorktreeRow.tsx:102
 msgid "Go back to a checkpoint"
 msgstr "Volver a un punto de control"
 
@@ -19234,7 +19254,12 @@ msgid "Home shows it only once. Give it to the assistant. Anyone with it can do 
 msgstr "Home la muestra solo una vez. Dásela al asistente. Cualquiera con ella puede hacer lo que su tipo permite (cambiar los pocos ajustes o leer diagnósticos) hasta que termine o la revokes."
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:90
+#: src/apps/code/AutoFixSwitch.tsx:33
+msgid "Home starts a fix when a check fails, up to 3 times. It never pushes."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/PullRequestChecks.tsx:82
 msgid "Home stopped watching the checks. Tap Check again once your git connection is fixed."
 msgstr ""
 
@@ -22642,7 +22667,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Permite que tu clave se conecte a través de tu Tailscale cuando estás fuera."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:425
+#: src/apps/code/CodeThread.tsx:426
 #: src/apps/code/SessionView.tsx:236
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:48
@@ -23794,7 +23819,7 @@ msgid "Local"
 msgstr "Local"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:300
+#: src/apps/code/CodeThread.tsx:301
 #: src/apps/code/codeThreadParts.tsx:124
 msgid "Local coder"
 msgstr "Programador local"
@@ -25254,7 +25279,7 @@ msgid "Mark ready"
 msgstr "Marcar como listo"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:69
+#: src/apps/projects/WorktreeRow.tsx:71
 msgid "Marked finished. Clean up removes it when nothing is left uncommitted."
 msgstr "Marcada como terminada. Limpiar la quita cuando no quede nada sin confirmar."
 
@@ -25631,13 +25656,13 @@ msgid "Memory used by the whole system."
 msgstr "Memoria usada por todo el sistema."
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:41
+#: src/apps/code/pullRequestShared.ts:13
 msgid "Merged"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:103
-#: src/apps/code/CodeThread.tsx:364
+#: src/apps/code/CodeThread.tsx:365
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr ""
@@ -25676,8 +25701,8 @@ msgid "setting.chat.paused_message.label"
 msgstr "Mensaje mostrado mientras el chat está pausado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:372
-#: src/apps/code/CodeThread.tsx:414
+#: src/apps/code/CodeThread.tsx:373
+#: src/apps/code/CodeThread.tsx:415
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -27157,7 +27182,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:386
 #: src/apps/chat/chatHeaderBar.tsx:464
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:547
+#: src/apps/code/CodeThread.tsx:548
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -27573,7 +27598,7 @@ msgid "No chats yet"
 msgstr "Aún no hay chats"
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:23
+#: src/apps/code/PullRequestChecks.tsx:25
 msgid "No checks"
 msgstr ""
 
@@ -28500,7 +28525,7 @@ msgid "Not allowed"
 msgstr "No permitido"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:273
+#: src/apps/code/CodeThread.tsx:274
 msgid "Not answered"
 msgstr ""
 
@@ -28589,7 +28614,7 @@ msgstr "Se desconoce mientras no responde"
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSessionChoices.tsx:87
-#: src/apps/code/PullRequestChecks.tsx:95
+#: src/apps/code/PullRequestChecks.tsx:87
 #: src/apps/settings/FeatureAccess.tsx:44
 #: src/apps/setup/CloseAppsStep.tsx:56
 #: src/apps/setup/CloseAppsStep.tsx:73
@@ -28632,7 +28657,7 @@ msgid "Not reachable or no tools found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:25
+#: src/apps/code/PullRequestChecks.tsx:27
 msgid "Not read"
 msgstr ""
 
@@ -28760,7 +28785,7 @@ msgid "Not verified"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:24
+#: src/apps/code/PullRequestChecks.tsx:26
 msgid "Not watching"
 msgstr ""
 
@@ -29059,7 +29084,7 @@ msgid "Nothing yet. It has not spoken up on its own today."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:302
+#: src/apps/code/CodeThread.tsx:303
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -30236,7 +30261,7 @@ msgstr "Ah, qué divertido."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:112
 #: src/apps/code/codeThreadParts.tsx:118
-#: src/apps/code/PullRequestChecks.tsx:42
+#: src/apps/code/pullRequestShared.ts:14
 #: src/shell/activityRows.tsx:21
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
@@ -30720,8 +30745,8 @@ msgid "Or enter this setup link in your app:"
 msgstr "O introduce este enlace de configuración en tu aplicación:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:372
-#: src/apps/code/CodeThread.tsx:417
+#: src/apps/code/CodeThread.tsx:373
+#: src/apps/code/CodeThread.tsx:418
 msgid "Or type your own answer"
 msgstr ""
 
@@ -31039,7 +31064,7 @@ msgid "Passcodes match"
 msgstr "Los códigos de acceso coinciden"
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:19
+#: src/apps/code/PullRequestChecks.tsx:21
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
 msgid "Passed"
@@ -31549,7 +31574,7 @@ msgid "Pick a note on the left to read or edit it, or press New note to start on
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:208
+#: src/apps/code/CodeThread.tsx:209
 msgid "Pick a number or type your own answer below."
 msgstr "Elige un número o escribe tu propia respuesta abajo."
 
@@ -32119,7 +32144,7 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
 #: src/apps/chat/ChatThread.tsx:427
-#: src/apps/code/CodeThread.tsx:552
+#: src/apps/code/CodeThread.tsx:553
 #: src/apps/code/SessionTabs.tsx:134
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -32128,7 +32153,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:551
+#: src/apps/code/CodeThread.tsx:552
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} de {total}"
 
@@ -32138,7 +32163,7 @@ msgid "setting.coding.person.outside_max_mode.option_label.plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:259
+#: src/apps/code/CodeThread.tsx:260
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
@@ -32288,7 +32313,7 @@ msgid "setting.audio.speed.video.does"
 msgstr "Reproduce videos más rápido o más lento que lo normal."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:434
+#: src/apps/code/CodeThread.tsx:435
 msgid "Please look at the files I added."
 msgstr "Mira los archivos que añadí, por favor."
 
@@ -32859,13 +32884,13 @@ msgid "Pull request"
 msgstr "Solicitud de cambios"
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:57
+#: src/apps/code/PullRequestChecks.tsx:49
 msgid "Pull request #{number}"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:21
-#: src/apps/projects/WorktreeRow.tsx:68
+#: src/apps/projects/WorktreeRow.tsx:70
 #, needs-review
 msgid "Push"
 msgstr "Envío"
@@ -32877,18 +32902,18 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:62
-#: src/apps/projects/WorktreeRow.tsx:88
+#: src/apps/projects/WorktreeRow.tsx:90
 msgid "Push branch"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:80
-#: src/apps/projects/WorktreeRow.tsx:85
+#: src/apps/projects/WorktreeRow.tsx:87
 msgid "Push this branch?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:58
+#: src/apps/projects/WorktreeRow.tsx:59
 msgid "Pushed"
 msgstr "Enviado"
 
@@ -32898,7 +32923,7 @@ msgid "Pushed the branch {branch}"
 msgstr "Se envió la rama {branch}"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:88
+#: src/apps/projects/WorktreeRow.tsx:90
 msgid "Pushed the branch."
 msgstr "Se envió la rama."
 
@@ -34361,7 +34386,7 @@ msgid "Replies: \"{text}\""
 msgstr "Responde: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:240
+#: src/apps/code/CodeThread.tsx:241
 #, needs-review
 msgid "Reply"
 msgstr "Responder"
@@ -34721,8 +34746,8 @@ msgstr "Resultados copiados."
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:280
-#: src/apps/code/CodeThread.tsx:321
+#: src/apps/code/CodeThread.tsx:281
+#: src/apps/code/CodeThread.tsx:322
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
@@ -34781,7 +34806,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:321
+#: src/apps/code/CodeThread.tsx:322
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/goals/GoalsPage.tsx:56
 #: src/apps/reminders/RemindersPage.tsx:203
@@ -34932,7 +34957,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr "Revisa tus computadoras, archivos, comprobaciones y plan."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:241
+#: src/apps/code/CodeThread.tsx:242
 #, needs-review
 msgid "Reviewed"
 msgstr "Revisado"
@@ -34996,7 +35021,7 @@ msgid "Rewind undone. The chat and the files are back."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:300
+#: src/apps/code/CodeThread.tsx:301
 msgid "Rewound"
 msgstr ""
 
@@ -35495,7 +35520,7 @@ msgid "Rung:"
 msgstr "Nivel:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:22
+#: src/apps/code/PullRequestChecks.tsx:24
 #: src/apps/settings/CodingSettings.tsx:76
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/EnginesPage.tsx:61
@@ -35559,13 +35584,13 @@ msgid "Runs in"
 msgstr "Se ejecuta en"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:346
+#: src/apps/code/CodeThread.tsx:347
 #: src/apps/code/codeTranscript.ts:274
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:335
+#: src/apps/code/CodeThread.tsx:336
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -36130,7 +36155,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Di qué cambiar, revísalo y luego Home lo crea."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:238
+#: src/apps/code/CodeThread.tsx:239
 #, needs-review
 msgid "Say what to change, then send."
 msgstr "Di qué cambiar y envíalo."
@@ -36624,7 +36649,7 @@ msgid "Searched {n} times"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:257
+#: src/apps/code/CodeThread.tsx:258
 msgid "Searched {pattern}: {matches} matches"
 msgstr ""
 
@@ -36964,7 +36989,7 @@ msgid "setting.notifications.remind.due.bark.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:239
+#: src/apps/code/CodeThread.tsx:240
 #, needs-review
 msgid "Send reply"
 msgstr "Enviar respuesta"
@@ -37063,7 +37088,7 @@ msgid "Sent the announcement to {name}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:49
+#: src/apps/projects/WorktreeRow.tsx:50
 msgid "Sent the conflicting files to the worker."
 msgstr ""
 
@@ -38691,7 +38716,7 @@ msgid "Skip to main content"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/PullRequestChecks.tsx:20
+#: src/apps/code/PullRequestChecks.tsx:22
 msgid "Skipped"
 msgstr ""
 
@@ -41039,7 +41064,7 @@ msgstr "Tarea"
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:425
 #: src/apps/chat/ChatThread.tsx:426
-#: src/apps/code/CodeThread.tsx:550
+#: src/apps/code/CodeThread.tsx:551
 msgid "Task list"
 msgstr ""
 
@@ -42247,7 +42272,7 @@ msgid "setting.coding.person.outside_max_mode.option.plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:321
+#: src/apps/code/CodeThread.tsx:322
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -42775,7 +42800,7 @@ msgid "The health checks could not be run. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:258
+#: src/apps/code/CodeThread.tsx:259
 msgid "The helper could not finish."
 msgstr ""
 
@@ -43898,7 +43923,7 @@ msgid "The update hit conflicts in these files:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:46
+#: src/apps/projects/WorktreeRow.tsx:47
 msgid "The update stopped on conflicts. Choose what happens next."
 msgstr ""
 
@@ -44398,7 +44423,7 @@ msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
 msgstr "Este ejemplo es demasiado largo para fijarlo. Acórtalo a 60 caracteres o menos."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:92
+#: src/apps/projects/WorktreeRow.tsx:94
 msgid "This fetches the base branch from the repository's own remote, then merges it into this branch. If files conflict you choose what happens next. Your own checkout does not move."
 msgstr ""
 
@@ -44697,7 +44722,7 @@ msgid "This sender"
 msgstr "Este remitente"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:85
+#: src/apps/projects/WorktreeRow.tsx:87
 msgid "This sends the branch to the repository's own remote after Home checks it for secrets. It never pushes your main branch and never forces."
 msgstr "Esto envía la rama al remoto del propio repositorio después de que Home revise que no tenga secretos. Nunca envía tu rama principal y nunca fuerza el envío."
 
@@ -44845,7 +44870,7 @@ msgid "This window reloads by itself when the update is ready."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:71
+#: src/apps/projects/WorktreeRow.tsx:73
 msgid "This worktree's folder is not on this hub, so there is nothing to change here."
 msgstr "La carpeta de esta copia de trabajo no está en este hub, así que aquí no hay nada que cambiar."
 
@@ -46101,7 +46126,7 @@ msgid "Understood the request"
 msgstr "Entendió la solicitud"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:50
+#: src/apps/projects/WorktreeRow.tsx:51
 msgid "Undid the update. The worktree is as it was."
 msgstr ""
 
@@ -46171,7 +46196,7 @@ msgid "Undo the update"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:65
+#: src/apps/projects/WorktreeRow.tsx:67
 msgid "Undo to checkpoint"
 msgstr "Deshacer hasta el punto de control"
 
@@ -46458,7 +46483,7 @@ msgid "Upbeat"
 msgstr "Animado"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:67
+#: src/apps/projects/WorktreeRow.tsx:69
 #: src/shell/pages/UpdatesPage.tsx:197
 msgid "Update"
 msgstr ""
@@ -46476,7 +46501,7 @@ msgid "Update available"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:96
+#: src/apps/projects/WorktreeRow.tsx:98
 msgid "Update branch"
 msgstr ""
 
@@ -46500,7 +46525,7 @@ msgid "Update firmware."
 msgstr "Actualizar firmware."
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:95
+#: src/apps/projects/WorktreeRow.tsx:97
 msgid "Update from the copy on this hub"
 msgstr ""
 
@@ -46515,7 +46540,7 @@ msgid "Update ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:92
+#: src/apps/projects/WorktreeRow.tsx:94
 msgid "Update this branch?"
 msgstr ""
 
@@ -46536,7 +46561,7 @@ msgid "Updated {when}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:47
+#: src/apps/projects/WorktreeRow.tsx:48
 msgid "Updated from the base branch."
 msgstr ""
 
@@ -48035,7 +48060,7 @@ msgid "Welcome to MaiPai Home"
 msgstr "Bienvenido a MaiPai Home"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:102
+#: src/apps/projects/WorktreeRow.tsx:104
 msgid "Went back to {label}."
 msgstr "Se volvió a {label}."
 
@@ -49969,18 +49994,18 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr "Necesitas Chrome o Edge en una computadora, Home abierto en su dirección https, y el StackChan conectado a esta computadora con un cable de datos USB-C."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:235
+#: src/apps/code/CodeThread.tsx:236
 #, needs-review
 msgid "You reviewed it"
 msgstr "Ya lo revisaste"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:273
+#: src/apps/code/CodeThread.tsx:274
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:273
+#: src/apps/code/CodeThread.tsx:274
 msgid "You said yes"
 msgstr ""
 
@@ -50628,7 +50653,7 @@ msgid "Your recordings, best first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:238
+#: src/apps/code/CodeThread.tsx:239
 #, needs-review
 msgid "Your reply"
 msgstr "Tu respuesta"

@@ -200,6 +200,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/clock/WorldClocksTab.tsx` | WorldClocksTab |
 | `frontend/src/apps/code/ActivityTab.tsx` | eventWords, ActivityTab |
 | `frontend/src/apps/code/ApplyBar.tsx` | ApplyBar |
+| `frontend/src/apps/code/AutoFixSwitch.tsx` | AutoFixSwitch |
+| `frontend/src/apps/code/ChecksFact.tsx` | ChecksFact |
 | `frontend/src/apps/code/CodeNotReadyNote.tsx` | CodeNotReadyNote |
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
 | `frontend/src/apps/code/CodeRewind.tsx` | pushRewindRow, RewindMarker, REWIND_EVENT, RewindHost, CodeRewindItems, useIsRewound |
