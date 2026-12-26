@@ -14105,7 +14105,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:423
+#: src/apps/code/CodeThread.tsx:434
 msgid "Files I added:"
 msgstr ""
 
@@ -20285,7 +20285,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
+#: src/apps/code/CodeThread.tsx:376
 #: src/apps/code/SessionView.tsx:225
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:47
@@ -23043,7 +23043,7 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:355
+#: src/apps/code/CodeThread.tsx:365
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -24403,7 +24403,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:357
 #: src/apps/chat/chatHeaderBar.tsx:434
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:468
+#: src/apps/code/CodeThread.tsx:479
 #: src/apps/code/NewSession.tsx:224
 #: src/apps/code/NewSessionChoices.tsx:52
 #: src/apps/code/SessionList.tsx:78
@@ -27666,7 +27666,7 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:358
+#: src/apps/code/CodeThread.tsx:368
 msgid "Or type your own answer"
 msgstr ""
 
@@ -28511,8 +28511,8 @@ msgid "Pick one of your own clips to put after this one."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/newStart.tsx:23
 #: src/apps/code/newStart.tsx:24
+#: src/apps/code/newStart.tsx:25
 msgid "Pick up in a project"
 msgstr "Continue em um projeto"
 
@@ -28950,7 +28950,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
 #: src/apps/chat/ChatThread.tsx:423
-#: src/apps/code/CodeThread.tsx:473
+#: src/apps/code/CodeThread.tsx:484
 #: src/apps/code/SessionTabs.tsx:129
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -28958,7 +28958,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:472
+#: src/apps/code/CodeThread.tsx:483
 msgid "Plan {done} of {total}"
 msgstr "Plano {done} de {total}"
 
@@ -37056,7 +37056,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:421
 #: src/apps/chat/ChatThread.tsx:422
-#: src/apps/code/CodeThread.tsx:471
+#: src/apps/code/CodeThread.tsx:482
 msgid "Task list"
 msgstr ""
 

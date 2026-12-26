@@ -14020,7 +14020,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr "Files Home must skip"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:423
+#: src/apps/code/CodeThread.tsx:434
 msgid "Files I added:"
 msgstr "Files I added:"
 
@@ -20167,7 +20167,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
+#: src/apps/code/CodeThread.tsx:376
 #: src/apps/code/SessionView.tsx:225
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:47
@@ -22924,7 +22924,7 @@ msgid "setting.chat.paused_message.label"
 msgstr "Message shown while chat is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:355
+#: src/apps/code/CodeThread.tsx:365
 msgid "Message the agent. Type @ to point at a file."
 msgstr "Message the agent. Type @ to point at a file."
 
@@ -24280,7 +24280,7 @@ msgstr "New project"
 #: src/apps/chat/chatHeaderBar.tsx:357
 #: src/apps/chat/chatHeaderBar.tsx:434
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:468
+#: src/apps/code/CodeThread.tsx:479
 #: src/apps/code/NewSession.tsx:224
 #: src/apps/code/NewSessionChoices.tsx:52
 #: src/apps/code/SessionList.tsx:78
@@ -27526,7 +27526,7 @@ msgid "Or enter this setup link in your app:"
 msgstr "Or enter this setup link in your app:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:358
+#: src/apps/code/CodeThread.tsx:368
 msgid "Or type your own answer"
 msgstr "Or type your own answer"
 
@@ -28370,8 +28370,8 @@ msgid "Pick one of your own clips to put after this one."
 msgstr "Pick one of your own clips to put after this one."
 
 #. js-lingui-explicit-id
-#: src/apps/code/newStart.tsx:23
 #: src/apps/code/newStart.tsx:24
+#: src/apps/code/newStart.tsx:25
 msgid "Pick up in a project"
 msgstr "Pick up in a project"
 
@@ -28806,7 +28806,7 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
 #: src/apps/chat/ChatThread.tsx:423
-#: src/apps/code/CodeThread.tsx:473
+#: src/apps/code/CodeThread.tsx:484
 #: src/apps/code/SessionTabs.tsx:129
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -28814,7 +28814,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:472
+#: src/apps/code/CodeThread.tsx:483
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} of {total}"
 
@@ -36863,7 +36863,7 @@ msgstr "Task"
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:421
 #: src/apps/chat/ChatThread.tsx:422
-#: src/apps/code/CodeThread.tsx:471
+#: src/apps/code/CodeThread.tsx:482
 msgid "Task list"
 msgstr "Task list"
 
