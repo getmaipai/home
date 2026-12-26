@@ -69,7 +69,7 @@ export function apiKeyForRun(person: PersonRow, provider: Provider): string | nu
 
 // ---- Logins on this computer ----------------------------------------------------------------------------------------------------------------
 export type LoginState = "ready" | "not_set_up" | "not_installed" | "not_checked";
-export type ProbeResult = { ran: boolean; exit: number | null; out: string };
+export type ProbeResult = { ran: boolean; exit: number | null; out: string; timedOut?: boolean };
 /** The program is asked inside one person's own config home (`env`), never the operator's. */
 type Probe = (program: LoginAgent, env: Record<string, string>) => Promise<ProbeResult>;
 const PROBE_ARGS: Record<LoginAgent, string[]> = { claude_code: ["claude", "auth", "status"], codex: ["codex", "login", "status"] };
@@ -83,10 +83,11 @@ const realProbe: Probe = async (program, personEnv) => {
   try {
     // The program gets a bare environment: no Home secrets, no keys, and the person's own config home instead of the operator's. A person with no login there reads as not signed in.
     const proc = Bun.spawn([bin, ...args], { env: { PATH: path, NO_COLOR: "1", ...personEnv }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-    const timer = setTimeout(() => proc.kill(), PROBE_MS);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; proc.kill(); }, PROBE_MS);
     const [out, exit] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
     clearTimeout(timer);
-    return { ran: true, exit, out: out.slice(0, 4_000) };
+    return { ran: true, exit, out: out.slice(0, 4_000), ...(timedOut ? { timedOut: true } : {}) };
   } catch { return { ran: false, exit: null, out: "" }; }
 };
 let probe: Probe = realProbe;
@@ -102,6 +103,7 @@ const LOGIN_CACHE_MS = 30_000;
 /** Reduces a probe to one state. Only a yes or no is read; every other byte of the output is dropped here and never leaves this function. */
 function loginStateOf(r: ProbeResult): LoginState {
   if (!r.ran) return "not_installed";
+  if (r.timedOut) return "not_checked";
   if (r.exit !== 0) return "not_set_up";
   try {
     const j = JSON.parse(r.out) as { loggedIn?: unknown };

@@ -186,6 +186,29 @@ describe("a login that expires mid-turn", () => {
   test("other stops are not a reconnect, and auth wording from the adapter maps to the sign-in stop", () => {
     for (const text of ["Authentication required", "401 Unauthorized", "refresh token expired", "Please run /login"]) expect(acpFailureOf(new Error(text)).reason).toBe("outside_login");
     expect(acpFailureOf(new Error("You have hit your usage limit (429)")).reason).toBe("outside_quota");
+    // an auth word only in the program's stderr, or beside a quota or network stop, is never a reconnect
+    expect(acpFailureOf(new Error("boom"), "request 401 unauthorized earlier").reason).toBe("agent_exit");
+    expect(acpFailureOf(new Error("429 too many requests 401 unauthorized")).reason).toBe("outside_quota");
+    expect(acpFailureOf(new Error("fetch failed: 401 unauthorized getaddrinfo")).reason).toBe("outside_network");
+  });
+});
+
+describe("admin overview", () => {
+  test("a program that is missing or whose check timed out reads null (not checked), never false; a real no reads false", async () => {
+    const c = new TestClient(); await c.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const a = person("adult");
+    for (const [probe, want] of [
+      [async () => ({ ran: false, exit: null, out: "" }), null],
+      [async () => ({ ran: true, exit: 143, out: "", timedOut: true }), null],
+      [async () => ({ ran: true, exit: 0, out: JSON.stringify({ loggedIn: false }) }), false],
+    ] as const) {
+      __setLoginProbeForTests(probe);
+      const body = (await (await c.get("/api/code/accounts/people")).json()) as { people: { person_id: string; codex: boolean | null }[] };
+      expect(body.people.find((p) => p.person_id === a.id)!.codex).toBe(want);
+    }
+  });
+  test("the terminal message names no paired computer (the command carries this home's folder)", async () => {
+    expect((await startConnect(person("adult").id, "claude_code")).message).not.toMatch(/paired/i);
   });
 });
 

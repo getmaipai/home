@@ -4,7 +4,7 @@
 // file: the program's output is scanned in memory for the link and the display code, the rest is dropped, and nothing here writes a log
 // line, a row or an event. One attempt at a time per person and program; an unfinished attempt ends after LIFE_MS.
 // Claude Code's login needs a code pasted back into the program, and Home must not carry that code, so it is not offered here: the person
-// signs in with the program in a terminal on the hub or on a paired computer (state `terminal_required`).
+// signs in with the program in a terminal on the hub (state `terminal_required`).
 import { disconnectPersonLogin, personAgentEnv } from "@/lib/codingPersonHome";
 import { forgetLoginState, loginReadyFor, type LoginAgent } from "@/lib/codingAccounts";
 import { resumeAfterReconnect } from "@/lib/codingReconnect";
@@ -18,7 +18,7 @@ let spawner: Spawner = realSpawner; let stubbed = false;
 
 export type ConnectState = "idle" | "starting" | "waiting" | "signed_in" | "failed" | "timed_out" | "cancelled" | "terminal_required";
 export type ConnectView = { state: ConnectState; url: string | null; code: string | null; expires_at: string | null; message: string | null; command: string | null };
-type Attempt = { proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
+type Attempt = { endedAt?: number; proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
 const attempts = new Map<string, Attempt>();
 const key = (personId: string, agent: LoginAgent): string => `${personId}:${agent}`;
 export function __setLoginSpawnerForTests(s: Spawner | null): void {
@@ -35,7 +35,7 @@ const M = {
   noLink: "The sign-in did not start. Check the internet connection on this home, then tap Connect again.",
   timedOut: "The sign-in was not finished in time. Tap Connect to get a new link, then finish it within 10 minutes.",
   failed: "The sign-in did not finish. Tap Connect to try again, and make sure you approve it on the page the link opens.",
-  terminal: "This program signs in with a code you paste back, which Home does not carry. Run the command below in a terminal on this home or on your paired computer, finish the sign-in there, then tap Check.",
+  terminal: "This program signs in with a code you paste back, which Home does not carry. Run the command below in a terminal on this home, finish the sign-in there, then tap Check.",
 };
 /** Claude Code: nothing is spawned. The exact command for this person's own config home only; the program's authorize link is never seen by Home. */
 const terminalView = (personId: string): ConnectView => ({ ...IDLE, state: "terminal_required", message: M.terminal, command: `CLAUDE_CONFIG_DIR='${personAgentEnv(personId).CLAUDE_CONFIG_DIR!.replace(/'/g, "'\\''")}' claude auth login` });
@@ -61,10 +61,10 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
   try { proc = spawner([bin, ...args.slice(1)], env); } catch { return { ...IDLE, state: "failed", message: M.notInstalled }; }
   const a: Attempt = { proc, state: "starting", url: null, code: null, expiresAt: Date.now() + LIFE_MS, message: null, seen: Promise.resolve() };
   attempts.set(k, a);
-  const finish = (state: ConnectState, message: string | null): void => { if (active(a)) { a.state = state; a.message = message; a.url = null; a.code = null; } };
+  const finish = (state: ConnectState, message: string | null): void => { if (active(a)) { a.endedAt = Date.now(); a.state = state; a.message = message; a.url = null; a.code = null; } };
   const timer = setTimeout(() => { if (active(a)) { finish("timed_out", M.timedOut); proc.kill(); } }, LIFE_MS);
   let linkSeen: () => void = () => undefined;
-  a.seen = new Promise<void>((r) => { linkSeen = r; setTimeout(r, WAIT_MS); });
+  a.seen = new Promise<void>((r) => { const w = setTimeout(r, WAIT_MS); linkSeen = () => { clearTimeout(w); r(); }; });
   void proc.exited.then(async (exit) => {
     clearTimeout(timer); linkSeen();
     if (!active(a)) return;
@@ -108,13 +108,14 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
 export function connectState(personId: string, agent: LoginAgent): ConnectView {
   if (!ARGS[agent]) return terminalView(personId);
   const a = attempts.get(key(personId, agent));
+  if (a?.endedAt && Date.now() - a.endedAt > 10 * 60_000) { attempts.delete(key(personId, agent)); return IDLE; }
   return a ? view(a) : IDLE;
 }
 
 /** Ends an unfinished attempt (the person closed the screen). The program is stopped; nothing else is touched. */
 export function cancelConnect(personId: string, agent: LoginAgent): ConnectView {
   const a = attempts.get(key(personId, agent));
-  if (active(a)) { a.state = "cancelled"; a.url = null; a.code = null; a.message = null; a.proc.kill(); }
+  if (active(a)) { a.endedAt = Date.now(); a.state = "cancelled"; a.url = null; a.code = null; a.message = null; a.proc.kill(); }
   return connectState(personId, agent);
 }
 

@@ -119,9 +119,9 @@ codingAccountsRoutes.openapi(overviewR, async (c) => {
   const me = c.get("person");
   if (me.role !== "owner" && me.role !== "admin") return c.json({ error: "Only the person who manages Home can see this." }, 403) as never;
   const adults = db.select().from(people).all().filter((p) => mayHaveExternalCredential(p as PersonRow)) as PersonRow[];
-  // The cache is empty after a restart, so each adult is read for real (the program's own yes or no in their own home), four at a time. A read that could not run is null (not checked), never "not connected".
+  // The cache is empty after a restart, so each adult is read for real (the program's own yes or no in their own home), four at a time. A read that could not run (program missing, probe timed out) is null (not checked), never "not connected".
   const readOne = async (p: PersonRow, agent: "claude_code" | "codex"): Promise<boolean | null> => {
-    try { return (await detectLogin(p, agent)).state === "ready"; } catch { return null; }
+    try { const state = (await detectLogin(p, agent)).state; return state === "ready" ? true : state === "not_set_up" ? false : null; } catch { return null; }
   };
   const rows: { person_id: string; claude_code: boolean | null; codex: boolean | null }[] = new Array(adults.length);
   let next = 0;
