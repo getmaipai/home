@@ -18,14 +18,20 @@ export const SETTINGS_AREAS = [...(areasFile.areas as unknown as SettingsAreaDef
     ...(section.id === "advanced" ? { tabs: section.tabs?.map((tab) => tab.id === "developer" ? { ...tab, view: "home.routing_stats" } : tab) } : {}),
     ...(section.id === "data" ? { tabs: section.tabs?.filter((tab) => tab.id !== "developer").map((tab) => tab.id === "data" ? { ...tab, view: "account.memories" } : tab) } : {}),
     // STACK-MENU-SYNC-01: the Models tab draws the AI and models page itself (`home.engine_admin`), so its glance and always-on cards are not drawn a second time.
-    ...(section.cards ? { cards: section.cards.filter((card) => card.group !== "household.news" && !(section.id === "stack" && ["ai.glance", "ai.always_on"].includes(card.view ?? ""))).map((card) => ({
+    ...(section.cards ? { cards: [...section.cards.filter((card) => card.group !== "household.news" && !(section.id === "stack" && ["ai.glance", "ai.always_on"].includes(card.view ?? ""))).map((card) => ({
       ...card,
       ...(card.links ? { links: card.links.map((link) => link.label === "Memories" ? { ...link, href: "/settings/data?tab=data" } : link) } : {}),
-    })) } : {}),
+    })), ...(section.id === "apps" ? [
+      { label: "Cameras (Frigate)", group: "household.service_cameras", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
+      { label: "Plex and Overseerr", group: "household.service_media", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
+      { label: "Storage and files", group: "household.service_storage", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
+      { label: "Other services", group: "household.service_other", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
+      { label: "Mail checks", group: "household.service_mail", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
+    ] : [])] } : {}),
     // ASSIST-SETTINGS-01: the do, ask or never rules sit where a person looks for limits, not only among the Stack's AI settings.
     // COMP-07: the household's companion-tone switch, for owners and admins, beside the person's own companion choices.
     ...(section.id === "chat" ? { cards: [...(section.cards ?? []), { label: "Companion tone", group: "household.chat", scope: "household" as const, min_role: "admin" as const, tab: "personalization" }, { label: "Terminal", group: "person.coding", scope: "person" as const, tab: "coding", needs: ["coding.allowed_for_me"] }] } : {}),
-    ...(section.id === "privacy" ? { cards: [...(section.cards ?? []), { label: "What it may do without asking", view: "home.without_asking", tab: "privacy", min_role: "adult" as const }] } : {}),
+    ...(section.id === "privacy" ? { cards: [...(section.cards ?? []), { label: "What Home may notice", group: "household.notice", scope: "household" as const, min_role: "admin" as const, tab: "privacy" }, { label: "What it may do without asking", view: "home.without_asking", tab: "privacy", min_role: "adult" as const }] } : {}),
   })),
 }));
 

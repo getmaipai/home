@@ -39,6 +39,21 @@ export function getSettingsAreas(): AreasFile {
         appsSection.cards.push(card as NonNullable<typeof appsSection.cards>[number]);
       }
     }
+    for (const card of [
+      { label: "Cameras (Frigate)", group: "household.service_cameras" },
+      { label: "Plex and Overseerr", group: "household.service_media" },
+      { label: "Storage and files", group: "household.service_storage" },
+      { label: "Other services", group: "household.service_other" },
+      { label: "Mail checks", group: "household.service_mail" },
+    ]) {
+      if (appsSection?.cards && !appsSection.cards.some((existing) => existing.group === card.group)) {
+        appsSection.cards.push({ ...card, scope: "household", min_role: "admin", tab: "integrations" } as NonNullable<typeof appsSection.cards>[number]);
+      }
+    }
+    const privacySection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "privacy" && section.cards);
+    if (privacySection?.cards && !privacySection.cards.some((card) => card.group === "household.notice")) {
+      privacySection.cards.push({ label: "What Home may notice", group: "household.notice", scope: "household", min_role: "admin", tab: "privacy" } as NonNullable<typeof privacySection.cards>[number]);
+    }
     const dataSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "data" && section.cards);
     if (dataSection?.cards && !dataSection.cards.some((card) => card.group === "person.memory")) {
       dataSection.cards.push({ label: "Memory", group: "person.memory", scope: "person", tab: "data" } as NonNullable<typeof dataSection.cards>[number]);

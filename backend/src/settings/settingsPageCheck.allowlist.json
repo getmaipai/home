@@ -10,14 +10,19 @@
     "detail": "settings/appearance/tab:appearance has 16 setting rows"
   },
   {
-    "id": "row-cap:settings/apps/tab:integrations",
+    "id": "row-cap:settings/chat/tab:personalization",
     "rule": "row-cap",
-    "detail": "settings/apps/tab:integrations has 51 setting rows"
+    "detail": "settings/chat/tab:personalization has 11 setting rows"
   },
   {
     "id": "row-cap:settings/apps/tab:robot",
     "rule": "row-cap",
     "detail": "settings/apps/tab:robot has 14 setting rows"
+  },
+  {
+    "id": "row-cap:settings/apps/tab:integrations",
+    "rule": "row-cap",
+    "detail": "settings/apps/tab:integrations has 43 setting rows"
   },
   {
     "id": "row-cap:settings/backups/tab:storage",
@@ -40,9 +45,14 @@
     "detail": "settings/privacy/tab:sites has 12 setting rows"
   },
   {
+    "id": "row-cap:settings/privacy/tab:privacy",
+    "rule": "row-cap",
+    "detail": "settings/privacy/tab:privacy has 20 setting rows"
+  },
+  {
     "id": "row-cap:settings/search/tab:search",
     "rule": "row-cap",
-    "detail": "settings/search/tab:search has 27 setting rows"
+    "detail": "settings/search/tab:search has 12 setting rows"
   },
   {
     "id": "row-cap:settings/stack/tab:maintain",
@@ -60,11 +70,6 @@
     "detail": "household:companions"
   },
   {
-    "id": "unplaced:household:household.chat",
-    "rule": "unplaced",
-    "detail": "household:household.chat"
-  },
-  {
     "id": "unplaced:household:household.weather",
     "rule": "unplaced",
     "detail": "household:household.weather"
@@ -78,21 +83,6 @@
     "id": "unplaced:person:news",
     "rule": "unplaced",
     "detail": "person:news"
-  },
-  {
-    "id": "unplaced:person:person.clock",
-    "rule": "unplaced",
-    "detail": "person:person.clock"
-  },
-  {
-    "id": "unplaced:person:person.integrations",
-    "rule": "unplaced",
-    "detail": "person:person.integrations"
-  },
-  {
-    "id": "unplaced:person:person.memory",
-    "rule": "unplaced",
-    "detail": "person:person.memory"
   },
   {
     "id": "unplaced:person:person.rest",

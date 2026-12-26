@@ -6,5 +6,5 @@ import { BLOCKLIST_CONSENT_LINE } from "@/lib/accounts/mailBlocklists";
 export const MAIL_BLOCKLIST_REFRESH_KEY = "mail.blocklist_refresh";
 
 export const MAIL_ANALYSIS_SETTINGS_KEYS = [
-  SettingsKey.parse({ key: MAIL_BLOCKLIST_REFRESH_KEY, scope: "household", selector: "boolean", default: false, label: "Refresh scam-site lists weekly", help: BLOCKLIST_CONSENT_LINE, level: "basic", lives_in: "household.integrations", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: MAIL_BLOCKLIST_REFRESH_KEY, scope: "household", selector: "boolean", default: false, label: "Refresh scam-site lists weekly", help: BLOCKLIST_CONSENT_LINE, level: "basic", lives_in: "household.service_mail", honoured_by: ["home"] }),
 ];

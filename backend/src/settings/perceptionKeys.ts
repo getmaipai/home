@@ -15,7 +15,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Cameras Home may look through",
     help: "Home Assistant camera entities an admin added, separated by commas. Home takes one picture only when an adult asks, and keeps none.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // PERCEPT-19 (rules I2 and I4): what Home keeps about the things it is shown. Off until an admin turns it on, because a name and a
@@ -28,7 +28,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Remember things at home",
     help: "Home keeps a name and an encrypted fingerprint of things it is shown, never a picture; an admin can see and forget them.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // PERCEPT-37 (rules I15 and I16): care sensing over sensors Home Assistant already reports. One household switch, off until an admin turns it
@@ -41,7 +41,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Care notices from sensors",
     help: "Tells the adults named below when a door was opened at night, a door has been left open or a stove has been on for a long time. Home only tells; it never locks, unlocks or switches anything.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -52,7 +52,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Door sensors to watch",
     help: "Home Assistant door or contact binary sensor entity ids, separated by commas.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -63,7 +63,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Stove sensors to watch",
     help: "Home Assistant stove or hob binary sensor entity ids, separated by commas.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -74,7 +74,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Person occupancy sensors to watch",
     help: "Frigate person-occupancy binary sensor entity ids in Home Assistant, separated by commas. While the away watch is on, one of them turning on says a person is at home.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -85,7 +85,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Cameras that watch for a fall",
     help: "Home Assistant camera entity ids, separated by commas. Home looks every few seconds, keeps no picture, and tells the care recipients when someone lies still.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -96,7 +96,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Tell someone when a person is seen at home",
     help: "While on, a watched person-occupancy sensor turning on sends one notice to the people named below.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -107,7 +107,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Who gets care notices",
     help: "Person ids, separated by commas. Leave it empty and the owners get them. Only adults are told, whatever is typed here.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // CL-URGENT (continual learning phase 3): the urgent tier and its bot-neutral door, POST /api/urgent/cues. Off until the owner turns it on.
@@ -119,7 +119,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "React at once to urgent events",
     help: "Smoke, a child with something dangerous, a fall nobody answers, a crying child, a stranger at the door, self-harm or injury. Home speaks calmly and tells the adults; it states the kind and who, never what was said or seen.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // PERCEPT-29 (rule I12): who was met at home. Off until an admin turns it on, because a voice print of a stranger is a record worth choosing.
@@ -131,7 +131,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Learn the names of people met at home",
     help: "When someone says their name to the robot, Home remembers their voice, encrypted, on this hub. They can say forget me.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // PM-L2 (rule I22): guesses about what a named adult likes. Off until an admin turns it on.
@@ -143,7 +143,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Guess what people like from what the robot sees",
     help: "The robot may keep a guess such as a character a named adult is wearing or watching, encrypted, for 30 days, and ask once a day when they are alone with it. Never for guests or children. They can say forget that.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // CL-FOUNDATION (continual-learning design): the fast learning loop. Off until an admin turns it on.
@@ -155,7 +155,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Keep learning from what the robot hears",
     help: "Home keeps what it hears as guesses with evidence: a language a person speaks, a name they give. A guess is never said as a fact until it has been confirmed. Each person can see and correct their own.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // CL-CURIOSITY (continual-learning phase 5): the robot looks at what an adult is doing and works out what it is. Off until an admin turns it on.
@@ -167,7 +167,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Work out what people are doing",
     help: "When an adult plays a game for a minute or more, Home may glance at the screen and read the title if it is a game or a video, never mail, messages or accounts. It keeps the activity as a guess until it has been seen on separate days. Needs Keep learning from what the robot hears.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // CL-CONSOLIDATION (continual-learning design phase 6): idle-time upkeep of what Home learned. Off until an admin turns it on.
@@ -179,7 +179,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Tidy what Home learned while it is idle",
     help: "When nobody is talking to Home, it re-checks what it learned: facts nobody has seen lately fade, guesses that never repeated are deleted, and a question is queued to ask whether an old fact is still true. It never decides anything new. Needs learning to be on.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -190,7 +190,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Look up a game or show by its title",
     help: "Home may search the web for the title of a game or show it read on a screen, at most 6 times a day, using the title and nothing else: no name, no speech, no picture. Never for a child's activity. Only matters while Work out what people are doing is on.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
   // CL-KINDS (phase 7): device brands, tastes and routines. Off until an admin turns it on.
@@ -202,7 +202,7 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Learn device brands, tastes and routines",
     help: "Home may keep a guess about a device brand it read, something an adult likes, or a daily pattern, with the same care as other guesses: never said as a fact until confirmed, and never a routine told to anyone else. Never for children or guests.",
     level: "advanced",
-    lives_in: "household.integrations",
+    lives_in: "household.notice",
     honoured_by: ["home"],
   }),
 ];

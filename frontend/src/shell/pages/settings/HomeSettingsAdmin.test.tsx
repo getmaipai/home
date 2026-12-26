@@ -9,6 +9,7 @@ import { renderWithQueryClient } from "../../../../tests/renderWithQueryClient";
 import { SettingsAreaPage } from "@/shell/pages/settings/SettingsAreaPage";
 import { SETTINGS_AREAS } from "@/shell/pages/settings/settingsAreas";
 import { makePerson, mockHome, type HomeFixture } from "@/shell/pages/settings/settingsTestKit";
+import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 import type { Roster } from "@/lib/api";
 
 let fixture: HomeFixture | null = null;
@@ -51,6 +52,14 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
 const where = (view: ReturnType<typeof open>) => view.getByTestId("where").textContent;
 
 const homeArea = () => SETTINGS_AREAS.find((area) => area.id === "settings")!;
+const rd02Keys = [
+  ["notice", "household.notice"],
+  ["camera", "household.service_cameras"],
+  ["media", "household.service_media"],
+  ["storage", "household.service_storage"],
+  ["other", "household.service_other"],
+  ["mail", "household.service_mail"],
+].map(([name, lives_in]) => ({ key: `test.rd02.${name}`, scope: "household", selector: "boolean", default: false, label: `RD02 ${name}`, level: "advanced", lives_in, honoured_by: ["home"] }) as unknown as SettingsKey);
 
 afterEach(() => {
   cleanup();
@@ -153,6 +162,25 @@ describe("Home settings holds household scope only", () => {
       cleanup();
       fixture!.restore();
       fixture = null;
+    }
+  });
+});
+
+describe("SETTINGS-RD-02 notice and service cards", () => {
+  test.each(["owner", "admin"] as const)("%s sees What Home may notice on Privacy", async (role) => {
+    const view = open(makePerson(role), "/settings/privacy?tab=privacy", { extraKeys: rd02Keys });
+    expect(await view.findByText("What Home may notice")).toBeTruthy();
+  });
+
+  test.each(["teen", "child"] as const)("%s does not see What Home may notice", async (role) => {
+    const view = open(makePerson(role), "/settings/privacy?tab=privacy", { extraKeys: rd02Keys });
+    await waitFor(() => expect(view.queryByText("What Home may notice")).toBeNull());
+  });
+
+  test("Connections shows one card for each service group", async () => {
+    const view = open(makePerson("owner"), "/settings/apps?tab=integrations", { extraKeys: rd02Keys });
+    for (const label of ["Cameras (Frigate)", "Plex and Overseerr", "Storage and files", "Other services", "Mail checks"]) {
+      expect(await view.findByText(label)).toBeTruthy();
     }
   });
 });

@@ -3,10 +3,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AreasFile } from "@maipai/spec/settings/areas-check.js";
 import { getRegistry } from "@/lib/settingsRegistry";
-import { SPEC_DIR } from "@/lib/specDir";
+import { getSettingsAreas } from "@/lib/settingsAreas";
 import { checkSettingsPages, type SettingsPageBreak } from "@/settings/settingsPageCheck";
 
-const areas = JSON.parse(readFileSync(join(SPEC_DIR, "settings", "areas.json"), "utf8")) as AreasFile;
+const runtimeAreas = getSettingsAreas();
+const areas = {
+  ...runtimeAreas,
+  // News owns its package card; it is intentionally absent from Home's runtime area map.
+  not_placed: [...runtimeAreas.not_placed, { scope: "household" as const, group: "household.news", reason: "Owned and drawn by the News package settings area." }],
+};
 const allowlist = JSON.parse(readFileSync(join(import.meta.dir, "../src/settings/settingsPageCheck.allowlist.json"), "utf8")) as SettingsPageBreak[];
 
 describe("settings page check", () => {
