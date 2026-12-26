@@ -2950,7 +2950,7 @@ msgstr "Add a project"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:96
-#: src/shell/pages/settings/settingsViews.tsx:133
+#: src/shell/pages/settings/settingsViews.tsx:134
 msgid "Add a robot"
 msgstr "Add a robot"
 
@@ -19129,7 +19129,7 @@ msgid "Keep things as they are"
 msgstr "Keep things as they are"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:182
+#: src/shell/pages/settings/settingsViews.tsx:184
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Keep this app in the sidebar so it is one tap away."
 
@@ -19450,7 +19450,7 @@ msgstr "Lan"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:107
-#: src/shell/pages/settings/settingsViews.tsx:82
+#: src/shell/pages/settings/settingsViews.tsx:83
 msgid "Language"
 msgstr "Language"
 
@@ -27770,7 +27770,7 @@ msgid "Pair a computer"
 msgstr "Pair a computer"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:133
+#: src/shell/pages/settings/settingsViews.tsx:134
 msgid "Pair a robot with this home."
 msgstr "Pair a robot with this home."
 
@@ -28756,7 +28756,7 @@ msgstr "Pin example: {phrase}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:86
+#: src/shell/pages/settings/settingsViews.tsx:87
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr "PIN or password"
@@ -29400,7 +29400,7 @@ msgstr "Professional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:72
+#: src/shell/pages/settings/settingsViews.tsx:73
 msgid "Profile"
 msgstr "Profile"
 
@@ -34127,8 +34127,8 @@ msgid "Show in Library"
 msgstr "Show in Library"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:181
-#: src/shell/pages/settings/settingsViews.tsx:184
+#: src/shell/pages/settings/settingsViews.tsx:183
+#: src/shell/pages/settings/settingsViews.tsx:186
 msgid "Show in the sidebar"
 msgstr "Show in the sidebar"
 
@@ -34425,7 +34425,7 @@ msgstr "Side chat"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:177
+#: src/shell/pages/settings/settingsViews.tsx:179
 msgid "Sidebar"
 msgstr "Sidebar"
 
@@ -41359,7 +41359,7 @@ msgid "notification.calendar.clash"
 msgstr "Two things on your calendar overlap."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:89
+#: src/shell/pages/settings/settingsViews.tsx:90
 msgid "Two-step sign-in"
 msgstr "Two-step sign-in"
 
@@ -42635,7 +42635,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:263
 #: src/shell/pages/CompanionsPage.tsx:384
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:198
+#: src/shell/pages/settings/settingsViews.tsx:200
 #: src/shell/pages/status/StatusComponents.tsx:30
 #: src/shell/sidebar/sidebarRows.ts:141
 msgid "Voice"
@@ -42781,7 +42781,7 @@ msgstr "Voiceover"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:107
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:111
+#: src/shell/pages/settings/settingsViews.tsx:112
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -44182,6 +44182,11 @@ msgid "Who is {name} for?"
 msgstr "Who is {name} for?"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2769
+msgid "area.Who is connected"
+msgstr "Who is connected"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:295
 msgid "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story..."
 msgstr "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story..."
@@ -45118,7 +45123,7 @@ msgid "Your apps"
 msgstr "Your apps"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:78
+#: src/shell/pages/settings/settingsViews.tsx:79
 msgid "Your assistant"
 msgstr "Your assistant"
 
@@ -45305,7 +45310,7 @@ msgid "Your current text stays in history."
 msgstr "Your current text stays in history."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2769
+#: src/lib/settingCopy.generated.ts:2770
 msgid "area.Your data"
 msgstr "Your data"
 
@@ -45778,7 +45783,7 @@ msgid "Your written rules"
 msgstr "Your written rules"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2770
+#: src/lib/settingCopy.generated.ts:2771
 msgid "area.Yours"
 msgstr "Yours"
 

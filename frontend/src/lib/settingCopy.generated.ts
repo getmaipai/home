@@ -2766,6 +2766,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "Which features are on, and which model does each one use?": () => i18n._({ id: "area.Which features are on, and which model does each one use?", message: "Which features are on, and which model does each one use?" }),
   "Which model terms have been accepted?": () => i18n._({ id: "area.Which model terms have been accepted?", message: "Which model terms have been accepted?" }),
   "Who can code": () => i18n._({ id: "area.Who can code", message: "Who can code" }),
+  "Who is connected": () => i18n._({ id: "area.Who is connected", message: "Who is connected" }),
   "Your data": () => i18n._({ id: "area.Your data", message: "Your data" }),
   "Yours": () => i18n._({ id: "area.Yours", message: "Yours" }),
 };

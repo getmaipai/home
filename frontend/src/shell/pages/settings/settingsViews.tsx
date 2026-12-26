@@ -47,6 +47,7 @@ import { ConnectedAccountsSettings } from "@/apps/settings/ConnectedAccounts";
 import { HouseSettings } from "@/shell/pages/settings/HouseSettings";
 import { RoutinesView } from "@/shell/pages/settings/RoutinesView";
 import { ComputersAdmin } from "@/apps/settings/ComputersAdmin";
+import { AgentAdminStatus } from "@/apps/settings/AgentAdminStatus";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { useTabItem } from "@/shell/tabIdentity";
 import { useSearchParams, useLocation } from "react-router-dom";
@@ -160,6 +161,7 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.house_admin": HouseSettings,
   "home.routines": RoutinesView,
   "home.computers_admin": ComputersAdmin,
+  "home.agent_admin_status": AgentAdminStatus,
   "home.media_pictures": MediaPicturesView,
   "home.media_videos": MediaVideosView,
   "home.media_music": MediaMusicView,

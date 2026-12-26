@@ -34,7 +34,8 @@ SETTINGS_AREAS.push({ id: "house", title: "House", audience: { min_role: "admin"
 // PC-GRANTS-01 slice 6: who may reach which computer, for owners and admins: a page of The home, after the household.
 for (const area of SETTINGS_AREAS.filter((candidate) => candidate.id === "settings")) {
   area.sections.push({ id: "computers", label: "Computers", icon: "laptop", scope: "household", kind: "view", view: "home.computers_admin", min_role: "admin" } as SettingsAreaDef["sections"][number]);
-  area.groups = area.groups.map((group) => ({ ...group, sections: group.sections.flatMap((id) => (id === "household" ? [id, "computers"] : [id])) }));
+  area.sections.push({ id: "agent-admin-status", label: "Who is connected", icon: "users", scope: "household", kind: "view", view: "home.agent_admin_status", min_role: "admin" } as SettingsAreaDef["sections"][number]);
+  area.groups = area.groups.map((group) => ({ ...group, sections: group.sections.flatMap((id) => (id === "household" ? [id, "computers", "agent-admin-status"] : [id])) }));
 }
 
 // CODE-REVAMP-E: Accounts and Usage for the coding agents, in a group of their own. Both need the person's coding access (the same capability as the Terminal
