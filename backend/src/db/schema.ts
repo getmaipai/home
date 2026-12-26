@@ -3490,6 +3490,35 @@ export const codingProjectNotes = sqliteTable("coding_project_notes", {
   hlc: text("hlc").notNull(),
 }, (table) => ({ onePerProject: uniqueIndex("coding_project_notes_person_project").on(table.personId, table.project) }));
 
+/** P2-T6: one API key a person entered for a Code agent (Anthropic or OpenAI). `secretEncrypted` uses the household keystore; the hint is the public prefix and the length only. Never a login token: the claude and codex programs keep their own. */
+export const codingCredentials = sqliteTable("coding_credentials", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(),
+  secretEncrypted: text("secret_encrypted").notNull(),
+  hint: text("hint").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => ({ onePerProvider: uniqueIndex("coding_credentials_person_provider").on(table.personId, table.provider) }));
+
+/** P2-T6: one usage report from a Code agent (tokens and cost), per person, worker and session; `parentSessionId` rolls a helper's use up to its parent. Numbers and short labels only. */
+export const codingUsage = sqliteTable("coding_usage", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").notNull(),
+  parentSessionId: text("parent_session_id"),
+  worker: text("worker").notNull(),
+  agent: text("agent").notNull(),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens").notNull(),
+  outputTokens: integer("output_tokens").notNull(),
+  cachedTokens: integer("cached_tokens").notNull().default(0),
+  costUsd: real("cost_usd"),
+  at: text("at").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("coding_usage_person_at_idx").on(table.personId, table.at), index("coding_usage_session_idx").on(table.sessionId)]);
+
 /** PRICEWATCH-01 (spec price-watch): one page one person watches for a price at or below their number. */
 export const priceWatches = sqliteTable("price_watches", {
   id: text("id").primaryKey(),

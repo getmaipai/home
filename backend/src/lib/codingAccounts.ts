@@ -1,0 +1,225 @@
+// P2-T6: a person's Code accounts. Two kinds of credential, kept apart (plan decisions 17 and 20):
+//  - an API key (Anthropic, OpenAI) the person enters in Home, stored with the household secrets path and handed to a run on the server only;
+//  - "use the login on this computer" for Claude Code and Codex: Home only asks the installed program whether it is signed in and keeps the yes or no.
+//    It never reads, copies or stores the program's token, and it never offers a Claude sign-in of its own.
+// Children, teens and child-controlled guests never have or use either kind, checked on every read and write, not only when a key is saved.
+// Usage (tokens and cost per worker and session, rolled up to a parent session) is stored per person. Limits are held in memory exactly as the agent
+// last reported them and read back as absent when it did not, so the screen hides the meter instead of guessing.
+import { and, eq, gte, lte } from "drizzle-orm";
+import { db } from "@/db";
+import { codingCredentials, codingUsage, people } from "@/db/schema";
+import { audienceBand, isAdultBand } from "@/lib/audience";
+import { decryptSecret, encryptSecret } from "@/lib/secrets";
+import { redactCredentials } from "@/lib/codingRedact";
+import { nextHlc } from "@/lib/hlc";
+import type { PersonRow } from "@/types";
+
+export const PROVIDERS = ["anthropic", "openai"] as const;
+export type Provider = (typeof PROVIDERS)[number];
+export const LOGIN_AGENTS = ["claude_code", "codex"] as const;
+export type LoginAgent = (typeof LOGIN_AGENTS)[number];
+export type UsageAgent = "claude_code" | "codex" | "claude_api" | "openai_api" | "local";
+const EXTERNAL = new Set<UsageAgent>(["claude_code", "codex", "claude_api", "openai_api"]);
+const KEY_SHAPE: Record<Provider, RegExp> = { anthropic: /^sk-ant-[A-Za-z0-9_-]{20,300}$/, openai: /^sk-(?!ant-)[A-Za-z0-9_-]{20,300}$/ };
+const AGENT_OF_PROVIDER: Record<Provider, "claude_api" | "openai_api"> = { anthropic: "claude_api", openai: "openai_api" };
+
+/** Only an adult may have or use an external credential. Read from the stored person each time, so a role change takes effect at once. */
+export function mayHaveExternalCredential(person: Pick<PersonRow, "id" | "role" | "controls">): boolean {
+  const fresh = db.select().from(people).where(eq(people.id, person.id)).get();
+  if (fresh && !isAdultBand(audienceBand(fresh))) return false;
+  return isAdultBand(audienceBand(person));
+}
+const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+
+// ---- API keys -------------------------------------------------------------------------------------------------------------------------------
+export type SetKeyResult = { ok: true; hint: string } | { ok: false; reason: "not_allowed" | "bad_key"; message: string };
+const NOT_ALLOWED = "Coding with Claude or OpenAI accounts is for adults. Ask the person who manages Home.";
+const BAD_KEY: Record<Provider, string> = {
+  anthropic: "That does not look like an Anthropic API key. Copy it again from the Anthropic console; it starts with sk-ant-.",
+  openai: "That does not look like an OpenAI API key. Copy it again from the OpenAI dashboard; it starts with sk-.",
+};
+const hintFor = (key: string) => `${/^sk-(ant-|proj-)?/.exec(key)?.[0] ?? "sk-"}... (${key.length} characters)`;
+
+export function setApiKey(person: PersonRow, provider: Provider, rawKey: string): SetKeyResult {
+  if (!mayHaveExternalCredential(person)) return { ok: false, reason: "not_allowed", message: NOT_ALLOWED };
+  const key = rawKey.trim();
+  if (!KEY_SHAPE[provider].test(key)) return { ok: false, reason: "bad_key", message: BAD_KEY[provider] };
+  const at = new Date().toISOString(); const hint = hintFor(key);
+  const secretEncrypted = encryptSecret(key);
+  const existing = db.select().from(codingCredentials).where(and(eq(codingCredentials.personId, person.id), eq(codingCredentials.provider, provider))).get();
+  if (existing) db.update(codingCredentials).set({ secretEncrypted, hint, updatedAt: at, hlc: nextHlc() }).where(eq(codingCredentials.id, existing.id)).run();
+  else db.insert(codingCredentials).values({ id: newId("ccred"), personId: person.id, provider, secretEncrypted, hint, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+  return { ok: true, hint };
+}
+export function clearApiKey(person: Pick<PersonRow, "id">, provider: Provider): void {
+  db.delete(codingCredentials).where(and(eq(codingCredentials.personId, person.id), eq(codingCredentials.provider, provider))).run();
+}
+/** The key for a run, for the server's own use only (never an API response). Null for anyone who may not have one and for a person with none. */
+export function apiKeyForRun(person: PersonRow, provider: Provider): string | null {
+  if (!mayHaveExternalCredential(person)) return null;
+  const row = db.select().from(codingCredentials).where(and(eq(codingCredentials.personId, person.id), eq(codingCredentials.provider, provider))).get();
+  if (!row) return null;
+  try { return decryptSecret(row.secretEncrypted); } catch { return null; }
+}
+
+// ---- Logins on this computer ----------------------------------------------------------------------------------------------------------------
+export type LoginState = "ready" | "not_set_up" | "not_installed" | "not_checked";
+export type ProbeResult = { ran: boolean; exit: number | null; out: string };
+type Probe = (program: LoginAgent) => Promise<ProbeResult>;
+const PROBE_ARGS: Record<LoginAgent, string[]> = { claude_code: ["claude", "auth", "status"], codex: ["codex", "login", "status"] };
+const PROBE_MS = 5_000;
+const realProbe: Probe = async (program) => {
+  const [cmd, ...args] = PROBE_ARGS[program];
+  const home = process.env.HOME ?? "";
+  const path = [process.env.PATH ?? "", `${home}/.local/bin`, "/opt/homebrew/bin", "/usr/local/bin"].join(":");
+  const bin = Bun.which(cmd!, { PATH: path } as never);
+  if (!bin) return { ran: false, exit: null, out: "" };
+  try {
+    // The program gets a bare environment: no Home secrets, no keys. It reads its own login the way it always does.
+    const proc = Bun.spawn([bin, ...args], { env: { PATH: path, HOME: home, NO_COLOR: "1" }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+    const timer = setTimeout(() => proc.kill(), PROBE_MS);
+    const [out, exit] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+    clearTimeout(timer);
+    return { ran: true, exit, out: out.slice(0, 4_000) };
+  } catch { return { ran: false, exit: null, out: "" }; }
+};
+let probe: Probe = realProbe;
+export function __setLoginProbeForTests(p: Probe | null): void { probe = p ?? realProbe; loginCache.clear(); }
+const loginCache = new Map<string, { state: LoginState; at: number }>();
+const LOGIN_CACHE_MS = 30_000;
+
+/** Reduces a probe to one state. Only a yes or no is read; every other byte of the output is dropped here and never leaves this function. */
+function loginStateOf(r: ProbeResult): LoginState {
+  if (!r.ran) return "not_installed";
+  if (r.exit !== 0) return "not_set_up";
+  try {
+    const j = JSON.parse(r.out) as { loggedIn?: unknown };
+    if (j && typeof j === "object" && "loggedIn" in j) return j.loggedIn === true ? "ready" : "not_set_up";
+  } catch { /* plain text answer */ }
+  return /not\s+logged\s+in|not\s+signed\s+in/i.test(r.out) ? "not_set_up" : "ready";
+}
+export type AgentStatus = { id: "claude_code" | "codex" | "claude_api" | "openai_api"; kind: "login" | "api_key"; state: LoginState; hint?: string };
+export async function detectLogin(person: PersonRow, agent: LoginAgent, opts: { fresh?: boolean } = {}): Promise<AgentStatus> {
+  if (!mayHaveExternalCredential(person)) throw new Error(NOT_ALLOWED);
+  const hit = loginCache.get(agent);
+  if (hit && !opts.fresh && Date.now() - hit.at < LOGIN_CACHE_MS) return { id: agent, kind: "login", state: hit.state };
+  const state = loginStateOf(await probe(agent));
+  loginCache.set(agent, { state, at: Date.now() });
+  return { id: agent, kind: "login", state };
+}
+
+export type CredentialStatus = { allowed: boolean; agents: AgentStatus[] };
+/** What the Accounts screen shows: ready or not for each agent, a public hint for a key, never a value. Login states come from the last check. */
+export function credentialStatus(person: PersonRow): CredentialStatus {
+  if (!mayHaveExternalCredential(person)) return { allowed: false, agents: [] };
+  const rows = db.select().from(codingCredentials).where(eq(codingCredentials.personId, person.id)).all();
+  const login = (id: LoginAgent): AgentStatus => ({ id, kind: "login", state: loginCache.get(id)?.state ?? "not_checked" });
+  const key = (p: Provider): AgentStatus => {
+    const row = rows.find((r) => r.provider === p);
+    return row ? { id: AGENT_OF_PROVIDER[p], kind: "api_key", state: "ready", hint: row.hint } : { id: AGENT_OF_PROVIDER[p], kind: "api_key", state: "not_set_up" };
+  };
+  return { allowed: true, agents: [login("claude_code"), login("codex"), key("anthropic"), key("openai")] };
+}
+
+// ---- Usage ----------------------------------------------------------------------------------------------------------------------------------
+export type UsageInput = { agent: UsageAgent; model: string; inputTokens: number; outputTokens: number; cachedTokens?: number; costUsd?: number | null; sessionId: string; parentSessionId?: string | null; worker: string; at?: string };
+export type RecordUsageResult = { ok: true; id: string } | { ok: false; reason: "not_allowed" | "invalid"; message: string };
+const SESSION_ID = /^csess-[a-z0-9]{6,}$/;
+const AGENTS = new Set<string>(["claude_code", "codex", "claude_api", "openai_api", "local"]);
+const count = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 1e12;
+const label = (v: string) => redactCredentials(v.trim()).text.slice(0, 80);
+
+export function recordUsage(person: PersonRow, u: UsageInput): RecordUsageResult {
+  if (!AGENTS.has(u.agent)) return { ok: false, reason: "invalid", message: "Unknown agent." };
+  if (EXTERNAL.has(u.agent) && !mayHaveExternalCredential(person)) return { ok: false, reason: "not_allowed", message: NOT_ALLOWED };
+  const cached = u.cachedTokens ?? 0;
+  if (!count(u.inputTokens) || !count(u.outputTokens) || !count(cached)) return { ok: false, reason: "invalid", message: "Token counts must be whole numbers, zero or more." };
+  if (u.costUsd != null && !(typeof u.costUsd === "number" && Number.isFinite(u.costUsd) && u.costUsd >= 0 && u.costUsd < 1e6)) return { ok: false, reason: "invalid", message: "Cost must be zero or more." };
+  if (!SESSION_ID.test(u.sessionId) || (u.parentSessionId != null && !SESSION_ID.test(u.parentSessionId))) return { ok: false, reason: "invalid", message: "Not a session id." };
+  const id = newId("cuse");
+  db.insert(codingUsage).values({
+    id, personId: person.id, sessionId: u.sessionId, parentSessionId: u.parentSessionId ?? null, worker: label(u.worker) || "agent", agent: u.agent, model: label(u.model) || "unknown",
+    inputTokens: u.inputTokens, outputTokens: u.outputTokens, cachedTokens: cached, costUsd: u.costUsd ?? null, at: u.at ?? new Date().toISOString(), hlc: nextHlc(),
+  }).run();
+  return { ok: true, id };
+}
+
+type Sum = { input_tokens: number; output_tokens: number; cached_tokens: number; cost_usd: number | null };
+const zero = (): Sum => ({ input_tokens: 0, output_tokens: 0, cached_tokens: 0, cost_usd: null });
+function add(into: Sum, r: { inputTokens: number; outputTokens: number; cachedTokens: number; costUsd: number | null }): void {
+  into.input_tokens += r.inputTokens; into.output_tokens += r.outputTokens; into.cached_tokens += r.cachedTokens;
+  if (r.costUsd != null) into.cost_usd = (into.cost_usd ?? 0) + r.costUsd;
+}
+const plus = (a: Sum, b: Sum): Sum => ({ input_tokens: a.input_tokens + b.input_tokens, output_tokens: a.output_tokens + b.output_tokens, cached_tokens: a.cached_tokens + b.cached_tokens, cost_usd: a.cost_usd == null && b.cost_usd == null ? null : (a.cost_usd ?? 0) + (b.cost_usd ?? 0) });
+export type UsageSummary = {
+  totals: Sum; agents: Array<{ agent: string } & Sum>; workers: Array<{ worker: string; agent: string } & Sum>;
+  sessions: Array<{ session_id: string; parent_session_id: string | null; own: Sum; with_children: Sum }>;
+};
+export function usageSummary(person: Pick<PersonRow, "id">, range: { from?: string; to?: string }): UsageSummary {
+  const where = [eq(codingUsage.personId, person.id)];
+  if (range.from) where.push(gte(codingUsage.at, range.from));
+  if (range.to) where.push(lte(codingUsage.at, range.to));
+  const rows = db.select().from(codingUsage).where(and(...where)).all();
+  const totals = zero(); const agents = new Map<string, Sum>(); const workers = new Map<string, { worker: string; agent: string } & Sum>(); const own = new Map<string, Sum>(); const parentOf = new Map<string, string | null>();
+  for (const r of rows) {
+    add(totals, r);
+    add(agents.get(r.agent) ?? agents.set(r.agent, zero()).get(r.agent)!, r);
+    const wk = `${r.agent}\u0000${r.worker}`;
+    add(workers.get(wk) ?? workers.set(wk, { worker: r.worker, agent: r.agent, ...zero() }).get(wk)!, r);
+    add(own.get(r.sessionId) ?? own.set(r.sessionId, zero()).get(r.sessionId)!, r);
+    if (r.parentSessionId && !parentOf.get(r.sessionId)) parentOf.set(r.sessionId, r.parentSessionId); else if (!parentOf.has(r.sessionId)) parentOf.set(r.sessionId, null);
+  }
+  for (const p of parentOf.values()) if (p && !own.has(p)) { own.set(p, zero()); parentOf.set(p, null); }
+  const rolled = new Map<string, Sum>([...own].map(([k, v]) => [k, { ...v }]));
+  for (const [sid, s] of own) { // each session's own use is added to every ancestor (cycle-safe)
+    const seen = new Set([sid]); let up = parentOf.get(sid) ?? null;
+    while (up && !seen.has(up)) { seen.add(up); rolled.set(up, plus(rolled.get(up)!, s)); up = parentOf.get(up) ?? null; }
+  }
+  return {
+    totals,
+    agents: [...agents].map(([agent, s]) => ({ agent, ...s })),
+    workers: [...workers.values()],
+    sessions: [...own].map(([session_id, o]) => ({ session_id, parent_session_id: parentOf.get(session_id) ?? null, own: o, with_children: rolled.get(session_id)! })),
+  };
+}
+
+// ---- Limits ---------------------------------------------------------------------------------------------------------------------------------
+export type LimitWindow = { used_percent: number; resets_at: string | null };
+export type ClaudeLimits = { five_hour: LimitWindow | null; seven_day: LimitWindow | null };
+export type CodexLimits = { windows: Array<{ used_percent: number; window_minutes: number | null; resets_at: string | null }> };
+export type Limits = { claude_code: ClaudeLimits | null; codex: CodexLimits | null };
+const limitStore = new Map<string, { at: number; claude?: ClaudeLimits; codex?: CodexLimits }>();
+const LIMIT_TTL_MS = 24 * 3_600_000;
+const pct = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1000 ? v : null);
+const rec = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const iso = (secs: unknown): string | null => (typeof secs === "number" && Number.isFinite(secs) && secs > 0 ? new Date(secs * 1000).toISOString() : null);
+const live = (w: LimitWindow | null): LimitWindow | null => (w && (!w.resets_at || Date.parse(w.resets_at) > Date.now()) ? w : null);
+
+/** Keeps only the numbers of what an agent reported (a statusline payload or a Codex quota read). Anything else in the payload is ignored. */
+export function recordLimits(person: PersonRow, agent: LoginAgent, payload: unknown): void {
+  if (!mayHaveExternalCredential(person)) return;
+  const p = rec(payload); if (!p) return;
+  const entry = limitStore.get(person.id) ?? { at: 0 };
+  if (agent === "claude_code") {
+    const rl = rec(p.rate_limits); const win = (k: string): LimitWindow | null => { const w = rec(rl?.[k]); const u = pct(w?.used_percentage); return u === null ? null : { used_percent: u, resets_at: iso(w?.resets_at) }; };
+    const five = win("five_hour"); const seven = win("seven_day");
+    entry.claude = five || seven ? { five_hour: five, seven_day: seven } : undefined;
+  } else {
+    const windows: CodexLimits["windows"] = [];
+    for (const k of ["primary", "secondary"]) {
+      const w = rec(p[k]); const u = pct(w?.used_percent); if (!w || u === null) continue;
+      const mins = typeof w.window_minutes === "number" && w.window_minutes > 0 ? w.window_minutes : null;
+      const resets = iso(w.resets_at) ?? (typeof w.resets_in_seconds === "number" && w.resets_in_seconds >= 0 ? new Date(Date.now() + w.resets_in_seconds * 1000).toISOString() : null);
+      windows.push({ used_percent: u, window_minutes: mins, resets_at: resets });
+    }
+    entry.codex = windows.length ? { windows } : undefined;
+  }
+  entry.at = Date.now(); limitStore.set(person.id, entry);
+}
+export function limitsFor(person: Pick<PersonRow, "id">): Limits {
+  const e = limitStore.get(person.id);
+  if (!e || Date.now() - e.at > LIMIT_TTL_MS) return { claude_code: null, codex: null };
+  const c = e.claude ? { five_hour: live(e.claude.five_hour), seven_day: live(e.claude.seven_day) } : null;
+  return { claude_code: c && (c.five_hour || c.seven_day) ? c : null, codex: e.codex ?? null };
+}
+export function __resetLimitsForTests(): void { limitStore.clear(); }

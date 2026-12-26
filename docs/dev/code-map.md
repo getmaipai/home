@@ -822,6 +822,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codeWire.ts` | WIRE_PATH, CodeRequestError, parseBody, personText, DEFAULT_OUTPUT_TOKENS, shapeRequest |
 | `backend/src/lib/codeWorkspaceConversations.ts` | ensureWorkspaceConversation, workspaceConversationForSession, mirrorSessionToConversation, mirrorConversationToSession, ensureWorkspaceConversationsFor, setAfterWorkspaceSessionSelectionForTest |
 | `backend/src/lib/coding/chatTool.ts` | CODE_TOOL_ID, CODE_ACTIONS, validCodeArgs, codeToolSpec, codeAllowed, codeAskPrompt |
+| `backend/src/lib/codingAccounts.ts` | PROVIDERS, LOGIN_AGENTS, mayHaveExternalCredential, setApiKey, clearApiKey, apiKeyForRun |
 | `backend/src/lib/codingAgentDefaults.ts` | AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, agentContextTokens, TELEMETRY_OFF_ENV, agentEnv |
 | `backend/src/lib/codingAgentWindow.ts` | driverOf, openAgentWindow, closeAgentWindow |
 | `backend/src/lib/codingApply.ts` | ApplyRefusal, planApply, applyPlan, recoverApply, undoApply |
