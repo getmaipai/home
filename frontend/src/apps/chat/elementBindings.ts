@@ -159,6 +159,8 @@ export const THREAD_SLOTS = {
   // ELT-COMPOSER-KIT-01: the kit's slim ChatGPT-shaped composer; Home sets only
   // its colour tokens (shell/tokens.css), the layout lives in the kit.
   composerDensity: "compact",
+  // A quiet "Listen" under every answer (only where the thread has speech); muted, never accent coloured.
+  assistantListen: "always",
   ReasoningGroup: ReasoningGroup,
 } as const;
 
