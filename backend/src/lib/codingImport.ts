@@ -16,7 +16,7 @@ import { FOLDER_IMPORT_KINDS, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
 import { DEFAULT_MAX_REPO_BYTES, GitHostError, gitChildConfig, gitChildEnv, scanTree, SUBMODULE_REFUSAL } from "@/lib/gitHost";
 import { openZip } from "@/lib/media/parsers/zip";
-import { getSessionRow } from "@/lib/codingSessions";
+import { CodingSessionError, getSessionRow } from "@/lib/codingSessions";
 import { makeDirAsync } from "@/lib/classFolders";
 
 /** Rule 12: the limits every import runs under. A limit passed in replaces the default for that one import. */
@@ -287,6 +287,10 @@ export async function seedWorkspaceForSession(personId: string, sessionId: strin
   } catch (e) {
     if (e instanceof ImportRefusal) {
       recordRefusedImport(personId, sessionId, e.reason);
+      appendCodingMessage({ sessionId, personId, role: "system", parts: [{ type: "notice", text: e.message }] });
+    } else if (e instanceof CodingSessionError) {
+      // The secret check could not run (not installed, or it failed): the person reads the same plain sentence the upload gives, in the session.
+      recordRefusedImport(personId, sessionId, "secret_check_unavailable");
       appendCodingMessage({ sessionId, personId, role: "system", parts: [{ type: "notice", text: e.message }] });
     }
     throw e;
