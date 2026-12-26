@@ -121,6 +121,7 @@ import { AskHandoff } from "@/apps/chat/AskHandoff";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 import { selectedSpeakerFromCache } from "@/apps/chat/selectedSpeaker";
 import { incognitoHeaderCompanion } from "@/apps/chat/incognitoCompanion";
+import { chatShellHeaderMode } from "@/apps/chat/chatShellHeaderMode";
 import { useCompanionHeader } from "@/apps/chat/useCompanionHeader";
 import { ArtifactOpenContext, AdminContext, ChatAgeBandContext, type CompareTarget, CompareOpenContext, SourcesOpenContext, DetailsOpenContext, ThinkingModeContext, ThinkingModeCapabilityContext, BareModeContext, TemporaryChatContext, DraftConversationContext, WakeWordPersonContext, ConnectionStateContext, ChatComposerNoticeContext, CompanionSpeechContext, type ConnectionState } from "@/apps/chat/chatThreadContexts";
 import { ConfirmAskAnswerProvider, ReloadMainThreadProvider } from "@/apps/chat/chatToolUis";
@@ -1419,7 +1420,8 @@ export function ChatPage({ person }: { person: Roster }) {
   const barOnPhone = phone && !companionShells;
   // COMPACT-01: beyond a phone the shell draws no "Chat" title bar; the conversation's own header below is the only top bar.
   const onPhoneTier = chatColumnBreakpoint.tier === "phone";
-  useHeaderExtra(barOnPhone ? ChatHeaderBar : onPhoneTier ? PageHeaderTitle : undefined, barOnPhone || !onPhoneTier ? undefined : ChatHeaderActions);
+  const shellHeader = chatShellHeaderMode({ phoneLayout: phone, phoneTier: onPhoneTier, companionShells });
+  useHeaderExtra(shellHeader === "conversation" ? ChatHeaderBar : shellHeader === "title" ? PageHeaderTitle : undefined, shellHeader === "title" ? ChatHeaderActions : undefined);
   const callReady = useVoiceCallReady(false, chatAvailability === "ready" ? undefined : "Chat is unavailable");
   const openVoiceFromHeader = useCallback(() => closeAwareSetVoiceOpen(true), [closeAwareSetVoiceOpen]);
   const [openArtifactId, setOpenArtifactId] = useState<string | null>(null);
