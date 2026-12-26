@@ -30,6 +30,7 @@ import { NewSession } from "@/apps/code/NewSession";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
 import { CodeNotReadyNote } from "@/apps/code/CodeNotReadyNote";
 import { publishChatWorkspaceForAudience, setChatWorkspace } from "@/shell/chatWorkspacePane";
+import { useChatSeenMark } from "@/shell/useChatSeenMark";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
 // APPROVE-CARD-02: the confirm ask uses the kit ApprovalCard renderer
 // registered in elementBindings.ts; this page supplies its lifted answer
@@ -1815,6 +1816,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const embeddedAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: person.age_band === "adult", retry: false });
   const embeddedConversation = useQuery({ queryKey: ["conversation", openingConversationId], queryFn: () => api.conversation(openingConversationId!), enabled: Boolean(openingConversationId) });
   const embeddedSessionId = person.age_band === "adult" && embeddedAccess.data?.allowed === true && openingConversationId ? embeddedConversation.data?.coding_session_id ?? null : null;
+  useChatSeenMark(embeddedSessionId);
   const leadTurns = useQuery({ queryKey: ["chat-lead-turns", openingConversationId], queryFn: () => api.conversationTurns(openingConversationId!), enabled: embeddedSessionId !== null, retry: false });
   const lead = useMemo(() => leadingMessages(leadTurns.data ?? [], "companion"), [leadTurns.data]);
   // A failed open only counts for that visit: going anywhere else forgets
