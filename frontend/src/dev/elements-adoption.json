@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T00:15:48.627Z",
+  "generatedAt": "2026-12-26T00:19:25.778Z",
   "kitTag": "ui-v0.5.1012",
   "items": [
     {
@@ -347,7 +347,7 @@
       "group": "activity",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "activity-graph.tsx",
