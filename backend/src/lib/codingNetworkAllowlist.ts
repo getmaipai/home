@@ -3,7 +3,7 @@
 // is enforced unless the Stack's runtime report says it serves the hosts policy. A child or a teen never gets the list, whatever it says.
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import { audienceBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { and, eq, isNull } from "drizzle-orm";
 import type { RuntimeReading } from "@/lib/codeReady";
@@ -56,7 +56,7 @@ export function householdAllowedHosts(): string[] {
 export function allowedHostsForPerson(person: { id: string; role: string } | null | undefined): string[] {
   if (!person) return [];
   const row = db.select().from(people).where(and(eq(people.id, person.id), isNull(people.deletedAt))).get();
-  if (!row || audienceBand(row) !== "adult") return [];
+  if (!row || !isOutsideAgentAudience(row)) return [];
   return householdAllowedHosts();
 }
 

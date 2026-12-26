@@ -15,7 +15,7 @@ import { codingQueuedMessages, codingSessions, people } from "@/db/schema";
 import { randomSuffix } from "@/lib/id";
 import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrite } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
-import { audienceBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { outsidePolicyFor } from "@/lib/codingOutsideAdmin";
 import { recordOutsideSend } from "@/lib/codingOutsideAudit";
@@ -600,7 +600,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   const session = getSessionRow(person.id, sessionId);
   if (session?.state === "blocked") throw new CodingSessionError("busy", "This unattended run is blocked after repeated failing test cycles. Review the test results before starting another turn.");
   // Architect condition: the adult check stands at every send, on the server, whatever the agent itself says.
-  if (session?.worker && session.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  if (session?.worker && session.worker !== "local" && !isOutsideAgentAudience(person)) throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
   // P2 admin: only the workers an admin turned on for this person, and never above the person's permission ceiling, at every send.
   const policyLine = session?.worker && session.worker !== "local" ? outsidePolicyRefusal(person.id, session.worker as CodingWorker, session.mode) : null;
   if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
@@ -617,7 +617,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   }
   const runsOn: RunsOn = opts.runsOn ?? runsOnForWorker((session.worker ?? "local") as CodingWorker);
   // P2-T9 (decision 20): the create-time check is not the only one. A child or teen never runs a turn on an outside agent, whatever the row says.
-  if (runsOn === "external" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  if (runsOn === "external" && !isOutsideAgentAudience(person)) throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
   const choice = runsOn === "external" ? { tier: "standard" as Tier } : correctStoredTier(session);
   let finish = () => undefined as void;
   const done = new Promise<void>((resolve) => { finish = resolve; });
@@ -641,7 +641,7 @@ export function turnWaitInfo(person: PersonRow, turnId: string): { kind: WaitKin
   if (!turn || turn.personId !== person.id || turn.state !== "queued") return null;
   const reason = waitOf(turn) ?? turn.queueReason ?? "queue";
   const own = outsidePolicyFor(person.id).maxExternalSessions;
-  return waitLine(reason, audienceBand(person) === "adult" ? "adult" : "child", { householdExternalCap: externalSessionCap(), personExternalCap: own === null ? null : Math.min(own, externalSessionCap()) }, turn.position);
+  return waitLine(reason, isOutsideAgentAudience(person) ? "adult" : "child", { householdExternalCap: externalSessionCap(), personExternalCap: own === null ? null : Math.min(own, externalSessionCap()) }, turn.position);
 }
 export function turnQueueLine(person: PersonRow, turnId: string): string | null { return turnWaitInfo(person, turnId)?.line ?? null; }
 

@@ -32,6 +32,8 @@ export type CodingPart =
   | { type: "review"; request_id: string; summary: string; done?: boolean }
   /** AV7: the note the agent saved for this project. `saved` carries the whole stored text; `waiting` means the run had read outside content, so the save waits for the person's click. */
   | { type: "project_note"; text: string; request_id: string; state: "saved" | "waiting" }
+  /** G11: a picture or file the person sent with a message. `sent_to` names the outside provider that received it, or null when it stayed on this home. */
+  | { type: "attachment"; kind: "image" | "file"; name: string; mime?: string; bytes?: number; path?: string; sent_to: string | null }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }

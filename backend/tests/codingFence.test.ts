@@ -184,8 +184,8 @@ describe("registry", () => {
     let wrapped = 0;
     const down = { unavailable: () => FENCE_UNAVAILABLE_LINE, wrap: () => { wrapped++; throw new Error("must not wrap"); } };
     const deps = { worker: "codex" as const, workspaceOf: () => ws, personOf: () => "alice", mayUseOutside: () => true };
-    expect(createAcpAgent({ ...deps, fence: down, launch: () => ({ cmd: "/bin/true", args: [] }) }).ready("s1")).toBe(FENCE_UNAVAILABLE_LINE);
-    expect(createAcpAgent(deps).ready("s1")).not.toBeNull(); // production path: no fence, no real adapter
+    expect(createAcpAgent({ ...deps, fence: down, launch: () => ({ cmd: "/bin/true", args: [] }) }).ready!("s1")).toBe(FENCE_UNAVAILABLE_LINE);
+    expect(createAcpAgent(deps).ready!("s1")).not.toBeNull(); // production path: no fence, no real adapter
     const agent = createAcpAgent({ ...deps, fence: down });
     await expect(agent.runTurn({ sessionId: "s1", turnId: "t", signal: new AbortController().signal, host: { emit() {}, permit: async () => "deny" } } as any)).rejects.toThrow();
     expect(wrapped).toBe(0);

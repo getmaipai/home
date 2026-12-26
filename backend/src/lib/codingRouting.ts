@@ -7,7 +7,7 @@
 //  - addMediaToProject: copies one shared picture into the session's workspace, only when the person presses Add to project.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { repoRoot } from "@/lib/paths";
 import { readableItem } from "@/lib/media/access";
 import { serveItemArtwork, serveItemBytes } from "@/lib/media/serve";
@@ -31,7 +31,7 @@ export const SEND_TO_AGENT_LABEL = "Sent by the person from their companion's an
 
 /** True only for an adult whose Coding access is on now, with a project attached. Everyone else is answer or task. */
 export function mayRouteToCode(person: PersonRow, hasProject: boolean): boolean {
-  return hasProject && audienceBand(person) === "adult" && codingSessionRefusal(person) === null;
+  return hasProject && isOutsideAgentAudience(person) && codingSessionRefusal(person) === null;
 }
 
 /** Rule 1: no word list or classifier reads open-ended wording. The companion's own model call decides (it is passed in as `decide`); with none, the message is an answer. */

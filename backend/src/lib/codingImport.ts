@@ -291,7 +291,7 @@ export async function seedWorkspaceForSession(personId: string, sessionId: strin
     } else if (secretCheckTrouble(e)) {
       // The secret check could not run (not installed, or it gave no answer): the person reads the same plain sentence the upload gives, in the session.
       recordRefusedImport(personId, sessionId, `secret_check_${secretCheckTrouble(e)!.secretCheck}`);
-      appendCodingMessage({ sessionId, personId, role: "system", parts: [{ type: "notice", text: e.message }] });
+      appendCodingMessage({ sessionId, personId, role: "system", parts: [{ type: "notice", text: e instanceof Error ? e.message : String(e) }] });
     }
     throw e;
   }

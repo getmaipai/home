@@ -122,7 +122,7 @@ let sandbox: ReturnType<typeof fakeSandbox>;
 const settled = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 5)); };
 /** An agent that runs the script with the turn's host and then hangs, ignoring any stop. */
 function stuckAgent(script: (host: Parameters<CodingAgent["runTurn"]>[0]["host"], signal: AbortSignal) => Promise<void> = async () => undefined): CodingAgent {
-  return { runTurn: async (i) => { await script(i.host, i.signal); await new Promise<never>(() => undefined); } };
+  return { runTurn: async (i) => { await script(i.host, i.signal); return new Promise<never>(() => undefined); } };
 }
 beforeEach(() => {
   resetDb(); restore = isolateQueueProvidersForTests(); __resetCodingTurnsForTests(); __resetBridgeForTests();
@@ -198,7 +198,7 @@ describe("a hung turn", () => {
   test("an ask answered just before the quiet limit does not stop the turn right after", async () => {
     const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60); setHouseholdSettingValue("coding.ask_expire_minutes", 30);
     let answered = ""; let again = "";
-    const asker: CodingAgent = { runTurn: async (i) => { answered = await i.host.permit({ effect: "command", detail: { command: "ls" } }); again = "ran"; await new Promise<never>(() => undefined); } };
+    const asker: CodingAgent = { runTurn: async (i) => { answered = await i.host.permit({ effect: "command", detail: { command: "ls" } }); again = "ran"; return new Promise<never>(() => undefined); } };
     setCodingRuntime({ agent: asker, sandbox: sandbox.sandbox });
     const a = person(); const s = createCodingSession(a, input(14)); const t = submitTurn(a, s.id, "ask"); await settled();
     await clock.advance(50_000); // the quiet clock is nearly out when the person answers
@@ -225,7 +225,7 @@ describe("an unanswered ask", () => {
     const clock = fakeClock(); __setWatchClockForTests(clock);
     setHouseholdSettingValue("coding.turn_quiet_seconds", 60); setHouseholdSettingValue("coding.ask_expire_minutes", 5); __setExternalCapForTests(1);
     let answer = "";
-    const asker: CodingAgent = { runTurn: async (i) => { answer = await i.host.permit({ effect: "command", detail: { command: "ls" } }); await new Promise<never>(() => undefined); } };
+    const asker: CodingAgent = { runTurn: async (i) => { answer = await i.host.permit({ effect: "command", detail: { command: "ls" } }); return new Promise<never>(() => undefined); } };
     setCodingRuntime({ agent: asker, sandbox: sandbox.sandbox });
     const a = person(); const s1 = createCodingSession(a, { ...input(4) }); const s2 = createCodingSession(a, { ...input(5) });
     const t1 = submitTurn(a, s1.id, "x", { runsOn: "external" }); await settled();

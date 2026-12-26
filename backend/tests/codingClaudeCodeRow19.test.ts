@@ -26,5 +26,5 @@ describe("Claude Code row 19: the fence", () => {
     expect(outsideFenceRefusal(ctx, { effect: "file_read", detail: { path: join(mine.workspace, "hello.txt") } })).toBeNull();
     expect(outsideFenceRefusal(ctx, { effect: "file_read", detail: { path: join(personAgentEnv("pers-sage").CLAUDE_CONFIG_DIR!, ".credentials.json") } })).toMatch(/sign-in/i);
   });
-  test.todo("the program's own reads that never ask Home (it ran `cat` without asking in the real check) are held by the operating system fence: bench check row19");
+  test.todo("the program's own reads that never ask Home (it ran `cat` without asking in the real check) are held by the operating system fence: bench check row19", () => undefined);
 });

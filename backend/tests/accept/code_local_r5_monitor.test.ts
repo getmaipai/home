@@ -164,7 +164,7 @@ describe("R5: a Home restart in the middle of work", () => {
     const card = parts(boss, id).find((p) => p.type === "approval");
     expect(card).toMatchObject({ detail: "make build", status: "dismissed" });
     expect(pendingRequestsFor(boss.id, id)).toEqual([]);
-    expect(settled.queued).toEqual([{ id: typed.queued_message_id, text: "then run the tests" }]);
+    expect(settled.queued).toEqual([{ id: typed.queued_message_id!, text: "then run the tests" }]);
     expect(settleSessionsAtStartup()).toBe(0); // settling twice adds nothing more
 
     const resume = await client.post(`/api/code/sessions/${id}/resume`);

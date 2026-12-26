@@ -15,6 +15,7 @@ import { setHouseholdSettingValue, writeLayerRow } from "@/lib/settings";
 import { __setWorkspaceRootForTests } from "@/lib/codingShare";
 import { __resetCodingTurnsForTests, __setBudgetMsForTests, __setSessionCapForTests, __unwatchCodingKillSwitchForTests, codingQueueProvider, setCodingRuntime, submitTurn, turnFinished, turnState, watchCodingKillSwitch } from "@/lib/codingTurns";
 import { __setIdleWatchForTests, beat, idleWatched, runWithIdleWatch, type IdleScheduler } from "@/lib/codingLocalWatch";
+import type { CodingHost } from "@/lib/codingBridge";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
 import { __resetBridgeForTests, pendingRequestsFor } from "@/lib/codingBridge";
@@ -203,7 +204,7 @@ describe("R16e: the ask period", () => {
 
 describe("R16a: who is watched and what counts as alive (review fixes)", () => {
   const manual = (): { scheduler: IdleScheduler; fire(): void } => { let armed: Array<() => void> = []; return { scheduler: { set(fn) { armed.push(fn); return () => { armed = armed.filter((f) => f !== fn); }; } }, fire() { const now = armed; armed = []; for (const fn of now) fn(); } }; };
-  const host = { emit() { /* nothing */ }, async permit() { return "allow" as const; } };
+  const host: CodingHost = { emit() { /* nothing */ }, stream() { /* nothing */ }, async permit() { return "allow" as const; } };
   test("an agent that never asked to be watched is not ended, however quiet it is", async () => {
     const clock = manual(); __setIdleWatchForTests({ ms: 1000, scheduler: clock.scheduler });
     let finish: (v: string) => void = () => undefined; let aborted = false;

@@ -63,7 +63,7 @@ async function readFrames(response: Response, done: (frames: Frame[]) => boolean
   const reader = response.body!.getReader(); const decoder = new TextDecoder(); let buffer = ""; const out: Frame[] = [];
   const end = Date.now() + ms;
   // One read stays pending across timeouts: abandoning a pending read and starting another would drop the chunk the abandoned one receives.
-  let pending: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;
+  let pending: Promise<Awaited<ReturnType<ReadableStreamDefaultReader<Uint8Array>["read"]>>> | null = null;
   while (Date.now() < end && !done(out)) {
     pending ??= reader.read();
     const next = await Promise.race([pending, new Promise<null>((resolve) => setTimeout(() => resolve(null), 100))]);

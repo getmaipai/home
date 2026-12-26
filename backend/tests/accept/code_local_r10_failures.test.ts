@@ -178,13 +178,13 @@ describe("R10: a model that never answers", () => {
   // what-and-what-next sentence. Needed: in lib/codingFailureCopy.ts add
   //   timed_out: "The model took too long to answer, so the work was stopped. Tap Retry, or ask an admin to check the AI engine."
   // and make lib/codingTurns.ts:478 write { type: "stopped", reason: "error", code: "timed_out" } when stopReason is "wall_clock".
-  test.todo("a stalled model reads as a plain sentence with the next step through GET /api/code/sessions/{id}");
+  test.todo("a stalled model reads as a plain sentence with the next step through GET /api/code/sessions/{id}", () => undefined);
 });
 
 describe("R10: the agent's version and the work folder", () => {
   // The hub sandbox runs whatever Pi the image holds: no version check exists on that path (nothing reads CODE_AGENT_MANIFEST.pi against the machine). Needed in
   // lib/codingPi.ts before the first round: run `pi --version` once per machine and throw new CodingTurnError("agent_unverified") on a mismatch; the copy line already exists.
-  test.todo("the hub sandbox refuses a Pi of the wrong version with the agent_unverified sentence");
+  test.todo("the hub sandbox refuses a Pi of the wrong version with the agent_unverified sentence", () => undefined);
   // Disk full: lib/codingLocalFailureCopy.ts finds "No space left on device" in the agent's output and gives it its own sentence (more cases in code_local_r10_more.test.ts).
   test("a full work folder reads as a plain sentence with the next step, not as the agent quitting", async () => {
     const seen = await failedTurn({ stderr: "ENOSPC: no space left on device", exit: 1 });

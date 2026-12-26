@@ -8,6 +8,7 @@ import { z } from "@hono/zod-openapi";
 import { CodingSessionError, getSessionRow } from "@/lib/codingSessions";
 import { codingWorkspace } from "@/lib/codingShare";
 import { outsideProviderOf } from "@/lib/codingOutside";
+import type { CodingPart } from "@/lib/codingTranscript";
 import { redactCredentials } from "@/lib/codingRedact";
 import { readWorkspaceFile, resolveInsideWorkspace, WorkspacePathError } from "@/lib/workspaceFs";
 import type { PersonRow } from "@/types";
@@ -97,8 +98,9 @@ export function prepareAttachments(person: PersonRow, sessionId: string, raw: At
 export const takesBlocks = (worker: string | null | undefined): boolean => worker === "claude-code" || worker === "codex";
 
 /** What the transcript keeps for each attachment: no picture bytes, and where it went. */
-export function attachmentPart(a: PreparedAttachment, worker: string | null | undefined): Record<string, unknown> {
-  return { type: "attachment", kind: a.kind, name: a.name, ...(a.kind === "image" ? { mime: a.mime, bytes: a.bytes } : { path: a.path }), sent_to: takesBlocks(worker) ? outsideProviderOf(worker) : null };
+export function attachmentPart(a: PreparedAttachment, worker: string | null | undefined): CodingPart {
+  const sent_to = takesBlocks(worker) ? outsideProviderOf(worker) : null;
+  return a.kind === "image" ? { type: "attachment", kind: "image", name: a.name, mime: a.mime, bytes: a.bytes, sent_to } : { type: "attachment", kind: "file", name: a.name, path: a.path, sent_to };
 }
 
 export type AcpBlock = Record<string, unknown>;

@@ -133,7 +133,7 @@ describe("turn-end checkpoints", () => {
     expect(ids).not.toContain(out.before_restore_id!); // released at the next turn, then evictable
     // a send during a restore is refused
     let release = () => undefined as void; const hold = new Promise<void>((r) => { release = r; });
-    const slow = { ...ws.sandbox, exec: (i: ExecInput) => (async function* () { await hold; yield* (ws.sandbox as never as { exec: (x: ExecInput) => AsyncIterable<ExecChunk> }).exec(i); })() } as never;
+    const slow = { ...(ws.sandbox as object), exec: (i: ExecInput) => (async function* () { await hold; yield* (ws.sandbox as never as { exec: (x: ExecInput) => AsyncIterable<ExecChunk> }).exec(i); })() } as never;
     const quick = fakeAgent(); quick.autoFinish(); setCodingRuntime({ agent: quick.agent, sandbox: slow });
     const last = listCheckpoints(session.id).at(-1)!;
     const running = restoreCheckpoint(session.id, last.id, { confirm: true });
@@ -169,7 +169,7 @@ describe("turn-end checkpoints", () => {
     const cp = listCheckpoints(session.id)[0]!;
     writeFileSync(join(ws.dir, "a.txt"), "later\n");
     let seen = ""; let held = false;
-    let ids: { restored_id: string | null; before_restore_id: string } | null = null;
+    let ids = null as { restored_id: string | null; before_restore_id: string } | null;
     const done = await restoreCheckpoint(session.id, cp.id, { confirm: true, inHold: async (got) => { ids = got; seen = ws.file("a.txt"); held = isRestoring(session.id); expect(() => submitTurn(who, session.id, "x")).toThrow(/restore is running/); } });
     expect(ids).toEqual({ restored_id: cp.id, before_restore_id: done.before_restore_id! }); expect(listCheckpoints(session.id).some((c) => c.id === ids!.before_restore_id)).toBe(true);
     expect(seen).toBe("two\n"); expect(held).toBe(true); expect(isRestoring(session.id)).toBe(false);
