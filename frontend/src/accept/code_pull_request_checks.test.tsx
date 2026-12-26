@@ -120,3 +120,25 @@ test("once Home stopped watching, the plain sentence and Check again show", asyn
   fireEvent.click(view.getByRole("button", { name: "Check again" }));
   await waitFor(() => expect(posts("/checks/recheck").length).toBe(1));
 });
+
+// CODE-PR-06 footer fact: one short fact beside the session's other footer facts, only when the checks are failing or passing.
+import { ChecksFact } from "@/apps/code/ChecksFact";
+
+test("the footer fact says Checks failed or Checks passed, and nothing otherwise", async () => {
+  messages = [msg(part({ state: "failing" }))];
+  mock();
+  const failed = renderWithQueryClient(<ChecksFact session={session(PR)} />);
+  expect(await failed.findByText("Checks failed")).toBeTruthy();
+  cleanup();
+  messages = [msg(part({ state: "passing", status: "info" }))];
+  const passed = renderWithQueryClient(<ChecksFact session={session(PR)} />);
+  expect(await passed.findByText("Checks passed")).toBeTruthy();
+  cleanup();
+  messages = [msg(part({ state: "pending", status: "info" }))];
+  const running = renderWithQueryClient(<ChecksFact session={session(PR)} />);
+  await waitFor(() => expect(calls.some((c) => c.url.includes("/messages"))).toBe(true));
+  expect(running.container.textContent).toBe("");
+  cleanup();
+  const none = renderWithQueryClient(<ChecksFact session={session(null)} />);
+  expect(none.container.textContent).toBe("");
+});

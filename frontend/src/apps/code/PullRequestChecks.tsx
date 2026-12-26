@@ -10,6 +10,7 @@ import { Status, StatusIndicator, StatusLabel, type StatusKind } from "@maipai/u
 import { codeErrorLine } from "./codeShared";
 import type { CodeSession } from "./codeApi";
 import { Stack } from "./layout";
+import { safeHttps, stateWord } from "./pullRequestShared";
 import { AutoFixSwitch } from "./AutoFixSwitch";
 import { pullRequestChecksApi, type CheckItem } from "./pullRequestChecksApi";
 
@@ -31,16 +32,6 @@ const checkStatus = (state: CheckItem["state"] | Overall) => {
   const { kind, word } = look(state);
   return <Status status={kind}><StatusIndicator status={kind} ping={false} /><StatusLabel>{word}</StatusLabel></Status>;
 };
-
-/** Only an https address becomes a link; anything else (http, javascript:, a malformed value) is shown as text. */
-const safeHttps = (value: string | undefined): string | null => {
-  if (!value) return null;
-  try { return new URL(value).protocol === "https:" ? value : null; } catch { return null; }
-};
-
-const stateWord = (pr: NonNullable<CodeSession["pull_request"]> & { state?: string }): string =>
-  pr.state === "merged" ? i18n._({ id: "Merged", message: "Merged" }) : pr.state === "closed" ? i18n._({ id: "Closed", message: "Closed" })
-    : pr.draft ? i18n._({ id: "Draft", message: "Draft" }) : i18n._({ id: "Open", message: "Open" });
 
 export function PullRequestChecks({ session }: { session: CodeSession }) {
   const pr = session.pull_request as (NonNullable<CodeSession["pull_request"]> & { state?: string; checks?: { state: Overall; items: CheckItem[] } }) | null | undefined;

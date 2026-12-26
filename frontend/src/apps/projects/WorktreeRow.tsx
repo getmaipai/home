@@ -10,6 +10,7 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { Label } from "@maipai/ui/src/ui/label";
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi } from "@/apps/code/codeApi";
+import { safeHttps, stateWord } from "@/apps/code/pullRequestShared";
 import { refusal } from "./projectErrors";
 import { projectsApi, type SyncUpdateWire } from "./projectsApi";
 import { useWorktreeSync, type ProjectWorktree } from "./projectsData";
@@ -55,7 +56,8 @@ export function WorktreeRow({ projectId, tree }: { projectId: string; tree: Proj
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2"><BranchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden /><code className="truncate text-supporting">{tree.branch}</code>
           {tree.state === "finished" ? <Badge variant="outline">{i18n._({ id: "Finished", message: "Finished" })}</Badge> : null}
-          {tree.pushed_at ? <Badge variant="outline">{i18n._({ id: "Pushed", message: "Pushed" })}</Badge> : null}</span>
+          {tree.pushed_at ? <Badge variant="outline">{i18n._({ id: "Pushed", message: "Pushed" })}</Badge> : null}
+          {tree.pullRequest ? <Badge variant="outline" asChild={!!safeHttps(tree.pullRequest.url)}>{safeHttps(tree.pullRequest.url) ? <a href={tree.pullRequest.url} target="_blank" rel="noopener noreferrer">{stateWord(tree.pullRequest)}</a> : stateWord(tree.pullRequest)}</Badge> : null}</span>
         <span className="text-supporting text-muted-foreground">{fact ? <span>{fact}</span> : null}{fact && files !== null ? " · " : ""}{files === null ? "" : filesLine(files)}{changes.data && (changes.data.additions > 0 || changes.data.deletions > 0) ? ` · +${changes.data.additions} -${changes.data.deletions}` : ""}</span>
       </div>
       {tree.title ? <span className="text-supporting text-muted-foreground">{tree.title}</span> : null}

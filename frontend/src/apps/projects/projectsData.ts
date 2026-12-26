@@ -5,7 +5,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { codeApi, type CodeSession, type CodeState } from "@/apps/code/codeApi";
 import { projectsApi, type ProjectWire, type SyncWire, type WorktreeWire } from "./projectsApi";
 
-export interface ProjectWorktree extends WorktreeWire { title: string | null; sessionState: CodeState | null; sessionChanges: CodeSession["changes"] | null }
+export interface ProjectWorktree extends WorktreeWire { title: string | null; sessionState: CodeState | null; sessionChanges: CodeSession["changes"] | null; pullRequest: CodeSession["pull_request"] }
 export interface ProjectSessionRow { id: string; title: string; state: CodeState; changes: CodeSession["changes"]; lastActivityAt: string; branch: string }
 export interface Project {
   id: string;
@@ -31,7 +31,7 @@ export function groupProjects(projects: ProjectWire[], worktreesOf: Record<strin
   const groups = new Map<string, ComputerGroup>();
   for (const wire of projects) {
     const trees = (worktreesOf[wire.id] ?? []).filter((w) => w.state !== "removed");
-    const worktrees = trees.map((w): ProjectWorktree => { const s = w.session_id ? byId.get(w.session_id) : undefined; return { ...w, title: s?.title ?? null, sessionState: s?.state ?? null, sessionChanges: s?.changes ?? null }; });
+    const worktrees = trees.map((w): ProjectWorktree => { const s = w.session_id ? byId.get(w.session_id) : undefined; return { ...w, title: s?.title ?? null, sessionState: s?.state ?? null, sessionChanges: s?.changes ?? null, pullRequest: s?.pull_request ?? null }; });
     const rows = trees.flatMap((w) => { const s = w.session_id ? byId.get(w.session_id) : undefined; return s ? [{ id: s.id, title: s.title, state: s.state, changes: s.changes, lastActivityAt: s.last_activity_at, branch: w.branch }] : []; })
       .sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
     const project: Project = { id: wire.id, name: wire.name, kind: wire.kind, computerId: wire.computer_id, computerName: wire.computer_name, repo: repoOf(wire.remote_url), baseBranch: wire.default_branch, currentBranch: wire.current_branch, worktrees, sessions: rows, lastActivityAt: rows[0]?.lastActivityAt ?? null };
