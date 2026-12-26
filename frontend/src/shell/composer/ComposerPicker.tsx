@@ -8,7 +8,7 @@ import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-pick
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
-import { useLiveAgents } from "@/shell/composer/useWorkerOptions";
+import { useLiveAgents, useWorkerUsage } from "@/shell/composer/useWorkerOptions";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { defaultChoiceForAgent, pickLabel, pickerLabelDetail, setPick, workerRoute, takeMenuRequest, type CodeAgentId, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
 
@@ -43,6 +43,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   const fullLabel = pickLabel(choice, chatWord);
   const label = pickLabel(choice, chatWord, detail);
   const agents = useLiveAgents(codingOn);
+  const usage = useWorkerUsage(codingOn);
   // With a coding session open, a model, effort or Level pick on its own worker reaches that session (the next message uses it); the pick is kept when the hub refuses.
   const queryClient = useQueryClient();
   const applyLive = (agent: { id: CodeAgentId }, change: { model?: string; effort?: string }) => {
@@ -56,7 +57,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
     label, truncate: true, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? (agents.find((a) => a.id === choice.agent)?.name ?? "") : "" } }) } : {}),
     groups: buildPickerGroups({
-      codingOn, agents, choice, chat,
+      codingOn, agents, usage, choice, chat,
       // The footer holds the mode (phone meta row, wide status footer) once a session is open, so the picker does not repeat it.
       show: { locked, permissions: !sessionId },
       handlers: {

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { codeApi, type WorkerOptions } from "@/apps/code/codeApi";
+import { workerUsage, type WorkerUsage } from "./workerUsage";
 import { codeAgentFixtures, mergeLiveAgents, workerRoute, type CodeAgentFixture, type CodeAgentId } from "./composerPick";
 
 /** S1: the one worker-agnostic options hook. A worker is a route name; the lists are whatever the program reports, never hard-coded.
@@ -15,4 +16,11 @@ export function useLiveAgents(codingOn: boolean): readonly CodeAgentFixture[] {
   const claude = useWorkerOptions("claude-code").data;
   const tiers = useQuery({ queryKey: ["code-tiers"], queryFn: () => codeApi.tiers(), staleTime: 60_000, retry: false }).data;
   return mergeLiveAgents(codingOn ? codeAgentFixtures() : [], { ...(codex ? { codex } : {}), ...(claude ? { "claude-code": claude } : {}), ...(tiers ? { tiers: tiers.tiers } : {}) });
+}
+
+/** The usage meters from what the hub reports (the options routes the picker already loads). Nothing reported: no meter. */
+export function useWorkerUsage(codingOn: boolean): WorkerUsage[] {
+  const codex = useWorkerOptions("codex").data;
+  const claude = useWorkerOptions("claude-code").data;
+  return workerUsage(codingOn, { codex, "claude-code": claude });
 }

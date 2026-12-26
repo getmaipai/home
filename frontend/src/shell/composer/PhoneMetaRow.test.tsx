@@ -32,7 +32,7 @@ describe("PhoneMetaRow", () => {
     const row = rows[0]!;
     // A fact that does not fit is dropped whole: the row is one clipped line.
     expect(row.className).toMatch(/overflow-hidden/);
-    expect(row.className).toMatch(/h-6/);
+    expect(row.className).toMatch(/min-h-6/);
     expect(row.querySelector("[data-fact=mode]")?.textContent).toContain("Asks first");
     expect(row.querySelector("[data-fact=files]")?.textContent).toContain("6");
     expect(row.querySelector("[data-fact=model]")?.textContent).toContain("Codex");
