@@ -1008,6 +1008,19 @@ describe("household companion routes", () => {
     expect(response.status).toBe(409); expect(await response.json()).toEqual({ error: "Approve the character sheet first, so every clip starts from the same character." });
   });
 
+  test("a clip upload that cannot be saved answers 500 with a next step, and the 12 clip cap still answers 409", async () => {
+    const adult = addPerson("person-state-save-fail", "adult"), created = createHouseholdCompanion({ ...fixture(), display_name: "Save fail" }, { display_name: "Author", person_id: "person-state-save-fail" }); if (!created.ok) throw new Error(created.error);
+    const companionId = created.value.id;
+    const rest = addVersion(companionId, new Uint8Array([1]), { source: "upload", label: "rest", width: 1024, height: 1024, from: null }); setRest(companionId, rest.id);
+    updateSheet(companionId, { views: { left: null, right: null, mouth: null }, card: { text: "red fox", species: "fox", colours: ["#CC3322"] }, key: "#00FF00", state: "needs_review", approved_by: null, approved_at: null }); approveSheet(companionId, "Author");
+    const videoBytes = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0]);
+    const send = (state: string) => { const form = new FormData(); form.append("video", new File([videoBytes], "clip.mp4", { type: "video/mp4" })); return app.request(`http://localhost/api/companions/${companionId}/states/${state}/upload`, { method: "POST", headers: { cookie: `session=${adult}` }, body: form }); };
+    for (let n = 0; n < 12; n++) addTake(companionId, "thinking", { source: "upload", label: `Clip ${n}` });
+    const capped = await send("thinking"); expect(capped.status).toBe(409); expect(await capped.json()).toEqual({ error: "This state already has 12 clips. Delete some of this state's other takes first." });
+    const stateFolder = join(takePath(companionId, "idle", "take-1", "source.mp4")!, "..", ".."); mkdirSync(join(stateFolder, ".."), { recursive: true }); writeFileSync(stateFolder, "not a folder");
+    const failed = await send("idle"); expect(failed.status).toBe(500); expect(await failed.json()).toEqual({ error: "The clip could not be saved. Try again, and check free disk space." });
+  });
+
   test("generates two candidates in sequence, finishes them, stores reports and deletes Stack jobs", async () => {
     __setKeyframesForTests(async () => [new Uint8Array([7])]);
     const adult = addPerson("person-state-generate", "adult"), created = createHouseholdCompanion({ ...fixture(), display_name: "Generated character" }, { display_name: "Author", person_id: "person-state-generate" }); if (!created.ok) throw new Error(created.error); const id = created.value.id;
