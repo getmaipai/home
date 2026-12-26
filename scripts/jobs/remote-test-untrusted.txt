@@ -32,6 +32,7 @@ backend/tests/perception/alertRules.test.ts	reads a fixture from an older pinned
 backend/tests/referencePresets.test.ts	Linux path: the free-space refusal is tested against /dev, which reports no size on Linux
 backend/tests/repairs.test.ts	macOS-only: the host guard issue is never raised on Linux
 backend/tests/statusBoardRoutes.test.ts	Linux folder order: the app list comes back in directory order, which is not sorted on Linux (the test expects the macOS order)
+backend/tests/voicePreview.test.ts	reads the Stack source by an absolute path that exists only on the dev machine
 frontend/src/shell/pages/ChatPage.calmErrors.test.tsx	fails only on Linux (a focus check: 'search icon did not regain focus'); cause not yet named
 frontend/src/shell/pages/ChatPage.test.tsx	Bun 1.4.3 crashes on Linux x64 in this file (segmentation fault after about 60 s)
 frontend/src/shell/pages/PackageAppPage.test.tsx	passes 4 GB of memory on Linux and is stopped (15 s and well under the cap on macOS); this one file is what stops a whole frontend suite run
