@@ -10,6 +10,7 @@ import { dataDir } from "@/lib/paths";
 import { personAgentEnv } from "@/lib/codingPersonHome";
 import { AcpClient, AcpError, type AcpLaunch, type AcpPermissionAsk } from "@/lib/codingAcpClient";
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
+import { attachmentBlocks } from "@/lib/codingAttachments";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWorker } from "@/lib/codingTurns";
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
@@ -351,7 +352,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         lastActive = Date.now();
         const quietMs = deps.quietMs ?? 90_000;
         const watchdog = new Promise<never>((_, reject) => { quietTimer = setInterval(() => { const toolRunning = [...open].some((k) => !k.startsWith("helper:") && !k.startsWith("async:")); if (pendingAsks === 0 && Date.now() - lastActive > (toolRunning ? (deps.quietToolMs ?? 30 * 60_000) : quietMs)) { clearInterval(quietTimer); stop(); reject(new CodingTurnError("outside_network")); } }, Math.max(20, Math.min(1000, quietMs / 3))); });
-        const response = await Promise.race([client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] }), watchdog]);
+        const response = await Promise.race([client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }, ...(await attachmentBlocks(cwd, input.attachments))] }), watchdog]);
         clearInterval(quietTimer);
         for (const e of closeOpenHelpers(open, "done")) host.stream?.(e);
         await deps.hooks?.afterPrompt?.(client, response, { personId, sessionId: input.sessionId, worker: deps.worker, host });

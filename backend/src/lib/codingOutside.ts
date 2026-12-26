@@ -3,6 +3,9 @@ import type { CodingWorker } from "@/lib/codingTurns";
 
 const PROVIDER: Record<Exclude<CodingWorker, "local">, string> = { "claude-code": "Anthropic", "claude-api": "Anthropic", codex: "OpenAI" };
 
+/** The provider an outside agent talks to (Anthropic, OpenAI); null for the local coder. */
+export const outsideProviderOf = (worker: CodingWorker | string | null | undefined): string | null => (worker && worker !== "local" ? PROVIDER[worker as Exclude<CodingWorker, "local">] ?? null : null);
+
 /** The plain notice shown before the first send on an outside agent; null for the local coder (nothing leaves the home). */
 export function outsideNoticeFor(worker: CodingWorker | string | null | undefined): string | null {
   if (!worker || worker === "local") return null;
