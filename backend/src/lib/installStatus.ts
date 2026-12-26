@@ -164,6 +164,16 @@ export function __setInstallStatusForTests(value: InstallStatus | null): void {
 
 export function resetInstallStatusCache(): void { cache = null; }
 
+/** The last attempt to start the downloads threw, so nothing is on the Stack to show: the strip reads "failed" with a next step until the person tries again. */
+export const DOWNLOAD_NOT_STARTED = "The download could not start. Press Install again, or check that the AI engine is running.";
+let startFailure: string | null = null;
+export function recordInstallStartFailure(cause: unknown): void {
+  console.warn(`[setup] model downloads did not start: ${cause instanceof Error ? cause.message : String(cause)}`);
+  startFailure = DOWNLOAD_NOT_STARTED;
+  cache = null;
+}
+export function clearInstallStartFailure(): void { startFailure = null; cache = null; }
+
 /** The live summary. A Stack that cannot be reached reads as "none" for the
  * strip (nothing to show), never as an error that blocks the page. */
 export async function getInstallStatus(): Promise<InstallStatus> {
@@ -182,6 +192,7 @@ export async function getInstallStatus(): Promise<InstallStatus> {
     if (engine.state === "running") value = { ...EMPTY_INSTALL, state: "installing_engine", stage: engine.stage, stageLabel: engine.stageLabel };
     else if (engine.state === "failed") value = { ...EMPTY_INSTALL, state: "engine_failed", problem: engine.problem };
   }
+  if (startFailure && value.items.length === 0 && value.state === "none") value = { ...EMPTY_INSTALL, state: "failed", problem: startFailure };
   if (robotReleaseInstall) {
     const item: InstallItem = { id: "robot-app", model: "robot-app", role: null, label: "Robot app", state: "running", completedBytes: robotReleaseInstall.completedBytes, totalBytes: robotReleaseInstall.totalBytes, reason: null };
     value = { ...value, items: [...value.items, item] };

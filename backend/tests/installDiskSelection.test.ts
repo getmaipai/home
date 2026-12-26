@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
-import { resetInstallStatusCache } from "@/lib/installStatus";
+import { getInstallStatus, resetInstallStatusCache } from "@/lib/installStatus";
 import { getInstallSelection } from "@/lib/setupState";
 import { __setDiskIoForTests, shippedDiskPlan } from "@/lib/diskPlan";
 import { beginInstall, sanitizeSelection } from "@/lib/installActions";
@@ -86,6 +86,17 @@ describe("install with a choice of components", () => {
     expect(stack.installs).toEqual([]);
   });
 
+
+  test("a download that cannot start shows as failed with a next step", async () => {
+    let planCalls = 0;
+    const base = stackWith(10 ** 13, []) as unknown as Record<string, unknown>;
+    __setStackClientForTests({ ...base, installPlan: async () => { if (++planCalls > 1) throw new Error("engine went away"); return plan(10 ** 13); }, modelCatalog: async () => { throw new Error("engine went away"); } } as unknown as StackClient);
+    expect((await beginInstall(undefined, false)).ok).toBe(true);
+    await settle();
+    const status = await getInstallStatus();
+    expect(status.state).toBe("failed");
+    expect(status.problem).toBe("The download could not start. Press Install again, or check that the AI engine is running.");
+  });
 
   test("an upgrade does not pull optional Detailed video, and selecting it sends no Home acceptance", async () => {
     const pulls: string[] = [];

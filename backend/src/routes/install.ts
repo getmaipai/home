@@ -5,7 +5,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { getInstallStatus, resetInstallStatusCache } from "@/lib/installStatus";
+import { clearInstallStartFailure, getInstallStatus, recordInstallStartFailure } from "@/lib/installStatus";
 import { startSetupDownloads } from "@/setup/checks/setupDownloads";
 import { beginInstall, engineNeedsInstall, ensureEngineInstalling, previewPlan } from "@/lib/installActions";
 import { getStackClient } from "@/lib/stackEngine";
@@ -57,7 +57,7 @@ installRoutes.openapi(retryRoute, (c) => {
   if (!isOwnerOrAdmin(c.get("person"))) return c.json({ error: "Only an owner or admin can restart the install." }, 403);
   const body = c.req.valid("json" as never) as { vram_gb?: number } | undefined;
   if (body?.vram_gb) setMemoryAnswerGb(body.vram_gb);
-  resetInstallStatusCache();
+  clearInstallStartFailure();
   // No Stack yet: Try again means install the engine first. The model
   // downloads start by themselves once it answers.
   if (engineNeedsInstall()) {

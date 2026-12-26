@@ -4,7 +4,7 @@
 import { getStackClient, isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
 import { engineInstallStatus, startEngineInstall } from "@/lib/stackInstall";
 import { wordPlan, type PlanWording } from "@/lib/installPlanWording";
-import { resetInstallStatusCache } from "@/lib/installStatus";
+import { clearInstallStartFailure, recordInstallStartFailure, resetInstallStatusCache } from "@/lib/installStatus";
 import { getSetupState, replaceSetupStep, resolveMemoryGb, setMemoryAnswerGb } from "@/lib/setupState";
 import { startSetupDownloads } from "@/setup/checks/setupDownloads";
 import { defaultDiskPaths, planVolumes } from "@/lib/diskPlan";
@@ -111,7 +111,7 @@ export async function beginInstall(requestedGb: number | undefined, recordInSetu
     const verdict = diskVerdict(diskPlan, selected, volumesFor(plan), { missingOnly: Boolean(plan.disk) });
     if (verdict.state === "red") return { ok: false, error: verdict.text, next: "Free some space, or turn off an extra on the list, then press Install again." };
   }
-  resetInstallStatusCache();
+  clearInstallStartFailure();
   if (selected) setInstallSelection(selected);
   if (recordInSetup) {
     const roles = [...new Set(plan.models.map((model) => `engines.${model.role}.choice`))];
@@ -122,7 +122,7 @@ export async function beginInstall(requestedGb: number | undefined, recordInSetu
   for (const componentId of ["ffmpeg", "fpcalc", "shazam-signature"]) {
     if (diskPlan?.rows.some((row) => row.id === componentId) && (!selected || selected.includes(componentId))) void listStackComponents().then(async (list) => { const part = list.components.find((component) => component.id === componentId); if (part && part.state !== "installed" && part.state !== "installing") await installStackComponent(componentId); }).catch(() => {});
   }
-  void startSetupDownloads(getStackClient(), { ...(vramGb ? { vramGb } : {}), ...(selected ? { selected } : {}) }).catch(() => {});
+  void startSetupDownloads(getStackClient(), { ...(vramGb ? { vramGb } : {}), ...(selected ? { selected } : {}) }).catch(recordInstallStartFailure);
   const pending = plan.models.filter((model) => !model.installed).length + (selected && plan.disk ? (plan.optional_models ?? []).filter((model) => !model.installed && plan.disk!.rows.some((row) => selected.includes(row.id) && row.model_ids.includes(model.id))).length : 0);
   return { ok: true, models: pending + (facesAsked ? 1 : 0), ...(fitted.leftOut.length ? { leftOut: fitted.leftOut } : {}) };
 }
