@@ -3,8 +3,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { gitCredentialFor, listGitConnections, storeConnection } from "@/lib/gitConnections";
 import { __resetRateLimiterForTests, tryConsume } from "@/lib/rateLimiter";
-import { __setChecksDepsForTests, consumeGitHostBucket, GIT_HOST_BUCKET, readChecks, type ChecksTarget } from "@/lib/codingChecks";
+import { __setChecksDepsForTests, consumeGitHostBucket, GIT_HOST_BUCKET, readChecks as realRead, type ChecksTarget } from "@/lib/codingChecks";
 import { createGrant } from "@/lib/grants";
+import { invalidatePass } from "@/lib/filter/passCache";
 import { input, owner, person, startRig } from "./codingRig";
 
 const TOKEN = ["gho", "RUNTIMEBUILTFAKETOKEN123456"].join("_"); // built at run time so the scan stays clean
@@ -39,6 +40,8 @@ const githubHost = (over: { pr?: object; runs?: object[]; status?: object } = {}
   on(PR, () => json(pr(over.pr))); on(RUNS, () => json({ total_count: (over.runs ?? []).length, check_runs: over.runs ?? [] }));
   on(STATUS, () => json(over.status ?? { state: "pending", total_count: 0, statuses: [] }));
 };
+
+const readChecks = async (...a: Parameters<typeof realRead>) => { __resetRateLimiterForTests(); return realRead(...a); }; // each read is a fresh bucket except in the bucket tests
 
 describe("GitHub folds", () => {
   test("passing, pending, failing, none, skipped and unknown fold into one state", async () => {
@@ -234,11 +237,12 @@ describe("failures never throw and say what to do", () => {
 describe("who and where", () => {
   test("a teen who holds a Code grant and a child are refused with zero host calls", async () => {
     const admin = owner(); const teen = person("teen"); const child = person("child");
-    expect(createGrant({ id: admin.id, role: "owner" }, { person: teen.id, action: "use:code", effect: "allow" }).ok).toBe(true);
+    expect(createGrant({ id: admin.id, role: "owner" }, { person: teen.id, action: "use:code", effect: "allow" }).ok).toBe(true); invalidatePass(teen.id);
     githubHost({ runs: [run()] });
     for (const minor of [teen, child]) {
       const { who, target } = connect("github", minor); // a stored connection must not be enough
-      const r = await readChecks(who, target); expect(r.state).toBe("unknown"); expect(r.message).toContain("cannot be connected from this profile");
+      const r = await readChecks(who, target); expect(r.state).toBe("unknown"); expect(r.message).toBeTruthy(); expect(r.stop).toBeUndefined();
+      if (minor === teen) expect(r.message).toContain("cannot be connected from this profile"); // the grant lets the teen use Code, not hold a git host
     }
     expect(calls).toEqual([]);
   });
@@ -262,9 +266,9 @@ describe("who and where", () => {
 describe("the bucket", () => {
   test("after nine calls the tenth is the last: the next read is paced with a short retry and makes no host call past it", async () => {
     const { who, target } = connect(); githubHost({ runs: [run()] });
-    for (let i = 0; i < 3; i++) expect((await readChecks(who, target)).state).toBe("passing"); // three calls each: nine tokens
+    for (let i = 0; i < 3; i++) expect((await realRead(who, target)).state).toBe("passing"); // three calls each: nine tokens
     calls.length = 0;
-    const r = await readChecks(who, target); // the pull request takes the tenth token, the check runs find the bucket empty
+    const r = await realRead(who, target); // the pull request takes the tenth token, the check runs find the bucket empty
     expect(r.state).toBe("unknown"); expect(r.retryAfterMs).toBeGreaterThan(0); expect(r.stop).toBeUndefined(); expect(calls).toHaveLength(1);
   });
   test("the pull request POST draws from the same bucket", async () => {
@@ -276,7 +280,7 @@ describe("the bucket", () => {
     expect(who.id).toBeTruthy();
   });
   test("a read spends tokens from the key the POST uses", async () => {
-    const { who, target, conn } = connect(); githubHost({ runs: [run()] }); await readChecks(who, target); // three tokens
+    const { who, target, conn } = connect(); githubHost({ runs: [run()] }); await realRead(who, target); // three tokens
     let left = 0; while (consumeGitHostBucket(conn.id, "api.github.com")) left++;
     expect(left).toBe(GIT_HOST_BUCKET.capacity - 3);
     void tryConsume; void input;

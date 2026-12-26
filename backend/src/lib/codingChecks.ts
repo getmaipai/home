@@ -157,9 +157,12 @@ function fold(items: CheckItem[]): CheckState {
 /** The host's own words for a failing check, scrubbed and held to one budget for the whole read. */
 class Budget {
   left = MAX_DETAIL_CHARS;
+  constructor(private readonly token: string) {}
   take(value: unknown, max: number): string {
     if (this.left <= 0) return "";
-    const clean = redactCredentials(str(value).slice(0, max)).text.slice(0, Math.min(max, this.left));
+    // The person's own token is removed by value first (a host that echoes it back), then the household's credential detector runs.
+    const own = this.token ? str(value).split(this.token).join("[credential removed]") : str(value);
+    const clean = redactCredentials(own.slice(0, max)).text.slice(0, Math.min(max, this.left));
     this.left -= clean.length; return clean;
   }
 }
@@ -176,7 +179,7 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
     return giveUp(target, { message: BAD_TARGET_MESSAGE });
   const credential = gitCredentialFor(person.id, target.connectionId);
   if (!credential) return giveUp(target, { message: NO_CONNECTION_MESSAGE });
-  if (credential.kind !== target.hostKind || credential.host.toLowerCase() !== (target.hostKind === "github" ? "github.com" : String(target.host).toLowerCase())) return giveUp(target, { message: BAD_TARGET_MESSAGE });
+  if (credential.kind !== target.hostKind || credential.host.toLowerCase() !== String(target.host).toLowerCase()) return giveUp(target, { message: BAD_TARGET_MESSAGE });
 
   const github = credential.kind === "github";
   const base = github ? "https://api.github.com" : `https://${credential.host}/api/v1`;
@@ -219,7 +222,7 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
   if (status.unchanged) { const r = await fetchPage(statusUrl, undefined); if (isFail(r)) return giveUp(target, r); status = r; }
   if (runs?.etag) out.r = runs.etag; if (status.etag) out.s = status.etag;
 
-  const items: CheckItem[] = []; const budget = new Budget(); const annotate: Array<{ item: CheckItem; id: number }> = [];
+  const items: CheckItem[] = []; const budget = new Budget(credential.token); const annotate: Array<{ item: CheckItem; id: number }> = [];
   for (const raw of asArray(runs?.body?.check_runs)) {
     const run = asObject(raw); const name = str(run.name).slice(0, 200) || "Check";
     const item: CheckItem = { name, state: runState(run), link: safeLink(run.html_url, linkHost) };
