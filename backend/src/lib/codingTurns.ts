@@ -32,6 +32,7 @@ import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { agentVisibleLine, agentVisibleThread, isCompanionPart } from "@/lib/codingBoundary";
 import { compactionContextOf, readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { readLastErrorStopFromParts, readLastUserTextFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { recordCodingEvent } from "@/lib/codingEvents";
@@ -484,8 +485,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       const latest = getSessionRow(turn.personId, turn.sessionId);
       const suffix = measureFirstClosing(unknownNote, latest?.ledger ?? row.ledger);
       if (segments?.length && suffix) {
-        const replyMessage = readCodingTranscriptForTurn(turn.personId, turn.sessionId).findLast((message) => message.role === "agent" && message.parts.some((part) => part.type === "text"));
-        const replyText = replyMessage?.parts.filter((part) => part.type === "text").map((part) => part.type === "text" ? part.text : "").join("") ?? "";
+        const replyMessage = readCodingTranscriptForTurn(turn.personId, turn.sessionId).findLast((message) => message.role === "agent" && message.parts.some((part) => part.type === "text" && !isCompanionPart(part)));
+        const replyText = replyMessage?.parts.filter((part) => part.type === "text" && !isCompanionPart(part)).map((part) => part.type === "text" ? part.text : "").join("") ?? "";
         const merged = `${replyText}${replyText.trim() ? "\n\n" : ""}${suffix}`;
         if (replyMessage) replaceCodingMessageParts(turn.personId, replyMessage.id, [{ type: "text", text: merged }]);
         else appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "text", text: merged }] });
@@ -566,6 +567,8 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
     throw new CodingSessionError("busy", "This session is still working on your last message. Wait for it, or stop it first.");
   }
   const runsOn: RunsOn = opts.runsOn ?? runsOnForWorker((session.worker ?? "local") as CodingWorker);
+  // P2-T9 (decision 20): the create-time check is not the only one. A child or teen never runs a turn on an outside agent, whatever the row says.
+  if (runsOn === "external" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
   const choice = runsOn === "external" ? { tier: "standard" as Tier } : correctStoredTier(session);
   let finish = () => undefined as void;
   const done = new Promise<void>((resolve) => { finish = resolve; });
@@ -738,11 +741,11 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
   if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "Wait for the current step to finish, then compact.");
   const messages = readCodingTranscriptForTurn(person.id, sessionId);
   const keep = Math.max(1, Math.min(20, Math.floor(keepLast)));
-  const earlier = messages.slice(0, -keep);
+  const earlier = messages.slice(0, -keep).filter((m) => agentVisibleLine(m.parts));
   if (earlier.length < 2) return { message: "There is too little thread to compact yet." };
   const agent = runtimeFor(runtime!, row).agent;
   if (!agent.compact) throw new CodingSessionError("bad_input", "This engine cannot compact yet.");
-  const thread = earlier.map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n");
+  const thread = agentVisibleThread(earlier);
   const trimNote = "[Oldest content trimmed.]\n\n";
   const safeThread = thread.length > 40_000 ? `${trimNote}${thread.slice(-(40_000 - trimNote.length))}` : thread;
   let summary: string;

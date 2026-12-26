@@ -80,6 +80,8 @@ const ROUTES: Record<string, Route> = {
   [`POST ${S}/retry`]: session(),
   [`POST ${S}/resume`]: session(),
   [`POST ${S}/messages`]: session({ text: "run this for me" }),
+  [`POST ${S}/send-to-agent`]: session({ message_id: "cmsg-other" }),
+  [`POST ${S}/add-to-project`]: session({ message_id: "cmsg-other", part_index: 0 }),
   [`GET ${S}/messages`]: session(),
   [`GET ${S}/messages/page`]: session(),
   [`GET ${S}/stream`]: session(),
