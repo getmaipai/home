@@ -127,3 +127,18 @@ describe("filter menu groups", () => {
     expect(changeFilter({ kind: "code", state: "working" }, "kind", undefined)).toEqual({ state: "working" });
   });
 });
+
+import { kindFromHub } from "./sidebarRows";
+describe("last-activity kind from the hub", () => {
+  test("maps the hub's words to a row kind and ignores the rest", () => {
+    expect(["picture", "image", "video", "song", "music", "voice", "speech", "chat", "code", null, "weird"].map(kindFromHub)).toEqual(["picture", "picture", "video", "song", "song", "voice", "voice", undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe("top-level rows lead with project and activity", () => {
+  test("a project row reads project, activity; a chat without a project reads its last line", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s" }), thread("u", { preview: "Plan the trip" })], sessions: [session("s", { state: "idle", changes: { files: 2, additions: 1, deletions: 1 } })], codingOn: true, now });
+    expect(rows.t?.line).toBe("clover-site · 2 files changed");
+    expect(rows.u?.line).toBe("Plan the trip");
+  });
+});

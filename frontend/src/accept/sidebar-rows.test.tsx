@@ -71,6 +71,8 @@ test("sidebar rows, coding on: Needs you pinned with the waited time, helpers ne
     expect([...kids.querySelectorAll('[data-slot="aui_thread-list-item-title"]')].map((n) => n.textContent)).toEqual(["Resize the images", "Build the grid", "Dark theme"]);
     expect(rowOf(view, "Cat names").querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("What is a good name for the cat?");
     expect(view.container.querySelector('[data-slot="filter-menu"]')).toBeTruthy();
+    expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeTruthy();
+    expect(view.container.querySelector('[data-slot="chat-code-filter"]')).toBeNull(); // one New only: no stray New session text button
   } finally { restore(); }
 });
 
@@ -81,6 +83,7 @@ test("sidebar rows, coding off: title and last line only, no code icon, no helpe
     expect(rowOf(view, "Cat names").querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("What is a good name for the cat?");
     expect(view.container.querySelector('[data-slot="filter-menu"]')).toBeNull();
     expect(view.container.querySelector('[data-slot="aui_thread-list-children"]')).toBeNull();
+    expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeNull();
     expect(view.queryByText("Needs you")).toBeNull();
     expect(view.container.textContent).not.toMatch(/helper|Claude Code|Codex/);
   } finally { restore(); }

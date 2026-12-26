@@ -11,6 +11,16 @@ export type RowKind = "chat" | "code" | "picture" | "video" | "song" | "voice";
 /** The kit icon for the kind of the last activity. */
 export const KIND_ICON: Record<RowKind, string> = { chat: "message-circle", code: "code", picture: "image", video: "film", song: "music-2", voice: "mic" };
 
+/** The hub's last-activity kind, in the words it may use, as a row kind; anything else is a plain chat. */
+export function kindFromHub(value: string | null | undefined): SidebarThread["lastKind"] {
+  const v = (value ?? "").toLowerCase();
+  if (v === "picture" || v === "image" || v === "images") return "picture";
+  if (v === "video" || v === "film") return "video";
+  if (v === "song" || v === "music" || v === "audio_song") return "song";
+  if (v === "voice" || v === "speech" || v === "audio") return "voice";
+  return undefined;
+}
+
 export interface SidebarThread {
   id: string;
   codingSessionId?: string | null;

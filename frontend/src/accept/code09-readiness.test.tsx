@@ -67,7 +67,7 @@ test("code09-readiness: the work folder is not writable: the list names the work
     expect(text).not.toContain("Sandbox");
     expect(text).toContain("Make the Code work folder writable by Home, then try again.");
     expect(note.getByRole("link", { name: "Open Repairs" }).getAttribute("href")).toBe("/repairs");
-    expect(view.container.querySelector('[data-slot="chat-code-filter"]')?.textContent ?? "").not.toContain("New session");
+    expect(view.queryByRole("button", { name: "New session" })).toBeNull();
   } finally { restore(); }
 });
 

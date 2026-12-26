@@ -76,13 +76,12 @@ function renderChat(readiness: Readiness | boolean, path = "/chat") {
   const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={[path]}><Where /><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
   return { view, restore: () => { globalThis.fetch = originalFetch; } };
 }
-const filterOf = (view: ReturnType<typeof render>) => view.container.querySelector('[data-slot="chat-code-filter"]') as HTMLElement;
 
 test("code09-new-session: the Code filter has a New session button that opens the form with a folder choice that can import, and the agent's mode", async () => {
   const { view, restore } = renderChat(true);
   try {
     await view.findByText("Plain chat");
-    fireEvent.click(await within(filterOf(view)).findByRole("button", { name: "New session" }));
+    fireEvent.click(await view.findByRole("button", { name: "New session" }));
     await view.findByText("What should we build?");
     const folder = document.querySelector('[data-slot="code-project-folder"]') as HTMLElement;
     expect(folder).toBeTruthy();
@@ -97,7 +96,7 @@ test("code09-new-session: sending starts the session on the chosen mode and open
   const { view, restore } = renderChat(true);
   try {
     await view.findByText("Plain chat");
-    fireEvent.click(await within(filterOf(view)).findByRole("button", { name: "New session" }));
+    fireEvent.click(await view.findByRole("button", { name: "New session" }));
     await view.findByText("What should we build?");
     // The chat page's own composer also says "Asks first" (the agent picker), so the mode control is the one inside the New session dialog.
     const trigger = within(document.querySelector('[role="dialog"]') as HTMLElement).getAllByText("Asks first")[0]!;
@@ -121,13 +120,13 @@ test("code09-new-session: no button when the hub says coding is not allowed for 
   const { view, restore } = renderChat(false);
   try {
     await view.findByText("Plain chat");
-    expect(within(filterOf(view) ?? document.body).queryByRole("button", { name: "New session" })).toBeNull();
+    expect(view.queryByRole("button", { name: "New session" })).toBeNull();
   } finally { restore(); }
 });
 
 const openForm = async (view: ReturnType<typeof render>) => {
   await view.findByText("Plain chat");
-  fireEvent.click(await within(filterOf(view)).findByRole("button", { name: "New session" }));
+  fireEvent.click(await view.findByRole("button", { name: "New session" }));
   await view.findByText("What should we build?");
 };
 const sendTask = async (text: string) => {
@@ -142,7 +141,7 @@ test("code09-new-session: no button when readiness says not ready, or cannot be 
     try {
       await view.findByText("Plain chat");
       await new Promise((r) => setTimeout(r, 150));
-      expect(view.container.querySelector('[data-slot="chat-code-filter"]')?.textContent ?? "").not.toContain("New session");
+      expect(view.queryByRole("button", { name: "New session" })).toBeNull();
     } finally { restore(); cleanup(); }
   }
 });

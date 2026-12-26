@@ -57,6 +57,7 @@ import { VoiceStage } from "@/shell/VoiceStage";
 import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
 import { FilterMenu } from "@maipai/ui/src/elements/filter-menu";
 import { useSidebarRows } from "@/shell/sidebar/useSidebarRows";
+import { SidebarUsage } from "@/shell/sidebar/SidebarUsage";
 import { changeFilter, filterGroups, visibleThreadIds, type RowFilter } from "@/shell/sidebar/sidebarRows";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
@@ -129,6 +130,7 @@ import { chatFoldersQueryKey, useChatProjects } from "@/apps/chat/chatProjects";
 import { projectConversationRows, projectSourcesVisible } from "@/shell/pages/chatProjectPageModel";
 import { useControlledConversationId } from "./useControlledConversationId";
 import { errorLine } from "@/lib/hubReachability";
+const CodeIcon = getIcon("code");
 
 const VoiceSettingsIcon = getIcon("settings");
 const LazyProjectHomeHeader = lazy(() => import("@maipai/ui/src/elements/project-home-page").then((module) => ({ default: module.ProjectHomeHeader })));
@@ -1653,11 +1655,6 @@ export function ChatPage({ person }: { person: Roster }) {
   };
   const threadSidebarBody = (
     <ThreadListRoot density="compact" tourId="chat.history">
-      {showCodeFilter ? (
-        <div data-slot="chat-code-filter" role="group" aria-label={i18n._({ id: "Show chats", message: "Show chats" })} className="flex items-center gap-1 px-2.5 pb-1">
-          {canStartSession ? <Button type="button" size="sm" variant="ghost" onClick={() => setNewSessionOpen(true)}>{i18n._({ id: "New session", message: "New session" })}</Button> : null}
-        </div>
-      ) : null}
       {notReady && showCodeFilter ? <CodeNotReadyNote readiness={notReady} /> : null}
       {showCodeFilter && codeOnly && codeTotals ? (
         <div data-slot="chat-code-chips" role="group" aria-label={i18n._({ id: "Filter coding chats", message: "Filter coding chats" })} className="flex items-center gap-1 px-2.5 pb-1">
@@ -1727,9 +1724,10 @@ export function ChatPage({ person }: { person: Roster }) {
       onCollapsedChange={(collapsed) => { if (mobile) setSheetOpen(!collapsed); else column.setCollapsedPreference(collapsed); }}
       collapseLabels={{ hide: "Hide conversations", show: "Show conversations", pin: "Keep conversations open" }}
       collapsedStyle="hidden"
-      headerActions={!codingOn && !mobile ? undefined : <>{codingOn ? <FilterMenu label={i18n._({ id: "Filter conversations", message: "Filter conversations" })} groups={filterGroups(sidebarFacets, rowFilter)} onChange={(group, value) => setRowFilter((current) => changeFilter(current, group, value))} /> : null}{mobile ? <TooltipIconButton tooltip={i18n._({ id: "Chat settings", message: "Chat settings" })} data-slot="chat-column-icon" asChild><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><VoiceSettingsIcon className="size-4.5" /></Link></TooltipIconButton> : null}</>}
+      headerActions={!codingOn && !mobile ? undefined : <>{showCodeFilter && canStartSession ? <TooltipIconButton tooltip={i18n._({ id: "New session", message: "New session" })} data-slot="new-session" onClick={() => setNewSessionOpen(true)}><CodeIcon aria-hidden className="size-4.5" /></TooltipIconButton> : null}{codingOn ? <FilterMenu label={i18n._({ id: "Filter conversations", message: "Filter conversations" })} groups={filterGroups(sidebarFacets, rowFilter)} onChange={(group, value) => setRowFilter((current) => changeFilter(current, group, value))} /> : null}{mobile ? <TooltipIconButton tooltip={i18n._({ id: "Chat settings", message: "Chat settings" })} data-slot="chat-column-icon" asChild><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><VoiceSettingsIcon className="size-4.5" /></Link></TooltipIconButton> : null}</>}
       search={hasThreads ? { value: column.search, onChange: column.setSearch, onSubmit: openFirstSearchResult, label: i18n._({ id: "Search chats", message: "Search chats" }) } : undefined}
       primaryAction={newChatAction}
+      footerSlot={codingOn ? <SidebarUsage /> : undefined}
       collapseShortcut={{ label: chatColumnShortcutLabel(), keys: "Meta+B Control+B" }}
       sidebarProps={{ id, "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-touch-target-exempt": "", ...(mobile ? { "data-chat-column-mobile": "" } : {}) }}
       body={threadSidebarBody}

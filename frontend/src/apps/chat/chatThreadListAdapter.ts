@@ -154,7 +154,10 @@ export function needsTitleCatchUp(item: { remoteId?: string; title?: string; sta
   return !incognito && item.status === "regular" && Boolean(item.remoteId) && !item.title && messageCount > 0 && !isRunning;
 }
 
-function rememberCustom(remoteId: string, custom: { pinned?: boolean; folder_id?: string | null; coding_session_id?: string | null; coding_session_state?: string | null; coding_session_unread?: boolean; /** The sidebar rows: the last line said and the companion who answers. */ preview?: string | null; companion_id?: string | null }) {
+/** The hub's read-side kind of the last activity (chat, picture, video, song, voice), when it sends one. */
+function lastKindOf(row: object): string | null { const kind = (row as { last_kind?: unknown }).last_kind; return typeof kind === "string" && kind ? kind : null; }
+
+function rememberCustom(remoteId: string, custom: { pinned?: boolean; folder_id?: string | null; coding_session_id?: string | null; coding_session_state?: string | null; coding_session_unread?: boolean; /** The sidebar rows: the last line said and the companion who answers. */ preview?: string | null; companion_id?: string | null; last_kind?: string | null }) {
   knownCustom.set(remoteId, custom);
   return { ...custom };
 }
@@ -236,7 +239,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
         // HOME-01: the adult's helper thread has one plain name, in the person's language, whatever its stored title.
         title: row.helper ? i18n._({ id: "From your helper", message: "From your helper" }) : row.title ?? undefined,
         lastMessageAt: new Date(row.last_turn_at ?? row.created_at),
-        custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null, coding_session_id: row.coding_session_id ?? null, coding_session_state: row.coding_session_state ?? null, ...(row.coding_session_unread === true ? { coding_session_unread: true } : {}), ...(row.preview ? { preview: row.preview } : {}), ...(row.companion_id ? { companion_id: row.companion_id } : {}) }),
+        custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null, coding_session_id: row.coding_session_id ?? null, coding_session_state: row.coding_session_state ?? null, ...(row.coding_session_unread === true ? { coding_session_unread: true } : {}), ...(row.preview ? { preview: row.preview } : {}), ...(row.companion_id ? { companion_id: row.companion_id } : {}), ...(lastKindOf(row) ? { last_kind: lastKindOf(row)! } : {}) }),
       })) };
     },
     async rename(remoteId, title) { await api.renameConversation(remoteId, title); },
