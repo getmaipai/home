@@ -92,7 +92,7 @@ describe("5. connect and disconnect, per person", () => {
     });
     const a = person("adult");
     const r = await startConnect(a.id, "codex");
-    expect(r).toEqual({ ok: true, url: "https://auth.example.com/device", code: "ABCD-12345" });
+    expect(r).toMatchObject({ state: "waiting", url: "https://auth.example.com/device", code: "ABCD-12345" });
     expect(seen[0]!.env.CODEX_HOME).toBe(personAgentEnv(a.id).CODEX_HOME!); expect(seen[0]!.env.HOME).toContain(a.id);
     expect(seen[0]!.env.ANTHROPIC_API_KEY).toBeUndefined();
   });
@@ -163,7 +163,7 @@ describe("restart and admin overview", () => {
     await admin.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const a = person("adult"); const b = person("adult");
     writeFileSync(join(personAgentEnv(a.id).CODEX_HOME!, "auth.json"), "x");
-    await detectLogin(a, "codex", { fresh: true }); await detectLogin(b, "codex", { fresh: true });
+    __setLoginProbeForTests(probeByConfigHome); // empty cache, as after a restart: the screen still reads each person for real
     const res = await admin.get("/api/code/accounts/people");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { people: Record<string, unknown>[] };
