@@ -6,7 +6,7 @@ import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { ChatAgeBandContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { api } from "@/lib/api";
 import { setChatWorkspace } from "@/shell/chatWorkspacePane";
-import { getPick, resetPickStore } from "@/shell/composer/composerPick";
+import { getPick, resetPickStore, setPick } from "@/shell/composer/composerPick";
 import { SessionView } from "./SessionView";
 
 const realFetch = globalThis.fetch;
@@ -48,5 +48,26 @@ describe("the composer picker in a live coding thread (desktop)", () => {
     await waitFor(() => expect(button.getAttribute("aria-label")).toContain("Claude Code"));
     fireEvent.click(button);
     await waitFor(() => expect(view.getByLabelText(/This session stays with Claude Code/)).toBeTruthy());
+  });
+});
+
+describe("the send in a live coding thread carries the pick (S1)", () => {
+  test("a model and effort picked in the composer reach the session's choice route before the message", async () => {
+    serve({ agent_kind: "codex", model: "gpt-6-luna", effort: "medium" });
+    const calls: string[] = [];
+    const base = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (init?.method === "PUT" && path.endsWith("/workers/codex/sessions/csess-p1/choice")) { calls.push(`PUT ${init.body}`); return Promise.resolve(Response.json({ model: "gpt-6-luna", effort: "high" })); }
+      if (init?.method === "POST" && path.endsWith("/api/code/sessions/csess-p1/messages")) { calls.push("POST"); return Promise.resolve(Response.json({ turn_id: "t1" })); }
+      return (base as typeof fetch)(input, init);
+    }) as unknown as typeof fetch;
+    const view = mount();
+    await waitFor(() => expect(getPick().choice).toMatchObject({ kind: "code", agent: "codex" }));
+    setPick({ choice: { kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" } });
+    const box = await view.findByRole("textbox");
+    fireEvent.change(box, { target: { value: "Go on." } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(calls).toEqual(['PUT {"effort":"high"}', "POST"]));
   });
 });
