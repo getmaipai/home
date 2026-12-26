@@ -313,3 +313,7 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
   const shown = items.length > MAX_ITEMS ? [...items].sort((a, b) => RANK[a.state] - RANK[b.state]).slice(0, MAX_ITEMS) : items;
   return { state, items: shown, pullState, etag: writeTag(out), notModified: false, headSha: head, ...(unreadable ? { message: GITHUB_SCOPE_MESSAGE } : {}) };
 }
+
+/** CODE-PR-08: the reader's own guarded GET, bounded body read and text scrubbing, for the review comments reader (lib/codingReviewComments.ts). One copy of each. */
+export const hostRead = { get, bodyJson, scrub, asObject, asArray, str, NAME, NO_CONNECTION_MESSAGE, BAD_TARGET_MESSAGE, DOWN_MESSAGE, ODD_MESSAGE };
+export type HostFailure = Failure;

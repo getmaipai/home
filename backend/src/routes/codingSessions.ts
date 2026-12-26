@@ -45,6 +45,7 @@ import { forkFromMessage, previewRewind, rewindToMessage, undoRewind } from "@/l
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { exportCodingSession } from "@/lib/codingTranscriptExport";
 import { autoFixPersonSpoke, autoFixState, disableAutoFix, enableAutoFix } from "@/lib/codingChecksAutoFix"; // CODE-PR-07: "Fix by itself", the person's own tap
+import { readReviewComments } from "@/lib/codingReviewComments"; // CODE-PR-08
 import { checkAgain, dismissChecksCard, fixFailedChecks, noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
@@ -810,6 +811,18 @@ const autoFixGetR = createRoute({
 });
 codingSessionsRoutes.openapi(autoFixGetR, (c) => {
   try { return c.json(autoFixState(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+// CODE-PR-08: the git host's review comments for the session's stored pull request, for the Changes tab. Read only; the owning adult only; the host's words are plain text.
+const reviewCommentsR = createRoute({
+  method: "get", path: "/{id}/review-comments", tags: ["Code"], summary: "The git host's review comments on this session's pull request (read only, plain text, bounded)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({
+    comments: z.array(z.object({ path: z.string(), line: z.number().nullable(), side: z.enum(["left", "right"]), author: z.string(), body: z.string().describe("Plain text from the host. Never render it as HTML or markdown."), created_at: z.string(), resolved: z.boolean(), outdated: z.boolean() })),
+    message: z.string().nullable().describe("One sentence when the host could not be read, else null."),
+  }) } }, description: "The comments, oldest first." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(reviewCommentsR, async (c) => {
+  try { c.header("Cache-Control", "private, no-store"); return c.json(await readReviewComments(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 const prR = createRoute({
   method: "post", path: "/{id}/pull-request", tags: ["Code"], summary: "Open a pull request for the session's branch (the person's confirmation; the secret check runs first)", middleware: [requireAuth] as const,

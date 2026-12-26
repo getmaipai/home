@@ -119,6 +119,7 @@ const ROUTES: Record<string, Route> = {
   [`POST ${S}/pull-request`]: session({ confirm: true }),
   [`POST ${S}/checks/fix`]: session({ confirm: true }),
   [`POST ${S}/checks/dismiss`]: session({}),
+  [`GET ${S}/review-comments`]: session(),
   [`POST ${S}/checks/recheck`]: session({}),
   [`POST ${S}/checks/auto-fix`]: session({ confirm: true }),
   [`DELETE ${S}/checks/auto-fix`]: session(),
