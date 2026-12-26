@@ -9,7 +9,8 @@ import { recordLimits } from "@/lib/codingAccounts";
 import { claudeCodeHooks } from "@/lib/codingWorkers/claudeCode";
 import { ACP_WORKERS, createAcpAgent } from "@/lib/codingAcp";
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
-import { setOutsideCredentialCheck } from "@/lib/codingOutside";
+import { setOutsideCredentialCheck, setOutsidePolicyCheck } from "@/lib/codingOutside";
+import { outsideRefusalLine } from "@/lib/codingOutsideAdmin";
 import { codingWorkspace } from "@/lib/codingShare";
 import { audienceBand } from "@/lib/audience";
 import { codingSessions } from "@/db/schema";
@@ -62,6 +63,8 @@ export function startCodingRuntime(): void {
   })]));
   // Outside agents are off until a person sets up their own account in the credentials center (Settings, Accounts); checked at every send.
   setOutsideCredentialCheck(accountsCredentialCheck);
+  // And only for the workers an admin turned on for that person, up to the person's permission ceiling (per person, checked at create and at every send).
+  setOutsidePolicyCheck(outsideRefusalLine);
   setCodingRuntime({ agent, computerAgent, agents, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
   watchCodingKillSwitch();
 }

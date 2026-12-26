@@ -39,6 +39,10 @@ const own = (covered: string): Route => ({ kind: "own", covered });
 const S = "/api/code/sessions/:id";
 
 const ROUTES: Record<string, Route> = {
+  "GET /api/code/admin/outside": own("owner or admin only; a yes or no per adult and worker, the level and the numbers, no content (codingOutsideAdmin.test.ts)"),
+  "PUT /api/code/admin/outside/:person_id": own("owner or admin only; writes only the three outside-agent controls of an adult (codingOutsideAdmin.test.ts)"),
+  "GET /api/code/admin/outside/counts": own("owner or admin only; counts per day and provider that name no person and no session (codingOutsideAudit.test.ts)"),
+  "GET /api/code/outside/sends": own("the caller's own sends only, filtered by the caller's person id in the query (codingOutsideAudit.test.ts)"),
   "GET /api/code/accounts": own("the caller's own account states, read inside the caller's own config home"),
   "GET /api/code/accounts/people": own("owner or admin only; connected yes or no per adult, nothing else (codingOutsideIsolation.test.ts)"),
   "GET /api/code/accounts/limits": own("the caller's own limits; the store is keyed by person"),

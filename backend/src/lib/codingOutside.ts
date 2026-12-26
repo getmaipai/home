@@ -16,6 +16,11 @@ let credentialCheck: OutsideCredentialCheck | null = null;
 export function setOutsideCredentialCheck(next: OutsideCredentialCheck | null): void { credentialCheck = next; }
 /** Off by default: with no credential source wired, no outside worker is allowed for anyone. */
 export const outsideCredentialReady = (personId: string, worker: CodingWorker): boolean => (credentialCheck ? credentialCheck(personId, worker) : false);
+/** What an admin decided for this person (lib/codingOutsideAdmin.ts): null when the worker is turned on and `mode` is at or under the person's ceiling, else the plain line to show. Wired with the credential check at startup; with none wired no admin policy applies (tests that stand in for the credentials center). */
+export type OutsidePolicyCheck = (personId: string, worker: CodingWorker, mode?: string | null) => string | null;
+let policyCheck: OutsidePolicyCheck | null = null;
+export function setOutsidePolicyCheck(next: OutsidePolicyCheck | null): void { policyCheck = next; }
+export const outsidePolicyRefusal = (personId: string, worker: CodingWorker, mode?: string | null): string | null => (worker === "local" || !policyCheck ? null : policyCheck(personId, worker, mode));
 const NAME: Record<Exclude<CodingWorker, "local">, string> = { "claude-code": "Claude Code", codex: "Codex", "claude-api": "the Claude API" };
 export const outsideSetupLine = (worker: CodingWorker): string => `Not connected. Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Accounts: connect your own account first. Nothing is sent to it until you do.`;
 
@@ -28,4 +33,4 @@ export interface AcpChoices { models: { id: string; name: string }[]; efforts: {
 const choices = new Map<string, AcpChoices>();
 export function recordAcpChoices(sessionId: string, value: AcpChoices): void { choices.set(sessionId, value); }
 export const acpChoicesOf = (sessionId: string): AcpChoices | null => choices.get(sessionId) ?? null;
-export function __resetOutsideForTests(): void { meters.clear(); choices.clear(); credentialCheck = null; }
+export function __resetOutsideForTests(): void { meters.clear(); choices.clear(); credentialCheck = null; policyCheck = null; }
