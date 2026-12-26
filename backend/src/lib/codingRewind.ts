@@ -43,7 +43,7 @@ function threadText(kept: readonly CodingMessageWire[]): string {
 /** Appends the marker message. The compaction part's `keep_from_seq` is the marker's own seq, so the kept range after it is empty and the text is all the worker is told. */
 function appendMarker(person: PersonRow, sessionId: string, rewind: RewindPart, kept: readonly CodingMessageWire[]): { id: string; seq: number } {
   const text = threadText(kept);
-  const parts = (keep: number): CodingPart[] => [rewind, { type: "compaction", label: "Thread compacted", text, keep_from_seq: keep }];
+  const parts = (keep: number): CodingPart[] => [rewind, { type: "compaction", label: "Thread compacted", text, keep_from_seq: keep, restart: true }];
   const expected = nextCodingSeq(sessionId);
   const out = appendCodingMessage({ sessionId, personId: person.id, role: "system", parts: parts(expected) });
   if (out.seq !== expected) replaceCodingMessageParts(person.id, out.id, parts(out.seq)); // another write took the number first: point at the real one
@@ -62,6 +62,7 @@ function open(person: PersonRow, sessionId: string, confirm: boolean | null): Fo
   if (confirm === false) throw new CodingSessionError("bad_input", CONFIRM_FIRST);
   const session = getSessionRow(person.id, sessionId);
   if (!session || !codingTranscriptReadable(person, { id: session.id, personId: session.personId })) throw new CodingSessionError("not_found", NOT_FOUND);
+  if (session.worker && session.worker !== "local") throw new CodingSessionError("bad_input", "Going back and branching work with the local coder for now. This chat uses another worker, so start a new chat from here instead.");
   if (isRestoring(sessionId)) throw new CodingSessionError("busy", RESTORE_RUNNING_LINE);
   if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "This chat is still working. Stop it first, then try again.");
   return { session, messages: listCodingMessages(person.id, sessionId) };
@@ -175,8 +176,8 @@ export async function forkFromMessage(person: PersonRow, sessionId: string, mess
     }
     const text = threadText(before);
     const seq = nextCodingSeq(created.id);
-    const last = appendCodingMessage({ sessionId: created.id, personId: person.id, role: "system", parts: [{ type: "compaction", label: "Thread compacted", text, keep_from_seq: seq }] });
-    if (last.seq !== seq) replaceCodingMessageParts(person.id, last.id, [{ type: "compaction", label: "Thread compacted", text, keep_from_seq: last.seq }]);
+    const last = appendCodingMessage({ sessionId: created.id, personId: person.id, role: "system", parts: [{ type: "compaction", label: "Thread compacted", text, keep_from_seq: seq, restart: true }] });
+    if (last.seq !== seq) replaceCodingMessageParts(person.id, last.id, [{ type: "compaction", label: "Thread compacted", text, keep_from_seq: last.seq, restart: true }]);
     recordCodingEvent({ sessionId: created.id, personId: person.id, kind: "checkpoint_restored", detail: { via: "fork" } }); // inside the try: a throw here leaves no live fork
     appendLogLine("coding fork_done");
   } catch (e) {

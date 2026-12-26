@@ -38,7 +38,7 @@ export type CodingPart =
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }
   | { type: "notice"; text: string }
-  | { type: "compaction"; label: "Thread compacted"; text: string; keep_from_seq: number }
+  | { type: "compaction"; label: "Thread compacted"; text: string; keep_from_seq: number; /** CODE-REWIND-02: this seed replaces the worker's own history (a rewind, an Undo, a fork), so the local coder starts a fresh one from it. */ restart?: true }
   /** CODE-REWIND-01: the marker a rewind leaves (a system message that also holds a `compaction` part, so the worker is told only the kept thread). Turns from `from_seq` to `to_seq` stay in the thread, shown as rewound. `undo_of` is set on the marker that undoes an earlier one. No text of the person's is kept here. */
   | { type: "rewind"; from_seq: number; to_seq: number; checkpoint_id: string | null; safety_checkpoint_id: string | null; undo_of?: string }
   /** The files a finished turn changed, read inside the sandbox after the turn (W1-E). `total` is every file the count saw; `files` holds at most the first 20. */
@@ -211,4 +211,10 @@ export function liveCodingMessages(messages: readonly CodingMessageWire[]): Codi
 export function rewoundRangesForSession(personId: string, sessionId: string): RewoundRange[] {
   const rows = sqlite.query(`SELECT id, session_id, seq, role, parts, created_at FROM coding_messages WHERE session_id = ? AND person_id = ? AND parts LIKE '%"type":"rewind"%'`).all(sessionId, personId) as { id: string; session_id: string; seq: number; role: CodingMessageWire["role"]; parts: string; created_at: string }[];
   return rewoundRangesOf(rows.map((r) => ({ id: r.id, session_id: r.session_id, seq: r.seq, role: r.role, parts: JSON.parse(r.parts) as CodingPart[], created_at: r.created_at })));
+}
+/** CODE-REWIND-02: the local coder keeps its own history and resumes it (`--continue`). A rewind, an Undo and a fork each seed the thread anew with a `restart` compaction part,
+ *  so the worker's history starts over from the newest one: `epoch` names which history to use (0 = the original) and `sinceSeq` is where it begins. */
+export function workerHistoryOf(messages: readonly CodingMessageWire[]): { epoch: number; sinceSeq: number } {
+  const seeds = messages.filter((m) => m.parts.some((p) => p.type === "compaction" && p.restart === true));
+  return { epoch: seeds.length, sinceSeq: seeds.at(-1)?.seq ?? 0 };
 }
