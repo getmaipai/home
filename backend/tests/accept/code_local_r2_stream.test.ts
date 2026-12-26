@@ -11,7 +11,7 @@ import { sessions } from "@/db/schema";
 import { createPiAgent, mapPiEvent } from "@/lib/codingPi";
 import { createStackSandbox } from "@/lib/codingSandbox";
 import { ensureProjectsRoot } from "@/lib/codingImportRoots";
-import { __setWorkspaceRootForTests, codingWorkspace } from "@/lib/codingShare";
+import { __setWorkspaceRootForTests, codingWorkspace, setSecretScanner } from "@/lib/codingShare";
 import { setCodingRuntime, turnFinished } from "@/lib/codingTurns";
 import { createStackClient } from "@/lib/stack/client";
 import { TestClient } from "../client";
@@ -19,8 +19,8 @@ import { owner, startRig } from "../codingRig";
 import type { PersonRow } from "@/types";
 
 let rig: ReturnType<typeof startRig>; let root = "";
-beforeEach(() => { rig = startRig(); root = mkdtempSync(join(tmpdir(), "code-local-r2-")); __setWorkspaceRootForTests(join(root, "ws")); });
-afterEach(() => { rig.restore(); __setWorkspaceRootForTests(null); rmSync(root, { recursive: true, force: true }); });
+beforeEach(() => { rig = startRig(); root = mkdtempSync(join(tmpdir(), "code-local-r2-")); __setWorkspaceRootForTests(join(root, "ws")); setSecretScanner(async () => []); /* the secret scan is not under test and needs the gitleaks binary */ });
+afterEach(() => { rig.restore(); __setWorkspaceRootForTests(null); setSecretScanner(null); rmSync(root, { recursive: true, force: true }); });
 
 function clientFor(who: PersonRow): TestClient {
   const token = `t-${crypto.randomUUID()}`;
@@ -105,7 +105,6 @@ describe("R2: what a turn does reaches the stream", () => {
     const { turn_id } = await sent.json() as { turn_id: string };
     await turnFinished(turn_id);
     const frames = await reading;
-    if (partsOf(frames, "changes").length === 0) console.log("R2 DEBUG", JSON.stringify(frames.map((f) => f.data)).slice(0, 3000));
 
     expect(frames[0]!.data).toMatchObject({ role: "user", parts: [{ type: "text", text: "make it warmer" }] });
     const text = partsOf(frames, "text").map((p) => p.text).join("");

@@ -17,7 +17,7 @@ import { createStackClient } from "@/lib/stack/client";
 import { createStackSandbox } from "@/lib/codingSandbox";
 import { createPiAgent } from "@/lib/codingPi";
 import { setCodingRuntime, turnFinished } from "@/lib/codingTurns";
-import { __setWorkspaceRootForTests, codingWorkspace } from "@/lib/codingShare";
+import { __setWorkspaceRootForTests, codingWorkspace, setSecretScanner } from "@/lib/codingShare";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { TestClient } from "../client";
@@ -26,8 +26,8 @@ import type { PersonRow } from "@/types";
 
 let rig: ReturnType<typeof startRig>; let root = ""; let home: ReturnType<typeof Bun.serve> | null = null;
 const sockets: WebSocket[] = [];
-beforeEach(() => { rig = startRig(); __resetComputersForTests(); __resetRateLimiterForTests(); root = mkdtempSync(join(tmpdir(), "code-local-r1-")); __setWorkspaceRootForTests(join(root, "ws")); });
-afterEach(() => { for (const s of sockets.splice(0)) s.close(); home?.stop(true); home = null; __resetComputersForTests(); rig.restore(); __setWorkspaceRootForTests(null); rmSync(root, { recursive: true, force: true }); });
+beforeEach(() => { rig = startRig(); __resetComputersForTests(); __resetRateLimiterForTests(); root = mkdtempSync(join(tmpdir(), "code-local-r1-")); __setWorkspaceRootForTests(join(root, "ws")); setSecretScanner(async () => []); /* the secret scan is not under test and needs the gitleaks binary */ });
+afterEach(() => { for (const s of sockets.splice(0)) s.close(); home?.stop(true); home = null; __resetComputersForTests(); rig.restore(); __setWorkspaceRootForTests(null); setSecretScanner(null); rmSync(root, { recursive: true, force: true }); });
 
 function clientFor(who: PersonRow): TestClient {
   const token = `t-${crypto.randomUUID()}`;
