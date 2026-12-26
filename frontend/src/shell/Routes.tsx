@@ -659,6 +659,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     onActiveTabChange={setCodingTab}
     title={<ChatWorkspaceControls part="pane-title" fallback={i18n._({ id: "Workspace", message: "Workspace" })} />}
     headerActions={<ChatWorkspaceControls part="pane-actions" />}
+    width="25rem"
     overflowTabs={["code-activity", "code-notes", "code-unattended"]}
     avatar={ambientAvatar}
     pinLabel={i18n._({ id: "Pin pane", message: "Pin pane" })}
