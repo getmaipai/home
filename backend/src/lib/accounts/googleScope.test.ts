@@ -60,7 +60,7 @@ const META = (id: string, unread: boolean) => ({
 test("gmail search: q from the person's fields, at most 50 rows, short ids, bearer token, no write scope used", async () => {
   const { calls, fn } = fakeFetch((call) => {
     if (call.url.includes("/messages?")) return json(200, LIST);
-    if (call.url.includes("/messages/g1")) return json(200, META("g1", true));
+    if (call.url.includes("/messages/g1")) return json(200, { ...META("g1", true), payload: { ...META("g1", true).payload, mimeType: "text/plain", body: { data: B64("Gmail body preview") } } });
     return json(200, META("g2", false));
   });
   const session = await openGmailSession(CREDS, { tokenSource, fetch: fn });
@@ -75,6 +75,7 @@ test("gmail search: q from the person's fields, at most 50 rows, short ids, bear
   expect(rows[0]!.from).toBe("Marlow <marlow@example.com>");
   expect(rows[0]!.address).toBe("marlow@example.com");
   expect(rows[0]!.subject).toBe("Topic g1");
+  expect(rows[0]!.preview).toBe("Gmail body preview");
   expect(rows[0]!.unread).toBe(true);
   expect(rows[1]!.unread).toBe(false);
   expect(calls.every((c) => c.method === "GET")).toBe(true);

@@ -36,6 +36,8 @@ export interface MailRow {
   subject: string;
   date: string;
   unread: boolean;
+  /** Short, plain-text body preview from a bounded provider fetch. Untrusted mail text. */
+  preview?: string;
 }
 
 export interface MailCreds {

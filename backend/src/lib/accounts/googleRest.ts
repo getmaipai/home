@@ -297,7 +297,7 @@ export async function openGmailSession(
       try {
         meta = await call({
           method: "GET",
-          path: `/messages/${encodeURIComponent(gmailId)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`,
+          path: `/messages/${encodeURIComponent(gmailId)}?format=full`,
         });
       } catch (err) {
         rethrowAsMailError(err);
@@ -326,6 +326,7 @@ export async function openGmailSession(
         subject: headerValue(message, "Subject"),
         date,
         unread: labels.includes("UNREAD"),
+        preview: plainPreview(message.payload).slice(0, 120),
       });
       shortToGmailId.set(id, gmailId);
     }
@@ -463,6 +464,17 @@ export async function openGmailSession(
       closed = true;
     },
   };
+}
+
+function plainPreview(payload: unknown): string {
+  const node = payload as { mimeType?: unknown; body?: { data?: unknown }; parts?: unknown } | undefined;
+  const parts = Array.isArray(node?.parts) ? node.parts as unknown[] : [];
+  const plain = parts.map(plainPreview).find((text) => text !== "");
+  if (plain) return plain;
+  const data = typeof node?.body?.data === "string" ? node.body.data : "";
+  if (!data) return "";
+  const text = Buffer.from(data, "base64url").toString("utf8");
+  return node?.mimeType === "text/html" ? text.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&") : text;
 }
 
 interface CalendarListItem {

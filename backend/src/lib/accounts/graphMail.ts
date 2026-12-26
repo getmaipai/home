@@ -83,6 +83,7 @@ interface GraphMessage {
   subject?: unknown;
   receivedDateTime?: unknown;
   isRead?: unknown;
+  bodyPreview?: unknown;
   from?: { emailAddress?: { address?: unknown; name?: unknown } };
   body?: { content?: unknown };
   uniqueBody?: { content?: unknown };
@@ -237,7 +238,7 @@ export async function openGraphMailSession(
     params.set("$top", String(MAX_ROW_COUNT));
     // Graph refuses $orderby alongside $search, so text searches drop the sort.
     if (!q.text) params.set("$orderby", "receivedDateTime desc");
-    params.set("$select", "id,subject,from,receivedDateTime,isRead");
+    params.set("$select", "id,subject,from,receivedDateTime,isRead,bodyPreview");
     if (filters.length) params.set("$filter", filters.join(" and "));
     if (q.text) params.set("$search", `"${q.text.replaceAll('"', "")}"`);
 
@@ -255,6 +256,7 @@ export async function openGraphMailSession(
         subject: str(message.subject),
         date: str(message.receivedDateTime),
         unread: message.isRead !== true,
+        preview: str(message.bodyPreview).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120),
       });
       shortToGraphId.set(id, str(message.id));
     }
