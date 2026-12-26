@@ -3,12 +3,12 @@
 // Shapes were recorded from the real adapter (tests/fixtures/codex-acp, made by scripts/bench/codexRealCheck.mjs). Home never holds the Codex login:
 // it starts the unmodified adapter, which uses the login the person made on this computer.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
-import { personAgentEnv } from "@/lib/codingPersonHome";
+import { disconnectPersonLogin, personAgentEnv, personHomeFor } from "@/lib/codingPersonHome";
 import { ACP_ADAPTERS, acpInstalled, acpLaunchFor, acpRoot, adapterEnv, type AcpWorkerHooks } from "@/lib/codingAcp";
 import { AcpClient, AcpError, type AcpLaunch } from "@/lib/codingAcpClient";
 import { CODEX_FENCED_ENV, hubFenceLine, hubFenceOrNull } from "@/lib/codingFence";
@@ -116,8 +116,9 @@ export function codexInstalledVersion(root: string = acpRoot()): string | null {
 }
 
 /** The last limits Codex reported for a person, memory only (the accounts store takes them too once it is wired through `onLimits`). */
-const lastLimits = new Map<string, { at: string; limits: CodexLimits }>();
-export const codexLimitsFor = (personId: string): { at: string; limits: CodexLimits } | null => lastLimits.get(personId) ?? null;
+const lastLimits = new Map<string, { at: string; limits: CodexLimits; mark?: number }>();
+/** Null once the person disconnected or connected another account since the reading. */
+export const codexLimitsFor = (personId: string): { at: string; limits: CodexLimits } | null => { const hit = lastLimits.get(personId); return hit && (hit.mark ?? 0) === homeMark(personId) ? { at: hit.at, limits: hit.limits } : null; };
 export function __resetCodexForTests(): void { lastLimits.clear(); }
 
 const CHOICE_TAG = "codex_choice:";
@@ -129,8 +130,12 @@ export function codexChoiceOf(personId: string, sessionId: string): CodexChoiceS
   try { const v = JSON.parse(String((hit.detail as any).reason).slice(CHOICE_TAG.length)); return { ...(typeof v.model === "string" && v.model ? { model: v.model } : {}), ...(typeof v.effort === "string" && v.effort ? { effort: v.effort } : {}) }; } catch { return {}; }
 }
 export function setCodexChoice(personId: string, sessionId: string, choice: CodexChoiceStored): void {
-  const next = { ...codexChoiceOf(personId, sessionId), ...choice };
-  recordCodingEvent({ sessionId, personId, kind: "state", detail: { state: "idle", reason: `${CHOICE_TAG}${JSON.stringify({ model: next.model?.slice(0, 100), effort: next.effort?.slice(0, 40) })}` } });
+  const before = codexChoiceOf(personId, sessionId);
+  const next = { ...before, ...choice };
+  if (next.model === before.model && next.effort === before.effort) return; // an unchanged choice adds no line to the trail
+  // The line repeats the session's own state, so a choice made while a turn runs never shows the session as idle.
+  const state = db.select({ state: codingSessions.state }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.state ?? "idle";
+  recordCodingEvent({ sessionId, personId, kind: "state", detail: { state, reason: `${CHOICE_TAG}${JSON.stringify({ model: next.model?.slice(0, 100), effort: next.effort?.slice(0, 40) })}` } });
 }
 
 export interface CodexHookDeps {
@@ -142,6 +147,8 @@ export interface CodexHookDeps {
   onLimits?(personId: string, limits: CodexLimits): void;
   /** True when the adapter is started inside Home's fence (with `CODEX_FENCED_ENV`). */
   fenced?(): boolean;
+  /** The person's model and effort for the session; the stored choice when absent. */
+  choiceOf?(personId: string, sessionId: string): CodexChoiceStored;
 }
 const storedMode = (sessionId: string): string => db.select({ mode: codingSessions.mode }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.mode ?? "ask";
 
@@ -149,7 +156,7 @@ const storedMode = (sessionId: string): string => db.select({ mode: codingSessio
 export function createCodexHooks(deps: CodexHookDeps = {}): AcpWorkerHooks {
   const readLimits = async (client: { request(method: string, params: unknown, timeoutMs?: number): Promise<any> }, personId: string): Promise<CodexLimits | null> => {
     const limits = codexLimitsOf(await client.request("quota/status", {}, 20_000));
-    if (limits) { lastLimits.set(personId, { at: new Date().toISOString(), limits }); deps.onLimits?.(personId, limits); }
+    if (limits) { lastLimits.set(personId, { at: new Date().toISOString(), limits, mark: homeMark(personId) }); deps.onLimits?.(personId, limits); }
     return limits;
   };
   return {
@@ -168,6 +175,15 @@ export function createCodexHooks(deps: CodexHookDeps = {}): AcpWorkerHooks {
       // Home's mode decides Codex's approval preset on every turn; without this Codex keeps the computer's own default, which may ask for nothing.
       await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.mode, value: want.mode }, 20_000);
       try { await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.plan, value: want.plan ? "plan" : "default" }, 20_000); } catch { /* an adapter without the plan option keeps its default */ }
+      // Codex's model is one of its config options (it has no `session/set_model`), so the shared flow cannot send it. The effort goes again after the model:
+      // a model change resets the effort to that model's default. A value the adapter refuses keeps Codex's own.
+      const choice = (deps.choiceOf ?? codexChoiceOf)(ctx.personId, ctx.sessionId);
+      if (choice.model) {
+        try {
+          await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.model, value: choice.model }, 20_000);
+          if (choice.effort) await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.effort, value: choice.effort }, 20_000);
+        } catch { /* the turn runs on Codex's own model */ }
+      }
     },
     async afterPrompt(client, _response, ctx) {
       try {
@@ -185,20 +201,40 @@ export function codexContextLine(meter: { used: number; size: number } | null): 
 }
 
 /** What the worker picker shows for Codex: the adapter's own models and effort levels and the current limits. Starting the adapter and opening a session sends no prompt and uses no quota. */
-export interface CodexOffer { options: CodexOptions; limits: CodexLimits | null; state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null }
+export interface CodexOffer { options: CodexOptions; limits: CodexLimits | null; state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version" | "not_responding"; line: string | null }
 const OFFER_LINES = {
   not_signed_in: "Codex is not signed in on this home's computer. Sign in to Codex there (Settings, Accounts shows how), then try again.",
   offline: "Home could not reach Codex's online service. Check the internet connection, then try again.",
   not_installed: "Codex is not installed on this home yet. Ask an admin to finish the setup in Settings, Accounts, then try again.",
+  not_responding: "Codex did not answer in time. Try again in a moment. If it keeps happening, ask an admin to check the setup in Settings, Accounts.",
   wrong_version: "The installed Codex program does not match what Home expects. Ask an admin to reinstall it in Settings, Accounts, then try again.",
 } as const;
 const NO_OPTIONS: CodexOptions = { models: [], efforts: [], modes: [], speeds: [], current: { model: null, effort: null, mode: null, speed: null } };
-const offers = new Map<string, { at: number; offer: CodexOffer }>();
+/** Which login a remembered offer belongs to: the creation time of the person's config home. Disconnect removes that folder and a new connect makes a new one,
+ *  so nothing remembered for one account is shown after the person connects another. Home reads the folder's date only, never what Codex keeps in it. */
+const homeMark = (personId: string): number => { try { return statSync(personHomeFor(personId, "codex")).birthtimeMs; } catch { return 0; } };
+const offers = new Map<string, { at: number; mark: number; offer: CodexOffer }>();
+const reading = new Map<string, Promise<CodexOffer>>();
 const OFFER_TTL_MS = 10 * 60_000;
-export function __resetCodexOffersForTests(): void { offers.clear(); }
-export async function readCodexOffer(personId: string, input: { launch?: () => AcpLaunch; cwd: string; env?: NodeJS.ProcessEnv; installedVersion?: () => string | null; fresh?: boolean } ): Promise<CodexOffer> {
+/** A failed read is remembered this long, so a person who keeps asking does not start an adapter each time. */
+const OFFER_FAIL_TTL_MS = 30_000;
+export function __resetCodexOffersForTests(): void { offers.clear(); reading.clear(); }
+export interface CodexOfferInput { launch?: () => AcpLaunch; cwd: string; env?: NodeJS.ProcessEnv; installedVersion?: () => string | null; fresh?: boolean }
+/** One read at a time per person: a second ask while the adapter is starting waits for the same answer. `fresh` skips a remembered good answer, never a read in flight or a failure just seen. */
+export function readCodexOffer(personId: string, input: CodexOfferInput): Promise<CodexOffer> {
+  const mark = homeMark(personId);
   const cached = offers.get(personId);
-  if (!input.fresh && cached && Date.now() - cached.at < OFFER_TTL_MS && cached.offer.state === "ready") return cached.offer;
+  if (cached && cached.mark === mark) {
+    const age = Date.now() - cached.at;
+    if (cached.offer.state === "ready" ? !input.fresh && age < OFFER_TTL_MS : age < OFFER_FAIL_TTL_MS) return Promise.resolve(cached.offer);
+  }
+  const running = reading.get(personId);
+  if (running) return running;
+  const read = readOffer(personId, input).then((offer) => { offers.set(personId, { at: Date.now(), mark, offer }); return offer; }).finally(() => reading.delete(personId));
+  reading.set(personId, read);
+  return read;
+}
+async function readOffer(personId: string, input: CodexOfferInput): Promise<CodexOffer> {
   const fail = (state: Exclude<CodexOffer["state"], "ready">): CodexOffer => ({ options: NO_OPTIONS, limits: null, state, line: OFFER_LINES[state] });
   if (!input.launch) {
     const installed = (input.installedVersion ?? codexInstalledVersion)();
@@ -214,11 +250,26 @@ export async function readCodexOffer(personId: string, input: { launch?: () => A
     try { limits = codexLimitsOf(await client.request("quota/status", {}, 20_000)); }
     catch (error) { if (error instanceof AcpError && error.code === -32000) return fail("not_signed_in"); if (error instanceof AcpError && error.code === -32603) return fail("offline"); }
     const made = await client.request("session/new", { cwd: input.cwd, mcpServers: [] }, 60_000);
-    const offer: CodexOffer = { options: codexOptionsOf(made), limits, state: "ready", line: null };
-    if (limits) lastLimits.set(personId, { at: new Date().toISOString(), limits });
-    offers.set(personId, { at: Date.now(), offer });
-    return offer;
+    if (limits) lastLimits.set(personId, { at: new Date().toISOString(), limits, mark: homeMark(personId) });
+    return { options: codexOptionsOf(made), limits, state: "ready", line: null };
   } catch (error) {
-    return fail(error instanceof AcpError && error.code === -32000 ? "not_signed_in" : "not_installed");
+    if (error instanceof AcpError && error.code === -32000) return fail("not_signed_in");
+    // A program that is not there fails to start; anything else (a slow answer, a dropped line) is not a reason to reinstall.
+    return fail(/could not start|ENOENT|no such file/i.test(String((error as Error)?.message ?? error)) ? "not_installed" : "not_responding");
   } finally { await client.close(); fenced?.dispose(); }
+}
+
+// ---- One Codex account per person ----
+// Measured on the real adapter: Codex keeps its login, history and sessions only in its config home (`CODEX_HOME`); with an empty one it answers
+// "Authentication required" even when the computer's own user is signed in (no keychain, no home folder fallback). So each person gets their own.
+
+/** The person's own Codex config home under the hub's data folder, readable by the hub's user only (lib/codingPersonHome.ts owns the layout). Home never reads what Codex keeps in it. */
+export const codexHomeFor = (personId: string): string => personHomeFor(personId, "codex");
+/** The environment one person's Codex adapter runs with: their own config home, and nothing of the hub's or the computer user's own Codex or provider settings. */
+export const codexEnvFor = (personId: string, source: NodeJS.ProcessEnv = process.env): Record<string, string> => adapterEnv(source, personAgentEnv(personId));
+/** Disconnect: removes this person's Codex home and nothing else, and forgets what Home remembered about their limits and offer. */
+export function removeCodexHome(personId: string): boolean {
+  const had = disconnectPersonLogin(personId, "codex");
+  lastLimits.delete(personId); offers.delete(personId);
+  return had;
 }

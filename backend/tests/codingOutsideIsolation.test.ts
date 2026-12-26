@@ -173,3 +173,24 @@ describe("restart and admin overview", () => {
     void app; void forgetLoginState;
   });
 });
+
+describe("the sign-in exchange is never kept", () => {
+  test("the link and device code go only to the person's response; the code and a token-looking line are in no log, no database row and no event", async () => {
+    const { sqlite } = await import("@/db");
+    const { logsDir } = await import("@/lib/paths");
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const CODE = "ZXQW-98765"; const TOKEN = "sk-live-NEVERSTOREME0123456789";
+    __setLoginSpawnerForTests(() => ({ stdout: new Response(`Open https://auth.example.com/device and enter ${CODE}\nrefresh_token=${TOKEN}\n`).body, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) }));
+    const a = person("adult");
+    const r = await startConnect(a.id, "codex");
+    expect(r).toEqual({ ok: true, url: "https://auth.example.com/device", code: CODE });
+    expect(JSON.stringify(r)).not.toContain(TOKEN);
+    await new Promise((res) => setTimeout(res, 50));
+    for (const t of sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]) {
+      const rows = JSON.stringify(sqlite.query(`SELECT * FROM "${t.name}"`).all());
+      expect(rows.includes(CODE) || rows.includes(TOKEN)).toBe(false);
+    }
+    const walk = (dir: string): string[] => { try { return readdirSync(dir).flatMap((n) => { const f = `${dir}/${n}`; return statSync(f).isDirectory() ? walk(f) : [f]; }); } catch { return []; } };
+    for (const f of walk(logsDir)) { const txt = readFileSync(f, "utf8"); expect(txt.includes(CODE) || txt.includes(TOKEN)).toBe(false); }
+  });
+});

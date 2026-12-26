@@ -26,4 +26,19 @@ describe("Codex row 7: models and effort", () => {
     await second.turn("say ok", undefined, "csess-row7aa");
     expect(configSent(second.sent()).reasoning_effort).toEqual(["medium"]);
   }, 30_000);
+  test("the chosen model goes to Codex as its own config option, then the effort again (a model change resets it)", async () => {
+    const offered = codexOptionsOf(answerTo(recorded("start"), "session/new"));
+    const model = offered.models.find((m) => m.id !== offered.current.model)!.id;
+    const rig = codexRig("start", { choices: () => ({ model, effort: "low" }), hooks: { choiceOf: () => ({ model, effort: "low" }) } });
+    await rig.turn("say ok", undefined, "csess-row7bb");
+    const sent = rig.sent().filter((m) => m.method === "session/set_config_option").map((m) => [m.params.configId, m.params.value]);
+    const at = sent.findIndex(([id]) => id === "model");
+    expect(sent[at]).toEqual(["model", model]);
+    expect(sent[at + 1]).toEqual(["reasoning_effort", "low"]);
+  }, 30_000);
+  test("no choice: nothing is sent for the model, Codex keeps its own", async () => {
+    const rig = codexRig("start", { hooks: { choiceOf: () => ({}) } });
+    await rig.turn("say ok", undefined, "csess-row7cc");
+    expect(configSent(rig.sent()).model).toBeUndefined();
+  }, 30_000);
 });

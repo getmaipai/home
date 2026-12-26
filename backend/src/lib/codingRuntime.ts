@@ -6,6 +6,7 @@ import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { createCodexHooks, codexChoiceOf, codexInstalledVersion } from "@/lib/codingAcpCodex";
 import { recordLimits } from "@/lib/codingAccounts";
+import { claudeCodeHooks } from "@/lib/codingWorkers/claudeCode";
 import { ACP_WORKERS, acpRoot, createAcpAgent } from "@/lib/codingAcp";
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
 import { setOutsideCredentialCheck, setOutsideFenceCheck } from "@/lib/codingOutside";
@@ -14,7 +15,7 @@ import { codingWorkspace } from "@/lib/codingShare";
 import { audienceBand } from "@/lib/audience";
 import { codingSessions } from "@/db/schema";
 import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
-import { notifyExpiringWorkspaces, settleSessionsAtStartup } from "@/lib/codingSessions";
+import { notifyExpiringWorkspaces, settleSessionsAtStartup, workerChoiceOf } from "@/lib/codingSessions";
 import { ensureSandboxListener, stopSandboxListener } from "@/lib/codingSandboxListener";
 import { getStackClient } from "@/lib/stackEngine";
 import { createSessionKey } from "@/lib/apiKeys";
@@ -57,7 +58,8 @@ export function startCodingRuntime(): void {
   setOutsideFenceCheck(() => fence.unavailable());
   const agents = Object.fromEntries(ACP_WORKERS.map((worker) => [worker, createAcpAgent({
     worker, fence,
-    ...(worker === "codex" ? { hooks: createCodexHooks({ fenced: () => true, installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", Object.fromEntries(limits.windows.map((w, i) => [i === 0 ? "primary" : "secondary", { used_percent: w.used_percent, window_minutes: w.window_minutes, resets_at: w.resets_at }]))); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => codexChoiceOf(personId, sessionId) } : {}),
+    ...(worker === "codex" ? { hooks: createCodexHooks({ fenced: () => true, installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", Object.fromEntries(limits.windows.map((w, i) => [i === 0 ? "primary" : "secondary", { used_percent: w.used_percent, window_minutes: w.window_minutes, resets_at: w.resets_at }]))); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => { const e = codexChoiceOf(personId, sessionId).effort; return e ? { effort: e } : {}; } } : {}),
+    ...(worker === "claude-code" ? { hooks: claudeCodeHooks({ modelOf: (sessionId) => workerChoiceOf(sessionId).model_id, modeOf: (sessionId) => db.select({ mode: codingSessions.mode }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.mode ?? "ask" }), choices: ({ sessionId }: { personId: string; sessionId: string }) => { const e = workerChoiceOf(sessionId).effort; return e ? { effort: e } : {}; } } : {}),
     workspaceOf: ({ personId, sessionId }) => codingWorkspace(personId, sessionId),
     personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
     mayUseOutside: (personId) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return !!who && audienceBand(who) === "adult"; },

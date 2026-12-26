@@ -293,6 +293,9 @@ export const codingSessions = sqliteTable("coding_sessions", {
   environmentId: text("environment_id").notNull(),
   /** P2-T3: who does the work (spec coding-session.worker). Fixed for the life of the session; null means local. */
   worker: text("worker", { enum: ["local", "claude-code", "codex", "claude-api"] }),
+  /** P2-T3: the model and effort the person chose for an outside worker, read at every turn (`modelId` below is provenance the agent reports back, never a choice). Null keeps the program's own default. */
+  workerModel: text("worker_model"),
+  effort: text("effort"),
   /** The folder name on a paired computer this session works in (never a path). Null for a session on this hub. */
   computerFolder: text("computer_folder"),
   mode: text("mode", { enum: ["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"] }).notNull(),

@@ -8,6 +8,8 @@ export interface AcpPermissionOption { optionId: string; kind: string; name?: st
 export interface AcpPermissionAsk { sessionId?: string; toolCall?: { toolCallId?: string; title?: string; kind?: string; rawInput?: Record<string, unknown> }; options: AcpPermissionOption[] }
 export interface AcpHandlers {
   onUpdate?(update: Record<string, unknown>): void;
+  /** Any other notification the agent sends (no id): the method name and its params. Only named quota methods are read by the caller; the rest is dropped there. */
+  onNotification?(method: string, params: Record<string, unknown>): void;
   /** Answers an ask with the chosen option id, or null to cancel the ask. */
   onPermission?(ask: AcpPermissionAsk): Promise<string | null>;
   onExit?(code: number | null): void;
@@ -62,6 +64,7 @@ export class AcpClient {
       this.handlers.onPermission(ask).then(reply, () => reply(null));
       return;
     }
+    if (m.id === undefined && typeof m.method === "string") { try { this.handlers.onNotification?.(m.method, (m.params ?? {}) as Record<string, unknown>); } catch { /* a bad handler never stops the stream */ } return; }
     // Files and terminals are not offered: the agent works in its own folder with its own tools.
     if (m.id !== undefined) this.send({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "method not found" } });
   }

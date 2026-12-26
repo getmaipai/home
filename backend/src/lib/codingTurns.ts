@@ -21,7 +21,7 @@ import { refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQ
 import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
-import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type CodingHost } from "@/lib/codingBridge";
+import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type CodingHost, type CodingStreamEvent } from "@/lib/codingBridge";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
@@ -435,7 +435,12 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
         turn.stopReason ??= "user";
         turn.abort.abort();
       }
-    } };
+    },
+    // An agent that speaks the spec stream (ACP adapters) ends a step with a tool_end of any kind, a command included: "send now" stops there too.
+    ...(inner.stream ? { stream(event: CodingStreamEvent) {
+      inner.stream!(event);
+      if (turn.sendNowPending && event.kind === "tool_end") { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }
+    } } : {}) };
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
     const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host });

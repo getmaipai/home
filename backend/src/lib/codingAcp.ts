@@ -49,6 +49,14 @@ export function completedDiffs(open: Set<string>, update: Record<string, any>): 
   const own = diffsOf(update);
   return own.length ? own : seenDiffs.get(open)?.get(String(update.toolCallId ?? "")) ?? [];
 }
+/** The title a call started with and the latest one it was given (Claude Code names a call on a later update; spec tool_end.title carries the final name). Per `open` set. */
+const titles = new WeakMap<Set<string>, Map<string, { start: string; latest: string }>>();
+function noteTitle(open: Set<string>, id: string, title: unknown, starting = false): void {
+  if (typeof title !== "string" || !title.trim()) return;
+  let m = titles.get(open); if (!m) { m = new Map(); titles.set(open, m); }
+  const cur = m.get(id);
+  m.set(id, { start: starting ? title : cur?.start ?? "", latest: title });
+}
 /** ACP `session/update` to spec stream events. Pure; `open` keeps the tool calls a turn has started. */
 export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = new Set()): CodingStreamEvent[] {
   switch (update.sessionUpdate) {
@@ -67,12 +75,13 @@ export function mapAcpUpdate(update: Record<string, any>, open: Set<string> = ne
         return [started];
       }
       const parent = typeof meta.parentToolUseId === "string" && open.has(`helper:${meta.parentToolUseId}`) ? meta.parentToolUseId : null;
-      open.add(id); rememberDiffs(open, id, update);
+      open.add(id); rememberDiffs(open, id, update); noteTitle(open, id, update.title, true);
       const start: CodingStreamEvent = { kind: "tool_start", detail: { tool_call_id: id.slice(0, 200), name: String(update.kind ?? update.title ?? "tool").slice(0, 200), ...(update.title ? { title: String(update.title).slice(0, 300) } : {}), ...(update.rawInput && typeof update.rawInput === "object" && !Array.isArray(update.rawInput) ? { input: update.rawInput } : {}), ...(parent ? { helper_id: parent.slice(0, 200) } : {}) } };
       return update.status === "completed" || update.status === "failed" ? [start, toolEnd(update, id, open)] : [start];
     }
     case "tool_call_update": {
       const id = String(update.toolCallId ?? ""); if (!id) return [];
+      if (open.has(id)) noteTitle(open, id, update.title);
       if (update._meta?.claudeCode?.toolResponse?.isAsync === true && open.has(`helper:${id}`)) open.add(`async:${id}`);
       if (update.status !== "completed" && update.status !== "failed") { if (open.has(id)) rememberDiffs(open, id, update); return []; }
       if (open.has(`helper:${id}`)) {
@@ -98,14 +107,22 @@ export function closeOpenHelpers(open: Set<string>, status: "done" | "failed"): 
   for (const key of [...open]) if (key.startsWith("helper:")) { open.delete(key); open.delete(`async:${key.slice(7)}`); out.push({ kind: "helper_end", detail: { helper_id: key.slice(7), status } }); }
   return out;
 }
+/** Ends every tool step still open when a turn fails or is cancelled, so no card is left running. */
+export function closeOpenTools(open: Set<string>, status: "error" | "cancelled" = "error"): CodingStreamEvent[] {
+  const out: CodingStreamEvent[] = [];
+  for (const key of [...open]) if (!key.startsWith("helper:") && !key.startsWith("async:")) { open.delete(key); out.push({ kind: "tool_end", detail: { tool_call_id: key.slice(0, 200), status } }); }
+  return out;
+}
 function toolEnd(update: Record<string, any>, id: string, open: Set<string>): CodingStreamEvent {
   open.delete(id);
   const diffs = update.status === "failed" ? [] : completedDiffs(open, update);
+  const named = titles.get(open)?.get(id); titles.get(open)?.delete(id);
+  const finalTitle = named && named.latest && named.latest !== named.start ? named.latest.slice(0, 300) : null;
   seenDiffs.get(open)?.delete(id);
   const output = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n");
   const changed = diffs.map((d) => `edited ${d.path} (+${d.added} -${d.removed})`).join("\n");
   const shown = [changed, output].filter(Boolean).join("\n");
-  return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(shown ? { output: shown.slice(-4000) } : {}) } };
+  return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(finalTitle ? { title: finalTitle } : {}), ...(shown ? { output: shown.slice(-4000) } : {}) } };
 }
 
 /** Claude Code reports its limit windows inside a usage update (`_meta["_claude/rateLimit"].unifiedWindows`); seconds since the epoch become an ISO time. Empty when it reported none, so the meter hides. */
@@ -117,6 +134,20 @@ export function limitsOfUpdate(update: Record<string, any>): { window: string; u
     const u = Number(w?.utilization); if (!Number.isFinite(u) || !name) continue;
     const at = Number(w?.resetsAt);
     out.push({ window: name.slice(0, 40), used_percent: Math.min(100, Math.max(0, Math.round(u * 1000) / 10)), ...(Number.isFinite(at) && at > 0 ? { resets_at: new Date(at * 1000).toISOString() } : {}) });
+  }
+  return out;
+}
+
+/** The weekly (and other) meters of a `quota/status_update` notification: window id, percent and reset time only. Pool labels, states and everything else are dropped. */
+export function limitsOfQuotaStatus(params: Record<string, any> | undefined): { window: string; used_percent: number; resets_at?: string }[] {
+  const out: { window: string; used_percent: number; resets_at?: string }[] = [];
+  for (const pool of Array.isArray(params?.pools) ? params!.pools : []) {
+    for (const m of Array.isArray(pool?.meters) ? pool.meters : []) {
+      const id = typeof m?.meterId === "string" ? m.meterId : ""; const pct = Number(m?.usedPercent);
+      if (!id || !Number.isFinite(pct)) continue;
+      const at = typeof m?.resetsAt === "string" && !Number.isNaN(Date.parse(m.resetsAt)) ? new Date(m.resetsAt).toISOString() : null;
+      if (!out.some((o) => o.window === id.slice(0, 40))) out.push({ window: id.slice(0, 40), used_percent: Math.min(100, Math.max(0, Math.round(pct * 10) / 10)), ...(at ? { resets_at: at } : {}) });
+    }
   }
   return out;
 }
@@ -216,6 +247,8 @@ export interface AcpAgentDeps {
   envFor?(personId: string): Record<string, string>;
   /** Seconds of silence (no update, no open ask) after which a turn is cancelled as a lost network. Default 90 s. */
   quietMs?: number;
+  /** The longer quiet limit while a tool call is running (a silent test run or build). Default 30 min. */
+  quietToolMs?: number;
   hooks?: AcpWorkerHooks;
   /** The person's model and effort choice for a session, read at every turn so a change mid-session applies from the next message. */
   choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
@@ -258,6 +291,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       const client = new AcpClient(fenced?.launch ?? launch(), {
         cwd, env: adapterEnv(deps.env ?? process.env, { ...personAgentEnv(personId), ...(deps.envFor?.(personId) ?? {}) }),
         handlers: {
+          // Only the quota notification is read (limits for the meter). `auth/status_update` carries the person's account email: it is never read, stored or shown.
+          onNotification: (method, params) => { if (live && method === "quota/status_update") { const found = limitsOfQuotaStatus(params as Record<string, any>); if (found.length) limits = found; } },
           onUpdate: (u) => {
             if (!live) return;
             lastActive = Date.now();
@@ -280,9 +315,13 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             const request = permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
             // The ask-layer fence (second layer behind the operating system fence): a path outside the session's folder is refused whatever the level, and the program is told no.
             if (deps.fence && fenceRefusalOf({ personId, workspace: cwd }, request)) return optionFor(ask.options, false);
-            host.stream?.({ kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: request.effect === "command" || request.effect === "file_write" ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } });
+            const askEvent: CodingStreamEvent = { kind: "approval_ask", detail: { request_id: id, ...(ask.toolCall?.toolCallId ? { tool_call_id: String(ask.toolCall.toolCallId).slice(0, 200) } : {}), what: String(request.detail?.command ?? request.detail?.path ?? request.detail?.host ?? request.effect).slice(0, 1000) || request.effect, options: request.effect === "command" || request.effect === "file_write" ? [{ id: "allow", label: "Allow once" }, { id: "allow_session", label: "Allow for this session" }, { id: "reject", label: "Deny" }] : [{ id: "allow", label: "Allow once" }, { id: "reject", label: "Deny" }] } };
             // The ask goes through Home's own brake and card. "For this session" is Home's own allowance (the bridge auto-allows the same command or path again); the adapter's `allow_always` is never sent back.
-            const answer = await host.permit(request);
+            const answerP = host.permit(request);
+            // The ask is shown only when the brake holds for the person: an allowance or a plain yes answers at once and shows no card.
+            const held = await Promise.race([answerP.then(() => false), new Promise<boolean>((r) => setTimeout(() => r(true), 0))]);
+            if (held) host.stream?.(askEvent);
+            const answer = await answerP;
             return optionFor(ask.options, answer === "allow");
             } finally { pendingAsks--; lastActive = Date.now(); }
           },
@@ -321,7 +360,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         // A turn that goes quiet (no update, no open ask) for too long is a lost network: the program retries silently, so cancel and say so.
         lastActive = Date.now();
         const quietMs = deps.quietMs ?? 90_000;
-        const watchdog = new Promise<never>((_, reject) => { quietTimer = setInterval(() => { if (pendingAsks === 0 && Date.now() - lastActive > quietMs) { clearInterval(quietTimer); stop(); reject(new CodingTurnError("outside_network")); } }, Math.max(20, Math.min(1000, quietMs / 3))); });
+        const watchdog = new Promise<never>((_, reject) => { quietTimer = setInterval(() => { const toolRunning = [...open].some((k) => !k.startsWith("helper:") && !k.startsWith("async:")); if (pendingAsks === 0 && Date.now() - lastActive > (toolRunning ? (deps.quietToolMs ?? 30 * 60_000) : quietMs)) { clearInterval(quietTimer); stop(); reject(new CodingTurnError("outside_network")); } }, Math.max(20, Math.min(1000, quietMs / 3))); });
         const response = await Promise.race([client.request("session/prompt", { sessionId: acpId, prompt: [{ type: "text", text: input.message }] }), watchdog]);
         clearInterval(quietTimer);
         for (const e of closeOpenHelpers(open, "done")) host.stream?.(e);
@@ -333,7 +372,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         return usage ? { usage: { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } } : {};
       } catch (error) {
         clearInterval(quietTimer);
-        for (const e of closeOpenHelpers(open, "failed")) host.stream?.(e);
+        for (const e of [...closeOpenTools(open, input.signal.aborted ? "cancelled" : "error"), ...closeOpenHelpers(open, "failed")]) host.stream?.(e);
         if (input.signal.aborted) return {};
         if (error instanceof CodingTurnError) throw error;
         const mapped = deps.hooks?.mapError?.(error, client.stderrTail) ?? acpFailureOf(error, client.stderrTail);

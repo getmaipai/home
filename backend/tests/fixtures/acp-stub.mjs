@@ -54,6 +54,12 @@ rl.on("line", async (line) => {
       const r = await ask({ toolCall: { toolCallId: "m1", kind: "execute", status: "pending" }, options: [{ optionId: "a1", kind: "allow_once", name: "Allow" }, { optionId: "r1", kind: "reject_once", name: "Reject" }] });
       upd({ sessionUpdate: "tool_call_update", toolCallId: "m1", status: r?.outcome?.optionId === "a1" ? "completed" : "failed" });
     }
+    if (text.includes("expiredmid")) { upd({ sessionUpdate: "tool_call", toolCallId: "e1", title: "npm test", kind: "execute", status: "in_progress", rawInput: { command: "npm test" } }); return out({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "Authentication required" } }); }
+    if (text.includes("slowtool")) { // a test run: the call starts, nothing arrives for a while, then it ends
+      upd({ sessionUpdate: "tool_call", toolCallId: "s1", title: "npm test", kind: "execute", status: "in_progress", rawInput: { command: "npm test" } });
+      await new Promise((r) => setTimeout(r, 700));
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "s1", status: "completed" });
+    }
     if (text.includes("meter")) upd({ sessionUpdate: "usage_update", used: 4200, size: 100000 });
     if (text.includes("limits")) upd({ sessionUpdate: "usage_update", used: 5, size: 100, cost: { amount: 0.145, currency: "USD" }, _meta: { "_claude/rateLimit": { status: "allowed", resetsAt: 1798304400, rateLimitType: "seven_day", unifiedWindows: { seven_day: { utilization: 0.23, resetsAt: 1798304400, status: "allowed" } } } } });
     if (text.includes("askpath ")) { // an ask that names a path: "askpath <path>"

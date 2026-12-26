@@ -187,7 +187,7 @@ function person(role: "adult" | "child" = "adult"): PersonRow {
 }
 function host(answer: "allow" | "deny" = "allow") {
   const streamed: CodingStreamEvent[] = []; const asked: PermissionRequest[] = [];
-  const h: CodingHost = { emit: () => undefined, stream: (e) => streamed.push(e), permit: async (r) => { asked.push(r); return answer; } };
+  const h: CodingHost = { emit: () => undefined, stream: (e) => streamed.push(e), permit: async (r) => { asked.push(r); await new Promise((res) => setTimeout(res, 15)); return answer; } };
   return { h, streamed, asked };
 }
 const run = (agent: ReturnType<typeof createAcpAgent>, sessionId: string, message: string, h: CodingHost, signal = new AbortController().signal) => agent.runTurn({ sessionId, turnId: "turn-1", tier: "standard", message, signal, host: h });
