@@ -29,11 +29,12 @@ import type { PersonRow } from "@/types";
 import { toolAudit } from "@/db/schema";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { audienceBand } from "@/lib/audience";
+import { fullAccessRefusal } from "@/lib/codingFullAccess";
 
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
 export const CodingSessionListed = CodingSession.extend({
-  mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]),
+  mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]),
   state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]),
   tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable(),
   /** The session that started this one, or null for a top-level session. */
@@ -55,7 +56,7 @@ export const CodingSessionListed = CodingSession.extend({
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
   reviews_waiting: z.number(),
 });
-const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
+const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
 
@@ -372,10 +373,17 @@ function requireEditsAllow(person: PersonRow, given: boolean): void {
 }
 
 /** The person switches the permission mode now; it applies at the next turn (the engine config is built per turn). */
-export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit" | "measure_first", confirm?: "allow"): CodingSessionWire {
+export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit" | "measure_first" | "full_access", confirm?: "allow"): CodingSessionWire {
   requireCodingAccess(person);
   const row = getSessionRow(person.id, id);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  if (mode === "full_access") {
+    // The owner's own second yes, for this one session. Never a default, never kept for the next session.
+    if (confirm !== "allow") throw new CodingSessionError("not_allowed", "Full access needs your Allow first. Choose Allow to let it, or keep asking.");
+    const why = fullAccessRefusal(person, row.worker);
+    if (why) throw new CodingSessionError("bad_input", why);
+    recordToolAudit({ personId: person.id, tool: "code", action: "mode:full_access", decision: "answered_yes", band: audienceBand(person) });
+  }
   if (mode === "auto_edit") {
     if (confirm !== "allow") throw new CodingSessionError("not_allowed", "Edits by itself needs your Allow first. Choose Allow to let it, or keep asking.");
     recordEditsAllow(person);

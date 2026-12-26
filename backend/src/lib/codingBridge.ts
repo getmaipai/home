@@ -22,6 +22,8 @@ import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
 import { askExpireMs, watchClear, watchTimer } from "@/lib/codingWatchdog";
+import { fullAccessBrake, fullAccessRefusal } from "@/lib/codingFullAccess";
+import { codingWorkspace } from "@/lib/codingShare";
 import type { PersonRow } from "@/types";
 
 /** What the agent reports while it works. The OpenCode adapter (later) maps its own event stream onto these. */
@@ -85,7 +87,7 @@ export const detailOf = (detail: PermissionRequest["detail"]): string | undefine
 const allowanceKey = (effect: CodeEffect, detail: string): string => `${effect}\u0000${detail}`;
 
 /** Session mode to the brake's mode: plan never writes, ask asks, auto_edit does (reads always run; push, host and pull request always ask). */
-const brakeModeOf = (mode: string): BrakeMode => (mode === "auto_edit" ? "do" : mode === "plan" ? "never" : "ask");
+const brakeModeOf = (mode: string): BrakeMode => (mode === "auto_edit" || mode === "full_access" ? "do" : mode === "plan" ? "never" : "ask");
 
 const WORKSPACE_ROOT = "/workspace";
 /** Files other tools run later (build, install, test, hook and container files), so an edit to one is code that runs outside this run. */
@@ -317,7 +319,14 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
     async permit(request) {
       const person = owner(); const session = getSessionRow(personId, sessionId);
       if (!person || !session || signal.aborted) return "deny";
-      const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(session.mode) });
+      // Full access holds only while every gate holds (adult owner, outside worker, admin switch on, fence passing): otherwise the session falls back to asking, now and stored.
+      let level = session.mode;
+      if (level === "full_access") {
+        const why = fullAccessRefusal(person, session.worker);
+        if (why) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
+        else if (fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
+      }
+      const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(level) });
       if (session.mode === "unattended" && request.effect === "file_write" && verdict.decision === "do") aloneEdits.set(sessionId, (aloneEdits.get(sessionId) ?? 0) + 1);
       appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=${verdict.decision} reason=${verdict.reason ?? "none"}`);
       const computer = request.computer;

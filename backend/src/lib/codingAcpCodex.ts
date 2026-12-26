@@ -11,6 +11,8 @@ import { codingSessions } from "@/db/schema";
 import { disconnectPersonLogin, personAgentEnv, personHomeFor } from "@/lib/codingPersonHome";
 import { ACP_ADAPTERS, acpInstalled, acpLaunchFor, acpRoot, adapterEnv, type AcpWorkerHooks } from "@/lib/codingAcp";
 import { AcpClient, AcpError, type AcpLaunch } from "@/lib/codingAcpClient";
+import { CODEX_FENCED_ENV, hubFenceLine, hubFenceOrNull } from "@/lib/codingFence";
+export { CODEX_FENCED_ENV };
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { CodingTurnError } from "@/lib/codingTurns";
 
@@ -52,13 +54,16 @@ export function codexChoiceSteps(options: CodexOptions, want: { model?: string |
   return { steps, problem: null };
 }
 
-/** Home's session mode to Codex's own approval preset. Full access is given only for Home's own full access mode, which a person turns on with their own Allow;
- *  every other mode, and a mode this file does not know, asks first. Home never picks Codex's auto review preset: an ask always comes to the person. */
-export function codexModeFor(homeMode: string): { mode: "read-only" | "workspace-write" | "agent-full-access"; plan: boolean } {
+/** Home's session mode to Codex's own approval preset. Home never picks full access, and never the auto review preset: an ask always comes to the person. */
+export function codexModeFor(homeMode: string, fenced = false): { mode: "read-only" | "workspace-write" | "external-sandbox"; plan: boolean } {
+  // Inside Home's fence Codex's own sandbox cannot start (macOS refuses a sandbox inside a sandbox, measured on the real adapter), so every Home mode uses the
+  // adapter's host-sandbox preset, offered when it is started with CODEX_FENCED_ENV. It asks before each command and edit; Home's brake answers (yes for edits by
+  // itself and for Full access inside the folder). Codex's own full-access preset is never used.
+  if (fenced) return { mode: "external-sandbox", plan: homeMode === "plan" };
   if (homeMode === "plan") return { mode: "read-only", plan: true };
-  if (homeMode === "full_access") return { mode: "agent-full-access", plan: false };
   if (homeMode === "auto_edit" || homeMode === "unattended") return { mode: "workspace-write", plan: false };
-  return { mode: "read-only", plan: false }; // ask, measure_first: every edit and every network call asks first
+  // full_access stays in Codex's asking preset on purpose: Home's brake answers yes inside the session folder, and Codex's own full-access preset is never used.
+  return { mode: "read-only", plan: false }; // ask, measure_first, full_access: every edit and every network call asks first
 }
 
 /** `window` is the spec usage event's window name (five_hour, seven_day) when the length is one of those, else the adapter's own meter id. */
@@ -140,6 +145,8 @@ export interface CodexHookDeps {
   installedVersion?(): string | null;
   /** Where the limits also go (the accounts store's `recordLimits`). */
   onLimits?(personId: string, limits: CodexLimits): void;
+  /** True when the adapter is started inside Home's fence (with `CODEX_FENCED_ENV`). */
+  fenced?(): boolean;
   /** The person's model and effort for the session; the stored choice when absent. */
   choiceOf?(personId: string, sessionId: string): CodexChoiceStored;
 }
@@ -164,7 +171,7 @@ export function createCodexHooks(deps: CodexHookDeps = {}): AcpWorkerHooks {
         if (error instanceof AcpError && error.code === -32603) throw new CodingTurnError("outside_network");
       }
       if (limits?.exhausted) throw new CodingTurnError("outside_quota");
-      const want = codexModeFor((deps.modeOf ?? storedMode)(ctx.sessionId));
+      const want = codexModeFor((deps.modeOf ?? storedMode)(ctx.sessionId), deps.fenced?.() ?? false);
       // Home's mode decides Codex's approval preset on every turn; without this Codex keeps the computer's own default, which may ask for nothing.
       await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.mode, value: want.mode }, 20_000);
       try { await client.request("session/set_config_option", { sessionId: acpId, configId: CODEX_CONFIG.plan, value: want.plan ? "plan" : "default" }, 20_000); } catch { /* an adapter without the plan option keeps its default */ }
@@ -233,8 +240,10 @@ async function readOffer(personId: string, input: CodexOfferInput): Promise<Code
     const installed = (input.installedVersion ?? codexInstalledVersion)();
     if (installed === null || !acpInstalled("codex")) return fail("not_installed");
     if (installed !== ACP_ADAPTERS.codex.version) return fail("wrong_version");
+    if (hubFenceLine()) return fail("not_installed"); // the real adapter never starts outside the fence
   }
-  const client = new AcpClient((input.launch ?? (() => acpLaunchFor("codex")))(), { cwd: input.cwd, env: adapterEnv(input.env ?? process.env, personAgentEnv(personId)) });
+  const fenced = !input.launch ? hubFenceOrNull()?.wrap(acpLaunchFor("codex"), { worker: "codex", personId, cwd: input.cwd }) ?? null : null;
+  const client = new AcpClient(fenced?.launch ?? (input.launch ?? (() => acpLaunchFor("codex")))(), { cwd: input.cwd, env: adapterEnv(input.env ?? process.env, personAgentEnv(personId)) });
   try {
     await client.initialize();
     let limits: CodexLimits | null = null;
@@ -247,7 +256,7 @@ async function readOffer(personId: string, input: CodexOfferInput): Promise<Code
     if (error instanceof AcpError && error.code === -32000) return fail("not_signed_in");
     // A program that is not there fails to start; anything else (a slow answer, a dropped line) is not a reason to reinstall.
     return fail(/could not start|ENOENT|no such file/i.test(String((error as Error)?.message ?? error)) ? "not_installed" : "not_responding");
-  } finally { await client.close(); }
+  } finally { await client.close(); fenced?.dispose(); }
 }
 
 // ---- One Codex account per person ----

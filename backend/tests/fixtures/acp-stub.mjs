@@ -63,6 +63,13 @@ rl.on("line", async (line) => {
     }
     if (text.includes("meter")) upd({ sessionUpdate: "usage_update", used: 4200, size: 100000 });
     if (text.includes("limits")) upd({ sessionUpdate: "usage_update", used: 5, size: 100, cost: { amount: 0.145, currency: "USD" }, _meta: { "_claude/rateLimit": { status: "allowed", resetsAt: 1798304400, rateLimitType: "seven_day", unifiedWindows: { seven_day: { utilization: 0.23, resetsAt: 1798304400, status: "allowed" } } } } });
+    if (text.includes("askpath ")) { // an ask that names a path: "askpath <path>"
+      const target = text.split("askpath ")[1].trim(); const command = `cat ${target}`;
+      upd({ sessionUpdate: "tool_call", toolCallId: "tp1", title: "Run cat", kind: "execute", status: "pending", rawInput: { command } });
+      const r = await ask({ toolCall: { toolCallId: "tp1", title: "Run cat", kind: "execute", rawInput: { command } }, options: [{ optionId: "a1", kind: "allow_once", name: "Allow" }, { optionId: "r1", kind: "reject_once", name: "Reject" }] });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "tp1", status: r?.outcome?.optionId === "a1" ? "completed" : "failed", content: [{ type: "content", content: { type: "text", text: `picked ${r?.outcome?.optionId}` } }] });
+      return reply({ stopReason: "end_turn" });
+    }
     if (text.includes("ask")) {
       upd({ sessionUpdate: "tool_call", toolCallId: "tc1", title: "Run ls", kind: "execute", status: "pending", rawInput: { command: "ls -la" } });
       const r = await ask({ toolCall: { toolCallId: "tc1", title: "Run ls", kind: "execute", rawInput: { command: "ls -la" } }, options: [{ optionId: "a1", kind: "allow_once", name: "Allow" }, { optionId: "a2", kind: "allow_always", name: "Always" }, { optionId: "r1", kind: "reject_once", name: "Reject" }] });
