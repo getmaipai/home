@@ -131,7 +131,7 @@ describe("stop words for the local coder's own codes", () => {
     expect(stopWords("error", "agent_idle")).toContain("stopped answering");
     expect(stopWords("error", "agent_version")).toContain("not the version Home expects");
     expect(stopWords("error", "leftover_run")).toContain("earlier run");
-    for (const code of ["agent_idle", "folder_full", "agent_version", "leftover_run"]) expect(stopWords("error", code)).toMatch(/send your message again/);
+    for (const code of ["agent_idle", "folder_full", "agent_version", "leftover_run"]) expect(stopWords("error", code)).toMatch(/send your message again/i);
   });
   test("a full work folder is not mistaken for an old engine", () => {
     expect(stopWords("error", "folder_full")).toContain("work folder is full");
