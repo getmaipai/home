@@ -12,6 +12,7 @@ import { createPiAgent } from "@/lib/codingPi";
 import { __resetNetworkRepliesForTests, createStackSandbox } from "@/lib/codingSandbox";
 import { __setWorkspaceRootForTests } from "@/lib/codingShare";
 import { setCodingRuntime, submitTurn, turnFinished, turnState } from "@/lib/codingTurns";
+import { idleWatched } from "@/lib/codingLocalWatch";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { fakeAgent } from "../codingFakes";
 import { input, owner, settled, startRig } from "../codingRig";
@@ -45,7 +46,7 @@ describe("a stalled agent, through the session's own failure line", () => {
     const timers = new Set<() => void>(); const scheduler: IdleScheduler = { set(fn) { timers.add(fn); return () => { timers.delete(fn); }; } };
     __setIdleWatchForTests({ ms: 600_000, scheduler });
     const a = owner(); const s = createCodingSession(a, input({ title: "Stalls" }));
-    const agent = fakeAgent({ script: async (host) => { host.emit({ kind: "text", text: "Reading the code." }); } }); setCodingRuntime({ agent: agent.agent, sandbox: rig.sandbox.sandbox });
+    const agent = fakeAgent({ script: async (host) => { host.emit({ kind: "text", text: "Reading the code." }); } }); setCodingRuntime({ agent: idleWatched(agent.agent), sandbox: rig.sandbox.sandbox });
     const t = submitTurn(a, s.id, "go"); await settled(); for (const fire of [...timers]) fire(); await turnFinished(t.turn_id);
     expect(turnState(t.turn_id)).toBe("failed");
     expect(getCodingSession(a, s.id)!.failure).toBe(LOCAL_FAILURE_COPY.agent_idle);
@@ -72,10 +73,12 @@ describe("a full work folder is its own failure, not 'the agent quit'", () => {
     const r = await run(lines({ stream: "stderr", text: "Error: ENOSPC: no space left on device, write\n" }, { exit: 1 }));
     expect(r.state).toBe("failed"); expect(r.code).toBe("folder_full"); expect(getCodingSession(r.a, r.s.id)!.failure).toBe(LOCAL_FAILURE_COPY.folder_full);
   });
-  test("a failed tool result that says no space is left ends the turn the same way, even when the agent itself exits cleanly", async () => {
+  test("a failed tool result that says no space is left ends the turn the same way when the round then fails", async () => {
     const event = JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "write", isError: true, result: { content: [{ type: "text", text: "No space left on device" }] } });
-    const r = await run(lines({ stream: "stdout", text: `${event}\n` }, { exit: 0 }));
+    const r = await run(lines({ stream: "stdout", text: `${event}\n` }, { exit: 1 }));
     expect(r.state).toBe("failed"); expect(r.code).toBe("folder_full");
+    // Review fix: an agent that hit a full folder, made room and finished well is not failed.
+    expect((await run(lines({ stream: "stdout", text: `${event}\n` }, { exit: 0 }))).state).toBe("done");
   });
   test("the same words in a result that did not fail, or in a different error, do not", async () => {
     const fine = JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "read", isError: false, result: { content: [{ type: "text", text: "handles ENOSPC by retrying" }] } });
@@ -84,6 +87,11 @@ describe("a full work folder is its own failure, not 'the agent quit'", () => {
   });
   test("the detectors", () => {
     expect(fullFolderInText("write failed: ENOSPC")).toBe(true); expect(fullFolderInText("No space left on device")).toBe(true); expect(fullFolderInText("all fine")).toBe(false);
-    expect(fullFolderInLine('{"isError": true,"text":"ENOSPC"}')).toBe(true); expect(fullFolderInLine('{"isError":false,"text":"ENOSPC"}')).toBe(false);
+    const end = (isError: boolean, text: string, args: Record<string, string> = {}): string => JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "write", args, isError, result: { content: [{ type: "text", text }] } });
+    expect(fullFolderInLine(end(true, "ENOSPC: no space left on device, write"))).toBe(true);
+    expect(fullFolderInLine(end(false, "ENOSPC"))).toBe(false);
+    // Review fix: a failed command that only mentions the words in its arguments is not a full folder.
+    expect(fullFolderInLine(end(true, "exit 1", { command: "grep -r 'No space left on device' logs" }))).toBe(false);
+    expect(fullFolderInLine('{"isError": true,"text":"ENOSPC"}')).toBe(false);
   });
 });

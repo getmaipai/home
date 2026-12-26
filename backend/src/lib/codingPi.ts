@@ -22,6 +22,7 @@ import { currentRoundMode, localApprovalJson, roundAllowances } from "@/lib/codi
 import { allowedHostsForPerson } from "@/lib/codingNetworkAllowlist";
 import type { Tier } from "@/lib/tiers";
 import { mapLocalCompaction, observeLocal } from "@/lib/codingLocalContext";
+import { beat, idleWatched } from "@/lib/codingLocalWatch";
 import { isLocalCompactRequest, LOCAL_COMPACT_COMMAND, markLocalCoder, withLocalCompact } from "@/lib/codingLocalCompact";
 
 export const MAX_ARG_CHARS = 100_000;
@@ -153,7 +154,7 @@ const rowById = (id: string) => db.select().from(codingSessions).where(eq(coding
 const voiceFor = (personId: string): string | null => { const person = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return person ? codingVoiceFor(person) : null; };
 
 export function createPiAgent(deps: CodingPiDeps): CodingAgent {
-  return markLocalCoder(!deps.exec, {
+  return idleWatched(markLocalCoder(!deps.exec, {
     ready: () => !deps.gatewayUrl() ? "Code sessions are not set up on this home yet: the coding gateway address for sandboxes is missing. Ask an admin to finish the Coding setup in Settings." : !deps.canMintKeys() ? "Code sessions cannot sign in to the coding gateway yet. Try again after the next update." : null,
     async runTurn(input): Promise<CodingTurnResult> {
       const row = rowById(input.sessionId); if (!row) throw new Error("session_missing");
@@ -172,21 +173,20 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carry = !hasPrior && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       const maxContext = agentContextTokens(await codingWindow().catch(() => null));
-      let allowWrites = row.mode === "auto_edit" && await host.permit({ effect: "file_write" }) === "allow";
-      let allowCommands = row.mode === "auto_edit" && await host.permit({ effect: "command" }) === "allow";
-      if (input.signal.aborted) return {};
+      let allowWrites = false; let allowCommands = false; let allowedFor: string | null = null;
       let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = !deps.exec && isLocalCompactRequest(input.message) ? LOCAL_COMPACT_COMMAND : guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
-      let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false; let full = false;
+      let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false;
       for (let pass = 0; pass <= maxAsks + 1; pass++) {
         row.mode = currentRoundMode(row.id, row.mode) as typeof row.mode; // R15: a mode switch applies from this round
-        ({ allowWrites, allowCommands } = await roundAllowances(host, row.mode));
+        if (row.mode !== allowedFor) { ({ allowWrites, allowCommands } = await roundAllowances(host, row.mode)); allowedFor = row.mode; if (input.signal.aborted) return {}; } // asked once per mode, again only when the mode changed
         const tools = piTools(row.mode);
         const approval = localApprovalJson({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
-        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map();
+        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
         for await (const chunk of runRound({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal, message, continued })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
+          beat(host); // any output at all means the agent is alive (lib/codingLocalWatch.ts)
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
           while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; if (!full) full = fullFolderInLine(line); let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
@@ -205,12 +205,12 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           message = `The exact action you requested is now permitted once. Continue the task and do that action: ${blocked.effect === "command" ? `run ${blocked.key}` : `write ${blocked.key}`}.`;
           continue;
         }
-        if (full || (exit !== 0 && fullFolderInText(stderr))) throw fullFolderError();
+        if (exit !== 0 && (full || fullFolderInText(stderr))) throw fullFolderError(); // only a round that failed; words in a passing round are just words
         if (exit !== 0) throw new CodingTurnError(/ECONNREFUSED|fetch failed|ETIMEDOUT|EHOSTUNREACH/.test(stderr) ? "gateway_unreachable" : modelTrouble(row.id) ?? "agent_exit");
         if (!close && lastKind && !["text", "question", "review"].includes(lastKind)) { close = true; continued = true; message = "Tell me briefly what happened and what remains. Do not run anything."; continue; }
         break;
       }
       return { usage: { input_tokens: inputTokens, output_tokens: outputTokens } };
     },
-  });
+  }));
 }

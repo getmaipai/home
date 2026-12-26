@@ -49,7 +49,7 @@ import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 import { promptFor } from "@/lib/codingNativeCommands";
 import { runWithIdleWatch } from "@/lib/codingLocalWatch";
 import { queueLocalCompaction } from "@/lib/codingLocalCompact";
-import { assertLeftoverEnded, destroyOrOwe } from "@/lib/codingLocalOrphan";
+import { assertLeftoverEnded, destroyOrOwe, owesEnd } from "@/lib/codingLocalOrphan";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -453,7 +453,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
   let abandoned = false;
   try {
     let at = Date.now();
-    await assertLeftoverEnded(rt.sandbox, turn.sessionId); // an old run whose end was not confirmed is ended first, or this turn does not start
+    if (owesEnd(turn.sessionId)) await assertLeftoverEnded(rt.sandbox, turn.sessionId); // an old run whose end was not confirmed is ended first, or this turn does not start
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
     const initialSession = getSessionRow(turn.personId, turn.sessionId);
     if (initialSession?.mode === "unattended" && !unattendedBranches.has(turn.sessionId)) {
@@ -508,7 +508,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.
     // Only the ACP workers take prompt blocks; any other agent (the local coder, Claude API on the Pi path) is told the file names in the message instead.
     const blocks = takesBlocks(getSessionRow(turn.personId, turn.sessionId)?.worker);
-    const result = await runWithIdleWatch({ sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
+    const result = await runWithIdleWatch({ agent: rt.agent, sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); await recordTurnCheckpoint(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {

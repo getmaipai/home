@@ -14,7 +14,7 @@ import { people } from "@/db/schema";
 import { setHouseholdSettingValue, writeLayerRow } from "@/lib/settings";
 import { __setWorkspaceRootForTests } from "@/lib/codingShare";
 import { __resetCodingTurnsForTests, __setBudgetMsForTests, __setSessionCapForTests, __unwatchCodingKillSwitchForTests, codingQueueProvider, setCodingRuntime, submitTurn, turnFinished, turnState, watchCodingKillSwitch } from "@/lib/codingTurns";
-import { __setIdleWatchForTests, idleLine, type IdleScheduler } from "@/lib/codingLocalWatch";
+import { __setIdleWatchForTests, beat, idleLine, idleWatched, runWithIdleWatch, type IdleScheduler } from "@/lib/codingLocalWatch";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
 import { __resetBridgeForTests, pendingRequestsFor } from "@/lib/codingBridge";
@@ -54,7 +54,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "code-r16-")); __setWorkspaceRootForTests(join(root, "sessions"));
   started.length = 0; aborted.clear(); release.clear(); stops.length = 0; timers.clear(); onRun = async () => undefined;
   __setIdleWatchForTests({ ms: 10 * 60_000, scheduler });
-  setCodingRuntime({ agent, sandbox: sandbox as never });
+  setCodingRuntime({ agent: idleWatched(agent), sandbox: sandbox as never });
 });
 afterEach(() => {
   __unwatchCodingKillSwitchForTests(); __setIdleWatchForTests(null); __setBudgetMsForTests(null); __setSessionCapForTests(null);
@@ -197,4 +197,25 @@ describe("R16d: the kill switch ends everything (already worked)", () => {
 
 describe("R16e: the ask period", () => {
   test.todo("a hub ask unanswered for the ask period resolves as deny and the card closes with a plain line (turns on when lib/codingLocalAskTimeout.ts lands)", () => undefined);
+});
+
+describe("R16a: who is watched and what counts as alive (review fixes)", () => {
+  const manual = (): { scheduler: IdleScheduler; fire(): void } => { let armed: Array<() => void> = []; return { scheduler: { set(fn) { armed.push(fn); return () => { armed = armed.filter((f) => f !== fn); }; } }, fire() { const now = armed; armed = []; for (const fn of now) fn(); } }; };
+  const host = { emit() { /* nothing */ }, async permit() { return "allow" as const; } };
+  test("an agent that never asked to be watched is not ended, however quiet it is", async () => {
+    const clock = manual(); __setIdleWatchForTests({ ms: 1000, scheduler: clock.scheduler });
+    let finish: (v: string) => void = () => undefined; let aborted = false;
+    const run = runWithIdleWatch({ agent: {}, sessionId: "csess-none", personId: "p", turnId: "t", signal: new AbortController().signal, host, run: (signal) => { signal.addEventListener("abort", () => { aborted = true; }); return new Promise<string>((r) => { finish = r; }); } });
+    clock.fire(); finish("done");
+    expect(await run).toBe("done"); expect(aborted).toBe(false);
+  });
+  test("a watched agent that keeps printing lines that map to no event stays alive: every beat moves the deadline", async () => {
+    const clock = manual(); __setIdleWatchForTests({ ms: 1000, scheduler: clock.scheduler });
+    const agent = idleWatched({}); let finish: (v: string) => void = () => undefined; let aborted = false; let watchedHost: typeof host | null = null;
+    const run = runWithIdleWatch({ agent, sessionId: "csess-none", personId: "p", turnId: "t", signal: new AbortController().signal, host, run: (signal, h) => { watchedHost = h; signal.addEventListener("abort", () => { aborted = true; }); return new Promise<string>((r) => { finish = r; }); } });
+    let armedAgain = 0; const inner = clock.scheduler.set; clock.scheduler.set = (fn, ms) => { armedAgain++; return inner(fn, ms); };
+    beat(watchedHost!); beat(watchedHost!);
+    expect(armedAgain).toBe(2); expect(aborted).toBe(false);
+    finish("done"); expect(await run).toBe("done");
+  });
 });
