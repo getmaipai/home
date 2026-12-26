@@ -6,6 +6,7 @@
 // process for the agent and is never put in a job, a log or an error.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { codingWorkspace } from "@/lib/codingShare";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -45,6 +46,9 @@ import { measureFirstClosing } from "@/lib/codingInstructions";
 import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 import { promptFor } from "@/lib/codingNativeCommands";
+import { runWithIdleWatch } from "@/lib/codingLocalWatch";
+import { queueLocalCompaction } from "@/lib/codingLocalCompact";
+import { assertLeftoverEnded, destroyOrOwe } from "@/lib/codingLocalOrphan";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -448,6 +452,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
   let abandoned = false;
   try {
     let at = Date.now();
+    await assertLeftoverEnded(rt.sandbox, turn.sessionId); // an old run whose end was not confirmed is ended first, or this turn does not start
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
     const initialSession = getSessionRow(turn.personId, turn.sessionId);
     if (initialSession?.mode === "unattended" && !unattendedBranches.has(turn.sessionId)) {
@@ -502,7 +507,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.
     // Only the ACP workers take prompt blocks; any other agent (the local coder, Claude API on the Pi path) is told the file names in the message instead.
     const blocks = takesBlocks(getSessionRow(turn.personId, turn.sessionId)?.worker);
-    const result = await raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal: turn.abort.signal, host }), turn.abort.signal);
+    const result = await runWithIdleWatch({ sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {
@@ -763,7 +768,7 @@ export function sendNow(person: PersonRow, sessionId: string, messageId: string)
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (!moveToFrontOfQueue(sessionId, messageId)) throw new CodingSessionError("not_found", "That message is not waiting any more.");
   const turn = [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"));
-  if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; }
+  if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; releaseAskForSendNow(sessionId, () => { turn.sendNowPending = false; turn.stopReason ??= "user"; turn.abort.abort(); }); }
   else if (!turn) {
     // No turn runs: the front message starts now.
     const next = takeFirstFromQueue(sessionId)!;
@@ -790,7 +795,7 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
   const earlier = messages.slice(0, -keep).filter((m) => agentVisibleLine(m.parts));
   if (earlier.length < 2) return { message: "There is too little thread to compact yet." };
   const agent = runtimeFor(runtime!, row).agent;
-  if (!agent.compact) throw new CodingSessionError("bad_input", "This engine cannot compact yet.");
+  if (!agent.compact) { const queued = queueLocalCompaction(agent, (text) => submitTurn(person, sessionId, text)); if (queued) return queued; throw new CodingSessionError("bad_input", "This engine cannot compact yet."); }
   const thread = agentVisibleThread(earlier);
   const trimNote = "[Oldest content trimmed.]\n\n";
   const safeThread = thread.length > 40_000 ? `${trimNote}${thread.slice(-(40_000 - trimNote.length))}` : thread;
@@ -905,7 +910,7 @@ export async function undoToCheckpoint(person: PersonRow, sessionId: string, che
 function endSession(person: Pick<PersonRow, "id">, sessionId: string): Promise<void> {
   stopCodingSession(person, sessionId);
   clearQueue(sessionId); // W3-H: a deleted session keeps no waiting messages, in the trash or out of it
-  return (async () => { try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ } })();
+  return (async () => { try { await destroyOrOwe(runtime?.sandbox, sessionId); } catch { /* the sandbox reaper removes what is left */ } })(); // a failed destroy stays owed and is retried at startup
 }
 
 /** Delete stops anything running, destroys the sandbox and moves the record to the trash. */
@@ -926,7 +931,7 @@ export function trashCodingSessionNow(person: Pick<PersonRow, "id">, sessionId: 
  * The purge does not wait for it, but a sandbox that will not end is written to the log (the reaper removes what is left) and the promise says `false`. */
 export function destroySandboxForPurge(sessionId: string): Promise<boolean> {
   return (async () => {
-    try { await runtime?.sandbox.destroy(sessionId); return true; } catch (error) {
+    try { await destroyOrOwe(runtime?.sandbox, sessionId); return true; } catch (error) {
       appendLogLine(`coding sandbox_purge_destroy_failed session=${sessionId} error=${error instanceof Error ? error.message : "unknown"}`);
       return false;
     }
