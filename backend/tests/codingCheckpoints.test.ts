@@ -192,4 +192,27 @@ describe("turn-end checkpoints", () => {
     expect(rows.filter((r) => !r.deletedAt).length).toBe(before);
     expect(ws.destroyed.length).toBe(1);
   });
+  test("after a rewind, checkpointBefore skips the turns the rewind hid, and a quiet turn records nothing", async () => {
+    const { ws, session, send } = setup();
+    await send("m1", () => writeFileSync(join(ws.dir, "a.txt"), "m1\n"));
+    await send("m2", () => writeFileSync(join(ws.dir, "a.txt"), "m2\n"));
+    const [cp1, cp2] = listCheckpoints(session.id);
+    await restoreCheckpoint(session.id, cp2!.id, { to: "before", confirm: true });
+    expect(ws.file("a.txt")).toBe("m1\n");
+    await send("m4", () => undefined);
+    expect(listCheckpoints(session.id).filter((c) => c.kind === "git" && c.turn_id !== "restore")).toHaveLength(2); // M4 changed nothing
+    const m4 = listAll(session.id).filter((m) => m.role === "user").at(-1)!;
+    expect(checkpointBefore(session.id, m4.id)?.id).toBe(cp1!.id);
+    expect(listCheckpoints(session.id).find((c) => c.id === cp2!.id)?.hidden).toBe(true);
+  });
+  test("repeated rewinds keep only the newest before-restore point pinned", async () => {
+    const { ws, session, send } = setup();
+    await send("m1", () => writeFileSync(join(ws.dir, "a.txt"), "m1\n"));
+    const cp = listCheckpoints(session.id)[0]!;
+    const pins: string[] = [];
+    for (let i = 0; i < 3; i++) { writeFileSync(join(ws.dir, "a.txt"), `edit${i}\n`); pins.push((await restoreCheckpoint(session.id, cp.id, { confirm: true })).before_restore_id!); }
+    const row = db.select().from(codingSessions).where(eq(codingSessions.id, session.id)).get()!;
+    const pinned = (row.checkpoints ?? []).filter((c) => c.git?.pinned).map((c) => c.id);
+    expect(pinned).toEqual([pins[2]!]);
+  });
 });

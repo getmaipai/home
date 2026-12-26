@@ -77,9 +77,9 @@ async function run(exec: ExecFn, sessionId: string, script: string, args: string
   return { exit, out: out.trim() };
 }
 
-export type CheckpointRow = { id: string; at: string; label: string; files: number; message_id: string | null; turn_id: string | null; kind: "git" | "sandbox"; previous_id: string | null };
+export type CheckpointRow = { id: string; at: string; label: string; files: number; message_id: string | null; turn_id: string | null; kind: "git" | "sandbox"; previous_id: string | null; /** A rewind put the files back before this point, so it is no longer part of the live thread. */ hidden: boolean };
 const rowsOf = (sessionId: string) => db.select().from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
-const toRow = (c: NonNullable<ReturnType<typeof rowsOf>>["checkpoints"] extends (infer E)[] | null ? E : never): CheckpointRow => ({ id: c.id, at: c.at, label: c.label, files: c.files, message_id: c.git?.message_id ?? null, turn_id: c.git?.turn_id ?? null, kind: c.git ? "git" : "sandbox", previous_id: c.git?.previous_id ?? null });
+const toRow = (c: NonNullable<ReturnType<typeof rowsOf>>["checkpoints"] extends (infer E)[] | null ? E : never): CheckpointRow => ({ id: c.id, at: c.at, label: c.label, files: c.files, message_id: c.git?.message_id ?? null, turn_id: c.git?.turn_id ?? null, kind: c.git ? "git" : "sandbox", previous_id: c.git?.previous_id ?? null, hidden: c.git?.hidden === true });
 
 export function listCheckpoints(sessionId: string): CheckpointRow[] { return (rowsOf(sessionId)?.checkpoints ?? []).map(toRow); }
 /** The checkpoint taken when the turn answering this user message ended; null when that turn changed nothing. */
@@ -93,7 +93,7 @@ export function checkpointBefore(sessionId: string, messageId: string): Checkpoi
   let best: CheckpointRow | null = null; let bestAt = -1;
   for (const c of listCheckpoints(sessionId)) {
     const pos = c.kind === "git" && c.message_id ? order.indexOf(c.message_id) : -1;
-    if (pos >= 0 && pos <= at && pos >= bestAt) { best = c; bestAt = pos; }
+    if (!c.hidden && pos >= 0 && pos <= at && pos >= bestAt) { best = c; bestAt = pos; }
   }
   return best;
 }
@@ -123,8 +123,8 @@ async function take(sessionId: string, label: string, previousTree: string, id: 
 }
 function save(sessionId: string, entry: { id: string; at: string; label: string; files: number; git: NonNullable<NonNullable<ReturnType<typeof rowsOf>>["checkpoints"]>[number]["git"] }, protect: string[] = []): string[] {
   const row = rowsOf(sessionId); if (!row) return [];
-  // A new turn's checkpoint releases the pin the last restore's "before" point held; the cap never evicts a pinned point or one a restore is using.
-  const base = (row.checkpoints ?? []).map((c) => (c.git?.pinned && entry.git?.turn_id !== "restore" ? { ...c, git: { ...c.git, pinned: false } } : c));
+  // Only the newest "before going back" point stays pinned (undo needs it): a new turn's checkpoint or a newer restore releases the older pin. The cap never evicts a pinned point or one a restore is using.
+  const base = (row.checkpoints ?? []).map((c) => (c.git?.pinned && c.id !== entry.id ? { ...c, git: { ...c.git, pinned: false } } : c));
   const kept = [...base, entry]; const dropped: typeof kept = [];
   while (kept.length > MAX_CHECKPOINTS) {
     const at = kept.findIndex((c) => c.id !== entry.id && !c.git?.pinned && !protect.includes(c.id));
@@ -138,6 +138,15 @@ async function dropRefs(sessionId: string, ids: string[]): Promise<void> {
   if (!bound?.exec || ids.length === 0) return;
   await run(bound.exec, sessionId, 'for r in "$@"; do git update-ref -d "$r"; done', ids.map((i) => REF(sessionId, i))).catch(() => undefined);
 }
+/** The newest turn checkpoint still part of the live thread: what the files match right now unless the person edited them. A rewind moves it back. */
+const liveTip = (sessionId: string) => [...(rowsOf(sessionId)?.checkpoints ?? [])].reverse().find((c) => c.git && !c.git.hidden && c.git.turn_id !== "restore");
+/** After a restore: every turn checkpoint newer than the one restored to is hidden; ones at or before it are live again (so undo brings them back). */
+function markLive(sessionId: string, restoredId: string | null): void {
+  const row = rowsOf(sessionId); if (!row) return;
+  const list = row.checkpoints ?? []; const at = restoredId ? list.findIndex((c) => c.id === restoredId) : -1;
+  const next = list.map((c, i) => (c.git && c.git.turn_id !== "restore" && (c.git.hidden === true) !== (i > at) ? { ...c, git: { ...c.git, hidden: i > at } } : c));
+  db.update(codingSessions).set({ checkpoints: next, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(codingSessions.id, sessionId)).run();
+}
 const lastGit = (sessionId: string) => [...(rowsOf(sessionId)?.checkpoints ?? [])].reverse().find((c) => c.git);
 
 /** Called at the end of every turn. Never throws: a failed checkpoint never fails the turn (reason code only in the log). */
@@ -145,17 +154,17 @@ export async function recordTurnCheckpoint(sessionId: string, personId: string, 
   try {
     const session = rowsOf(sessionId);
     if (!session || !bound?.exec || computerOfEnvironment(session.environmentId)) return null;
-    const prev = lastGit(sessionId);
+    const prev = liveTip(sessionId);
     const id = newCodingCheckpointId();
     const t = await take(sessionId, "After your message", prev?.git?.tree ?? "-", id);
-    if (t === "toobig") { appendLogLine(`coding checkpoint_skipped session=${sessionId} reason=too_big`); return null; }
+    if (t === "toobig") { appendLogLine(`coding checkpoint_skipped reason=too_big`); return null; }
     if (!t || t === "same") return null;
     const message = [...readCodingTranscriptForTurn(personId, sessionId)].reverse().find((m) => m.role === "user");
     const entry = { id, at: new Date().toISOString(), label: "After your message", files: t.files, git: { tree: t.tree, head: t.head, message_id: message?.id ?? null, turn_id: turnId, previous_id: prev?.id ?? null } };
     await dropRefs(sessionId, save(sessionId, entry));
-    appendLogLine(`coding checkpoint_recorded session=${sessionId} files=${t.files}`);
+    appendLogLine(`coding checkpoint_recorded files=${t.files}`);
     return toRow(entry);
-  } catch (e) { appendLogLine(`coding checkpoint_failed session=${sessionId} reason=${String((e as { reason?: unknown }).reason ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40)}`); return null; }
+  } catch (e) { appendLogLine(`coding checkpoint_failed reason=${String((e as { reason?: unknown }).reason ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40)}`); return null; }
 }
 
 type Row = NonNullable<ReturnType<typeof rowsOf>>;
@@ -221,8 +230,9 @@ export async function restoreCheckpoint(sessionId: string, id: string, opts: { t
         throw new CodingSessionError("busy", "Going back did not finish, so nothing was changed. Try again.");
       }
     }
+    markLive(sessionId, t.restoredId);
     recordCodingEvent({ sessionId, personId: session.personId, kind: "checkpoint_restored", detail: { checkpoint_id: id } });
-    appendLogLine(`coding checkpoint_restored session=${sessionId} person=${session.personId}`);
+    appendLogLine(`coding checkpoint_restored`);
     return { restored_id: t.restoredId, before_restore_id: beforeId, files: (session.checkpoints ?? []).find((c) => c.id === id)?.files ?? 0 };
   } finally { restoring.delete(sessionId); }
 }
@@ -257,10 +267,10 @@ export async function forkFromCheckpoint(person: PersonRow, sessionId: string, i
     const r = await run(bound.exec!, created.id, RESTORE, [t.tree, "-"]);
     if (r.exit !== 0 || r.out !== "RESTORED") throw new Error("apply");
   } catch (e) {
-    appendLogLine(`coding checkpoint_fork_failed session=${sessionId} reason=${(e as Error).message === "chunk" || (e as Error).message === "fetch" || (e as Error).message === "apply" ? (e as Error).message : "error"}`);
+    appendLogLine(`coding checkpoint_fork_failed reason=${(e as Error).message === "chunk" || (e as Error).message === "fetch" || (e as Error).message === "apply" ? (e as Error).message : "error"}`);
     await bound?.discard?.(person, created.id).catch(() => undefined); // no orphan: the half-made session and its sandbox go
     throw new CodingSessionError("busy", "Home could not put that state in a new session, so it made none. Try again.");
   }
-  appendLogLine(`coding checkpoint_forked session=${sessionId} person=${person.id}`);
+  appendLogLine(`coding checkpoint_forked`);
   return created;
 }
