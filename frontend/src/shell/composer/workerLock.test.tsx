@@ -60,11 +60,24 @@ describe("worker lock", () => {
     act(() => setPick({ choice: { kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" } }));
     fireEvent.click(await picker(view));
     await waitFor(() => expect(view.getByLabelText("This session stays with Claude Code")).toBeTruthy());
-    fireEvent.click(view.getByText("Codex"));
+    // The locked sheet offers no other worker to pick; the worker stays, its model and effort stay changeable.
+    expect(view.queryByText("Codex")).toBeNull();
     expect(getPick().choice).toMatchObject({ agent: "claude-code" });
     fireEvent.click(view.getByRole("radio", { name: /Opus 5.5/ }));
     fireEvent.click(view.getByRole("radio", { name: "low" }));
     expect(getPick().choice).toEqual({ kind: "code", agent: "claude-code", model: "opus-5.5", effort: "low" });
+  });
+
+  test("a locked Codex session still offers its effort and model choices and no other worker", async () => {
+    serve({ allowed: true, codingMessages: 2 });
+    const view = renderWithQueryClient(<Harness />);
+    act(() => setPick({ choice: { kind: "code", agent: "codex", model: "gpt-6-luna", effort: "medium" } }));
+    fireEvent.click(await picker(view));
+    await waitFor(() => expect(view.getByLabelText("This session stays with Codex")).toBeTruthy());
+    expect(view.queryByText("Claude Code")).toBeNull();
+    expect(view.getByRole("radiogroup", { name: "Model" })).toBeTruthy();
+    fireEvent.click(view.getByRole("radio", { name: "high" }));
+    expect(getPick().choice).toEqual({ kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" });
   });
 
   test("a local coding session locks the same way", async () => {
@@ -73,6 +86,7 @@ describe("worker lock", () => {
     act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "medium" } }));
     fireEvent.click(await picker(view));
     await waitFor(() => expect(view.getByLabelText("This session stays with Local coder")).toBeTruthy());
+    expect(view.getByRole("radiogroup", { name: "Level" })).toBeTruthy();
   });
 
   test("a coding-off person never sees the picker, a lock or a worker", async () => {

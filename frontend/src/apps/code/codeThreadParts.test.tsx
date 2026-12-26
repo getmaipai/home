@@ -2,7 +2,7 @@
 // a companion picture with "Add to project" and "Send to agent", and the privacy line.
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { codeFieldCandidates, noticeLine, phoneComposerModes, threadComponents, toThreadMessages } from "./CodeThread";
+import { codeComposerModes, codeFieldCandidates, noticeLine, phoneComposerModes, threadComponents, toThreadMessages } from "./CodeThread";
 import { pickFittingPlaceholder } from "@/lib/fittingPlaceholder";
 import { stateWord } from "./codeTranscript";
 import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, subSessionCard, toolBurstNode } from "./codeThreadParts";
@@ -148,6 +148,11 @@ describe("one status line (N3)", () => {
 });
 
 describe("the composer line never cuts a phrase", () => {
+  test("the mode's own placeholder carries the line that fits (the kit shows the mode's, not the field's)", () => {
+    const base = { mode: "ask" as const, onMode: () => undefined, tier: "standard" as const, tiers: ["standard" as const], onTier: () => undefined, speaker: { name: "Tessa", voice_id: null } };
+    expect(codeComposerModes(base).modes[0]!.placeholder).toBe("Message Tessa. Type @ to point at a file.");
+    expect(codeComposerModes({ ...base, line: "Message" }).modes[0]!.placeholder).toBe("Message");
+  });
   test("a phone offers the short word then nothing; a wider field offers the whole line first", () => {
     expect(codeFieldCandidates("Message Tessa. Type @ to point at a file.", true)).toEqual(["Message", ""]);
     expect(codeFieldCandidates("Message Tessa. Type @ to point at a file.", false)).toEqual(["Message Tessa. Type @ to point at a file.", "Message", ""]);

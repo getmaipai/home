@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { languageLineFor, replyLanguageLineFor, translationLineFor } from "@/lib/turnMachine/languageLine";
 import { readState } from "@/lib/proactive/personState";
-import { stateStep } from "@/lib/proactive/stateLadder";
+import { stateStep, type Step } from "@/lib/proactive/stateLadder";
 import { claimOutboundGrant } from "@/lib/outboundTaskGrant";
 import { claimErrandGrant } from "@/lib/errandGrants";
 import { claimGrant } from "@/lib/taskGrants";
@@ -11,8 +11,8 @@ import { promptIntentFor } from "@/lib/turnMachine/promptModules";
 
 const BANDS = ["child", "teen", "adult", "guest", "unknown", "", undefined] as const;
 
-const SAD_STEPS = [1, 3, 3];
-const LATE_STEPS = [4, 4, 4];
+const SAD_STEPS: Step[] = [1, 3, 3];
+const LATE_STEPS: Step[] = [4, 4, 4];
 
 describe("age band helper pins", () => {
   test("language lines: written adult only, for the locale line; adult only for reply and translation", () => {

@@ -1,35 +1,48 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { SidebarUsage } from "@/shell/sidebar/SidebarUsage";
+import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(cleanup);
+
+/** The hub's answers (each outside worker's options route carries its limit windows); nothing else draws a meter. */
+const limits = (windows: { window: string; label: string; used_percent: number }[]) => ({ state: "ready", line: null, models: [], efforts: [], current: { model: null, effort: null }, limits: { windows, exhausted: false } });
+async function renderUsage(codingOn: boolean, reported = true) {
+  const view = renderWithQueryClient(<SidebarUsage codingOn={codingOn} />);
+  if (reported) await act(async () => {
+    view.queryClient.setQueryData(["code-worker-options", "claude-code"], limits([{ window: "weekly", label: "Weekly limit", used_percent: 23 }]));
+    view.queryClient.setQueryData(["code-worker-options", "codex"], limits([{ window: "5 hour", label: "5-hour window", used_percent: 41 }, { window: "weekly", label: "Weekly limit", used_percent: 18 }]));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  return view;
+}
 
 const rowFor = (container: HTMLElement, name: string) => Array.from(container.querySelectorAll('[data-slot="sidebar-usage-row"]')).find((r) => r.firstElementChild!.textContent === name)!;
 const figureOf = (row: Element) => row.lastElementChild!.textContent;
 
-test("coding on: one compact line per worker, name and percent with its window", () => {
-  const view = render(<SidebarUsage codingOn />);
+test("coding on: one compact line per worker, name and percent with its window", async () => {
+  const view = await renderUsage(true);
   expect(view.container.querySelectorAll('[data-slot="sidebar-usage-row"]').length).toBe(2);
   expect(figureOf(rowFor(view.container, "Claude Code"))).toBe("23% weekly");
   expect(figureOf(rowFor(view.container, "Codex"))).toBe("41% 5 hour");
   expect(view.container.textContent).not.toContain("Local coder");
 });
 
-test("Claude Code never shows a 5 hour meter", () => {
-  const view = render(<SidebarUsage codingOn />);
+test("Claude Code never shows a 5 hour meter", async () => {
+  const view = await renderUsage(true);
   expect(rowFor(view.container, "Claude Code").textContent).not.toContain("5 hour");
 });
 
-test("the reset time lives in the title, not in a second line of text", () => {
-  const view = render(<SidebarUsage codingOn />);
+test("the reset time lives in the title, not in a second line of text", async () => {
+  const view = await renderUsage(true);
   const row = rowFor(view.container, "Claude Code");
-  expect(row.getAttribute("title")).toContain("Resets on Monday");
-  expect(row.textContent).not.toContain("Resets");
+  expect(row.getAttribute("title")).toContain("23% of the weekly limit used");
   expect(Array.from(row.children).map((c) => c.tagName)).toEqual(["SPAN", "DIV", "SPAN"]);
 });
 
-test("caption size, and a worker's name is never cut", () => {
-  const view = render(<SidebarUsage codingOn />);
+test("caption size, and a worker's name is never cut", async () => {
+  const view = await renderUsage(true);
   const block = view.container.querySelector('[data-slot="sidebar-usage"]')!;
   expect(block.className).toContain("text-supporting");
   expect(block.className).not.toContain("text-caption");
@@ -40,7 +53,13 @@ test("caption size, and a worker's name is never cut", () => {
   }
 });
 
-test("coding off: no usage block", () => {
-  const view = render(<SidebarUsage codingOn={false} />);
+test("coding off: no usage block", async () => {
+  const view = await renderUsage(false);
   expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeNull();
+});
+
+test("the hub reports no limit: the block draws nothing, no fixture figure", async () => {
+  const view = await renderUsage(true, false);
+  expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeNull();
+  expect(view.container.textContent).not.toMatch(/%|\$/);
 });

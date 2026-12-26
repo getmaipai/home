@@ -27,7 +27,7 @@ export function ChatWorkspaceFooterView({ facts, activity }: { facts: WorkspaceF
   const Chevron = getIcon(open ? "chevron-down" : "chevron-up");
   return <>
     {open ? <StatusFooter {...rest} /> : null}
-    {open && activity ? <div data-slot="status-activity" className="px-3 pb-1"><ActivityFact text={activity} /></div> : null}
+    {open && activity ? <span data-slot="status-activity" className="pointer-events-none absolute top-0 right-9 flex min-h-6 items-center"><ActivityFact text={activity} /></span> : null}
     <span className={open ? "absolute top-0 right-0" : "self-end"}><Button variant="ghost" size="icon-xs" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((was) => !was)}><Chevron aria-hidden="true" /></Button></span>
   </>;
 }

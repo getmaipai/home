@@ -75,6 +75,7 @@ describe("worker routes and session routes, with a Coding grant standing", () =>
       const got = await statuses([
         ["GET codex/options", call("GET", "/api/code/workers/codex/options")],
         ["GET codex choice", call("GET", `/api/code/workers/codex/sessions/${codexId}/choice`)], ["PUT codex choice", call("PUT", `/api/code/workers/codex/sessions/${codexId}/choice`, { effort: "low" })],
+        ["GET claude-code/options", call("GET", "/api/code/workers/claude-code/options")],
         ["GET claude-code choice", call("GET", `/api/code/workers/claude-code/sessions/${claudeId}/choice`)], ["PUT claude-code choice", call("PUT", `/api/code/workers/claude-code/sessions/${claudeId}/choice`, { effort: "low" })],
         ["GET commands", call("GET", `${S(codexId)}/commands`)],
         ["POST children", call("POST", `${S(localId)}/children`, { worker: "codex", brief: "review it" })],

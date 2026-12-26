@@ -2,7 +2,8 @@
 // workerUsage(), the same definition the worker picker uses. The reset time sits in the row's title. A worker with no limit draws nothing.
 import { i18n } from "@lingui/core";
 import { Progress } from "@maipai/ui/src/dashboard/components/ui/progress";
-import { workerUsage, type UsageWindow } from "@/shell/composer/workerUsage";
+import type { UsageWindow } from "@/shell/composer/workerUsage";
+import { useWorkerUsage } from "@/shell/composer/useWorkerOptions";
 
 const t = (message: string) => i18n._({ id: message, message });
 
@@ -14,7 +15,7 @@ const figure = (w: UsageWindow) => (w.window === "weekly" ? i18n._({ id: "{perce
 
 export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
   // One line per worker: the window closest to its limit is the one that matters.
-  const meters = workerUsage(codingOn).flatMap((worker) => {
+  const meters = useWorkerUsage(codingOn).flatMap((worker) => {
     const tightest = (worker.windows ?? []).reduce<UsageWindow | null>((best, w) => (!best || w.usedPct > best.usedPct ? w : best), null);
     return tightest ? [{ key: `${worker.id}-${tightest.window}`, name: worker.label, w: tightest }] : [];
   });
@@ -22,9 +23,9 @@ export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
   return (
     <div data-slot="sidebar-usage" role="group" aria-label={t("Usage")} className="grid grid-cols-[max-content_minmax(1.5rem,1fr)_max-content] items-center gap-x-2 gap-y-1 border-t px-3 py-2 text-supporting">
       {meters.map(({ key, name, w }) => (
-        <div key={key} data-slot="sidebar-usage-row" title={`${w.words}. ${w.resets}`} className="col-span-3 grid grid-cols-subgrid items-center">
+        <div key={key} data-slot="sidebar-usage-row" title={[w.words, w.resets].filter(Boolean).join(". ")} className="col-span-3 grid grid-cols-subgrid items-center">
           <span className="whitespace-nowrap text-foreground">{name}</span>
-          <div className="min-w-0"><Progress value={w.usedPct} aria-label={`${name}: ${w.words}. ${w.resets}`} className={STATE_CLASS[w.state]} /></div>
+          <div className="min-w-0"><Progress value={w.usedPct} aria-label={`${name}: ${[w.words, w.resets].filter(Boolean).join(". ")}`} className={STATE_CLASS[w.state]} /></div>
           <span className="whitespace-nowrap tabular-nums text-muted-foreground">{figure(w)}</span>
         </div>
       ))}

@@ -1485,12 +1485,12 @@ msgid "{path}, line {line}"
 msgstr "{path}, line {line}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:13
+#: src/shell/sidebar/SidebarUsage.tsx:14
 msgid "{percent}% 5 hour"
 msgstr "{percent}% 5 hour"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:44
+#: src/shell/composer/workerUsage.ts:48
 msgid "{percent}% of the {window} limit used"
 msgstr "{percent}% of the {window} limit used"
 
@@ -1507,7 +1507,7 @@ msgid "{percent}% used"
 msgstr "{percent}% used"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:13
+#: src/shell/sidebar/SidebarUsage.tsx:14
 msgid "{percent}% weekly"
 msgstr "{percent}% weekly"
 
@@ -2043,7 +2043,7 @@ msgid "setting.alarms.snooze_minutes.option_label.5"
 msgstr "5"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:44
+#: src/shell/composer/workerUsage.ts:48
 msgid "5 hour"
 msgstr "5 hour"
 
@@ -4070,7 +4070,7 @@ msgstr "Allowance not removed. Try again."
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:34
 #: src/apps/settings/FeatureAccess.tsx:97
-#: src/shell/composer/PhoneMetaRow.tsx:32
+#: src/shell/composer/PhoneMetaRow.tsx:29
 msgid "Allowed"
 msgstr "Allowed"
 
@@ -4110,7 +4110,7 @@ msgid "Allowed for this session"
 msgstr "Allowed for this session"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:32
+#: src/shell/composer/PhoneMetaRow.tsx:29
 msgid "Allowed for this session, {count}"
 msgstr "Allowed for this session, {count}"
 
@@ -4948,7 +4948,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:207
+#: src/shell/composer/composerPick.ts:204
 msgid "Ask, give a task, or start on code"
 msgstr "Ask, give a task, or start on code"
 
@@ -5015,14 +5015,14 @@ msgstr "Asks before each command"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:264
-#: src/shell/composer/composerPick.ts:73
+#: src/shell/composer/composerPick.ts:70
 msgid "Asks before edits or commands."
 msgstr "Asks before edits or commands."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:14
 #: src/apps/settings/WithoutAsking.tsx:38
-#: src/shell/composer/composerPick.ts:73
+#: src/shell/composer/composerPick.ts:70
 msgid "Asks first"
 msgstr "Asks first"
 
@@ -5123,8 +5123,8 @@ msgid "Authenticator setup QR code"
 msgstr "Authenticator setup QR code"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:117
 #: src/shell/composer/composerPick.ts:120
-#: src/shell/composer/composerPick.ts:123
 #: src/shell/composer/composerPickerGroups.ts:70
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
@@ -5161,7 +5161,7 @@ msgid "Auto turns it on for a show when an adult who skips ads follows it. Each 
 msgstr "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:74
+#: src/shell/composer/composerPick.ts:71
 msgid "Auto-accept edits"
 msgstr "Auto-accept edits"
 
@@ -7965,7 +7965,7 @@ msgid "Choose which sections show on Home and the order they come in."
 msgstr "Choose which sections show on Home and the order they come in."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:198
+#: src/shell/composer/composerPick.ts:195
 msgid "Choose who answers"
 msgstr "Choose who answers"
 
@@ -8838,7 +8838,7 @@ msgid "Compact conversation"
 msgstr "Compact conversation"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:498
+#: src/apps/code/CodeThread.tsx:503
 msgid "Compacting this conversation."
 msgstr "Compacting this conversation."
 
@@ -9202,7 +9202,7 @@ msgid "Context build"
 msgstr "Context build"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:23
+#: src/shell/composer/PhoneMetaRow.tsx:22
 msgid "Context used"
 msgstr "Context used"
 
@@ -12652,7 +12652,7 @@ msgid "area.Does anything need fixing?"
 msgstr "Does anything need fixing?"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:75
+#: src/shell/composer/composerPick.ts:72
 msgid "Does everything without asking."
 msgstr "Does everything without asking."
 
@@ -13259,7 +13259,7 @@ msgid "Edits by itself"
 msgstr "Edits by itself"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:74
+#: src/shell/composer/composerPick.ts:71
 msgid "Edits, runs commands, no asking."
 msgstr "Edits, runs commands, no asking."
 
@@ -14298,7 +14298,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr "File unavailable. Ask the owner to share a suitable file."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:371
+#: src/apps/code/CodeThread.tsx:375
 #: src/apps/code/useCodingPanel.tsx:33
 #: src/shell/AmbientCompanionPane.tsx:404
 msgid "Files"
@@ -14310,7 +14310,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr "Files Home must skip"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:371
+#: src/apps/code/CodeThread.tsx:375
 msgid "Files in {folder}"
 msgstr "Files in {folder}"
 
@@ -15325,7 +15325,7 @@ msgid "setting.music.dj.option_label.full"
 msgstr "Full"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:75
+#: src/shell/composer/composerPick.ts:72
 msgid "Full access"
 msgstr "Full access"
 
@@ -15335,7 +15335,7 @@ msgid "setting.coding.person.outside_max_mode.option_label.full_access"
 msgstr "Full access"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:76
+#: src/shell/composer/composerPick.ts:73
 msgid "Full access lets the agent run any command without asking."
 msgstr "Full access lets the agent run any command without asking."
 
@@ -20511,7 +20511,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:417
+#: src/apps/code/CodeThread.tsx:421
 #: src/apps/code/SessionView.tsx:236
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:48
@@ -23248,7 +23248,7 @@ msgstr "Memory used by the whole system."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:103
-#: src/apps/code/CodeThread.tsx:358
+#: src/apps/code/CodeThread.tsx:360
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr "Message"
@@ -23284,8 +23284,8 @@ msgid "setting.chat.paused_message.label"
 msgstr "Message shown while chat is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
-#: src/apps/code/CodeThread.tsx:406
+#: src/apps/code/CodeThread.tsx:368
+#: src/apps/code/CodeThread.tsx:410
 msgid "Message the agent. Type @ to point at a file."
 msgstr "Message the agent. Type @ to point at a file."
 
@@ -24578,7 +24578,7 @@ msgstr "New Coding key"
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:414
 #: src/shell/AmbientCompanionPane.tsx:414
-#: src/shell/composer/composerPick.ts:200
+#: src/shell/composer/composerPick.ts:197
 msgid "New conversation"
 msgstr "New conversation"
 
@@ -24649,7 +24649,7 @@ msgstr "New project"
 #: src/apps/chat/chatHeaderBar.tsx:386
 #: src/apps/chat/chatHeaderBar.tsx:464
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:538
+#: src/apps/code/CodeThread.tsx:543
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -27912,8 +27912,8 @@ msgid "Or enter this setup link in your app:"
 msgstr "Or enter this setup link in your app:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
-#: src/apps/code/CodeThread.tsx:409
+#: src/apps/code/CodeThread.tsx:368
+#: src/apps/code/CodeThread.tsx:413
 msgid "Or type your own answer"
 msgstr "Or type your own answer"
 
@@ -29198,16 +29198,16 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
 #: src/apps/chat/ChatThread.tsx:427
-#: src/apps/code/CodeThread.tsx:543
+#: src/apps/code/CodeThread.tsx:548
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
-#: src/shell/composer/composerPick.ts:72
+#: src/shell/composer/composerPick.ts:69
 msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:542
+#: src/apps/code/CodeThread.tsx:547
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} of {total}"
 
@@ -29222,7 +29222,7 @@ msgid "Plan updated: {done} of {total} steps done."
 msgstr "Plan updated: {done} of {total} steps done."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:201
+#: src/shell/composer/composerPick.ts:198
 msgid "Plan, change nothing"
 msgstr "Plan, change nothing"
 
@@ -29243,7 +29243,7 @@ msgid "Plans only. Changes nothing."
 msgstr "Plans only. Changes nothing."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:72
+#: src/shell/composer/composerPick.ts:69
 msgid "Plans only. No edits."
 msgstr "Plans only. No edits."
 
@@ -29356,7 +29356,7 @@ msgid "setting.audio.speed.video.does"
 msgstr "Plays videos faster or slower than normal."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:426
+#: src/apps/code/CodeThread.tsx:430
 msgid "Please look at the files I added."
 msgstr "Please look at the files I added."
 
@@ -31387,7 +31387,7 @@ msgid "Reset to the synth"
 msgstr "Reset to the synth"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:45
+#: src/shell/composer/workerUsage.ts:49
 msgid "Resets {when}"
 msgstr "Resets {when}"
 
@@ -33633,7 +33633,7 @@ msgid "Send test"
 msgstr "Send test"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:213
+#: src/shell/composer/composerPick.ts:210
 msgid "Send this message to it"
 msgstr "Send this message to it"
 
@@ -33865,7 +33865,7 @@ msgid "Set for this person"
 msgstr "Set for this person"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:197
+#: src/shell/composer/composerPick.ts:194
 msgid "Set how much it asks"
 msgstr "Set how much it asks"
 
@@ -36679,7 +36679,7 @@ msgid "Stop task"
 msgstr "Stop task"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:199
+#: src/shell/composer/composerPick.ts:196
 msgid "Stop the answer"
 msgstr "Stop the answer"
 
@@ -37330,7 +37330,7 @@ msgstr "Task"
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:425
 #: src/apps/chat/ChatThread.tsx:426
-#: src/apps/code/CodeThread.tsx:541
+#: src/apps/code/CodeThread.tsx:546
 msgid "Task list"
 msgstr "Task list"
 
@@ -40674,7 +40674,7 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr "This session ran out of its budget. Start a new session to carry on."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:57
+#: src/shell/composer/ComposerPicker.tsx:58
 msgid "This session stays with {name}"
 msgstr "This session stays with {name}"
 
@@ -43625,7 +43625,7 @@ msgid "Weekends"
 msgstr "Weekends"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:44
+#: src/shell/composer/workerUsage.ts:48
 msgid "weekly"
 msgstr "weekly"
 
@@ -44501,13 +44501,13 @@ msgid "Who"
 msgstr "Who"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:56
-#: src/shell/composer/PhoneMetaRow.tsx:21
+#: src/shell/composer/ComposerPicker.tsx:57
+#: src/shell/composer/PhoneMetaRow.tsx:20
 msgid "Who answers"
 msgstr "Who answers"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:54
+#: src/shell/composer/ComposerPicker.tsx:55
 msgid "Who answers: {name}"
 msgstr "Who answers: {name}"
 

@@ -32,11 +32,10 @@ test("the working timer is a status-row fact, not a line in the footer's queue",
   expect(timer.closest(".absolute, .fixed")).toBeNull();
 });
 
-test("beside the workspace status footer the timer is its own in-flow row", () => {
+test("beside the workspace status footer the timer shares the footer's one row, never a line under it", () => {
   const view = plainRender(<ChatWorkspaceFooterView facts={{ filesChanged: 2, model: "Local coder" }} activity="Working 1:53" />);
   const timer = view.getByText("Working 1:53");
-  const row = timer.closest('[data-slot="status-activity"]');
-  expect(row).not.toBeNull();
-  expect(row!.previousElementSibling?.getAttribute("data-slot")).toBe("status-footer");
-  expect(timer.closest(".absolute, .fixed")).toBeNull();
+  const slot = timer.closest('[data-slot="status-activity"]')!;
+  expect(slot.className).toMatch(/top-0/);
+  expect(slot.className).toMatch(/min-h-6/);
 });

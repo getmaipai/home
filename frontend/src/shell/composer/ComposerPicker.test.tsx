@@ -36,11 +36,25 @@ describe("Auto picker", () => {
     open(view, /^Who answers/);
     for (const word of ["On this Home", "Outside agents", "Instant", "Thinking", "Local coder", "Claude Code", "Codex"]) expect(view.getByText(word)).toBeTruthy();
     // K3: a usage figure says what it measures; K1: descriptions are plain words, never monospace.
-    expect(view.getByRole("menuitemradio", { name: /Claude Code, 23% of the weekly limit used/ })).toBeTruthy();
-    expect(view.getByRole("menuitemradio", { name: /Codex, 41% of the 5 hour limit used/ })).toBeTruthy();
+    // With no usage reported by the hub there is no figure at all.
+    expect(view.queryByRole("menuitemradio", { name: /% of the/ })).toBeNull();
+    expect(view.container.ownerDocument.body.textContent).not.toMatch(/\d%|\$\d/);
     expect(view.getByText("stays home").className).not.toContain("font-mono");
     expect(view.container.querySelectorAll('[data-slot="composer-agent-icon"] svg').length).toBeGreaterThanOrEqual(5);
     expect(view.queryByRole("menuitem", { name: /Claude API/ })).toBeNull();
+  });
+
+  test("when the hub reports limit windows the row shows the meter; the local coder never does", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    const reported = (windows: { window: string; label: string; used_percent: number }[]) => ({ state: "ready", line: null, models: [{ id: "m", name: "M" }], efforts: [{ id: "low", name: "low" }], current: { model: "m", effort: "low" }, limits: { windows, exhausted: false } });
+    act(() => {
+      view.queryClient.setQueryData(["code-worker-options", "claude-code"], reported([{ window: "weekly", label: "Weekly limit", used_percent: 23 }]));
+      view.queryClient.setQueryData(["code-worker-options", "codex"], reported([{ window: "5 hour", label: "5-hour window", used_percent: 41 }]));
+    });
+    open(view, /^Who answers/);
+    expect(view.getByRole("menuitemradio", { name: /Claude Code, 23% of the weekly limit used/ })).toBeTruthy();
+    expect(view.getByRole("menuitemradio", { name: /Codex, 41% of the 5 hour limit used/ })).toBeTruthy();
+    expect(view.getByRole("menuitemradio", { name: /^Local coder/ }).textContent).not.toMatch(/%/);
   });
 
   test("a coding-off person sees only Auto and the chat choices: no outside agent, no local coder, no Set up, no permissions", () => {
@@ -59,8 +73,9 @@ describe("Auto picker", () => {
     expect(getPick().choice).toEqual({ kind: "chat", id: "thinking" });
   });
 
-  test("choosing Claude Code picks its default model and effort; the right side changes them and shows the meters", () => {
+  test("choosing Claude Code picks its default model and effort; the right side changes them and shows the meters the hub reports", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
+    act(() => view.queryClient.setQueryData(["code-worker-options", "claude-code"], { state: "ready", line: null, models: [{ id: "opus-5.5", name: "Opus 5.5" }, { id: "sonnet-5.5", name: "Sonnet 5.5" }], efforts: ["low", "high", "max"].map((id) => ({ id, name: id })), current: { model: "sonnet-5.5", effort: "high" }, limits: { windows: [{ window: "weekly", label: "Weekly limit", used_percent: 23 }], exhausted: false } }));
     open(view, /^Who answers/);
     fireEvent.click(view.getByText("Claude Code"));
     expect(getPick().choice).toEqual({ kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" });

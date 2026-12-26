@@ -39,7 +39,7 @@ const expected: Record<keyof typeof rules, Record<string, boolean>> = {
 describe("shell age and role checks", () => {
   for (const name of Object.keys(rules) as (keyof typeof rules)[]) {
     test(name, () => {
-      for (const [kind, person] of Object.entries(kinds)) expect([kind, rules[name](person)]).toEqual([kind, expected[name][kind]]);
+      for (const [kind, person] of Object.entries(kinds)) expect([kind, rules[name](person)]).toEqual([kind, expected[name][kind] as boolean]);
     });
   }
 });
