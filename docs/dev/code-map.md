@@ -185,6 +185,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/liveVoiceSession.tsx` | WAKE_SESSION_IDLE_CLOSE_MS, BARGE_IN_ARM_DELAY_MS, DUPLEX_PAUSE_AFTER_MS, DUPLEX_FALSE_INTERRUPTION_MS, DUPLEX_CONFIRM_MS, REACTION_MIN_WORDS |
 | `frontend/src/apps/chat/pictureAdultMark.tsx` | usePictureAdultMark |
 | `frontend/src/apps/chat/replyLanguage.tsx` | REPLY_LANGUAGE_CHOICES, replyLanguageLabel, rememberReplyLanguage, recallReplyLanguage, ReplyLanguageContext, useReplyLanguageState |
+| `frontend/src/apps/chat/useNewHero.tsx` | useNewHero |
 | `frontend/src/apps/chat/videoAdultMark.tsx` | useVideoAdultMark |
 | `frontend/src/apps/chat/voiceSessionContext.tsx` | VoiceSessionProvider, useVoiceSession |
 | `frontend/src/apps/clock/AlarmDays.tsx` | AlarmDays |
@@ -217,7 +218,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
 | `frontend/src/apps/code/codeThreadParts.tsx` | authorOf, diffOf, fileDiffNode, toolBurstNode, CodeToolGroup, runningNode |
 | `frontend/src/apps/code/layout.tsx` | Stack |
-| `frontend/src/apps/code/newStart.tsx` | projectRows, ProjectList, NewProjects |
+| `frontend/src/apps/code/newStart.tsx` | projectRows, ProjectList, recentProjectRows, NewProjects |
 | `frontend/src/apps/code/useCodingPanel.tsx` | useCodingPanel |
 | `frontend/src/apps/code/useSelfEditConfirm.tsx` | useSelfEditConfirm |
 | `frontend/src/apps/goals/GoalForm.tsx` | GoalForm |

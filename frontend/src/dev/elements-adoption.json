@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T01:17:26.130Z",
+  "generatedAt": "2026-12-26T01:26:32.003Z",
   "kitTag": "ui-v0.5.1017",
   "items": [
     {
@@ -502,7 +502,7 @@
       "group": "character",
       "verdict": "wire-now",
       "verdictReason": "The detail page and the editor strip lead with the large round character and name pill (DOTS-DETAIL-01); adopted as shipped with props only.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "chart.tsx",
