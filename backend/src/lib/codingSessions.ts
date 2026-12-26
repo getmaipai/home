@@ -229,6 +229,8 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const parsed = CreateCodingSessionInput.safeParse(input);
   if (!parsed.success) throw new CodingSessionError("bad_input", "The session details are invalid. Give it a title, a repository choice and an environment, then try again.");
   const body = parsed.data;
+  // Architect condition: an outside agent is for adults. A child or teen never starts a session on one, whatever the client sent.
+  if (body.worker && body.worker !== "local" && audienceBand(person) !== "adult") throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
   if (body.worker === "claude-api") throw new CodingSessionError("not_allowed", "The Claude API agent is not available on this home yet. Pick the local coder, Claude Code or Codex.");
   // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
   if (body.repo.kind === "hub_folder" && !parseStoredRepoPath(body.repo.path)) {

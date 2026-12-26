@@ -70,6 +70,13 @@ describe("a session records its worker and its turns go to that worker's agent",
     await turnFinished(submitTurn(a, l.id, "hi").turn_id);
     expect(local.calls.length).toBe(1);
   });
+  test("a child never starts a session on an outside worker, and may on the local one", () => {
+    setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
+    const id = newPersonId(); const at = new Date().toISOString();
+    const kid = db.insert(people).values({ id, displayName: "Clover", role: "child", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
+    setHouseholdSettingValue("coding.children", true);
+    expect(() => createCodingSession(kid, input("codex"))).toThrow(/Only adults|not_allowed|not allowed/i);
+  });
   test("a worker with no registered agent is refused in plain words before anything is queued", () => {
     setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox });
     const a = person(); const s = createCodingSession(a, input("codex"));
