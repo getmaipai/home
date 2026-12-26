@@ -1873,7 +1873,7 @@ msgid "{title}: {size} to {to}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:874
+#: src/apps/chat/chatThreadSlots.tsx:878
 #, needs-review
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
@@ -3651,7 +3651,7 @@ msgid "Admins and assigned people"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ComputerNotice.tsx:8
+#: src/apps/code/ComputerNotice.tsx:9
 msgid "Admins can see who ran which commands on this computer, command text included."
 msgstr "Los administradores pueden ver quién ejecutó qué órdenes en este equipo, incluido el texto de la orden."
 
@@ -4618,7 +4618,7 @@ msgid "Animate Character"
 msgstr "Animar personaje"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:530
+#: src/apps/chat/chatThreadSlots.tsx:532
 #, needs-review
 msgid "Animate this picture"
 msgstr "Anima esta imagen"
@@ -5073,8 +5073,8 @@ msgid "setting.resources.close_apps.no_reopen.label"
 msgstr "Apps que dejar cerradas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:315
-#: src/apps/chat/chatHeaderBar.tsx:393
+#: src/apps/chat/chatHeaderBar.tsx:317
+#: src/apps/chat/chatHeaderBar.tsx:395
 #: src/apps/code/SessionRow.tsx:123
 #, needs-review
 msgid "Archive"
@@ -5329,7 +5329,7 @@ msgid "Assistant access"
 msgstr "Acceso del asistente"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:644
+#: src/apps/chat/chatThreadSlots.tsx:646
 #: src/shell/AmbientCompanionPane.tsx:289
 msgid "Assistant is typing"
 msgstr ""
@@ -5805,7 +5805,7 @@ msgid "Bare mode is on"
 msgstr "Modo base activado"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:918
+#: src/apps/chat/chatThreadSlots.tsx:922
 #: src/shell/pages/ChatPage.tsx:1864
 #, needs-review
 msgid "Bare model"
@@ -7395,7 +7395,7 @@ msgid "setting.resources.preset.option_label.chat_first"
 msgstr "Chat primero"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:311
+#: src/apps/chat/chatHeaderBar.tsx:313
 #, needs-review
 msgid "Chat history"
 msgstr "Historial del chat"
@@ -7546,7 +7546,7 @@ msgid "Chat works, but a part is down."
 msgstr "El chat funciona, pero una parte está caída."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:296
+#: src/apps/chat/chatHeaderBar.tsx:298
 msgid "Chats"
 msgstr ""
 
@@ -9864,8 +9864,8 @@ msgid "Conversation"
 msgstr "Conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:308
-#: src/apps/chat/chatHeaderBar.tsx:370
+#: src/apps/chat/chatHeaderBar.tsx:310
+#: src/apps/chat/chatHeaderBar.tsx:372
 #, needs-review
 msgid "Conversation actions"
 msgstr "Acciones de la conversación"
@@ -12743,8 +12743,8 @@ msgid "setting.weather.unit.option.fahrenheit"
 msgstr "Grados Fahrenheit, como 72 F."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:317
-#: src/apps/chat/chatHeaderBar.tsx:397
+#: src/apps/chat/chatHeaderBar.tsx:319
+#: src/apps/chat/chatHeaderBar.tsx:399
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
 #: src/apps/code/SessionRow.tsx:125
@@ -13162,7 +13162,7 @@ msgid "setting.generation.picture_detailed.enabled.label"
 msgstr "Imágenes detalladas"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:370
+#: src/apps/chat/chatThreadSlots.tsx:372
 #: src/shell/components/SearchTestResultBody.tsx:23
 #: src/shell/InstallStrip.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:198
@@ -13440,7 +13440,7 @@ msgid "Disk space"
 msgstr "Espacio en disco"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:233
+#: src/apps/chat/chatThreadSlots.tsx:235
 #: src/shell/library/LibraryUploads.tsx:75
 #: src/shell/library/LibraryUploads.tsx:76
 #: src/shell/pages/RepairsPage.tsx:160
@@ -15016,12 +15016,12 @@ msgid "Export {personName}'s memories"
 msgstr "Exportar las memorias de {personName}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:289
+#: src/apps/chat/chatHeaderBar.tsx:291
 msgid "Export chat as Markdown"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:290
+#: src/apps/chat/chatHeaderBar.tsx:292
 msgid "Export chat as text"
 msgstr ""
 
@@ -17371,7 +17371,7 @@ msgid "area.Helper"
 msgstr "Ayudante"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:300
+#: src/apps/chat/chatHeaderBar.tsx:302
 msgid "Helper"
 msgstr ""
 
@@ -24001,7 +24001,7 @@ msgid "Make a style"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:489
+#: src/apps/chat/chatThreadSlots.tsx:491
 #, needs-review
 msgid "Make a variation"
 msgstr "Crea una variación"
@@ -26407,6 +26407,7 @@ msgid "Never. This robot has not reported yet."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:330
 #: src/apps/code/ApplyBar.tsx:72
 msgid "New"
 msgstr ""
@@ -26527,9 +26528,9 @@ msgid "New project"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:322
-#: src/apps/chat/chatHeaderBar.tsx:336
-#: src/apps/chat/chatHeaderBar.tsx:413
+#: src/apps/chat/chatHeaderBar.tsx:324
+#: src/apps/chat/chatHeaderBar.tsx:338
+#: src/apps/chat/chatHeaderBar.tsx:415
 #: src/apps/code/CodePage.tsx:92
 #: src/apps/code/CodeThread.tsx:440
 #: src/apps/code/NewSession.tsx:224
@@ -27662,7 +27663,7 @@ msgid "No worktrees yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:941
+#: src/apps/chat/chatThreadSlots.tsx:945
 msgid "No, cancel"
 msgstr ""
 
@@ -30962,8 +30963,8 @@ msgid "Pick one of your own clips to put after this one."
 msgstr "Elige uno de tus clips para ponerlo después de este."
 
 #. js-lingui-explicit-id
-#: src/apps/code/newStart.tsx:19
-#: src/apps/code/newStart.tsx:20
+#: src/apps/code/newStart.tsx:23
+#: src/apps/code/newStart.tsx:24
 msgid "Pick up in a project"
 msgstr ""
 
@@ -31439,7 +31440,7 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:60
-#: src/apps/chat/ChatThread.tsx:418
+#: src/apps/chat/ChatThread.tsx:420
 #: src/apps/code/CodeThread.tsx:445
 #: src/apps/code/SessionTabs.tsx:117
 #: src/apps/code/useCodingPanel.tsx:35
@@ -32276,8 +32277,8 @@ msgid "Queue"
 msgstr "Cola"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:123
-#: src/apps/chat/chatThreadSlots.tsx:123
+#: src/apps/chat/chatThreadSlots.tsx:125
+#: src/apps/chat/chatThreadSlots.tsx:125
 #, needs-review
 msgid "Queue message"
 msgstr "Coloca el mensaje en cola"
@@ -32614,8 +32615,8 @@ msgid "setting.notifications.read_aloud.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:318
-#: src/apps/chat/chatHeaderBar.tsx:405
+#: src/apps/chat/chatHeaderBar.tsx:320
+#: src/apps/chat/chatHeaderBar.tsx:407
 #: src/shell/AmbientCompanionPane.tsx:402
 #: src/shell/AmbientCompanionPane.tsx:402
 #, needs-review
@@ -33400,9 +33401,9 @@ msgid "Removing…"
 msgstr "Eliminando…"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:312
-#: src/apps/chat/chatHeaderBar.tsx:331
-#: src/apps/chat/chatHeaderBar.tsx:383
+#: src/apps/chat/chatHeaderBar.tsx:314
+#: src/apps/chat/chatHeaderBar.tsx:333
+#: src/apps/chat/chatHeaderBar.tsx:385
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:36
@@ -33659,7 +33660,7 @@ msgid "Reply time per day"
 msgstr "Tiempo de respuesta por día"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:576
+#: src/apps/chat/chatThreadSlots.tsx:578
 msgid "Report a problem"
 msgstr ""
 
@@ -34078,7 +34079,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr "Inténtalo de nuevo cuando vuelva la conexión. Si sigue caído, revisa Reparaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:596
+#: src/apps/chat/chatThreadSlots.tsx:598
 #, needs-review
 msgid "Retry with current companion"
 msgstr "Reintenta con la compañía actual"
@@ -38971,7 +38972,7 @@ msgid "Start (seconds)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:300
+#: src/apps/chat/chatHeaderBar.tsx:302
 msgid "Start a helper"
 msgstr ""
 
@@ -39213,7 +39214,7 @@ msgid "failure.composer.starting.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:666
+#: src/apps/chat/chatThreadSlots.tsx:668
 #, needs-review
 msgid "Starting your AI…"
 msgstr "Iniciando tu IA..."
@@ -40203,8 +40204,8 @@ msgid "Task"
 msgstr "Tarea"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:416
-#: src/apps/chat/ChatThread.tsx:417
+#: src/apps/chat/ChatThread.tsx:418
+#: src/apps/chat/ChatThread.tsx:419
 #: src/apps/code/CodeThread.tsx:443
 msgid "Task list"
 msgstr ""
@@ -40813,7 +40814,7 @@ msgid "That did not send. Try again."
 msgstr "No se envió. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:252
+#: src/apps/chat/chatThreadSlots.tsx:254
 #: src/apps/chat/chatToolUis.tsx:340
 #: src/apps/chat/chatToolUis.tsx:357
 #: src/apps/chat/guidedSessionChip.tsx:46
@@ -41066,7 +41067,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "Ese mensaje es más grande de lo que puedo leer de una vez en este ordenador, así que no pude responderlo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:395
+#: src/apps/chat/ChatThread.tsx:397
 #, needs-review
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "Ese mensaje ya no está disponible. Este chat se abre al final."
@@ -43254,7 +43255,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatPresence.ts:15
-#: src/apps/chat/chatThreadSlots.tsx:299
+#: src/apps/chat/chatThreadSlots.tsx:301
 #: src/apps/code/codeTranscript.ts:153
 #: src/apps/settings/RobotBody.tsx:21
 #: src/shell/pages/companionFlow/TryItChat.tsx:38
@@ -43398,7 +43399,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr "Este chat creó {media}. ¿Los eliminas también o los conservas en tu Biblioteca? Los archivos eliminados esperan en la Papelera durante 30 días."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:678
+#: src/apps/chat/chatThreadSlots.tsx:682
 #, needs-review
 msgid "This chat won't be saved to your history."
 msgstr "Este chat no se guardará en tu historial."
@@ -44850,7 +44851,7 @@ msgid "setting.household.frigate.no_signin.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:421
+#: src/apps/chat/chatThreadSlots.tsx:423
 #: src/shell/Routes.tsx:363
 #, needs-review
 msgid "Turn trace"
@@ -46019,7 +46020,7 @@ msgid "Used in chat"
 msgstr "Usado en el chat"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:979
+#: src/apps/chat/chatThreadSlots.tsx:983
 msgid "Used memory"
 msgstr ""
 
@@ -47129,7 +47130,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr "Qué hace una tarea grande si el chat nunca se calma: seguir en el siguiente turno o seguir esperando."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:677
+#: src/apps/chat/chatThreadSlots.tsx:681
 msgid "What are we doing?"
 msgstr ""
 
@@ -48121,7 +48122,7 @@ msgid "Whole machine access is turned off for now."
 msgstr "El acceso a todo el equipo está desactivado por ahora."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ComputerNotice.tsx:7
+#: src/apps/code/ComputerNotice.tsx:8
 #: src/apps/settings/ComputersAdmin.tsx:31
 msgid "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own."
 msgstr "Todo el equipo: sin zona aislada. El agente puede leer, cambiar y borrar todo lo que esta cuenta pueda, y conectarse a internet. Cada orden pregunta antes. Detener termina lo que el agente inició, no los programas que dejó funcionando por su cuenta."
@@ -48660,7 +48661,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:941
+#: src/apps/chat/chatThreadSlots.tsx:945
 #: src/apps/settings/CapabilityTable.tsx:17
 #, needs-review
 msgid "Yes"
@@ -49205,6 +49206,7 @@ msgid "Your coding sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/useNewHero.tsx:22
 #: src/shell/pages/CompanionsPage.tsx:96
 #: src/shell/pages/CompanionsPage.tsx:173
 #: src/shell/pages/CompanionsPage.tsx:179
