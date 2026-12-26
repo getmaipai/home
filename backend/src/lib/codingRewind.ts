@@ -8,7 +8,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingEvents, codingMessages } from "@/db/schema";
 import { checkpointBefore, checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, RESTORE_RUNNING_LINE, restoreCheckpoint } from "@/lib/codingCheckpoints";
-import { codingTranscriptAdultBand } from "@/lib/codingTranscriptAccess";
+import { codingTranscriptReadable, codingTranscriptReader } from "@/lib/codingTranscriptAccess";
+import { audienceBand } from "@/lib/audience";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { CodingSessionError, createCodingSession, getSessionRow, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
 import { activeTurnOf, deleteCodingSession } from "@/lib/codingTurns";
@@ -63,12 +64,14 @@ interface Found { session: NonNullable<ReturnType<typeof getSessionRow>>; messag
 
 /** The one gate: Code admits the person, the session is theirs (an unknown and a foreign id read the same), no turn runs and no restore runs. `confirm` is checked for the changing calls only. */
 function open(person: PersonRow, sessionId: string, confirm: boolean | null): Found {
-  requireCodingAccess(person);
-  // Rule 12 (fourth amendment): a workspace transcript is adult band only, so a teen or child with a use:code grant reads as an unknown id.
-  if (!codingTranscriptAdultBand(person)) throw new CodingSessionError("not_found", NOT_FOUND);
+  // Jesse's ruling: an adult, or a teen with an admin's Code grant on their own local-coder session. Anyone else reads as an unknown id; an adult Code does not admit keeps the household's copy.
+  if (codingTranscriptReader(person) === null) {
+    if (person.role !== "guest" && audienceBand(person) === "adult") requireCodingAccess(person);
+    throw new CodingSessionError("not_found", NOT_FOUND);
+  }
   if (confirm === false) throw new CodingSessionError("bad_input", CONFIRM_FIRST);
   const session = getSessionRow(person.id, sessionId);
-  if (!session) throw new CodingSessionError("not_found", NOT_FOUND);
+  if (!session || !codingTranscriptReadable(person, { id: session.id, personId: session.personId })) throw new CodingSessionError("not_found", NOT_FOUND);
   if (isRestoring(sessionId)) throw new CodingSessionError("busy", RESTORE_RUNNING_LINE);
   if (activeTurnOf(sessionId)) throw new CodingSessionError("busy", "This chat is still working. Stop it first, then try again.");
   return { session, messages: listCodingMessages(person.id, sessionId) };

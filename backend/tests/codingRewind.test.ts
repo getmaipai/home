@@ -157,21 +157,49 @@ describe("rewind to here (CODE-REWIND-RW-01)", () => {
     await expect(rewindToMessage(person("teen"), session.id, m1.id, { confirm: true })).rejects.toThrow(CodingSessionError);
     expect(ws.file("a.txt")).toBe("two\n");
   });
-  test("a child and a teen who own the session and hold a use:code grant are refused like an unknown id, on all four calls", async () => {
-    const { ws, send } = await setup();
-    await send("first task", put(ws, "a.txt", "two\n"));
-    for (const role of ["teen", "child"] as const) {
-      const minor = person(role); const at = new Date().toISOString();
-      db.insert(grants).values({ id: `grant-${role}rw0001`, person: minor.id, action: "use:code", effect: "allow", grantedByPersonId: sage.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
-      invalidatePass(minor.id);
-      const own = createCodingSession(minor, input() as never);
-      const m = appendCodingMessage({ sessionId: own.id, personId: minor.id, role: "user", parts: [{ type: "text", text: "hello" }] });
-      const unknown = await rewindToMessage(minor, "csess-nothere1", m.id, { confirm: true }).catch((e: Error) => e.message);
-      expect(unknown).toMatch(/session was not found/);
-      const calls = [() => previewRewind(minor, own.id, m.id), () => rewindToMessage(minor, own.id, m.id, { confirm: true }), () => undoRewind(minor, own.id, m.id, { confirm: true }), () => forkFromMessage(minor, own.id, m.id, { confirm: true })];
-      for (const call of calls) expect(await call().catch((e: Error) => e.message)).toBe(unknown);
-      expect(listCodingMessages(minor.id, own.id)).toHaveLength(1);
+  // Jesse's ruling (2026-12-26): an adult, and a teen with an admin's explicit Code grant on their OWN LOCAL-coder session. Never a child, a guest, an ungranted teen,
+  // a teen on an outside-agent session, or anyone on another person's session. Every refusal reads like an unknown id.
+  const allow = (p: { id: string }, n: string) => {
+    const at = new Date().toISOString();
+    db.insert(grants).values({ id: `grant-${n}0001`, person: p.id, action: "use:code", effect: "allow", grantedByPersonId: sage.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+    invalidatePass(p.id);
+  };
+  const hello = (who: { id: string }, sid: string) => appendCodingMessage({ sessionId: sid, personId: who.id, role: "user", parts: [{ type: "text", text: "hello" }] });
+  const four = (who: any, sid: string, mid: string) => ({
+    preview: () => previewRewind(who, sid, mid), rewind: () => rewindToMessage(who, sid, mid, { confirm: true }),
+    undo: () => undoRewind(who, sid, mid, { confirm: true }), fork: () => forkFromMessage(who, sid, mid, { confirm: true }),
+  });
+  test("a teen with an admin's Code grant may preview, rewind and fork their own local-coder session; the fork stays local and theirs", async () => {
+    await setup();
+    const teen = person("teen"); allow(teen, "teenok");
+    const own = createCodingSession(teen, input() as never); const m = hello(teen, own.id);
+    const calls = four(teen, own.id, m.id);
+    expect((await calls.preview()).thread_only).toBe(true);
+    const fk = await calls.fork();
+    const forked = getSessionRow(teen.id, fk.session_id)!;
+    expect(forked.personId).toBe(teen.id); expect(forked.worker ?? "local").toBe("local");
+    const rw = await calls.rewind(); expect(rw.prefill).toBe("hello");
+    await undoRewind(teen, own.id, rw.marker_id, { confirm: true });
+  });
+  test("refused like an unknown id, on preview, rewind, undo and fork: a child with a grant, a guest, an ungranted teen, a granted teen on an outside agent, another person's session", async () => {
+    await setup();
+    const child = person("child"); allow(child, "childno");
+    const guest = person("adult"); db.update(people).set({ role: "guest" }).where(eq(people.id, guest.id)).run(); allow(guest, "guestno");
+    const bare = person("teen");
+    const granted = person("teen"); allow(granted, "teenout");
+    const outsider = createCodingSession(granted, input() as never); db.update(codingSessions).set({ worker: "codex" }).where(eq(codingSessions.id, outsider.id)).run();
+    const mineTeen = createCodingSession(granted, input() as never);
+    const cases: [any, string, string][] = [];
+    const guestRow = db.select().from(people).where(eq(people.id, guest.id)).get() as never;
+    for (const who of [child, bare, guestRow] as any[]) { // a session row they own (made as Sage, then handed over: Code would not let them make one)
+      const own = createCodingSession(sage, input() as never); db.update(codingSessions).set({ personId: who.id }).where(eq(codingSessions.id, own.id)).run();
+      cases.push([who, own.id, hello(who, own.id).id]);
     }
+    cases.push([granted, outsider.id, hello(granted, outsider.id).id]);
+    cases.push([bare, mineTeen.id, hello(granted, mineTeen.id).id]); // another person's session
+    const unknown = await rewindToMessage(child, "csess-nothere1", "cmsg-none", { confirm: true }).then(() => "no error", (e: Error) => e.message);
+    expect(unknown).toMatch(/session was not found/);
+    for (const [who, sid, mid] of cases) for (const call of Object.values(four(who, sid, mid))) expect(await call().then(() => "allowed", (e: Error) => e.message)).toBe(unknown);
   });
   test("turns rewound away do not count as a restore point: rewind to before M2, a quiet M4, then rewind or fork at M4 keeps the files of M1 only", async () => {
     // WAITS ON THE LIB if red: checkpointBefore must skip turns a rewind hid (Phase 2, 974a0f0bc).
