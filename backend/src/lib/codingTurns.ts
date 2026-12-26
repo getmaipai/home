@@ -36,7 +36,7 @@ import { readLastErrorStopFromParts, readLastUserTextFromParts, readQuestionPart
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 import { attachmentPart, fileNoteFor, takesBlocks, type PreparedAttachment } from "@/lib/codingAttachments";
-import { forgetAttachments, forgetSessionAttachments, loadAttachments, saveAttachments } from "@/lib/codingAttachmentStore";
+import { forgetAttachments, loadAttachments, saveAttachments } from "@/lib/codingAttachmentStore";
 import { measureFirstClosing } from "@/lib/codingInstructions";
 import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
@@ -229,7 +229,13 @@ export function expirePausedSessions(now: number): number {
 
 /** Writes the messages typed while the agent worked into the transcript and clears the queue, so a Pause loses none of them across a restart. */
 function holdPaused(sessionId: string, personId: string): void {
-  for (const m of listQueue(sessionId)) appendCodingMessage({ sessionId, personId, role: "user", parts: [{ type: "text", text: m.text }] });
+  // Pause keeps what was attached to the held messages: the notes go in the transcript and the files wait for Resume, which sends them.
+  const worker = getSessionRow(personId, sessionId)?.worker; const held: PreparedAttachment[] = loadAttachments(sessionId, "held") ?? [];
+  for (const m of listQueue(sessionId)) {
+    const attached = loadAttachments(sessionId, `q-${m.id}`) ?? []; held.push(...attached);
+    appendCodingMessage({ sessionId, personId, role: "user", parts: [{ type: "text", text: m.text }, ...attached.map((a) => attachmentPart(a, worker))] });
+  }
+  saveAttachments(sessionId, "held", held);
   clearQueue(sessionId);
   updateSession(sessionId, { state: "paused", lastActivityAt: new Date().toISOString() });
   log("session_paused", { id: "none", sessionId, personId });
@@ -252,7 +258,10 @@ export function resumeSession(person: PersonRow, sessionId: string): { turn_id: 
   const row = getSessionRow(person.id, sessionId);
   if (!row || row.state !== "paused") return null;
   updateSession(sessionId, { state: "idle" });
-  return submitTurn(person, sessionId, "Continue where you left off.");
+  const held = loadAttachments(sessionId, "held");
+  const turn = submitTurn(person, sessionId, "Continue where you left off.", held?.length ? { attachments: held } : {});
+  forgetAttachments(sessionId, "held");
+  return turn;
 }
 
 function settle(turn: Turn, state: TurnState): void {
@@ -553,7 +562,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   turns.set(turn.id, turn);
   startTaint(sessionId, computerOfEnvironment(session.environmentId) ? "github" : (session.repo as { kind?: string }).kind ?? "none");
   // A retry runs the message already in the transcript again: it is not written twice.
-  if (!opts.retry) saveAttachments(`last-${sessionId}`, opts.attachments ?? []);
+  if (!opts.retry) saveAttachments(sessionId, "last", opts.attachments ?? []);
   if (!opts.retry) appendCodingMessage({ sessionId, personId: person.id, role: "user", parts: [{ type: "text", text: message }, ...(opts.attachments ?? []).map((a) => attachmentPart(a, session.worker))] });
   const now = new Date().toISOString();
   updateSession(sessionId, { state: "queued", lastActivityAt: now, ...(opts.retry ? { lastOpenedAt: now } : {}) });
@@ -599,7 +608,7 @@ export function queueFirstCodingMessage(personId: string, sessionId: string, tex
 export function startFirstCodingMessage(personId: string, sessionId: string): void { advanceQueue(sessionId, personId); }
 function removeFromQueue(sessionId: string, messageId: string): boolean {
   if (!listQueue(sessionId).some((m) => m.id === messageId)) return false;
-  forgetAttachments(`q-${messageId}`);
+  forgetAttachments(sessionId, `q-${messageId}`);
   db.delete(codingQueuedMessages).where(and(eq(codingQueuedMessages.sessionId, sessionId), eq(codingQueuedMessages.id, messageId))).run();
   resequence(sessionId);
   return true;
@@ -607,7 +616,7 @@ function removeFromQueue(sessionId: string, messageId: string): boolean {
 function takeFirstFromQueue(sessionId: string): (QueuedMessage & { attachments?: PreparedAttachment[] }) | null {
   const [next] = listQueue(sessionId);
   if (!next) return null;
-  const attachments = loadAttachments(`q-${next.id}`);
+  const attachments = loadAttachments(sessionId, `q-${next.id}`);
   removeFromQueue(sessionId, next.id);
   return attachments?.length ? { ...next, attachments } : next;
 }
@@ -622,7 +631,7 @@ function moveToFrontOfQueue(sessionId: string, messageId: string): boolean {
   return true;
 }
 function clearQueue(sessionId: string): void {
-  for (const m of listQueue(sessionId)) forgetAttachments(`q-${m.id}`);
+  for (const m of listQueue(sessionId)) forgetAttachments(sessionId, `q-${m.id}`);
   db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, sessionId)).run();
 }
 function advanceQueue(sessionId: string, personId: string): void {
@@ -643,7 +652,7 @@ export function sendMessage(person: PersonRow, sessionId: string, message: strin
   const waiting = listQueue(sessionId).length;
   if (waiting >= MAX_QUEUED_MESSAGES) throw new CodingSessionError("busy", "Too many messages are waiting in this session. Wait for the agent to catch up, or take one back.");
   const { id, position } = pushToQueue(sessionId, person.id, message);
-  if (attachments?.length) saveAttachments(`q-${id}`, attachments);
+  if (attachments?.length) saveAttachments(sessionId, `q-${id}`, attachments);
   appendLogLine(`coding message_queued session=${sessionId} person=${person.id} waiting=${position}`);
   if (!busy) advanceQueue(sessionId, person.id);
   return { queued_message_id: id, position };
@@ -670,7 +679,7 @@ export function retryLastTurn(person: PersonRow, sessionId: string): { turn_id: 
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const text = session.state === "failed" || session.state === "idle" ? (readLastErrorStopFromParts(person.id, sessionId, person) ? readLastUserTextFromParts(person.id, sessionId, person) : null) : null;
   if (text === null) throw new CodingSessionError("bad_input", "There is nothing to retry in this session. Send a new message instead.");
-  const kept = loadAttachments(`last-${sessionId}`);
+  const kept = loadAttachments(sessionId, "last");
   return submitTurn(person, sessionId, text, { retry: true, ...(kept?.length ? { attachments: kept } : {}) });
 }
 /** W1-F: Resume after a stop. One new turn that asks the agent to carry on from where it stopped. Owner only, like every route here. */
@@ -816,7 +825,6 @@ export async function undoToCheckpoint(person: PersonRow, sessionId: string, che
 /** Stops anything running, clears the waiting messages and starts destroying the sandbox. The promise ends when the sandbox answers. */
 function endSession(person: Pick<PersonRow, "id">, sessionId: string): Promise<void> {
   stopCodingSession(person, sessionId);
-  forgetSessionAttachments(sessionId, listQueue(sessionId).map((m) => m.id));
   clearQueue(sessionId); // W3-H: a deleted session keeps no waiting messages, in the trash or out of it
   return (async () => { try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ } })();
 }

@@ -31,6 +31,8 @@ export const RETENTION_POINTS: readonly RetentionPoint[] = [
   // only for adults, and the importer refuses any non-adult owner and any temporary conversation), so no minor band or temporary chat can
   // reach these writers. The move's audit row is the admin's counts-only record, never message content.
   { id: "code_transcript", class: "transcript", guard: "lib/codingTranscriptImport.ts", writers: ["lib/codingTranscriptImport.ts", "lib/codingTurnRows.ts"] },
+  // Pictures and files attached to a Code message wait on disk for a queued message, Retry or Resume; saved only through mayRetain("attachment"), removed with the session purge and the person.
+  { id: "code_attachment", class: "attachment", guard: "lib/codingAttachmentStore.ts", writers: [] },
   { id: "code_transcript_audit", class: "tool_audit", guard: "lib/codingTranscriptMove.ts", writers: ["lib/codingTranscriptMove.ts"] },
 ];
 

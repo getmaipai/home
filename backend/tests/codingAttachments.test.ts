@@ -9,6 +9,15 @@ import { TestClient } from "./client";
 import { codingWorkspace } from "@/lib/codingShare";
 import { attachmentBlocks, attachmentNoticeFor, fileOutsideFolder, MAX_ATTACHMENTS, takesBlocks } from "@/lib/codingAttachments";
 import { forgetAttachments, loadAttachments, saveAttachments } from "@/lib/codingAttachmentStore";
+import { pauseSession, resumeSession, deleteCodingSession } from "@/lib/codingTurns";
+import { createCodingSession } from "@/lib/codingSessions";
+import { deletePerson } from "@/lib/personLifecycle";
+import { trashProvider } from "@/lib/trash/registry";
+import "@/lib/trash/codingSessions";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { owner, person } from "./codingRig";
 
 let restore: (() => void) | null = null;
 afterEach(() => { restore?.(); restore = null; });
@@ -101,9 +110,9 @@ describe("the local coder", () => {
 
 describe("kept attachments and workers", () => {
   test("a saved attachment set survives a reload from disk until it is forgotten (a restart keeps a waiting message's pictures)", () => {
-    saveAttachments("q-test1", [{ kind: "image", name: "a.png", mime: "image/png", data: PNG, bytes: 70 }]);
-    expect(loadAttachments("q-test1")).toEqual([{ kind: "image", name: "a.png", mime: "image/png", data: PNG, bytes: 70 }]);
-    forgetAttachments("q-test1"); expect(loadAttachments("q-test1")).toBeUndefined();
+    saveAttachments("csess-t1", "q-test1", [{ kind: "image", name: "a.png", mime: "image/png", data: PNG, bytes: 70 }]);
+    expect(loadAttachments("csess-t1", "q-test1")).toEqual([{ kind: "image", name: "a.png", mime: "image/png", data: PNG, bytes: 70 }]);
+    forgetAttachments("csess-t1", "q-test1"); expect(loadAttachments("csess-t1", "q-test1")).toBeUndefined();
   });
   test("only Claude Code and Codex take blocks; Claude API and the local coder get no provider label for files they only see by name", () => {
     expect(takesBlocks("claude-code") && takesBlocks("codex")).toBe(true);
@@ -146,5 +155,45 @@ describe("nothing attached is lost silently", () => {
     await until(() => rig.agent.calls.some((c) => c.message.includes("waiting")));
     expect(rig.agent.calls.find((c) => c.message.includes("waiting"))!.message).toContain("docs/a.md");
     rig.agent.finishAll(); await idle(client, id);
+  });
+});
+
+describe("Pause, purge and the person's removal", () => {
+  const PIC = [{ kind: "image" as const, name: "a.png", mime: "image/png", data: PNG, bytes: 70 }];
+  test("Pause keeps a waiting message's attachments for Resume", async () => {
+    const rig = startRig(); restore = rig.restore; const client = new TestClient();
+    await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const sage = db.select().from(people).where(eq(people.displayName, "Sage")).get() as never;
+    const { id } = (await (await client.post("/api/code/sessions", input({ mode: "ask" }))).json()) as { id: string };
+    await client.post(`/api/code/sessions/${id}/messages`, { text: "running" });
+    await client.post(`/api/code/sessions/${id}/messages`, { text: "waiting", attachments: [{ kind: "file", name: "a.md", path: "docs/a.md" }] });
+    expect(pauseSession(sage, id)).toBe("pausing"); rig.agent.finishAll();
+    await until(() => loadAttachments(id, "held") !== undefined);
+    expect(loadAttachments(id, "q-x")).toBeUndefined();
+    const transcript = JSON.stringify(await (await client.get(`/api/code/sessions/${id}/messages`)).json());
+    expect(transcript).toContain('"type":"attachment"'); expect(transcript).toContain("a.md");
+    await until(async () => ((await (await client.get(`/api/code/sessions/${id}`)).json()) as { session: { state: string } }).session.state === "paused");
+    expect(resumeSession(sage, id)).not.toBeNull();
+    await until(() => rig.agent.calls.some((c) => c.message.includes("Continue where you left off")));
+    expect(rig.agent.calls.find((c) => c.message.includes("Continue"))!.message).toContain("docs/a.md");
+    expect(loadAttachments(id, "held")).toBeUndefined();
+    rig.agent.finishAll(); await idle(client, id);
+  });
+  test("deleting a person removes their saved attachments and leaves everyone else's", () => {
+    const rig = startRig(); restore = rig.restore;
+    const admin = owner(); const target = person("adult"); const other = person("adult");
+    const a = createCodingSession(target, input()); const b = createCodingSession(other, input());
+    saveAttachments(a.id, "last", PIC); saveAttachments(b.id, "last", PIC);
+    expect(deletePerson(admin, target.id).ok).toBe(true);
+    expect(loadAttachments(a.id, "last")).toBeUndefined(); expect(loadAttachments(b.id, "last")).toHaveLength(1);
+  });
+  test("the final purge of a trashed session removes its saved attachments; a plain delete keeps Retry's copy for a restore", async () => {
+    const rig = startRig(); restore = rig.restore;
+    const actor = person("adult"); const s = createCodingSession(actor, input());
+    saveAttachments(s.id, "last", PIC);
+    await deleteCodingSession(actor, s.id);
+    expect(loadAttachments(s.id, "last")).toHaveLength(1);
+    expect(trashProvider("coding_session")!.purge(actor, s.id)).toBe(true);
+    expect(loadAttachments(s.id, "last")).toBeUndefined();
   });
 });
