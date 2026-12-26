@@ -1,8 +1,11 @@
 // The one definition of a worker's usage meters. The sidebar's usage block and the worker picker both render from workerUsage(), so a limit
-// reads the same in both places. Phase 1 reads the Accounts fixture; the swap to GET /api/code/accounts/limits changes only workerUsage()
-// below (the fixture path stays behind it). A worker with no limits, or no ready account, has windows null and state "unavailable": no meter.
+// reads the same in both places. The numbers come only from what the hub reports (each outside worker's options route carries its limit
+// windows); there is no fixture here. A worker that reports no limit window, is not ready, or is the local coder (no quota, no cost) has
+// windows null and state "unavailable": no meter.
 import { i18n } from "@lingui/core";
-import { AGENT_ACCOUNTS, AGENT_USAGE, type AgentId } from "@/apps/settings/agentAccountsFixture";
+import type { WorkerOptions } from "@/apps/code/codeApi";
+
+export type AgentId = "local" | "claude-code" | "codex" | "claude-api";
 
 export type WorkerUsageState = "ok" | "near" | "capped" | "unavailable";
 export type LimitWindowName = "5 hour" | "weekly";
@@ -26,14 +29,15 @@ export interface WorkerUsage {
   state: WorkerUsageState;
 }
 
-export interface UsageSource { id: AgentId; name: string; ready: boolean; limits: readonly { label: string; percent: number; resets: string }[] }
+/** `resets` is empty when the hub does not say when the window refills. */
+export interface UsageSource { id: AgentId; name: string; ready: boolean; limits: readonly { label: string; percent: number; resets?: string }[] }
 
 const NEAR_AT = 80;
 export const limitState = (usedPct: number): Exclude<WorkerUsageState, "unavailable"> => (usedPct >= 100 ? "capped" : usedPct >= NEAR_AT ? "near" : "ok");
 const RANK: Record<WorkerUsageState, number> = { unavailable: 0, ok: 1, near: 2, capped: 3 };
 
 /** A label that names neither window is not a meter: null, never guessed as weekly. */
-const windowName = (label: string): LimitWindowName | null => (/\b(5|five)[- ]?h(ou)?r/i.test(label) ? "5 hour" : /week|7[- ]?day/i.test(label) ? "weekly" : null);
+const windowName = (label: string): LimitWindowName | null => (/\b(5|five)[-_ ]?h(ou)?r/i.test(label) ? "5 hour" : /week|7[-_ ]?day|seven/i.test(label) ? "weekly" : null);
 
 function toWindow(limit: UsageSource["limits"][number]): UsageWindow | null {
   const usedPct = Math.round(limit.percent);
@@ -42,7 +46,7 @@ function toWindow(limit: UsageSource["limits"][number]): UsageWindow | null {
   return {
     window, usedPct, state: limitState(usedPct),
     words: i18n._({ id: "{percent}% of the {window} limit used", message: "{percent}% of the {window} limit used", values: { percent: usedPct, window: window === "5 hour" ? i18n._({ id: "5 hour", message: "5 hour" }) : i18n._({ id: "weekly", message: "weekly" }) } }),
-    resets: i18n._({ id: "Resets {when}", message: "Resets {when}", values: { when: limit.resets } }),
+    resets: limit.resets ? i18n._({ id: "Resets {when}", message: "Resets {when}", values: { when: limit.resets } }) : "",
   };
 }
 
@@ -55,11 +59,16 @@ export function buildWorkerUsage(sources: readonly UsageSource[]): WorkerUsage[]
   });
 }
 
-/** Per-worker usage for a person. Coding off: nothing, so no meter shows anywhere. */
-export function workerUsage(codingOn: boolean): WorkerUsage[] {
+/** What the hub reported, per outside worker (the same options the picker already loads). Absent or null means it reported nothing. */
+export type LiveUsage = Partial<Record<"claude-code" | "codex", Pick<WorkerOptions, "state" | "limits"> | undefined>>;
+const NAMES: readonly { id: "claude-code" | "codex"; name: string }[] = [{ id: "claude-code", name: "Claude Code" }, { id: "codex", name: "Codex" }];
+
+/** Per-worker usage for a person. Coding off, or nothing reported: no meter anywhere. The local coder never has one. */
+export function workerUsage(codingOn: boolean, live: LiveUsage = {}): WorkerUsage[] {
   if (!codingOn) return [];
-  return buildWorkerUsage(AGENT_ACCOUNTS.map((account) => ({
-    id: account.id, name: account.name, ready: account.status !== "setup",
-    limits: AGENT_USAGE.find((usage) => usage.id === account.id)?.limits ?? [],
-  })));
+  return buildWorkerUsage(NAMES.map(({ id, name }) => {
+    const reported = live[id];
+    return { id, name, ready: reported?.state === "ready",
+      limits: (reported?.limits?.windows ?? []).map((w) => ({ label: windowName(w.window) ? w.window : w.label, percent: w.used_percent })) };
+  }));
 }

@@ -51,7 +51,7 @@ test("the Code group lists four agents; the one without an account is not ready"
   expect(agents[0]!.defaultModel).toBe("standard");
   expect(agents[1]!.models.map((m) => m.label)).toEqual(["Fable 5.2", "Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]);
   expect(agents[1]!.efforts).toEqual(["low", "medium", "high", "xhigh", "max"]);
-  expect(agents[1]!.meters[0]!.percent).toBe(23);
+  expect(agents.every((a) => a.meters.length === 0 && !/[%$]/.test(a.usage))).toBe(true);
 });
 
 test("slash commands are mode, model, stop, new, plan", () => {

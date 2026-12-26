@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 
 // COMPOSER-PICK-01 (Phase 1, UI and local state only): the one small "Auto" control left of Send says who answers the next message.
 // Chat choices are the shipped Answer style (Instant, Thinking); Code agents exist only for a person with coding on.
-// Agent accounts, usage and models are FIXTURES until the agent adapters land (Phase 2). The last pick becomes the person's default
+// The model and effort lists are fallbacks the hub's lists replace; no fallback carries a usage figure or a cost (usage comes only from workerUsage()). The last pick becomes the person's default
 // for new chats, kept in this browser (no new permission or preference storage in Phase 1).
 
 export type CodeAgentId = "local" | "claude-code" | "codex" | "claude-api";
@@ -46,18 +46,15 @@ export function codeAgentFixtures(): readonly CodeAgentFixture[] {
     { id: "local", name: words("Local coder", "Local coder"), note: words("Stays on this Home.", "Stays on this Home."), ready: true, usage: words("stays home", "stays home"),
       models: [{ value: "standard", label: words("Standard", "Standard"), detail: words("everyday coding", "everyday coding") }, { value: "boost", label: words("Boost", "Boost"), detail: words("harder tasks", "harder tasks") }, { value: "max", label: words("Max", "Max"), detail: words("the strongest", "the strongest") }],
       efforts: [], defaultModel: "standard", defaultEffort: "medium", meters: [] },
-    { id: "claude-code", name: "Claude Code", note: words("Your Claude plan", "Your Claude plan"), ready: true, usage: "41%",
+    { id: "claude-code", name: "Claude Code", note: words("Your Claude plan", "Your Claude plan"), ready: true, usage: "",
       models: [{ value: "fable-5.2", label: "Fable 5.2", detail: words("most capable", "most capable") }, { value: "opus-5.5", label: "Opus 5.5", detail: words("hard problems", "hard problems") }, { value: "sonnet-5.5", label: "Sonnet 5.5", detail: words("everyday coding", "everyday coding") }, { value: "haiku-5.5", label: "Haiku 5.5", detail: words("fast and light", "fast and light") }],
-      efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "high",
-      meters: [{ id: "week", label: words("Weekly limit", "Weekly limit"), value: words("23% used", "23% used"), percent: 23 }] },
-    { id: "codex", name: "Codex", note: words("Your ChatGPT plan", "Your ChatGPT plan"), ready: true, usage: "18%",
+      efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "high", meters: [] },
+    { id: "codex", name: "Codex", note: words("Your ChatGPT plan", "Your ChatGPT plan"), ready: true, usage: "",
       models: [{ value: "gpt-6-luna", label: "GPT-6 Luna", detail: words("listed by Codex", "listed by Codex") }],
-      efforts: ["low", "medium", "high", "xhigh"], defaultModel: "gpt-6-luna", defaultEffort: "medium",
-      meters: [{ id: "week", label: words("Week", "Week"), value: words("18% used", "18% used"), percent: 18 }] },
+      efforts: ["low", "medium", "high", "xhigh"], defaultModel: "gpt-6-luna", defaultEffort: "medium", meters: [] },
     { id: "claude-api", name: "Claude API", note: words("Pay per use", "Pay per use"), ready: false, usage: "",
       models: [{ value: "opus-5.5", label: "Opus 5.5" }, { value: "sonnet-5.5", label: "Sonnet 5.5" }, { value: "haiku-5.5", label: "Haiku 5.5" }],
-      efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "medium",
-      meters: [{ id: "month", label: words("This month", "This month"), value: "$6.20" }, { id: "session", label: words("This session", "This session"), value: "$0.00" }] },
+      efforts: ["low", "medium", "high", "xhigh", "max"], defaultModel: "sonnet-5.5", defaultEffort: "medium", meters: [] },
   ];
 }
 

@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import type { ComposerPickerGroup, ComposerPickerItem } from "@maipai/ui/src/elements/composer-agent-picker";
 import { WORKER_ICON } from "@/shell/composer/workerIcons";
-import { workerUsage, type WorkerUsage } from "@/shell/composer/workerUsage";
+import type { WorkerUsage } from "@/shell/composer/workerUsage";
 import { codeAgentFixtures, mergeLiveAgents, PERMISSION_MODES, permissionWords, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
 export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
@@ -14,13 +14,13 @@ const EFFORT_WORDS: Record<Effort, string> = { low: "low", medium: "medium", hig
 function usageWords(agent: CodeAgentFixture, usage: WorkerUsage | undefined): Pick<ComposerPickerItem, "meta" | "metaHint" | "description"> {
   const first = usage?.windows?.[0];
   if (!first) return { description: agent.usage };
-  return { meta: i18n._({ id: "{percent}% used", message: "{percent}% used", values: { percent: first.usedPct } }), metaHint: `${first.words}. ${first.resets}` };
+  return { meta: i18n._({ id: "{percent}% used", message: "{percent}% used", values: { percent: first.usedPct } }), metaHint: [first.words, first.resets].filter(Boolean).join(". ") };
 }
 
-/** The detail panel's meters, from the same windows as the row. A worker with no limits keeps its own (the API's spend lines). */
+/** The detail panel's meters, from the same windows as the row. A worker with no reported limit has none: never a stand-in figure. */
 function detailMeters(agent: CodeAgentFixture, usage: WorkerUsage | undefined): CodeAgentFixture["meters"] {
-  if (!usage?.windows) return agent.meters;
-  return usage.windows.map((w) => ({ id: w.window, label: w.window === "5 hour" ? i18n._({ id: "5 hour limit", message: "5 hour limit" }) : i18n._({ id: "Weekly limit", message: "Weekly limit" }), value: `${w.words}. ${w.resets}`, percent: w.usedPct }));
+  if (!usage?.windows) return [];
+  return usage.windows.map((w) => ({ id: w.window, label: w.window === "5 hour" ? i18n._({ id: "5 hour limit", message: "5 hour limit" }) : i18n._({ id: "Weekly limit", message: "Weekly limit" }), value: [w.words, w.resets].filter(Boolean).join(". "), percent: w.usedPct }));
 }
 
 /** What the sheet shows around a worker: `locked` is a started session (the worker row alone, with one line saying so); `permissions` is false where the footer already holds the mode. */
@@ -50,11 +50,11 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
 }
 
 /** The picker's groups: Auto; "On this Home" (the Answer style choices and the local coder); "Outside agents". Code rows only for coding-on people. */
-export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly CodeAgentFixture[]; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers; show?: PickerShow }): ComposerPickerGroup[] {
+export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly CodeAgentFixture[]; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers; show?: PickerShow; usage?: readonly WorkerUsage[] }): ComposerPickerGroup[] {
   const { codingOn, choice, chat, handlers } = opts;
   const show = opts.show ?? SHOW_ALL;
   const agents = codingOn ? opts.agents ?? mergeLiveAgents(codeAgentFixtures(), {}) : [];
-  const usage = workerUsage(codingOn);
+  const usage = codingOn ? opts.usage ?? [] : [];
   const local = agents.find((agent) => agent.id === "local");
   const outside = agents.filter((agent) => agent.id !== "local");
   // A started session cannot change worker: its one row, nothing to pick instead.
