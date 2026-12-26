@@ -38,6 +38,7 @@ import type { PersonRow } from "@/types";
 import { measureFirstClosing } from "@/lib/codingInstructions";
 import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
+import { runWithIdleWatch } from "@/lib/codingLocalWatch";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
 export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
@@ -413,7 +414,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     } };
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
-    const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host });
+    const result = await runWithIdleWatch({ sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal, host: watchedHost }) });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {
