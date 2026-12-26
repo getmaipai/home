@@ -18,6 +18,12 @@ import type { AcpLaunch } from "@/lib/codingAcpClient";
 export const FENCE_RUNTIME = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
 /** What the Codex adapter must be started with inside the fence for its host-sandbox preset to be offered (Codex's own sandbox cannot start inside another). */
 export const CODEX_FENCED_ENV = { CODEX_ACP_EXTERNAL_SANDBOX: "true" } as const;
+/** Where the system keeps its trusted certificates as one file (macOS, Debian and Ubuntu, Fedora). */
+const CA_BUNDLES = ["/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt"];
+export function fenceCaBundle(exists: (path: string) => boolean = existsSync): string | null { return CA_BUNDLES.find((p) => exists(p)) ?? null; }
+/** What a fenced Codex is started with. Measured on the real signed-in Codex (2026-12-26): inside the fence it cannot ask the operating system for its trusted
+ * certificates, so every connection to its own service failed and the person saw "could not reach"; named the system's certificate file, it connects. */
+export function codexFencedEnv(caFile: string | null = fenceCaBundle()): Record<string, string> { return { ...CODEX_FENCED_ENV, ...(caFile ? { SSL_CERT_FILE: caFile } : {}) }; }
 export type FenceWorker = "claude-code" | "codex";
 
 /** The only hosts each worker may reach: the provider the person signed in to. Anything else is refused by the runtime's proxy. */
@@ -134,7 +140,7 @@ export function createFence(opts: FenceOptions): CodingFence {
       const file = join(dir, "settings.json");
       writeFileSync(file, JSON.stringify(settings), { mode: 0o600 }); chmodSync(file, 0o600);
       return {
-        launch: { cmd: srtPath(acpRoot), args: ["-s", file, "--", launch.cmd, ...launch.args], ...(launch.env || ctx.worker === "codex" ? { env: { ...(launch.env ?? {}), ...(ctx.worker === "codex" ? CODEX_FENCED_ENV : {}) } } : {}) },
+        launch: { cmd: srtPath(acpRoot), args: ["-s", file, "--", launch.cmd, ...launch.args], ...(launch.env || ctx.worker === "codex" ? { env: { ...(launch.env ?? {}), ...(ctx.worker === "codex" ? codexFencedEnv() : {}) } } : {}) },
         dispose: () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* a leftover settings file holds only paths */ } },
       };
     },

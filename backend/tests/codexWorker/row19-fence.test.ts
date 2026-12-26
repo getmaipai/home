@@ -4,6 +4,7 @@
 // What the fence itself keeps out (Home's data, another person's config home and workspace) is proven where the fence is built.
 import { describe, expect, test } from "bun:test";
 import { CODEX_FENCED_ENV, codexModeFor } from "@/lib/codingAcpCodex";
+import { codexFencedEnv, fenceCaBundle } from "@/lib/codingFence";
 import { answerTo, codexRig, configSent, recorded, updatesOf } from "./fixture";
 
 const statuses = (name: string): string[] => updatesOf(recorded(name)).filter((u) => u.sessionUpdate === "tool_call" || u.sessionUpdate === "tool_call_update").map((u) => u.status);
@@ -23,6 +24,11 @@ describe("Codex row 19: inside the fence", () => {
   });
   test("inside the fence every Home mode uses the host sandbox preset; Codex's full access is never sent there", async () => {
     expect(CODEX_FENCED_ENV).toEqual({ CODEX_ACP_EXTERNAL_SANDBOX: "true" });
+    // Measured on the real signed-in Codex: inside the fence it cannot read the system's trusted certificates, so it is given the certificate file by name.
+    expect(codexFencedEnv("/etc/ssl/cert.pem")).toEqual({ CODEX_ACP_EXTERNAL_SANDBOX: "true", SSL_CERT_FILE: "/etc/ssl/cert.pem" });
+    expect(codexFencedEnv(null)).toEqual({ CODEX_ACP_EXTERNAL_SANDBOX: "true" });
+    expect(fenceCaBundle((p) => p === "/etc/ssl/certs/ca-certificates.crt")).toBe("/etc/ssl/certs/ca-certificates.crt");
+    expect(fenceCaBundle(() => false)).toBeNull();
     for (const mode of ["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access", "nonsense"]) expect(codexModeFor(mode, true).mode).toBe("external-sandbox");
     expect(codexModeFor("plan", true).plan).toBe(true);
     const rig = codexRig("start", { hooks: { modeOf: () => "full_access", fenced: () => true } });
