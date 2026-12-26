@@ -160,7 +160,7 @@ test("search returns up to 50 newest rows and says so when the cap is reached", 
   const text = textOf(outcome);
   // 50 row lines plus the closing notice line.
   expect(text.split("\n")).toHaveLength(51);
-  expect(text.startsWith("m1 | 2026-12-01 | sender0@example.com | Topic 1 | unread")).toBe(true);
+  expect(text.startsWith("m1 | Tue 2026-12-01 | sender0@example.com | Topic 1 | unread")).toBe(true);
   expect(text).toContain("Body action 1.");
   expect(text.endsWith("Showing the newest 50 of 50 matches. Searching again with before set to 2026-12-01 gets more.")).toBe(true);
   expect(fake.closed).toBe(1);
@@ -198,7 +198,7 @@ test("search shortens previews before dropping rows to keep result text bounded 
   expect(text).not.toContain("482913");
   expect(text.length).toBeLessThanOrEqual(6000);
   expect(text).toContain("Showing the newest 50 of 50 matches.");
-  expect(text).toContain("m50 | 2026-12-01");
+  expect(text).toContain("m50 | Tue 2026-12-01");
 });
 
 test("search reports rows dropped from fewer than 50 long matches", async () => {

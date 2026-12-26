@@ -200,7 +200,7 @@ export type ModelOutput =
 
 import { TOOL_GUIDANCE } from "../toolGuidance";
 import { approvedConnectorTools } from "@/lib/mcp/registry";
-import { hasSuccessfulAccountRead, isAllowedAccountReadCall } from "../accountReadFollowup";
+import { accountReadOnlyTools, hasSuccessfulAccountRead, isAllowedAccountReadCall } from "../accountReadFollowup";
 
 export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState): ToolSpec | null {
   if ((id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID) && !state?.voiceoverAllowed) return null;
@@ -1324,14 +1324,15 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     const failures = state.outcomes.filter(lookupMissed).map((o) => ({ tool: o.packageId, kind: lookupMissKind(o) }));
     const retrying = retryInstruction(promptSurfaceClass, input.utterance, failures);
     messages = [...state.messages, markRetryMessage({ role: "user", content: promptSurfaceClass === "written" ? retrying : `${planLineForTurnMachine(state.plan, state.signal, promptSurfaceClass)} ${retrying}` }, state.outcomes.length)];
-    tools = retryTools(state.lastTools, state.temporary);
+    const retrySet = retryTools(state.lastTools, state.temporary);
+    tools = hasSuccessfulAccountRead(state.outcomes)
+      ? accountReadOnlyTools(retrySet).map(readOnlyAccountTool)
+      : retrySet;
     tool_choice = "auto";
   } else if (accountFollowup) {
     const reads = state.outcomes.filter((outcome) => outcome.status === "succeeded" && (outcome.packageId === MAIL_TOOL_ID || outcome.packageId === CALENDAR_TOOL_ID));
     messages = [...state.messages, toolCallAssistantMessage(reads), ...toolResultMessages(reads), { role: "user", content: "Use the account results above to answer. If another account lookup is needed, make only a mail or calendar read call. Otherwise answer now." }];
-    tools = state.lastTools
-      .filter((tool) => ["list", "free", "search", "read", "who"].some((action) => isAllowedAccountReadCall(tool.id, { action })))
-      .map(readOnlyAccountTool);
+    tools = accountReadOnlyTools(state.lastTools).map(readOnlyAccountTool);
     tool_choice = tools.length > 0 ? "auto" : undefined;
   } else if (continuing) {
     // RESEARCH-TIER-01: a later tool round of a Thinking or Max turn. The turn's first messages, then every search so far

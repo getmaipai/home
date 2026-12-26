@@ -16,3 +16,5 @@ export const EFFECT_NOTHING_LINES = {
   memory_saved: "I haven't saved that as a memory.",
   memory_forgotten: "I haven't forgotten anything. Say \"forget that\" and I will.",
 } as const;
+
+export const MAIL_SEARCH_CAP_LINE = /*i18n*/ "Only the 50 newest mail matches were seen.";

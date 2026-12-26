@@ -70,6 +70,7 @@ describe("account read follow-up through the turn machine", () => {
         expect(outcomes.filter((o) => o.packageId === "mail").map((o) => o.args?.action)).toEqual(["search", "read"]);
         expect(outcomes.filter((o) => o.packageId === "mail").every((o) => o.status === "succeeded")).toBe(true);
         expect(result.value.reply.text).toContain("permission form is due Friday");
+        expect(result.value.reply.text).toContain("Only the 50 newest mail matches were seen.");
         expect(result.value.reply.text).not.toContain("I did not look at your calendar");
       }
     });

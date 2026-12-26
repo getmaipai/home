@@ -188,7 +188,7 @@ function isoLocal(d: Date): string {
 }
 /** "Wed" for a local date, so the model never has to guess the weekday of a bare date. */
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-function weekdayOf(d: Date): string {
+export function weekdayOf(d: Date): string {
   return WEEKDAY[d.getDay()] ?? "";
 }
 /** Local midnight instant of a YYYY-MM-DD day (a date-only string would be read as UTC). */

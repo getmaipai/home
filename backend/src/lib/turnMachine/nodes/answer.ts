@@ -6,6 +6,9 @@ import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
 import { checkEffects, checkWriteClaims, EFFECTS } from "../effectClaim";
+import { MAIL_SEARCH_CAP_LINE } from "../effectNothingLines";
+import { notificationLanguage } from "@/lib/i18nServer";
+import { resolveLocale } from "@/lib/locale";
 import { guardMemoryClaims, memoryClaimBacking } from "../memoryClaim";
 import { partsFor, type AnalysisClaim } from "../researchPipeline";
 import { completeBackground } from "@/lib/llm";
@@ -323,6 +326,14 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
           : accountCheck ? undefined : (["drafted"] as const);
         try { replyText = (await checkEffects(replyText, effectOutcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode, ...(only ? { only } : {}) })).text; } catch { /* leave the text as written */ }
         // A streamed turn's stored reply is what the gate released, so the guarded words ride on the state too.
+        state.effectCheckedText = replyText;
+      }
+      const cappedMailSearch = effectOutcomes.some((outcome) => outcome.packageId === "mail" && outcome.status === "succeeded" && outcome.args?.action === "search" && /\bShowing the newest 50 of \d+ matches\./.test(outcome.result?.reply?.text ?? ""));
+      if (cappedMailSearch && !/\b(?:only )?the newest 50 (?:mail )?matches\b|\b50 newest mail matches\b/i.test(replyText)) {
+        const capLine = notificationLanguage(resolveLocale(state.actor)) === "es" ? "Solo se vieron los 50 mensajes más recientes." : MAIL_SEARCH_CAP_LINE;
+        const addition = ` ${capLine}`;
+        state.streamGate?.push(addition);
+        replyText = `${replyText.trim()}${addition}`;
         state.effectCheckedText = replyText;
       }
       // DRAFT-OFFER-01: a draft offer is not a completed write.

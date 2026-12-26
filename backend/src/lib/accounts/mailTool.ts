@@ -16,6 +16,7 @@ import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
+import { weekdayOf } from "./calendarTool";
 import { capOutput, checkAddress, MailError, type MailAttachment, type MailCreds, type MailRow, type MailSearch, type MailSession } from "./mailSession";
 import { extractAttachmentText, MAIL_ATTACH_MAX_BYTES, type ExtractFailure } from "./mailAttachExtract";
 import { openMailSessionFor } from "./sessions";
@@ -223,6 +224,13 @@ function cell(redactor: ReturnType<typeof createInboundRedactor>, value: string)
   return redactor.redact(value.replace(/\s+/g, " ").trim()).slice(0, FIELD_MAX);
 }
 
+function mailDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(.*)$/.exec(value);
+  if (!match) return value;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return `${weekdayOf(date)} ${value}`;
+}
+
 function previewCell(redactor: ReturnType<typeof createInboundRedactor>, value: string): string {
   return redactor.redact(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).slice(0, PREVIEW_MAX);
 }
@@ -344,14 +352,14 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         stubs.set(key, rows);
         if (found.length === 0) return done(success(callId, "No mail matched.", input.action, []), true, 0);
         const cleanRows = found.map((row) => ({ ...row, from: cell(redactor, row.from), subject: cell(redactor, row.subject), preview: previewCell(redactor, row.preview ?? "") }));
-        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, row.date), row.from, row.subject, row.unread ? "unread" : "read", row.preview].join(" | "));
+        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, mailDate(row.date)), row.from, row.subject, row.unread ? "unread" : "read", row.preview].join(" | "));
         // The cap notice rides last so no character cut can drop it.
         const capped = found.length >= SEARCH_ROWS_MAX
           ? `Only the newest ${SEARCH_ROWS_MAX} matches are shown. Say so in the answer. Searching again with before set to ${cell(redactor, found[found.length - 1]!.date)} gets more.`
           : "";
         // Data rows reach the prompt as JSON, so from and subject go through the redactor here too;
         // the short-id map (rows) keeps the raw rows for read.
-        const dataRows = cleanRows.map((row, index): MailRow => ({ ...row, id: assigned[index]! }));
+        const dataRows = cleanRows.map((row, index): MailRow => ({ ...row, date: mailDate(row.date), id: assigned[index]! }));
         // Allocate the remaining result space across every row before dropping any. Long sender and
         // subject fields leave less room per preview; the preview still keeps at least 24 characters.
         const notice = (count: number) => `Showing the newest ${count} of ${found.length} matches. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;
