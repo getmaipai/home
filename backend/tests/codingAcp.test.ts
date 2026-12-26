@@ -227,7 +227,7 @@ describe("the ACP agent against a stub adapter", () => {
   });
   test("the adapter sees no hub secrets", () => {
     const env = adapterEnv({ PATH: "/bin", HOME: "/h", MAIPAI_SESSION_KEY_SECRET: "x", STACK_TOKEN: "y", OPENAI_API_KEY: "z" });
-    expect(env).toEqual({ PATH: "/bin", HOME: "/h" });
+    expect(env).toEqual({ PATH: "/bin" }); // HOME and the config homes come only from the person's own folder (codingOutsideIsolation.test.ts)
   });
   test("an ask reaches host.permit with the command; yes picks allow_once and the tool ends ok, no picks reject_once and it ends in error", async () => {
     for (const [answer, status, pick] of [["allow", "ok", "a1"], ["deny", "error", "r1"]] as const) {

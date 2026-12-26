@@ -39,6 +39,14 @@ const own = (covered: string): Route => ({ kind: "own", covered });
 const S = "/api/code/sessions/:id";
 
 const ROUTES: Record<string, Route> = {
+  "GET /api/code/accounts": own("the caller's own account states, read inside the caller's own config home"),
+  "GET /api/code/accounts/limits": own("the caller's own limits; the store is keyed by person"),
+  "GET /api/code/accounts/usage": own("the caller's own usage; the store is keyed by person"),
+  "POST /api/code/accounts/:agent/check": own("probes inside the caller's own config home (codingOutsideIsolation.test.ts)"),
+  "POST /api/code/accounts/:agent/connect": own("starts the sign-in inside the caller's own config home (codingOutsideIsolation.test.ts)"),
+  "DELETE /api/code/accounts/:agent/connect": own("removes only the caller's own config home for that program (codingOutsideIsolation.test.ts)"),
+  "PUT /api/code/accounts/:provider/key": own("the caller's own key; the store is keyed by person"),
+  "DELETE /api/code/accounts/:provider/key": own("the caller's own key; the store is keyed by person"),
   "GET /api/code/readiness": own("the hub's readiness line, no person's records"),
   "POST /api/code/sessions": own("another person's computer is refused as an environment"),
   "GET /api/code/sessions": own("lists"),

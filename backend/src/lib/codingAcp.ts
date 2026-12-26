@@ -7,6 +7,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
+import { personAgentEnv } from "@/lib/codingPersonHome";
 import { AcpClient, AcpError, type AcpLaunch, type AcpPermissionAsk } from "@/lib/codingAcpClient";
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWorker } from "@/lib/codingTurns";
@@ -182,6 +183,8 @@ export interface AcpAgentDeps {
   mayUseOutside(personId: string): boolean;
   store?: AcpSessionStore;
   env?: NodeJS.ProcessEnv;
+  /** Extra variables for one person's adapter, merged last over their config home (for example a worker's own home choice). Never the operator's. */
+  envFor?(personId: string): Record<string, string>;
   hooks?: AcpWorkerHooks;
   /** The person's model and effort choice for a session, read at every turn so a change mid-session applies from the next message. */
   choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
@@ -189,12 +192,12 @@ export interface AcpAgentDeps {
   mcpServers?(ctx: { personId: string; sessionId: string }): AcpMcpServer[];
 }
 
-/** What an adapter program may see: no hub secrets, only what a command line tool and its own login need. */
-const ENV_KEEP = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "TERM", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "SSL_CERT_FILE", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"];
-export function adapterEnv(source: NodeJS.ProcessEnv = process.env): Record<string, string> {
+/** What an adapter program may see: no hub secrets and never the operator's own login. Only what a command line tool needs to run; its HOME, XDG_*, CODEX_HOME and CLAUDE_CONFIG_DIR come from the person's own config home (`person`), and every provider variable of the hub's environment is dropped. */
+const ENV_KEEP = ["PATH", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "TERM", "SSL_CERT_FILE", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"];
+export function adapterEnv(source: NodeJS.ProcessEnv = process.env, person: Record<string, string> = {}): Record<string, string> {
   const out: Record<string, string> = {};
   for (const key of ENV_KEEP) if (typeof source[key] === "string") out[key] = source[key]!;
-  return out;
+  return { ...out, ...person };
 }
 
 export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
@@ -216,7 +219,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       const host: CodingHost = input.host;
       const wrote = new Set<string>(); let asks = 0; let acpId = ""; let live = false; let limits: ReturnType<typeof limitsOfUpdate> = [];
       const client = new AcpClient(launch(), {
-        cwd, env: adapterEnv(deps.env ?? process.env),
+        cwd, env: adapterEnv(deps.env ?? process.env, { ...personAgentEnv(personId), ...(deps.envFor?.(personId) ?? {}) }),
         handlers: {
           onUpdate: (u) => {
             if (!live) return;

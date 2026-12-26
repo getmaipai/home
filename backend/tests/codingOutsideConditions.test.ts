@@ -71,8 +71,10 @@ describe("conditions 4 and 5 (accounts): outside workers are off until the perso
   test("off by default: with no credential source, an adult's outside session is refused at send with a plain line, and the local coder is untouched", () => {
     setOutsideCredentialCheck(null);
     registerCodingAgent("codex", fakeAgent().agent);
-    const a = person("adult"); const s = createCodingSession(a, input({ worker: "codex" }));
-    expect(() => submitTurn(a, s.id, "hello")).toThrow(/Set up .* in Settings, Accounts/);
+    const a = person("adult");
+    expect(() => createCodingSession(a, input({ worker: "codex" }))).toThrow(/Not connected.*Settings, Accounts/);
+    setOutsideCredentialCheck(() => true); const s = createCodingSession(a, input({ worker: "codex" })); setOutsideCredentialCheck(null);
+    expect(() => submitTurn(a, s.id, "hello")).toThrow(/Not connected.*Settings, Accounts/);
     expect(() => submitTurn(a, createCodingSession(a, input()).id, "hello")).not.toThrow();
   });
   test("per person: one adult with a credential sends, another without is refused; the check receives that person and worker", () => {
@@ -80,19 +82,19 @@ describe("conditions 4 and 5 (accounts): outside workers are off until the perso
     setOutsideCredentialCheck((personId, worker) => { seen.push(`${personId}:${worker}`); return personId === withKey.id; });
     registerCodingAgent("codex", fakeAgent({ result: {} }).agent);
     const withKey = person("adult"); const without = person("adult");
-    const s1 = createCodingSession(withKey, input({ worker: "codex" })); const s2 = createCodingSession(without, input({ worker: "codex" }));
+    const s1 = createCodingSession(withKey, input({ worker: "codex" }));
+    expect(() => createCodingSession(without, input({ worker: "codex" }))).toThrow(/Accounts/);
     expect(() => submitTurn(withKey, s1.id, "hi")).not.toThrow();
-    expect(() => submitTurn(without, s2.id, "hi")).toThrow(/Accounts/);
-    expect(seen).toEqual([`${withKey.id}:codex`, `${without.id}:codex`]);
+    expect(seen).toEqual([`${withKey.id}:codex`, `${without.id}:codex`, `${withKey.id}:codex`]);
   });
   test("a credential removed after the session was made stops the next send (checked at every send)", () => {
     let has = true; setOutsideCredentialCheck(() => has);
     registerCodingAgent("claude-code", fakeAgent({ result: {} }).agent);
     const a = person("adult"); const s = createCodingSession(a, input({ worker: "claude-code" }));
     expect(() => submitTurn(a, s.id, "one")).not.toThrow();
-    has = false; rig.agent.finishAll();
-    const b = person("adult"); const t = createCodingSession(b, input({ worker: "claude-code" }));
-    expect(() => submitTurn(b, t.id, "two")).toThrow(/Accounts/);
+    rig.agent.finishAll(); has = false;
+    expect(() => submitTurn(a, s.id, "two")).toThrow(/Accounts/);
+    expect(() => createCodingSession(person("adult"), input({ worker: "claude-code" }))).toThrow(/Accounts/);
   });
 });
 

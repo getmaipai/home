@@ -4,6 +4,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
+import { disconnect, startConnect } from "@/lib/codingOutsideLogin";
 import { LOGIN_AGENTS, PROVIDERS, clearApiKey, credentialStatus, detectLogin, limitsFor, mayHaveExternalCredential, setApiKey, usageSummary } from "@/lib/codingAccounts";
 
 export const codingAccountsRoutes = apiRouter();
@@ -63,6 +64,27 @@ codingAccountsRoutes.openapi(checkR, async (c) => {
   if (!mayHaveExternalCredential(person)) return refuse(c) as never;
   c.header("cache-control", "no-store");
   return c.json(await detectLogin(person, c.req.valid("param").agent, { fresh: true }), 200);
+});
+
+const connectR = createRoute({ method: "post", path: "/{agent}/connect", tags: ["Code"], summary: "Start the program's own sign-in inside my own config home; returns the link or code to complete it (Home types no credential)", middleware: [requireAuth] as const,
+  request: { params: z.object({ agent: z.enum(LOGIN_AGENTS) }) },
+  responses: { ...ok(z.object({ url: z.string().nullable(), code: z.string().nullable() }), "The link or code to open."), ...errorResponses({ 401: "Not signed in", 403: "Adults only", 409: "The sign-in did not start" }) } });
+codingAccountsRoutes.openapi(connectR, async (c) => {
+  const person = c.get("person");
+  if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  c.header("cache-control", "no-store");
+  const r = await startConnect(person.id, c.req.valid("param").agent);
+  return r.ok ? c.json({ url: r.url, code: r.code }, 200) : (c.json({ error: r.message }, 409) as never);
+});
+const disconnectR = createRoute({ method: "delete", path: "/{agent}/connect", tags: ["Code"], summary: "Disconnect my account for this program: removes only my own config home for it", middleware: [requireAuth] as const,
+  request: { params: z.object({ agent: z.enum(LOGIN_AGENTS) }) },
+  responses: { ...ok(Agent, "The state after."), ...errorResponses({ 401: "Not signed in", 403: "Adults only" }) } });
+codingAccountsRoutes.openapi(disconnectR, async (c) => {
+  const person = c.get("person");
+  if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  const agent = c.req.valid("param").agent;
+  disconnect(person.id, agent);
+  return c.json(await detectLogin(person, agent, { fresh: true }), 200);
 });
 
 const usageR = createRoute({ method: "get", path: "/usage", tags: ["Code"], summary: "My Code usage: tokens and cost by agent, worker and session, helpers rolled up to their parent", middleware: [requireAuth] as const,

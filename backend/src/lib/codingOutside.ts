@@ -17,7 +17,7 @@ export function setOutsideCredentialCheck(next: OutsideCredentialCheck | null): 
 /** Off by default: with no credential source wired, no outside worker is allowed for anyone. */
 export const outsideCredentialReady = (personId: string, worker: CodingWorker): boolean => (credentialCheck ? credentialCheck(personId, worker) : false);
 const NAME: Record<Exclude<CodingWorker, "local">, string> = { "claude-code": "Claude Code", codex: "Codex", "claude-api": "the Claude API" };
-export const outsideSetupLine = (worker: CodingWorker): string => `Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Accounts first. Nothing is sent to it until you do.`;
+export const outsideSetupLine = (worker: CodingWorker): string => `Not connected. Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Accounts: connect your own account first. Nothing is sent to it until you do.`;
 
 /** The adapter's last context-window reading for a session (`usage_update {used, size}`): memory only, shown as the context meter. */
 const meters = new Map<string, { used: number; size: number }>();

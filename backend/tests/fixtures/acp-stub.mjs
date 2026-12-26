@@ -25,6 +25,7 @@ rl.on("line", async (line) => {
     if (text.includes("auth")) return out({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "Authentication required" } });
     if (text.includes("hang")) { await new Promise((r) => { cancelResolve = r; }); return reply({ stopReason: "cancelled" }); }
     upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: `via ${method} mode=${modeSet} ` } });
+    if (text.includes("envreport")) upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: JSON.stringify(Object.fromEntries(["HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"].map((k) => [k, process.env[k] ?? null])) ) } });
     if (text.includes("report")) upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: `model=${modelSet} effort=${effortSet} mcp=${mcpSeen} ` } });
     if (text.includes("helper")) {
       upd({ sessionUpdate: "tool_call", toolCallId: "h1", title: "Explore", kind: "think", status: "pending", rawInput: { description: "look around" }, _meta: { claudeCode: { toolName: "Agent" } } });
