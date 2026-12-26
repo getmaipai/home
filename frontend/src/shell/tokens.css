@@ -193,6 +193,16 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
   --composer-compact-border-focus: var(--shell-composer-border-focus);
 }
 
+/* PH3: a phone's composer is one rounded box with round mic, voice and send buttons at the 44px touch size (the kit's compact density reads these tokens). */
+@media (max-width: 639px) {
+  [data-slot="chat-pane"] {
+  --composer-compact-row-height: 3.5rem;
+  --composer-compact-control-size: 44px;
+  --composer-compact-send-size: 44px;
+  --composer-compact-inset-end: 6px;
+  }
+}
+
 /* CHAT-24: the composer row height and text size above are rem, so they grow with the Text size setting (the icon buttons stay put so the row fits 375px) (the root font size). The settings column and
  * its menu labels get the room the larger text needs instead of truncating. */
 html[data-ease-text="120"] { --settings-column-width: 280px; }

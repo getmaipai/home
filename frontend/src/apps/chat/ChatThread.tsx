@@ -24,6 +24,7 @@ import { useLiveChatFollow } from "@/apps/chat/useLiveChatFollow";
 import { useEarlierMessages } from "@/apps/chat/useEarlierMessages";
 import { useReplyFace } from "@/apps/chat/useReplyFace";
 import { ASK_MODE, pickedComposerMode, setComposerPick, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
+import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { useComposerModes, useComposerState } from "@/shell/composer/composerModes";
 import "@/apps/chat/chatOriginHighlight.css";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
@@ -371,6 +372,8 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const isStreaming = useAuiState((s) => s.thread.isRunning);
   // The New screen: a taller box with its controls on a bottom row (the kit's unified panel); once a message is sent it is the slim row.
   const threadIsEmpty = useAuiState((s) => s.thread.isEmpty);
+  // PH3: a phone keeps the one-row rounded box on New too; only a wider screen gets the taller unified box.
+  const phoneBox = useIsPhoneLayout();
   const rebuildThread = useCallback(() => aui.threads.reloadMainThread(), [aui]);
   const earlier = useEarlierMessages(mainRemoteId, rootRef, isStreaming, originMessages.length, rebuildThread);
   // CHAT-17: the same chat open on another device shows its new turns here within a few seconds.
@@ -439,7 +442,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             ...(thinkingModeVisible || codingOn ? { ComposerExtraEnd: MODEL_TRAILING_SLOT } : {}),
             ...(composerModes ? { composerModes } : {}),
             ...pageSlots,
-            ...(roomyComposer || (composerModes && threadIsEmpty) ? { composerDensity: undefined } : {}),
+            ...(roomyComposer || (composerModes && threadIsEmpty && !phoneBox) ? { composerDensity: undefined } : {}),
           }}
         />
         </ComposerModeOverrideContext.Provider>

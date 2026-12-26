@@ -3,7 +3,9 @@ import { useAui } from "@assistant-ui/react";
 import { ASK_MODE, pickedComposerMode, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
 import { ComposerExtraControls, ComposerTrailingWithThinkingMode } from "@/apps/chat/chatThreadSlots";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
+import { PhoneComposerTrailing } from "@/shell/composer/PhoneComposerBox";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 import { useQuery } from "@tanstack/react-query";
 import { codeApi } from "@/apps/code/codeApi";
@@ -14,6 +16,7 @@ import { useCodingOn } from "@/shell/composer/useCodingOn";
  * control, unchanged, so a chat-only person sees no coding control. In Picture, Video or Song the mode's own chips show instead (the kit draws them). */
 export function ComposerSlot() {
   const codingOn = useCodingOn();
+  const phone = useIsPhoneLayout();
   const person = useContext(WakeWordPersonContext);
   const pickedMode = useSyncExternalStore(subscribeComposerMode, pickedComposerMode);
   const { choice } = useComposerPick();
@@ -26,6 +29,7 @@ export function ComposerSlot() {
   useEffect(() => { if (person?.id) loadPick(person.id, codingOn); }, [person?.id, codingOn]);
   if (!codingOn) return <ComposerTrailingWithThinkingMode />;
   if (pickedMode !== ASK_MODE) return <ComposerExtraControls />;
+  if (phone) return <PhoneComposerTrailing picker={picker} />;
   return (
     <>
       <ComposerAgentPicker {...picker} />

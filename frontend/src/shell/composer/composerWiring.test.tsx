@@ -57,4 +57,26 @@ describe("composer wiring", () => {
     expect(view.getByTestId("cmds").textContent).toBe("none");
     expect(view.container.textContent ?? "").not.toMatch(/code|agent|coder|task/i);
   });
+
+  describe("on a phone (PH3): one rounded box", () => {
+    const realMatchMedia = window.matchMedia;
+    beforeEach(() => { window.matchMedia = ((query: string) => ({ matches: query.includes("max-width: 639"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia; });
+    afterEach(() => { window.matchMedia = realMatchMedia; });
+
+    test("coding on: the box carries no visible Auto label, no reply-language chip and no globe; the worker picker stays mounted out of sight so a slash command or the meta row can open it", async () => {
+      serve(true);
+      const view = renderWithQueryClient(<Harness />);
+      const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
+      expect(trigger.closest(".sr-only")).toBeTruthy();
+      expect(view.queryByRole("button", { name: /translate|reply language/i })).toBeNull();
+    });
+
+    test("a wide screen keeps the visible Auto label", async () => {
+      window.matchMedia = realMatchMedia;
+      serve(true);
+      const view = renderWithQueryClient(<Harness />);
+      const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
+      expect(trigger.closest(".sr-only")).toBeNull();
+    });
+  });
 });

@@ -26,6 +26,14 @@ describe("composer in Home (ELT-COMPOSER-KIT-01)", () => {
     }
   });
 
+  test("PH3: on a phone the round mic, voice and send buttons are 44px (tokens only)", () => {
+    const start = tokens.indexOf("@media (max-width: 639px) {\n  [data-slot=\"chat-pane\"] {\n  --composer-compact-row-height");
+    expect(start).toBeGreaterThan(-1);
+    const block = tokens.slice(start, tokens.indexOf("\n}\n", start));
+    expect(block).toContain("--composer-compact-control-size: 44px");
+    expect(block).toContain("--composer-compact-send-size: 44px");
+  });
+
   test("Home only sets the kit's size and colour tokens for the composer", () => {
     const start = tokens.indexOf('[data-slot="chat-pane"] {\n  --composer-compact-row-height');
     expect(start).toBeGreaterThan(-1);
