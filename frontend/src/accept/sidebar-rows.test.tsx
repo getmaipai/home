@@ -94,7 +94,7 @@ test("sidebar rows, coding off: title and last line only, no code icon, no helpe
 
 // Phone: the same list is one labeled tap away (decision 25): a visible "Chats" button opens it as a sheet, Needs you first, with the same search, filter and usage.
 for (const codingOn of [true, false]) {
-  test(`phone width, coding ${codingOn ? "on" : "off"}: a labeled Chats button opens the same list${codingOn ? " with Needs you first, filter and usage" : " with no coding controls"}`, async () => {
+  test(`phone width, coding ${codingOn ? "on" : "off"}: the Chats control (the header's back button) opens the same list${codingOn ? " with Needs you first, filter and usage" : " with no coding controls"}`, async () => {
     const width = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     const desktopMedia = window.matchMedia;
@@ -102,7 +102,6 @@ for (const codingOn of [true, false]) {
     const { view, restore } = mount(codingOn);
     try {
       const button = await view.findByRole("button", { name: "Chats" });
-      expect(button.textContent).toContain("Chats"); // a visible label, not an icon alone
       fireEvent.click(button);
       const dialog = (await view.findByRole("heading", { name: "Conversations" })).closest('[role="dialog"]') as HTMLElement;
       await within(dialog).findByText("Cat names");

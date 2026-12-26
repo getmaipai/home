@@ -6871,8 +6871,6 @@ msgstr ""
 #: src/shell/pages/ChatPage.tsx:1239
 #: src/shell/pages/ChatPage.tsx:1745
 #: src/shell/pages/ChatPage.tsx:1745
-#: src/shell/pages/ChatPage.tsx:2179
-#: src/shell/pages/ChatPage.tsx:2179
 msgid "Chat settings"
 msgstr ""
 
@@ -9126,7 +9124,6 @@ msgstr ""
 #: src/shell/AmbientCompanionPane.tsx:392
 #: src/shell/pages/ChatPage.tsx:1751
 #: src/shell/pages/ChatPage.tsx:2175
-#: src/shell/pages/ChatPage.tsx:2179
 msgid "Conversations"
 msgstr ""
 
@@ -32880,7 +32877,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1747
-#: src/shell/pages/ChatPage.tsx:2179
 msgid "Search chats"
 msgstr ""
 

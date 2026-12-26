@@ -303,7 +303,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const actions = (
     <>
       {trailing}
-      {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" />{i18n._({ id: "Chats", message: "Chats" })}</Button> : null}
+      {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
       {data.companionRing === "working" || data.companionRing === "thinking" ? <ActivityGlyph variant="dots" label={data.companionActivityLine} /> : null}
       {data.codingSessionId && !onPhone && !workspacePaneOpen ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Show workspace", message: "Show workspace" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show workspace", message: "Show workspace" })}</span></Button> : null}
       {data.codingSessionId ? <DropdownMenu>
