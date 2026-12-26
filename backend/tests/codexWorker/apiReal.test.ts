@@ -6,6 +6,7 @@
 // keeps that home in one place between runs and passes it here as MAIPAI_CODEX_PERSON_ROOT and MAIPAI_CODEX_PERSON_ID. With them set every turn runs inside
 // Home's fence, as on a real home; without them the signed-in tests are skipped and only the signed-out ones run.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { __setHomeToolSocketRootForTests, homeToolForTurns } from "@/lib/codingHomeToolSocket";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -133,6 +134,35 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     row(7, { api: changed.status === 200 && changed.body.effort === "medium" && refused.status === 400 && second.v.session.state === "idle" && offer.models.length > 1 && offer.efforts.length > 1, api_models: offer.models.length, api_efforts: offer.efforts.map((e: any) => e.id) });
     expect(first.v.session.state).toBe("idle");
   }, 600_000);
+
+  test.skipIf(!SIGNED)("row 9: Codex starts a local helper through Home's own tool; the helper is its own session under the Codex session", async () => {
+    // Home's real tool on its one socket per turn (CODE-HOMETOOL-ACP-01), in place of the stand-in tool the other tests offer.
+    // A socket path may be at most 103 bytes, so the folder is a short one (the usual temp folder is too long here).
+    __setHomeToolSocketRootForTests(mkdtempSync("/tmp/hts-"));
+    try {
+      const real = homeToolForTurns(); const opened: string[] = [];
+      wire({ mcpServers: () => [], homeTool: async (ctx) => { try { const t = await real(ctx); opened.push(t ? `open ${Buffer.byteLength(t.path)} bytes` : "null"); return t; } catch (e) { opened.push(`threw ${(e as Error).message}`.slice(0, 200)); throw e; } } });
+      const id = await start("ask", "Codex real helper");
+      expect((await post(`/api/code/sessions/${id}/messages`, { text: "Call the start_local_helper tool of the home MCP server with the brief \"Say hello\". Then reply with exactly the text it returned. If there is no such tool, reply NO-TOOL." })).status).toBe(202); await sleep(300);
+      const asks: string[] = [];
+      for (;;) {
+        const held = await until(id, (v) => v.requests.length > 0 || (["idle", "failed"].includes(v.session.state) && !v.waiting));
+        if (!held.v.requests.length) break;
+        asks.push(String(held.v.requests[0].detail?.command ?? held.v.requests[0].effect ?? "").slice(0, 80));
+        expect((await post(`/api/code/sessions/${id}/requests/${held.v.requests[0].request_id}`, { answer: "allow", scope: "once" })).status).toBe(200);
+        await sleep(300);
+      }
+      const text = await said(id);
+      const childId = text.match(/Started a local helper in its own session \(([A-Za-z0-9_-]+)\)/)?.[1] ?? null;
+      const child = childId ? await view(childId) : null;
+      const listed = await json("/api/code/sessions").then((r) => JSON.stringify(r.body));
+      const facts = { opened, events: (await events(id)).map((e) => `${e.kind}:${String(e.detail?.title ?? e.detail?.reason ?? "").slice(0, 60)}`).slice(-12), asks, child: childId, child_parent: child?.session?.parent_session_id ?? null, child_worker: child?.session?.worker ?? null, child_in_list: !!childId && listed.includes(childId), codes: await codes(id), reply_tail: text.slice(-300) };
+      row(9, { api: !!childId && child?.session?.parent_session_id === id && asks.length > 0, api_helper_facts: facts, api_note: "real start_local_helper through Home's routes inside the fence" });
+      expect(facts.child).not.toBeNull();
+      expect(facts.child_parent).toBe(id);
+      expect(asks.length).toBeGreaterThan(0);
+    } finally { __setHomeToolSocketRootForTests(null); wire(); }
+  }, 300_000);
 
   test.skipIf(!SIGNED)("rows 3, 9: an ask becomes a held request (needs you); deny, allow once, allow for the session; the Home tool is reached", async () => {
     const id = await start("ask", "Codex real permission");
