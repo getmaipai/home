@@ -2,7 +2,8 @@
 // person attached (size, type, place) and builds those blocks. It never writes a file and never keeps picture bytes in the database: they live
 // with the turn (and with a waiting message) in memory only, and the transcript keeps a small note per attachment (name, type, size, where it went).
 import { lstatSync, realpathSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { z } from "@hono/zod-openapi";
 import { CodingSessionError, getSessionRow } from "@/lib/codingSessions";
 import { codingWorkspace } from "@/lib/codingShare";
@@ -19,6 +20,7 @@ export const MAX_EMBEDDED_FILE_BYTES = 256 * 1024;
 export const IMAGE_MIMES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
 
 export const OUTSIDE_FOLDER_LINE = "That file is outside this session's folder, so Home did not attach it. Choose a file inside the session's work folder.";
+export const API_NO_PICTURES_LINE = "Claude API sessions cannot take pictures yet. Put the picture in the work folder and name it in your message, or start the session with Claude Code or Codex.";
 export const LOCAL_NO_PICTURES_LINE = "The local coder cannot look at pictures yet. Put the picture in the work folder and name it in your message, or start the session with Claude Code or Codex.";
 
 export const AttachmentInput = z.discriminatedUnion("kind", [
@@ -34,7 +36,7 @@ export type PreparedAttachment =
   | { kind: "file"; name: string; path: string };
 
 const bad = (line: string): never => { throw new CodingSessionError("bad_input", line); };
-const inside = (root: string, target: string): boolean => { const r = relative(root, target); return r === "" || (!r.startsWith("..") && !isAbsolute(r)); };
+const inside = (root: string, target: string): boolean => { const r = relative(root, target); return r === "" || (r !== ".." && !r.startsWith(`..${sep}`) && !isAbsolute(r)); };
 
 const SIGNATURES: Record<string, (b: Buffer) => boolean> = {
   "image/png": (b) => b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
@@ -60,7 +62,7 @@ export function fileOutsideFolder(workspace: string, path: string): boolean {
 
 /** The disclosure that goes with attachments: pictures and files go to the provider of an outside agent; the local coder keeps them in the home. */
 export function attachmentNoticeFor(worker: string | null | undefined): string | null {
-  const provider = outsideProviderOf(worker);
+  const provider = takesBlocks(worker) ? outsideProviderOf(worker) : null;
   return provider ? `The pictures and files you attached go to ${provider} with your message.` : null;
 }
 
@@ -79,7 +81,7 @@ export function prepareAttachments(person: PersonRow, sessionId: string, raw: At
       out.push({ kind: "file", name: a.name, path: a.path });
       continue;
     }
-    if (!imageWorker(worker)) bad(LOCAL_NO_PICTURES_LINE);
+    if (!takesBlocks(worker)) bad(worker === "claude-api" ? API_NO_PICTURES_LINE : LOCAL_NO_PICTURES_LINE);
     const mime = a.mime.toLowerCase();
     if (!(IMAGE_MIMES as readonly string[]).includes(mime)) bad(`Home attaches PNG, JPEG, GIF and WebP pictures. "${a.name}" is ${a.mime || "of an unknown type"}.`);
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data)) bad(`The picture "${a.name}" did not arrive intact. Attach it again.`);
@@ -91,12 +93,12 @@ export function prepareAttachments(person: PersonRow, sessionId: string, raw: At
   return out;
 }
 
-/** The outside agents that take picture blocks (their adapters report promptCapabilities image). The local coder and a paired computer do not. */
-export const imageWorker = (worker: string | null | undefined): boolean => worker === "claude-code" || worker === "codex";
+/** The workers that take prompt blocks (their ACP adapters report promptCapabilities image and embeddedContext). The local coder, Claude API (Pi path) and a paired computer do not. */
+export const takesBlocks = (worker: string | null | undefined): boolean => worker === "claude-code" || worker === "codex";
 
 /** What the transcript keeps for each attachment: no picture bytes, and where it went. */
 export function attachmentPart(a: PreparedAttachment, worker: string | null | undefined): Record<string, unknown> {
-  return { type: "attachment", kind: a.kind, name: a.name, ...(a.kind === "image" ? { mime: a.mime, bytes: a.bytes } : { path: a.path }), sent_to: outsideProviderOf(worker) };
+  return { type: "attachment", kind: a.kind, name: a.name, ...(a.kind === "image" ? { mime: a.mime, bytes: a.bytes } : { path: a.path }), sent_to: takesBlocks(worker) ? outsideProviderOf(worker) : null };
 }
 
 export type AcpBlock = Record<string, unknown>;
@@ -117,7 +119,7 @@ export async function attachmentBlocks(workspace: string, attachments: PreparedA
     if (a.kind === "image") { blocks.push({ type: "image", data: a.data, mimeType: a.mime }); continue; }
     try {
       const real = await resolveInsideWorkspace(workspace, a.path);
-      const uri = `file://${real}`;
+      const uri = pathToFileURL(real).href;
       const buffer = await readWorkspaceFile(workspace, a.path, MAX_EMBEDDED_FILE_BYTES).catch((e) => { if (e instanceof WorkspacePathError && /too large/.test(e.message)) return null; throw e; });
       const text = buffer ? textLike(buffer) : null;
       if (text !== null) blocks.push({ type: "resource", resource: { uri, mimeType: guessMime(a.name), text: redactCredentials(text).text } });

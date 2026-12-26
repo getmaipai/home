@@ -6,7 +6,8 @@ import { claudeApi, until, wait } from "./codingClaudeCodeHarness";
 import { input, startRig } from "./codingRig";
 import { TestClient } from "./client";
 import { codingWorkspace } from "@/lib/codingShare";
-import { fileOutsideFolder, MAX_ATTACHMENTS } from "@/lib/codingAttachments";
+import { attachmentBlocks, attachmentNoticeFor, fileOutsideFolder, MAX_ATTACHMENTS, takesBlocks } from "@/lib/codingAttachments";
+import { forgetAttachments, loadAttachments, saveAttachments } from "@/lib/codingAttachmentStore";
 
 let restore: (() => void) | null = null;
 afterEach(() => { restore?.(); restore = null; });
@@ -94,5 +95,25 @@ describe("the local coder", () => {
     expect(rig.agent.calls[1]!.message).toContain("second");
     expect(rig.agent.calls[1]!.message).toContain("docs/a.md");
     rig.agent.finishAll(); await idle(client, id);
+  });
+});
+
+describe("kept attachments and workers", () => {
+  test("a saved attachment set survives a reload from disk until it is forgotten (a restart keeps a waiting message's pictures)", () => {
+    saveAttachments("q-test1", [{ kind: "image", name: "a.png", mime: "image/png", data: PNG, bytes: 70 }]);
+    expect(loadAttachments("q-test1")).toEqual([{ kind: "image", name: "a.png", mime: "image/png", data: PNG, bytes: 70 }]);
+    forgetAttachments("q-test1"); expect(loadAttachments("q-test1")).toBeUndefined();
+  });
+  test("only Claude Code and Codex take blocks; Claude API and the local coder get no provider label for files they only see by name", () => {
+    expect(takesBlocks("claude-code") && takesBlocks("codex")).toBe(true);
+    expect(takesBlocks("claude-api") || takesBlocks("local")).toBe(false);
+    expect(attachmentNoticeFor("claude-api")).toBeNull(); expect(attachmentNoticeFor("codex")).toContain("OpenAI");
+  });
+  test("a folder named ..foo is inside the work folder; the link is a proper file URL", async () => {
+    expect(fileOutsideFolder("/tmp", "..foo/x.txt")).toBe(false);
+    const { mkdtempSync, mkdirSync: mk, writeFileSync: wf, realpathSync } = await import("node:fs"); const { tmpdir } = await import("node:os");
+    const ws = realpathSync(mkdtempSync(join(tmpdir(), "att-url-"))); mk(join(ws, "my dir")); wf(join(ws, "my dir", "a b.bin"), Buffer.from([0, 1, 2]));
+    const [block] = await attachmentBlocks(ws, [{ kind: "file", name: "a b.bin", path: "my dir/a b.bin" }]);
+    expect(block).toMatchObject({ type: "resource_link", uri: expect.stringContaining("my%20dir/a%20b.bin") });
   });
 });
