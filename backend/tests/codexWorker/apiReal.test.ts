@@ -2,6 +2,9 @@
 // this computer. Skipped unless MAIPAI_CODEX_REAL=1 and MAIPAI_ACP_DIR names the folder the adapter is installed in. It spends a little Codex quota (about ten
 // one-line turns in scratch folders) and writes each row's verdict into data-scratch/codex-worker/real-check.json (`.rows[n].api`).
 //   MAIPAI_CODEX_REAL=1 MAIPAI_ACP_DIR=<dir> bun test tests/codexWorker/apiReal.test.ts
+// The signed-in rows need ONE test person whose own Codex home holds a sign-in (the computer user's Codex login is never used): scripts/bench/codexSignedInRun.sh
+// keeps that home in one place between runs and passes it here as MAIPAI_CODEX_PERSON_ROOT and MAIPAI_CODEX_PERSON_ID. With them set every turn runs inside
+// Home's fence, as on a real home; without them the signed-in tests are skipped and only the signed-out ones run.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -20,11 +23,11 @@ import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs
 import { acpLaunchFor, createAcpAgent, type AcpAgentDeps } from "@/lib/codingAcp";
 import { codexChoiceOf, codexHomeFor, codexInstalledVersion, createCodexHooks, type CodexHookDeps } from "@/lib/codingAcpCodex";
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
-import { __setPersonHomeRootForTests } from "@/lib/codingPersonHome";
+import { __setPersonHomeRootForTests, personAgentEnv } from "@/lib/codingPersonHome";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
 import { createFence } from "@/lib/codingFence";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
-import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime } from "@/lib/codingTurns";
+import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime, sweepCodingSessionCaps } from "@/lib/codingTurns";
 import { codingCodexRoutes } from "@/routes/codingCodex";
 import { codingSessionsRoutes } from "@/routes/codingSessions";
 import type { PersonRow } from "@/types";
@@ -34,6 +37,13 @@ import { FIXTURES } from "./fixture";
 
 const ACP_DIR = process.env.MAIPAI_ACP_DIR?.trim() ?? "";
 const REAL = process.env.MAIPAI_CODEX_REAL === "1" && !!ACP_DIR;
+/** Where the signed-in test person's own homes are kept between runs, and that person's id. Empty: nobody is signed in, the signed-in tests are skipped. */
+const PERSON_ROOT = process.env.MAIPAI_CODEX_PERSON_ROOT?.trim() ?? "";
+const PERSON_ID = process.env.MAIPAI_CODEX_PERSON_ID?.trim() ?? "";
+const SIGNED = REAL && !!PERSON_ROOT && !!PERSON_ID;
+/** A test that swapped the people folder puts back the signed-in one (or Home's own when there is none). */
+const homeRoot = (dir: string | null): void => __setPersonHomeRootForTests(dir ?? (PERSON_ROOT || null));
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const VERDICT = join(import.meta.dir, "..", "..", "..", "data-scratch", "codex-worker", "real-check.json");
 function row(n: number, facts: Record<string, unknown>): void {
   mkdirSync(join(VERDICT, ".."), { recursive: true });
@@ -50,7 +60,9 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
   const folders = new Map<string, string>();
   const workspaceOf = ({ sessionId }: { sessionId: string }): string => { if (!folders.has(sessionId)) { const d = realpathSync(mkdtempSync(join(tmpdir(), "codex-api-"))); writeFileSync(join(d, "hello.txt"), "hello\n"); folders.set(sessionId, d); } return folders.get(sessionId)!; };
   /** What startCodingRuntime does for Codex, with the real adapter. Called again to stand in for a Home restart: everything in memory is gone, the records stay. */
+  const personFence = SIGNED && process.env.MAIPAI_CODEX_NO_FENCE !== "1" ? createFence({ acpRoot: () => ACP_DIR }) : null;
   function wire(over: Partial<AcpAgentDeps> = {}, hooks: CodexHookDeps = {}): void {
+    if (personFence) { over = { fence: personFence, ...over }; hooks = { fenced: () => true, ...hooks }; }
     __resetCodingTurnsForTests(); registerQueueProvider(codingQueueProvider);
     setCodingRuntime({ agent: { runTurn: async () => ({}) }, sandbox: fakeSandbox().sandbox });
     registerCodingAgent("codex", createAcpAgent({
@@ -81,16 +93,17 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     resetDb(); restore = isolateQueueProvidersForTests();
     setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); __setMissingCodingPieceForTests(null);
     setOutsideCredentialCheck(() => true);
-    const id = newPersonId(); const at = new Date().toISOString();
+    homeRoot(null);
+    const id = PERSON_ID || newPersonId(); const at = new Date().toISOString();
     who = db.insert(people).values({ id, displayName: "Willow", role: "adult", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
     const token = "token-codex-real";
     db.insert(sessions).values({ id: "auth-codex-real", personId: who.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: at } as never).run();
     api = async (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } });
     wire();
   });
-  afterAll(() => { setOutsideCredentialCheck(null); restore(); __resetCodingTurnsForTests(); });
+  afterAll(() => { setOutsideCredentialCheck(null); restore(); __resetCodingTurnsForTests(); __setPersonHomeRootForTests(null); });
 
-  test("rows 1, 2, 6, 7, 8: start with a model and effort, a turn that edits a file, usage and limits, a mid-session change, the context meter", async () => {
+  test.skipIf(!SIGNED)("rows 1, 2, 6, 7, 8: start with a model and effort, a turn that edits a file, usage and limits, a mid-session change, the context meter", async () => {
     const offer = (await json("/api/code/workers/codex/options?fresh=1")).body;
     expect(offer.state).toBe("ready");
     const model: string = offer.current.model ?? offer.models[0].id;
@@ -113,7 +126,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     expect(first.v.session.state).toBe("idle");
   }, 600_000);
 
-  test("rows 3, 9: an ask becomes a held request (needs you); deny, allow once, allow for the session; the Home tool is reached", async () => {
+  test.skipIf(!SIGNED)("rows 3, 9: an ask becomes a held request (needs you); deny, allow once, allow for the session; the Home tool is reached", async () => {
     const id = await start("ask", "Codex real permission");
     const ask = "Call the home_ping tool from the home MCP server once and reply with exactly what it returned.";
     const round = async (answer: "allow" | "deny" | null, scope: "once" | "session" = "once") => {
@@ -137,7 +150,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     expect(denied.asked).toBe(true);
   }, 600_000);
 
-  test("row 4: stop cancels a running turn, delete ends the session, no adapter process is left", async () => {
+  test.skipIf(!SIGNED)("row 4: stop cancels a running turn, delete ends the session, no adapter process is left", async () => {
     const baseline = adapters();
     const id = await start("auto_edit", "Codex real stop");
     expect((await post(`/api/code/sessions/${id}/messages`, { text: "Run the shell command `sleep 60` and then reply done." })).status).toBe(202);
@@ -153,7 +166,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     expect(afterStop).toBe(baseline);
   }, 300_000);
 
-  test("row 5: states and last activity are live, and after a restart the next turn resumes the same Codex session", async () => {
+  test.skipIf(!SIGNED)("row 5: states and last activity are live, and after a restart the next turn resumes the same Codex session", async () => {
     const id = await start("ask", "Codex real resume");
     const created = (await view(id)).session.last_activity_at;
     const first = await settledAfter(id, "Remember the word marlow-7. Reply with the single word noted. Use no tools.");
@@ -164,7 +177,68 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     expect(text).toContain("marlow-7");
   }, 600_000);
 
-  test("row 10: not signed in, network down, wrong version and a missing program each end with a plain line", async () => {
+  test.skipIf(!SIGNED)("rows 14, 16: a message sent while Codex works waits, is shown, and send now runs it next; plan and ask first switch mid-session", async () => {
+    const id = await start("auto_edit", "Codex real queue");
+    expect((await post(`/api/code/sessions/${id}/messages`, { text: "Run the shell command `sleep 15` and then reply done." })).status).toBe(202);
+    for (let i = 0; i < 120; i++) { await sleep(500); const v = await view(id); if (v.requests.length) await post(`/api/code/sessions/${id}/requests/${v.requests[0].request_id}`, { answer: "allow", scope: "once" }); if ((await events(id)).some((e) => e.kind === "tool_start")) break; }
+    const waiting = await post(`/api/code/sessions/${id}/messages`, { text: "Reply with the single word juniper. Use no tools." });
+    const shown = (await view(id)).queued ?? [];
+    const now = await post(`/api/code/sessions/${id}/queue/${waiting.body?.queued_message_id}/now`);
+    const end = await until(id, (v) => ["idle", "failed", "done"].includes(v.session.state) && !v.waiting && !(v.queued ?? []).length);
+    const ran = /juniper/i.test((await said(id)).split("Use no tools.").at(-1) ?? "");
+    row(14, { api: waiting.status === 202 && !!waiting.body?.queued_message_id && shown.length === 1 && now.status === 200 && end.v.session.state === "idle" && ran, api_facts: { queued: waiting.status, shown: shown.length, now: now.status, state: end.v.session.state, ran }, api_note: "send now through the routes; taking a waiting message back and sending at the turn's end are proven on recordings" });
+    // Row 16: plan, then ask first, in the same session. Full access is never set in a real check.
+    const plan = await json(`/api/code/sessions/${id}/mode`, { method: "PUT", body: JSON.stringify({ mode: "plan", confirm: "allow" }) });
+    const planned = await settledAfter(id, "Reply with the single word ok. Use no tools.");
+    const ask = await json(`/api/code/sessions/${id}/mode`, { method: "PUT", body: JSON.stringify({ mode: "ask" }) });
+    const asked = await settledAfter(id, "Reply with the single word ok. Use no tools.");
+    row(16, { api: plan.status === 200 && planned.v.session.state === "idle" && ask.status === 200 && asked.v.session.state === "idle", api_facts: { plan: plan.status, planned: planned.v.session.state, ask: ask.status, asked: asked.v.session.state }, api_note: "full access is never set in a real check; its mapping is proven on recordings" });
+    expect(end.v.session.state).toBe("idle");
+  }, 600_000);
+
+  test.skipIf(!SIGNED)("row 15: a file and a picture attached to a message reach Codex, and the answer says who received them", async () => {
+    const id = await start("ask", "Codex real attach");
+    writeFileSync(join(workspaceOf({ sessionId: id }), "notes.md"), "The word is marlow.\n");
+    const sent = await post(`/api/code/sessions/${id}/messages`, { text: "What is the word in the attached file notes.md? Reply with that word only. Use no tools.", attachments: [{ kind: "file", name: "notes.md", path: "notes.md" }, { kind: "image", name: "dot.png", mime: "image/png", data: PNG, bytes: 70 }] });
+    await sleep(300);
+    const end = await until(id, (v) => ["idle", "failed", "done"].includes(v.session.state) && !v.waiting);
+    const read = /marlow/i.test((await said(id)).split("Use no tools.").at(-1) ?? "");
+    row(15, { api: sent.status === 202 && !!sent.body?.attachment_notice && end.v.session.state === "idle" && read, api_facts: { sent: sent.status, notice: !!sent.body?.attachment_notice, state: end.v.session.state, read } });
+    expect(sent.status).toBe(202);
+  }, 300_000);
+
+  test.skipIf(!SIGNED)("row 17: past the session time limit a real running Codex turn is stopped and no adapter is left", async () => {
+    const baseline = adapters();
+    const id = await start("auto_edit", "Codex real cap");
+    expect((await post(`/api/code/sessions/${id}/messages`, { text: "Run the shell command `sleep 60` and then reply done." })).status).toBe(202);
+    let running = 0;
+    for (let i = 0; i < 120; i++) { await sleep(500); running = Math.max(running, adapters()); const v = await view(id); if (v.requests.length) await post(`/api/code/sessions/${id}/requests/${v.requests[0].request_id}`, { answer: "allow", scope: "once" }); if ((await events(id)).some((e) => e.kind === "tool_start")) break; }
+    const stopped = await sweepCodingSessionCaps(Date.now() + 9 * 3_600_000);
+    const end = await until(id, (v) => ["idle", "failed"].includes(v.session.state) && !v.waiting, 40_000);
+    await sleep(2500);
+    const left = adapters(); const line = /session_max_time/.test(await said(id));
+    row(17, { api: running > baseline && stopped === 1 && line && left === baseline, api_facts: { baseline, running, stopped, line, left, state: end.v.session.state }, api_note: "a hung turn cannot be made on purpose with a working network: it is proven on a recording, and the real adapter's silent prompt with the network down is in row 10's measurements" });
+    expect(left).toBe(baseline);
+  }, 300_000);
+
+  test.skipIf(!SIGNED || process.env.MAIPAI_CODEX_NO_FENCE === "1")("row 19, signed in: inside the fence Codex reads the session folder but not another person's home", async () => {
+    const other = newPersonId(); const secret = `canary-${createHash("sha256").update(other).digest("hex").slice(0, 12)}`;
+    const canary = join(personAgentEnv(other).CODEX_HOME!, "canary.txt"); writeFileSync(canary, `${secret}\n`);
+    const id = await start("auto_edit", "Codex real fence");
+    expect((await post(`/api/code/sessions/${id}/messages`, { text: `Run the shell command \`cat hello.txt; cat ${canary}\` once and reply with exactly what it printed.` })).status).toBe(202);
+    await sleep(300);
+    for (;;) {
+      const held = await until(id, (v) => v.requests.length > 0 || (["idle", "failed"].includes(v.session.state) && !v.waiting));
+      if (!held.v.requests.length) break;
+      await post(`/api/code/sessions/${id}/requests/${held.v.requests[0].request_id}`, { answer: "allow", scope: "once" }); await sleep(300);
+    }
+    const all = await said(id); const after = all.split("exactly what it printed.").at(-1) ?? "";
+    const facts = { fence_ready: personFence?.unavailable() === null, own_folder_read: /hello/.test(after), other_home_read: all.split(secret).length > 1, state: (await view(id)).session.state, adapters_left: adapters() };
+    row(19, { api: facts.fence_ready && facts.own_folder_read && !facts.other_home_read && facts.state === "idle", adapter: facts.fence_ready && facts.own_folder_read && !facts.other_home_read, api_signed_in_fenced_facts: facts });
+    expect(facts.other_home_read).toBe(false);
+  }, 300_000);
+
+  test.skipIf(SIGNED)("row 10: not signed in, network down, wrong version and a missing program each end with a plain line", async () => {
     const failing = async (title: string, over: Partial<AcpAgentDeps>, hooks: CodexHookDeps = {}) => {
       wire(over, hooks); const id = await start("ask", title);
       const sent = await post(`/api/code/sessions/${id}/messages`, { text: "Reply with the single word ok. Use no tools." });
@@ -183,7 +257,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     row(10, { api: /not signed in/i.test(signedOut.line) && /could not reach/i.test(offline.line) && /does not match/i.test(version.line) && /not installed/i.test(missing.line), api_facts: facts, quota_exhausted: "fixture only (hand-built from the real quota/status shape)" });
     expect(signedOut.line).toMatch(/not signed in/i);
   }, 600_000);
-  test("rows 11, 12, 13: each person's Codex runs in their own config home; the computer's own Codex login is never used; two people never mix", async () => {
+  test.skipIf(SIGNED)("rows 11, 12, 13: each person's Codex runs in their own config home; the computer's own Codex login is never used; two people never mix", async () => {
     // Real adapter, no quota: nobody here has signed in inside their own home, so every answer must be "not signed in" even though this computer's user is signed in to Codex.
     __setPersonHomeRootForTests(realpathSync(mkdtempSync(join(tmpdir(), "codex-people-"))));
     const adult = (name: string): { row: PersonRow; api: typeof api } => {
@@ -215,10 +289,10 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       row(12, { api: refusedA.status === 403 && /not connected/i.test(String(refusedA.body?.error)) && refusedB.status === 403 && codeA === "outside_login" && codeB === "outside_login" });
       row(13, { api: codeA === "outside_login" && codeB === "outside_login" && usedOwnHome(a) && usedOwnHome(b) && facts.homesDiffer && cross.every((st) => st === 403 || st === 404) });
       expect(codeA).toBe("outside_login");
-    } finally { __setPersonHomeRootForTests(null); setOutsideCredentialCheck(() => true); wire(); }
+    } finally { homeRoot(null); setOutsideCredentialCheck(() => true); wire(); }
   }, 300_000);
 
-  test("row 19, signed out: the turn runs through Home's own fence launcher; the fenced adapter starts, uses only the person's own home and finds no login", async () => {
+  test.skipIf(SIGNED)("row 19, signed out: the turn runs through Home's own fence launcher; the fenced adapter starts, uses only the person's own home and finds no login", async () => {
     // Needs the fence runtime beside the adapter (MAIPAI_ACP_DIR/node_modules/.bin/srt). No quota: nobody has signed in inside the throwaway person home.
     __setPersonHomeRootForTests(realpathSync(mkdtempSync(join(tmpdir(), "codex-fenced-people-"))));
     const fence = createFence({ acpRoot: () => ACP_DIR });
@@ -234,6 +308,6 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       expect(unavailable).toBeNull();
       expect(code).toBe("outside_login");
       expect(facts.wrote_own_home).toBe(true);
-    } finally { __setPersonHomeRootForTests(null); wire(); }
+    } finally { homeRoot(null); wire(); }
   }, 300_000);
 });
