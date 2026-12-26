@@ -58,6 +58,8 @@ export interface ChatHeaderData {
   /** The history sheet's open state and toggle, for a phone, where the toggle sits in the shell bar beside the title. */
   sheetOpen?: boolean;
   onToggleSheet?: () => void;
+  /** The phone title switcher's recent chats and the call that opens one. */
+  switcher?: import("@/shell/TitleSwitcher").SwitcherData;
   /** True while the shell's top bar carries this header (a phone), so it draws as the phone row with the toggle first. */
   inShellBar?: boolean;
 }
@@ -127,10 +129,11 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const companionRing = data?.companionRing;
   const phoneSubline = data?.phoneSubline;
   const sheetOpen = data?.sheetOpen;
+  const switcherKey = data?.switcher?.items.map((i) => `${i.id}\u0000${i.title}\u0000${i.line ?? ""}\u0000${i.needsYou ? 1 : 0}`).join("\u0001");
   const inShellBar = data?.inShellBar;
   useEffect(() => {
     setData(dataRef.current);
     return () => setData(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately narrower than `data` itself; see this function's own comment above.
-  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingAllowed, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, companionRing, phoneSubline, setData]);
+  }, [data === null, title, ttsAvailable, autoReadReplies, pinnable, pinned, companionId, conversationExists, person?.id, person?.age_band, conversationId, codingSessionId, codingAllowed, codingSessions, onWorkspaceChange, companionName, assistantReplySignal, companionSpeaking, defaultCompanionId, companions, sheetOpen, inShellBar, companionActivityLine, companionRing, phoneSubline, switcherKey, setData]);
 }

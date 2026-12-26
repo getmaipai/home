@@ -83,6 +83,7 @@ import "@/shell/pages/chatTouchTargets.css";
 import "@/shell/pages/chatReplyMarkdown.css";
 import { useWakeWordListening } from "@/apps/chat/useWakeWordListening";
 import { LauncherBubble } from "@maipai/ui/src/elements/launcher-bubble";
+import { recentSwitcherItems, type SwitcherData } from "@/shell/TitleSwitcher";
 import { useSetChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { setChatCompanionSwitch } from "@/shell/chatCompanionSwitch";
 import { ChatHeaderBar } from "@/apps/chat/chatHeaderBar";
@@ -878,7 +879,7 @@ function ChatTitleCatchUp({ incognito }: { incognito: boolean }) {
 const NO_SESSION_STATES: readonly { id: string; state: string; parent_session_id?: string | null }[] = [];
 const EMPTY_CODING_SESSIONS: Array<{ id: string; title: string }> = [];
 
-function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailable, pinnable, trying, person, conversationId, sheetOpen, onToggleSheet, inShellBar }: {
+function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailable, pinnable, trying, person, conversationId, sheetOpen, onToggleSheet, inShellBar, switcher }: {
   autoReadReplies: boolean;
   setAutoReadReplies: (enabled: boolean) => void;
   ttsAvailable: boolean;
@@ -889,6 +890,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
   sheetOpen: boolean;
   onToggleSheet: () => void;
   inShellBar: boolean;
+  switcher?: SwitcherData;
 }) {
   const aui = useAui();
   const queryClient = useQueryClient();
@@ -990,6 +992,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     sheetOpen,
     onToggleSheet,
     inShellBar,
+    ...(switcher ? { switcher } : {}),
     title,
     ttsAvailable,
     autoReadReplies,
@@ -1655,6 +1658,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const codingOn = !temporaryNext && startAccess.data?.allowed === true;
   const [rowFilter, setRowFilter] = useState<RowFilter>({});
   const { rows: sidebarRows, facets: sidebarFacets } = useSidebarRows({ state: threadListState, codingOn, folders: projects?.folders ?? [] });
+  const switcher = useMemo<SwitcherData>(() => ({ items: recentSwitcherItems(threadListState, sidebarRows), onSelect: (id) => { void runtime.threads.switchToThread(id); } }), [threadListState, sidebarRows, runtime]);
   const visibleIds = useMemo(() => (codingOn && (rowFilter.kind || rowFilter.project || rowFilter.state) ? visibleThreadIds(sidebarFacets, rowFilter) : null), [codingOn, rowFilter, sidebarFacets]);
   // CHAT-18: the list shows 30 chats and loads the next 30 near the bottom; a typed search reads them all.
   const reloadThreadList = useCallback(() => runtime.threads.reload(), [runtime]);
@@ -1963,7 +1967,7 @@ export function ChatPage({ person }: { person: Roster }) {
         <ChatTitleCatchUp incognito={temporaryNext} />
         <ChatLockReload />
         <ChatMemoryPoll incognito={temporaryNext} />
-        <ChatHeaderDataBridge autoReadReplies={autoReadReplies} setAutoReadReplies={setAutoReadReplies} ttsAvailable={ttsAvailable} pinnable={!temporaryNext} trying={tryActive} person={person} conversationId={temporaryNext ? undefined : draftConversationId} sheetOpen={sheetOpen} onToggleSheet={() => setSheetOpen((open) => !open)} inShellBar={barOnPhone} />
+        <ChatHeaderDataBridge autoReadReplies={autoReadReplies} setAutoReadReplies={setAutoReadReplies} ttsAvailable={ttsAvailable} pinnable={!temporaryNext} trying={tryActive} person={person} conversationId={temporaryNext ? undefined : draftConversationId} sheetOpen={sheetOpen} onToggleSheet={() => setSheetOpen((open) => !open)} inShellBar={barOnPhone} switcher={switcher} />
         <ProjectResultReload />
         {settingsDialog}
         <Dialog open={micGate.problem !== null} onOpenChange={(open) => { if (!open) micGate.dismiss(); }}>

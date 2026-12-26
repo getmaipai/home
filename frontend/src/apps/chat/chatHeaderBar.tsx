@@ -70,6 +70,8 @@ import { i18n } from "@lingui/core";
 // this comment a second time, see git history for the original.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@maipai/ui/src/ui/sheet";
+import { TitleSwitcher } from "@/shell/TitleSwitcher";
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
 import { useHandoffAction } from "@/apps/code/sessionActions";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
@@ -213,6 +215,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const data = useChatHeaderData();
   const [renaming, setRenaming] = useState(false);
   const [open, setOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
   const [startWorkspaceOpen, setStartWorkspaceOpen] = useState(false);
   const workspace = useChatWorkspace();
@@ -316,22 +319,30 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           <Button type="button" variant="outline" size="icon" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
           <span className="flex shrink-0 items-center justify-center">{media}</span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <DropdownMenu open={open} onOpenChange={setOpen}>
-              <DropdownMenuTrigger asChild>
+            <Sheet open={switcherOpen} onOpenChange={setSwitcherOpen}>
+              <SheetTrigger asChild>
                 <Button type="button" variant="ghost" size="sm" height="auto" align="start" aria-label={phoneTitle}><span className="truncate">{phoneTitle}</span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" density="compact">
+              </SheetTrigger>
+              <SheetContent side="bottom">
+                <SheetHeader><SheetTitle>{i18n._({ id: "Recent chats", message: "Recent chats" })}</SheetTitle><SheetDescription>{i18n._({ id: "Switch to another chat.", message: "Switch to another chat." })}</SheetDescription></SheetHeader>
+                <TitleSwitcher data={data.switcher} onPick={() => setSwitcherOpen(false)} onAll={openList} />
+              </SheetContent>
+            </Sheet>
+            {newScreen ? null : <span className="truncate px-1 text-caption text-muted-foreground">{data.codingSessionId && data.phoneSubline ? data.phoneSubline : name}</span>}
+          </div>
+          <Button asChild variant="outline" size="icon" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
+          <DropdownMenu open={open} onOpenChange={setOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" shape="pill" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })}><MoreIcon className="size-5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" density="compact">
                 <DropdownMenuItem onClick={() => setRenaming(true)}><PencilIcon className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
                 {workspaceItems}
                 <DropdownMenuItem onClick={() => void data.onArchive()}><ArchiveIcon className="size-4" />{i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
                 {exportItems}
                 <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
-            {newScreen ? null : <span className="truncate px-1 text-caption text-muted-foreground">{data.codingSessionId && data.phoneSubline ? data.phoneSubline : name}</span>}
-          </div>
-          <Button asChild variant="outline" size="icon" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
-          <Button type="button" variant="outline" size="icon" shape="pill" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })} onClick={() => setOpen(true)}><MoreIcon className="size-5" /></Button>
+          </DropdownMenu>
         </header>}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
