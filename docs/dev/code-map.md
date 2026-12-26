@@ -409,6 +409,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/ShellSkeleton.tsx` | ShellSkeleton |
 | `frontend/src/shell/StatusIndicator.tsx` | useStatusSummary, StatusIndicator |
 | `frontend/src/shell/ThemeToggle.tsx` | useIsDark, ThemeToggle |
+| `frontend/src/shell/TitleSwitcher.tsx` | recentSwitcherItems, TitleSwitcher |
 | `frontend/src/shell/UpdateOverlay.tsx` | parseUpdateStatus, UpdateOverlay |
 | `frontend/src/shell/VoiceStage.tsx` | VoiceStage |
 | `frontend/src/shell/activityRows.tsx` | isFinished, ACTIVITY_CARD_KIND, stateWord, actionLabel, sourceName, lineOf |
