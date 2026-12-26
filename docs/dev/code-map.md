@@ -1023,7 +1023,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexDeps.ts` | splitSentences, partnerNameFor, makeDuplexDeps |
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
-| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
+| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isVisualSeekRequest, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
 | `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence, framesOf |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
 | `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, reportTurn |
