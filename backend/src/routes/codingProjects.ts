@@ -4,6 +4,7 @@ import { createRoute, z, type RouteConfig } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { CodingSessionError } from "@/lib/codingSessions";
+import { noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
 import {
   addCheckpoint, addProject, cleanupProject, cloneProject, commitWorktree, createWorktree, createWorktreePullRequest, finishWorktree, getProject, getWorktree, listCheckpoints, listProjects, listWorktrees,
   abortWorktreeSync, fetchWorktreeBase, projectBranches, pushWorktree, updateWorktreeFromBase, worktreeSyncStatus, removeProject, removeWorktreeFor, undoToCheckpoint, worktreeChanges, worktreeForSession,
@@ -100,12 +101,12 @@ codingProjectsRoutes.openapi(commitR, (c) => run(() => { const p = c.req.valid("
 
 const pushR = route("post", "/{id}/worktrees/{wid}/push", "Push the worktree's own branch to the repository's remote after the secret check (the person's confirmation)", { params: W, ...body(z.object({ confirm: z.boolean().optional() }).strict()) },
   { 200: { content: json(ok).content, description: "Pushed." } });
-codingProjectsRoutes.openapi(pushR, (c) => run(async () => { const p = c.req.valid("param"); await pushWorktree(c.get("person"), p.id, p.wid, (c.req.valid("json") as { confirm?: boolean }).confirm === true); return { ok: true as const }; }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
+codingProjectsRoutes.openapi(pushR, (c) => run(async () => { const p = c.req.valid("param"); await pushWorktree(c.get("person"), p.id, p.wid, (c.req.valid("json") as { confirm?: boolean }).confirm === true); noteBranchPushed(c.get("person"), { worktreeId: p.wid }); return { ok: true as const }; }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
 
 const prR = route("post", "/{id}/worktrees/{wid}/pull-request", "Open a pull request for the worktree's branch (the person's confirmation; the push and secret check run first; adults only)",
   { params: W, ...body(z.object({ confirm: z.boolean().optional(), title: z.string().trim().min(1).max(200).optional(), draft: z.boolean().optional() }).strict()) },
   { 201: { content: json(z.object({ url: z.string(), number: z.number(), draft: z.boolean() })).content, description: "The pull request (the one already open for this branch, when there is one)." } });
-codingProjectsRoutes.openapi(prR, (c) => run(() => { const p = c.req.valid("param"); const b = c.req.valid("json") as { confirm?: boolean; title?: string; draft?: boolean }; return createWorktreePullRequest(c.get("person"), p.id, p.wid, { confirm: b.confirm === true, title: b.title, draft: b.draft }); }, (v) => c.json(v, 201), (f, s) => c.json(f, s)));
+codingProjectsRoutes.openapi(prR, (c) => run(async () => { const p = c.req.valid("param"); const b = c.req.valid("json") as { confirm?: boolean; title?: string; draft?: boolean }; const made = await createWorktreePullRequest(c.get("person"), p.id, p.wid, { confirm: b.confirm === true, title: b.title, draft: b.draft }); noteBranchPushed(c.get("person"), { worktreeId: p.wid }); return made; }, (v) => c.json(v, 201), (f, s) => c.json(f, s)));
 
 const Sync = z.object({ base_branch: z.string(), ahead: z.number(), behind: z.number(), has_remote: z.boolean(), fetched: z.boolean(), remote_ahead: z.number().nullable(), remote_behind: z.number().nullable(),
   uncommitted: z.boolean(), in_progress: z.enum(["merge", "rebase"]).nullable(), conflict_files: z.array(z.string()) });

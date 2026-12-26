@@ -343,7 +343,7 @@ type CoreJobHandler = (row: JobRow) => void | Promise<void | CoreJobIdle>;
  * activity row. Such a job also writes no "running" row up front, so a tick that does work records one finished row. */
 export type CoreJobIdle = { idle: true };
 const IDLE: CoreJobIdle = { idle: true };
-const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "memory.follow_through", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep", "coding.parts_sweep"]);
+const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "memory.follow_through", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep", "coding.parts_sweep", "coding.checks_watch"]);
 let talentShowsDuePromise: Promise<void> | null = null;
 export function isQuietCoreJob(job: string): boolean { return QUIET_CORE_JOBS.has(job); }
 const PERSON_BUSY_WINDOW_MS = 90_000;
@@ -355,6 +355,11 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     return (await runRatingsSweep()) === 0 ? IDLE : undefined;
   },
   // CODE-08 (C12): the bounded divergence check of the chat copy of Code messages; counts only, repairs by rerunning the copy writer, never throws.
+  // CODE-PR-05: the checks watcher; reads the checks of pushed branches with a stored pull request on a paced schedule, one quiet tick a minute, idle when nothing is due.
+  "coding.checks_watch": async () => {
+    const { runChecksWatch } = await import("@/lib/codingChecksWatch");
+    return (await runChecksWatch()).idle ? IDLE : undefined;
+  },
   "coding.parts_sweep": async () => {
     const { runPartsSweep } = await import("@/lib/codingTurnPartsSweep");
     const r = await runPartsSweep();
@@ -690,7 +695,7 @@ let inFlight: Promise<{ ran: number; errors: number }> | null = null;
  * a companion's daily life, engine updates) or reaches outside the hub (devices through Home Assistant, the Tailscale certificate,
  * the update check). Everything a person starts by hand still works. */
 export const WORKBENCH_SKIPPED_JOBS = ["packages.warm", "stack.updates.maintenance", "talent.life.tick", "talent.history.refresh", "talent.shows.due",
-  "schedules.device.fire", "schedules.reconcile", "tailscale.renew_certificate", "updates.check", "voice.whisper_samples", "watch.check", "errand.tick"] as const;
+  "schedules.device.fire", "schedules.reconcile", "tailscale.renew_certificate", "updates.check", "voice.whisper_samples", "watch.check", "errand.tick", "coding.checks_watch"] as const;
 export function isWorkbench(env: Record<string, string | undefined> = process.env): boolean {
   return env.MAIPAI_WORKBENCH === "1";
 }

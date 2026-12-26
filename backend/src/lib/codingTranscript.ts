@@ -42,7 +42,14 @@ export type CodingPart =
   /** CODE-REWIND-01: the marker a rewind leaves (a system message that also holds a `compaction` part, so the worker is told only the kept thread). Turns from `from_seq` to `to_seq` stay in the thread, shown as rewound. `undo_of` is set on the marker that undoes an earlier one. No text of the person's is kept here. */
   | { type: "rewind"; from_seq: number; to_seq: number; checkpoint_id: string | null; safety_checkpoint_id: string | null; undo_of?: string }
   /** The files a finished turn changed, read inside the sandbox after the turn (W1-E). `total` is every file the count saw; `files` holds at most the first 20. */
-  | { type: "changes"; files: { path: string; additions: number; deletions: number }[]; total: number };
+  | { type: "changes"; files: { path: string; additions: number; deletions: number }[]; total: number }
+  /** CODE-PR-05 (a Home coding vocabulary part, not spec): what the person's git host reports for the pull request's head commit, written by Home, never by the agent. `status` is where the card is
+   *  (`waiting` for Fix it and Not now, `fixing` once Fix it ran, `dismissed`, `info` for a pass or "no checks", `stopped` when Home stopped watching and says why in `message`). `kit_status` and `word`
+   *  are the kit Status kind and the word shown beside it, for the whole card and for each check. */
+  | { type: "checks"; request_id: string; pull_request: number; head: string; state: "none" | "pending" | "passing" | "failing" | "unknown"; status: "waiting" | "fixing" | "dismissed" | "info" | "stopped";
+      kit_status: "online" | "offline" | "maintenance" | "degraded"; word: string; message?: string;
+      items: { name: string; state: "pending" | "passing" | "failing" | "skipped" | "unknown"; kit_status: "online" | "offline" | "maintenance" | "degraded"; word: string; link?: string;
+        detail?: { title: string; summary: string; annotations: { path: string; line: number; level: string; title: string; message: string }[] } }[] };
 export interface CodingMessageWire { id: string; session_id: string; seq: number; role: "user" | "agent" | "system"; parts: CodingPart[]; created_at: string }
 
 const MAX_PARTS_TEXT = 200_000;

@@ -32,10 +32,10 @@ export type ItemState = "pending" | "passing" | "failing" | "skipped" | "unknown
 export type PullState = "open" | "merged" | "closed";
 export interface CheckAnnotation { path: string; line: number; level: string; title: string; message: string }
 export interface CheckItem { name: string; state: ItemState; link: string | null; detail?: { title: string; summary: string; annotations: CheckAnnotation[] } }
-export interface ChecksTarget { connectionId: string; hostKind: "github" | "gitea"; host: string; owner: string; repo: string; headSha: string; number: number; etag?: string | null }
+export interface ChecksTarget { connectionId: string; hostKind: "github" | "gitea"; host: string; owner: string; repo: string; /** The commit to read; "" means the pull request's own head, which the first answer names (CODE-PR-05). */ headSha: string; number: number; etag?: string | null }
 /** When `notModified` is true every call answered 304: `state` and `items` are not recomputed (the caller keeps what it stored) and `pullState` is the stored one. */
 export interface ChecksResult {
-  state: CheckState; items: CheckItem[]; pullState: PullState; etag: string | null; notModified: boolean;
+  state: CheckState; items: CheckItem[]; pullState: PullState; etag: string | null; notModified: boolean; /** The head commit the answer is about (the host's own word), when it was read. */ headSha?: string;
   retryAfterMs?: number; stop?: Stop; message?: string;
 }
 
@@ -202,7 +202,7 @@ export async function readChecks(person: PersonRow, target: ChecksTarget): Promi
 async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResult> {
   const refusal = gitConnectionRefusal(person);
   if (refusal) return giveUp(target, { message: refusal, stop: "auth" });
-  if (!NAME.test(target.owner) || !NAME.test(target.repo) || !SHA.test(target.headSha) || !Number.isInteger(target.number) || target.number < 1 || (target.hostKind !== "github" && target.hostKind !== "gitea"))
+  if (!NAME.test(target.owner) || !NAME.test(target.repo) || (target.headSha !== "" && !SHA.test(target.headSha)) || !Number.isInteger(target.number) || target.number < 1 || (target.hostKind !== "github" && target.hostKind !== "gitea"))
     return giveUp(target, { message: BAD_TARGET_MESSAGE, stop: "gone" });
   const credential = gitCredentialFor(person.id, target.connectionId);
   if (!credential) return giveUp(target, { message: NO_CONNECTION_MESSAGE, stop: "auth" });
@@ -218,15 +218,17 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
   // 1. the pull request itself
   const prOut = await get(person, credential, `${repoBase}/pulls/${target.number}`, tag.p && tag.u ? tag.p : null);
   if (!prOut.ok) return giveUp(target, prOut.fail);
-  let pullState: PullState; let prUnchanged = false;
+  let pullState: PullState; let prUnchanged = false; let head = target.headSha;
   if (prOut.res.status === 304) { prUnchanged = true; pullState = tag.u ?? "open"; out.p = tag.p; }
   else {
     const body = await bodyJson(prOut.res); const parsed = pullStateOf(asObject(body));
     if (!parsed) return giveUp(target, { message: ODD_MESSAGE });
     pullState = parsed; const t = prOut.res.headers.get("etag"); if (t) out.p = t;
+    const named = asObject(asObject(body).head).sha; if (typeof named === "string" && SHA.test(named)) head = named; // the host's own head wins over a stored one
   }
   out.u = pullState;
   if (pullState !== "open") return { state: "none", items: [], pullState, etag: writeTag(out), notModified: prUnchanged };
+  if (!SHA.test(head)) return giveUp(target, { message: ODD_MESSAGE });
 
   // 2. the check runs (GitHub; Actions runs when the token cannot read check runs) and the combined commit status
   type Page = { unchanged: boolean; body: Record<string, unknown> | null; etag: string | null };
@@ -251,9 +253,9 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
     }
     return { unchanged: false, list, complete: list.length >= wanted, etag: first.etag };
   };
-  const runsUrl = `${repoBase}/commits/${target.headSha}/check-runs?per_page=100&filter=latest`;
-  const actionsUrl = `${repoBase}/actions/runs?head_sha=${target.headSha}&per_page=100`;
-  const statusUrl = github ? `${repoBase}/commits/${target.headSha}/status?per_page=100` : `${repoBase}/commits/${target.headSha}/status`;
+  const runsUrl = `${repoBase}/commits/${head}/check-runs?per_page=100&filter=latest`;
+  const actionsUrl = `${repoBase}/actions/runs?head_sha=${head}&per_page=100`;
+  const statusUrl = github ? `${repoBase}/commits/${head}/status?per_page=100` : `${repoBase}/commits/${head}/status`;
   let runs: Runs | null = null; let source: "checks" | "actions" = "checks"; let unreadable = false;
   if (github) {
     const r = await collect(runsUrl, "check_runs", tag.r);
@@ -268,7 +270,7 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
   }
   let status = await fetchPage(statusUrl, tag.s);
   if (isFail(status)) return giveUp(target, unreadable && status.stop === "scope" ? { message: GITHUB_SCOPE_MESSAGE, stop: "scope" } : status);
-  if (prUnchanged && !unreadable && source === "checks" && (runs?.unchanged ?? true) && status.unchanged) return { state: "unknown", items: [], pullState, etag: target.etag ?? writeTag({ ...tag, u: pullState }), notModified: true };
+  if (prUnchanged && !unreadable && source === "checks" && (runs?.unchanged ?? true) && status.unchanged) return { state: "unknown", items: [], pullState, etag: target.etag ?? writeTag({ ...tag, u: pullState }), notModified: true, headSha: head };
   // Some answers changed and some did not: the unchanged ones are read again whole, so nothing returned is stale.
   if (runs?.unchanged) { const r = await collect(runsUrl, "check_runs", null); if (isFail(r)) return giveUp(target, r); runs = r; }
   if (status.unchanged) { const r = await fetchPage(statusUrl, null); if (isFail(r)) return giveUp(target, r); status = r; }
@@ -309,5 +311,5 @@ async function read(person: PersonRow, target: ChecksTarget): Promise<ChecksResu
   }
   const state = fold(items, combined, runs ? !runs.complete : false, unreadable);
   const shown = items.length > MAX_ITEMS ? [...items].sort((a, b) => RANK[a.state] - RANK[b.state]).slice(0, MAX_ITEMS) : items;
-  return { state, items: shown, pullState, etag: writeTag(out), notModified: false, ...(unreadable ? { message: GITHUB_SCOPE_MESSAGE } : {}) };
+  return { state, items: shown, pullState, etag: writeTag(out), notModified: false, headSha: head, ...(unreadable ? { message: GITHUB_SCOPE_MESSAGE } : {}) };
 }

@@ -1,0 +1,246 @@
+// CODE-PR-05 (docs/design/code-pr-ci-loop-2026-12-25.md 3.3, 3.4, 3.6 and the four architect conditions): the checks watcher against a fake git host and a fake clock. After a push
+// of a branch with a stored pull request the watcher reads the checks on a paced schedule, writes a `checks` part, raises `coding.needs_you` on a failure, and Fix it sends a normal turn.
+// Nothing here sleeps: every tick is handed its own time, and the host is a function.
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { storeConnection } from "@/lib/gitConnections";
+import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
+import { __setChecksDepsForTests } from "@/lib/codingChecks";
+import { createCodingSession, listCodingSessions, updateSession } from "@/lib/codingSessions";
+import { getPullRequest, upsertPullRequest } from "@/lib/codingPullRequestStore";
+import { listCodingMessages, type CodingPart } from "@/lib/codingTranscript";
+import { isSessionTainted } from "@/lib/codingBridge";
+import { submitTurn, turnFinished } from "@/lib/codingTurns";
+import { listPending } from "@/lib/notifications";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import {
+  __resetChecksWatchForTests, checkAgain, checkAppearance, dismissChecksCard, fixFailedChecks, noteBranchPushed, runChecksWatch, WATCH_LIMIT_MS,
+} from "@/lib/codingChecksWatch";
+import { input, owner, person, settled, startRig } from "./codingRig";
+
+const TOKEN = ["gho", "RUNTIMEBUILTFAKETOKEN123456"].join("_"); // built at run time so the scan stays clean
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+const SHA2 = "fedcba9876543210fedcba9876543210fedcba98";
+const publicDns = async () => ({ address: "203.0.113.7", family: 4 });
+const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, ...init });
+const calls: string[] = [];
+let routes: Array<[RegExp, (headers: Headers, url: URL) => Response | Promise<Response>]> = [];
+let hostThrows = false;
+const fakeFetch = (async (url: URL | string, init?: RequestInit) => {
+  if (hostThrows) throw new Error("socket closed");
+  const u = new URL(String(url)); const h = new Headers(init?.headers);
+  calls.push(String(url)); void h;
+  const hit = routes.find(([re]) => re.test(u.pathname + u.search));
+  return hit ? hit[1](h, u) : new Response("{}", { status: 404 });
+}) as unknown as typeof fetch;
+const on = (re: RegExp, handler: (h: Headers, u: URL) => Response | Promise<Response>) => { routes.unshift([re, handler]); };
+const PR = /\/pulls\/7$/; const RUNS = /\/check-runs\?/; const STATUS = /\/status/;
+const prCalls = () => calls.filter((c) => /\/pulls\/7$/.test(c)).length;
+const run = (over: object = {}) => ({ id: 1, name: "build", status: "completed", conclusion: "success", html_url: "https://github.com/willow/app/runs/1", output: { title: "t", summary: "s", annotations_count: 0 }, ...over });
+const failingRun = () => run({ id: 3, name: "tests", conclusion: "failure", html_url: "https://github.com/willow/app/runs/3", output: { title: "3 tests failed", summary: "expect(1) was 2", annotations_count: 0 } });
+const githubHost = (over: { sha?: string; pr?: object; runs?: object[] } = {}) => {
+  on(PR, () => json({ state: "open", merged: false, head: { sha: over.sha ?? SHA }, ...over.pr }));
+  on(RUNS, () => json({ total_count: (over.runs ?? []).length, check_runs: over.runs ?? [] }));
+  on(STATUS, () => json({ state: "pending", total_count: 0, statuses: [] }));
+};
+
+const T0 = Date.parse("2026-12-26T10:00:00Z");
+const at = (seconds: number) => T0 + seconds * 1000;
+/** One tick of the job at a fake time, with the host pacing bucket emptied so a test can read many times. */
+const tick = async (seconds: number) => { __resetRateLimiterForTests(); return runChecksWatch(at(seconds)); };
+
+let rig: ReturnType<typeof startRig>;
+beforeEach(() => { rig = startRig(); calls.length = 0; routes = []; hostThrows = false; __resetChecksWatchForTests(); __resetRateLimiterForTests(); __setChecksDepsForTests({ fetch: fakeFetch, dnsLookup: publicDns }); });
+afterEach(() => { rig.restore(); __setChecksDepsForTests(null); __resetChecksWatchForTests(); });
+
+/** An adult with a git connection, a session and the session's stored pull request, pushed at T0. */
+function setup(who = owner()) {
+  const conn = storeConnection(who.id, "github", "github.com", { account: "willow", expiresAt: null }, TOKEN, "test");
+  const session = createCodingSession(who, input());
+  const row = upsertPullRequest(who, { sessionId: session.id, connectionId: conn.id, hostKind: "github", number: 7, url: "https://github.com/willow/app/pull/7", draft: false });
+  noteBranchPushed(who, { sessionId: session.id }, T0);
+  return { who, conn, session, row };
+}
+type ChecksPart = Extract<CodingPart, { type: "checks" }>;
+const checksParts = (who: { id: string }, sessionId: string): ChecksPart[] => listCodingMessages(who.id, sessionId).flatMap((m) => m.parts).filter((p): p is ChecksPart => p.type === "checks");
+
+describe("the schedule", () => {
+  test("first read 30 seconds after a push, then 1, 2 and 5 minutes; the head comes from the host", async () => {
+    const { who, row } = setup(); githubHost({ runs: [run({ status: "in_progress", conclusion: null })] });
+    await tick(29); expect(prCalls()).toBe(0);
+    await tick(30); expect(prCalls()).toBe(1);
+    expect(getPullRequest(who, row.id)!.headSha).toBe(SHA); expect(getPullRequest(who, row.id)!.checks.state).toBe("pending");
+    await tick(89); expect(prCalls()).toBe(1);
+    await tick(90); expect(prCalls()).toBe(2);
+    await tick(209); expect(prCalls()).toBe(2);
+    await tick(210); expect(prCalls()).toBe(3);
+    await tick(509); expect(prCalls()).toBe(3);
+    await tick(510); expect(prCalls()).toBe(4);
+    await tick(810); expect(prCalls()).toBe(5); // five minutes at most between reads
+  });
+  test("a pass writes one 'Checks pass' part, raises nothing, and watching stops", async () => {
+    const { who, session } = setup(); githubHost({ runs: [run()] });
+    await tick(30);
+    const parts = checksParts(who, session.id); expect(parts).toHaveLength(1); expect(parts[0]!.state).toBe("passing"); expect(parts[0]!.word).toBe("Passing");
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).not.toBe("needs_you");
+    expect(listPending(who).some((n) => n.typeId === "coding.needs_you")).toBe(false);
+    await tick(90); await tick(400); expect(prCalls()).toBe(1); expect(checksParts(who, session.id)).toHaveLength(1);
+  });
+  test("a merged or closed pull request is recorded and watching stops", async () => {
+    const { who, row } = setup(); githubHost({ pr: { state: "closed", merged: true } });
+    await tick(30); expect(getPullRequest(who, row.id)!.state).toBe("merged");
+    await tick(90); expect(prCalls()).toBe(1);
+  });
+});
+
+describe("architect conditions", () => {
+  test("COND-1 none counts as pending for 5 minutes after a push, then reports no checks", async () => {
+    const { who, row, session } = setup(); githubHost({ runs: [] });
+    await tick(30); await tick(90); await tick(210);
+    expect(getPullRequest(who, row.id)!.checks.state).toBe("pending"); expect(checksParts(who, session.id)).toHaveLength(0);
+    await tick(510); // past 5 minutes
+    expect(getPullRequest(who, row.id)!.checks.state).toBe("none");
+    const parts = checksParts(who, session.id); expect(parts).toHaveLength(1); expect(parts[0]!.state).toBe("none"); expect(parts[0]!.word).toBe("No checks");
+    const reads = prCalls(); await tick(810); expect(prCalls()).toBe(reads);
+  });
+  test("COND-2 a 403 scope refusal stops watching, says what permission to add, and Check again resumes", async () => {
+    const { who, session } = setup(); on(PR, () => new Response(JSON.stringify({ message: "Resource not accessible by personal access token" }), { status: 403 }));
+    await tick(30);
+    const parts = checksParts(who, session.id); expect(parts).toHaveLength(1); expect(parts[0]!.status).toBe("stopped");
+    expect(parts[0]!.message).toContain("read access to checks"); expect(parts[0]!.message).not.toContain(TOKEN);
+    const reads = prCalls(); await tick(90); await tick(600); expect(prCalls()).toBe(reads);
+    expect(checkAgain(who, session.id, at(650))).toBe(true);
+    await tick(700); expect(prCalls()).toBe(reads + 1);
+  });
+  test("COND-3 a redirect is never followed with the token: every call stays on the person's own host", async () => {
+    const { who, session } = setup(); on(PR, () => new Response(null, { status: 302, headers: { location: "https://evil.example.net/steal" } }));
+    await tick(30);
+    expect(calls).toHaveLength(1); expect(calls.every((c) => c.startsWith("https://api.github.com/"))).toBe(true);
+    expect(checksParts(who, session.id)[0]!.status).toBe("stopped");
+  });
+  test("COND-3 every token read in the reader sets redirectCap 0 (source check)", () => {
+    const src = readFileSync(new URL("../src/lib/codingChecks.ts", import.meta.url), "utf8");
+    const caps = [...src.matchAll(/redirectCap:\s*(\d+)/g)].map((m) => m[1]); expect(caps.length).toBeGreaterThan(0); expect(caps.every((c) => c === "0")).toBe(true);
+    const watch = readFileSync(new URL("../src/lib/codingChecksWatch.ts", import.meta.url), "utf8"); expect(watch).not.toMatch(/\bfetch\(|guardedFetch|guardedGet/); // the watcher reads only through the reader
+  });
+  test("COND-4 every check state maps to a kit Status with its own word, never the kit's default label", () => {
+    const kit = ["online", "offline", "maintenance", "degraded"]; const defaults = ["Online", "Offline", "Maintenance", "Degraded"];
+    const states = ["none", "pending", "passing", "failing", "unknown", "stopped", "skipped"] as const;
+    const seen = states.map((s) => checkAppearance(s));
+    for (const a of seen) { expect(kit).toContain(a.status); expect(a.word.length).toBeGreaterThan(1); expect(defaults).not.toContain(a.word); }
+    expect(new Set(seen.map((a) => a.word)).size).toBe(states.length);
+    expect(checkAppearance("failing")).toEqual({ status: "offline", word: "Failing" }); expect(checkAppearance("passing").status).toBe("online");
+  });
+});
+
+describe("limits and gates", () => {
+  test("watching stops after 6 hours, with no host call", async () => {
+    const { } = setup(); githubHost({ runs: [run({ status: "in_progress", conclusion: null })] });
+    await tick(30); const reads = prCalls();
+    await tick(WATCH_LIMIT_MS / 1000 + 1); expect(prCalls()).toBe(reads);
+    await tick(WATCH_LIMIT_MS / 1000 + 400); expect(prCalls()).toBe(reads);
+  });
+  test("adults only, rechecked at every poll: a person who becomes a teen, or Coding turned off, makes no host call", async () => {
+    const { who } = setup(); githubHost({ runs: [run({ status: "in_progress", conclusion: null })] });
+    await tick(30); expect(prCalls()).toBe(1);
+    db.update(people).set({ role: "teen" }).where(eq(people.id, who.id)).run();
+    await tick(90); expect(prCalls()).toBe(1);
+    db.update(people).set({ role: "owner" }).where(eq(people.id, who.id)).run(); noteBranchPushed(who, { sessionId: listCodingSessions(who)[0]!.id }, at(100));
+    setHouseholdSettingValue("coding.enabled", false);
+    await tick(131); expect(prCalls()).toBe(1);
+  });
+  test("own sessions only: a pull request on another person's session, or on no session, is never read", async () => {
+    const { who, conn, row } = setup(); githubHost();
+    const stranger = person("adult"); const other = createCodingSession(stranger, input());
+    upsertPullRequest(who, { sessionId: other.id, connectionId: conn.id, hostKind: "github", number: 7, url: row.url, draft: false });
+    await tick(30); expect(prCalls()).toBe(0);
+    upsertPullRequest(who, { sessionId: null, connectionId: conn.id, hostKind: "github", number: 7, url: row.url, draft: false });
+    await tick(60); expect(prCalls()).toBe(0);
+    expect(noteBranchPushed(who, { sessionId: other.id }, T0)).toBe(false); // nobody but the session's own person may note it
+    expect(noteBranchPushed(stranger, { sessionId: other.id }, T0)).toBe(false); // and the stranger has no pull request of their own
+  });
+  test("a rate limit pauses every read for that connection until the host's own time", async () => {
+    setup(); on(PR, () => new Response("{}", { status: 429, headers: { "retry-after": "120" } }));
+    await tick(30); expect(prCalls()).toBe(1); await tick(90); expect(prCalls()).toBe(1); await tick(149); expect(prCalls()).toBe(1);
+    githubHost({ runs: [run({ status: "in_progress", conclusion: null })] }); await tick(151); expect(prCalls()).toBe(2);
+  });
+  test("a failed poll never throws and changes nothing", async () => {
+    const { who, row, session } = setup(); hostThrows = true;
+    await expect(tick(30)).resolves.toBeDefined();
+    expect(getPullRequest(who, row.id)!.checks.state).toBe("pending"); expect(getPullRequest(who, row.id)!.checkedAt).toBeNull(); expect(checksParts(who, session.id)).toHaveLength(0);
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).not.toBe("needs_you");
+  });
+});
+
+describe("a failure comes back as needs you", () => {
+  test("it raises coding.needs_you once, the model does not start the fix, and the log holds no names", async () => {
+    const spies = [spyOn(console, "log"), spyOn(console, "info"), spyOn(console, "warn"), spyOn(console, "error")];
+    try {
+      const { who, session } = setup(); githubHost({ runs: [run(), failingRun()] });
+      await tick(30);
+      const listed = listCodingSessions(who).find((s) => s.id === session.id)!;
+      expect(listed.state).toBe("needs_you"); expect(listed.waiting_reason).toBe("Checks failed on your pull request");
+      const pending = listPending(who).filter((n) => n.typeId === "coding.needs_you"); expect(pending).toHaveLength(1); expect(pending[0]!.text).not.toMatch(/tests|willow|app|runs/i);
+      const parts = checksParts(who, session.id); expect(parts).toHaveLength(1);
+      expect(parts[0]!.state).toBe("failing"); expect(parts[0]!.status).toBe("waiting"); expect(parts[0]!.pull_request).toBe(7);
+      expect(parts[0]!.items.map((i) => [i.name, i.word])).toContainEqual(["tests", "Failing"]);
+      expect(listCodingMessages(who.id, session.id).some((m) => m.role === "user")).toBe(false); // the model never starts the fix by itself
+      await tick(90); await tick(400); expect(checksParts(who, session.id)).toHaveLength(1); expect(listPending(who).filter((n) => n.typeId === "coding.needs_you")).toHaveLength(1);
+      expect(calls.every((c) => c.startsWith("https://api.github.com/"))).toBe(true);
+      const logged = spies.flatMap((s) => s.mock.calls.flat()).map(String).join("\n"); expect(logged).not.toMatch(/tests|willow|runs\/3|pull\/7|3 tests failed/);
+    } finally { spies.forEach((s) => s.mockRestore()); }
+  });
+  test("the watcher's own log lines carry counts only (source check)", () => {
+    const src = readFileSync(new URL("../src/lib/codingChecksWatch.ts", import.meta.url), "utf8");
+    const lines = [...src.matchAll(/appendLogLine\(([^\n]*)\)/g)].map((m) => m[1]!);
+    for (const line of lines) expect(line.replace(/\$\{counts\.\w+\}/g, "")).not.toMatch(/\$\{/);
+  });
+  test("Fix it submits a normal turn with the failing check, its link and the host's title; the session is tainted", async () => {
+    const { who, session } = setup(); githubHost({ runs: [run(), failingRun()] }); await tick(30);
+    const sent = fixFailedChecks(who, session.id); expect(sent.turn_id).toBeTruthy();
+    const user = listCodingMessages(who.id, session.id).find((m) => m.role === "user")!; const text = (user.parts[0] as { text: string }).text;
+    expect(text).toContain("tests"); expect(text).toContain("https://github.com/willow/app/runs/3"); expect(text).toContain("3 tests failed"); expect(text).not.toContain(TOKEN); expect(text.length).toBeLessThanOrEqual(20_000);
+    expect(isSessionTainted(session.id)).toBe(true);
+    expect(checksParts(who, session.id)[0]!.status).toBe("fixing");
+    await settled(); rig.agent.finishAll(); await turnFinished(sent.turn_id);
+    expect(() => fixFailedChecks(who, session.id)).toThrow(); // the card is spent
+  });
+  test("Fix it is refused for another person and for a teen, and with no card", async () => {
+    const { who, session } = setup(); githubHost({ runs: [failingRun()] }); await tick(30);
+    expect(() => fixFailedChecks(person("adult"), session.id)).toThrow();
+    expect(() => fixFailedChecks(person("teen"), session.id)).toThrow();
+    expect(listCodingMessages(who.id, session.id).some((m) => m.role === "user")).toBe(false);
+  });
+  test("Not now clears the waiting state, keeps the card, and does not raise it again for the same head", async () => {
+    const { who, session } = setup(); githubHost({ runs: [failingRun()] }); await tick(30);
+    dismissChecksCard(who, session.id);
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).toBe("idle");
+    expect(checksParts(who, session.id)[0]!.status).toBe("dismissed");
+    await tick(90); await tick(500); expect(checksParts(who, session.id)).toHaveLength(1);
+  });
+  test("a new push with a new failing head raises a new card", async () => {
+    const { who, session } = setup(); githubHost({ runs: [failingRun()] }); await tick(30); dismissChecksCard(who, session.id);
+    noteBranchPushed(who, { sessionId: session.id }, at(100)); routes = []; githubHost({ sha: SHA2, runs: [failingRun()] });
+    await tick(131); expect(checksParts(who, session.id)).toHaveLength(2);
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).toBe("needs_you");
+  });
+  test("a session that is working gets the card when it is idle again", async () => {
+    const { who, session } = setup(); githubHost({ runs: [failingRun()] });
+    updateSession(session.id, { state: "working" }); await tick(30);
+    expect(checksParts(who, session.id)).toHaveLength(0); expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).toBe("working");
+    updateSession(session.id, { state: "idle" }); await tick(60);
+    expect(checksParts(who, session.id)).toHaveLength(1); expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).toBe("needs_you");
+  });
+});
+
+describe("submitTurn is still the only way a fix starts", () => {
+  test("the watcher never calls submitTurn itself (source check)", () => {
+    const src = readFileSync(new URL("../src/lib/codingChecksWatch.ts", import.meta.url), "utf8");
+    const calls = src.split("\n").filter((l) => /submitTurn\(/.test(l) && !l.trim().startsWith("//") && !l.includes("export"));
+    expect(calls).toHaveLength(1); // the one call is inside fixFailedChecks
+    expect(typeof submitTurn).toBe("function");
+  });
+});

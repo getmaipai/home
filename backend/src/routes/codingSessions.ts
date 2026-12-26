@@ -44,6 +44,7 @@ import { sessionHandoff } from "@/lib/codingHandoff";
 import { forkFromMessage, previewRewind, rewindToMessage, undoRewind } from "@/lib/codingRewind";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { exportCodingSession } from "@/lib/codingTranscriptExport";
+import { noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -619,7 +620,7 @@ const pushR = createRoute({
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Pushed." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(pushR, async (c) => {
-  try { await pushCodingSession(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { await pushCodingSession(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm); noteBranchPushed(c.get("person"), { sessionId: c.req.valid("param").id }); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const undoR = createRoute({
@@ -761,5 +762,5 @@ const prR = createRoute({
   responses: { 201: { content: { "application/json": { schema: z.object({ url: z.string(), number: z.number(), draft: z.boolean() }) } }, description: "The pull request." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(prR, async (c) => {
-  try { const b = c.req.valid("json"); return c.json(await createCodingPullRequest(c.get("person"), c.req.valid("param").id, b), 201); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { const b = c.req.valid("json"); const made = await createCodingPullRequest(c.get("person"), c.req.valid("param").id, b); noteBranchPushed(c.get("person"), { sessionId: c.req.valid("param").id }); return c.json(made, 201); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
