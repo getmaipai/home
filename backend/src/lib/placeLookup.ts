@@ -58,6 +58,7 @@ export function __setPlaceLookupDepsForTests(deps: LookupDeps | null): void {
 
 const READ_SYSTEM = [
   "You read brands and models off one camera picture of a room, for a home inventory.",
+  "Look for doors, windows, and ceiling lights or fans as well as other objects.",
   "Answer with strict JSON only, no markdown and no prose: an array named things, each object having exactly the keys label (a short noun like printer or safe), brand (the maker's name or null), model (the model name or null) and box (four numbers x1 y1 x2 y2 between 0 and 1).",
   "Give every entry a key class holding one of object, framed_picture, mirror, window or screen.",
   "A screen, a framed picture, a mirror or a window gets brand null and model null.",

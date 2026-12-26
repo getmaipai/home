@@ -116,6 +116,13 @@ export function __resetRoomsForTests(): void {
   questions.clear();
 }
 
+/** Keep in-memory robot state valid when duplicate place entities are removed. */
+export function redirectCurrentPlace(removedId: string, survivorId: string): void {
+  const name = nameOf(survivorId) ?? "";
+  for (const [deviceId, place] of current) if (place.placeId === removedId) current.set(deviceId, { placeId: survivorId, name });
+  for (const [deviceId, pending] of questions) if (pending.placeId === removedId) questions.set(deviceId, { ...pending, placeId: survivorId, candidateName: name || pending.candidateName });
+}
+
 /** Where this robot stands now, or null when it has not finished a survey yet. */
 export function currentPlace(deviceId: string): CurrentPlace | null {
   return current.get(deviceId) ?? null;

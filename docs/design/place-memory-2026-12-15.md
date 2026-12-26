@@ -106,6 +106,43 @@ Each step has a replay test on the recorded sweeps. The proof scripts (`scripts/
 2. Whether a household with a child present should survey at all in that room (my default: yes, same masks).
 3. Whether the Places page shows fingerprints' nearest places for debugging (my default: admin only).
 
+## 8. One room, one record (2026-12-26)
+
+Status: owner asked 2026-12-26. Summary: one room was saved many times because a new place was made whenever a few random looks scored under 0.6. A new room now needs clearly different evidence, fixed features outweigh movable things, different words for one thing are one word, and existing copies are merged.
+
+### 8.1 Why one room became many
+
+- A survey is a few random looks, so some look where nothing is stored yet. The score averaged every look, so those pulled the same room under 0.6.
+- Anything under 0.6 made a new place, even from one picture.
+- Two copies of a room then scored close together, so later surveys were "unsure" and taught neither.
+- A keyboard or mouse counted as much as a bed, and "laptop" and "MacBook" were different things.
+- The name came from the first two labels seen, so each copy read like a new room.
+
+### 8.2 Prior work
+
+| Work | What it shows | Use here |
+|---|---|---|
+| [MegaLoc](https://arxiv.org/abs/2502.17237), SALAD, [AnyLoc](https://arxiv.org/abs/2308.00688) | Trained or tested place-recognition descriptors, indoors too; results vary by scene | Candidate to replace the DINOv2 fingerprint after a replay bench and a license check |
+| [3RScan / RIO](https://arxiv.org/abs/1908.06109) | Rooms change between visits; objects move | Movable things are weak evidence |
+| [Semantic scene graphs](https://arxiv.org/abs/2004.03967), [HOV-SG](https://arxiv.org/abs/2403.17846), [ConceptGraphs](https://arxiv.org/abs/2309.16650) | Room and object records, associated across views | Same shape as our records; they need depth and many views, so not adopted whole |
+
+No ready solution takes a few pictures from a head that cannot move through the room and names it stably. We keep our records and change the rules.
+
+### 8.3 Rules
+
+1. **Three answers.** 0.6 or more with a clear lead: known. Under 0.45: a different room (measured different rooms scored 0.26 to 0.42). Between: unsure, and nothing is created. A new place also needs at least 3 looks.
+2. **Only the looks that can match count.** The view score is the mean of the better half of the looks.
+3. **Weight by how much a thing moves.** Fixed (door, window, bed, couch, fridge, oven, sink, toilet, cabinet, shelf, television, ceiling light or fan) 1; furniture (chair, table, desk) 0.4; movable things (keyboard, mouse, laptop, phone, cup, book, bottle) 0.1. A window counts.
+4. **One word per thing.** A fixed synonym list maps words to one label (MacBook and notebook computer to laptop, sofa to couch, monitor and television to tv), in surveys, in matching and in taught things.
+5. **Names come from fixed features first**, then furniture, then movable things.
+6. **Head direction** stays a bearing check among things in one place, turned by one common angle. A carried robot's front means nothing by itself.
+7. **Merging copies.** After each survey Home compares stored places; two whose views and fixed things agree (0.6 or more) become one. The one a person named wins, else the oldest. Two places a person named differently are never merged on their own. Views and things move across, repeated things collapse, and the other record is deleted.
+8. **One object.** Teaching a thing that already matches a remembered one (same companion, same kind, 0.85 or more) updates it instead of adding a second.
+
+### 8.4 Not yet built: room size and shape
+
+Room size, ceiling height and wall layout need a depth or layout model, which would be a Stack route. It waits for a bench on recorded sweeps. The survey's vision read is asked for doors, windows and ceiling lights now.
+
 ## Supersedes
 
 Nothing.

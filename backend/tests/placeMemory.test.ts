@@ -4,9 +4,10 @@ import { resetDb } from "./reset-db";
 import { db } from "@/db";
 import { entities, placeLandmarks, placeViews } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { createPlace, forgetAllPlaces, forgetPlace, forgetThing, listPlaces, matchSurvey, recordSighting, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { createPlace, forgetAllPlaces, forgetPlace, forgetThing, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { currentPlace, noteFinishedSurvey, __resetRoomsForTests } from "@/lib/placeRoom";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); __resetRoomsForTests(); });
 
 const SHA = "320d1012a6fc65b101fc85ca30ee7a47b2e4f6a2e8bd78fb9d7036def0e30cb0";
 const view = (vector: number[], yaw = 0): SurveyView => ({ yaw_deg: yaw, pitch_deg: 0, light: "bright", model_id: "image-tool-dinov2-base", model_sha256: SHA, vector });
@@ -36,9 +37,36 @@ describe("creating and finding a place", () => {
     expect(other.verdict).toBe("new");
     expect(other.placeId).toBeNull();
   });
+  test("a MacBook sighting updates the remembered laptop landmark", () => {
+    const id = createPlace({ name: "Study", views: [view([1, 0, 0])], things: [thing("laptop", 0)], now: NOW });
+    const result = recordSighting(id, { views: [view([1, 0, 0])], things: [thing("MacBook", 0, { brand: "Apple", model: "Air" })] }, "2026-12-17T01:00:00.000Z");
+    expect(result).toMatchObject({ seen_again: 1, added: 0 });
+    expect(listPlaces()[0]!.things).toHaveLength(1);
+    expect(listPlaces()[0]!.things[0]).toMatchObject({ label: "laptop", brand: "Apple", model: "Air" });
+  });
 
   test("with no places yet, a survey is new", () => {
     expect(matchSurvey({ views: [view([1, 0, 0])], things: [] }).verdict).toBe("new");
+  });
+  test("merges matching copies after a survey, preserving the person-named place and moving records", () => {
+    const older = createPlace({ name: "The room with the desk", views: [view([1, 0, 0])], things: [thing("desk", 0), thing("lamp", 25)], now: NOW });
+    const personNamed = createPlace({ name: "Study", views: [view([0.99, 0.1, 0])], things: [thing("desk", 2), thing("lamp", 28)], now: "2026-12-17T01:00:00.000Z" });
+    renamePlace(personNamed, "Study");
+    noteFinishedSurvey({ deviceId: "robot-merge", verdict: "known", placeId: older, placeName: "The room with the desk", seenAgain: 0, added: 0, dropped: 0, survey: { views: [view([1, 0, 0])], things: [] } });
+    const result = mergeDuplicatePlaces();
+    expect(result).toContainEqual({ survivor: personNamed, removed: older });
+    expect(listPlaces()).toHaveLength(1);
+    expect(listPlaces()[0]).toMatchObject({ id: personNamed, name: "Study", views: 2, things: expect.arrayContaining([expect.objectContaining({ label: "desk" }), expect.objectContaining({ label: "lamp" })]) });
+    expect(listPlaces()[0]!.things).toHaveLength(2);
+    expect(db.select().from(entities).where(eq(entities.id, older)).all()).toHaveLength(0);
+    expect(currentPlace("robot-merge")).toMatchObject({ placeId: personNamed, name: "Study" });
+  });
+  test("does not merge differently person-named places", () => {
+    const a = createPlace({ name: "Office", views: [view([1, 0, 0])], things: [thing("desk", 0)], now: NOW });
+    const b = createPlace({ name: "Studio", views: [view([0.99, 0.1, 0])], things: [thing("desk", 2)], now: "2026-12-17T01:00:00.000Z" });
+    renamePlace(a, "Office"); renamePlace(b, "Studio");
+    expect(mergeDuplicatePlaces()).toEqual([]);
+    expect(listPlaces()).toHaveLength(2);
   });
 });
 

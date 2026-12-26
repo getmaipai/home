@@ -7,7 +7,9 @@ import { entities, placeLandmarks, placeViews } from "@/db/schema";
 import { newEntityId, newPlaceLandmarkId, newPlaceViewId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
-import { applySighting, bearingOffset, decide, NEW_THING_DEFAULTS, rankPlaces, turnedBy, type PlaceCandidate, type PlaceThing, type RankedPlace, type SeenThing, type ThingClass, type Verdict } from "@/lib/placeMatch";
+import { canonicalPlaceLabel } from "@/lib/placeLabels";
+import { ACCEPT_SCORE, applySighting, bearingOffset, decide, NEW_THING_DEFAULTS, rankPlaces, turnedBy, type PlaceCandidate, type PlaceThing, type RankedPlace, type SeenThing, type ThingClass, type Verdict } from "@/lib/placeMatch";
+import { redirectCurrentPlace } from "@/lib/placeRoom";
 
 /** Each place keeps at most this many views, oldest first out, so a place that is visited often does not grow without end. */
 export const MAX_VIEWS_PER_PLACE = 28;
@@ -70,7 +72,7 @@ function decode<T>(value: string): T | null {
 }
 
 function detailOf(thing: SurveyThing): Detail {
-  return { label: thing.label, brand: thing.brand ?? null, model: thing.model ?? null, color: thing.color ?? null, text: thing.text ?? null, guesses: thing.guesses ?? [] };
+  return { label: canonicalPlaceLabel(thing.label), brand: thing.brand ?? null, model: thing.model ?? null, color: thing.color ?? null, text: thing.text ?? null, guesses: thing.guesses ?? [] };
 }
 
 function insertView(placeId: string, view: SurveyView, now: string): void {
@@ -172,7 +174,15 @@ export function recordSighting(placeId: string, survey: Survey, now: string): Si
       const previous = before.get(thing.id)!;
       const again = thing.times_seen > previous.times_seen;
       if (again) seenAgain++;
-      const detail: Detail = { ...previous.detail, brand: thing.brand };
+      const source = survey.things.find((one) => one.class === thing.class && canonicalPlaceLabel(one.label) === canonicalPlaceLabel(thing.label));
+      const detail: Detail = {
+        ...previous.detail,
+        brand: thing.brand ?? source?.brand ?? previous.detail.brand,
+        model: source?.model ?? previous.detail.model,
+        color: source?.color ?? previous.detail.color,
+        text: source?.text ?? previous.detail.text,
+        guesses: [...previous.detail.guesses, ...(source?.guesses ?? []).filter((guess) => !previous.detail.guesses.some((old) => old.statement === guess.statement))],
+      };
       db.update(placeLandmarks)
         .set({ stability: thing.stability, timesSeen: thing.times_seen, timesMissed: thing.times_missed, bearingDeg: thing.bearing_deg, ...(again ? { lastSeenAt: now } : {}), detailEncrypted: encode(detail), updatedAt: now, hlc: nextHlc() })
         .where(eq(placeLandmarks.id, thing.id))
@@ -188,6 +198,66 @@ export function recordSighting(placeId: string, survey: Survey, now: string): Si
     db.update(entities).set({ updatedAt: now, hlc: nextHlc() }).where(eq(entities.id, placeId)).run();
   });
   return { seen_again: seenAgain, added: result.added.length, dropped: result.dropped.length };
+}
+
+function thingKey(detail: Detail, kind: ThingClass): string {
+  return `${kind}|${canonicalPlaceLabel(detail.label)}`;
+}
+
+/** Merge duplicate place entities, transferring views and landmarks and updating robots' process-local place references. */
+export function mergeDuplicatePlaces(): Array<{ survivor: string; removed: string }> {
+  const merged: Array<{ survivor: string; removed: string }> = [];
+  const places = db.select().from(entities).where(and(eq(entities.kind, "place"), eq(entities.placeKind, "area"))).all().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const parent = new Map(places.map((place) => [place.id, place]));
+  const candidates = places.map((place) => ({
+    id: place.id,
+    views: db.select().from(placeViews).where(eq(placeViews.placeId, place.id)).all().flatMap((row) => {
+      const vector = decode<number[]>(row.embeddingEncrypted);
+      return vector ? [{ modelSha256: row.modelSha256, vector }] : [];
+    }),
+    things: loadThings(place.id),
+  }));
+  for (let i = 0; i < places.length; i++) for (let j = i + 1; j < places.length; j++) {
+    const a = parent.get(places[i]!.id); const b = parent.get(places[j]!.id);
+    if (!a || !b) continue;
+    if (a.source === "local" && b.source === "local" && a.name !== b.name) continue;
+    const sharedModels = new Set(candidates[i]!.views.map((view) => view.modelSha256).filter((sha) => candidates[j]!.views.some((view) => view.modelSha256 === sha)));
+    if (sharedModels.size === 0) continue;
+    const ranked = rankPlaces(
+      { views: candidates[i]!.views.filter((view) => sharedModels.has(view.modelSha256)).map((view) => view.vector), things: candidates[i]!.things },
+      [{ ...candidates[j]!, views: candidates[j]!.views.filter((view) => sharedModels.has(view.modelSha256)).map((view) => view.vector) }],
+    );
+    if ((ranked[0]?.score ?? 0) < ACCEPT_SCORE) continue;
+    const survivor = a.source === "local" ? a : b.source === "local" ? b : a;
+    const removed = survivor.id === a.id ? b : a;
+    db.transaction(() => {
+      const donorViews = db.select().from(placeViews).where(eq(placeViews.placeId, removed.id)).all();
+      for (const view of donorViews) db.update(placeViews).set({ placeId: survivor.id }).where(eq(placeViews.id, view.id)).run();
+      const keepByKey = new Map(loadThings(survivor.id).map((thing) => [thingKey(thing.detail, thing.class), thing.id]));
+      for (const thing of loadThings(removed.id)) {
+        const key = thingKey(thing.detail, thing.class);
+        const keepId = keepByKey.get(key);
+        if (keepId) {
+          const keep = loadThings(survivor.id).find((row) => row.id === keepId)!;
+          const detail = { ...keep.detail, brand: keep.detail.brand ?? thing.detail.brand, model: keep.detail.model ?? thing.detail.model, color: keep.detail.color ?? thing.detail.color, text: keep.detail.text ?? thing.detail.text, guesses: [...keep.detail.guesses, ...thing.detail.guesses.filter((g) => !keep.detail.guesses.some((x) => x.statement === g.statement))] };
+          db.update(placeLandmarks).set({ stability: Math.max(keep.stability, thing.stability), distinctiveness: Math.max(keep.distinctiveness, thing.distinctiveness), timesSeen: keep.times_seen + thing.times_seen, timesMissed: Math.min(keep.times_missed, thing.times_missed), detailEncrypted: encode(detail) }).where(eq(placeLandmarks.id, keepId)).run();
+          db.delete(placeLandmarks).where(eq(placeLandmarks.id, thing.id)).run();
+        } else {
+          db.update(placeLandmarks).set({ placeId: survivor.id }).where(eq(placeLandmarks.id, thing.id)).run();
+          keepByKey.set(key, thing.id);
+        }
+      }
+      db.delete(entities).where(eq(entities.id, removed.id)).run();
+      db.update(entities).set({ updatedAt: removed.updatedAt > survivor.updatedAt ? removed.updatedAt : survivor.updatedAt, hlc: nextHlc() }).where(eq(entities.id, survivor.id)).run();
+    });
+    parent.delete(removed.id);
+    merged.push({ survivor: survivor.id, removed: removed.id });
+  }
+  if (merged.length) {
+    // Dynamic import would make this async; placeRoom exposes a callback-free synchronous redirect helper.
+    for (const pair of merged) redirectCurrentPlace(pair.removed, pair.survivor);
+  }
+  return merged;
 }
 
 export interface PlaceSummary {
