@@ -25,6 +25,8 @@ and a proposed design; otherwise the household IP gets blocked.
 
 | Record | Status | Owner row(s) in `docs/BACKLOG.md` |
 |---|---|---|
+| [companion/continual-learning-design.md](companion/continual-learning-design.md) | 2026-12-24, design only; how the companion learns facts and corrects itself | none yet |
+| [companion/discretion-design.md](companion/discretion-design.md) | owner rules I2, I3, I6 and DS1 to DS8 approved (RULES.md); built behind `discretion.enabled`, off | DISCRETION-01 |
 | [what-that-means-2026-12-20.md](what-that-means-2026-12-20.md) | proposed 2026-12-20; a reaction like "that's funny" gets recent context with source and age; nothing built; stage 2 waits on the listening question | HUM-97 (plan) |
 | [investigate-and-identify-2026-12-16.md](investigate-and-identify-2026-12-16.md) | owner rules I1 to I8 approved (RULES.md), not built; reviewed and restructured 2026-12-17, architect has not ruled on that version; one pipeline to see, hear, read and recall for robots, cameras, stills and chat uploads | none yet; PERCEPT-01 to -30 and -43 to -47 proposed in the [delivery plan](../plans/perception-delivery-2026-12-17.md) |
 | [camera-alerts-2026-12-17.md](camera-alerts-2026-12-17.md) | 2026-12-17, proposed; which camera alerts exist, none on by default, who is told and what is stored; only the safety-sound notice is built | none yet; PERCEPT-45, then PERCEPT-46 |

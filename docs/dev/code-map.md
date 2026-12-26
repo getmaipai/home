@@ -1016,6 +1016,25 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/devices.ts` | createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability, CAPABILITIES_REPORTED |
 | `backend/src/lib/diagnostics.ts` | generateDiagnostics |
 | `backend/src/lib/dirtyBoot.ts` | osBootTimeMs, windowsEventIndicatesUncleanBoot, macosPanicReportsIndicateUncleanBoot, linuxPreviousBootLogIndicatesUncleanShutdown, bootFollowedUncleanShutdown, initCrashBootHold |
+| `backend/src/lib/discretion/audience.ts` | classifyListener, leastTrusted |
+| `backend/src/lib/discretion/declineLines.ts` | DECLINE_LINES |
+| `backend/src/lib/discretion/fade.ts` | FADE_DAYS, fadesAtFor, markNewHeld, touchSeen, ownerKeep, ownerForget |
+| `backend/src/lib/discretion/flag.ts` | discretionEnabled |
+| `backend/src/lib/discretion/gate.ts` | isHeld, mayDisclose |
+| `backend/src/lib/discretion/integration.ts` | NEVER_KEPT_MESSAGE, discretionOn, guardWrite, isHeldRecord, labelOnWrite, notHeldSql |
+| `backend/src/lib/discretion/judge.ts` | LEARN_BUDGET_MS, DRAFT_BUDGET_MS, MIN_CONFIDENCE, judgeItem |
+| `backend/src/lib/discretion/judgePrompt.ts` | JUDGE_SCHEMA, JUDGE_SYSTEM, topicBlock, RECALL_SYSTEM, RECALL_SCHEMA |
+| `backend/src/lib/discretion/knowAboutMe.ts` | answerKnowAboutMe |
+| `backend/src/lib/discretion/label.ts` | LOOSENING, applyLabel |
+| `backend/src/lib/discretion/log.ts` | appendLog, recordHeld, readOwnLog, countsPerPerson, ownLogHeldItems |
+| `backend/src/lib/discretion/neverKept.ts` | assertKeepable |
+| `backend/src/lib/discretion/prejudge.ts` | setJudgeCallForTests, prejudgeMemory, recheckDraft |
+| `backend/src/lib/discretion/readAccess.ts` | itemView |
+| `backend/src/lib/discretion/scenarioRunner.ts` | runScenario |
+| `backend/src/lib/discretion/stackJudge.ts` | DISCRETION_JUDGE_MODEL, stackJudgeCall |
+| `backend/src/lib/discretion/topicProposals.ts` | proposeTopic, approveTopic, rejectTopic, activeHouseholdTopics, personalTopics, topicsFor |
+| `backend/src/lib/discretion/topics.ts` | specDiscretionPath, loadTopics, normalizeTokens, listHits |
+| `backend/src/lib/discretion/urgentAlert.ts` | alertText, buildUrgentAlert, isUrgentAlertText |
 | `backend/src/lib/diskPlan.ts` | shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting, freeBytesAt |
 | `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, tikaCommand |
 | `backend/src/lib/documentMediaTypes.ts` | DOCUMENT_MEDIA_TYPES, isDocumentMediaType |

@@ -15,6 +15,8 @@ import { detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPo
 import { isOwnerOrAdmin, canWritePersonMemory } from "@/lib/access";
 import { embed, type EmbedOpResult } from "@/lib/llm";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
+import { guardWrite, labelOnWrite } from "@/lib/discretion/integration";
+import type { SourceKind as DiscretionSourceKind } from "@/lib/discretion/types";
 
 export type PersonRow = typeof people.$inferSelect;
 export type IngestedRecord = typeof memoryRecords.$inferSelect;
@@ -227,6 +229,8 @@ export type IngestInput = {
   pinned?: boolean;
   sensitive?: boolean;
   offerWithheld?: boolean | null;
+  /** Discretion: how the hub knows this (told, witnessed, overheard, inferred, screen). Absent means told. */
+  sourceKind?: DiscretionSourceKind | null;
   childDisclosure?: "child_ok" | "teen_ok" | "adult_only";
   childDisclosureSetBy?: string | null;
   childDisclosureSetAt?: string | null;
@@ -253,6 +257,8 @@ export function ingestMemory(input: IngestInput): IngestResult {
   if (detectCredential(text).detected) {
     return { ok: false, status: 400, error: CREDENTIAL_SAFE_MESSAGE };
   }
+  const neverKept = guardWrite(text, input.sourceKind);
+  if (neverKept) return { ok: false, status: 400, error: neverKept };
 
   if (scope === "self" && !isOwnerOrAdmin(input.actor)) {
     return { ok: false, status: 403, error: "only owner or admin may write self-scope memories" };
@@ -365,12 +371,14 @@ export function ingestMemory(input: IngestInput): IngestResult {
     deletedAt: parsed.data.deleted_at,
     archivedReason: parsed.data.archived_reason ?? null,
     deviceId: parsed.data.device_id ?? null,
-    createdBy: parsed.data.created_by ?? null,
+    createdBy: parsed.data.created_by ?? null,    discretion: null, discretionTopics: null, sourceKind: null, discretionOwner: null, audience: null, subjects: null,
+    releaseAt: null, fadesAt: null, labelSource: null, lastSeenAt: null,
   };
 
   db.insert(memoryRecords)
     .values(record)
     .run();
+  labelOnWrite(memoryId, { text, sourceKind: input.sourceKind, person });
 
   if (input.precomputedEmbedding) {
     storeEmbeddingInTx(memoryId, input.precomputedEmbedding.space, input.precomputedEmbedding.vector, input.precomputedEmbedding.preprocess);
@@ -496,7 +504,8 @@ export function supersedeMemory(input: SupersedeInput): SupersedeResult {
     deletedAt: null,
     archivedReason: null,
     deviceId: input.oldRecord.deviceId,
-    createdBy: input.oldRecord.createdBy,
+    createdBy: input.oldRecord.createdBy,    discretion: null, discretionTopics: null, sourceKind: null, discretionOwner: null, audience: null, subjects: null,
+    releaseAt: null, fadesAt: null, labelSource: null, lastSeenAt: null,
   };
 
   const result = supersedeInTx(input.oldRecord, newCandidate);

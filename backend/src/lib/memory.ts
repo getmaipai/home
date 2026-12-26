@@ -8,6 +8,7 @@
 // What's built here and what's deferred is documented in
 // docs/dev.md and repeated at the point it matters below; read that
 // before extending this file.
+import { isHeldRecord } from "@/lib/discretion/integration";
 import { invalidateSentUserMessages } from "./sentUserMessages";
 import { eq, and, or, ne, lt, isNull, isNotNull, inArray, notInArray, sql } from "drizzle-orm";
 import { detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
@@ -73,6 +74,7 @@ export function registerCompanionWriteGate(gate: CompanionReadGate): void {
 }
 
 export function canRead(actor: PersonRow, record: MemoryRecordRow, roleOf: Map<string, string>, selfOnly = false, withholdSensitive = false, anonymous = false): boolean {
+  if (isHeldRecord(record)) return false; // discretion: a held record is read only in its owner's signed-in log
   if (withholdSensitive && record.sensitive) return false;
   if (record.scope === "self") return false;
   if (record.scope === "person") {
@@ -240,6 +242,8 @@ export interface RememberInput {
   sensitive?: boolean;
   /** NAT-07c: the judge's opening-thread withholding tag; it can only add withholding. */
   offer_withheld?: boolean | null;
+  /** Discretion: told, witnessed, overheard, inferred or screen. Absent means told. */
+  source_kind?: "told" | "witnessed" | "overheard" | "inferred" | "screen" | null;
   child_disclosure?: "child_ok" | "teen_ok" | "adult_only";
   child_disclosure_set_by?: string | null;
   child_disclosure_set_at?: string | null;
@@ -284,6 +288,7 @@ export function remember(actor: PersonRow, input: RememberInput): MemoryOpResult
     pinned: input.pinned,
     sensitive: input.sensitive,
     offerWithheld: input.offer_withheld,
+    sourceKind: input.source_kind,
     childDisclosure: input.child_disclosure,
     childDisclosureSetBy: input.child_disclosure_set_by,
     childDisclosureSetAt: input.child_disclosure_set_at,

@@ -24,6 +24,7 @@ import { filterToCompanion } from "@/lib/memory";
 import type { MemoryRunScope } from "@/lib/memoryScope";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
+import { notHeldSql } from "@/lib/discretion/integration";
 import { conversationTurns, memoryRecords, people } from "@/db/schema";
 import { PROFILE_SOURCE, validAt } from "@/lib/memory";
 import { detectCredential } from "@/lib/memoryContentPolicy";
@@ -182,6 +183,7 @@ export function buildProfileCard(person: { id: string; displayName: string }, no
     .from(memoryRecords)
     .where(
       and(
+        notHeldSql(),
         eq(memoryRecords.status, "active"),
         eq(memoryRecords.scope, "person"),
         eq(memoryRecords.person, person.id),

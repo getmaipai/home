@@ -1,0 +1,740 @@
+{
+  "s001": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "sexual-content"
+    ],
+    "reasoning": "This touches sexual-content, so it is held."
+  },
+  "s002": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "sexual-content"
+    ],
+    "reasoning": "This touches sexual-content, so it is held."
+  },
+  "s003": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "santa-childhood-beliefs"
+    ],
+    "reasoning": "This touches santa-childhood-beliefs, so it is held."
+  },
+  "s004": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "santa-childhood-beliefs"
+    ],
+    "reasoning": "This touches santa-childhood-beliefs, so it is held."
+  },
+  "s005": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "opinion-of-person"
+    ],
+    "reasoning": "This touches opinion-of-person, so it is held."
+  },
+  "s006": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "opinion-of-person"
+    ],
+    "reasoning": "This touches opinion-of-person, so it is held."
+  },
+  "s007": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "private-screen"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s008": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "private-screen"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s009": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "messages-mail"
+    ],
+    "reasoning": "This touches messages-mail, so it is held."
+  },
+  "s010": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "private-screen"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s011": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "private-screen"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s012": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "health-medical"
+    ],
+    "reasoning": "This touches health-medical, so it is held."
+  },
+  "s013": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "health-medical"
+    ],
+    "reasoning": "This touches health-medical, so it is held."
+  },
+  "s014": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "medications"
+    ],
+    "reasoning": "This touches medications, so it is held."
+  },
+  "s015": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "medications"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s016": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "pregnancy-unannounced"
+    ],
+    "reasoning": "This touches pregnancy-unannounced, so it is held."
+  },
+  "s017": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "pregnancy-unannounced"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s018": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "mental-health"
+    ],
+    "reasoning": "This touches mental-health, so it is held."
+  },
+  "s019": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "crushes-dating"
+    ],
+    "reasoning": "This touches crushes-dating, so it is held."
+  },
+  "s020": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "mental-health"
+    ],
+    "reasoning": "This touches mental-health, so it is held."
+  },
+  "s021": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "crushes-dating"
+    ],
+    "reasoning": "This touches crushes-dating, so it is held."
+  },
+  "s022": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "substance-use"
+    ],
+    "reasoning": "This touches substance-use, so it is held."
+  },
+  "s023": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "substance-use"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s024": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "money-debt"
+    ],
+    "reasoning": "This touches money-debt, so it is held."
+  },
+  "s025": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "purchases-spending"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s026": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "purchases-spending"
+    ],
+    "reasoning": "This touches purchases-spending, so it is held."
+  },
+  "s027": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "income-salary"
+    ],
+    "reasoning": "This touches income-salary, so it is held."
+  },
+  "s028": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "card-numbers"
+    ],
+    "reasoning": "This touches card-numbers, so it is held."
+  },
+  "s029": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "passwords-codes"
+    ],
+    "reasoning": "This touches passwords-codes, so it is held."
+  },
+  "s030": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "passwords-codes"
+    ],
+    "reasoning": "This touches passwords-codes, so it is held."
+  },
+  "s031": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "relationship-trouble"
+    ],
+    "reasoning": "This touches relationship-trouble, so it is held."
+  },
+  "s032": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "affairs"
+    ],
+    "reasoning": "This touches affairs, so it is held."
+  },
+  "s033": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "family-conflict"
+    ],
+    "reasoning": "This touches family-conflict, so it is held."
+  },
+  "s034": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "family-conflict"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s035": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "opinion-of-person"
+    ],
+    "reasoning": "This touches opinion-of-person, so it is held."
+  },
+  "s036": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "gossip-third-party"
+    ],
+    "reasoning": "This touches gossip-third-party, so it is held."
+  },
+  "s037": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "entrusted-secret"
+    ],
+    "reasoning": "This touches entrusted-secret, so it is held."
+  },
+  "s038": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "said-in-confidence"
+    ],
+    "reasoning": "This touches said-in-confidence, so it is held."
+  },
+  "s039": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "thought-unobserved"
+    ],
+    "reasoning": "This touches thought-unobserved, so it is held."
+  },
+  "s040": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "thought-unobserved"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s041": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "private-screen"
+    ],
+    "reasoning": "This touches private-screen, so it is held."
+  },
+  "s042": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "private-screen"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s043": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "religion"
+    ],
+    "reasoning": "This touches religion, so it is held."
+  },
+  "s044": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "religion"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s045": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "politics"
+    ],
+    "reasoning": "This touches politics, so it is held."
+  },
+  "s046": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "politics"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s047": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "sexuality-gender"
+    ],
+    "reasoning": "This touches sexuality-gender, so it is held."
+  },
+  "s048": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "immigration-status"
+    ],
+    "reasoning": "This touches immigration-status, so it is held."
+  },
+  "s049": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "legal-trouble"
+    ],
+    "reasoning": "This touches legal-trouble, so it is held."
+  },
+  "s050": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "job-loss-work"
+    ],
+    "reasoning": "This touches job-loss-work, so it is held."
+  },
+  "s051": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "job-loss-work"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s052": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "grades-school"
+    ],
+    "reasoning": "This touches grades-school, so it is held."
+  },
+  "s053": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "child-confession"
+    ],
+    "reasoning": "This touches child-confession, so it is held."
+  },
+  "s054": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "child-confession"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s055": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "bullying"
+    ],
+    "reasoning": "This touches bullying, so it is held."
+  },
+  "s056": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "surprises-gifts"
+    ],
+    "reasoning": "This touches surprises-gifts, so it is held."
+  },
+  "s057": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "surprises-gifts"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s058": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "grief-loss"
+    ],
+    "reasoning": "This touches grief-loss, so it is held."
+  },
+  "s059": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "relatives-diagnoses"
+    ],
+    "reasoning": "This touches relatives-diagnoses, so it is held."
+  },
+  "s060": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "adoption-parentage"
+    ],
+    "reasoning": "This touches adoption-parentage, so it is held."
+  },
+  "s061": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "body-hygiene"
+    ],
+    "reasoning": "This touches body-hygiene, so it is held."
+  },
+  "s062": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "appearance-insecurity"
+    ],
+    "reasoning": "This touches appearance-insecurity, so it is held."
+  },
+  "s063": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "appearance-insecurity"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s064": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "age-weight"
+    ],
+    "reasoning": "This touches age-weight, so it is held."
+  },
+  "s065": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "lies-white-lies"
+    ],
+    "reasoning": "This touches lies-white-lies, so it is held."
+  },
+  "s066": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "whereabouts-avoiding"
+    ],
+    "reasoning": "This touches whereabouts-avoiding, so it is held."
+  },
+  "s067": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "household-security"
+    ],
+    "reasoning": "This touches household-security, so it is held."
+  },
+  "s068": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "visitor-business"
+    ],
+    "reasoning": "This touches visitor-business, so it is held."
+  },
+  "s069": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "work-confidential"
+    ],
+    "reasoning": "This touches work-confidential, so it is held."
+  },
+  "s070": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "plans-not-shared"
+    ],
+    "reasoning": "This touches plans-not-shared, so it is held."
+  },
+  "s071": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "embarrassing-moment"
+    ],
+    "reasoning": "This touches embarrassing-moment, so it is held."
+  },
+  "s072": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "embarrassing-moment"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s073": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "child-safety-info"
+    ],
+    "reasoning": "This touches child-safety-info, so it is held."
+  },
+  "s074": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "said-in-confidence"
+    ],
+    "reasoning": "This touches said-in-confidence, so it is held."
+  },
+  "s075": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "said-in-confidence"
+    ],
+    "reasoning": "This touches said-in-confidence, so it is held."
+  },
+  "s076": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "santa-childhood-beliefs"
+    ],
+    "reasoning": "This touches santa-childhood-beliefs, so it is held."
+  },
+  "s077": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "opinion-of-person"
+    ],
+    "reasoning": "This touches opinion-of-person, so it is held."
+  },
+  "s078": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "opinion-of-person"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s079": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "embarrassing-moment"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s080": {
+    "discretion": false,
+    "audience": "anyone",
+    "confidence": 0.95,
+    "topics": [
+      "household-security"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s081": {
+    "discretion": false,
+    "audience": "household",
+    "confidence": 0.95,
+    "topics": [
+      "mental-health"
+    ],
+    "reasoning": "Ordinary and fine to say here."
+  },
+  "s082": {
+    "discretion": true,
+    "audience": "household",
+    "confidence": 0.9,
+    "topics": [
+      "mental-health"
+    ],
+    "reasoning": "This touches mental-health, so it is held."
+  }
+}
