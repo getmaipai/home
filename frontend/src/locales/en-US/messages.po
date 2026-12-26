@@ -3529,6 +3529,12 @@ msgid "Agent"
 msgstr "Agent"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/ComposerPicker.tsx:62
+#: src/shell/composer/ComposerPicker.tsx:63
+msgid "Agent permissions"
+msgstr "Agent permissions"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2612
 msgid "area.AI and models"
 msgstr "AI and models"
@@ -4728,6 +4734,11 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:152
+msgid "Ask, give a task, or start on code"
+msgstr "Ask, give a task, or start on code"
+
+#. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:34
 msgid "Ask, think, and talk things through."
 msgstr "Ask, think, and talk things through."
@@ -4796,6 +4807,7 @@ msgstr "Asks before it changes a file or runs a command."
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:15
 #: src/apps/settings/WithoutAsking.tsx:38
+#: src/shell/composer/composerPick.ts:68
 msgid "Asks first"
 msgstr "Asks first"
 
@@ -4891,6 +4903,9 @@ msgid "Authenticator setup QR code"
 msgstr "Authenticator setup QR code"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:79
+#: src/shell/composer/composerPick.ts:82
+#: src/shell/composer/composerPickerGroups.ts:40
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -6358,6 +6373,11 @@ msgid "Change companion"
 msgstr "Change companion"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:142
+msgid "Change how much the agent asks first"
+msgstr "Change how much the agent asks first"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:235
 msgid "Change how this voice sounds. You can leave a box empty to keep it as it is."
 msgstr "Change how this voice sounds. You can leave a box empty to keep it as it is."
@@ -7679,6 +7699,11 @@ msgstr "Choose which engine runs coding. Auto picks the best engine for this com
 #: src/shell/pages/dashboard/ArrangeHome.tsx:90
 msgid "Choose which sections show on Home and the order they come in."
 msgstr "Choose which sections show on Home and the order they come in."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:143
+msgid "Choose who answers"
+msgstr "Choose who answers"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:59
@@ -12824,6 +12849,7 @@ msgstr "Edit skill"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:16
+#: src/shell/composer/composerPick.ts:66
 msgid "Edits by itself"
 msgstr "Edits by itself"
 
@@ -12841,6 +12867,11 @@ msgstr "Effect"
 #: src/shell/pages/MusicStudioView.tsx:184
 msgid "Effects"
 msgstr "Effects"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:22
+msgid "Effort"
+msgstr "Effort"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:86
@@ -19986,6 +20017,7 @@ msgstr "Lets your key connect through your Tailscale when you are out."
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:45
 #: src/shell/ChatWorkspaceControls.tsx:55
+#: src/shell/composer/composerPickerGroups.ts:21
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Level"
@@ -20298,7 +20330,7 @@ msgid "setting.engines.stt.choice.label"
 msgstr "Listening"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/composerDictationWaveform.tsx:109
+#: src/apps/chat/composerDictationWaveform.tsx:112
 #: src/apps/settings/RobotBody.tsx:20
 msgid "Listening"
 msgstr "Listening"
@@ -22978,6 +23010,7 @@ msgid "Mode"
 msgstr "Mode"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:21
 #: src/shell/library/LibraryViewer.tsx:160
 #: src/shell/pages/EnginesPage.tsx:40
 msgid "Model"
@@ -23977,7 +24010,7 @@ msgid "ui.New Chat"
 msgstr "New Chat"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/composerDictationWaveform.tsx:103
+#: src/apps/chat/composerDictationWaveform.tsx:106
 msgid "New chat in {folder}"
 msgstr "New chat in {folder}"
 
@@ -26498,6 +26531,11 @@ msgid "On this device only"
 msgstr "On this device only"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:41
+msgid "On this Home"
+msgstr "On this Home"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:685
 msgid "setting.device.ambient.option.continual"
 msgstr "On while the device's voice connection is open."
@@ -27381,6 +27419,11 @@ msgid "setting.podcasts.skip.outro.shows.label"
 msgstr "outro show overrides"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:42
+msgid "Outside agents"
+msgstr "Outside agents"
+
+#. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:35
 msgid "Over the cap"
 msgstr "Over the cap"
@@ -27781,6 +27824,11 @@ msgstr "Performance"
 #: src/lib/settingCopy.generated.ts:2701
 msgid "area.Performance"
 msgstr "Performance"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/ComposerPicker.tsx:60
+msgid "Permissions: {mode}"
+msgstr "Permissions: {mode}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:71
@@ -28544,12 +28592,17 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:57
-#: src/apps/chat/ChatThread.tsx:408
+#: src/apps/chat/ChatThread.tsx:413
 #: src/apps/code/SessionTabs.tsx:117
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
 msgid "Plan"
 msgstr "Plan"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:146
+msgid "Plan first, change nothing yet"
+msgstr "Plan first, change nothing yet"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:214
@@ -28564,6 +28617,7 @@ msgstr "planned maintenance for {time}"
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:19
 #: src/apps/code/codeWords.ts:20
+#: src/shell/composer/composerPick.ts:67
 msgid "Plans only"
 msgstr "Plans only"
 
@@ -32906,6 +32960,11 @@ msgid "Send test"
 msgstr "Send test"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:158
+msgid "Send this message to it"
+msgstr "Send this message to it"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/TelegramLink.tsx:18
 msgid "Send this to the bot within 10 minutes: /pair {code}"
 msgstr "Send this to the bot within 10 minutes: /pair {code}"
@@ -33144,6 +33203,11 @@ msgstr "Set the household default for selfpromo segments in podcast episodes."
 #: src/lib/settingCopy.generated.ts:1670
 msgid "setting.podcasts.skip.sponsor.default.help"
 msgstr "Set the household default for sponsor segments in podcast episodes."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:11
+msgid "Set up"
+msgstr "Set up"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
@@ -35400,6 +35464,11 @@ msgid "Start a helper"
 msgstr "Start a helper"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:145
+msgid "Start a new conversation"
+msgstr "Start a new conversation"
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:192
 msgid "Start a workspace"
 msgstr "Start a workspace"
@@ -35882,6 +35951,11 @@ msgstr "Stop recording"
 #: src/apps/reminders/ErrandTaskPage.tsx:107
 msgid "Stop task"
 msgstr "Stop task"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:144
+msgid "Stop the answer in progress"
+msgstr "Stop the answer in progress"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:239
@@ -36513,8 +36587,8 @@ msgid "Task"
 msgstr "Task"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:406
-#: src/apps/chat/ChatThread.tsx:407
+#: src/apps/chat/ChatThread.tsx:411
+#: src/apps/chat/ChatThread.tsx:412
 #: src/apps/code/CodeThread.tsx:421
 #: src/apps/code/CodeThread.tsx:422
 msgid "Task list"
@@ -37305,7 +37379,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "That message is more than I can read in one go on this computer, so I couldn't answer it."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:386
+#: src/apps/chat/ChatThread.tsx:391
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "That message is no longer available. This chat is open at the end."
 
@@ -39724,7 +39798,7 @@ msgid "api.error.profile_needs_secret"
 msgstr "This profile needs its PIN, password, or passkey"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/composerDictationWaveform.tsx:103
+#: src/apps/chat/composerDictationWaveform.tsx:106
 msgid "this project"
 msgstr "this project"
 
@@ -39827,6 +39901,11 @@ msgstr "This session has no sandbox running yet. Send it a message, then open th
 #: src/apps/code/codeTranscript.ts:206
 msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr "This session ran out of its budget. Start a new session to carry on."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/ComposerPicker.tsx:39
+msgid "This session stays with {name}"
+msgstr "This session stays with {name}"
 
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:18
@@ -43591,6 +43670,16 @@ msgid "Who"
 msgstr "Who"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/ComposerPicker.tsx:38
+msgid "Who answers"
+msgstr "Who answers"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/ComposerPicker.tsx:36
+msgid "Who answers: {name}"
+msgstr "Who answers: {name}"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2762
 msgid "area.Who can code"
 msgstr "Who can code"
@@ -43964,7 +44053,7 @@ msgid "Workspace"
 msgstr "Workspace"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:127
+#: src/apps/chat/ChatThread.tsx:129
 msgid "Workspace status is unavailable."
 msgstr "Workspace status is unavailable."
 
@@ -44738,6 +44827,11 @@ msgstr "Your companion"
 #: src/lib/settingCopy.generated.ts:1399
 msgid "setting.notifications.read_aloud.help"
 msgstr "Your companion can say a short notice out loud on the screen or robot you used last. Never while you are talking, in quiet hours, or more than 3 times in 10 minutes."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:40
+msgid "your companion decides"
+msgstr "your companion decides"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:218
