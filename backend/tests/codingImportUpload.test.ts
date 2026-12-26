@@ -12,6 +12,8 @@ import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { codingWorkspaceRoot } from "@/lib/codingShare";
 import { ensureProjectsRoot } from "@/lib/codingImportRoots";
+import { setImportScanner } from "@/lib/codingImport";
+import { GITLEAKS_MISSING_LINE, createGitleaksScanner } from "@/lib/codingGitleaks";
 import { TestClient } from "./client";
 import { startRig } from "./codingRig";
 
@@ -55,6 +57,17 @@ const form = (folder: string, files: Array<{ name: string; body: string }>, arch
 const upload = (folder: string, files: Array<{ name: string; body: string }> = [], archive?: string) => client.postForm("/api/code/import/upload", form(folder, files, archive));
 
 describe("the import upload route", () => {
+  test("a hub with no secret check tool refuses the upload in plain words, not with a 500", async () => {
+    setImportScanner(createGitleaksScanner(async () => "missing"));
+    try {
+      const res = await upload("noscan", [{ name: "README.md", body: "# hi\n" }]);
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as { error: string }).error).toBe(GITLEAKS_MISSING_LINE);
+      expect(GITLEAKS_MISSING_LINE).toContain("Ask an admin");
+      expect(readdirSync(ensureProjectsRoot(actor.id))).not.toContain("noscan");
+    } finally { setImportScanner(null); }
+  });
+
   test("a folder and an archive each land in a new subfolder and never replace one", async () => {
     const projects = ensureProjectsRoot(actor.id);
     const first = await upload("thermostat", [{ name: "README.md", body: "# Thermostat\n" }, { name: "firmware/main.c", body: "int main(void) { return 0; }\n" }]);

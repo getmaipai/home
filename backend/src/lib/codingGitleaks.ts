@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { CodingSessionError } from "@/lib/codingSessions";
+import { agentProgramPath } from "@/lib/codingAgentInstall";
 import type { SecretFinding, SecretScanner } from "@/lib/codingShare";
 
 export interface GitleaksRun { code: number; stderr: string }
@@ -15,10 +16,10 @@ export interface GitleaksRun { code: number; stderr: string }
 export type GitleaksRunner = (args: string[], cwd: string) => Promise<GitleaksRun | "missing">;
 
 const ISSUE = { source: "coding", key: "gitleaks_missing" } as const;
-export const GITLEAKS_MISSING_LINE = "The secret check (gitleaks) is not installed, so Home will not push or open a pull request. Ask an admin to install it from the Coding page in Settings, then try again.";
+export const GITLEAKS_MISSING_LINE = "The secret check tool is not installed on this home. Ask an admin to install it in Settings, Coding agents.";
 
 export const realGitleaksRunner: GitleaksRunner = async (args, cwd) => {
-  const bin = process.env.MAIPAI_GITLEAKS_BIN || Bun.which("gitleaks");
+  const bin = process.env.MAIPAI_GITLEAKS_BIN || agentProgramPath("gitleaks");
   if (!bin) return "missing";
   try {
     const child = Bun.spawn([bin, ...args], { cwd, stdout: "ignore", stderr: "pipe", env: { PATH: process.env.PATH ?? "", HOME: cwd } });
