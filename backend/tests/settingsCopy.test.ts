@@ -79,15 +79,12 @@ const CODING_PERSON_BAND_DEFAULTS: Record<string, { child: unknown; teen: unknow
   "coding.person.daily_tokens": { child: 100000, teen: 200000 },
   "coding.person.sandbox_size": { child: "small", teen: "small", adult: "standard" },
   "coding.person.message_minutes": { child: 15, teen: 15, adult: 30 },
-<<<<<<< HEAD
   "coding.person.outside_workers": { child: [], teen: [], adult: [] },
   "coding.person.outside_max_mode": { child: "plan", teen: "plan", adult: "auto_edit" },
   "coding.person.max_external_sessions": { child: null, teen: null },
-=======
   // CODE-NOTIFY-02: an adult's own lock-screen choices; a minor never holds them, so the band default is the key default.
   "coding.person.closed_push": { child: true, teen: true },
   "coding.person.closed_push_names": { child: false, teen: false },
->>>>>>> b968a5565 (Settings guard test knows the own-adult lock-screen keys (CODE-NOTIFY-02))
 };
 
 describe("settings guard agreement metadata", () => {
