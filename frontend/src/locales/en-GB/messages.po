@@ -2812,9 +2812,9 @@ msgid "Ad time could not be loaded. Check your connection and reload to try agai
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/composerAddMenu.tsx:295
-#: src/apps/chat/composerAddMenu.tsx:306
-#: src/apps/chat/composerAddMenu.tsx:315
+#: src/apps/chat/composerAddMenu.tsx:313
+#: src/apps/chat/composerAddMenu.tsx:324
+#: src/apps/chat/composerAddMenu.tsx:333
 #: src/apps/reminders/ListMain.tsx:77
 #: src/apps/settings/PronunciationsEditor.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:188
@@ -3532,12 +3532,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:63
 msgid "Agent"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:62
-#: src/shell/composer/ComposerPicker.tsx:63
-msgid "Agent permissions"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4912,7 +4906,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:79
 #: src/shell/composer/composerPick.ts:82
-#: src/shell/composer/composerPickerGroups.ts:40
+#: src/shell/composer/composerPickerGroups.ts:42
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -21990,6 +21984,11 @@ msgid "Make read-only"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/composerAddMenu.tsx:287
+msgid "Make something"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSpeechPage.tsx:92
 msgid "Make speech"
 msgstr ""
@@ -26557,7 +26556,7 @@ msgid "On this device only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:41
+#: src/shell/composer/composerPickerGroups.ts:43
 msgid "On this Home"
 msgstr ""
 
@@ -27456,7 +27455,7 @@ msgid "setting.coding.max_external_sessions.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:42
+#: src/shell/composer/composerPickerGroups.ts:44
 msgid "Outside agents"
 msgstr ""
 
@@ -27863,8 +27862,8 @@ msgid "area.Performance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:60
-msgid "Permissions: {mode}"
+#: src/shell/composer/composerPickerGroups.ts:24
+msgid "Permissions"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -28635,7 +28634,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:60
-#: src/apps/chat/ChatThread.tsx:413
+#: src/apps/chat/ChatThread.tsx:418
 #: src/apps/code/SessionTabs.tsx:117
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -36652,8 +36651,8 @@ msgid "Task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:411
-#: src/apps/chat/ChatThread.tsx:412
+#: src/apps/chat/ChatThread.tsx:416
+#: src/apps/chat/ChatThread.tsx:417
 #: src/apps/code/CodeThread.tsx:437
 #: src/apps/code/CodeThread.tsx:438
 msgid "Task list"
@@ -37444,7 +37443,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:391
+#: src/apps/chat/ChatThread.tsx:395
 msgid "That message is no longer available. This chat is open at the end."
 msgstr ""
 
@@ -44123,7 +44122,7 @@ msgid "Workspace"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:129
+#: src/apps/chat/ChatThread.tsx:130
 msgid "Workspace status is unavailable."
 msgstr ""
 
@@ -44899,7 +44898,7 @@ msgid "setting.notifications.read_aloud.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:40
+#: src/shell/composer/composerPickerGroups.ts:42
 msgid "your companion decides"
 msgstr ""
 
