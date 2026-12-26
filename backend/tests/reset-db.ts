@@ -57,7 +57,7 @@ import {
   personApiTokens,
   apiKeys,
   gitConnections,
-  codingSessions, codingComputers, computerAccess, computerAudit, computerAuditUnlock,
+  codingSessions, codingProjects, codingWorktrees, codingComputers, computerAccess, computerAudit, computerAuditUnlock,
   codingMessages,
   codingEvents,
   codingTokenUsage,
@@ -407,6 +407,7 @@ export function resetDb(): void {
   db.delete(gitConnections).run();
   db.delete(codingMessages).run();
   db.delete(codingEvents).run();
+  db.delete(codingWorktrees).run(); db.delete(codingProjects).run(); // CODE-PROJECT-01: reference people
   db.delete(codingSessions).run();
   db.delete(apiKeys).run();
   db.delete(personApiTokens).run();

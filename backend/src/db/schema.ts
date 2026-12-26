@@ -3719,6 +3719,45 @@ export const trackerTicks = sqliteTable("tracker_ticks", {
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("tracker_ticks_tracker_idx").on(t.trackerId, t.hlc)]);
 
+// CODE-PROJECT-01 (Phase 2 track 7, decision 13): a Project is a folder or repository on a named computer that Home owns, and a Worktree is one session's own
+// checkout of it on its own branch. `computer_id` is null for this hub (the only computer Home runs git on today); `path` is the stored form `projects/<relative>`
+// (lib/codingImportRoots.ts), never an absolute path. Removing a project forgets the record and never deletes the person's folder.
+export const codingProjects = sqliteTable("coding_projects", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  computerId: text("computer_id").references(() => codingComputers.id),
+  name: text("name").notNull(),
+  kind: text("kind", { enum: ["folder", "repo"] }).notNull(),
+  path: text("path").notNull(),
+  /** The repository's `origin` address with any user name or password taken out. */
+  remoteUrl: text("remote_url"),
+  defaultBranch: text("default_branch").notNull(),
+  createdAt: text("created_at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [uniqueIndex("coding_projects_person_path_idx").on(t.personId, t.path), index("coding_projects_person_idx").on(t.personId)]);
+
+export const codingWorktrees = sqliteTable("coding_worktrees", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull().references(() => codingProjects.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull().references(() => people.id),
+  /** The Code session working in it, when one is. No foreign key: a session can be deleted while its worktree still holds work. */
+  sessionId: text("session_id"),
+  branch: text("branch").notNull(),
+  baseBranch: text("base_branch").notNull(),
+  state: text("state", { enum: ["active", "finished", "removed"] }).notNull(),
+  /** Snapshots of the worktree (files, untracked ones included) kept as git refs in the project's repository, newest last. */
+  checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number; head: string; commit: string }[]>().notNull().default([]),
+  pushedAt: text("pushed_at"),
+  createdAt: text("created_at").notNull(),
+  finishedAt: text("finished_at"),
+  removedAt: text("removed_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("coding_worktrees_project_idx").on(t.projectId), index("coding_worktrees_session_idx").on(t.sessionId)]);
+
 // HOME-09: a goal is one person's own (an adult's, or a teen's that no one else sees): a title, one sentence of why, an optional target
 // date and an optional daily practice (one line and a time). The practice is logged in a personal tracker (`practice_tracker_id`, HOME-11)
 // and nudged by one turn schedule (`practice_task_id`). Deletes are soft so Undo works. A review is a guided session (HOME-07) in its own chat;

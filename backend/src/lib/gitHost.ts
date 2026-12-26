@@ -24,12 +24,15 @@ let allowFileForTests = false;
 /** Tests only: lets the clone and push steps use a local bare repository (a path) instead of https. Production never calls it. */
 export function __allowFileRemotesForTests(on: boolean): void { allowFileForTests = on; }
 
+/** Whether file remotes are allowed (tests only). */
+export const gitAllowsFileRemotes = (): boolean => allowFileForTests;
+
 let observer: ((args: string[], env: Record<string, string>) => void) | null = null;
 /** Tests only: sees every git child's arguments and environment, to prove a token never reaches a command line. */
 export function __observeGitForTests(fn: ((args: string[], env: Record<string, string>) => void) | null): void { observer = fn; }
 
 export interface GitRun { code: number; stdout: string; stderr: string }
-interface RunOptions { cwd?: string; token?: string; credentialHost?: string; credentialUser?: string; timeoutMs?: number; allowFile?: boolean; extraConfig?: [string, string][]; }
+export interface RunOptions { cwd?: string; extraEnv?: Record<string, string>; token?: string; credentialHost?: string; credentialUser?: string; timeoutMs?: number; allowFile?: boolean; extraConfig?: [string, string][]; }
 
 /** Answers only for the connection's own host over https (git sends `protocol=` and `host=` on the helper's stdin), so a redirect or a changed remote never receives the token. */
 export const CREDENTIAL_HELPER = `!f() { test "$1" = get || exit 0; req=$(cat); printf '%s\\n' "$req" | grep -Fxq "protocol=https" || exit 0; printf '%s\\n' "$req" | grep -Fxq "host=$MAIPAI_GIT_HOST" || exit 0; echo "username=$MAIPAI_GIT_USER"; echo "password=$MAIPAI_GIT_TOKEN"; }; f`;
@@ -73,10 +76,11 @@ function scrub(text: string, token?: string): string {
   return token ? text.split(token).join("***") : text;
 }
 
-async function runGit(args: string[], options: RunOptions = {}): Promise<GitRun> {
+export async function runGit(args: string[], options: RunOptions = {}): Promise<GitRun> {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "maipai-git-home-"));
   const config = gitChildConfig({ token: Boolean(options.token), allowFile: options.allowFile ?? false, extraConfig: options.extraConfig ?? [] });
   const env = gitChildEnv(home, config, options.token ? { user: options.credentialUser ?? "x-access-token", token: options.token, host: options.credentialHost ?? "" } : undefined, options.allowFile ?? false);
+  Object.assign(env, options.extraEnv ?? {});
   observer?.(args, env);
   try {
     return await new Promise<GitRun>((resolve, reject) => {
@@ -105,7 +109,7 @@ function resolveRemote(credential: GitCredential, remote: { owner: string; repo:
   }
   return remoteUrlFor(credential, remote.owner, remote.repo);
 }
-function userFor(credential: GitCredential): string { return credential.kind === "github" ? "x-access-token" : credential.account; }
+export function userFor(credential: GitCredential): string { return credential.kind === "github" ? "x-access-token" : credential.account; }
 
 export const SUBMODULE_REFUSAL = "This repository uses submodules, which Code sessions do not support yet. Remove the submodules or use a repository without them.";
 export const ATTRIBUTES_TOO_BIG = "A .gitattributes file in this repository is too large for Home to check. Shorten it to under 256 KB or use a repository without it.";
@@ -158,7 +162,7 @@ export async function cloneIntoWorkspace(input: CloneInput): Promise<{ baseBranc
   }
 }
 
-function failure(personId: string, credential: GitCredential, stderr: string, what: "clone" | "push"): GitHostError {
+export function failure(personId: string, credential: GitCredential, stderr: string, what: "clone" | "push"): GitHostError {
   if (/authentication failed|invalid credentials|401|403|denied|permission|could not read username|not authorized/i.test(stderr)) {
     markGitConnectionFailing(personId, credential.id);
     return new GitHostError(`The host refused the ${what}. The token may have expired or may not cover this repository: replace the connection in Settings, Coding, then try again.`);

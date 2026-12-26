@@ -388,3 +388,16 @@ export function newGoalId(): string {
 export function newGoalReviewId(): string {
   return `greview-${randomSuffix(10)}`;
 }
+
+/** A project Home owns: a folder or repository on a named computer (CODE-PROJECT-01). */
+export function newCodingProjectId(): string {
+  return `proj-${randomSuffix(10)}`;
+}
+/** One session's own checkout of a project, on its own branch. */
+export function newCodingWorktreeId(): string {
+  return `wtree-${randomSuffix(10)}`;
+}
+/** A snapshot of a worktree a person can undo to. */
+export function newCodingCheckpointId(): string {
+  return `cp-${randomSuffix(10)}`;
+}

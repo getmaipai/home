@@ -2101,6 +2101,13 @@
       "when": 1798191859782,
       "tag": "0300_colorful_clint_barton",
       "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "6",
+      "when": 1798244084777,
+      "tag": "0301_new_firedrake",
+      "breakpoints": true
     }
   ]
 }

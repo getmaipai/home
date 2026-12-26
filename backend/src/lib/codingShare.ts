@@ -21,7 +21,7 @@ export type SecretScanner = (input: { dir: string; ref: string }) => Promise<Sec
 let scanner: SecretScanner | null = null;
 /** Tests (and a different checker) replace the scanner; null returns to the gitleaks scanner. */
 export function setSecretScanner(next: SecretScanner | null): void { scanner = next; }
-const activeScanner = (): SecretScanner => scanner ?? createGitleaksScanner();
+export const activeScanner = (): SecretScanner => scanner ?? createGitleaksScanner();
 
 /** The hub-side workspace of a session (design 3.4): the only folder the agent sees. */
 /** The folder Code workspaces live in. The Stack only mounts a workspace inside ITS coding folder (STACK_CODING_ROOT, default <stack data>/coding), so the

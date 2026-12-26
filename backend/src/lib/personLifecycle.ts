@@ -401,6 +401,10 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM inferred_likes WHERE person_id = ?").run(personId);
   // Who ticked a household tracker check names the person, so their ticks go with them (ticks on their personal trackers go with the tracker).
   sqlite.query("DELETE FROM tracker_ticks WHERE person_id = ?").run(personId);
+  // Projects and worktrees name a person's own folders and branches; the folders under their coding folder go with the person (projectDirsAfterCommit).
+  const hadCodingProjects = sqlite.query("SELECT 1 FROM coding_projects WHERE person_id = ? LIMIT 1").get(personId) !== null;
+  sqlite.query("DELETE FROM coding_worktrees WHERE person_id = ?").run(personId);
+  sqlite.query("DELETE FROM coding_projects WHERE person_id = ?").run(personId);
   // MEM-03: a person's verbatim episodes carry a real FK to their turns
   // (and their embeddings to the episodes), so they go first, through the
   // same helper forget() uses. Really gone, not tombstoned: the turns
@@ -428,7 +432,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   const codingSessionIds = sessionIdsOfPerson(personId);
   erasePartsForPerson(personId, codingSessionIds, messageIdsOfSessions(codingSessionIds));
   // CODE-09: their workspace folders and sandboxes go once the erasure has committed (a rollback must not leave a record whose files are gone).
-  if (codingSessionIds.length) { projectDirsAfterCommit.push(codingPersonFolder(personId)); sandboxSessionsAfterCommit.push(...codingSessionIds); }
+  if (codingSessionIds.length || hadCodingProjects) { projectDirsAfterCommit.push(codingPersonFolder(personId)); sandboxSessionsAfterCommit.push(...codingSessionIds); }
   const conversationTurnIds = sqlite.query("SELECT id FROM conversation_turns WHERE person_id = ?").all(personId) as { id: string }[];
   const conversations = conversationTurnIds.length;
   bumpTranscriptGeneration();
