@@ -1753,7 +1753,7 @@ export function ChatPage({ person }: { person: Roster }) {
       searchActions={codingOn ? <>{showCodeFilter && canStartSession ? <TooltipIconButton tooltip={i18n._({ id: "New session", message: "New session" })} data-slot="new-session" onClick={() => setNewSessionOpen(true)}><CodeIcon aria-hidden className="size-4.5" /></TooltipIconButton> : null}{codingOn ? <FilterMenu label={i18n._({ id: "Filter conversations", message: "Filter conversations" })} groups={filterGroups(sidebarFacets, rowFilter)} onChange={(group, value) => setRowFilter((current) => changeFilter(current, group, value))} /> : null}</> : undefined}
       search={hasThreads ? { value: column.search, onChange: column.setSearch, onSubmit: openFirstSearchResult, label: i18n._({ id: "Search chats", message: "Search chats" }) } : undefined}
       primaryAction={newChatAction}
-      footerSlot={codingOn ? <SidebarUsage /> : undefined}
+      footerSlot={codingOn ? <SidebarUsage codingOn /> : undefined}
       collapseShortcut={{ label: chatColumnShortcutLabel(), keys: "Meta+B Control+B" }}
       sidebarProps={{ id, "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-touch-target-exempt": "", ...(mobile ? { "data-chat-column-mobile": "", className: "w-full pe-10" } : {}) }}
       body={threadSidebarBody}

@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import type { ComposerPickerGroup, ComposerPickerItem } from "@maipai/ui/src/elements/composer-agent-picker";
+import { workerUsage, type WorkerUsage } from "@/shell/composer/workerUsage";
 import { codeAgentFixtures, PERMISSION_MODES, permissionWords, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
 export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
@@ -9,22 +10,27 @@ const EFFORT_WORDS: Record<Effort, string> = { low: "low", medium: "medium", hig
 
 const AGENT_ICONS: Record<CodeAgentFixture["id"], string> = { local: "cpu", "claude-code": "terminal", codex: "code", "claude-api": "key-round" };
 
-/** A usage figure says what it measures: "41% used" at the end of the row, "41% of the 5 hour limit used" for the tooltip. A worker with no meter (the local coder) says where it runs instead. */
-function usageWords(agent: CodeAgentFixture): Pick<ComposerPickerItem, "meta" | "metaHint" | "description"> {
-  const meter = agent.meters.find((m) => m.percent !== undefined);
-  if (!meter || meter.percent === undefined) return { description: agent.usage };
-  const percent = Math.round(meter.percent);
-  return { meta: i18n._({ id: "{percent}% used", message: "{percent}% used", values: { percent } }), metaHint: i18n._({ id: "{percent}% of the {limit} used", message: "{percent}% of the {limit} used", values: { percent, limit: meter.label.toLowerCase() } }) };
+/** A usage figure says what it measures: "41% used" at the end of the row, "41% of the 5 hour limit used" for the tooltip. A worker with no meter (the local coder) says where it runs instead. All figures come from workerUsage(). */
+function usageWords(agent: CodeAgentFixture, usage: WorkerUsage | undefined): Pick<ComposerPickerItem, "meta" | "metaHint" | "description"> {
+  const first = usage?.windows?.[0];
+  if (!first) return { description: agent.usage };
+  return { meta: i18n._({ id: "{percent}% used", message: "{percent}% used", values: { percent: first.usedPct } }), metaHint: `${first.words}. ${first.resets}` };
 }
 
-function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers): ComposerPickerItem {
+/** The detail panel's meters, from the same windows as the row. A worker with no limits keeps its own (the API's spend lines). */
+function detailMeters(agent: CodeAgentFixture, usage: WorkerUsage | undefined): CodeAgentFixture["meters"] {
+  if (!usage?.windows) return agent.meters;
+  return usage.windows.map((w) => ({ id: w.window, label: w.window === "5 hour" ? i18n._({ id: "5 hour limit", message: "5 hour limit" }) : i18n._({ id: "Weekly limit", message: "Weekly limit" }), value: `${w.words}. ${w.resets}`, percent: w.usedPct }));
+}
+
+function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers, usage: readonly WorkerUsage[]): ComposerPickerItem {
   if (!agent.ready) return { id: `code:${agent.id}`, name: agent.name, icon: AGENT_ICONS[agent.id], actionLabel: i18n._({ id: "Set up", message: "Set up" }) };
   const on = choice.kind === "code" && choice.agent === agent.id;
   const model = on ? choice.model : agent.defaultModel;
   const effort = on ? choice.effort : agent.defaultEffort;
   const isLocal = agent.id === "local";
   return {
-    id: `code:${agent.id}`, name: agent.name, icon: AGENT_ICONS[agent.id], selected: on, ...usageWords(agent),
+    id: `code:${agent.id}`, name: agent.name, icon: AGENT_ICONS[agent.id], selected: on, ...usageWords(agent, usage.find((u) => u.id === agent.id)),
     detail: {
       title: agent.name, note: agent.note,
       sections: [
@@ -33,7 +39,7 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
         // How much the agent asks first lives here, with the worker it applies to, so the composer row stays one quiet line.
         { id: "permission", label: i18n._({ id: "Permissions", message: "Permissions" }), value: handlers.permission, options: PERMISSION_MODES.map((mode) => ({ value: mode, label: permissionWords(mode) })), onChange: (value: string) => handlers.onPermission(value as PermissionMode) },
       ],
-      meters: agent.meters,
+      meters: detailMeters(agent, usage.find((u) => u.id === agent.id)),
     },
   };
 }
@@ -42,15 +48,16 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
 export function buildPickerGroups(opts: { codingOn: boolean; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers }): ComposerPickerGroup[] {
   const { codingOn, choice, chat, handlers } = opts;
   const agents = codingOn ? codeAgentFixtures() : [];
+  const usage = workerUsage(codingOn);
   const local = agents.find((agent) => agent.id === "local");
   const outside = agents.filter((agent) => agent.id !== "local");
   const home: ComposerPickerItem[] = [
     ...chat.map((c) => ({ id: `chat:${c.id}`, name: c.word, icon: c.id === "thinking" ? "brain" : "zap", description: c.line, selected: choice.kind === "chat" && choice.id === c.id })),
-    ...(local ? [agentItem(local, choice, handlers)] : []),
+    ...(local ? [agentItem(local, choice, handlers, usage)] : []),
   ];
   return [
     { id: "auto", items: [{ id: "auto", name: i18n._({ id: "Auto", message: "Auto" }), icon: "sparkles", description: i18n._({ id: "your companion decides", message: "your companion decides" }), selected: choice.kind === "auto" }] },
     ...(home.length > 0 ? [{ id: "home", label: i18n._({ id: "On this Home", message: "On this Home" }), items: home }] : []),
-    ...(outside.length > 0 ? [{ id: "outside", label: i18n._({ id: "Outside agents", message: "Outside agents" }), items: outside.map((agent) => agentItem(agent, choice, handlers)) }] : []),
+    ...(outside.length > 0 ? [{ id: "outside", label: i18n._({ id: "Outside agents", message: "Outside agents" }), items: outside.map((agent) => agentItem(agent, choice, handlers, usage)) }] : []),
   ];
 }

@@ -36,7 +36,7 @@ describe("Auto picker", () => {
     for (const word of ["On this Home", "Outside agents", "Instant", "Thinking", "Local coder", "Claude Code", "Codex"]) expect(view.getByText(word)).toBeTruthy();
     // K3: a usage figure says what it measures; K1: descriptions are plain words, never monospace.
     expect(view.getByRole("menuitemradio", { name: /Claude Code, 41% of the 5 hour limit used/ })).toBeTruthy();
-    expect(view.getByRole("menuitemradio", { name: /Codex, 18% of the week used/ })).toBeTruthy();
+    expect(view.getByRole("menuitemradio", { name: /Codex, 18% of the weekly limit used/ })).toBeTruthy();
     expect(view.getByText("stays home").className).not.toContain("font-mono");
     expect(view.container.querySelectorAll('[data-slot="composer-agent-icon"] svg').length).toBeGreaterThanOrEqual(5);
     expect(view.getByRole("menuitem", { name: /Claude API.*Set up/ })).toBeTruthy();
