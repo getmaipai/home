@@ -27,7 +27,7 @@ function useRequestedOpen(requestId: 1) {
 
 /** Everyone gets the Chat choices (the Answer style); only coding-on people get the local coder and the outside agents.
  * `locked` (a started outside-agent session) fixes the worker; its model and effort stay changeable. */
-export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
+export function useComposerPickerProps(codingOn: boolean, locked: boolean, belowInput = false) {
   const { setMode } = useContext(ThinkingModeContext);
   const capability = useContext(ThinkingModeCapabilityContext);
   const adult = useContext(ChatAgeBandContext) === "adult";
@@ -39,7 +39,8 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   const phone = useIsPhoneLayout();
   const { sessionId } = useChatWorkspace();
   // The Level control sits beside the mode once a session is open on a wider screen; a phone keeps the level in the sheet.
-  const detail = pickerLabelDetail({ phone, levelControlVisible: Boolean(sessionId) });
+  // Below the input there is room for the worker, model and effort in full.
+  const detail = pickerLabelDetail({ phone, levelControlVisible: Boolean(sessionId) && !belowInput });
   const fullLabel = pickLabel(choice, chatWord);
   const label = pickLabel(choice, chatWord, detail);
   const agents = useLiveAgents(codingOn);
@@ -54,7 +55,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   };
   const accessible = i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: fullLabel } });
   return {
-    label, truncate: true, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
+    label, truncate: !belowInput, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
     // Wide rows, hung from the composer box; the locked sheet's one-line header already names the worker, so its detail title is left out.
     menuWidth: "wide" as const, anchor: "composer" as const, hideTitle: locked,
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? (agents.find((a) => a.id === choice.agent)?.name ?? "") : "" } }) } : {}),

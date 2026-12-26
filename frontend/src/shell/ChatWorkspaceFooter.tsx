@@ -14,6 +14,7 @@ import { useCodingOn } from "./composer/useCodingOn";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
 import { setPick, requestMenu, useComposerPick, PERMISSION_MODES, type PermissionMode } from "./composer/composerPick";
 import { useWorkerLocked } from "./composer/ComposerSlot";
+import { setPickerHost } from "./composer/pickerHost";
 import { modeName } from "@/apps/code/codeWords";
 import { noteModeChange, useModeChangeHint } from "./modeChangeHint";
 import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspaceFacts";
@@ -67,5 +68,5 @@ export function ChatWorkspaceFooter({ activity }: { activity?: string | null | u
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
   if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} activity={activity} level={level} /></div> : null;
-  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}<ChatWorkspaceFooterView facts={facts} activity={activity} /></div>;
+  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}{codingOn ? <div data-slot="composer-picker-host" ref={setPickerHost} className="flex min-h-7 min-w-0 items-center px-3" /> : null}<ChatWorkspaceFooterView facts={facts} activity={activity} /></div>;
 }
