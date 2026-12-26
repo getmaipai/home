@@ -1,3 +1,5 @@
+import { isMinor } from "@/lib/audience";
+
 export type ThinkingIcon =
   | "payment"
   | "calendar"
@@ -92,7 +94,7 @@ export function pickThinkingIcon(input: ThinkingTopicInput): ThinkingIcon | null
   if (!icon) return null;
   if (input.safetyFlagged) return null;
   if (input.viewerIsOwner === false) return null;
-  if ((input.band === "child" || input.band === "teen") && (icon === "health" || icon === "person")) {
+  if ((input.band !== undefined && isMinor({ age_band: input.band, role: "adult" })) && (icon === "health" || icon === "person")) {
     return null;
   }
   return icon;

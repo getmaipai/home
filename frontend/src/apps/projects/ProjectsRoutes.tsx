@@ -3,12 +3,14 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Roster } from "@/lib/api";
+import { isMinor } from "@/lib/audience";
 import { RouteFallback } from "@/shell/RouteFallback";
 import { ProjectDetailPage } from "./ProjectDetailPage";
 import { ProjectsPage } from "./ProjectsPage";
 
 export function ProjectsRoutes({ person }: { person: Roster }) {
-  const adult = person.age_band === "adult";
+  // A person whose band was not sent is not an adult: the band must be present and adult.
+  const adult = person.age_band !== undefined && !isMinor(person);
   const access = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: adult, retry: false });
   if (!adult) return <Navigate to="/" replace />;
   if (access.isPending) return <RouteFallback variant="list" />;
