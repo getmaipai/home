@@ -11,6 +11,7 @@ import { accessFor, isLevel, liveGrants, mayUseComputers, type Level } from "@/l
 import { recordComputerAudit } from "@/lib/computerAudit";
 import { audienceBand } from "@/lib/audience";
 import { randomSuffix } from "@/lib/id";
+import { replayAgentServing } from "@/lib/codingReplay";
 import { nextHlc } from "@/lib/hlc";
 import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
@@ -67,16 +68,18 @@ export const computerOfEnvironment = (environmentId: string): Row | null => (env
 export interface ComputerWire { id: string; name: string; platform: string; person_id: string; created_at: string; last_seen_at: string | null; online: boolean; folders: string[]; set_up_by: string | null; level: Level | null; ceiling: Level; hub_host: boolean }
 function wire(row: Row, viewerId: string | null, offered: boolean): ComputerWire {
   const access = viewerId ? accessFor(viewerId, row) : null;
-  const online = channels.has(row.id);
+  const online = channels.has(row.id) || demoComputer(row);
   // A connected computer's own list, now: the viewer sees their granted ones, an admin's list shows everything it offers.
-  const reported = channels.get(row.id)?.folders ?? [];
+  const reported = channels.get(row.id)?.folders ?? (demoComputer(row) ? row.offeredFolders ?? [] : []);
   return { id: row.id, name: row.name, platform: row.platform, person_id: row.pairedByPersonId, created_at: row.createdAt, last_seen_at: row.lastSeenAt, online,
     // An admin must be able to give access while the computer is off, so theirs falls back to what it last offered.
     folders: offered ? (online ? reported : row.offeredFolders ?? []) : reported.filter((f) => access?.folders.includes(f)),
     set_up_by: row.setUpByPersonId ? db.select().from(people).where(eq(people.id, row.setUpByPersonId)).get()?.displayName ?? null : null,
     level: access?.level ?? null, ceiling: row.ceiling, hub_host: row.hubHost };
 }
-const pairedRows = (): Row[] => db.select().from(codingComputers).where(isNull(codingComputers.revokedAt)).all().filter((row) => keyLive(row.keyId));
+/** The dev workbench serves its seeded computer through the replay agent: it counts as paired and online, with the folders it offers, and only while that agent serves. */
+const demoComputer = (row: Row): boolean => row.provenance === "dev-seed" && replayAgentServing();
+const pairedRows = (): Row[] => db.select().from(codingComputers).where(isNull(codingComputers.revokedAt)).all().filter((row) => demoComputer(row) || keyLive(row.keyId));
 /** The computers this person may work on, with the folders their grant names. */
 export const listOwnComputers = (personId: string): ComputerWire[] => pairedRows().filter((r) => accessFor(personId, r)).map((r) => wire(r, personId, false));
 export const listAllComputers = (viewerId: string): ComputerWire[] => pairedRows().map((r) => wire(r, viewerId, true));

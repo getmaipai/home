@@ -1,7 +1,7 @@
 // P1-DEMO-01 and P1-DEMO-02: a replay agent that plays scripted events with no engine, and the demo Code sessions the dev workbench seeds for Sage.
 import { afterEach, describe, expect, test } from "bun:test";
 import { sqlite } from "@/db";
-import { codingSessionRefusal, createCodingSession, listCodingSessions, settleSessionsAtStartup } from "@/lib/codingSessions";
+import { codingSessionRefusal, createCodingSession, listCodingEnvironments, listCodingSessions, settleSessionsAtStartup } from "@/lib/codingSessions";
 import { setCodingRuntime, submitTurn, turnFinished, __resetCodingTurnsForTests } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
@@ -13,7 +13,7 @@ import { fakeSandbox } from "./codingFakes";
 import { input, owner, person, settled, startRig } from "./codingRig";
 
 let rig: ReturnType<typeof startRig>;
-afterEach(() => { rig?.restore(); delete process.env.MAIPAI_DEV_SEED; });
+afterEach(() => { rig?.restore(); delete process.env.MAIPAI_DEV_SEED; markReplayServing(false); });
 
 describe("the replay coding agent", () => {
   test("plays prose, a search, commands, a file change, a plan and a question, then holds on the approval until it is answered", async () => {
@@ -200,5 +200,19 @@ describe("the demo sessions' Changes tab", () => {
     expect(stored.files).toBe(body.files.length); expect(stored.additions).toBe(body.files.reduce((n, f) => n + f.additions, 0));
     sqlite.query("UPDATE coding_sessions SET provenance = 'real' WHERE id = 'csess-demodone'").run();
     expect((await get("csess-demodone")).status).toBe(409);
+  });
+});
+
+describe("the demo projects behind the New screen's project row", () => {
+  test("the environments answer lists Sage's demo computer online with three folders; the teen and the child get none; without the replay agent it stays offline", () => {
+    rig = startRig(); const sage = owner(); const teen = person("teen"); const kid = person("child"); process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id, "clover");
+    const computerOf = (p: { id: string }) => (listCodingEnvironments(p).find((e) => e.id.startsWith("computer:")) as { computer: string; online?: boolean; folders?: string[] } | undefined);
+    expect(computerOf(sage)).toBeUndefined();
+    markReplayServing();
+    const mine = computerOf(sage)!;
+    expect(mine.computer).toBe("Indigo Studio"); expect(mine.online).toBe(true);
+    expect(mine.folders).toEqual(["bramble-notes", "clover-site", "willow-docs"]);
+    expect(computerOf(teen)).toBeUndefined(); expect(computerOf(kid)).toBeUndefined();
   });
 });

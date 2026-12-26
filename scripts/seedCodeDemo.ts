@@ -8,7 +8,7 @@ import { mapMessagesToTurnParts, type CodingMessageRow } from "../backend/src/li
 
 const COMPUTER = "pcdemoindigo01";
 const ENV = `cenv-${COMPUTER}`;
-const FOLDERS = ["bramble-notes", "clover-site"];
+const FOLDERS = ["bramble-notes", "clover-site", "willow-docs"];
 
 type Part = Record<string, unknown>;
 interface Demo { id: string; title: string; folder: string; parent?: string; agent?: string; state: string; mode: string; minutesAgo: number; changes: { files: number; additions: number; deletions: number }; messages: { role: "user" | "agent" | "system"; parts: Part[] }[] }
