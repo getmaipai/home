@@ -229,6 +229,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const parsed = CreateCodingSessionInput.safeParse(input);
   if (!parsed.success) throw new CodingSessionError("bad_input", "The session details are invalid. Give it a title, a repository choice and an environment, then try again.");
   const body = parsed.data;
+  if (body.worker === "claude-api") throw new CodingSessionError("not_allowed", "The Claude API agent is not available on this home yet. Pick the local coder, Claude Code or Codex.");
   // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
   if (body.repo.kind === "hub_folder" && !parseStoredRepoPath(body.repo.path)) {
     throw new CodingSessionError("bad_input", "That folder path is not valid. Pick a folder inside your projects folder, then start the session again.");

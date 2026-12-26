@@ -238,7 +238,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
   return {
     stream(event) {
       if (!CodingEventBody.safeParse(event).success) { appendLogLine(`coding stream_dropped session=${sessionId} kind=${String(event?.kind)}`); return; }
-      // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds.
+      // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds. Reasoning text is shown nowhere and not kept.
       if (event.kind === "text_delta") { if ((event.detail as { channel?: string }).channel !== "reasoning") this.emit({ kind: "text", text: String((event.detail as { text: string }).text) }); return; }
       recordCodingEvent({ sessionId, personId, kind: event.kind, detail: event.detail });
     },

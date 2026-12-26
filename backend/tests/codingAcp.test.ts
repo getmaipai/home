@@ -14,7 +14,7 @@ import { createCodingSession } from "@/lib/codingSessions";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingQueueProvider, __resetCodingTurnsForTests, registerCodingAgent, setCodingRuntime, submitTurn, turnFinished, runsOnForWorker } from "@/lib/codingTurns";
-import { ACP_ADAPTERS, ACP_WORKERS, MCP_PASSTHROUGH_WORKERS, PI_RPC_WORKERS, acpLaunchFor, createAcpAgent, mapAcpUpdate, optionFor, permissionRequestOf, usageOfResponse, usesAcp } from "@/lib/codingAcp";
+import { adapterEnv, ACP_ADAPTERS, ACP_WORKERS, MCP_PASSTHROUGH_WORKERS, PI_RPC_WORKERS, acpLaunchFor, createAcpAgent, mapAcpUpdate, optionFor, permissionRequestOf, usageOfResponse, usesAcp } from "@/lib/codingAcp";
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 import { resetDb } from "./reset-db";
 import { fakeSandbox } from "./codingFakes";
@@ -109,6 +109,20 @@ describe("the ACP agent against a stub adapter", () => {
     const h = host(); await run(agent, "csess-aaaaaa", "plain", h.h);
     expect(h.streamed[0]!.detail.text).toBe("via load ");
     expect(h.streamed.some((e) => e.kind === "text_delta" && String(e.detail.text) === "old")).toBe(false);
+    expect(JSON.stringify(h.streamed)).not.toContain("OLD ANSWER"); expect(h.streamed.some((e) => e.kind === "tool_start")).toBe(false);
+  });
+  test("a stored session the adapter no longer has starts a new one and remembers it", async () => {
+    const store = new Map<string, string>([["csess-aaaaaa", "gone"]]); const h = host();
+    await run(mk("p1", { store: { get: (p, id) => store.get(id) ?? null, set: (p, id, v) => { store.set(id, v); } } }), "csess-aaaaaa", "plain", h.h);
+    expect(h.streamed[0]!.detail.text).toBe("via new "); expect(store.get("csess-aaaaaa")).toBe("stub-1");
+  });
+  test("a program that cannot start fails the turn plainly and never hangs or crashes", async () => {
+    const agent = mk("p1", { launch: () => ({ cmd: "/nonexistent/acp-adapter", args: [] }), store: { get: () => null, set: () => undefined } });
+    await expect(run(agent, "csess-aaaaaa", "plain", host().h)).rejects.toMatchObject({ reason: "agent_exit" });
+  });
+  test("the adapter sees no hub secrets", () => {
+    const env = adapterEnv({ PATH: "/bin", HOME: "/h", MAIPAI_SESSION_KEY_SECRET: "x", STACK_TOKEN: "y", OPENAI_API_KEY: "z" });
+    expect(env).toEqual({ PATH: "/bin", HOME: "/h" });
   });
   test("an ask reaches host.permit with the command; yes picks allow_once and the tool ends ok, no picks reject_once and it ends in error", async () => {
     for (const [answer, status, pick] of [["allow", "ok", "a1"], ["deny", "error", "r1"]] as const) {
@@ -135,6 +149,13 @@ describe("the ACP agent against a stub adapter", () => {
   test("not installed is a plain line that says what to do", () => {
     const agent = createAcpAgent({ worker: "claude-code", workspaceOf: () => "/tmp", personOf: () => "p1", mayUseOutside: () => true });
     expect(agent.ready?.("csess-aaaaaa")).toMatch(/not installed.*Settings, Accounts/);
+  });
+});
+
+describe("the Claude API worker is refused until it is wired", () => {
+  test("creating a claude-api session says so in plain words", () => {
+    resetDb(); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true);
+    expect(() => createCodingSession(person(), { title: "T", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: "cenv-abcdef12", worker: "claude-api" })).toThrow(/not available on this home yet/);
   });
 });
 
