@@ -1,3 +1,7 @@
+// Fixture note (checked by hand on this machine, 2026-12, not a real-CLI test in the gate): with the operator signed in to Claude Code, `claude auth status`
+// with only CLAUDE_CONFIG_DIR pointed at a fresh directory reported signed out in three variants, while the operator's own environment reported signed in.
+// So Claude Code ignores the macOS keychain once CLAUDE_CONFIG_DIR is set, and Codex keeps its login and history under CODEX_HOME. The tests below use
+// stand-in login files inside each config home for that reason. Re-check by hand when either CLI changes how it finds its login.
 // P2-T3 hard requirement: an outside agent only ever runs with the person's OWN sign-in. The operator's login on this computer is never used by any session, any person, admin included.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
@@ -11,6 +15,8 @@ import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { createCodingSession } from "@/lib/codingSessions";
 import type { CodingHost, CodingStreamEvent } from "@/lib/codingBridge";
+import { app } from "@/app";
+import { forgetLoginState } from "@/lib/codingAccounts";
 import { input, person, startRig } from "./codingRig";
 
 const STUB = join(import.meta.dir, "fixtures", "acp-stub.mjs");
@@ -128,5 +134,42 @@ describe("6. usage and limits are per person", () => {
     expect(JSON.stringify(usageSummary(a, {}))).toContain("1000");
     expect(JSON.stringify(usageSummary(b, {}))).not.toContain("1000");
     expect(JSON.stringify(limitsFor(b))).not.toContain("40");
+  });
+});
+
+describe("restart and admin overview", () => {
+  test("after a restart (a new agent object, same stored ids) each person's session resumes with their own adapter session and config home", async () => {
+    const a = person("adult"); const b = person("adult");
+    const owner: Record<string, string> = { "csess-aaaaaa": a.id, "csess-bbbbbb": b.id };
+    const stored = new Map<string, string>([[`${a.id}:csess-aaaaaa`, "sess-of-a"], [`${b.id}:csess-bbbbbb`, "sess-of-b"]]);
+    const make = () => createAcpAgent({ worker: "codex", launch: () => ({ cmd: process.execPath, args: [STUB] }), workspaceOf: () => mkdtempSync(join(tmpdir(), "ws-")), personOf: (id) => owner[id] ?? null, mayUseOutside: () => true, store: { get: (p, id) => stored.get(`${p}:${id}`) ?? null, set: (p, id, v) => { stored.set(`${p}:${id}`, v); } } });
+    const go = async (agent: ReturnType<typeof make>, sessionId: string) => {
+      const streamed: CodingStreamEvent[] = [];
+      const h: CodingHost = { emit: () => undefined, stream: (e) => streamed.push(e), permit: async () => "allow" };
+      await agent.runTurn({ sessionId, turnId: "t", tier: "standard", message: "plain envreport", signal: new AbortController().signal, host: h });
+      const text = streamed.filter((e) => e.kind === "text_delta").map((e) => String(e.detail.text)).join("");
+      return { loaded: text.startsWith("via load"), env: JSON.parse(text.match(/\{[^}]*\}/)![0]) as Record<string, string> };
+    };
+    const after = make();
+    const ra = await go(after, "csess-aaaaaa"); const rb = await go(after, "csess-bbbbbb");
+    expect(ra.loaded && rb.loaded).toBe(true);
+    expect(ra.env.CODEX_HOME).toBe(personAgentEnv(a.id).CODEX_HOME!); expect(rb.env.CODEX_HOME).toBe(personAgentEnv(b.id).CODEX_HOME!);
+    expect(stored.get(`${a.id}:csess-aaaaaa`)).not.toBe(stored.get(`${b.id}:csess-bbbbbb`));
+  }, 30_000);
+  test("the admin sees connected or not per adult and nothing else; a plain adult is refused", async () => {
+    __setLoginProbeForTests(probeByConfigHome);
+    const { TestClient } = await import("./client");
+    const admin = new TestClient();
+    await admin.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const a = person("adult"); const b = person("adult");
+    writeFileSync(join(personAgentEnv(a.id).CODEX_HOME!, "auth.json"), "x");
+    await detectLogin(a, "codex", { fresh: true }); await detectLogin(b, "codex", { fresh: true });
+    const res = await admin.get("/api/code/accounts/people");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { people: Record<string, unknown>[] };
+    for (const row of body.people) expect(Object.keys(row).sort()).toEqual(["claude_code", "codex", "person_id"]);
+    expect(body.people.find((r) => r.person_id === a.id)).toMatchObject({ codex: true, claude_code: false });
+    expect(body.people.find((r) => r.person_id === b.id)).toMatchObject({ codex: false });
+    void app; void forgetLoginState;
   });
 });

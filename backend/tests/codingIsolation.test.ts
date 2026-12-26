@@ -40,6 +40,7 @@ const S = "/api/code/sessions/:id";
 
 const ROUTES: Record<string, Route> = {
   "GET /api/code/accounts": own("the caller's own account states, read inside the caller's own config home"),
+  "GET /api/code/accounts/people": own("owner or admin only; connected yes or no per adult, nothing else (codingOutsideIsolation.test.ts)"),
   "GET /api/code/accounts/limits": own("the caller's own limits; the store is keyed by person"),
   "GET /api/code/accounts/usage": own("the caller's own usage; the store is keyed by person"),
   "POST /api/code/accounts/:agent/check": own("probes inside the caller's own config home (codingOutsideIsolation.test.ts)"),

@@ -5,7 +5,10 @@ import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { disconnect, startConnect } from "@/lib/codingOutsideLogin";
-import { LOGIN_AGENTS, PROVIDERS, clearApiKey, credentialStatus, detectLogin, limitsFor, mayHaveExternalCredential, setApiKey, usageSummary } from "@/lib/codingAccounts";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import type { PersonRow } from "@/types";
+import { LOGIN_AGENTS, cachedLoginState, PROVIDERS, clearApiKey, credentialStatus, detectLogin, limitsFor, mayHaveExternalCredential, setApiKey, usageSummary } from "@/lib/codingAccounts";
 
 export const codingAccountsRoutes = apiRouter();
 const NO = "Coding with Claude or OpenAI accounts is for adults. Ask the person who manages Home.";
@@ -85,6 +88,16 @@ codingAccountsRoutes.openapi(disconnectR, async (c) => {
   const agent = c.req.valid("param").agent;
   disconnect(person.id, agent);
   return c.json(await detectLogin(person, agent, { fresh: true }), 200);
+});
+
+const Overview = z.object({ people: z.array(z.object({ person_id: z.string(), claude_code: z.boolean(), codex: z.boolean() })) });
+const overviewR = createRoute({ method: "get", path: "/people", tags: ["Code"], summary: "Admin: which adults have connected Claude Code and Codex, yes or no per person (never usage, sessions or titles)", middleware: [requireAuth] as const,
+  responses: { ...ok(Overview, "Connected or not."), ...errorResponses({ 401: "Not signed in", 403: "Owner or admin only" }) } });
+codingAccountsRoutes.openapi(overviewR, (c) => {
+  const me = c.get("person");
+  if (me.role !== "owner" && me.role !== "admin") return c.json({ error: "Only the person who manages Home can see this." }, 403) as never;
+  const adults = db.select().from(people).all().filter((p) => mayHaveExternalCredential(p as PersonRow));
+  return c.json({ people: adults.map((p) => ({ person_id: p.id, claude_code: cachedLoginState(p.id, "claude_code") === "ready", codex: cachedLoginState(p.id, "codex") === "ready" })) }, 200);
 });
 
 const usageR = createRoute({ method: "get", path: "/usage", tags: ["Code"], summary: "My Code usage: tokens and cost by agent, worker and session, helpers rolled up to their parent", middleware: [requireAuth] as const,

@@ -94,6 +94,8 @@ export function __setLoginProbeForTests(p: Probe | null): void { probe = p ?? re
 /** A login belongs to one person's own config home, never to the computer's user: the state is cached per person and program. */
 const loginCache = new Map<string, { state: LoginState; at: number }>();
 const loginKey = (personId: string, agent: LoginAgent): string => `${personId}:${agent}`;
+/** Connected or not for one person and program, from the last check (never probes). Admin overview only. */
+export const cachedLoginState = (personId: string, agent: LoginAgent): LoginState => loginCache.get(loginKey(personId, agent))?.state ?? "not_checked";
 export function forgetLoginState(personId: string, agent: LoginAgent): void { loginCache.delete(loginKey(personId, agent)); }
 const LOGIN_CACHE_MS = 30_000;
 
