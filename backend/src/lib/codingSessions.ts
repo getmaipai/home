@@ -29,7 +29,7 @@ import type { PersonRow } from "@/types";
 import { toolAudit } from "@/db/schema";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { audienceBand } from "@/lib/audience";
-import { fullAccessRefusal } from "@/lib/codingFullAccess";
+import { FULL_ACCESS_ADULT_LINE, fullAccessRefusal } from "@/lib/codingFullAccess";
 import { childAggregates, type ChildAggregate } from "@/lib/codingChildLinks";
 
 type Row = typeof codingSessions.$inferSelect;
@@ -407,7 +407,7 @@ export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "as
     // The owner's own second yes, for this one session. Never a default, never kept for the next session.
     if (confirm !== "allow") throw new CodingSessionError("not_allowed", "Full access needs your Allow first. Choose Allow to let it, or keep asking.");
     const why = fullAccessRefusal(person, row.worker);
-    if (why) throw new CodingSessionError("bad_input", why);
+    if (why) throw new CodingSessionError(why === FULL_ACCESS_ADULT_LINE ? "not_allowed" : "bad_input", why);
     recordToolAudit({ personId: person.id, tool: "code", action: "mode:full_access", decision: "answered_yes", band: audienceBand(person) });
   }
   if (mode === "auto_edit") {

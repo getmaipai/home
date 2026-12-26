@@ -3,7 +3,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { audienceBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { acpChoicesOf, contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow, setWorkerChoice, workerChoiceOf } from "@/lib/codingSessions";
 import { claudeContextNote } from "@/lib/codingWorkers/claudeCode";
@@ -11,7 +11,7 @@ import type { PersonRow } from "@/types";
 
 export const codingClaudeCodeRoutes = apiRouter();
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found" };
-const refusal = (person: PersonRow): string | null => audienceBand(person) !== "adult" ? "Only adults can use an outside coding agent. Ask an adult in your home."
+const refusal = (person: PersonRow): string | null => !isOutsideAgentAudience(person) ? "Only adults can use an outside coding agent. Ask an adult in your home."
   : !outsideCredentialReady(person.id, "claude-code") ? outsideSetupLine("claude-code") : null;
 const sessionIdParam = z.object({ id: z.string().regex(/^csess-[a-z0-9]{6,}$/) });
 const Choice = z.object({ id: z.string(), name: z.string() });

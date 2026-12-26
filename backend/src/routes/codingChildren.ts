@@ -3,7 +3,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { CodingSessionError, CodingSessionListed, getSessionRow } from "@/lib/codingSessions";
+import { CodingSessionError, CodingSessionListed, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import { childrenOf, spawnChild, SpawnChildInput } from "@/lib/codingChildren";
 
 export const codingChildrenRoutes = apiRouter();
@@ -30,5 +30,6 @@ const listR = createRoute({
 });
 codingChildrenRoutes.openapi(listR, (c) => {
   const person = c.get("person"); const id = c.req.valid("param").id;
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
   return getSessionRow(person.id, id) ? c.json({ children: childrenOf(person, id) }, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404);
 });

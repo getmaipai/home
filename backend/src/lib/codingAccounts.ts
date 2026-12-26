@@ -9,7 +9,7 @@ import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { personAgentEnv } from "@/lib/codingPersonHome";
 import { codingCredentials, codingUsage, people } from "@/db/schema";
-import { audienceBand, isAdultBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { redactCredentials } from "@/lib/codingRedact";
 import { nextHlc } from "@/lib/hlc";
@@ -30,8 +30,8 @@ const AGENT_OF_PROVIDER: Record<Provider, "claude_api" | "openai_api"> = { anthr
 /** Only an adult may have or use an external credential. Read from the stored person each time, so a role change takes effect at once. */
 export function mayHaveExternalCredential(person: Pick<PersonRow, "id" | "role" | "controls">): boolean {
   const fresh = db.select().from(people).where(eq(people.id, person.id)).get();
-  if (fresh && !isAdultBand(audienceBand(fresh))) return false;
-  return isAdultBand(audienceBand(person));
+  if (fresh && !isOutsideAgentAudience(fresh)) return false;
+  return isOutsideAgentAudience(person);
 }
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 

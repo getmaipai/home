@@ -3,7 +3,7 @@
 // touches the fence: a path outside the folder is denied (not asked), the operating system fence and the network list stay, and pushes, new hosts and pull
 // requests still ask. The programs stay in their own asking mode (Claude `default`, Codex `read-only`); their bypass and full-access modes remain refused.
 // It is chosen per session by the adult who owns it, never a default, never accepted on create and never kept as a person preference.
-import { audienceBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { hubFenceLine, fenceRefusalOf } from "@/lib/codingFence";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import * as outside from "@/lib/codingOutside";
@@ -31,14 +31,14 @@ export const fullAccessSwitchedOn = (): boolean => getHouseholdSettingValue("cod
 
 /** null when this person may choose Full access for a session on this worker now; otherwise the plain line. The one check for the list, the switch and every permit. */
 export function fullAccessRefusal(person: PersonRow, worker: string | null | undefined): string | null {
-  if (audienceBand(person) !== "adult") return FULL_ACCESS_ADULT_LINE;
+  if (!isOutsideAgentAudience(person)) return FULL_ACCESS_ADULT_LINE;
   if (worker !== "claude-code" && worker !== "codex") return FULL_ACCESS_WORKER_LINE;
   if (!fullAccessSwitchedOn()) return FULL_ACCESS_OFF_LINE;
   if (hubFenceLine()) return FULL_ACCESS_FENCE_LINE;
   return policyLine(person.id, worker);
 }
 /** Whether the level is listed for this person at all (hidden, not greyed, when the switch is off or the fence is not passing). */
-export const fullAccessOffered = (person: PersonRow): boolean => audienceBand(person) === "adult" && fullAccessSwitchedOn() && hubFenceLine() === null && (policyLine(person.id, "claude-code") === null || policyLine(person.id, "codex") === null);
+export const fullAccessOffered = (person: PersonRow): boolean => isOutsideAgentAudience(person) && fullAccessSwitchedOn() && hubFenceLine() === null && (policyLine(person.id, "claude-code") === null || policyLine(person.id, "codex") === null);
 
 /** The brake's answer for one ask in a Full access session: inside the folder it is `do`; outside it is never (denied, not asked). */
 export function fullAccessBrake(ctx: { personId: string; workspace: string }, request: { effect: string; detail?: { path?: string; command?: string } }): "do" | "never" {

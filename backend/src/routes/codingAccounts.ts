@@ -4,6 +4,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
+import { isOwnerOrAdmin } from "@/lib/access";
 import { cancelConnect, connectState, disconnect, startConnect } from "@/lib/codingOutsideLogin";
 import { db } from "@/db";
 import { people } from "@/db/schema";
@@ -117,7 +118,7 @@ const overviewR = createRoute({ method: "get", path: "/people", tags: ["Code"], 
   responses: { ...ok(Overview, "Connected or not."), ...errorResponses({ 401: "Not signed in", 403: "Owner or admin only" }) } });
 codingAccountsRoutes.openapi(overviewR, async (c) => {
   const me = c.get("person");
-  if (me.role !== "owner" && me.role !== "admin") return c.json({ error: "Only the person who manages Home can see this." }, 403) as never;
+  if (!isOwnerOrAdmin(me)) return c.json({ error: "Only the person who manages Home can see this." }, 403) as never;
   const adults = db.select().from(people).all().filter((p) => mayHaveExternalCredential(p as PersonRow)) as PersonRow[];
   // The cache is empty after a restart, so each adult is read for real (the program's own yes or no in their own home), four at a time. A read that could not run (program missing, probe timed out) is null (not checked), never "not connected".
   const readOne = async (p: PersonRow, agent: "claude_code" | "codex"): Promise<boolean | null> => {
