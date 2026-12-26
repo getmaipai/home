@@ -35,6 +35,10 @@ export function newCodingSessionId(): string {
 export function newCodingEventId(): string {
   return `cevt-${randomSuffix(10)}`;
 }
+/** One worker helper's summary row on a Code session (P2-T8). */
+export function newCodingHelperId(): string {
+  return `chelp-${randomSuffix(10)}`;
+}
 
 /** Hub-internal ids for a Code session's messages and held host requests (not spec records). */
 export const newCodingMessageId = (): string => `cmsg-${randomSuffix(10)}`;
