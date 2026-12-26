@@ -27,6 +27,7 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
+import { codeAttachmentAdapter } from "./codeAttachments";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
@@ -99,6 +100,8 @@ export interface CodeThreadState {
   activity?: string | null;
   /** S7: the output of /compact and /status, or the line for a compact that failed. */
   commandNotice?: string | null;
+  /** S12-THUMBS: the server's sentence when a picked file was refused; cleared by the next accepted file. */
+  attachNotice?: string;
 }
 const StateContext = createContext<CodeThreadState | null>(null);
 const WaitingContext = createContext<ReturnType<typeof pendingCards>>([]);
@@ -299,6 +302,7 @@ const Queue = () => {
   const waiting = useContext(WaitingContext);
   return <>
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
+    {s.attachNotice ? <p role="alert" data-slot="attachment-chip-error" className="text-center text-body text-muted-foreground">{s.attachNotice}</p> : null}
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
     {s.activity ? <p data-slot="code-activity" className="text-center text-supporting text-muted-foreground">{s.activity}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
@@ -418,12 +422,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const phone = useIsPhoneLayout();
   const sessionId = session.id;
   const queryClient = useQueryClient();
-  const attachments = useMemo<AttachmentAdapter>(() => ({
-    accept: ".txt,.md,.json,.csv,.log,.yml,.yaml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.rb,.go,.rs,.java,.kt,.swift,.c,.h,.cpp,.cs,.php,.sh,.sql,.png,.jpg,.jpeg,.gif,.webp,.pdf",
-    add: async ({ file }) => { const done = await codeApi.upload(sessionId, file); return { id: done.path, type: file.type.startsWith("image/") ? "image" : "document", name: file.name, contentType: file.type || "text/plain", file, status: { type: "requires-action", reason: "composer-send" } }; },
-    remove: async () => undefined,
-    send: async (attachment) => ({ ...attachment, status: { type: "complete" }, content: [{ type: "text", text: attachment.id }] }),
-  }), [sessionId]);
+  const [attachNotice, setAttachNotice] = useState("");
+  const attachments = useMemo<AttachmentAdapter>(() => codeAttachmentAdapter({ upload: (file) => codeApi.upload(sessionId, file), onRefused: setAttachNotice }), [sessionId]);
   // W2-C: the same Speak button and sentence bar as Chat.
   const voiceId = state.speaker?.voice_id;
   const speech = useMemo(() => createChatSpeechAdapter(voiceId), [voiceId]);
@@ -520,7 +520,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     document.querySelector<HTMLInputElement>('[data-slot="aui_thread-find"] input')?.focus();
   }, [findOpen]);
   return <AssistantRuntimeProvider runtime={runtime}>
-    <StateContext.Provider value={commandNotice ? { ...state, commandNotice } : state}><WaitingContext.Provider value={waiting}>
+    <StateContext.Provider value={commandNotice || attachNotice ? { ...state, ...(commandNotice ? { commandNotice } : {}), ...(attachNotice ? { attachNotice } : {}) } : state}><WaitingContext.Provider value={waiting}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <MentionsContext.Provider value={mentions}>
