@@ -23,11 +23,19 @@ describe("Claude Code row 3: permission asks", () => {
     expect(rig.sent().filter((m) => m.method === "session/set_config_option" && m.params.configId === "mode").map((m) => m.params.value)).toEqual(["default"]);
   });
   test("allow once: the ask names the file, offers once, this session and deny, and the program gets its own allow-once option", async () => {
-    const rig = claudeRig("start"); const seen = seenHost("allow");
+    // The person takes a moment to answer, so the brake holds and the card is shown.
+    const rig = claudeRig("start"); const seen = seenHost(async () => { await new Promise((r) => setTimeout(r, 30)); return "allow" as const; });
     await runTurn(rig, seen.host);
     expect(seen.asked).toHaveLength(1); expect(seen.asked[0]!.effect).toBe("file_write"); expect(String(seen.asked[0]!.detail?.path)).toMatch(/out\.txt$/);
     const ask = seen.streamed.find((e) => e.kind === "approval_ask")!;
     expect((ask.detail.options as { id: string }[]).map((o) => o.id)).toEqual(["allow", "allow_session", "reject"]);
+    expect(answers(rig)).toEqual(["allow-once"]);
+  });
+  test("an ask the brake answers at once (an allowance, a level that allows it) shows no card", async () => {
+    const rig = claudeRig("start"); const seen = seenHost("allow");
+    await runTurn(rig, seen.host);
+    expect(seen.asked).toHaveLength(1);
+    expect(seen.streamed.some((e) => e.kind === "approval_ask")).toBe(false);
     expect(answers(rig)).toEqual(["allow-once"]);
   });
   test("deny: the program gets its reject option and the tool ends in error", async () => {

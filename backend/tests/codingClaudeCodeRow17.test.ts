@@ -17,7 +17,7 @@ describe("Claude Code row 17: watchdog", () => {
   }, 20_000);
   test("silence while a card waits for the person is not a hung turn", async () => {
     const c = claudeRig("deny", { quietMs: 300 });
-    const h = seenHost(async () => { await new Promise((r) => setTimeout(r, 1200)); return "deny"; });
+    const h = seenHost(async () => { await new Promise((r) => setTimeout(r, 1200)); return "deny" as const; });
     await runTurn(c, h.host);
     expect(h.asked.length).toBeGreaterThan(0);
   }, 20_000);
