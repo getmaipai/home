@@ -1064,6 +1064,9 @@ describe("coding pane on a phone", () => {
       expect(close.textContent).toContain("Close");
       fireEvent.click(close);
       await waitFor(() => expect(document.querySelector('[data-slot="sheet-content"]')).toBeNull());
+      // The phone meta row's files count opens the sheet on Changes.
+      act(() => { window.dispatchEvent(new Event("maipai:open-workspace-changes")); });
+      expect((await view.findByRole("tab", { name: "Changes" })).getAttribute("aria-selected")).toBe("true");
     } finally { globalThis.fetch = originalFetch; Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true }); setChatWorkspace(null); }
   });
 });

@@ -16,3 +16,7 @@ export function useWorkspacePaneOpen(): boolean {
   return useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => open, () => false);
 }
 export function requestOpenWorkspacePane(): void { window.dispatchEvent(new Event(OPEN_WORKSPACE_PANE_EVENT)); }
+
+/** The phone meta row's files count asks for the pane on its Changes tab. One name, owned here. */
+export const OPEN_WORKSPACE_CHANGES_EVENT = "maipai:open-workspace-changes";
+export function requestOpenWorkspaceChanges(): void { window.dispatchEvent(new Event(OPEN_WORKSPACE_CHANGES_EVENT)); }

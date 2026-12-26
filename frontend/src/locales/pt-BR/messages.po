@@ -6683,7 +6683,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:729
 #: src/shell/sidebar/sidebarRows.ts:140
 msgid "Chat"
 msgstr ""
@@ -8300,7 +8300,7 @@ msgid "Close other big jobs, then choose Try again."
 msgstr "Feche outras tarefas grandes e depois escolha «Tentar de novo»."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:671
+#: src/shell/Routes.tsx:672
 msgid "Close pane"
 msgstr "Fechar painel"
 
@@ -9604,7 +9604,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:713
+#: src/shell/Routes.tsx:714
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -16302,8 +16302,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:727
-#: src/shell/Routes.tsx:788
+#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:789
 msgid "Home"
 msgstr ""
 
@@ -20311,7 +20311,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:730
+#: src/shell/Routes.tsx:731
 msgid "Library"
 msgstr ""
 
@@ -22841,8 +22841,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:729
-#: src/shell/Routes.tsx:788
+#: src/shell/Routes.tsx:730
+#: src/shell/Routes.tsx:789
 msgid "Media"
 msgstr ""
 
@@ -28832,7 +28832,7 @@ msgid "PIN or password (required for {role})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:670
+#: src/shell/Routes.tsx:671
 msgid "Pin pane"
 msgstr "Fixar painel"
 
@@ -33915,7 +33915,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:52
-#: src/shell/Routes.tsx:788
+#: src/shell/Routes.tsx:789
 msgid "Settings"
 msgstr ""
 
@@ -34210,7 +34210,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:689
+#: src/shell/Routes.tsx:690
 msgid "Show me around"
 msgstr ""
 
@@ -41955,7 +41955,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:226
-#: src/shell/Routes.tsx:788
+#: src/shell/Routes.tsx:789
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -44574,8 +44574,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/Routes.tsx:130
-#: src/shell/Routes.tsx:664
-#: src/shell/Routes.tsx:672
+#: src/shell/Routes.tsx:665
+#: src/shell/Routes.tsx:673
 msgid "Workspace"
 msgstr ""
 

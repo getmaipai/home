@@ -44,7 +44,7 @@ import { MusicPlayerBar } from "@/shell/music/MusicPlayerBar";
 import { useReportNowPlaying } from "@/shell/music/useReportNowPlaying";
 import { musicPaneTabs } from "@/shell/music/MusicQueuePane";
 import { isMusicTab, musicPane, useMusicPane } from "@/shell/music/musicPane";
-import { OPEN_WORKSPACE_PANE_EVENT, setWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
+import { OPEN_WORKSPACE_CHANGES_EVENT, OPEN_WORKSPACE_PANE_EVENT, setWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import { useChatWorkspace, mergeWorkspaceTabs, orderWorkspaceTabs, rememberCodingPane, recalledCodingPane } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
 import { useCodeLinkTab } from "@/shell/useCodeLinkTab";
@@ -614,6 +614,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // The chat header draws "Show workspace" in its own action row: it reads the pane state from here and asks for the pane by event.
   useEffect(() => { setWorkspacePaneOpen(!codingChat || codingOpen); }, [codingChat, codingOpen]);
   useEffect(() => { const open = () => setCodingOpen(true); window.addEventListener(OPEN_WORKSPACE_PANE_EVENT, open); return () => window.removeEventListener(OPEN_WORKSPACE_PANE_EVENT, open); });
+  useEffect(() => { const open = () => { setCodingTab("code-changes"); setCodingOpen(true); }; window.addEventListener(OPEN_WORKSPACE_CHANGES_EVENT, open); return () => window.removeEventListener(OPEN_WORKSPACE_CHANGES_EVENT, open); });
   useEffect(() => { if (codingSessionId && recalledCodingPane() !== "closed") setDesktopOpen(true); }, [codingSessionId]);
   const orderedCodingTabs = orderWorkspaceTabs(chatWorkspace.tabs);
   const [codingTab, setCodingTab] = useState<string>("");
