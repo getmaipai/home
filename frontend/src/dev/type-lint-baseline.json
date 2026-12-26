@@ -26,7 +26,7 @@
     "shell/pages/settings/SettingsLinks.tsx": 1,
     "shell/pages/settings/SettingsSectionContent.tsx": 1,
     "shell/pages/settings/DeviceAppearanceControl.tsx": 1,
-    "shell/pages/settings/SettingField.tsx": 5,
+    "shell/pages/settings/SettingField.tsx": 4,
     "shell/pages/settings/MediaCardViews.tsx": 2,
     "shell/pages/MakeSongPage.tsx": 8,
     "shell/pages/StatusPage.tsx": 7,

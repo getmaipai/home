@@ -88,11 +88,11 @@ export function readyVideoStatusForTests(overrides: Partial<StackVideoStatus> & 
   return { ...base, state: quickMissing ? "not-installed" : base.state, qualities: { quick, detailed: { id: "ltx25-q8", installed: ltx25Quality?.ready === true, available: true, audio: true, limits: { max_seconds: 5, fps: 24, default_size: "768x448" }, memory: { fits: true, reason: null, peak_gb: 44 }, install: { models: [], remaining_bytes: 0, download_bytes: 0 }, licence: null, lora_base_model: "ltx-2.5" }, ...(ltx25Quality ? { ltx25: ltx25Quality } : {}), ...(ltx25MaxQuality ? { ltx25max: ltx25MaxQuality } : {}) } };
 }
 
-/** LTX25-MAX-01: why Max cannot be made now, as one plain line (the Create level's disabled reason and Make it Max's refusal read it). The Stack's pack is installed from Settings, Models and storage, which carries the size and the licence prompt. */
+/** LTX25-MAX-01: why Max cannot be made now, as one plain line (the Create level's disabled reason and Make it Max's refusal read it). The Stack's pack is installed from Settings, Stack, Models, which carries the size and the licence prompt. */
 export function videoMaxNotReadyReason(engine: StackVideoStatus | null): string {
   const max = engine?.qualities?.ltx25max;
-  if (max && max.installed === false) return "Max is not installed on this computer yet. An admin can get it in Settings, Models and storage.";
-  return "Max is not ready on this computer yet. An admin can check Settings, Models and storage.";
+  if (max && max.installed === false) return "Max is not installed on this computer yet. An admin can get it in Settings, Stack, Models.";
+  return "Max is not ready on this computer yet. An admin can check Settings, Stack, Models.";
 }
 
 /** VF-WORDS-01: the video model here works from words but cannot start from a picture. */

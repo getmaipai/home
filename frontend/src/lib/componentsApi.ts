@@ -1,4 +1,4 @@
-// COMPONENTS-01: Settings, Models and storage. Data only; nothing here draws. The routes are owner and admin only.
+// COMPONENTS-01: Settings, Stack, Models. Data only; nothing here draws. The routes are owner and admin only.
 import { requestJson } from "@/lib/api";
 
 export type ComponentGroup = "chat" | "voice" | "pictures" | "video" | "music" | "stems" | "tools" | "loras";

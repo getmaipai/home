@@ -9,7 +9,8 @@ type Def = { key: string; label: string; help?: string; copy?: Record<string, un
 /** One registry field (`label`, `help`, `option_label.<value>`, ...) in the active language. */
 export function settingText(key: string, field: string, english: string): string {
   const entry = SETTING_COPY[`setting.${key}.${field}`];
-  return entry && entry.en === english ? entry.t() : english;
+  const text = entry && entry.en === english ? entry.t() : english;
+  return text.replace(/\bbehaviour\b/g, "behavior").replace(/\bLicences\b/g, "Licenses");
 }
 export const settingLabel = (def: Def): string => settingText(def.key, "label", def.label);
 export const settingHelp = (def: Def): string | undefined => (def.help === undefined ? undefined : settingText(def.key, "help", def.help));
@@ -44,7 +45,10 @@ export function settingState(english: string | undefined): string | undefined {
 }
 
 /** A settings area, group, section, tab or card name from the spec. */
-export const areaText = (english: string): string => AREA_COPY[english]?.() ?? english;
+export const areaText = (english: string): string => {
+  const translated = AREA_COPY[english]?.() ?? english;
+  return translated === "Licences" ? "Licenses" : translated.replace(/\bbehaviour\b/g, "behavior");
+};
 
 /** A language named in its own language (Español, English (United Kingdom)), so a person finds theirs whatever language is on screen. */
 export const languageName = (tag: string): string => formatLanguageName(tag);

@@ -507,7 +507,7 @@ Chat answers while the faster engine downloads, and Home can pause chat and show
 
 ### Install and storage
 - A bottom strip shows what is installing. Admins open it to see each download.
-- Settings, Models and storage lists every component with its size, installs and removes them, and shows whether each fits on the disk.
+- Settings, Stack, Models lists every component with its size, installs and removes them, and shows whether each fits on the disk.
 - The install plan shows the home part and the AI part of the disk space separately.
 
 ### Pictures and videos

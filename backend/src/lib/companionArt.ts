@@ -7,7 +7,7 @@ import { videoEngineStatus, __setVideoStatusForTests, __setVideoStatusReaderForT
 import type { StackVideoStatus } from "@/lib/videos/stack";
 
 export const COMPANION_STILL_MODEL_MISSING_LINE = "The chosen picture model is not installed or available. An admin can install it in Settings, AI and models.";
-export const COMPANION_CLIP_MODEL_MISSING_LINE = "The chosen video model is not installed or available. An admin can add it in Settings, Models and storage.";
+export const COMPANION_CLIP_MODEL_MISSING_LINE = "The chosen video model is not installed or available. An admin can add it in Settings, Stack, Models.";
 export const COMPANION_MODEL_MISMATCH_LINE = "The picture came out different from the one chosen. Try again.";
 
 export interface CompanionArtChoice { model: string; quality: "quick" | "detailed"; }

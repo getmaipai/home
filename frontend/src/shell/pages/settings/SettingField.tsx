@@ -6,7 +6,7 @@ import type { ResolvedSetting } from "@/lib/api";
 import { titleCaseOption } from "@maipai/ui/src/settings/SettingField";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@maipai/ui/src/ui/select";
 import { Switch } from "@maipai/ui/src/ui/switch";
 import { Button } from "@maipai/ui/src/ui/button";
 import { ItemDescription } from "@maipai/ui/src/dashboard/components/ui/item";
@@ -201,11 +201,20 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
     const optionDescriptions = (def as { copy?: { options?: Record<string, string> } }).copy?.options;
     const optionLabels = (def as { copy?: { option_labels?: Record<string, string> } }).copy?.option_labels;
     // MINOR-TOPICS-01e: a key's spec copy names its options in plain words; titleCaseOption is the fallback.
-    const getLabel = (option: string) => option === "until_storage_threshold" ? i18n._({ id: "Until storage runs low", message: "Until storage runs low" }) : def.key === "household.locale" || def.key === "person.locale" ? languageName(option) : settingOptionLabel(def, option, optionLabels?.[option] ?? titleCaseOption(option));
+    const actionModeLabels = ["tools.remind.mode", "tools.timer.mode", "tools.house.mode", "tools.lists.mode"].includes(def.key)
+      ? { do: "Do it at once", ask: "Ask first", never: "Never" }
+      : undefined;
+    const getLabel = (option: string) => {
+      const actionLabel = actionModeLabels?.[option as keyof typeof actionModeLabels];
+      if (actionLabel) return settingOptionLabel(def, option, actionLabel);
+      if (option === "until_storage_threshold") return i18n._({ id: "Until storage runs low", message: "Until storage runs low" });
+      if (def.key === "household.locale" || def.key === "person.locale") return languageName(option);
+      return settingOptionLabel(def, option, optionLabels?.[option] ?? titleCaseOption(option));
+    };
     control = (
       <Select value={String(resolved.value)} onValueChange={onChange} disabled={disabled || Boolean(source && !runtimeOptions && !source.startsWith("models."))}>
         <SelectTrigger aria-label={settingLabel(def)}>
-          <SelectValue />
+          <span data-slot="select-value">{getLabel(String(resolved.value))}</span>
         </SelectTrigger>
         <SelectContent>
           {runtimeOptions ? runtimeOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>) : options.map((option) => (
@@ -272,7 +281,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
   } else if (def.selector === "location") {
     control = <LocationSetting def={def} value={resolved.value} onChange={onChange} disabled={disabled} />;
   } else {
-    control = <span className="text-sm text-muted-foreground">{i18n._({ id: "Not supported in this hub version yet.", message: "Not supported in this hub version yet." })}</span>;
+    return null;
   }
 
   return (
@@ -281,8 +290,8 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
       <div className="flex min-w-0 flex-col gap-0.5">
         {def.key === "companions.allowed" ? <span className="flex min-h-12 items-center text-row">{settingLabel(def)}</span> : <span className="text-row">{def.key === "storage.household.cap_bytes" ? i18n._({ id: "Household storage cap", message: "Household storage cap" }) : settingLabel(def)}</span>}
         {def.key === "storage.household.cap_bytes" && typeof resolved.value === "number" ? <ItemDescription clamp={false}>{formatBytes(resolved.value)}</ItemDescription> : null}
-        {resolved.does ? <ItemDescription clamp={false}>{settingDoes(def, resolved.does)}</ItemDescription> : null}
-        {resolved.state ? <ItemDescription clamp={false}>{settingState(resolved.state)}</ItemDescription> : null}
+        {resolved.does && !["do", "ask"].includes(resolved.does) ? <ItemDescription clamp={false}>{settingDoes(def, resolved.does)}</ItemDescription> : null}
+        {resolved.state && !["do", "ask"].includes(resolved.state) ? <ItemDescription clamp={false}>{settingState(resolved.state)}</ItemDescription> : null}
         {resolved.reason ? <ItemDescription clamp={false}>{settingReason(resolved.reason)}</ItemDescription> : null}
         {held ? <ItemDescription clamp={false}>{i18n._({ id: "Set by a guardian", message: "Set by a guardian" })}</ItemDescription> : null}
         {canReset ? (

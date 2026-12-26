@@ -302,11 +302,10 @@ describe("the settings route", () => {
     await waitFor(() => expect(where(view)).toBe("/settings/voice"));
   });
 
-  test("the data page keeps its memory view on the Data and privacy tab", async () => {
-    // An owner has two tabs on the page (Data and privacy, Developer tools); the first tab drops ?tab=.
+  test("the data page shows its memory view and no empty Developer tools tab", async () => {
     const view = open(makePerson("owner"), "/settings/data");
-    expect(await view.findByRole("tab", { name: "Data and privacy" })).toBeTruthy();
-    expect(view.getByRole("tab", { name: "Developer tools" })).toBeTruthy();
+    expect(await view.findByRole("switch", { name: "Enrollment sounds" })).toBeTruthy();
+    expect(view.queryByRole("tab", { name: "Developer tools" })).toBeNull();
     expect(where(view)).toBe("/settings/data");
   });
 

@@ -75,9 +75,9 @@ export function voiceFailureLine(kind: VoiceFailureKind, options: { minor: boole
 export const SPATIAL_FAILURE_COPY = {
   no_audio: "This clip has no sound, so there is nothing to place. Make or add sound first.",
   bad_input: "Spatial sound follows people on screen, and this clip has no picture it can read. Pick a clip with a picture.",
-  model_missing: "Spatial sound needs the Look part. An admin can install it in Settings, Models and storage, then try again.",
+  model_missing: "Spatial sound needs the Look part. An admin can install it in Settings, Stack, Models, then try again.",
   no_memory: "There is not enough free memory for spatial sound right now. Wait for other work to finish, then try again.",
-  speech_unavailable: "Spatial sound needs the speech part, and it is not running. An admin can check Settings, Models and storage, then try again.",
+  speech_unavailable: "Spatial sound needs the speech part, and it is not running. An admin can check Settings, Stack, Models, then try again.",
   spatial_failed: "Spatial sound did not finish. Try again, or try a shorter clip.",
 } as const;
 export type SpatialFailureCode = keyof typeof SPATIAL_FAILURE_COPY;
@@ -88,7 +88,7 @@ export function isSpatialFailureCode(code: unknown): code is SpatialFailureCode 
 export const RESTYLE_FAILURE_COPY = {
   ic_lora_refused: "The colorize style could not be used with this clip. Try another clip or ask an admin to check Settings, Styles.",
   no_memory: "There is not enough free memory for colorize right now. Wait for other work to finish, then try again.",
-  not_installed: "The Max video model is not installed. An admin can install it in Settings, Models and storage.",
+  not_installed: "The Max video model is not installed. An admin can install it in Settings, Stack, Models.",
   lora_missing: "The colorize style is not installed. An admin can add it in Settings, Styles, then try again.",
 } as const;
 
@@ -97,7 +97,7 @@ export const INGREDIENTS_FAILURE_COPY = {
   ic_lora_missing: "The adapter that makes videos from reference sheets is not installed. An admin can add the Video-from-pictures adapter in Settings, AI and models, then try again.",
   ic_lora_refused: "The reference sheet could not be used for a video. Try different pictures, or ask an admin to check Settings, AI and models.",
   no_memory: "There is not enough free memory to make a video from pictures right now. Wait for other work to finish, then try again.",
-  not_installed: "The Max video model is not installed. An admin can install it in Settings, Models and storage.",
+  not_installed: "The Max video model is not installed. An admin can install it in Settings, Stack, Models.",
 } as const;
 
 interface FailureCopy {
@@ -400,7 +400,7 @@ export interface FailureAdvice {
 const FAILURE_ADVICE_MESSAGES: Record<FailureKind, { cause: MessageDescriptor; next_step: MessageDescriptor; repairs: boolean }> = {
   busy: { cause: /*i18n*/ { id: "failure.advice.busy.cause", message: "The chat engine was still starting or busy, so the reply never started." }, next_step: /*i18n*/ { id: "failure.advice.busy.next_step", message: "Wait a moment, then retry." }, repairs: false },
   memory: { cause: /*i18n*/ { id: "failure.advice.memory.cause", message: "The computer was too low on memory to run the chat engine." }, next_step: /*i18n*/ { id: "failure.advice.memory.next_step", message: "Free some memory, then retry." }, repairs: false },
-  disk: { cause: /*i18n*/ { id: "failure.advice.disk.cause", message: "There was not enough room for this work." }, next_step: /*i18n*/ { id: "failure.advice.disk.next_step", message: "Free up space in Settings, Models and storage, then retry." }, repairs: true },
+  disk: { cause: /*i18n*/ { id: "failure.advice.disk.cause", message: "There was not enough room for this work." }, next_step: /*i18n*/ { id: "failure.advice.disk.next_step", message: "Free up space in Settings, Stack, Models, then retry." }, repairs: true },
   stopped: { cause: /*i18n*/ { id: "failure.advice.stopped.cause", message: "The chat engine was stopped, so the reply never started." }, next_step: /*i18n*/ { id: "failure.advice.stopped.next_step", message: "Start the chat engine in Repairs." }, repairs: true },
   slow: { cause: /*i18n*/ { id: "failure.advice.slow.cause", message: "The chat engine stopped answering before the reply finished." }, next_step: /*i18n*/ { id: "failure.advice.slow.next_step", message: "Retry. If it keeps happening, check Repairs." }, repairs: true },
   unreachable: { cause: /*i18n*/ { id: "failure.advice.unreachable.cause", message: "Home could not reach the chat engine." }, next_step: /*i18n*/ { id: "failure.advice.unreachable.next_step", message: "Check that the MaiPai Stack is running in Repairs." }, repairs: true },

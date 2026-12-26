@@ -417,7 +417,7 @@ describe("LTX-2.5 Max: who is offered it, and the request on the wire", () => {
       __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25max: status }));
       const max = (videoTierSegment(ownerRow) as { tiers: Array<{ id: string; hint?: string; disabled_reason?: string }> }).tiers.find((t) => t.id === "max")!;
       expect(max.hint).toBeUndefined();
-      expect(max.disabled_reason).toContain("Settings, Models and storage");
+      expect(max.disabled_reason).toContain("Settings, Stack, Models");
       expect(max.disabled_reason!.length).toBeLessThanOrEqual(120);
       expect(max.disabled_reason).not.toMatch(/\b(GB|RAM|memory|LTX|ltx)\b/);
       const adultMax = (videoTierSegment(adultRow) as { tiers: Array<{ id: string; hint?: string }> }).tiers.find((t) => t.id === "max")!;

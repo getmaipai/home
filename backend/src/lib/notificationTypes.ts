@@ -632,7 +632,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     link: "/settings/profile?tab=accounts",
     level: "time_sensitive",
     audience: "person",
-    template: "{label} could not sign in. Open Settings, Account, Connected accounts to link it again.",
+    template: "{label} could not sign in. Open Settings, Profile, Connected accounts to link it again.",
     configurable: false,
     privacy: true,
     defaultChannels: ["in_app"],

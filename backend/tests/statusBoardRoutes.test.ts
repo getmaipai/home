@@ -165,10 +165,10 @@ describe("status routes", () => {
       const owner = await ownerClient();
       const roomy = (await (await owner.get("/api/status/history")).json() as { host_guard: { state: string; text: string } }).host_guard;
       expect(roomy.text).toContain("Disk: about 900 GB free.");
-      expect(roomy.text).not.toContain("Settings, Models and storage");
+      expect(roomy.text).not.toContain("Settings, Stack, Models");
       __setDiskStatusReaderForTests(() => ({ totalBytes: 2e12, freeBytes: 8e9, device: 1 }));
       const low = (await (await owner.get("/api/status/history")).json() as { host_guard: { state: string; text: string } }).host_guard;
-      expect(low.text).toContain("Disk: about 8 GB free, almost out of room. Open Settings, Models and storage to free up space.");
+      expect(low.text).toContain("Disk: about 8 GB free, almost out of room. Open Settings, Stack, Models to free up space.");
       const created = await owner.post("/api/people", { displayName: "Nova", role: "child", secret: "0000" });
       const child = new TestClient();
       await child.post("/api/auth/verify-secret", { personId: ((await created.json()) as { id: string }).id, secret: "0000" });

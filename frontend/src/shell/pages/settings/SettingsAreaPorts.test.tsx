@@ -45,13 +45,6 @@ describe("ported from the old settings page", () => {
     expect(fixture!.puts.every((put) => put.scope === deviceScope && put.key === "voice.wakeword.enabled")).toBe(true);
   });
 
-  test("the Data Developer tab does not repeat the face enrollment card", async () => {
-    const view = open(makePerson("owner"), "/settings/data?tab=developer");
-    await waitFor(() => expect(view.getByRole("tab", { name: "Developer tools" }).getAttribute("aria-selected")).toBe("true"));
-    expect(view.queryByText("Not set up yet")).toBeNull();
-    expect(view.queryByRole("link", { name: "Enroll" })).toBeNull();
-  });
-
   test("Profile does not render the registry voice print enrollment row", async () => {
     const view = open(makePerson("adult"), "/settings/profile?tab=profile");
     await waitFor(() => expect(view.getByLabelText("Name")).toBeTruthy());

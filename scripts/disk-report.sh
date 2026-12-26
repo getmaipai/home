@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Developer disk report (DISK-GUARD-06): what takes space on this Mac and what points into it. Read only: it never deletes, moves or
-# writes anything. The product's own cleanup (Settings, Models and storage) never touches the folders listed here.
+# writes anything. The product's own cleanup (Settings, Stack, Models) never touches the folders listed here.
 # Usage: bash scripts/disk-report.sh [--links <folder>]   (--links lists symlinks that point into <folder>, to read before removing it)
 set -uo pipefail
 
