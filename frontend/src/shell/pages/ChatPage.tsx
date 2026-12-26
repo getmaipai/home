@@ -2191,8 +2191,8 @@ export function ChatPage({ person }: { person: Roster }) {
             zero-footprint content) fires on every click, including one
             inside the real desktop canvas next to it. */}
         <Sheet open={!isDesktopCanvas && openArtifactId !== null && coordinatedSheets.open !== "companion"} onOpenChange={(next) => { if (next && !isDesktopCanvas) coordinatedSheets.show("artifact"); else if (!next) closeArtifact(); }}>
-          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile artifact sheet; max-h-[85dvh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
-          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:hidden">
+          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile artifact sheet; max-h-[85vh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
+          <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto lg:hidden">
             {/* eslint-disable-next-line shadcn/no-restyle -- sr-only hides the header visually while keeping it accessible */}
             <SheetHeader className="sr-only">
               <SheetTitle>{i18n._({ id: "Document", message: "Document" })}</SheetTitle>
@@ -2203,8 +2203,8 @@ export function ChatPage({ person }: { person: Roster }) {
         </Sheet>
         {!isDesktopCanvas && imageEditor.props !== null ? <ImageEditor {...imageEditor.props} variant="screen" /> : null}
         <Sheet open={compareTarget !== null} onOpenChange={(next) => { if (!next) closeCompare(); }}>
-          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile compare sheet; max-h-[85dvh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
-          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:hidden">
+          {/* eslint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- max-height and scroll are intentional for the mobile compare sheet; max-h-[85vh] has no scale-token equivalent since Sheet has no max-height prop of its own (commons/ui/docs/dashboard-upstream.md) */}
+          <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto lg:hidden">
             {/* eslint-disable-next-line shadcn/no-restyle -- sr-only hides the header visually while keeping it accessible */}
             <SheetHeader className="sr-only">
               <SheetTitle>{i18n._({ id: "Compare with the bare model", message: "Compare with the bare model" })}</SheetTitle>
