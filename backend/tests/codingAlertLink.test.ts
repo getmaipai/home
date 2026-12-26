@@ -16,6 +16,7 @@ describe("the coding.needs_you alert links to the session", () => {
     const a = owner(); const s = createCodingSession(a, input({ mode: "ask", title: "Private plan" }));
     const sent = submitTurn(a, s.id, "go"); await settled();
     const note = listPending(a).find((n) => n.typeId === "coding.needs_you")!;
+    // CODE-NOTIFY-02: with no chat yet the action falls back to the old address, which redirects; with one it opens the chat.
     expect(note.action).toEqual({ kind: "open_screen", screen: `apps/code/${s.id}` });
     // The line holds no title, repository or command (rule 6a); only the ids and counts stay in the log.
     expect(note.text).not.toMatch(/Private plan|secret|a\.ts/);

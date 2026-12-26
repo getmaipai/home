@@ -48,6 +48,8 @@ export function perfMinuteLine(): string {
 export const slowRequestMiddleware = createMiddleware(async (c, next) => {
   const started = performance.now();
   const path = c.req.path;
+  // CODE-NOTIFY-02: the phone's closed-push follow-up is never counted or logged (it answers about a person's own alerts).
+  if (path.endsWith("/closed-push/waiting") || path.endsWith("/closed-push/seen")) { await next(); return; }
   const isCode = path.startsWith("/code/v1");
   if (isCode) { minute.code++; codeInFlight++; } else if (path.startsWith("/api/")) minute.api++;
   try { await next(); } finally { if (isCode) codeInFlight--; }

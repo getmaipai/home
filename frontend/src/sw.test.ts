@@ -226,4 +226,93 @@ describe("sw.ts (getmaipai/home#90): Firefox gets zero 'fetch' listeners, not on
       (globalThis as { self?: unknown }).self = previousSelf;
     }
   });
+
+  // CODE-NOTIFY-02: the push is still empty. The worker asks the hub what is waiting (signed in by the session cookie, bounded to 4 seconds)
+  // and shows one notification per item; any failure shows today's fixed line and Activity.
+  async function pushWith(cacheBuster: string, answer: (url: string, init: RequestInit | undefined) => Promise<Response>, hurryTimeout = false) {
+    const { fakeSelf, listenersByType } = await loadSwWithUserAgent("Mozilla/5.0 Chrome/128.0.0.0 Safari/537.36", cacheBuster);
+    const shown: { title: string; options: NotificationOptions }[] = [];
+    const calls: { url: string; method: string }[] = [];
+    Object.assign(fakeSelf, { location: { origin: "http://localhost:8787" }, registration: { showNotification: async (title: string, options: NotificationOptions) => { shown.push({ title, options }); } } });
+    const previous = { self: (globalThis as { self?: unknown }).self, fetch: globalThis.fetch, setTimeout: globalThis.setTimeout };
+    (globalThis as { self?: unknown }).self = fakeSelf;
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => { calls.push({ url: String(url), method: init?.method ?? "GET" }); return answer(String(url), init); }) as typeof fetch;
+    if (hurryTimeout) globalThis.setTimeout = ((fn: () => void, ms?: number) => previous.setTimeout(fn, ms === 4000 ? 0 : ms)) as typeof setTimeout;
+    try {
+      let waited: Promise<unknown> | undefined;
+      const listener = (listenersByType.get("push") ?? [])[0] as (event: unknown) => void;
+      listener({ waitUntil: (promise: Promise<unknown>) => { waited = promise; } });
+      await waited;
+    } finally {
+      (globalThis as { self?: unknown }).self = previous.self; globalThis.fetch = previous.fetch; globalThis.setTimeout = previous.setTimeout;
+    }
+    return { shown, calls, fakeSelf, listenersByType };
+  }
+  const FALLBACK = { title: "MaiPai Home", body: "Something is waiting for you.", url: "/activity" };
+  const expectFallback = (shown: { title: string; options: NotificationOptions }[]) => {
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.title).toBe(FALLBACK.title);
+    expect(shown[0]!.options.body).toBe(FALLBACK.body);
+    expect((shown[0]!.options.data as { url: string }).url).toBe(FALLBACK.url);
+  };
+
+  test("push asks closed-push/waiting and shows one notification per item with its fixed line and chat address", async () => {
+    const items = [
+      { kind: "question", title: "A coding session", url: "/chat?conversation=conv-1" },
+      { kind: "approval", title: "Private plan", url: "/chat?conversation=conv-2" },
+      { kind: "review", title: "A coding session", url: "/chat?conversation=conv-3" },
+    ];
+    const { shown, calls } = await pushWith("push-items", async () => new Response(JSON.stringify({ items }), { status: 200, headers: { "content-type": "application/json" } }));
+    expect(calls[0]).toEqual({ url: "/api/notifications/closed-push/waiting", method: "GET" });
+    expect(shown.map((n) => [n.title, n.options.body])).toEqual([
+      ["A coding session", "Needs your answer"], ["Private plan", "Asks before it goes on"], ["A coding session", "Wants you to look at the changes"],
+    ]);
+    expect(shown.map((n) => (n.options.data as { url: string }).url)).toEqual(items.map((i) => i.url));
+    expect(new Set(shown.map((n) => n.options.tag)).size).toBe(3);
+  });
+
+  test("done and failed items use their own fixed lines", async () => {
+    const { shown } = await pushWith("push-done", async () => new Response(JSON.stringify({ items: [{ kind: "done", title: "A coding session", url: "/chat?conversation=c" }, { kind: "failed", title: "A coding session", url: "/chat?conversation=d" }] }), { status: 200 }));
+    expect(shown.map((n) => n.options.body)).toEqual(["Finished its work", "Stopped with a problem"]);
+  });
+
+  test("an empty answer, a sign-out, a server error, a network failure and a bad shape all show today's fixed line and Activity", async () => {
+    const cases: [string, () => Promise<Response>][] = [
+      ["empty", async () => new Response(JSON.stringify({ items: [] }), { status: 200 })],
+      ["signed-out", async () => new Response("{}", { status: 401 })],
+      ["error", async () => new Response("no", { status: 500 })],
+      ["network", async () => { throw new TypeError("offline"); }],
+      ["shape", async () => new Response(JSON.stringify({ items: [{ kind: "nonsense", title: 5, url: "https://evil.example/" }] }), { status: 200 })],
+      ["not-json", async () => new Response("<html>", { status: 200 })],
+    ];
+    for (const [name, answer] of cases) expectFallback((await pushWith(`push-fallback-${name}`, answer)).shown);
+  });
+
+  test("an answer that never comes within the time bound shows the fixed line", async () => {
+    const { shown } = await pushWith("push-timeout", (_url, init) => new Promise<Response>((_resolve, reject) => { init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))); }), true);
+    expectFallback(shown);
+  });
+
+  test("a tap on a coding item opens its address and POSTs closed-push/seen; the fixed line's tap still opens Activity", async () => {
+    const { fakeSelf, listenersByType } = await loadSwWithUserAgent("Mozilla/5.0 Chrome/128.0.0.0 Safari/537.36", "push-tap");
+    Object.assign(fakeSelf, { location: { origin: "http://localhost:8787" } });
+    const opened: string[] = [];
+    Object.assign(fakeSelf.clients, { matchAll: async () => [], openWindow: async (url: string) => { opened.push(url); } });
+    const calls: { url: string; method: string }[] = [];
+    const previous = { self: (globalThis as { self?: unknown }).self, fetch: globalThis.fetch };
+    (globalThis as { self?: unknown }).self = fakeSelf;
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => { calls.push({ url: String(url), method: init?.method ?? "GET" }); return new Response(null, { status: 204 }); }) as typeof fetch;
+    try {
+      const click = (data: unknown) => { let waited: Promise<unknown> | undefined; ((listenersByType.get("notificationclick") ?? [])[0] as (event: unknown) => void)({ notification: { close: () => {}, data }, waitUntil: (p: Promise<unknown>) => { waited = p; } }); return waited; };
+      await click({ url: "/chat?conversation=conv-1", seen: true });
+      expect(opened).toEqual(["http://localhost:8787/chat?conversation=conv-1"]);
+      expect(calls).toEqual([{ url: "/api/notifications/closed-push/seen", method: "POST" }]);
+      calls.length = 0; opened.length = 0;
+      await click({ url: "/activity" });
+      expect(opened).toEqual(["http://localhost:8787/activity"]);
+      expect(calls).toEqual([]);
+    } finally {
+      (globalThis as { self?: unknown }).self = previous.self; globalThis.fetch = previous.fetch;
+    }
+  });
 });

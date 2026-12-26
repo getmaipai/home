@@ -451,7 +451,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     if (turn.pauseAfter && turn.state !== "cancelled") holdPaused(turn.sessionId, turn.personId);
     else if (turn.state === "done") {
       // CODE-NOTIFY-01: "finished its work" means nothing is left in the message queue; a person who typed ahead is not pinged between messages.
-      if (listQueue(turn.sessionId).length === 0) void trigger("coding.session_done", {}, { personId: turn.personId });
+      if (listQueue(turn.sessionId).length === 0) void trigger("coding.session_done", { session: turn.sessionId }, { personId: turn.personId });
       advanceQueue(turn.sessionId, turn.personId);
     } else if (turn.state === "cancelled" && turn.advanceOnCancel) advanceQueue(turn.sessionId, turn.personId);
     else if (!turn.keepQueue) clearQueue(turn.sessionId);
