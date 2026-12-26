@@ -416,3 +416,17 @@ describe("the alarm port into timer", () => {
     expect(db.select().from(toolAudit).all()).toHaveLength(0);
   });
 });
+
+describe("syncAlarmJob with no next ring", () => {
+  test("an enabled alarm that has no next ring cancels its pending alarms.fire job", async () => {
+    const { createAlarm, syncAlarmJob } = await import("@/lib/alarms");
+    const actor = await person("Sage");
+    const made = createAlarm(actor, { time: "07:00" });
+    if (!made.ok) throw new Error("alarm not created");
+    const pending = () => db.select().from(scheduledJobs).where(and(eq(scheduledJobs.job, "alarms.fire"), eq(scheduledJobs.status, "pending"))).all();
+    expect(pending()).toHaveLength(1);
+    // A skip date past every ring the one-time search looks at leaves the enabled alarm with no next ring.
+    syncAlarmJob({ ...made.value, skip_until: new Date(Date.now() + 10 * 86400000).toISOString() });
+    expect(pending()).toHaveLength(0);
+  });
+});

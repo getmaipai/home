@@ -28,12 +28,11 @@ function owned(actor: Pick<PersonRow, "id">, id: string): AlarmRow | undefined {
 
 export function syncAlarmJob(alarm: AlarmT): void {
   const existing = db.select().from(scheduledJobs).all().filter((j) => j.job === "alarms.fire" && j.status === "pending" && JSON.parse(j.inputs || "{}").alarmId === alarm.id);
-  if (!alarm.enabled || alarm.deleted_at) {
+  const next = alarm.enabled && !alarm.deleted_at ? nextAt(alarm) : null;
+  if (!next) {
     for (const job of existing) db.update(scheduledJobs).set({ status: "cancelled" }).where(eq(scheduledJobs.id, job.id)).run();
     return;
   }
-  const next = nextAt(alarm);
-  if (!next) return;
   if (existing.length) {
     const keep = existing[0]!;
     db.update(scheduledJobs).set({ inputs: JSON.stringify({ task: alarm.label || "Alarm", alarmId: alarm.id }), nextRunAt: next, when: next, recurring: false }).where(eq(scheduledJobs.id, keep.id)).run();
