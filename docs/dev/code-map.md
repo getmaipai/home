@@ -517,7 +517,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PodcastSkipSettingsPage.tsx` | PodcastSkipSettingsPage, PodcastShowSkipSettingsAction |
 | `frontend/src/shell/pages/PodcastTimeSaved.tsx` | adTime, PodcastTimeSaved |
 | `frontend/src/shell/pages/PrivacyPage.tsx` | PrivacyIcon, PrivacyPage |
-| `frontend/src/shell/pages/ProjectsPage.tsx` | ProjectsPage |
+| `frontend/src/shell/pages/ProjectsPage.tsx` | ProjectsHeaderAction, ProjectsPage |
 | `frontend/src/shell/pages/ReferencePage.tsx` | ReferencePage |
 | `frontend/src/shell/pages/RepairsPage.tsx` | RepairsIcon, RepairsPage |
 | `frontend/src/shell/pages/SignInPage.tsx` | SignInPage |
