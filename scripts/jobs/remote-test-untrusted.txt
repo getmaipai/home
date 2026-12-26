@@ -1,2 +1,32 @@
 # Test files whose result on the remote test machine (scripts/jobs/remote-test.sh) does not mean the same as on the dev machine.
 # One path per line, then the cause. Do not read a remote pass or fail for these.
+# Checked 2026-12-25 against the dev machine at the same commit, one file at a time. Fixed on the remote, so not listed: gitleaks, the Deno cache.
+# Format: path, a tab, the cause. scripts/jobs/remote-test.sh prints a warning when a listed file is in a failing named-file run.
+backend/tests/accept/care_sensors.test.ts	runs past 240 s on the slower remote CPU; cause not yet named
+backend/tests/accept/face_persist.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/logo_memory.test.ts	needs the Stack source beside Home (STACK_DIR); the remote has none
+backend/tests/accept/media_dialogue.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/notice_e2e.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/offer_spoken.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/performer_recall.test.ts	needs local model weights (~/scratch/maipai-weights); the remote has none
+backend/tests/accept/pet_remark.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/posture_care.test.ts	runs past 240 s on the slower remote CPU; cause not yet named
+backend/tests/accept/robotGuard.test.ts	Linux process handling: the robot child outlives a SIGKILL of the test process for longer than the 15 s the test allows
+backend/tests/accept/safety_sound.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/sound_glance.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/stack_language.test.ts	needs the Stack source beside Home (STACK_DIR); the remote has none
+backend/tests/accept/stack_routes.test.ts	needs the Stack source beside Home (STACK_DIR); the remote has none
+backend/tests/accept/unnamed_face.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/voice_face_link.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/voice_face_rules.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/voice_learn.test.ts	timing on the slower remote CPU: 'the link was lost in the restart' after 80 s
+backend/tests/accept/wake_face.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/watch_me.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/accept/whats_playing.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
+backend/tests/codingPi.test.ts	needs Node (the pinned Pi agent starts with node); the remote has none
+backend/tests/codingTranscriptImport.test.ts	needs the sqlite3 command (scripts/code-transcript-counts.sh); the remote has none
+backend/tests/codingTurnPartsSweepBudget.test.ts	runs past 120 s on the slower remote CPU (a time budget test)
+backend/tests/installPreflight.test.ts	macOS-only expectation: the system check fixture returns 'error' on Linux
+backend/tests/localStackService.test.ts	macOS-only expectation: the default install root is /opt/maipai-home on Linux, the test expects /usr/local/maipai-home
+backend/tests/perception/alertRules.test.ts	reads a fixture from an older pinned spec folder (commons-tags spec-v0.1.593) that is not a current pin, so it is not copied
+backend/tests/safety.test.ts	timing: one stress case took 55 s on the slower remote CPU inside a full shard (passes alone on the dev machine)

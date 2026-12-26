@@ -79,6 +79,11 @@ describe("remote-test.sh", () => {
     const a = run(fail, ["backend"]);
     expect(a.code).toBe(1);
     expect(a.out).toMatch(/remote-test: FAIL backend/);
+    writeFileSync(join(fail.repo, "scripts", "jobs", "remote-test-untrusted.txt"), "# list\nbackend/tests/a.test.ts\tneeds a tool the remote lacks\n");
+    const flagged = run(fail, ["backend/tests/a.test.ts"]);
+    expect(flagged.code).toBe(1);
+    expect(flagged.out).toContain("note: backend/tests/a.test.ts cannot be trusted on the remote: needs a tool the remote lacks");
+    expect(flagged.out.trim().split("\n").at(-1)).toMatch(/^remote-test: FAIL/);
     const down = fixture("", true);
     const b = run(down, ["backend"]);
     expect(b.code).toBe(75);
