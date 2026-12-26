@@ -93,7 +93,7 @@ const runtimeFor = (rt: CodingRuntime, session: { environmentId?: string; worker
   const environmentId = typeof session === "string" ? session : session?.environmentId ?? "";
   const worker = typeof session === "object" ? session?.worker ?? "local" : "local";
   if (computerOfEnvironment(environmentId)) return { agent: agentRegistry.get("computer") ?? noAgent("Coding on another computer is not available on this home yet."), sandbox: NO_HUB_SANDBOX };
-  const agent = agentRegistry.get(worker) ?? noAgent("This coding agent is not set up on this home yet. Set it up in Settings, Accounts, then try again.");
+  const agent = agentRegistry.get(worker) ?? noAgent("This coding agent is not installed on this home yet. Ask an admin to install the coding component with the Stack, then try again.");
   return { ...rt, agent };
 };
 /** A turn failure with a reason code the log and the app can tell apart. */
