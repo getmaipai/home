@@ -90881,71 +90881,83 @@
                     "maxLength": 200000
                   },
                   "attachments": {
-                    "type": "array",
-                    "items": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "image"
-                              ]
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "image"
+                                  ]
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "mime": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "data": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 13981022
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "name",
+                                "mime",
+                                "data"
+                              ],
+                              "additionalProperties": false
                             },
-                            "name": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 200
-                            },
-                            "mime": {
-                              "type": "string",
-                              "maxLength": 100
-                            },
-                            "data": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 13981022
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "file"
+                                  ]
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 1000
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "name",
+                                "path"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "kind",
-                            "name",
-                            "mime",
-                            "data"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "file"
-                              ]
-                            },
-                            "name": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 200
-                            },
-                            "path": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 1000
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "name",
-                            "path"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
-                    },
-                    "maxItems": 5
+                        "maxItems": 5
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "maxItems": 10
+                      }
+                    ]
                   }
                 },
                 "required": [
