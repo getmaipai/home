@@ -31,3 +31,19 @@ describe("the New screen", () => {
     expect(render(<ProjectList rows={rows} />).container.textContent).toContain("Indigo Studio \u00b7 fix/scroll");
   });
 });
+
+describe("the New screen and the on-screen keyboard", () => {
+  test("it follows the visual viewport so the composer lifts above the keyboard", async () => {
+    const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+    const { NewProjects } = await import("./newStart");
+    const vv = Object.assign(new EventTarget(), { height: 812, offsetTop: 0 });
+    Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 812, configurable: true });
+    const view = render(<QueryClientProvider client={new QueryClient()}><NewProjects /></QueryClientProvider>);
+    vv.height = 500;
+    vv.dispatchEvent(new Event("resize"));
+    expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("312px");
+    view.unmount();
+    expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("");
+  });
+});

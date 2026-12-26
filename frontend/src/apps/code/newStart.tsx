@@ -7,6 +7,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
 import { api } from "@/lib/api";
 import { getIcon } from "@maipai/ui/src/icons";
 import { useProjects, type ComputerGroup } from "@/apps/projects/projectsData";
+import { useKeyboardInset } from "@/shell/composer/useKeyboardInset";
 import type { CodeEnvironment } from "./codeApi";
 
 export interface ProjectRow { key: string; project: string; computer: string; branch?: string }
@@ -46,6 +47,8 @@ function ProjectsFromHub() {
 
 /** Below the composer on New. Asks the hub whether this person may code first; a person without coding asks for nothing and sees nothing. */
 export function NewProjects() {
+  // The New screen follows the on-screen keyboard (tokens.css sizes the chat workspace by it) so the composer stays visible while typing.
+  useKeyboardInset();
   const access = useQuery({ queryKey: ["coding-access-new"], queryFn: api.codingAccess, retry: false, staleTime: 60_000 });
   return access.data?.allowed === true ? <ProjectsFromHub /> : null;
 }

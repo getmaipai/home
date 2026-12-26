@@ -781,7 +781,17 @@ body {
  * scroll; the thread viewport stays the one scroller. */
 [data-slot="rail-workspace"]:has([data-slot="chat-shell"]),
 [data-slot="rail-workspace"]:has([data-slot="next-chat-showcase-shell"]) {
-  height: 100svh;
+  /* dvh follows the browser bars; --keyboard-inset (useKeyboardInset) takes the on-screen keyboard off, so the composer stays above it. */
+  height: calc(100dvh - var(--keyboard-inset, 0px));
+}
+@media (max-width: 639.98px) {
+  /* Nothing sits under the home indicator; with the keyboard open the indicator is covered, so the padding goes. */
+  [data-slot="rail-workspace"]:has([data-slot="chat-shell"]) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html[data-keyboard="open"] [data-slot="rail-workspace"]:has([data-slot="chat-shell"]) {
+    padding-bottom: 0;
+  }
 }
 [data-slot="rail-body"]:has([data-slot="chat-shell"]),
 [data-slot="rail-body"]:has([data-slot="next-chat-showcase-shell"]) {
