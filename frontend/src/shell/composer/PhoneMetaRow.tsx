@@ -1,12 +1,13 @@
 import { i18n } from "@lingui/core";
 import { Button } from "@maipai/ui/src/ui/button";
+import { ActivityFact } from "@/apps/code/codeThreadParts";
 import type { PermissionMode } from "./composerPick";
 import { ModeControl } from "./ModeControl";
 import type { WorkspaceFooterFacts } from "../chatWorkspaceFacts";
 import { requestOpenSessionAllowances, requestOpenWorkspaceChanges } from "../workspacePaneSignal";
 
 /** Phone only: the coding meta as one quiet row under the composer (mode chooser, changed files, worker, context), the folder on a muted line below. Muted tones only; the accent stays on send and "needs you". */
-export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onWorker, allowedCount }: { facts: WorkspaceFooterFacts; mode: PermissionMode; modeLabel?: string; onMode: (mode: PermissionMode) => void; workerLocked: boolean; onWorker: () => void; allowedCount?: number | undefined }) {
+export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onWorker, allowedCount, activity }: { facts: WorkspaceFooterFacts; mode: PermissionMode; modeLabel?: string; onMode: (mode: PermissionMode) => void; workerLocked: boolean; onWorker: () => void; allowedCount?: number | undefined; activity?: string | null | undefined }) {
   const files = facts.filesChanged;
   const percent = facts.contextPercent === undefined ? undefined : Math.round(Math.max(0, Math.min(100, facts.contextPercent)));
   const filesLabel = files === undefined ? "" : files === 1 ? i18n._({ id: "1 file changed", message: "1 file changed" }) : i18n._({ id: "{count} files changed", message: "{count} files changed", values: { count: files } });
@@ -26,7 +27,10 @@ export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onW
     </div>
     <div className="flex min-w-0 items-center justify-between gap-2">
       {facts.repo ? <div data-slot="phone-meta-folder" className="min-w-0 truncate font-mono text-muted-foreground/70">{facts.repo}</div> : <span />}
-      {allowedCount !== undefined && allowedCount > 0 ? <Button variant="ghost" size="xs" data-fact="allowed" aria-label={i18n._({ id: "Allowed for this session, {count}", message: "Allowed for this session, {count}", values: { count: allowedCount } })} className="shrink-0 text-muted-foreground" onClick={requestOpenSessionAllowances}>{i18n._({ id: "Allowed", message: "Allowed" })} <span className="font-mono tabular-nums">{allowedCount}</span></Button> : null}
+      <span className="flex shrink-0 items-center gap-2">
+        {activity ? <span data-slot="status-activity"><ActivityFact text={activity} /></span> : null}
+        {allowedCount !== undefined && allowedCount > 0 ? <Button variant="ghost" size="xs" data-fact="allowed" aria-label={i18n._({ id: "Allowed for this session, {count}", message: "Allowed for this session, {count}", values: { count: allowedCount } })} className="shrink-0 text-muted-foreground" onClick={requestOpenSessionAllowances}>{i18n._({ id: "Allowed", message: "Allowed" })} <span className="font-mono tabular-nums">{allowedCount}</span></Button> : null}
+      </span>
     </div>
   </div>;
 }

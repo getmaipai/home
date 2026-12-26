@@ -208,4 +208,12 @@ describe("ChatWorkspaceFooter mode reaches the hub", () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(getPick().permission).toBe("ask");
   });
+  test("the activity fact sits in the strip's second line, inside the padded block, never loose below it", () => {
+    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} activity="Working 1:41" />);
+    const block = view.container.querySelector("[data-slot=phone-meta]")!;
+    const fact = block.querySelector("[data-fact=activity]");
+    expect(fact?.textContent).toBe("Working 1:41");
+    expect(fact?.closest("[data-slot=phone-meta]")).toBe(block);
+    expect(fact?.closest("div")?.className).toMatch(/justify-between/);
+  });
 });
