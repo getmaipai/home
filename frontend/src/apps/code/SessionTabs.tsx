@@ -18,6 +18,7 @@ import { ApplyBar } from "./ApplyBar";
 import { useLineComment } from "./LineComment";
 import { ContextRing } from "./ContextRing";
 import { MeasureLedger } from "./MeasureLedger";
+import { PullRequestChecks } from "./PullRequestChecks";
 import { Stack } from "./layout";
 import { checkpointLine, contextFraction, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
 
@@ -59,8 +60,9 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
     {changes.data?.truncated ? <p className="text-body text-muted-foreground">{i18n._({ id: "The diff is long, so only the first part is shown.", message: "The diff is long, so only the first part is shown." })}</p> : null}
     {hosted ? <div className="flex flex-wrap items-center gap-2">
       {ask("push", i18n._({ id: "Push branch", message: "Push branch" }), onPush)}
-      {session.pull_request ? <a className="text-body underline" href={session.pull_request.url} target="_blank" rel="noreferrer">{i18n._({ id: "Pull request #{number}", message: "Pull request #{number}", values: { number: session.pull_request.number } })}</a> : ask("pr", i18n._({ id: "Open pull request", message: "Open pull request" }), onPullRequest)}
+      {session.pull_request ? null : ask("pr", i18n._({ id: "Open pull request", message: "Open pull request" }), onPullRequest)}
     </div> : null}
+    <PullRequestChecks session={session} />
     {(session.checkpoints ?? []).slice().reverse().map((checkpoint) => <div key={checkpoint.id}><Confirmation icon="clock" sentence={checkpointLine(checkpoint.label, checkpoint.files)} undo={{ label: "Undo", action: "undo" }} onUndo={() => onUndo(checkpoint.id)} /></div>)}
     <Stack gap="tight" data-slot="code-environment">
       <h3 className="text-body font-semibold">{i18n._({ id: "Environment", message: "Environment" })}</h3>
