@@ -138,7 +138,7 @@ const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 /** Asking the robot to face the speaker: a short remark with one of these in it, and no "don't" or "stop". */
 const LOOK_REQUEST = /\b(turn (to|toward|towards) (me|us)|turn (around|this way|over here)|look (at (me|us)|over here|here|this way))\b|^(hey |reachy )*over here( reachy)?$/;
 
-export function isLookRequest(text: string): boolean {
+function isLookRequest(text: string): boolean {
   const words = text.toLowerCase().replace(/[^a-z' ]+/g, " ").split(" ").filter(Boolean);
   const line = words.join(" ");
   return words.length <= 8 && !/\b(don't|dont|do not|stop|never)\b/.test(line) && LOOK_REQUEST.test(line);
@@ -215,7 +215,7 @@ export function isSleepRequest(text: string, names: string[] = DEFAULT_SLEEP_NAM
 export type GateResult = "drop" | "allow" | "calibrated" | { action: "drop" | "allow"; text?: string; cues?: RobotCueMessage[]; reason?: string };
 
 /** A bearing in radians (a quarter turn is straight ahead) as a head yaw in degrees, 60 either way at most. */
-export function yawFromBearing(rad: number): number {
+function yawFromBearing(rad: number): number {
   let deg = 90 - (rad * 180) / Math.PI;
   while (deg > 180) deg -= 360;
   while (deg <= -180) deg += 360;

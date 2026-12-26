@@ -49,7 +49,7 @@ export function resolveRequestDevice(c: Context<AppEnv>): Device | null {
 
 /** A reboot is only ever offered for a motor the robot also reports as latched. A frame that offers any other motor
  * keeps its telemetry (so the robot is not shown as not responding); only the offer is cut back to the latched ones. */
-export function latchedRebootOffer(frame: RobotStateFrame): string[] | null {
+function latchedRebootOffer(frame: RobotStateFrame): string[] | null {
   const latched = new Set(frame.motors_latched ?? []);
   const offer = (frame.motors_reboot_offer ?? []).filter((motor) => latched.has(motor));
   return offer.length > 0 ? offer : null;
@@ -154,7 +154,7 @@ export function updateMutedFromDeviceCommand(deviceId: string, muted: boolean): 
 }
 
 /** The offered motors still waiting for an answer: offered, still latched, and not yet answered. */
-export function pendingMotorRebootOffer(row: Pick<DeviceStateRow, "motorsRebootOffer" | "motorsRebootAnswered" | "motorsLatched">): string[] {
+function pendingMotorRebootOffer(row: Pick<DeviceStateRow, "motorsRebootOffer" | "motorsRebootAnswered" | "motorsLatched">): string[] {
   const latched = new Set(row.motorsLatched ?? []);
   const answered = new Set(row.motorsRebootAnswered ?? []);
   return (row.motorsRebootOffer ?? []).filter((motor) => latched.has(motor) && !answered.has(motor));

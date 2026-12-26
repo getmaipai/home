@@ -6,7 +6,7 @@ import { completeBackground, type LlmMessage } from "@/lib/llm";
 import { KNOWN_CUE_TAGS, normalizeTagList } from "@/lib/voiceCues";
 
 export interface DeliveryChoice { tag: string | null; place: "before" | "after" }
-export const DELIVERY_DEADLINE_MS = 250;
+const DELIVERY_DEADLINE_MS = 250;
 
 /** Reads the model's one-line answer ("sigh after", "laugh before", "none"). Anything else is no tag. */
 export function parseDelivery(raw: string, allowed: readonly string[]): DeliveryChoice {

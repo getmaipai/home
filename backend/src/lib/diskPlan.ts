@@ -87,10 +87,10 @@ export function nearestExisting(path: string): string {
   while (!existsSync(current)) { const parent = dirname(current); if (parent === current) break; current = parent; }
   return current;
 }
-export function freeBytesAt(path: string): number | null {
+function freeBytesAt(path: string): number | null {
   try { const stats = statfsSync(nearestExisting(path)); return stats.bavail * stats.bsize; } catch { return null; }
 }
-export function deviceAt(path: string): number | null {
+function deviceAt(path: string): number | null {
   try { return statSync(nearestExisting(path)).dev; } catch { return null; }
 }
 

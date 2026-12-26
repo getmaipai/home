@@ -26,7 +26,7 @@ export function featurePin(feature: string): FeatureLevel | null {
 /** The old "quick or detailed" word for the makers that still say it: Standard is quick, Boost is detailed. */
 export const qualityOfLevel = (level: FeatureLevel): "quick" | "detailed" => (level === "boost" ? "detailed" : "quick");
 
-export function setFeatureLevelSnapshot(view: { modes?: Array<{ feature: string; level?: FeatureLevel; pinned?: boolean }> } | null): void {
+function setFeatureLevelSnapshot(view: { modes?: Array<{ feature: string; level?: FeatureLevel; pinned?: boolean }> } | null): void {
   if (!view?.modes) return;
   known.clear(); pinnedFeatures.clear();
   for (const row of view.modes) if (row.level) { known.set(row.feature, row.level); if (row.pinned) pinnedFeatures.add(row.feature); }

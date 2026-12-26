@@ -30,11 +30,11 @@ export interface PlanWording {
 }
 
 const GB = 1_073_741_824;
-export const gbText = (bytes: number) => `${(bytes / GB).toFixed(bytes < 10 * GB ? 1 : 0)} GB`;
+const gbText = (bytes: number) => `${(bytes / GB).toFixed(bytes < 10 * GB ? 1 : 0)} GB`;
 
 /** SETUP-VOICE-01: voice is in every plan (speech to text and speech out). The line names it so the person
  * sees it is included; the microphone is asked at first use, not in setup. */
-export const VOICE_LINE = "Voice: talk to Home";
+const VOICE_LINE = "Voice: talk to Home";
 const ALWAYS = ["Chat with Home", "Home remembers what matters"];
 const GETS = {
   minimal: [...ALWAYS],

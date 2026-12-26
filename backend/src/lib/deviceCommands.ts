@@ -18,7 +18,7 @@ import { declineRobotOfferFromChannel, snoozeRobotOffer } from "@/lib/robotOffer
 import { getHouseholdSettingValue, getDeviceSettingValue, getSettingValueForPerson } from "@/lib/settings";
 
 export const DEVICE_COMMAND_RETENTION_MS = 24 * 60 * 60 * 1000;
-export const DEVICE_HEARTBEAT_MS = 15_000;
+const DEVICE_HEARTBEAT_MS = 15_000;
 /** HANDOFF-01: a "play this" nobody received in a minute must not start a film an hour later. */
 export const PLAY_COMMAND_MS = 60_000;
 const retentionFor = (kind: string): number => (kind === "play_media" ? PLAY_COMMAND_MS : DEVICE_COMMAND_RETENTION_MS);

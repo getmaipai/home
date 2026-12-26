@@ -35,7 +35,7 @@ export type HelperPosted = { conversationId: string; turnId: string };
  * adult band, checked now, not when the thread was made. A person who became a teen or child loses all of it. */
 export const canUseHelperThread = (person: PersonRow): boolean => isAdultRole(person.role) && isAdultBand(audienceBand(person));
 
-export const helperThreadLink = (posted: HelperPosted): string => `/chat?conversation=${encodeURIComponent(posted.conversationId)}&turn=${encodeURIComponent(posted.turnId)}`;
+const helperThreadLink = (posted: HelperPosted): string => `/chat?conversation=${encodeURIComponent(posted.conversationId)}&turn=${encodeURIComponent(posted.turnId)}`;
 const taskPage = (errandId: string): string => `/activity/tasks/${encodeURIComponent(errandId)}`;
 
 /** The person's helper thread id, or null when none was made yet (it is made on first need, not at signup). */
@@ -103,7 +103,7 @@ export function helperBriefNotify(person: PersonRow): (typeId: string, vars: Rec
 
 /** A goal as a quoted phrase: about 80 characters, cut on a word boundary with the ellipsis inside the quotes, and never left holding an
  * opened bracket. */
-export function quotedGoal(goal: string): string {
+function quotedGoal(goal: string): string {
   const text = goal.trim().replace(/\s+/g, " ");
   if (text.length <= 80) return `"${text}"`;
   let cut = text.slice(0, 80);
@@ -115,7 +115,7 @@ export function quotedGoal(goal: string): string {
 
 /** One address as the thread may show it: host and path only. No userinfo, query or fragment; an address with a token-like path segment
  * (a long mixed or hex run), one that is not http(s), or one that carries household private details is dropped (null). */
-export function safeSourceAddress(url: string, goal: string): string | null {
+function safeSourceAddress(url: string, goal: string): string | null {
   let parsed: URL;
   try { parsed = new URL(url); } catch { return null; }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
