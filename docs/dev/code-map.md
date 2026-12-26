@@ -832,6 +832,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingApplySession.ts` | applyPlanFor, applyFor, undoFor |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf, UNATTENDED_EDIT_CAP |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
+| `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
+| `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, SpawnChildInput, spawnChild, childrenOf |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, createComputerCodingAgent |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, codingModelName, sessionContext |

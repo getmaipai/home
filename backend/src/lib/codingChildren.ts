@@ -13,7 +13,7 @@ import { db } from "@/db";
 import { codingProjects, codingSessions } from "@/db/schema";
 import { CodingSessionError, createCodingSession, getCodingSession, getSessionRow, markSessionDeleted, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
 import { childAggregates, childIdsOf } from "@/lib/codingChildLinks";
-import { createWorktree, type WorktreeWire } from "@/lib/codingProjects";
+import { createWorktree, removeWorktreeFor, type WorktreeWire } from "@/lib/codingProjects";
 import { submitTurn } from "@/lib/codingTurns";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
@@ -66,9 +66,9 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
     throw new CodingSessionError("busy", `A session can have at most ${cap} ${plural(cap, "helper", "helpers")} at once. Delete one you are done with, or ask an admin to raise the limit in Settings, Coding.`);
   }
   const title = body.title ?? `Helper: ${body.brief.replace(/\s+/g, " ").slice(0, 80)}`;
-  // The child asks before it edits or runs (mode ask), whatever the parent's mode: a parent's "do it alone" is not handed down.
+  // The child asks before it edits or runs (mode ask; a review child is read-only, mode plan), whatever the parent's mode: a parent's "do it alone" is not handed down.
   const child = createCodingSession(person, {
-    title, repo: parent.repo as never, environment_id: parent.environmentId, ...(parent.computerFolder ? { folder: parent.computerFolder } : {}), mode: "ask",
+    title, repo: parent.repo as never, environment_id: parent.environmentId, ...(parent.computerFolder ? { folder: parent.computerFolder } : {}), mode: body.kind === "review" ? "plan" : "ask",
     worker: body.worker as Worker, network: parent.network, ...(parent.mounts ? { mounts: parent.mounts } : {}),
     ...(body.model ? { model: body.model } : {}), ...(body.effort ? { effort: body.effort } : {}),
   }, { parent: { session_id: parent.id, kind: body.kind } });
@@ -76,7 +76,7 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
   const project = (parent.repo as { kind?: string; path?: string | null }).kind === "hub_folder"
     ? db.select().from(codingProjects).where(and(eq(codingProjects.personId, person.id), eq(codingProjects.path, String((parent.repo as { path?: string | null }).path ?? "")), eq(codingProjects.kind, "repo"))).get() : undefined;
   if (project) {
-    try { worktree = await createWorktree(person, project.id, { session_id: child.id, name: `helper-${title.slice(8, 40)}` }); }
+    try { worktree = await createWorktree(person, project.id, { session_id: child.id, name: `helper-${(body.title ?? body.brief).replace(/\s+/g, " ").slice(0, 32).trim() || child.id.slice(-6)}` }); }
     catch (e) { worktreeError = e instanceof CodingSessionError ? e.message : "The helper's own worktree could not be made."; appendLogLine(`coding child_worktree_failed session=${child.id}`); }
   }
   try {
@@ -86,6 +86,7 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
   } catch (e) {
     // A child that cannot start (the agent is not set up) is not left behind as an empty row that would count against the cap.
     markSessionDeleted(person, child.id);
+    if (worktree && project) await removeWorktreeFor(person, project.id, worktree.id, true).catch(() => undefined);
     throw e;
   }
 }

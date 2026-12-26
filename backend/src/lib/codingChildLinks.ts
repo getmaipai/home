@@ -59,7 +59,7 @@ export function recordHelperEvent(personId: string, sessionId: string, event: { 
   if (event.kind === "helper_start") {
     db.insert(codingHelpers).values({
       id: newCodingHelperId(), sessionId, personId, helperId, name: String(d.name ?? "helper").slice(0, 200), task: clip(d.task), state: "running", summary: null,
-      childSessionId: typeof d.child_session_id === "string" ? d.child_session_id : null, startedAt: at, endedAt: null, provenance: PROVENANCE, hlc: nextHlc(),
+      childSessionId: typeof d.child_session_id === "string" && parentIdOf(d.child_session_id) === sessionId ? d.child_session_id : null, startedAt: at, endedAt: null, provenance: PROVENANCE, hlc: nextHlc(),
     }).onConflictDoNothing().run();
     appendLogLine(`coding helper_start session=${sessionId}`);
     return true;

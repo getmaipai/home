@@ -203,7 +203,7 @@ function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, Child
   });
   // Only a failed or quiet session can hold a kept failure: the newest message is its stopped card (rule 6a: the sentence comes from the stored code).
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
-  const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
+  const found = known.state === "failed" || known.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
   const linked = { parent_session_id: link.parent_session_id, agent_kind: link.agent_kind };
   const usage_with_children = { input_tokens: row.usage.input_tokens + (kids?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (kids?.output_tokens ?? 0) };
   return { ...spec, ...linked, usage_with_children, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx) ?? (kids?.asking && row !== known ? "A helper is waiting for you." : null), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
