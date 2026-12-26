@@ -39,6 +39,8 @@ export type CodingPart =
   | { type: "usage"; input: number; output: number }
   | { type: "notice"; text: string }
   | { type: "compaction"; label: "Thread compacted"; text: string; keep_from_seq: number }
+  /** CODE-REWIND-01: the marker a rewind leaves (a system message that also holds a `compaction` part, so the worker is told only the kept thread). Turns from `from_seq` to `to_seq` stay in the thread, shown as rewound. `undo_of` is set on the marker that undoes an earlier one. No text of the person's is kept here. */
+  | { type: "rewind"; from_seq: number; to_seq: number; checkpoint_id: string | null; safety_checkpoint_id: string | null; undo_of?: string }
   /** The files a finished turn changed, read inside the sandbox after the turn (W1-E). `total` is every file the count saw; `files` holds at most the first 20. */
   | { type: "changes"; files: { path: string; additions: number; deletions: number }[]; total: number };
 export interface CodingMessageWire { id: string; session_id: string; seq: number; role: "user" | "agent" | "system"; parts: CodingPart[]; created_at: string }

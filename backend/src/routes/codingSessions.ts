@@ -41,6 +41,7 @@ import { isDemoSession, sessionChanges, sessionFile, sessionTree, workspaceBranc
 import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { sessionHandoff } from "@/lib/codingHandoff";
+import { forkFromMessage, previewRewind, rewindToMessage, undoRewind } from "@/lib/codingRewind";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { exportCodingSession } from "@/lib/codingTranscriptExport";
 import { codingConcern } from "@/lib/roleHealth";
@@ -628,6 +629,41 @@ const undoR = createRoute({
 });
 codingSessionsRoutes.openapi(undoR, async (c) => {
   try { await undoToCheckpoint(c.get("person"), c.req.valid("param").id, c.req.valid("json").checkpoint_id); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+/** CODE-REWIND-01 (docs/design/code-rewind-fork-2026-12-26.md): rewind to one of the person's own messages, undo that, and fork a new chat from it. Each is the person's tap and needs `confirm: true`. */
+const rewindBody = z.object({ message_id: z.string().min(1).max(80), confirm: z.literal(true) }).strict();
+const rewindR = createRoute({
+  method: "post", path: "/{id}/rewind", tags: ["Code"], summary: "Put the files back as they were before one of your messages; the thread keeps every turn", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: rewindBody } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ marker_id: z.string(), prefill: z.string(), safety_checkpoint_id: z.string().nullable() }) } }, description: "Rewound. `prefill` is the message's words, for the composer." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(rewindR, async (c) => {
+  try { const b = c.req.valid("json"); return c.json(await rewindToMessage(c.get("person"), c.req.valid("param").id, b.message_id, { confirm: b.confirm }), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const previewRewindR = createRoute({
+  method: "post", path: "/{id}/rewind/preview", tags: ["Code"], summary: "The files a rewind to one of your messages would change; nothing is touched", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ message_id: z.string().min(1).max(80) }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ files: z.array(z.string()), count: z.number(), thread_only: z.boolean() }) } }, description: "The file list (at most 200 names) and the count; `thread_only` means no file would change." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(previewRewindR, async (c) => {
+  try { return c.json(await previewRewind(c.get("person"), c.req.valid("param").id, c.req.valid("json").message_id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const undoRewindR = createRoute({
+  method: "post", path: "/{id}/rewind/undo", tags: ["Code"], summary: "Undo a rewind: the files and the whole thread come back", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ marker_id: z.string().min(1).max(80), confirm: z.literal(true) }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ marker_id: z.string() }) } }, description: "Undone." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(undoRewindR, async (c) => {
+  try { const b = c.req.valid("json"); return c.json(await undoRewind(c.get("person"), c.req.valid("param").id, b.marker_id, { confirm: b.confirm }), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const forkR = createRoute({
+  method: "post", path: "/{id}/fork", tags: ["Code"], summary: "Start a new chat and branch from the files before one of your messages; this chat stays as it is", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: rewindBody } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ session_id: z.string(), prefill: z.string() }) } }, description: "Forked. `prefill` is the message's words, for the new chat's composer." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(forkR, async (c) => {
+  try { const b = c.req.valid("json"); return c.json(await forkFromMessage(c.get("person"), c.req.valid("param").id, b.message_id, { confirm: b.confirm }), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 /** "Apply to folder": a hub folder session's copy goes back into the person's own folder. Own session only; an unknown or foreign id is the same not-found. */
