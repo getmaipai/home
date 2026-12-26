@@ -5,7 +5,7 @@
 //  - appendCompanionAnswer: a companion reply is its own marked message in the thread. It never starts, queues behind, or cancels the agent's turn.
 //  - sendToAgent: the person's explicit "Send to agent" on one companion answer: that text, labeled, goes as the person's message (queued if the agent is busy).
 //  - addMediaToProject: copies one shared picture into the session's workspace, only when the person presses Add to project.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isOutsideAgentAudience } from "@/lib/audience";
 import { repoRoot } from "@/lib/paths";
@@ -17,6 +17,7 @@ import { appendCodingMessage, listCodingMessagesByIds } from "@/lib/codingTransc
 import { isCompanionPart } from "@/lib/codingBoundary";
 import { sendMessage } from "@/lib/codingTurns";
 import type { PersonRow } from "@/types";
+import { makeDir } from "@/lib/classFolders";
 
 export type Route = "answer" | "task" | "code";
 
@@ -99,7 +100,7 @@ export async function addMediaToProject(person: PersonRow, sessionId: string, ch
   const part = listCodingMessagesByIds(person.id, sessionId, [choice.message_id])[0]?.parts[choice.part_index];
   if (!part || part.type !== "image" || part.action !== "add_to_project") throw new CodingSessionError("bad_input", "That picture cannot be added to the project.");
   const media = await read(person, part.src); if (!media) throw new CodingSessionError("not_found", "That picture is no longer available, so it could not be added. Ask your companion to make it again.");
-  const dir = path.join(codingWorkspace(person.id, sessionId), "assets"); mkdirSync(dir, { recursive: true });
+  const dir = path.join(codingWorkspace(person.id, sessionId), "assets"); makeDir(dir, { recursive: true });
   const clean = path.basename(media.name).replace(/[^\w.-]/g, "_"); const ext = path.extname(clean); const stem = clean.slice(0, clean.length - ext.length);
   let name = clean;
   for (let n = 2; ; n++) { // never overwrite a different file: "wx" fails if the name is taken, even by a racing request

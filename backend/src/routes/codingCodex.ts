@@ -1,7 +1,7 @@
 // The Codex worker's own routes, /api/code/workers/codex. Thin: what Codex offers (models, effort levels, limits) is read from the adapter by lib/codingAcpCodex.ts,
 // never listed here. Adults only, and only a person who set up their own Codex account: the same two checks that stand before every send. No route returns a login or a key.
 import { createRoute, z } from "@hono/zod-openapi";
-import { mkdirSync } from "node:fs";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -11,6 +11,7 @@ import { codexChoiceOf, codexChoiceSteps, codexContextLine, readCodexOffer, setC
 import { contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow } from "@/lib/codingSessions";
 import type { PersonRow } from "@/types";
+import { makeDir } from "@/lib/classFolders";
 
 export const codingCodexRoutes = apiRouter();
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found" };
@@ -21,7 +22,7 @@ let offerSource: Parameters<typeof readCodexOffer>[1] | null = null;
 /** Tests point the offer at a stand-in adapter. */
 export function __setCodexOfferSourceForTests(source: Parameters<typeof readCodexOffer>[1] | null): void { offerSource = source; }
 /** The empty folder the adapter is started in to read its lists: one per person, used again each time, so asking often leaves nothing behind. */
-const offerFolder = (personId: string): string => { const dir = join(tmpdir(), "maipai-codex-offer", personId.replace(/[^a-zA-Z0-9_-]/g, "_")); mkdirSync(dir, { recursive: true, mode: 0o700 }); return dir; };
+const offerFolder = (personId: string): string => { const dir = join(tmpdir(), "maipai-codex-offer", personId.replace(/[^a-zA-Z0-9_-]/g, "_")); makeDir(dir, { recursive: true, mode: 0o700 }); return dir; };
 const offerFor = (person: PersonRow, fresh = false) => readCodexOffer(person.id, { ...(offerSource ?? { cwd: offerFolder(person.id) }), fresh });
 
 const Choice = z.object({ id: z.string(), name: z.string(), description: z.string().optional() });

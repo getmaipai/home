@@ -1,7 +1,7 @@
 // The Claude Code worker's own routes, /api/code/workers/claude-code: what the program offers before a session exists (options), and the model and effort
 // chosen for a session. What the program offers is read from the program itself (lib/codingWorkers/claudeCodeOffer.ts, and the session's first turn), never listed here. Adults only, and only a person who connected their own Claude account; no route returns a login or a key.
 import { createRoute, z } from "@hono/zod-openapi";
-import { mkdirSync } from "node:fs";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -13,6 +13,7 @@ import { limitsFor } from "@/lib/codingAccounts";
 import { CLAUDE_LIMIT_LABEL, claudeContextNote } from "@/lib/codingWorkers/claudeCode";
 import { readClaudeOffer } from "@/lib/codingWorkers/claudeCodeOffer";
 import type { PersonRow } from "@/types";
+import { makeDir } from "@/lib/classFolders";
 
 export const codingClaudeCodeRoutes = apiRouter();
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found" };
@@ -23,7 +24,7 @@ let offerSource: Parameters<typeof readClaudeOffer>[1] | null = null;
 /** Tests point the offer at a stand-in adapter. */
 export function __setClaudeOfferSourceForTests(source: Parameters<typeof readClaudeOffer>[1] | null): void { offerSource = source; }
 /** The empty folder the program is started in to read its lists: one per person, used again each time, so asking often leaves nothing behind. */
-const offerFolder = (personId: string): string => { const dir = join(tmpdir(), "maipai-claude-offer", personId.replace(/[^a-zA-Z0-9_-]/g, "_")); mkdirSync(dir, { recursive: true, mode: 0o700 }); return dir; };
+const offerFolder = (personId: string): string => { const dir = join(tmpdir(), "maipai-claude-offer", personId.replace(/[^a-zA-Z0-9_-]/g, "_")); makeDir(dir, { recursive: true, mode: 0o700 }); return dir; };
 /** The weekly limit last reported for this person, in the shape the Codex options route answers. No five hour meter for Claude Code. */
 const limitsOf = (person: PersonRow) => {
   const week = limitsFor(person).claude_code?.seven_day; if (!week) return null;

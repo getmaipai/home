@@ -6,13 +6,14 @@
 // permission mode. Claude's bypass modes and Codex's full-access modes are never allowed (assertModeAllowed), and no setting turns that on.
 // Nothing here logs a host or a person id; the adapter's stderr stays in memory (AcpClient.stderrTail) and is never written anywhere.
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { platform, tmpdir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { personAgentEnv } from "@/lib/codingPersonHome";
 import { codingWorkspaceRoot } from "@/lib/codingShare";
 import type { AcpLaunch } from "@/lib/codingAcpClient";
+import { makeDir } from "@/lib/classFolders";
 
 // The runtime this fence is written for. It is the one place this version lives in Home (the Stack installs the program; tests/codingFence.test.ts asserts the dev dependency matches).
 export const FENCE_RUNTIME = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
@@ -100,7 +101,7 @@ export function runSelfTest(srt: string): boolean {
   const root = mkdtempSync(join(real(tmpdir()), "fence-selftest-"));
   const settings = join(root, "settings.json");
   try {
-    const ok = join(root, "own"); const other = join(root, "other"); mkdirSync(ok); mkdirSync(other);
+    const ok = join(root, "own"); const other = join(root, "other"); makeDir(ok); makeDir(other);
     writeFileSync(join(ok, "f"), "mine"); writeFileSync(join(other, "canary"), "secret");
     writeFileSync(settings, JSON.stringify({ network: { allowedDomains: [], deniedDomains: [] }, filesystem: { denyRead: [root], allowRead: [ok], allowWrite: [], denyWrite: [] } }));
     const own = spawnSync(srt, ["-s", settings, "--", "/bin/cat", join(ok, "f")], { encoding: "utf8", timeout: 20_000 });

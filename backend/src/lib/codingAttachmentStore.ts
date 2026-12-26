@@ -2,11 +2,12 @@
 // data folder (`coding-attachments/<session id>/<name>.json`, mode 600), never in the database and never in the session's work folder. A restart keeps
 // them; taking a message back, deleting the session for good (trash purge) and removing the person delete them. They hold the person's own content, so
 // saving goes through mayRetain("attachment") like every other persistence point (Code sessions are adults' and never temporary).
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { mayRetain } from "@/lib/gate/retention";
 import { dataDir } from "@/lib/paths";
 import type { PreparedAttachment } from "@/lib/codingAttachments";
+import { makeDir } from "@/lib/classFolders";
 
 const safe = (part: string): string => part.replace(/[^A-Za-z0-9_-]/g, "_");
 const root = (): string => join(dataDir, "coding-attachments");
@@ -15,7 +16,7 @@ const fileOf = (sessionId: string, name: string): string => join(sessionDir(sess
 /** Names: `q-<queued message id>` for a waiting message, `last` for the message Retry would run again, `held` for what Pause held for Resume. */
 export function saveAttachments(sessionId: string, name: string, attachments: PreparedAttachment[]): void {
   if (!attachments.length || !mayRetain("attachment", { temporary: false, band: "adult" })) { forgetAttachments(sessionId, name); return; }
-  mkdirSync(sessionDir(sessionId), { recursive: true, mode: 0o700 });
+  makeDir(sessionDir(sessionId), { recursive: true, mode: 0o700 });
   const file = fileOf(sessionId, name); writeFileSync(file, JSON.stringify(attachments), { mode: 0o600 }); chmodSync(file, 0o600);
 }
 export function loadAttachments(sessionId: string, name: string): PreparedAttachment[] | undefined {

@@ -1,8 +1,9 @@
 // P2-T3: each person's outside coding agents run with that person's own config home under the hub data dir. The hub operator's login
 // (home-directory config, keychain, provider keys in the hub's environment) is never handed to any agent. Home never reads what is inside.
-import { chmodSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
+import { makeDir } from "@/lib/classFolders";
 
 export type LoginProgram = "claude_code" | "codex";
 const PERSON_ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -12,7 +13,7 @@ const root = (): string => rootOverride ?? join(dataDir, "coding-accounts");
 
 /** The folder every person's config home lives under (read only to see who has connected before). */
 export const personHomeRoot = (): string => root();
-function ensure(dir: string): string { mkdirSync(dir, { recursive: true, mode: 0o700 }); chmodSync(dir, 0o700); return dir; }
+function ensure(dir: string): string { makeDir(dir, { recursive: true, mode: 0o700 }); chmodSync(dir, 0o700); return dir; }
 function personDir(personId: string): string {
   if (!PERSON_ID.test(personId)) throw new Error("bad_person");
   ensure(root());
