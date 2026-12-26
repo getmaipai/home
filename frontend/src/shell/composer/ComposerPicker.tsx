@@ -10,7 +10,7 @@ import { codeAgentFixtures, defaultChoiceForAgent, PERMISSION_MODES, permissionW
 // Built on the kit's ComposerAgentPicker: no Home look, only data, handlers and copy. Phase 1 data is fixture (composerPick.ts).
 
 /** Where an agent with no account gets set up (Phase 1 fixture target; the Accounts page owns it later). */
-export const AGENT_ACCOUNTS_PATH = "/settings/chat?tab=coding";
+export const AGENT_ACCOUNTS_PATH = "/settings/agent-accounts";
 
 /** `/model` and `/mode` open a menu by asking through the pick store. */
 function useRequestedOpen(requestId: 1 | 2) {
