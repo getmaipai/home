@@ -145,7 +145,7 @@ describe("ChatThread", () => {
 
   test("does not render a queue row for an empty queue, including while a reply is running", async () => {
     const idle = renderWithQueryClient(<MemoryRouter><ToastProvider><QueuedHarness adapter={NOOP} /></ToastProvider></MemoryRouter>);
-    expect(idle.container.querySelector('[data-slot="message-queue"]')).toBeNull();
+    expect(idle.container.querySelector('[data-slot="queued-chips"]')).toBeNull();
     idle.unmount();
 
     let release!: () => void;
@@ -159,7 +159,7 @@ describe("ChatThread", () => {
     act(() => queuedRuntime!.thread.composer.send());
     await waitFor(() => expect(running.getByRole("button", { name: "Stop generating" })).toBeTruthy());
     expect(queuedRuntime!.thread.composer.getState().queue).toHaveLength(0);
-    expect(running.container.querySelector('[data-slot="message-queue"]')).toBeNull();
+    expect(running.container.querySelector('[data-slot="queued-chips"]')).toBeNull();
     release();
   });
 
@@ -186,11 +186,11 @@ describe("ChatThread", () => {
     act(() => queuedRuntime!.thread.composer.setText("third message"));
     act(() => fireEvent.click(view.getByRole("button", { name: "Queue message" })));
     await waitFor(() => expect(JSON.stringify(queuedRuntime!.thread.composer.getState().queue.map((item) => item.parts.map((part) => part.type === "text" ? part.text : "").join("")))).toBe(JSON.stringify(["second message", "third message"])));
-    expect(view.container.querySelector('[data-slot="message-queue"]')?.textContent).toContain("second message");
-    expect(view.container.querySelector('[data-slot="message-queue"]')?.textContent).toContain("third message");
+    expect(view.container.querySelector('[data-slot="queued-chips"]')?.textContent).toContain("second message");
+    expect(view.container.querySelector('[data-slot="queued-chips"]')?.textContent).toContain("third message");
     releaseFirst();
     await waitFor(() => expect(sent).toEqual(["first message", "second message", "third message"]));
-    expect(view.container.querySelector('[data-slot="message-queue"]')).toBeNull();
+    expect(view.container.querySelector('[data-slot="queued-chips"]')).toBeNull();
   });
 
   test("removing a queued message restores it for editing, while removal drops another", async () => {
