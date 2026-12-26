@@ -1005,7 +1005,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     pinnable: pinnable && !trying,
     pinned,
     companionId: conversation.data?.companion_id ?? null,
-    conversationExists: Boolean(conversationId),
+    conversationExists: Boolean(conversationId) && !conversation.isError,
     person,
     conversationId,
     codingSessionId: conversation.data?.coding_session_id ?? null,

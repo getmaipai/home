@@ -387,7 +387,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     );
   }
   return (
-    <div data-chat-header-bar className={phoneRow ? "flex min-w-0 flex-1 items-center gap-1 overflow-hidden" : "hidden min-w-0 flex-1 items-center gap-1 overflow-hidden lg:flex"}>
+    <div data-chat-header-bar className={phoneRow ? `flex min-w-0 flex-1 items-center gap-1 overflow-hidden${reserveEnd ? " pe-28" : ""}` : "hidden min-w-0 flex-1 items-center gap-1 overflow-hidden lg:flex"}>
       {inBar && data.onToggleSheet ? (
         <Button variant="ghost" size="icon-lg" aria-label={data.sheetOpen ? "Hide threads" : "Show threads"} aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={data.onToggleSheet}>
           <ColumnOpenIcon className="size-4.5" />
