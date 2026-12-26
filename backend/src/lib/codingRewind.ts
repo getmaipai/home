@@ -107,7 +107,7 @@ function savedBeforeRestore(sessionId: string): string | null { return listCheck
 export async function rewindToMessage(person: PersonRow, sessionId: string, messageId: string, opts: { confirm: boolean }): Promise<RewindResult> {
   const found = open(person, sessionId, opts.confirm === true);
   const { message, plan } = target(found, sessionId, messageId);
-  let marker: { id: string; seq: number } | null = null;
+  let marker = null as { id: string; seq: number } | null;
   const write = async (): Promise<void> => {
     const saved = plan.files ? savedBeforeRestore(sessionId) : null;
     const messages = listCodingMessages(person.id, sessionId); // read again now that the session is held
@@ -135,7 +135,7 @@ export async function undoRewind(person: PersonRow, sessionId: string, markerId:
   if (activeMarkers(found.messages).at(-1)?.message.id !== markerId) throw new CodingSessionError("busy", "A newer rewind comes first. Undo that one, then this one.");
   const part = rewindOf(marker)!;
   if (part.safety_checkpoint_id && !listCheckpoints(sessionId).some((c) => c.id === part.safety_checkpoint_id)) throw new CodingSessionError("busy", "That rewind can no longer be undone: its saved copy of your files is gone. Fork from the earlier message instead.");
-  let out: { id: string; seq: number } | null = null;
+  let out = null as { id: string; seq: number } | null;
   const write = async (): Promise<void> => {
     const messages = listCodingMessages(person.id, sessionId);
     const remaining = activeMarkers(messages).filter((k) => k.message.id !== markerId);

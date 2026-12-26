@@ -27,7 +27,7 @@ The older worktree snapshots of `lib/codingProjects.ts` (taken by a person's tap
 | Need | Looked at | Choice |
 |---|---|---|
 | Put files back, save the state first, undo, hold the session, cap the list | A second snapshot store and restore of my own | None. `lib/codingCheckpoints.ts` is the one implementation; this note calls it and writes no git and no sandbox code |
-| Find the state before a message | A new field on the checkpoint; a new column | None. `checkpointFor` for a message whose turn changed files (`to: "before"`); for a quiet turn, the nearest earlier point (`to: "after"`) or the nearest later one (`to: "before"`), read from `listCheckpoints` |
+| Find the state before a message | A new field on the checkpoint; a new column | None. `checkpointFor` for a message whose turn changed files (`to: "before"`); for a quiet turn `checkpointBefore` (`to: "after"`), or the first point's start when none is earlier |
 | Mark the later turns as rewound | A column on `coding_messages`; deleting turns | One system message with a new `rewind` part, read where the thread is drawn. Turns are never deleted or edited |
 | Rebuild the worker's context | A new reader in the turn engine | The existing `compaction` part: the marker message also carries one whose `keep_from_seq` is its own seq and whose text is the kept thread, in the format `compactionContextOf` already produces |
 | Copy a transcript for a fork | A bulk SQL copy | `appendCodingMessage` per message, so redaction, seq order, the chat copy and the stream stay in one place |
@@ -51,11 +51,11 @@ dialog ("Put the files back as they were before this message? Later turns stay i
 
 1. Restores the files through `restoreCheckpoint`. The library holds the session for the whole restore, so a message sent meanwhile is refused with its own line, and saves the
    state it replaces as a pinned restore point, so the rewind can be undone and the 50-point cap cannot drop it.
-2. Appends one system message holding two parts: `rewind` (`{from_seq, to_seq, checkpoint_id, safety_checkpoint_id}`: the message and every message after it up to now) and
-   `compaction` (the kept thread, so the next turn tells the worker only what was kept). If writing the marker fails, the saved state is restored, so files and thread stay consistent.
+2. Appends, inside the library's hold (`restoreCheckpoint`'s `inHold` step, so a send in between is refused), one system message holding two parts: `rewind` (`{from_seq, to_seq, checkpoint_id, safety_checkpoint_id}`: the message and every message after it up to now) and
+   `compaction` (the kept thread, so the next turn tells the worker only what was kept). If writing the marker fails, the library puts the files back, so files and thread stay consistent.
 3. Returns the message's words for the composer. Home never resends it.
 
-A message whose turn changed no file goes to the nearest earlier or later restore point, so the files match the message; when no turn ever changed a file, only the thread moves.
+A message whose turn changed no file goes to the nearest earlier restore point (or the very start), so the files match the message; when no turn ever changed a file, only the thread moves.
 
 The thread draws turns between `from_seq` and the marker dimmed with a "Rewound" badge and the word beside it (rule S6: no new dot). **Undo rewind** on the marker (also a confirm)
 restores the saved state and appends a second marker `{undo_of}` whose `compaction` part holds the whole thread again. It works once, newest first, and only before the person's next
@@ -69,7 +69,7 @@ Taps: message menu, **Fork from here**, confirm ("Start a new chat from before t
    starts a plain new session of the same place, which has the original files.
 2. Copies the messages before the chosen one through `appendCodingMessage`. An unanswered question and every approval are not copied, a review is copied as done, a `compaction` part is rebuilt. The last
    message is a `compaction` part holding the thread so far, so the worker is told what the fork carries.
-3. Adds a `notice` first line "Forked from an earlier chat." (no id, no title, rule 6a) and returns the chosen message's words for the composer. If the copy throws, its messages are removed and the new session goes to the trash with its sandbox ended.
+3. Adds a `notice` first line "Forked from an earlier chat." (no id, no title, rule 6a) and returns the chosen message's words for the composer. If the library cannot materialize the files it removes the new session itself; if the thread copy throws, the copied messages are removed and the new session goes to the trash with its sandbox ended.
 
 ### 3.4 Who may use it
 
