@@ -70,6 +70,11 @@ const agentRegistry = new Map<string, CodingAgent>();
 export function registerCodingAgent(id: string, agent: CodingAgent): void { agentRegistry.set(id, agent); }
 export function getCodingAgent(id: string): CodingAgent | undefined { return agentRegistry.get(id); }
 export function listCodingAgents(): string[] { return [...agentRegistry.keys()]; }
+/** The workers this person can pick right now (the picker's list): the local coder always, an outside worker only when its agent is registered and the person has set up their own account for it. Claude API stays absent until its agent is registered. */
+export function workersAvailableFor(personId: string): CodingWorker[] {
+  const outside = (["claude-code", "codex", "claude-api"] as const).filter((w) => agentRegistry.has(w) && outsideCredentialReady(personId, w));
+  return ["local", ...outside];
+}
 const noAgent = (reason: string): CodingAgent => ({ ready: () => reason, runTurn: async () => { throw new CodingTurnError("agent_config"); } });
 /** The agent and sandbox for a session: a paired computer uses the `computer` agent with no hub sandbox, anything else its worker's agent (absent means local). */
 const runtimeFor = (rt: CodingRuntime, session: { environmentId?: string; worker?: string | null } | string | undefined): CodingRuntime => {
