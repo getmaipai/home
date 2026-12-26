@@ -140,8 +140,12 @@ export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tie
   return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens }] } } });
 }
 export { PI_EXTENSION };
+/** CODE-REWIND readers: each rewind, Undo or fork starts a new `history-N` folder, so the session's older ones are dead weight. Runs in the sandbox at the start of a round and only inside this session's own folder
+ *  (the parent of the current history folder): it removes `history` and `history-K` with K below the current N, nothing else, and never fails the round. */
+export const PRUNE_OLD_HISTORY_SH = 'case "$PI_SESSION_DIR" in */history-[0-9]*) s="${PI_SESSION_DIR%/*}"; n="${PI_SESSION_DIR##*/history-}"; for d in "$s"/history "$s"/history-[0-9]*; do [ -d "$d" ] || continue; k="${d##*/}"; k="${k#history}"; k="${k#-}"; k="${k:-0}"; [ "$k" -lt "$n" ] 2>/dev/null && rm -rf -- "$d" 2>/dev/null; done;; esac; true';
 const MODELS_SCRIPT = [
   "mkdir -p -m 700 \"$PI_CODING_AGENT_DIR\" \"$PI_SESSION_DIR\"",
+  PRUNE_OLD_HISTORY_SH,
   "chmod 700 \"$PI_CODING_AGENT_DIR\"",
   "mkdir -p \"$PI_CODING_AGENT_DIR/extensions\" && cat > \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" <<\'MAIPAI_PI_TOOLS_EOF\'\n" + PI_EXTENSION + "\nMAIPAI_PI_TOOLS_EOF",
   "node -e 'require(\"node:fs\").writeFileSync(process.env.PI_CODING_AGENT_DIR+\"/models.json\",process.env.MAIPAI_MODELS_JSON)'",
