@@ -32,6 +32,8 @@ export const RETENTION_POINTS: readonly RetentionPoint[] = [
   // reach these writers. The move's audit row is the admin's counts-only record, never message content.
   { id: "code_transcript", class: "transcript", guard: "lib/codingTranscriptImport.ts", writers: ["lib/codingTranscriptImport.ts", "lib/codingTurnRows.ts"] },
   { id: "code_transcript_audit", class: "tool_audit", guard: "lib/codingTranscriptMove.ts", writers: ["lib/codingTranscriptMove.ts"] },
+  // A worker's own helper (helper_start, helper_end) kept as one summary row on the Code session (P2-T8). Same reach as the Code transcript: an admitted adult's own session, never a temporary chat.
+  { id: "code_helper_summary", class: "transcript", guard: "lib/codingChildLinks.ts", writers: ["lib/codingChildLinks.ts"] },
 ];
 
 /** The tables that hold chat-derived data. A new writer of any of these must be added to RETENTION_POINTS. */

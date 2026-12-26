@@ -293,6 +293,13 @@ export const codingSessions = sqliteTable("coding_sessions", {
   environmentId: text("environment_id").notNull(),
   /** P2-T3: who does the work (spec coding-session.worker). Fixed for the life of the session; null means local. */
   worker: text("worker", { enum: ["local", "claude-code", "codex", "claude-api"] }),
+  /** P2-T8: the session that started this one (a sub-session), or null. One level only: a child never has children. Soft link on purpose: a deleted or purged parent leaves the child readable. */
+  parentSessionId: text("parent_session_id"),
+  /** P2-T8: spec coding-session.parent.kind. Set exactly when parent_session_id is. */
+  parentKind: text("parent_kind", { enum: ["delegate", "helper", "review"] }),
+  /** P2-T8: the model and reasoning effort picked for an outside worker (spec coding-session.model and .effort). Changeable between turns; null means the worker's own default. */
+  model: text("model"),
+  effort: text("effort", { enum: ["low", "medium", "high", "xhigh", "max"] }),
   /** The folder name on a paired computer this session works in (never a path). Null for a session on this hub. */
   computerFolder: text("computer_folder"),
   mode: text("mode", { enum: ["plan", "ask", "auto_edit", "unattended", "measure_first"] }).notNull(),
@@ -321,7 +328,26 @@ export const codingSessions = sqliteTable("coding_sessions", {
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
   updatedAt: text("updated_at").notNull(),
-}, (t) => [index("coding_sessions_person_idx").on(t.personId)]);
+}, (t) => [index("coding_sessions_person_idx").on(t.personId), index("coding_sessions_parent_idx").on(t.parentSessionId)]);
+
+// P2-T8: a worker's own helper (a sub-agent it started inside its turn), kept as one summary row on the session, never as a session of its own.
+// Written only through lib/codingChildLinks.ts, which asks mayRetain first (RETENTION_POINTS code_helper_summary). Owner only; household logs never read it (rule 6a).
+export const codingHelpers = sqliteTable("coding_helpers", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull().references(() => codingSessions.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  /** The worker's own id for the helper (a tool call id). One row per session and helper id. */
+  helperId: text("helper_id").notNull(),
+  name: text("name").notNull(),
+  task: text("task"),
+  state: text("state", { enum: ["running", "done", "failed", "cancelled"] }).notNull(),
+  summary: text("summary"),
+  childSessionId: text("child_session_id"),
+  startedAt: text("started_at").notNull(),
+  endedAt: text("ended_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (t) => [uniqueIndex("coding_helpers_session_helper_idx").on(t.sessionId, t.helperId)]);
 
 // CODE-AGENT-01: a Code session's transcript. Parts are stored already credential-redacted (lib/codingRedact.ts); a message never reaches a job or a household log.
 export const codingMessages = sqliteTable("coding_messages", {

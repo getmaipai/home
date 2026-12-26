@@ -41,6 +41,7 @@ import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { codingNotice } from "@/lib/failureCopy";
 import { notVerified } from "@/lib/codingLedger";
+import { childrenOf, listHelperSummaries } from "@/lib/codingChildren";
 import type { PersonRow } from "@/types";
 
 export const codingSessionsRoutes = apiRouter();
@@ -73,7 +74,7 @@ async function view(person: PersonRow, id: string) {
   const computer = computerOfEnvironment(session.environment_id);
   const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
   const row = getSessionRow(person.id, id)!;
-  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
+  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), children: childrenOf(person, id), helpers: listHelperSummaries(person, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed.extend({ ledger: z.object({ entries: z.array(z.object({ n: z.number(), verb: z.enum(["measure", "fix", "verify", "note"]), text: z.string(), evidence: z.string().optional(), fixes: z.array(z.number()).optional() })) }), not_verified: z.array(z.object({ n: z.number(), text: z.string(), reason: z.string() })),
@@ -82,7 +83,10 @@ const ViewSchema = z.object({
   /** CODE-NOTIFY-01: the one composer line while the coding engine cannot take a message (null when it can). */
   coding_notice: z.string().nullable(),
   waiting: z.object({ turn_id: z.string(), line: z.string().nullable() }).nullable(),
-  requests: z.array(z.object({ request_id: z.string(), effect: z.string() })),
+  requests: z.array(z.object({ request_id: z.string(), effect: z.string(), /** P2-T8: set when the ask came from one of this session's children; answer it here. */ child_session_id: z.string().optional() })),
+  /** P2-T8: this session's live sub-sessions, with their own state and tokens, and its worker's own helpers as summary rows. */
+  children: z.array(z.object({ session_id: z.string(), title: z.string(), worker: z.enum(["local", "claude-code", "codex", "claude-api"]), kind: z.enum(["delegate", "helper", "review"]), state: z.string(), usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }), created_at: z.string(), last_activity_at: z.string() })),
+  helpers: z.array(z.object({ helper_id: z.string(), name: z.string(), task: z.string().nullable(), state: z.enum(["running", "done", "failed", "cancelled"]), summary: z.string().nullable(), child_session_id: z.string().nullable(), started_at: z.string(), ended_at: z.string().nullable() })),
   queued_messages: z.array(z.string()),
   /** The waiting messages with the person's own words, in queue order. */
   queued: z.array(z.object({ id: z.string(), text: z.string() })),

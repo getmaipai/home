@@ -52,6 +52,8 @@ const ROUTES: Record<string, Route> = {
   [`DELETE ${S}`]: session(),
   [`GET ${S}/terminal`]: session(),
   [`GET ${S}/conversation`]: session(),
+  [`GET ${S}/children`]: session(),
+  [`POST ${S}/children`]: session({ worker: "local", brief: "Take part of this" }),
   [`POST ${S}/compact`]: session(),
   [`PUT ${S}/mode`]: session({ mode: "auto_edit" }),
   [`PUT ${S}/tier`]: session({ tier: "standard" }),

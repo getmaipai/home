@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { CodingEventBody } from "@maipai/spec/gen/ts/coding-event-body.js";
 import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
+import { childIdsOf, parentIdOf, recordHelperEvent } from "@/lib/codingChildLinks";
 import { audienceBand } from "@/lib/audience";
 import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
@@ -119,8 +120,12 @@ export function markSessionTainted(sessionId: string): void { tainted.add(sessio
 export function startTaint(sessionId: string, repoKind: string): void { if (repoKind === "github" || repoKind === "gitea") tainted.add(sessionId); }
 
 /** Held host requests for a session, for the approval card. Ids and the effect class only. */
-export function pendingRequestsFor(personId: string, sessionId: string): { request_id: string; effect: CodeEffect }[] {
-  return [...pending.values()].filter((p) => p.personId === personId && p.sessionId === sessionId).map((p) => ({ request_id: p.requestId, effect: p.effect }));
+export function pendingRequestsFor(personId: string, sessionId: string): { request_id: string; effect: CodeEffect; child_session_id?: string }[] {
+  const own = [...pending.values()].filter((p) => p.personId === personId && p.sessionId === sessionId).map((p) => ({ request_id: p.requestId, effect: p.effect }));
+  // P2-T8: a child's held ask is the parent's too (the parent row reads needs you, and the owner can answer it there); it names the child it came from.
+  const kids = new Set(own.length === pending.size ? [] : childIdsOf(personId, sessionId));
+  const fromChildren = kids.size ? [...pending.values()].filter((p) => p.personId === personId && kids.has(p.sessionId)).map((p) => ({ request_id: p.requestId, effect: p.effect, child_session_id: p.sessionId })) : [];
+  return [...own, ...fromChildren];
 }
 
 function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "session" = "once"): void {
@@ -144,7 +149,8 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
 export function answerHostRequest(person: PersonRow, sessionId: string, requestId: string, answer: PermissionAnswer, scope: "once" | "session" = "once"): void {
   requireCodingAccess(person);
   const p = pending.get(requestId);
-  if (!p || p.sessionId !== sessionId || p.personId !== person.id) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
+  // The owner may answer on the session that asked, or on its parent (P2-T8: a child's ask bubbles up).
+  if (!p || p.personId !== person.id || (p.sessionId !== sessionId && parentIdOf(p.sessionId) !== sessionId)) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
   const detail = detailOf(p.detail);
   const kept = answer === "allow" && scope === "session" && !p.once && SESSION_SCOPED.includes(p.effect) && !!detail;
   settleRequest(p, answer, kept ? "session" : "once");
@@ -238,6 +244,8 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
   return {
     stream(event) {
       if (!CodingEventBody.safeParse(event).success) { appendLogLine(`coding stream_dropped session=${sessionId} kind=${String(event?.kind)}`); return; }
+      // P2-T8: a worker's own helper is one summary row on this session, not a session of its own (the audit line below stays too).
+      if (event.kind === "helper_start" || event.kind === "helper_end") recordHelperEvent(personId, sessionId, { kind: event.kind, detail: event.detail });
       // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds. Reasoning text is shown nowhere and not kept.
       if (event.kind === "text_delta") { if ((event.detail as { channel?: string }).channel !== "reasoning") this.emit({ kind: "text", text: String((event.detail as { text: string }).text) }); return; }
       recordCodingEvent({ sessionId, personId, kind: event.kind, detail: event.detail });
