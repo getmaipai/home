@@ -853,8 +853,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, MAX_UNATTENDED_APPROVAL_ASKS, SANDBOX_PROMPT, CODE_AGENT_MANIFEST, mapPiEvent |
+| `backend/src/lib/codingProjectGit.ts` | ProjectGitError, validBranch, CHECKPOINT_REF_PREFIX, git, isRepoRoot, hasCommits |
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
 | `backend/src/lib/codingProjectNotes.ts` | NOTE_MAX, NOTE_LABEL, saveProjectNote, getProjectNote, undoProjectNote, removeProjectNote |
+| `backend/src/lib/codingProjects.ts` | worktreeDirFor, addProject, cloneProject, listProjects, getProject, removeProject |
 | `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest |
 | `backend/src/lib/codingReadFromParts.ts` | codingReadFromPartsCounts, codingVerdictCountForTests, codingCompareStats, __setPartsReadFaultForTests, __resetPartsReadCountsForTests, readFromPartsPeek |
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
@@ -864,7 +866,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
 | `backend/src/lib/codingSandboxListener.ts` | sandboxBridgeAddress, sandboxBridgePort, inBridgeNetwork, guardSandboxRequest, sandboxListenerFailure, configureSandboxListener |
 | `backend/src/lib/codingSessions.ts` | CodingSessionListed, TRASH_DAYS, CodingSessionError, CreateCodingSessionInput, codingSessionRefusal, requireCodingAccess |
-| `backend/src/lib/codingShare.ts` | setSecretScanner, codingWorkspaceRoot, __setWorkspaceRootForTests, codingWorkspace, codingPersonFolder, handWorkspaceToEngine |
+| `backend/src/lib/codingShare.ts` | setSecretScanner, activeScanner, codingWorkspaceRoot, __setWorkspaceRootForTests, codingWorkspace, codingPersonFolder |
 | `backend/src/lib/codingStream.ts` | notifyCodingChange, waitForCodingChange, codingChangesSince, codingChangeGeneration, framesAfter |
 | `backend/src/lib/codingStreamDelta.ts` | newStreamState, streamDelta |
 | `backend/src/lib/codingTerminalRelay.ts` | MAX_INPUT_BYTES, terminalUpstream, terminalRefusal, stackErrorReason, inputKind, TerminalRelays |
@@ -1117,7 +1119,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/genLive.ts` | getLive, clearLive, previewVersionOf, updateLive, liveCardFields |
 | `backend/src/lib/generationFailure.ts` | classifyGenerationFailure, RETRY_BACKOFF_MS |
 | `backend/src/lib/gitConnections.ts` | GITHUB_HOST, CreateGitConnectionInput, GitConnectionError, gitConnectionRefusal, verifyGitToken, createGitConnection |
-| `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig, gitChildEnv |
+| `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, gitAllowsFileRemotes, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig |
 | `backend/src/lib/goalReviewNotes.ts` | REVIEW_NOTES_MAX, REVIEW_NOTES_DEFAULT_DAYS, listReviewNotes |
 | `backend/src/lib/goalStore.ts` | GOAL_MAX, GOAL_TITLE_MAX, GOAL_WHY_MAX, GOAL_PRACTICE_MAX, GOAL_STATUSES, GOAL_REVIEW_STEPS |
 | `backend/src/lib/grantAllows.ts` | grantAllows |
