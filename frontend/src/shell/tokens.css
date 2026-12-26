@@ -334,7 +334,7 @@ html:not(.light) body {
   --sidebar: var(--shell-history);
   /* COMPACT-01: the chat history keeps the compact 36px row on a mouse; the
    * kit's 48px default only leaks in because this rail is not its compact variant. */
-  --aui-thread-list-item-min-height: 36px;
+  --aui-thread-list-item-min-height: 44px;
   --border: var(--shell-divider);
   --aui-thread-list-row-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
@@ -344,8 +344,14 @@ html:not(.light) body {
 [data-slot="section-sidebar"]:has([data-slot="chat-rail"]) {
   --settings-column-width: 280px;
 }
+/* I1 (owner, 2026-12-26): at desktop width the list column is 320px so titles and the last line breathe. */
+@media (min-width: 1280px) {
+  [data-slot="section-sidebar"]:has([data-slot="chat-rail"]) {
+    --settings-column-width: 320px;
+  }
+}
 [data-slot="chat-rail"] [data-slot="aui_thread-list-item-trigger"] {
-  font-size: 0.84375rem;
+  font-size: 0.875rem;
 }
 [data-slot="chat-rail"] {
   --aui-thread-list-group-label-pt: 0.625rem;
@@ -361,18 +367,18 @@ html:not(.light) body {
  * empty note and Show more match the chat text size. */
 [data-slot="chat-rail"],
 [data-chat-column-mobile] {
-  --aui-thread-list-row-min-height: 36px;
-  --aui-thread-list-row-font-size: 0.84375rem;
-  --aui-thread-list-row-padding-x: 0.5625rem;
+  --aui-thread-list-row-min-height: 44px;
+  --aui-thread-list-row-font-size: 0.875rem;
+  --aui-thread-list-row-padding-x: 0.75rem;
 }
 [data-slot="chat-rail"],
 [data-chat-column-mobile] {
   --aui-thread-list-project-chevron-display: none;
-  --aui-thread-list-project-items-indent: 1.5rem;
-  --aui-thread-list-project-note-font-size: 0.84375rem;
-  --aui-thread-list-project-note-padding-x: 0.5625rem;
-  --aui-thread-list-project-show-more-font-size: 0.84375rem;
-  --aui-thread-list-project-show-more-height: 2.25rem;
+  --aui-thread-list-project-items-indent: 1.75rem;
+  --aui-thread-list-project-note-font-size: 0.875rem;
+  --aui-thread-list-project-note-padding-x: 0.75rem;
+  --aui-thread-list-project-show-more-font-size: 0.875rem;
+  --aui-thread-list-project-show-more-height: 2.75rem;
 }
 /* COMPACT-02: the row of reply actions sits closer to the reply. */
 [data-slot="chat-pane"] {
