@@ -57,6 +57,8 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? (agents.find((a) => a.id === choice.agent)?.name ?? "") : "" } }) } : {}),
     groups: buildPickerGroups({
       codingOn, agents, choice, chat,
+      // The phone footer holds the mode once a session is open, so the sheet does not repeat it.
+      show: { locked, permissions: !(phone && Boolean(sessionId)) },
       handlers: {
         permission, onPermission: (mode) => setPick({ permission: mode }),
         onModel: (agent, model) => { applyLive(agent, { model }); setPick({ choice: { kind: "code", agent: agent.id, model, effort: choice.kind === "code" && choice.agent === agent.id ? choice.effort : agent.defaultEffort } }); },
