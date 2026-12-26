@@ -516,7 +516,7 @@ msgstr "{count} com erro"
 
 #. js-lingui-explicit-id
 #: src/shell/ChatWorkspaceCards.tsx:41
-#: src/shell/composer/PhoneMetaRow.tsx:18
+#: src/shell/composer/PhoneMetaRow.tsx:12
 msgid "{count} files changed"
 msgstr ""
 
@@ -1843,7 +1843,7 @@ msgid "1 Episode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:18
+#: src/shell/composer/PhoneMetaRow.tsx:12
 msgid "1 file changed"
 msgstr ""
 
@@ -9003,7 +9003,7 @@ msgid "Context build"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:35
+#: src/shell/composer/PhoneMetaRow.tsx:31
 msgid "Context used"
 msgstr ""
 
@@ -33492,7 +33492,7 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:23
+#: src/shell/composer/PhoneMetaRow.tsx:17
 msgid "Session mode"
 msgstr ""
 
@@ -44203,6 +44203,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/composer/ComposerPicker.tsx:38
+#: src/shell/composer/PhoneMetaRow.tsx:29
 msgid "Who answers"
 msgstr "Quem responde"
 

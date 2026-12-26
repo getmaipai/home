@@ -6,11 +6,11 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi } from "@/apps/code/codeApi";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
-import { useQueryClient } from "@tanstack/react-query";
 import { useChatWorkspace } from "./chatWorkspacePane";
 import { useCodingOn } from "./composer/useCodingOn";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
-import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
+import { setPick, requestMenu, useComposerPick } from "./composer/composerPick";
+import { useWorkerLocked } from "./composer/ComposerSlot";
 import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspaceFacts";
 
 /** The kit status footer with a small handle that folds it into a drawer. The fold is the person's own choice for this view. */
@@ -31,11 +31,11 @@ export function ChatWorkspaceFooter() {
   const context = useQuery({ queryKey: ["code-context", sessionId], queryFn: () => codeApi.context(sessionId!), enabled: Boolean(sessionId), retry: false, refetchInterval: false });
   const phone = useIsPhoneLayout();
   const codingOn = useCodingOn();
-  const queryClient = useQueryClient();
-  const confirmMode = useSelfEditConfirm((mode) => { if (sessionId) void codeApi.setMode(sessionId, mode).then(() => queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] })); });
+  const { permission } = useComposerPick();
+  const workerLocked = useWorkerLocked(codingOn);
   if (!sessionId || !view.data) return null;
   const facts = workspaceFooterFacts(view.data, context.data);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
-  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col"><PhoneMetaRow facts={facts} mode={view.data.session.mode} onMode={confirmMode.pick} />{confirmMode.dialog}</div> : null;
+  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col"><PhoneMetaRow facts={facts} mode={permission} onMode={(next) => setPick({ permission: next })} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} /></div> : null;
   return <div data-slot="chat-workspace-footer" className="relative flex flex-col"><ChatWorkspaceFooterView facts={facts} /></div>;
 }

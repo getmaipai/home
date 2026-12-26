@@ -12,6 +12,15 @@ import { codeApi } from "@/apps/code/codeApi";
 import { composerSlashCommands, loadPick, requestMenu, setPick, useComposerPick, type ComposerSlash } from "@/shell/composer/composerPick";
 import { useCodingOn } from "@/shell/composer/useCodingOn";
 
+/** One main worker per session (decision 26): the worker is a choice until the session's first coding turn, fixed after it. Model and effort stay changeable.
+ * Same query key as the thread's own transcript read, so the answer is shared, not fetched twice; no interval here. */
+export function useWorkerLocked(codingOn: boolean): boolean {
+  const { choice } = useComposerPick();
+  const { sessionId } = useChatWorkspace();
+  const turns = useQuery({ queryKey: ["code-messages", sessionId, "tail"], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: codingOn && Boolean(sessionId), retry: false });
+  return codingOn && choice.kind === "code" && (turns.data?.length ?? 0) > 0;
+}
+
 /** The composer's trailing slot. Coding on: the one Auto picker plus the collapsed permission control. Coding off: only today's Answer style
  * control, unchanged, so a chat-only person sees no coding control. In Picture, Video or Song the mode's own chips show instead (the kit draws them). */
 export function ComposerSlot() {
@@ -19,12 +28,7 @@ export function ComposerSlot() {
   const phone = useIsPhoneLayout();
   const person = useContext(WakeWordPersonContext);
   const pickedMode = useSyncExternalStore(subscribeComposerMode, pickedComposerMode);
-  const { choice } = useComposerPick();
-  // One main worker per session (decision 26): the worker is a choice until the session's first coding turn, fixed after it. Model and effort stay changeable.
-  // Same query key as the thread's own transcript read, so the answer is shared, not fetched twice; no interval here.
-  const { sessionId } = useChatWorkspace();
-  const turns = useQuery({ queryKey: ["code-messages", sessionId, "tail"], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: codingOn && Boolean(sessionId), retry: false });
-  const locked = codingOn && choice.kind === "code" && (turns.data?.length ?? 0) > 0;
+  const locked = useWorkerLocked(codingOn);
   const picker = useComposerPickerProps(codingOn, locked);
   useEffect(() => { if (person?.id) loadPick(person.id, codingOn); }, [person?.id, codingOn]);
   if (!codingOn) return <ComposerTrailingWithThinkingMode />;

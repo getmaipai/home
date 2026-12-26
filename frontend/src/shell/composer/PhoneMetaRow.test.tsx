@@ -5,6 +5,7 @@ import { codeApi } from "@/apps/code/codeApi";
 import { api, type Roster } from "@/lib/api";
 import { ChatAgeBandContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { setChatWorkspace } from "@/shell/chatWorkspacePane";
+import { getPick, resetPickStore, takeMenuRequest } from "./composerPick";
 import { ChatWorkspaceFooter } from "@/shell/ChatWorkspaceFooter";
 import { OPEN_WORKSPACE_CHANGES_EVENT } from "@/shell/workspacePaneSignal";
 import { PhoneMetaRow } from "./PhoneMetaRow";
@@ -14,6 +15,7 @@ const media = (phone: boolean) => ((query: string) => ({ matches: phone && /max-
 
 afterEach(() => {
   cleanup();
+  resetPickStore();
   setChatWorkspace(null);
   Object.assign(codeApi, { view: original.view, context: original.context });
   api.codingAccess = original.access;
@@ -24,7 +26,7 @@ const facts = { permissionMode: "Asks first", filesChanged: 6, model: "Codex", c
 
 describe("PhoneMetaRow", () => {
   test("one quiet row: mode chooser, files count, worker and context; the folder sits on its own muted line", () => {
-    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} />);
+    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} />);
     const rows = view.container.querySelectorAll("[data-slot=phone-meta-row]");
     expect(rows.length).toBe(1);
     const row = rows[0]!;
@@ -40,10 +42,30 @@ describe("PhoneMetaRow", () => {
     let heard = 0;
     const listener = () => { heard += 1; };
     window.addEventListener(OPEN_WORKSPACE_CHANGES_EVENT, listener);
-    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} />);
+    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} />);
     fireEvent.click(view.getByRole("button", { name: /6 files changed/i }));
     window.removeEventListener(OPEN_WORKSPACE_CHANGES_EVENT, listener);
     expect(heard).toBe(1);
+  });
+});
+
+describe("PhoneMetaRow triggers", () => {
+  test("tapping the worker name asks the composer to open its picker; a locked worker is plain text", () => {
+    let taps = 0;
+    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => { taps += 1; }} />);
+    fireEvent.click(view.getByRole("button", { name: /who answers/i }));
+    expect(taps).toBe(1);
+    view.rerender(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked onWorker={() => { taps += 1; }} />);
+    expect(view.queryByRole("button", { name: /who answers/i })).toBeNull();
+    expect(view.container.querySelector("[data-fact=model]")?.textContent).toBe("Codex");
+  });
+  test("the mode chooser offers the composer's own modes and reports the pick", () => {
+    const picked: string[] = [];
+    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={(mode) => picked.push(mode)} workerLocked={false} onWorker={() => {}} />);
+    const trigger = view.getByRole("button", { name: /session mode/i });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(view.getByRole("menuitemradio", { name: "Plans only" }));
+    expect(picked).toEqual(["plan"]);
   });
 });
 
@@ -65,6 +87,15 @@ describe("ChatWorkspaceFooter on a phone", () => {
     await waitFor(() => expect(view.container.querySelector("[data-slot=phone-meta-row]")).not.toBeNull());
     expect(view.container.querySelector("[data-slot=status-footer]")).toBeNull();
     expect(view.container.querySelectorAll("[data-slot=phone-meta-row]").length).toBe(1);
+  });
+  test("the worker tap opens the composer's picker and the mode chooser sets the composer's mode", async () => {
+    const view = mount(true, true);
+    await waitFor(() => expect(view.container.querySelector("[data-slot=phone-meta-row]")).not.toBeNull());
+    fireEvent.click(await view.findByRole("button", { name: /who answers/i }));
+    expect(takeMenuRequest()).toBe(1);
+    fireEvent.pointerDown(view.getByRole("button", { name: /session mode/i }), { button: 0, ctrlKey: false });
+    fireEvent.click(await view.findByRole("menuitemradio", { name: "Plans only" }));
+    expect(getPick().permission).toBe("plan");
   });
   test("a person with coding off gets no coding meta at all", async () => {
     const view = mount(false, true);
