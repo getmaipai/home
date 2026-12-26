@@ -32,7 +32,7 @@ import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, 
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
-import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
+import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR, MAX_TURN_DEG_PER_S } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
 import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { isSleepRequest, isVisualSeekRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
@@ -165,6 +165,29 @@ export function partnerNameFor(actor: PersonRow): string {
 export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
+  const searchTarget = robotDeviceId ? async (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean): Promise<boolean> => {
+    const normalized = request.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
+    const target = normalized.match(/\b(?:turn|look|face)\s+(?:to|toward|towards|at|for)\s+(?:the|a|an|my|our)\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*){0,2})/u)?.[1]?.trim();
+    if (!target) return false;
+    const targetTerms = target === "tv" || target === "television" ? ["tv", "television", "screen"] : target === "couch" ? ["couch", "sofa"] : [target];
+    const positions: Array<{ head: number; body: number }> = [{ head: -45, body: 0 }, { head: 0, body: 0 }, { head: 45, body: 0 }, { head: 0, body: 90 }];
+    const deadline = Date.now() + 10_000;
+    for (let index = 0; index < positions.length && Date.now() < deadline && !shouldStop(); index += 1) {
+      const position = positions[index]!;
+      if (position.body !== 0) move({ type: "command", name: "turn", command_id: "turn_around", yaw_deg: position.body, max_deg_per_s: MAX_TURN_DEG_PER_S });
+      move({ type: "command", name: "look_direction", command_id: position.head < 0 ? "look_left" : "look_right", direction: position.head < 0 ? "left" : "right", yaw_deg: position.head, pitch_deg: 0, max_deg_per_s: MAX_TURN_DEG_PER_S });
+      askForPicture(robotDeviceId);
+      move({ type: "look" });
+      move({ type: "command", name: "seek" });
+      const view = await runLookNow(robotDeviceId, Math.min(2_000, Math.max(100, deadline - Date.now())));
+      if (shouldStop()) return false;
+      if (targetTerms.some((term) => view.text.toLowerCase().includes(term))) {
+        move({ type: "command", name: "hold_still", command_id: "hold_still", seconds: 120 });
+        return true;
+      }
+    }
+    return false;
+  } : undefined;
   const speech = makeTranscriber();
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;
@@ -740,6 +763,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
+    ...(searchTarget ? { searchTarget } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }
