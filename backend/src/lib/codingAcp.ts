@@ -106,6 +106,12 @@ export function closeOpenHelpers(open: Set<string>, status: "done" | "failed"): 
   for (const key of [...open]) if (key.startsWith("helper:")) { open.delete(key); open.delete(`async:${key.slice(7)}`); out.push({ kind: "helper_end", detail: { helper_id: key.slice(7), status } }); }
   return out;
 }
+/** Ends every tool step still open when a turn fails or is cancelled, so no card is left running. */
+export function closeOpenTools(open: Set<string>, status: "error" | "cancelled" = "error"): CodingStreamEvent[] {
+  const out: CodingStreamEvent[] = [];
+  for (const key of [...open]) if (!key.startsWith("helper:") && !key.startsWith("async:")) { open.delete(key); out.push({ kind: "tool_end", detail: { tool_call_id: key.slice(0, 200), status } }); }
+  return out;
+}
 function toolEnd(update: Record<string, any>, id: string, open: Set<string>): CodingStreamEvent {
   open.delete(id);
   const diffs = update.status === "failed" ? [] : completedDiffs(open, update);
@@ -356,7 +362,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         return usage ? { usage: { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } } : {};
       } catch (error) {
         clearInterval(quietTimer);
-        for (const e of closeOpenHelpers(open, "failed")) host.stream?.(e);
+        for (const e of [...closeOpenTools(open, input.signal.aborted ? "cancelled" : "error"), ...closeOpenHelpers(open, "failed")]) host.stream?.(e);
         if (input.signal.aborted) return {};
         if (error instanceof CodingTurnError) throw error;
         const mapped = deps.hooks?.mapError?.(error, client.stderrTail) ?? acpFailureOf(error, client.stderrTail);

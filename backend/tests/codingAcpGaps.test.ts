@@ -69,3 +69,12 @@ describe("a tool call that runs silently is not a lost network", () => {
     expect(t.streamed.some((e) => e.kind === "tool_end")).toBe(true);
   }, 30_000);
 });
+
+describe("G17: a failed turn closes its open steps", () => {
+  test("a sign-in that runs out mid-turn fails outside_login and the running tool step gets its tool_end", async () => {
+    const t = setup("expiredmid");
+    await expect(t.run()).rejects.toMatchObject({ reason: "outside_login" });
+    expect(t.streamed.filter((e) => e.kind === "tool_start").length).toBe(1);
+    expect(t.streamed.filter((e) => e.kind === "tool_end").map((e) => e.detail)).toEqual([{ tool_call_id: "e1", status: "error" }]);
+  }, 30_000);
+});
