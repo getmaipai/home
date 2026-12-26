@@ -84,7 +84,7 @@ beforeAll(async () => {
   deviceToken = (await pairRobot(home, owner)).deviceToken;
   // The owner set this robot to adult controls with an adult companion, so even a voice it does not know is treated as an adult's.
   robotId = ((await (await owner.get("/api/devices")).json()) as Array<{ id: string; kind: string }>).find((d) => d.kind === "robot")!.id;
-  for (const [key, value] of [["robot.controls", "adult"], ["robot.companion.id", "lively-adult"]] as const) {
+  for (const [key, value] of [["robot.controls", "adult"], ["robot.companion.id", "lively-adult"], ["robot.answer_when_addressed", false]] as const) { // the question never says its name
     const set = await owner.put("/api/settings", { scope: `device:${robotId}`, key, value });
     expect(set.status, await set.clone().text()).toBe(200);
   }
@@ -108,6 +108,7 @@ test("with a television heard the room's words are asked for and transcribed; wi
   expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "device.ambient", value: "continual" })).status).toBe(200);
   tvOn = false;
   await askAbout(await frame(TITLE));
+  expect(stack.requests().some((r: any) => (r.messages ?? []).some((m: any) => m.role === "tool" && JSON.stringify(m).includes("investigate_screen"))), "the question never reached the screen tool, so this half proves nothing").toBe(true);
   expect(dialogueClips, "the room's words were transcribed with no television heard").toBe(0);
   expect(stack.requests().some((r: any) => JSON.stringify(r.messages ?? "").includes(DIALOGUE)), "room words reached the model with no television heard").toBe(false);
   tvOn = true;
