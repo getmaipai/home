@@ -424,6 +424,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/components/dataTableModel.tsx` | useDataTableModel, tableColumns |
 | `frontend/src/shell/composer/ComposerPicker.tsx` | AGENT_ACCOUNTS_PATH, useComposerPickerProps |
 | `frontend/src/shell/composer/ComposerSlot.tsx` | useWorkerLocked, ComposerSlot, useComposerSlashCommands |
+| `frontend/src/shell/composer/ModeControl.tsx` | ModeControl |
 | `frontend/src/shell/composer/PhoneComposerBox.tsx` | PhoneComposerTrailing |
 | `frontend/src/shell/composer/PhoneMetaRow.tsx` | PhoneMetaRow |
 | `frontend/src/shell/drawerSections.tsx` | DrawerSectionsContext, useDrawerSections |
