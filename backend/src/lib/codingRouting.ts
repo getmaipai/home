@@ -64,6 +64,7 @@ export function sendToAgent(person: PersonRow, sessionId: string, choice: { mess
 }
 
 /** The picture's bytes and a file name, or null. `src` is what a companion part carries: a library item (`/api/media/items/<id>/content` or `/artwork`, read through the library's own gate and server) or the app's bundled art (`/chat-art/<name>`). Nothing else resolves. */
+const MAX_ADD_BYTES = 100 * 1024 * 1024;
 export type SharedMedia = { bytes: Uint8Array; name: string };
 const EXT: Record<string, string> = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif", "image/svg+xml": ".svg", "video/mp4": ".mp4", "video/webm": ".webm" };
 const ART_NAME = /^[\w.-]+\.(webp|png|jpe?g|gif|svg)$/i;
@@ -78,6 +79,7 @@ export async function readSharedMedia(person: PersonRow, src: string): Promise<S
   const row = readableItem(person, item[1]!); if (!row) return null;
   const served = item[2] === "content" ? await serveItemBytes(person, row, undefined) : await serveItemArtwork(person, row);
   if (!(served instanceof Response) || !served.ok) return null;
+  if (Number(served.headers.get("content-length") ?? 0) > MAX_ADD_BYTES) throw new CodingSessionError("bad_input", "That file is too large to add to the project (the limit is 100 MB).");
   const type = (served.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const stem = (row.title ?? row.id).replace(/[^\w-]+/g, "_").slice(0, 60) || row.id;
   return { bytes: new Uint8Array(await served.arrayBuffer()), name: `${stem}${EXT[type] ?? ""}` };
@@ -92,7 +94,9 @@ export async function addMediaToProject(person: PersonRow, sessionId: string, ch
   const media = await read(person, part.src); if (!media) throw new CodingSessionError("not_found", "That picture is no longer available, so it could not be added. Ask your companion to make it again.");
   const dir = path.join(codingWorkspace(person.id, sessionId), "assets"); mkdirSync(dir, { recursive: true });
   const clean = path.basename(media.name).replace(/[^\w.-]/g, "_"); const ext = path.extname(clean); const stem = clean.slice(0, clean.length - ext.length);
-  let name = clean; for (let n = 2; existsSync(path.join(dir, name)); n++) name = `${stem}-${n}${ext}`; // never overwrite a different file
-  writeFileSync(path.join(dir, name), media.bytes);
+  let name = clean;
+  for (let n = 2; ; n++) { // never overwrite a different file: "wx" fails if the name is taken, even by a racing request
+    try { writeFileSync(path.join(dir, name), media.bytes, { flag: "wx" }); break; } catch (e) { if ((e as { code?: string }).code !== "EEXIST") throw e; name = `${stem}-${n}${ext}`; }
+  }
   return { path: `assets/${name}` };
 }

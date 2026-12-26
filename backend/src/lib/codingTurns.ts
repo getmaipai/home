@@ -30,7 +30,7 @@ import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, replaceCodingMessageParts } from "@/lib/codingTranscript";
-import { agentVisibleLine, agentVisibleThread } from "@/lib/codingBoundary";
+import { agentVisibleLine, agentVisibleThread, isCompanionPart } from "@/lib/codingBoundary";
 import { compactionContextOf, readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { readLastErrorStopFromParts, readLastUserTextFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { recordCodingEvent } from "@/lib/codingEvents";
@@ -451,8 +451,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       const latest = getSessionRow(turn.personId, turn.sessionId);
       const suffix = measureFirstClosing(unknownNote, latest?.ledger ?? row.ledger);
       if (segments?.length && suffix) {
-        const replyMessage = readCodingTranscriptForTurn(turn.personId, turn.sessionId).findLast((message) => message.role === "agent" && message.parts.some((part) => part.type === "text"));
-        const replyText = replyMessage?.parts.filter((part) => part.type === "text").map((part) => part.type === "text" ? part.text : "").join("") ?? "";
+        const replyMessage = readCodingTranscriptForTurn(turn.personId, turn.sessionId).findLast((message) => message.role === "agent" && message.parts.some((part) => part.type === "text" && !isCompanionPart(part)));
+        const replyText = replyMessage?.parts.filter((part) => part.type === "text" && !isCompanionPart(part)).map((part) => part.type === "text" ? part.text : "").join("") ?? "";
         const merged = `${replyText}${replyText.trim() ? "\n\n" : ""}${suffix}`;
         if (replyMessage) replaceCodingMessageParts(turn.personId, replyMessage.id, [{ type: "text", text: merged }]);
         else appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "text", text: merged }] });

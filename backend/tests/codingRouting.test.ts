@@ -211,3 +211,11 @@ describe("P2-T9-2 Add to project from a real library item", () => {
     await expect(addMediaToProject(a, s.id, { message_id: m.id, part_index: 1 })).rejects.toThrow(/no longer available/);
   });
 });
+
+describe("P2-T9-5 measure-first suffix never lands on a companion answer", () => {
+  test("the closing reply search skips companion-authored text", async () => {
+    const { isCompanionPart } = await import("@/lib/codingBoundary");
+    expect(isCompanionPart({ type: "text", text: "x", author: { kind: "companion", id: "c" } })).toBe(true);
+    expect(isCompanionPart({ type: "text", text: "x" })).toBe(false);
+  });
+});
