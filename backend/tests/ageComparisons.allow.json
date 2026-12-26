@@ -136,7 +136,6 @@
   "backend/src/lib/videos/referenceVideo.ts": 1,
   "backend/src/lib/voiceCues.ts": 1,
   "backend/src/lib/voiceMatch.ts": 2,
-  "backend/src/lib/weatherAlerts.ts": 2,
   "backend/src/lib/webSearchBudget.ts": 1,
   "backend/src/lib/webTabSearch.ts": 3,
   "backend/src/routes/codeGateway.ts": 1,
