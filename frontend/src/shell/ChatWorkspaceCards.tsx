@@ -7,10 +7,17 @@ import { codeApi, type CodeMessage } from "@/apps/code/codeApi";
 import type { ApplyPlan } from "@/apps/code/codeApi";
 import { isBusy, approvalWords, questionChoices } from "@/apps/code/codeTranscript";
 import { useChatWorkspace } from "./chatWorkspacePane";
+import { ChatWorkspaceFooter } from "./ChatWorkspaceFooter";
 
 type Person = { role?: string; age_band?: string; ageBand?: string };
 
+/** Under the composer: the request and apply cards, then the status footer. Both stay empty unless this conversation holds a coding session. */
 export function ChatWorkspaceCards({ person }: { person: Person }) {
+  const adult = person.age_band === "adult" || person.ageBand === "adult" || person.role === "adult";
+  return <><ChatWorkspaceRequests person={person} />{adult ? <ChatWorkspaceFooter /> : null}</>;
+}
+
+function ChatWorkspaceRequests({ person }: { person: Person }) {
   const { sessionId } = useChatWorkspace();
   const queryClient = useQueryClient();
   const adult = person.age_band === "adult" || person.ageBand === "adult" || person.role === "adult";

@@ -33,3 +33,11 @@ export function useChatWorkspace(): ChatWorkspaceState {
 export function mergeWorkspaceTabs<T extends { id: string }, U extends { id: string }>(existing: T[], workspaceTabs: U[]): Array<T | U> {
   return [...existing, ...workspaceTabs.filter((tab) => !existing.some((current) => current.id === tab.id))];
 }
+
+const LEAD_ORDER = ["code-changes", "code-files", "code-terminal", "code-plan", "code-preview"];
+
+/** The right pane of a coding chat reads Changes, Files, Terminal, Plan, Preview; any other workspace tab follows in the order it came. */
+export function orderWorkspaceTabs<T extends { id: string }>(tabs: T[]): T[] {
+  const rank = (id: string) => { const at = LEAD_ORDER.indexOf(id); return at === -1 ? LEAD_ORDER.length : at; };
+  return tabs.map((tab, index) => ({ tab, index })).sort((a, b) => rank(a.tab.id) - rank(b.tab.id) || a.index - b.index).map(({ tab }) => tab);
+}
