@@ -1,5 +1,5 @@
 import { BackgroundInbox } from "@maipai/ui/src/elements/background-inbox";
-import { JumpBand } from "@/apps/chat/threadJumpBand";
+import { useJumpBand } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 // The chat thread's slot components (more-menu items, composer extras,
 // thinking indicator, welcome, reasoning group, sources and message footer),
@@ -214,6 +214,7 @@ function ChatQueueRow() {
 
 /** The ComposerQueue footer slot holds activity Elements and queued messages. */
 export function ChatMessageQueue() {
+  const jumpBand = useJumpBand();
   const { pick: found, backgroundRuns: allRuns, busy, act, dismiss, problem } = useChatActivity();
   const backgroundRuns = allRuns.filter((run) => !run.id.startsWith("code:"));
   // Decision 19 and 23: a coding session's state lives in the sidebar row and its own thread, and its approvals are answered in the thread; no card for it here.
@@ -253,7 +254,7 @@ export function ChatMessageQueue() {
             : undefined;
   return (
     <>
-      <JumpBand />
+      {jumpBand}
       {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
       {pick && row && state ? (
         <TaskCard

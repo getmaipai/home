@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 // M6: the kit's "Jump to latest" pill is absolutely placed at `top: calc(-3.5rem - var(--thread-scroll-to-bottom-offset))` of the thread's
 // sticky footer, so with no offset it hangs 56 px above the footer, on the transcript. While the pill shows, the footer's queue slot starts
@@ -18,8 +18,8 @@ function subscribe(onChange: () => void): () => void {
   return () => observer.disconnect();
 }
 
-/** The reserved row for the Jump to latest pill; empty (and so no space) while the pill is hidden. */
-export function JumpBand() {
+/** The reserved row for the Jump to latest pill, to be drawn first in a footer queue slot; null (and so no space) while the pill is hidden. */
+export function useJumpBand(): ReactNode {
   const showing = useSyncExternalStore(subscribe, pillShowing, () => false);
   return showing ? <div data-slot="thread-jump-band" aria-hidden="true" className="h-11 shrink-0" /> : null;
 }

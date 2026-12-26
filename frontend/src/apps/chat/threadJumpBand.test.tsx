@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
-import { JUMP_BAND_OFFSET, JumpBand } from "@/apps/chat/threadJumpBand";
+import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
 
 afterEach(cleanup);
 
@@ -13,6 +13,8 @@ function pill(hidden: boolean) {
   document.body.append(button);
   return button;
 }
+
+function JumpBand() { return <>{useJumpBand()}</>; }
 
 describe("the jump-to-latest band", () => {
   test("the offset puts the pill's top at the footer's top edge, inside the reserved row", () => {
