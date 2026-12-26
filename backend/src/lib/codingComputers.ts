@@ -110,17 +110,17 @@ export function touchComputer(id: string): void {
 /** Every frame the hub may send. A folder is a name, never a path (P7). */
 export type HubFrame =
   /** `protected` only narrows: folders on the hub's own computer the agent may not reach without `hub_data`. */
-  | { t: "run"; session_id: string; folder: string; level: Level; hub_data: boolean; protected?: string[]; message: string; continue: boolean; config: string }
-  | { t: "stop"; session_id: string }
-  | { t: "answer"; session_id: string; ask_id: string; reply: "once" | "reject" };
-/** One permission the agent on the computer is waiting for. */
-export interface ComputerAskFrame { ask_id: string; permission: string; command?: string; path?: string }
-export type RunReply = { t: "event"; line: string } | ({ t: "ask" } & ComputerAskFrame) | { t: "done"; exit: number } | { t: "refused"; reason: string } | { t: "offline" };
+  | { t: "run"; engine: "pi"; protocol: number; session_id: string; folder: string; level: Level; hub_data: boolean; protected?: string[]; message: string; continue: boolean; env: Record<string, string> }
+  | { t: "stop"; session_id: string };
+/** `event` carries one line Pi printed in `--mode json`; a blocked tool result in it is how Pi asks, and ends the round at `done`. */
+export type RunReply = { t: "event"; line: string } | { t: "done"; exit: number } | { t: "refused"; reason: string } | { t: "offline" };
 /** 4401 ends the pairing on the computer; 4403 only closes, and the computer comes back when the household allows it. */
 export type ShutCode = 4401 | 4403;
 export const SHUT_REASON: Record<ShutCode, string> = { 4401: "revoked", 4403: "not available" };
 export interface Channel {
   computerId: string; folders: string[]; gatewayUrl: string;
+  /** The frame protocol the helper said in its hello (1 when it said nothing): 2 runs Pi. */
+  protocol: number;
   send(frame: HubFrame): void;
   close(code: number, reason: string): void;
   /** The key and the household's switches, read again before anything is sent (P5): the close code when the channel must go, else null. */

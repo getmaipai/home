@@ -20,7 +20,7 @@ const has = (argv: string[], ...run: string[]): boolean => argv.some((_, i) => r
 describe("the Linux sandbox command", () => {
   const folder = dir("project");
   dir("project", ".git", "hooks"); writeFileSync(join(folder, ".git", "config"), "[core]"); writeFileSync(join(folder, ".git", "HEAD"), "ref: x");
-  dir("project", "web", ".opencode");
+  dir("project", "web", ".pi");
   const mounts = () => ({ sockets: "/tmp/s", empty: "/tmp/e", found: guarded(folder)! });
 
   test("is bubblewrap with its own network, ending with the helper", () => {
@@ -31,7 +31,7 @@ describe("the Linux sandbox command", () => {
     expect(has(argv, "--bind", join(folder, ".git"), join(folder, ".git"))).toBe(true);
     expect(has(argv, "--ro-bind", join(folder, ".git", "hooks"), join(folder, ".git", "hooks"))).toBe(true);
     expect(has(argv, "--ro-bind", join(folder, ".git", "config"), join(folder, ".git", "config"))).toBe(true);
-    expect(has(argv, "--ro-bind", join(folder, "web", ".opencode"), join(folder, "web", ".opencode"))).toBe(true);
+    expect(has(argv, "--ro-bind", join(folder, "web", ".pi"), join(folder, "web", ".pi"))).toBe(true);
     expect(argv.slice(-3)).toEqual(["--", "agent", "serve"]);
     expect(argv).not.toContain(process.env.HOME!);
   });
