@@ -55,3 +55,25 @@ test("the phone bar tabs are Home, Chat, Media, Library and a notice sits above 
   const css = readFileSync(new URL("../shell/tokens.css", import.meta.url), "utf8");
   expect(css).toMatch(/html \[data-sonner-toaster\]\[data-y-position="bottom"\]\s*\{[^}]*bottom:\s*calc\(6rem/);
 });
+
+test("on a phone the chat page has no separate shell menu button, so the title keeps its room; the bell and the overflow stay", async () => {
+  const routes = readFileSync(new URL("../shell/Routes.tsx", import.meta.url), "utf8");
+  expect(routes).toMatch(/hideMobileMenu=\{phoneChat\}/);
+  stubPhone(true);
+  const view = renderBar();
+  await view.findByRole("button", { name: "Chats" });
+  expect(view.getByRole("link", { name: "Notifications" })).toBeTruthy();
+  expect(view.getByRole("button", { name: "Conversation actions" })).toBeTruthy();
+  // Back, bell and overflow use the 40px kit size (the 48px one left a title of about 12 characters at 375).
+  for (const el of [view.getByRole("button", { name: "Chats" }), view.getByRole("button", { name: "Conversation actions" }), view.getByRole("link", { name: "Notifications" })]) expect(el.className).toContain("size-10");
+});
+
+test("the New screen's header on a wide screen is titled New chat, never an empty strip", async () => {
+  stubPhone(false);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const fresh: ChatHeaderData = { ...data, title: "", conversationExists: false, inShellBar: false, companionId: undefined, defaultCompanionId: "sprout" };
+  function PublishNew() { useSetChatHeaderData(fresh); return null; }
+  const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={{ id: "viewer" } as never}><TooltipProvider><MemoryRouter initialEntries={["/chat"]}><ChatHeaderDataProvider><PublishNew /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></WakeWordPersonContext.Provider></QueryClientProvider>);
+  await view.findByRole("button", { name: "Conversation actions" });
+  expect(view.getByText("New chat")).toBeTruthy();
+});

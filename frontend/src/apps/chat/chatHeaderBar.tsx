@@ -315,8 +315,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     const phoneTitle = newScreen ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <header className="flex min-h-16 w-full min-w-0 items-center gap-2 px-3 py-2">
-          <Button type="button" variant="outline" size="icon" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <header className="flex min-h-16 w-full min-w-0 items-center gap-1.5 px-2 py-2">
+          <Button type="button" variant="outline" size="icon-lg" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
           <span className="flex shrink-0 items-center justify-center">{media}</span>
           <div className="flex min-w-0 flex-1 flex-col">
             <Sheet open={switcherOpen} onOpenChange={setSwitcherOpen}>
@@ -330,10 +330,10 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
             </Sheet>
             {newScreen ? null : <span className="truncate px-1 text-caption text-muted-foreground">{data.codingSessionId && data.phoneSubline ? data.phoneSubline : name}</span>}
           </div>
-          <Button asChild variant="outline" size="icon" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
+          <Button asChild variant="outline" size="icon-lg" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
           <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="icon" shape="pill" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })}><MoreIcon className="size-5" /></Button>
+              <Button type="button" variant="outline" size="icon-lg" shape="pill" aria-label={i18n._({ id: "Conversation actions", message: "Conversation actions" })}><MoreIcon className="size-5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" density="compact">
                 <DropdownMenuItem onClick={() => setRenaming(true)}><PencilIcon className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
@@ -357,7 +357,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (shells || companionId) {
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? "" : name} media={newScreen ? null : media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? i18n._({ id: "New chat", message: "New chat" }) : name} media={newScreen ? null : media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>
