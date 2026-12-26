@@ -5,7 +5,7 @@ import { codingSessionRefusal, createCodingSession, listCodingSessions, settleSe
 import { setCodingRuntime, submitTurn, turnFinished, __resetCodingTurnsForTests } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
-import { createReplayAgent } from "@/lib/codingReplay";
+import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { ensureWorkspaceConversationsFor } from "@/lib/codeWorkspaceConversations";
 import { listConversationPage } from "@/lib/conversationHistory";
 import { seedCodeDemoSessions, seedDemoChats } from "../../scripts/seedCodeDemo";
@@ -174,5 +174,31 @@ describe("the demo conversation ids are stable", () => {
     expect(first.length).toBeGreaterThanOrEqual(13 + 14);
     expect(second).toEqual(first);
     expect(first.every((id) => /^conv-demo[a-z0-9]+$/.test(id))).toBe(true);
+  });
+});
+
+describe("the demo sessions' Changes tab", () => {
+  test("the changes route answers for a demo session on another computer with per-file counts and the unified diff; a real computer session is still refused", async () => {
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1"; markReplayServing();
+    seedCodeDemoSessions(sqlite, sage.id, "clover");
+    const { OpenAPIHono } = await import("@hono/zod-openapi"); const { codingSessionsRoutes } = await import("@/routes/codingSessions"); const { createHash } = await import("node:crypto");
+    const { sessions } = await import("@/db/schema"); const { db } = await import("@/db");
+    db.insert(sessions).values({ id: "auth-demo", personId: sage.id, tokenHash: createHash("sha256").update("tok-demo").digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString() } as never).run();
+    const app = new OpenAPIHono(); app.route("/api/code/sessions", codingSessionsRoutes);
+    const get = (id: string) => app.request(`/api/code/sessions/${id}/changes`, { headers: { cookie: "session=tok-demo" } });
+    const res = await get("csess-demoactive"); expect(res.status).toBe(200);
+    const body = await res.json() as { available: boolean; files: { path: string; additions: number; deletions: number }[]; diff: string };
+    expect(body.available).toBe(true);
+    expect(body.files.find((f) => f.path === "src/notes/sortNotes.ts")).toMatchObject({ additions: 1, deletions: 1 });
+    expect(body.diff).toContain("-    .sort((a, b) => a.createdAt - b.createdAt);");
+    expect(body.diff).toContain("+    .sort((a, b) => b.createdAt - a.createdAt);");
+    for (const id of ["csess-demopara1", "csess-demopara2", "csess-demoparb1", "csess-demoparb2"]) {
+      const r = await (await get(id)).json() as { files: { additions: number; deletions: number }[]; diff: string };
+      expect(r.files.length).toBeGreaterThan(0); expect(r.diff.length).toBeGreaterThan(0);
+    }
+    const stored = JSON.parse((sqlite.query("SELECT changes FROM coding_sessions WHERE id = 'csess-demoactive'").get() as { changes: string }).changes) as { files: number; additions: number; deletions: number };
+    expect(stored.files).toBe(body.files.length); expect(stored.additions).toBe(body.files.reduce((n, f) => n + f.additions, 0));
+    sqlite.query("UPDATE coding_sessions SET provenance = 'real' WHERE id = 'csess-demodone'").run();
+    expect((await get("csess-demodone")).status).toBe(409);
   });
 });

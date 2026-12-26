@@ -8,6 +8,8 @@ import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/c
 import { diffBranchAgainstBase, GitHostError, type BranchDiff } from "@/lib/gitHost";
 import { listWorkspaceDir, readWorkspaceFile, WorkspacePathError } from "@/lib/workspaceFs";
 import { redactCredentials } from "@/lib/codingRedact";
+import { replayAgentServing } from "@/lib/codingReplay";
+import { replayChangesOf } from "@/lib/codingReplayFixtures";
 import type { PersonRow } from "@/types";
 
 export const FILE_VIEW_CAP = 256 * 1024;
@@ -24,6 +26,9 @@ function owned(person: PersonRow, sessionId: string) {
   return row;
 }
 
+/** A session the dev seed wrote (provenance `dev-seed`), never a real one. */
+export const isDemoSession = (row: { provenance: string }): boolean => row.provenance === "dev-seed";
+
 const plain = (e: unknown): never => {
   if (e instanceof WorkspacePathError || e instanceof GitHostError) throw new CodingSessionError("bad_input", e.message);
   throw e;
@@ -31,6 +36,8 @@ const plain = (e: unknown): never => {
 
 export async function sessionChanges(person: PersonRow, sessionId: string): Promise<BranchDiff & { available: boolean }> {
   const row = owned(person, sessionId);
+  // The dev workbench has no workspace to read: the replay agent that plays its turns also answers for what the demo sessions changed.
+  if (replayAgentServing() && isDemoSession(row)) return replayChangesOf(sessionId);
   const repo = row.repo as { base_branch?: string; work_branch?: string };
   if (!repo.base_branch || !repo.work_branch) return { available: false, files: [], diff: "", truncated: false };
   try {

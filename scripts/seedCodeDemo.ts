@@ -3,6 +3,7 @@
 // Rows are written straight into the hub database like seedComp18Errands; runs only under MAIPAI_DEV_SEED=1 and twice is the same as once.
 import type { Database } from "bun:sqlite";
 import { mapTranscriptToTurns } from "../backend/src/lib/codingTranscriptTurns";
+import { diffCounts, REPLAY_FILE_DIFFS, REPLAY_SESSION_FILES } from "../backend/src/lib/codingReplayFixtures";
 import { mapMessagesToTurnParts, type CodingMessageRow } from "../backend/src/lib/codingTurnParts";
 
 const COMPUTER = "pcdemoindigo01";
@@ -115,9 +116,9 @@ export function seedCodeDemoSessions(db: Database, personId: string, companionId
   for (const d of DEMOS) {
     const last = iso(now - d.minutesAgo * 60_000);
     const made = db.query("INSERT OR IGNORE INTO coding_sessions (id, person_id, title, repo, environment_id, computer_folder, mode, ledger, state, unattended_cycles, tier, network, usage, changes, tests, created_at, last_activity_at, last_opened_at, provenance, hlc, updated_at) VALUES ($id, $p, $title, $repo, $env, $folder, $mode, $ledger, $state, '[]', 'standard', $network, $usage, $changes, NULL, $created, $last, $opened, 'dev-seed', $hlc, $last)")
-      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(d.changes), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
+      .run({ $id: d.id, $p: personId, $title: d.title, $repo: JSON.stringify({ kind: "none", base_branch: "main", work_branch: "code/demo" }), $env: ENV, $folder: d.folder, $mode: d.mode, $ledger: JSON.stringify({ entries: [], parent_session_id: d.parent ?? null, agent_kind: d.agent ?? "local" }), $state: d.state, $network: JSON.stringify({ policy: "none", hosts: [] }), $usage: JSON.stringify({ input_tokens: 0, output_tokens: 0 }), $changes: JSON.stringify(changesOf(d.id, d.changes)), $created: iso(now - (d.minutesAgo + 30) * 60_000), $last: last, $opened: d.state === "done" || d.state === "idle" ? at : iso(now - (d.minutesAgo + 60) * 60_000), $hlc: `${now}:0:codedemo` });
     if (made.changes === 0) continue;
-    d.messages.forEach((m, i) => {
+    withChanges(d).forEach((m, i) => {
       db.query("INSERT OR IGNORE INTO coding_messages (id, session_id, person_id, seq, role, parts, created_at, hlc) VALUES ($id, $s, $p, $seq, $role, $parts, $at, $hlc)")
         .run({ $id: messageId(d.id, i), $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (d.minutesAgo + 5 - i) * 60_000), $hlc: `${now}:${i}:codedemo` });
     });
@@ -126,6 +127,23 @@ export function seedCodeDemoSessions(db: Database, personId: string, companionId
 }
 
 /** The chat row a session gets in the real flow (lib/codeWorkspaceConversations.ts: untrusted, same title), its turns (lib/codingTurnRows.ts, one per user message) and one turn-part row per message (lib/codingTurnParts.ts), so the thread renders from the session. */
+/** The session's totals, from the same fixture files its Changes tab shows. A session with no fixture keeps the totals it was written with. */
+function changesOf(id: string, fallback: { files: number; additions: number; deletions: number }): { files: number; additions: number; deletions: number } {
+  const paths = REPLAY_SESSION_FILES[id];
+  if (!paths) return fallback;
+  const counts = paths.map((p) => diffCounts(REPLAY_FILE_DIFFS[p]!));
+  return { files: paths.length, additions: counts.reduce((n, c) => n + c.additions, 0), deletions: counts.reduce((n, c) => n + c.deletions, 0) };
+}
+/** The messages of a demo session with its `changes` part built from the fixtures (the hand-written one, if any, is replaced). */
+function withChanges(d: Demo): Demo["messages"] {
+  const paths = REPLAY_SESSION_FILES[d.id];
+  if (!paths) return d.messages;
+  const part: Part = { type: "changes", files: paths.map((path) => ({ path, ...diffCounts(REPLAY_FILE_DIFFS[path]!) })), total: paths.length };
+  const written = d.messages.findIndex((m) => m.parts.some((p) => p.type === "changes"));
+  const lastAgent = written >= 0 ? written : d.messages.map((m) => m.role).lastIndexOf("agent");
+  return d.messages.map((m, i) => i === lastAgent ? { ...m, parts: [...m.parts.filter((p) => p.type !== "changes"), part] } : m);
+}
+
 function seedWorkspaceChat(db: Database, d: Demo, personId: string, now: number, companionId: string | null): void {
   const iso = (ms: number) => new Date(ms).toISOString();
   const handoff = d.id === HANDOFF_CHAT.sessionId;
@@ -134,7 +152,7 @@ function seedWorkspaceChat(db: Database, d: Demo, personId: string, now: number,
   else db.query("INSERT OR IGNORE INTO conversations (id, person_id, surface, placement, mode, coding_session_id, untrusted, title, status, source, hlc, created_at, updated_at) VALUES ($id, $p, 'chat', 'chat', 'chat', $s, 1, $title, 'open', 'hub', $hlc, $at, $at)")
     .run({ $id: convId, $p: personId, $s: d.id, $title: d.title, $hlc: `${now}:0:codedemo`, $at: iso(now - (d.minutesAgo + 30) * 60_000) });
   if (companionId) db.query("UPDATE conversations SET companion_id = $c WHERE id = $id AND companion_id IS NULL").run({ $c: companionId, $id: convId });
-  const rows: CodingMessageRow[] = d.messages.map((m, i) => ({ id: messageId(d.id, i), sessionId: d.id, personId, seq: i + 1, role: m.role, parts: m.parts, createdAt: iso(now - (d.minutesAgo + 5 - i) * 60_000), hlc: `${now}:${i}:codedemo` }));
+  const rows: CodingMessageRow[] = withChanges(d).map((m, i) => ({ id: messageId(d.id, i), sessionId: d.id, personId, seq: i + 1, role: m.role, parts: m.parts, createdAt: iso(now - (d.minutesAgo + 5 - i) * 60_000), hlc: `${now}:${i}:codedemo` }));
   const drafts = mapTranscriptToTurns(d.id, rows.map((r) => ({ seq: r.seq, role: r.role, parts: r.parts as { type: string }[], created_at: r.createdAt })));
   for (const t of drafts) db.query("INSERT OR IGNORE INTO conversation_turns (id, person_id, surface, conversation_id, user_text, reply_text, source, safety_action, created_at, hlc, judge_status, status, branch_chosen) VALUES ($id, $p, 'chat', $c, $u, $r, 'model', 'allow', $at, $hlc, 'done', 'done', 1)")
     .run({ $id: t.key, $p: personId, $c: convId, $u: t.userText, $r: t.replyText, $at: t.createdAt, $hlc: `${now}:0:codedemo` });

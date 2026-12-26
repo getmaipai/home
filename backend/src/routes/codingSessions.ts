@@ -31,7 +31,8 @@ import { newStreamState, streamDelta } from "@/lib/codingStreamDelta";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
-import { sessionChanges, sessionFile, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
+import { replayAgentServing } from "@/lib/codingReplay";
+import { isDemoSession, sessionChanges, sessionFile, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
 import { getHubName } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { sessionHandoff } from "@/lib/codingHandoff";
@@ -49,7 +50,9 @@ export const codingSessionsRoutes = apiRouter();
 const HUB_WORKSPACE = /\/(upload|tree|files?|handoff|changes|apply|apply-plan|undo|push|pull-request|terminal)(\/|$)/;
 codingSessionsRoutes.use("/:id/*", requireAuth, async (c, next) => {
   const row = HUB_WORKSPACE.test(new URL(c.req.url).pathname) ? getSessionRow(c.get("person").id, c.req.param("id") ?? "") : null;
-  if (row && computerOfEnvironment(row.environmentId)) return c.json({ error: "This session works on your computer, so this is not available here. Open the folder on that computer." }, 409);
+  // The dev workbench answers Changes for its demo sessions itself (lib/codingWorkspaceView.ts); every other hub-workspace path stays refused for a computer session.
+  const demoChanges = row !== null && replayAgentServing() && isDemoSession(row) && /\/changes\/?$/.test(new URL(c.req.url).pathname);
+  if (row && !demoChanges && computerOfEnvironment(row.environmentId)) return c.json({ error: "This session works on your computer, so this is not available here. Open the folder on that computer." }, 409);
   return next();
 });
 
