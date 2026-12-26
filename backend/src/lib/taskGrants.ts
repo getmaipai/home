@@ -14,6 +14,7 @@ import { scheduleActor } from "@/lib/schedules/guard";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
+import { isAdultBand } from "@/lib/audience";
 
 export type GrantKind = "send_reply_to_known_contact" | "add_calendar_event" | "set_reminder" | "house_scene";
 export interface GrantKindInfo { kind: GrantKind; label: string; tool: string; undoable: boolean }
@@ -149,7 +150,7 @@ export async function claimGrant(input: ClaimInput): Promise<ClaimResult> {
   try {
     const kind = grantKindFor(input.tool, input.args);
     if (kind === null || isNeverGrantable(kind)) return no;
-    if (input.band !== "adult" || input.tainted) return no;
+    if (!isAdultBand(input.band) || input.tainted) return no;
     const now = input.now ?? new Date();
     const task = db.select().from(scheduledTasks).where(and(eq(scheduledTasks.id, input.taskId), eq(scheduledTasks.person, input.personId), isNull(scheduledTasks.deletedAt))).get();
     if (!task || task.state !== "active") return no;
