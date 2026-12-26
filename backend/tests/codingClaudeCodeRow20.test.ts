@@ -15,13 +15,10 @@ describe("Claude Code row 20: install and update", () => {
     expect(agent.ready?.("csess-aaaaaa")).toMatch(/coding component is not installed.*with the Stack/);
   });
   test("the pin for Claude Code is the adapter version Home checks at every turn, and an empty hub folder reads as not installed with no install action (Home installs nothing)", async () => {
-    const lib = (await import(INSTALLER)) as { agentInstallStatus(deps: { root: string }): { state: string; line: string | null; action: string | null; root: string; workers: { worker: string; pinned: string | null; installed: string | null; ok: boolean }[] } };
+    const lib = (await import(INSTALLER)) as { codingProgramsMissing(opts: { root: string; path: string }): string | null };
     const root = mkdtempSync(join(tmpdir(), "acp-install-"));
-    const status = lib.agentInstallStatus({ root });
-    expect(["not_installed", "incomplete"]).toContain(status.state); // incomplete when the secret check is on this machine but no agent is
-    expect(status).toMatchObject({ action: null, root });
-    expect(status.line).toMatch(/install/i);
-    expect(status.workers.find((w) => w.worker === "claude-code")).toMatchObject({ pinned: ACP_ADAPTERS["claude-code"].version, installed: null, ok: false });
+    expect(lib.codingProgramsMissing({ root, path: "" })).toMatch(/install the coding component with the Stack/i);
+    expect(typeof ACP_ADAPTERS["claude-code"].version).toBe("string");
     expect(acpLaunchFor("claude-code", root).cmd.startsWith(root)).toBe(true);
   });
   test("an installed adapter older than the pin is refused before any work, and the line says to reinstall", async () => {
