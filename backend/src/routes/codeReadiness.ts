@@ -6,7 +6,7 @@ import { requireAuth } from "@/middleware/auth";
 import { codingSessionRefusal } from "@/lib/codingSessions";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { getHubName } from "@/lib/hubIdentity";
+import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { codingModelName } from "@/lib/codingContext";
 
 export const codeReadinessRoutes = apiRouter();
@@ -30,5 +30,5 @@ codeReadinessRoutes.openapi(readinessR, async (c) => {
   if (refusal) return c.json({ error: refusal }, 403);
   const canFix = isOwnerOrAdmin(person);
   const readiness = await codingReadiness();
-  return c.json({ ready: readiness.ready, reason: readiness.reason, line: readiness.ready ? null : readinessLineFor(readiness, canFix), checks: readiness.checks.map((k) => ({ id: k.id, ok: k.ok, line: !k.ok && canFix ? k.say : null })), can_fix: canFix, computer: getHubName(), model_name: await codingModelName() }, 200);
+  return c.json({ ready: readiness.ready, reason: readiness.reason, line: readiness.ready ? null : readinessLineFor(readiness, canFix), checks: readiness.checks.map((k) => ({ id: k.id, ok: k.ok, line: !k.ok && canFix ? k.say : null })), can_fix: canFix, computer: getHubComputerLabel(), model_name: await codingModelName() }, 200);
 });

@@ -33,7 +33,7 @@ import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
 import { replayAgentServing } from "@/lib/codingReplay";
 import { isDemoSession, sessionChanges, sessionFile, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
-import { getHubName } from "@/lib/hubIdentity";
+import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { sessionHandoff } from "@/lib/codingHandoff";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
@@ -74,7 +74,7 @@ async function view(person: PersonRow, id: string) {
   const persona = conversationPersona(person, null);
   // CODE-UI-04: the computer the session runs on (the hub, whose sandbox runs it) and its workspace branch, for the row under the composer.
   const computer = computerOfEnvironment(session.environment_id);
-  const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
+  const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubComputerLabel(), branch: await workspaceBranch(person.id, id) };
   const row = getSessionRow(person.id, id)!;
   return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
 }

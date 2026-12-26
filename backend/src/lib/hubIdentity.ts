@@ -35,8 +35,16 @@ function loadOrCreate(): { instanceId: string; name: string } {
   return cached;
 }
 
+const osHostname = (): string => hostname().replace(/\.local$/i, "");
 function defaultHubName(): string {
-  return hostname().replace(/\.local$/i, "") || "MaiPai Home";
+  return osHostname() || "MaiPai Home";
+}
+
+/** The name the code screens show for the computer the hub runs on: the name the person gave it, never the OS hostname (a hub still carrying its
+ * first-boot default shows the neutral "This computer"). */
+export function getHubComputerLabel(): string {
+  const name = getHubName();
+  return !name || name.toLowerCase() === osHostname().toLowerCase() || name === "MaiPai Home" ? "This computer" : name;
 }
 
 /** Stable id for this install, minted once on first read and never

@@ -21,7 +21,7 @@ import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { appendCodingMessage, countWaitingReviews, errorStopOfNewest, listCodingMessages, questionPartsOf, replaceCodingMessageParts, waitingReviewsOf, type CodingMessageWire } from "@/lib/codingTranscript";
 import { listReadContext, readFromPartsPeek, readLastErrorStopFromParts, readQuestionPartsFromParts, type ListReadContext } from "@/lib/codingReadFromParts";
 import { pendingRequestsFor } from "@/lib/codingBridge";
-import { getHubName } from "@/lib/hubIdentity";
+import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { mirrorSessionToConversation } from "@/lib/codeWorkspaceConversations";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
@@ -210,7 +210,7 @@ export interface CodingEnvironmentOption { id: string; name: string; computer: s
 
 /** CODE-UX-02 (N1): the coding environments this person may start a session in. Today the household holds exactly one, the default, which is always present; person and household records (spec `coding-environment`) join this list as they arrive. */
 export function listCodingEnvironments(person?: Pick<PersonRow, "id">): CodingEnvironmentOption[] {
-  return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubName() },
+  return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubComputerLabel() },
     ...(person ? listOwnComputers(person.id) : []).map((c) => ({ id: `computer:${c.id}`, name: c.name, computer: c.name, folders: c.folders, online: c.online, ...(c.level ? { level: c.level } : {}) }))];
 }
 

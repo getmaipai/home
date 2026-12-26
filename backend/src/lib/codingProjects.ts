@@ -15,7 +15,7 @@ import { ensureProjectsRoot, parseStoredRepoPath, resolveBrowseTarget } from "@/
 import { activeScanner } from "@/lib/codingShare";
 import { gitCredentialFor, listGitConnections, markGitConnectionFailing, type GitCredential } from "@/lib/gitConnections";
 import { gitAllowsFileRemotes, GitHostError, runGit, scanTree, userFor } from "@/lib/gitHost";
-import { getHubName } from "@/lib/hubIdentity";
+import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { nextHlc } from "@/lib/hlc";
 import { newCodingCheckpointId, newCodingProjectId, newCodingWorktreeId, randomSuffix } from "@/lib/id";
 import { appendLogLine } from "@/lib/log";
@@ -96,7 +96,7 @@ async function register(person: PersonRow, dir: string, relative: string, opts: 
   const at = now();
   const row = db.insert(codingProjects).values({ id: newCodingProjectId(), personId: person.id, computerId: null, name, kind: repo ? "repo" : "folder", path: stored, remoteUrl: info.remoteUrl, defaultBranch: info.defaultBranch, createdAt: at, provenance: PROVENANCE, hlc: nextHlc(), updatedAt: at }).returning().get();
   appendLogLine(`coding project_added kind=${row.kind}`);
-  return projectWire(person, row, getHubName());
+  return projectWire(person, row, getHubComputerLabel());
 }
 
 /** Adds a folder or repository from the person's own projects folder. `path` is relative to that folder (the stored `projects/<relative>` form is accepted too). */
@@ -143,12 +143,12 @@ export async function cloneProject(person: PersonRow, input: { url: string; name
 export async function listProjects(person: PersonRow): Promise<ProjectWire[]> {
   requireCodingAccess(person);
   const rows = db.select().from(codingProjects).where(eq(codingProjects.personId, person.id)).all().sort((a, b) => a.name.localeCompare(b.name));
-  const hub = getHubName();
+  const hub = getHubComputerLabel();
   return Promise.all(rows.map((r) => projectWire(person, r, hub)));
 }
 export async function getProject(person: PersonRow, id: string): Promise<ProjectWire> {
   requireCodingAccess(person);
-  return projectWire(person, ownProject(person, id), getHubName());
+  return projectWire(person, ownProject(person, id), getHubComputerLabel());
 }
 
 /** Forgets the project. The person's folder and everything in it stay. Refused while a worktree of it is still in use. */

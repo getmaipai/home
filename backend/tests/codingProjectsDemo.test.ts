@@ -29,3 +29,31 @@ describe("the demo projects", () => {
     expect(await listProjects(sage)).toEqual([]);
   });
 });
+
+describe("no real hostname in the code UI", () => {
+  test("the demo projects, computers and sessions never carry this machine's hostname", async () => {
+    const { hostname } = await import("node:os");
+    const host = hostname().replace(/\.local$/i, "").toLowerCase();
+    rig = startRig(); const sage = owner();
+    process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id);
+    const projects = await listProjects(sage);
+    const seeded = JSON.stringify({
+      projects,
+      computers: sqlite.query("SELECT * FROM coding_computers").all(),
+      sessions: sqlite.query("SELECT * FROM coding_sessions").all(),
+    }).toLowerCase();
+    if (host.length > 3) expect(seeded).not.toContain(host);
+    expect(projects.every((p) => p.computer_name === "This computer")).toBe(true);
+  });
+  test("a hub still named after its OS hostname shows the neutral label; a name the person set shows as given", async () => {
+    const { hostname } = await import("node:os");
+    const { getHubComputerLabel, setHubName } = await import("@/lib/hubIdentity");
+    rig = startRig();
+    expect(getHubComputerLabel()).toBe("This computer");
+    setHubName(hostname().replace(/\.local$/i, ""));
+    expect(getHubComputerLabel()).toBe("This computer");
+    setHubName("Indigo Studio");
+    expect(getHubComputerLabel()).toBe("Indigo Studio");
+  });
+});
