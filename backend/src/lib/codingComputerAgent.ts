@@ -65,7 +65,8 @@ const computerExec: PiExec = ({ sessionId, env, message, continued, signal }) =>
     if (!channel) throw new CodingTurnError("computer_offline");
     if (!folderOk || (folder && !channel.folders.includes(folder))) throw new CodingTurnError("folder_not_allowed");
     if (signal.aborted) { yield { exit: 1 }; return; }
-    const end = (): void => { channel.runs.delete(sessionId); signal.removeEventListener("abort", onAbort); };
+    let over = false;
+    const end = (): void => { over = true; channel.runs.delete(sessionId); signal.removeEventListener("abort", onAbort); };
     const onAbort = (): void => { end(); note("stopped"); channel.send({ t: "stop", session_id: sessionId }); push({ exit: 1 }); };
     channel.runs.set(sessionId, (reply) => {
       if (reply.t === "event") { if (ranCommand(reply.line)) note("ran"); return push({ stream: "stdout", text: `${reply.line}\n` }); }
@@ -86,7 +87,10 @@ const computerExec: PiExec = ({ sessionId, env, message, continued, signal }) =>
         yield item;
         if ("exit" in item) return;
       }
-    } finally { end(); }
+    } finally {
+      // The consumer left before the computer said it was over (a throw while mapping, say): the round on the computer must not keep running.
+      if (!over) { end(); note("stopped"); channel.send({ t: "stop", session_id: sessionId }); }
+    }
   })();
 };
 
