@@ -52,8 +52,15 @@ describe("Changes tab: the host's review comments", () => {
     await openChangesTab();
     const body = within(document.body);
     expect(await body.findByText("Rename this.")).toBeTruthy();
-    expect(body.getByText("Nova")).toBeTruthy(); expect(body.getByText("Line 11")).toBeTruthy();
-    expect(body.getByText("<b>old</b> note")).toBeTruthy(); // text, never markup
+    expect(body.getByText("Nova")).toBeTruthy();
+    // line 11 is in the diff: the comment sits right under that line (the kit's line note), with no "Line 11" label
+    const note = document.querySelector("[data-slot='code-diff-line-note']") as HTMLElement;
+    expect(within(note).getByText("Rename this.")).toBeTruthy();
+    expect(note.previousElementSibling?.textContent).toContain("const added = 2;");
+    expect(body.queryByText("Line 11")).toBeNull();
+    // line 3 is not in the diff: it stays in the list under the file, marked with its line
+    expect(body.getByText("Line 3")).toBeTruthy();
+    expect(within(document.querySelector("[data-slot='review-comments']") as HTMLElement).getByText("<b>old</b> note")).toBeTruthy(); // text, never markup
     expect(document.querySelector("[data-slot='review-comment'] b")).toBeNull();
     expect(body.getAllByText("Outdated")).toHaveLength(1);
   });

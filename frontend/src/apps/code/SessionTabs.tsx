@@ -17,7 +17,7 @@ import { codeApi, type CodeContext, type CodeStorage, type CodeSession, type Pro
 import { ApplyBar } from "./ApplyBar";
 import { useLineComment } from "./LineComment";
 import { ContextRing } from "./ContextRing";
-import { ReviewComments } from "./ReviewComments"; // CODE-PR-08
+import { ReviewComments, reviewLineNote, useReviewComments } from "./ReviewComments"; // CODE-PR-08
 import { MeasureLedger } from "./MeasureLedger";
 import { PullRequestChecks } from "./PullRequestChecks";
 import { Stack } from "./layout";
@@ -29,6 +29,8 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
   const [confirming, setConfirming] = useState<"push" | "pr" | null>(null);
   const [openPath, setOpenPath] = useState<string | null | undefined>(undefined);
   const comment = useLineComment(session);
+  const reviews = useReviewComments(session);
+  const lineNote = reviewLineNote(reviews);
   const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at], queryFn: () => codeApi.changes(session.id), retry: false });
   const { files, additions, deletions } = session.changes;
   const hosted = session.repo.kind === "github" || session.repo.kind === "gitea";
@@ -54,7 +56,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
             <span className="min-w-0 flex-1 truncate text-start font-mono">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</span>
             {changes.data?.available ? <span className="shrink-0 tabular-nums"><span className="text-[color:var(--pro-add,var(--muted-foreground))]">+{file.additions}</span> <span className="text-[color:var(--pro-del,var(--muted-foreground))]">-{file.deletions}</span></span> : null}
           </Button>
-          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} /><ReviewComments session={session} path={file.path} /></div> : null}
+          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} renderLineNote={lineNote} /><ReviewComments data={reviews} path={file.path} lines={lines} /></div> : null}
         </li>;
       })}
     </ul>
