@@ -1429,11 +1429,21 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr "{ok} of {total} updated. {failed} did not work."
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:17
+msgid "{percent}% of the {limit} used"
+msgstr "{percent}% of the {limit} used"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusApps.tsx:82
 #: src/shell/pages/status/StatusApps.tsx:95
 #: src/shell/pages/status/StatusComponents.tsx:136
 msgid "{percent}% uptime"
 msgstr "{percent}% uptime"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:17
+msgid "{percent}% used"
+msgstr "{percent}% used"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:139
@@ -4929,7 +4939,7 @@ msgstr "Authenticator setup QR code"
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:79
 #: src/shell/composer/composerPick.ts:82
-#: src/shell/composer/composerPickerGroups.ts:42
+#: src/shell/composer/composerPickerGroups.ts:52
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -12911,7 +12921,7 @@ msgid "Effects"
 msgstr "Effects"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:22
+#: src/shell/composer/composerPickerGroups.ts:32
 msgid "Effort"
 msgstr "Effort"
 
@@ -20062,7 +20072,7 @@ msgstr "Lets your key connect through your Tailscale when you are out."
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:45
 #: src/shell/ChatWorkspaceControls.tsx:55
-#: src/shell/composer/composerPickerGroups.ts:21
+#: src/shell/composer/composerPickerGroups.ts:31
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Level"
@@ -23077,7 +23087,7 @@ msgid "Mode"
 msgstr "Mode"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:21
+#: src/shell/composer/composerPickerGroups.ts:31
 #: src/shell/library/LibraryViewer.tsx:160
 #: src/shell/pages/EnginesPage.tsx:40
 msgid "Model"
@@ -26604,7 +26614,7 @@ msgid "On this device only"
 msgstr "On this device only"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:43
+#: src/shell/composer/composerPickerGroups.ts:53
 msgid "On this Home"
 msgstr "On this Home"
 
@@ -27503,7 +27513,7 @@ msgid "setting.coding.max_external_sessions.label"
 msgstr "Outside agent limit"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:44
+#: src/shell/composer/composerPickerGroups.ts:54
 msgid "Outside agents"
 msgstr "Outside agents"
 
@@ -27910,7 +27920,7 @@ msgid "area.Performance"
 msgstr "Performance"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:24
+#: src/shell/composer/composerPickerGroups.ts:34
 msgid "Permissions"
 msgstr "Permissions"
 
@@ -33323,7 +33333,7 @@ msgid "setting.podcasts.skip.sponsor.default.help"
 msgstr "Set the household default for sponsor segments in podcast episodes."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:11
+#: src/shell/composer/composerPickerGroups.ts:21
 msgid "Set up"
 msgstr "Set up"
 
@@ -44969,7 +44979,7 @@ msgid "setting.notifications.read_aloud.help"
 msgstr "Your companion can say a short notice out loud on the screen or robot you used last. Never while you are talking, in quiet hours, or more than 3 times in 10 minutes."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:42
+#: src/shell/composer/composerPickerGroups.ts:52
 msgid "your companion decides"
 msgstr "your companion decides"
 

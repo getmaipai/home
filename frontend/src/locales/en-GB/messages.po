@@ -1425,10 +1425,20 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:17
+msgid "{percent}% of the {limit} used"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusApps.tsx:82
 #: src/shell/pages/status/StatusApps.tsx:95
 #: src/shell/pages/status/StatusComponents.tsx:136
 msgid "{percent}% uptime"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:17
+msgid "{percent}% used"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4926,7 +4936,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:79
 #: src/shell/composer/composerPick.ts:82
-#: src/shell/composer/composerPickerGroups.ts:42
+#: src/shell/composer/composerPickerGroups.ts:52
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -12908,7 +12918,7 @@ msgid "Effects"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:22
+#: src/shell/composer/composerPickerGroups.ts:32
 msgid "Effort"
 msgstr ""
 
@@ -20059,7 +20069,7 @@ msgstr ""
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:45
 #: src/shell/ChatWorkspaceControls.tsx:55
-#: src/shell/composer/composerPickerGroups.ts:21
+#: src/shell/composer/composerPickerGroups.ts:31
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr ""
@@ -23064,7 +23074,7 @@ msgid "Mode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:21
+#: src/shell/composer/composerPickerGroups.ts:31
 #: src/shell/library/LibraryViewer.tsx:160
 #: src/shell/pages/EnginesPage.tsx:40
 msgid "Model"
@@ -26591,7 +26601,7 @@ msgid "On this device only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:43
+#: src/shell/composer/composerPickerGroups.ts:53
 msgid "On this Home"
 msgstr ""
 
@@ -27490,7 +27500,7 @@ msgid "setting.coding.max_external_sessions.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:44
+#: src/shell/composer/composerPickerGroups.ts:54
 msgid "Outside agents"
 msgstr ""
 
@@ -27897,7 +27907,7 @@ msgid "area.Performance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:24
+#: src/shell/composer/composerPickerGroups.ts:34
 msgid "Permissions"
 msgstr ""
 
@@ -33310,7 +33320,7 @@ msgid "setting.podcasts.skip.sponsor.default.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:11
+#: src/shell/composer/composerPickerGroups.ts:21
 msgid "Set up"
 msgstr ""
 
@@ -44956,7 +44966,7 @@ msgid "setting.notifications.read_aloud.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:42
+#: src/shell/composer/composerPickerGroups.ts:52
 msgid "your companion decides"
 msgstr ""
 
