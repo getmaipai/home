@@ -185,13 +185,11 @@ describe("R10: the agent's version and the work folder", () => {
   // The hub sandbox runs whatever Pi the image holds: no version check exists on that path (nothing reads CODE_AGENT_MANIFEST.pi against the machine). Needed in
   // lib/codingPi.ts before the first round: run `pi --version` once per machine and throw new CodingTurnError("agent_unverified") on a mismatch; the copy line already exists.
   test.todo("the hub sandbox refuses a Pi of the wrong version with the agent_unverified sentence");
-  // Disk full: no code looks for it. A Pi that dies on a full disk reads as agent_exit ("The coding agent quit unexpectedly. Tap Retry."), which sends the person to a retry
-  // that fails the same way. Needed: lib/codingPi.ts:201 add `/ENOSPC|No space left/.test(stderr) ? "disk_full" :` before gateway_unreachable, and in lib/codingFailureCopy.ts
-  //   disk_full: "The work folder is full, so nothing was saved. Free some space on this computer, then tap Retry.",
-  test.todo("a full work folder reads as a plain sentence with the next step");
-  test("today a full disk reads as the generic quit sentence (pinned so the change above shows up here)", async () => {
+  // Disk full: lib/codingLocalFailureCopy.ts finds "No space left on device" in the agent's output and gives it its own sentence (more cases in code_local_r10_more.test.ts).
+  test("a full work folder reads as a plain sentence with the next step, not as the agent quitting", async () => {
     const seen = await failedTurn({ stderr: "ENOSPC: no space left on device", exit: 1 });
-    expect(seen.failure).toBe(CODING_FAILURE_COPY.agent_exit);
+    expect(seen.failure).toBe("The session's work folder is full, so the agent could not save its work. Free up room on this computer or delete files from the session, then tap Retry.");
+    expect(barProblems(seen.failure!)).toEqual([]);
   });
 });
 
