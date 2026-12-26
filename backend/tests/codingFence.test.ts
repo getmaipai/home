@@ -80,10 +80,8 @@ describe("network", () => {
 });
 
 describe("pin", () => {
-  test("the runtime the fence names is the one the install pins, in the add-on and in the dev dependency", () => {
+  test("the runtime the fence names is the one Home's status check expects, and the dev dependency (Home installs nothing; the Stack does)", () => {
     expect(FENCE_RUNTIME).toEqual({ ...FENCE_PART });
-    const pins = JSON.parse(readFileSync(join(import.meta.dir, "..", "src", "lib", "acpPins", "package.json"), "utf8"));
-    expect(pins.dependencies[FENCE_PART.pkg]).toBe(FENCE_PART.version);
     const dev = JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8"));
     expect(dev.devDependencies[FENCE_PART.pkg]).toBe(FENCE_PART.version);
   });

@@ -21290,6 +21290,25 @@
                         ],
                         "default": "ask"
                       },
+                      "worker": {
+                        "type": "string",
+                        "enum": [
+                          "local",
+                          "claude-code",
+                          "codex",
+                          "claude-api"
+                        ]
+                      },
+                      "model_id": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]*$"
+                      },
+                      "effort": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                      },
                       "tier": {
                         "type": "string",
                         "enum": [
@@ -48755,6 +48774,254 @@
           },
           "503": {
             "description": "The engine is not answering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/sessions/{id}/commands": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The outside agent's own slash commands for this session, as the program listed them on its latest turn",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Names, descriptions and hints. home_owns_name is true when Home has a command with the same name: Home's wins and the composer hides the agent's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "worker": {
+                      "type": "string"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "hint": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "home_owns_name": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "description",
+                          "hint",
+                          "home_owns_name"
+                        ]
+                      }
+                    },
+                    "note": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "worker",
+                    "available",
+                    "commands",
+                    "note"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/sessions/{id}/context-files": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The instruction files in the session's folder the agent reads itself, and whether the person's own MCP tools are set up (yes or no per agent)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Relative paths inside the session's folder only. mcp says whether the person's own config home holds at least one MCP server for each agent; nothing about what it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "worker": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "read_by": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "claude-code",
+                                "codex"
+                              ]
+                            }
+                          },
+                          "read_by_this_session": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "read_by",
+                          "read_by_this_session"
+                        ]
+                      }
+                    },
+                    "mcp": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "worker": {
+                            "type": "string",
+                            "enum": [
+                              "claude-code",
+                              "codex"
+                            ]
+                          },
+                          "present": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "worker",
+                          "present"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "worker",
+                    "files",
+                    "mcp"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -84101,6 +84368,25 @@
                     ],
                     "default": "ask"
                   },
+                  "worker": {
+                    "type": "string",
+                    "enum": [
+                      "local",
+                      "claude-code",
+                      "codex",
+                      "claude-api"
+                    ]
+                  },
+                  "model_id": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]*$"
+                  },
+                  "effort": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  },
                   "tier": {
                     "type": "string",
                     "enum": [
@@ -84244,7 +84530,8 @@
                         "ask",
                         "auto_edit",
                         "unattended",
-                        "measure_first"
+                        "measure_first",
+                        "full_access"
                       ]
                     },
                     "state": {
@@ -84619,6 +84906,21 @@
                         "claude_helper"
                       ]
                     },
+                    "usage_with_children": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -84637,6 +84939,9 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "needs_reconnect": {
+                      "type": "boolean"
                     },
                     "reviews_waiting": {
                       "type": "number"
@@ -84660,11 +84965,13 @@
                     "tests",
                     "parent_session_id",
                     "agent_kind",
+                    "usage_with_children",
                     "pinned_at",
                     "archived_at",
                     "unread",
                     "failure",
                     "waiting_reason",
+                    "needs_reconnect",
                     "reviews_waiting"
                   ],
                   "additionalProperties": false
@@ -84810,7 +85117,8 @@
                           "ask",
                           "auto_edit",
                           "unattended",
-                          "measure_first"
+                          "measure_first",
+                          "full_access"
                         ]
                       },
                       "state": {
@@ -85185,6 +85493,21 @@
                           "claude_helper"
                         ]
                       },
+                      "usage_with_children": {
+                        "type": "object",
+                        "properties": {
+                          "input_tokens": {
+                            "type": "number"
+                          },
+                          "output_tokens": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "input_tokens",
+                          "output_tokens"
+                        ]
+                      },
                       "pinned_at": {
                         "type": "string",
                         "nullable": true
@@ -85203,6 +85526,9 @@
                       "waiting_reason": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "needs_reconnect": {
+                        "type": "boolean"
                       },
                       "reviews_waiting": {
                         "type": "number"
@@ -85226,11 +85552,13 @@
                       "tests",
                       "parent_session_id",
                       "agent_kind",
+                      "usage_with_children",
                       "pinned_at",
                       "archived_at",
                       "unread",
                       "failure",
                       "waiting_reason",
+                      "needs_reconnect",
                       "reviews_waiting"
                     ],
                     "additionalProperties": false
@@ -85569,6 +85897,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "outside_notice": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "context_meter": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "used": {
+                          "type": "number"
+                        },
+                        "size": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "size"
+                      ]
+                    },
                     "session": {
                       "type": "object",
                       "properties": {
@@ -85643,7 +85991,8 @@
                             "ask",
                             "auto_edit",
                             "unattended",
-                            "measure_first"
+                            "measure_first",
+                            "full_access"
                           ]
                         },
                         "state": {
@@ -86018,6 +86367,21 @@
                             "claude_helper"
                           ]
                         },
+                        "usage_with_children": {
+                          "type": "object",
+                          "properties": {
+                            "input_tokens": {
+                              "type": "number"
+                            },
+                            "output_tokens": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "input_tokens",
+                            "output_tokens"
+                          ]
+                        },
                         "pinned_at": {
                           "type": "string",
                           "nullable": true
@@ -86036,6 +86400,9 @@
                         "waiting_reason": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "needs_reconnect": {
+                          "type": "boolean"
                         },
                         "reviews_waiting": {
                           "type": "number"
@@ -86143,11 +86510,13 @@
                         "tests",
                         "parent_session_id",
                         "agent_kind",
+                        "usage_with_children",
                         "pinned_at",
                         "archived_at",
                         "unread",
                         "failure",
                         "waiting_reason",
+                        "needs_reconnect",
                         "reviews_waiting",
                         "ledger",
                         "not_verified",
@@ -86169,11 +86538,25 @@
                         "line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "reason": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "household_external_cap",
+                            "person_external_cap",
+                            "household_cap",
+                            "person_cap",
+                            "local_tier",
+                            "queue",
+                            null
+                          ]
                         }
                       },
                       "required": [
                         "turn_id",
-                        "line"
+                        "line",
+                        "reason"
                       ]
                     },
                     "requests": {
@@ -86186,11 +86569,131 @@
                           },
                           "effect": {
                             "type": "string"
+                          },
+                          "child_session_id": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "request_id",
                           "effect"
+                        ]
+                      }
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "session_id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "worker": {
+                            "type": "string",
+                            "enum": [
+                              "local",
+                              "claude-code",
+                              "codex",
+                              "claude-api"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "delegate",
+                              "helper",
+                              "review"
+                            ]
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "usage": {
+                            "type": "object",
+                            "properties": {
+                              "input_tokens": {
+                                "type": "number"
+                              },
+                              "output_tokens": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "input_tokens",
+                              "output_tokens"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "last_activity_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "session_id",
+                          "title",
+                          "worker",
+                          "kind",
+                          "state",
+                          "usage",
+                          "created_at",
+                          "last_activity_at"
+                        ]
+                      }
+                    },
+                    "helpers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "helper_id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "task": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "running",
+                              "done",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "summary": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "child_session_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "started_at": {
+                            "type": "string"
+                          },
+                          "ended_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "helper_id",
+                          "name",
+                          "task",
+                          "state",
+                          "summary",
+                          "child_session_id",
+                          "started_at",
+                          "ended_at"
                         ]
                       }
                     },
@@ -86291,10 +86794,14 @@
                     }
                   },
                   "required": [
+                    "outside_notice",
+                    "context_meter",
                     "session",
                     "coding_notice",
                     "waiting",
                     "requests",
+                    "children",
+                    "helpers",
                     "queued_messages",
                     "queued",
                     "speaker",
@@ -86479,7 +86986,8 @@
                       "plan",
                       "ask",
                       "auto_edit",
-                      "measure_first"
+                      "measure_first",
+                      "full_access"
                     ]
                   },
                   "confirm": {
@@ -86499,7 +87007,7 @@
         },
         "responses": {
           "200": {
-            "description": "The session with its new mode.",
+            "description": "The session with its new mode. A switch to Full access also carries `mode_warning`, the one line to show.",
             "content": {
               "application/json": {
                 "schema": {
@@ -86576,7 +87084,8 @@
                         "ask",
                         "auto_edit",
                         "unattended",
-                        "measure_first"
+                        "measure_first",
+                        "full_access"
                       ]
                     },
                     "state": {
@@ -86951,6 +87460,21 @@
                         "claude_helper"
                       ]
                     },
+                    "usage_with_children": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -86970,8 +87494,14 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "needs_reconnect": {
+                      "type": "boolean"
+                    },
                     "reviews_waiting": {
                       "type": "number"
+                    },
+                    "mode_warning": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -86992,11 +87522,13 @@
                     "tests",
                     "parent_session_id",
                     "agent_kind",
+                    "usage_with_children",
                     "pinned_at",
                     "archived_at",
                     "unread",
                     "failure",
                     "waiting_reason",
+                    "needs_reconnect",
                     "reviews_waiting"
                   ],
                   "additionalProperties": false
@@ -87176,7 +87708,8 @@
                         "ask",
                         "auto_edit",
                         "unattended",
-                        "measure_first"
+                        "measure_first",
+                        "full_access"
                       ]
                     },
                     "state": {
@@ -87551,6 +88084,21 @@
                         "claude_helper"
                       ]
                     },
+                    "usage_with_children": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -87569,6 +88117,9 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "needs_reconnect": {
+                      "type": "boolean"
                     },
                     "reviews_waiting": {
                       "type": "number"
@@ -87592,11 +88143,13 @@
                     "tests",
                     "parent_session_id",
                     "agent_kind",
+                    "usage_with_children",
                     "pinned_at",
                     "archived_at",
                     "unread",
                     "failure",
                     "waiting_reason",
+                    "needs_reconnect",
                     "reviews_waiting"
                   ],
                   "additionalProperties": false
@@ -87771,7 +88324,8 @@
                         "ask",
                         "auto_edit",
                         "unattended",
-                        "measure_first"
+                        "measure_first",
+                        "full_access"
                       ]
                     },
                     "state": {
@@ -88146,6 +88700,21 @@
                         "claude_helper"
                       ]
                     },
+                    "usage_with_children": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -88164,6 +88733,9 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "needs_reconnect": {
+                      "type": "boolean"
                     },
                     "reviews_waiting": {
                       "type": "number"
@@ -88187,11 +88759,13 @@
                     "tests",
                     "parent_session_id",
                     "agent_kind",
+                    "usage_with_children",
                     "pinned_at",
                     "archived_at",
                     "unread",
                     "failure",
                     "waiting_reason",
+                    "needs_reconnect",
                     "reviews_waiting"
                   ],
                   "additionalProperties": false
@@ -88366,7 +88940,8 @@
                         "ask",
                         "auto_edit",
                         "unattended",
-                        "measure_first"
+                        "measure_first",
+                        "full_access"
                       ]
                     },
                     "state": {
@@ -88741,6 +89316,21 @@
                         "claude_helper"
                       ]
                     },
+                    "usage_with_children": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -88759,6 +89349,9 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "needs_reconnect": {
+                      "type": "boolean"
                     },
                     "reviews_waiting": {
                       "type": "number"
@@ -88782,11 +89375,13 @@
                     "tests",
                     "parent_session_id",
                     "agent_kind",
+                    "usage_with_children",
                     "pinned_at",
                     "archived_at",
                     "unread",
                     "failure",
                     "waiting_reason",
+                    "needs_reconnect",
                     "reviews_waiting"
                   ],
                   "additionalProperties": false
@@ -88961,7 +89556,8 @@
                         "ask",
                         "auto_edit",
                         "unattended",
-                        "measure_first"
+                        "measure_first",
+                        "full_access"
                       ]
                     },
                     "state": {
@@ -89336,6 +89932,21 @@
                         "claude_helper"
                       ]
                     },
+                    "usage_with_children": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -89354,6 +89965,9 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "needs_reconnect": {
+                      "type": "boolean"
                     },
                     "reviews_waiting": {
                       "type": "number"
@@ -89377,11 +89991,13 @@
                     "tests",
                     "parent_session_id",
                     "agent_kind",
+                    "usage_with_children",
                     "pinned_at",
                     "archived_at",
                     "unread",
                     "failure",
                     "waiting_reason",
+                    "needs_reconnect",
                     "reviews_waiting"
                   ],
                   "additionalProperties": false
@@ -89538,7 +90154,8 @@
                         "ask",
                         "auto_edit",
                         "unattended",
-                        "measure_first"
+                        "measure_first",
+                        "full_access"
                       ]
                     },
                     "state": {
@@ -89913,6 +90530,21 @@
                         "claude_helper"
                       ]
                     },
+                    "usage_with_children": {
+                      "type": "object",
+                      "properties": {
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ]
+                    },
                     "pinned_at": {
                       "type": "string",
                       "nullable": true
@@ -89931,6 +90563,9 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "needs_reconnect": {
+                      "type": "boolean"
                     },
                     "reviews_waiting": {
                       "type": "number"
@@ -89954,11 +90589,13 @@
                     "tests",
                     "parent_session_id",
                     "agent_kind",
+                    "usage_with_children",
                     "pinned_at",
                     "archived_at",
                     "unread",
                     "failure",
                     "waiting_reason",
+                    "needs_reconnect",
                     "reviews_waiting"
                   ],
                   "additionalProperties": false
@@ -90242,6 +90879,73 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200000
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "image"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "mime": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "data": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 13981022
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "mime",
+                            "data"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "file"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "path": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1000
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "path"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "maxItems": 5
                   }
                 },
                 "required": [
@@ -90276,6 +90980,10 @@
                     },
                     "position": {
                       "type": "number"
+                    },
+                    "attachment_notice": {
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -90409,6 +91117,246 @@
                       "created_at"
                     ]
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session is busy, or Code is not ready to run a message (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/sessions/{id}/send-to-agent": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Send one companion answer to the agent, labeled (the only way companion words reach it)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "part_index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                  }
+                },
+                "required": [
+                  "message_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "A turn started or queued, or the text waits in the session's queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "turn_id": {
+                      "type": "string"
+                    },
+                    "tier": {
+                      "type": "string",
+                      "enum": [
+                        "standard",
+                        "boost",
+                        "max"
+                      ]
+                    },
+                    "queued_message_id": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session is busy, or Code is not ready to run a message (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/sessions/{id}/add-to-project": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Copy one companion picture into the session workspace (only on this action)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "part_index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                  }
+                },
+                "required": [
+                  "message_id",
+                  "part_index"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The project-relative path of the copied file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
                 }
               }
             }
@@ -93954,6 +94902,451 @@
         }
       }
     },
+    "/api/code/accounts/{agent}/connect": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Start the program's own sign-in inside my own config home; returns the link and one-time code to finish it on my phone (Home types and keeps no credential). One attempt at a time; a second call returns the one running",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "claude_code",
+                "codex"
+              ]
+            },
+            "required": true,
+            "name": "agent",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attempt: state waiting carries the link and code; failed and timed_out carry a plain message; terminal_required means the sign-in is done in a terminal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "idle",
+                        "starting",
+                        "waiting",
+                        "signed_in",
+                        "failed",
+                        "timed_out",
+                        "cancelled",
+                        "terminal_required"
+                      ]
+                    },
+                    "url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "code": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "command": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "url",
+                    "code",
+                    "expires_at",
+                    "message",
+                    "command"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Poll my sign-in attempt for this program (state, link and code while waiting, a plain message when it ended)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "claude_code",
+                "codex"
+              ]
+            },
+            "required": true,
+            "name": "agent",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attempt now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "idle",
+                        "starting",
+                        "waiting",
+                        "signed_in",
+                        "failed",
+                        "timed_out",
+                        "cancelled",
+                        "terminal_required"
+                      ]
+                    },
+                    "url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "code": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "command": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "url",
+                    "code",
+                    "expires_at",
+                    "message",
+                    "command"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Disconnect my account for this program: removes only my own config home for it",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "claude_code",
+                "codex"
+              ]
+            },
+            "required": true,
+            "name": "agent",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The state after.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "claude_code",
+                        "codex",
+                        "claude_api",
+                        "openai_api"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "login",
+                        "api_key"
+                      ]
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "not_set_up",
+                        "not_installed",
+                        "not_checked"
+                      ]
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/accounts/{agent}/connect/cancel": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Stop my unfinished sign-in attempt for this program",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "claude_code",
+                "codex"
+              ]
+            },
+            "required": true,
+            "name": "agent",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attempt after.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "idle",
+                        "starting",
+                        "waiting",
+                        "signed_in",
+                        "failed",
+                        "timed_out",
+                        "cancelled",
+                        "terminal_required"
+                      ]
+                    },
+                    "url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "code": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "command": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "url",
+                    "code",
+                    "expires_at",
+                    "message",
+                    "command"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/accounts/people": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Admin: which adults have connected Claude Code and Codex, yes or no per person (never usage, sessions or titles)",
+        "responses": {
+          "200": {
+            "description": "Connected or not.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "person_id": {
+                            "type": "string"
+                          },
+                          "claude_code": {
+                            "type": "boolean",
+                            "nullable": true
+                          },
+                          "codex": {
+                            "type": "boolean",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "person_id",
+                          "claude_code",
+                          "codex"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "people"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/accounts/usage": {
       "get": {
         "tags": [
@@ -94303,6 +95696,2222 @@
           },
           "403": {
             "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/admin/outside": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Admin: which adults may use each outside coding agent (yes or no), their permission ceiling and session cap",
+        "responses": {
+          "200": {
+            "description": "Per person.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "person_id": {
+                            "type": "string"
+                          },
+                          "claude_code": {
+                            "type": "boolean"
+                          },
+                          "codex": {
+                            "type": "boolean"
+                          },
+                          "claude_api": {
+                            "type": "boolean"
+                          },
+                          "max_mode": {
+                            "type": "string",
+                            "enum": [
+                              "plan",
+                              "ask",
+                              "auto_edit",
+                              "unattended",
+                              "full_access"
+                            ]
+                          },
+                          "max_external_sessions": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "person_id",
+                          "claude_code",
+                          "codex",
+                          "claude_api",
+                          "max_mode",
+                          "max_external_sessions"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "people"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/admin/outside/{person_id}": {
+      "put": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Admin: set which outside agents an adult may use, the highest permission mode and their session cap",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "person_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "claude-code",
+                        "codex",
+                        "claude-api"
+                      ]
+                    }
+                  },
+                  "max_mode": {
+                    "type": "string",
+                    "enum": [
+                      "plan",
+                      "ask",
+                      "auto_edit",
+                      "unattended",
+                      "full_access"
+                    ]
+                  },
+                  "max_external_sessions": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 1,
+                    "maximum": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved controls.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "person_id": {
+                      "type": "string"
+                    },
+                    "claude_code": {
+                      "type": "boolean"
+                    },
+                    "codex": {
+                      "type": "boolean"
+                    },
+                    "claude_api": {
+                      "type": "boolean"
+                    },
+                    "max_mode": {
+                      "type": "string",
+                      "enum": [
+                        "plan",
+                        "ask",
+                        "auto_edit",
+                        "unattended",
+                        "full_access"
+                      ]
+                    },
+                    "max_external_sessions": {
+                      "type": "number",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "person_id",
+                    "claude_code",
+                    "codex",
+                    "claude_api",
+                    "max_mode",
+                    "max_external_sessions"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid, or not an adult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/admin/outside/counts": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Admin: how many messages went to each outside provider per day, and their total size (no person, no session, no content)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "sends": {
+                          "type": "number"
+                        },
+                        "bytes": {
+                          "type": "number"
+                        },
+                        "attachments": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "sends",
+                        "bytes",
+                        "attachments"
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string"
+                          },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "anthropic",
+                              "openai"
+                            ]
+                          },
+                          "sends": {
+                            "type": "number"
+                          },
+                          "bytes": {
+                            "type": "number"
+                          },
+                          "attachments": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "provider",
+                          "sends",
+                          "bytes",
+                          "attachments"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "totals",
+                    "days"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/outside/sends": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "My sends to outside coding agents: session, worker, provider, time and size (never the message)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "session_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sends": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "person_id": {
+                            "type": "string"
+                          },
+                          "session_id": {
+                            "type": "string"
+                          },
+                          "worker": {
+                            "type": "string",
+                            "enum": [
+                              "claude-code",
+                              "codex",
+                              "claude-api"
+                            ]
+                          },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "anthropic",
+                              "openai"
+                            ]
+                          },
+                          "bytes": {
+                            "type": "number"
+                          },
+                          "attachments": {
+                            "type": "number"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "provenance": {
+                            "type": "string"
+                          },
+                          "hlc": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "person_id",
+                          "session_id",
+                          "worker",
+                          "provider",
+                          "bytes",
+                          "attachments",
+                          "at",
+                          "provenance",
+                          "hlc"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "sends"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/workers/codex/options": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The models, effort levels and limits Codex offers this person, read from the Codex program itself",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "fresh",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Codex's own lists. A state other than ready comes with a line that says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "not_signed_in",
+                        "offline",
+                        "not_installed",
+                        "wrong_version",
+                        "not_responding"
+                      ]
+                    },
+                    "line": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "efforts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "current": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "effort": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "model",
+                        "effort"
+                      ]
+                    },
+                    "limits": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "windows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "window": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "used_percent": {
+                                "type": "number"
+                              },
+                              "window_minutes": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "resets_at": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "window",
+                              "label",
+                              "used_percent",
+                              "window_minutes",
+                              "resets_at"
+                            ]
+                          }
+                        },
+                        "exhausted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "windows",
+                        "exhausted"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "line",
+                    "models",
+                    "efforts",
+                    "current",
+                    "limits"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/workers/codex/sessions/{id}/choice": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The model and effort chosen for a Codex session, and its context meter",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The choice; null means Codex's own default.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "effort": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "context": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "used": {
+                          "type": "number"
+                        },
+                        "size": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "size"
+                      ]
+                    },
+                    "context_line": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "effort",
+                    "context",
+                    "context_line"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Choose the model and effort for a Codex session; it applies at the next message",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "effort": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored choice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "effort": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "context": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "used": {
+                          "type": "number"
+                        },
+                        "size": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "size"
+                      ]
+                    },
+                    "context_line": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "effort",
+                    "context",
+                    "context_line"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/workers/claude-code/sessions/{id}/choice": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The model and effort chosen for a Claude Code session, what the program offered, and its context meter",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The choice; null means the program's own default.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "model_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "effort": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "efforts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "values": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "values"
+                        ]
+                      }
+                    },
+                    "context": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "used": {
+                          "type": "number"
+                        },
+                        "size": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "size"
+                      ]
+                    },
+                    "context_line": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "model_id",
+                    "effort",
+                    "models",
+                    "efforts",
+                    "context",
+                    "context_line"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Change the model or effort of a Claude Code session; it applies from the next message",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]*$"
+                  },
+                  "effort": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 60,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The choice after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "model_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "effort": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "efforts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "values": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "values"
+                        ]
+                      }
+                    },
+                    "context": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "used": {
+                          "type": "number"
+                        },
+                        "size": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "size"
+                      ]
+                    },
+                    "context_line": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "model_id",
+                    "effort",
+                    "models",
+                    "efforts",
+                    "context",
+                    "context_line"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/agents": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Whether the Codex and Claude Code helpers, their sandbox and the secret check are installed on this home",
+        "responses": {
+          "200": {
+            "description": "Status in plain words; line says what to do when not ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "not_installed",
+                        "ready",
+                        "incomplete"
+                      ]
+                    },
+                    "line": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "action": {
+                      "nullable": true
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "workers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "worker": {
+                            "type": "string",
+                            "enum": [
+                              "claude-code",
+                              "codex",
+                              "fence",
+                              "gitleaks"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "installed": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "worker",
+                          "name",
+                          "installed"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "line",
+                    "action",
+                    "description",
+                    "workers"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/sessions/{id}/children": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Start a helper session of this session (its own worktree and lane; one level, at most the household's helper limit)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "worker": {
+                    "type": "string",
+                    "enum": [
+                      "local",
+                      "claude-code",
+                      "codex",
+                      "claude-api"
+                    ],
+                    "default": "local"
+                  },
+                  "brief": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+                  },
+                  "effort": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "delegate",
+                      "review"
+                    ],
+                    "default": "delegate"
+                  }
+                },
+                "required": [
+                  "brief"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The helper, its first turn and its worktree (null when the session is not in a project).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "child": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^csess-[a-z0-9]{6,}$"
+                        },
+                        "person_id": {
+                          "type": "string",
+                          "pattern": "^person-[a-z0-9]{6,}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "repo": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "github",
+                                "gitea",
+                                "hub_folder",
+                                "none"
+                              ]
+                            },
+                            "connection_id": {
+                              "type": "string",
+                              "pattern": "^gitc-[a-z0-9]{6,}$",
+                              "description": "The git-connection used for github and gitea repositories."
+                            },
+                            "full_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "description": "owner/name on the git host."
+                            },
+                            "path": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500,
+                              "description": "Relative path inside the household folder, for hub_folder."
+                            },
+                            "base_branch": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "work_branch": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "base_branch",
+                            "work_branch"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "environment_id": {
+                          "type": "string",
+                          "pattern": "^cenv-[a-z0-9]{6,}$"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "plan",
+                            "ask",
+                            "auto_edit",
+                            "unattended",
+                            "measure_first",
+                            "full_access"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "queued",
+                            "starting",
+                            "working",
+                            "needs_you",
+                            "idle",
+                            "paused",
+                            "done",
+                            "failed",
+                            "blocked",
+                            "archived"
+                          ]
+                        },
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "standard",
+                            "boost",
+                            "max"
+                          ],
+                          "default": "standard",
+                          "description": "The person's stored choice. Switching writes it at once and takes effect at the next turn, never in the middle of one. Reduced is applied by the system only and is never stored here."
+                        },
+                        "network": {
+                          "type": "object",
+                          "properties": {
+                            "policy": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "hosts"
+                              ],
+                              "description": "none: the sandbox reaches only the gateway. hosts: it also reaches the listed hosts through the egress proxy."
+                            },
+                            "hosts": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 253,
+                                "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "policy",
+                            "hosts"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "mounts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^file-[a-z0-9]{6,}$"
+                          },
+                          "description": "Household storage file ids mounted read only."
+                        },
+                        "model_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                          "description": "Provenance written by Home from the Stack's reply: the catalog id of the model that answered the last turn. Absent before the first turn. Never a choice and never read to pick a model."
+                        },
+                        "usage": {
+                          "type": "object",
+                          "properties": {
+                            "input_tokens": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "output_tokens": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "input_tokens",
+                            "output_tokens"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "changes": {
+                          "type": "object",
+                          "properties": {
+                            "files": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "additions": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "deletions": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "files",
+                            "additions",
+                            "deletions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "pull_request": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "number": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "draft": {
+                                  "type": "boolean"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "merged",
+                                    "closed"
+                                  ]
+                                },
+                                "checks": {
+                                  "type": "object",
+                                  "properties": {
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "none",
+                                        "pending",
+                                        "passing",
+                                        "failing",
+                                        "unknown"
+                                      ]
+                                    },
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": [
+                                              "pending",
+                                              "passing",
+                                              "failing",
+                                              "skipped",
+                                              "unknown"
+                                            ]
+                                          },
+                                          "link": {
+                                            "type": "string",
+                                            "maxLength": 2000,
+                                            "format": "uri"
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "state"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "maxItems": 30
+                                    },
+                                    "checked_at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    }
+                                  },
+                                  "required": [
+                                    "state",
+                                    "items"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "number",
+                                "draft"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ]
+                        },
+                        "checkpoints": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "files": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "label",
+                              "files"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "last_activity_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "deleted_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ]
+                        },
+                        "trash_until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ]
+                        },
+                        "provenance": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "hlc": {
+                          "type": "string",
+                          "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
+                          "description": "Hybrid logical clock: wall_ms:counter:node."
+                        },
+                        "worker": {
+                          "type": "string",
+                          "enum": [
+                            "local",
+                            "claude-code",
+                            "codex",
+                            "claude-api"
+                          ],
+                          "description": "PHASE2-STREAM. Who does the work. Fixed for the life of the session; absent means local. Outside workers run the person's own signed-in program; the API worker uses a key the person enters, paid per token."
+                        },
+                        "model": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                          "description": "The model the person picked for an outside worker. Changeable between turns. Not the local `model_id`, which stays provenance only."
+                        },
+                        "effort": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ],
+                          "description": "Reasoning effort the person picked for the worker. Changeable between turns."
+                        },
+                        "parent": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "session_id": {
+                                  "type": "string",
+                                  "pattern": "^csess-[a-z0-9]{6,}$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "delegate",
+                                    "helper",
+                                    "review"
+                                  ],
+                                  "description": "delegate: a sub-session the parent started for part of the work. helper: a worker's native sub-agent shown as a child. review: a read-only check of the parent's changes."
+                                }
+                              },
+                              "required": [
+                                "session_id",
+                                "kind"
+                              ],
+                              "additionalProperties": false,
+                              "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
+                        },
+                        "tests": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "exit": {
+                              "type": "integer"
+                            },
+                            "summary": {
+                              "type": "string"
+                            },
+                            "command": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "exit",
+                            "summary",
+                            "command"
+                          ]
+                        },
+                        "parent_session_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "agent_kind": {
+                          "type": "string",
+                          "enum": [
+                            "local",
+                            "codex",
+                            "claude_code",
+                            "claude_helper"
+                          ]
+                        },
+                        "usage_with_children": {
+                          "type": "object",
+                          "properties": {
+                            "input_tokens": {
+                              "type": "number"
+                            },
+                            "output_tokens": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "input_tokens",
+                            "output_tokens"
+                          ]
+                        },
+                        "pinned_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "archived_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "unread": {
+                          "type": "boolean"
+                        },
+                        "failure": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "waiting_reason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needs_reconnect": {
+                          "type": "boolean"
+                        },
+                        "reviews_waiting": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "person_id",
+                        "title",
+                        "repo",
+                        "environment_id",
+                        "mode",
+                        "state",
+                        "network",
+                        "usage",
+                        "changes",
+                        "created_at",
+                        "last_activity_at",
+                        "provenance",
+                        "hlc",
+                        "tests",
+                        "parent_session_id",
+                        "agent_kind",
+                        "usage_with_children",
+                        "pinned_at",
+                        "archived_at",
+                        "unread",
+                        "failure",
+                        "waiting_reason",
+                        "needs_reconnect",
+                        "reviews_waiting"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "turn_id": {
+                      "type": "string"
+                    },
+                    "worktree": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "project_id": {
+                          "type": "string"
+                        },
+                        "session_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "branch": {
+                          "type": "string"
+                        },
+                        "base_branch": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "finished",
+                            "removed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "project_id",
+                        "session_id",
+                        "branch",
+                        "base_branch",
+                        "state"
+                      ],
+                      "additionalProperties": {
+                        "nullable": true
+                      }
+                    },
+                    "worktree_error": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "child",
+                    "turn_id",
+                    "worktree",
+                    "worktree_error"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The helper limit is reached, or the agent is not ready (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "This session's live helpers, with their state and tokens",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "session_id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "worker": {
+                            "type": "string",
+                            "enum": [
+                              "local",
+                              "claude-code",
+                              "codex",
+                              "claude-api"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "delegate",
+                              "helper",
+                              "review"
+                            ]
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "usage": {
+                            "type": "object",
+                            "properties": {
+                              "input_tokens": {
+                                "type": "number"
+                              },
+                              "output_tokens": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "input_tokens",
+                              "output_tokens"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "last_activity_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "session_id",
+                          "title",
+                          "worker",
+                          "kind",
+                          "state",
+                          "usage",
+                          "created_at",
+                          "last_activity_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "children"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The helper limit is reached, or the agent is not ready (the error says why and what to do)",
             "content": {
               "application/json": {
                 "schema": {
@@ -99190,6 +102799,16 @@
           },
           "429": {
             "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The secret check is not installed",
             "content": {
               "application/json": {
                 "schema": {

@@ -841,39 +841,61 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingAcpClient.ts` | AcpError, AcpClient |
 | `backend/src/lib/codingAcpCodex.ts` | codexOptionsOf, CODEX_CONFIG, codexChoiceSteps, codexModeFor, windowMinutes, codexLimitsOf |
 | `backend/src/lib/codingAgentDefaults.ts` | AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, agentContextTokens, TELEMETRY_OFF_ENV, agentEnv |
+| `backend/src/lib/codingAgentInstall.ts` | partFolderFor, platformKey, agentProgramPath, agentInstallStatus |
 | `backend/src/lib/codingAgentWindow.ts` | driverOf, openAgentWindow, closeAgentWindow |
 | `backend/src/lib/codingApply.ts` | ApplyRefusal, planApply, applyPlan, recoverApply, undoApply |
 | `backend/src/lib/codingApplyRecover.ts` | recoverAllApplies |
 | `backend/src/lib/codingApplySession.ts` | applyPlanFor, applyFor, undoFor |
+| `backend/src/lib/codingAttachmentStore.ts` | saveAttachments, loadAttachments, forgetAttachments, forgetSessionAttachments, savedAttachmentSessions |
+| `backend/src/lib/codingAttachments.ts` | MAX_ATTACHMENTS, MAX_IMAGE_BYTES, MAX_EMBEDDED_FILE_BYTES, IMAGE_MIMES, OUTSIDE_FOLDER_LINE, API_NO_PICTURES_LINE |
+| `backend/src/lib/codingBoundary.ts` | isCompanionPart, agentVisibleLine, agentVisibleThread |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf, UNATTENDED_EDIT_CAP |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
+| `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, bindCheckpointSeam, CHECKPOINT_MAX_FILES, CHECKPOINT_MAX_BYTES, TOO_BIG_LINE |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, SpawnChildInput, spawnChild, childrenOf |
-| `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, createComputerCodingAgent |
+| `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, codingModelName, sessionContext |
+| `backend/src/lib/codingContextFiles.ts` | instructionFilesIn, mcpPresenceFor, mcpPresence |
 | `backend/src/lib/codingDriver.ts` | AGENT_IN_TERMINAL, agentInTerminal, setAgentInTerminal |
 | `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
+| `backend/src/lib/codingFence.ts` | FENCE_RUNTIME, CODEX_FENCED_ENV, PROVIDER_HOSTS, FENCE_UNAVAILABLE_LINE, assertModeAllowed, assertConfigAllowed |
+| `backend/src/lib/codingFullAccess.ts` | __setFullAccessPolicyForTests, FULL_ACCESS_WARNING, FULL_ACCESS_OFF_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WORKER_LINE, FULL_ACCESS_ADULT_LINE |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
-| `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
+| `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, secretCheckTrouble, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
 | `backend/src/lib/codingHandoff.ts` | sessionHandoff |
 | `backend/src/lib/codingHealthIssue.ts` | syncCodingHealthIssue |
+| `backend/src/lib/codingHomeMcp.ts` | HOME_MCP_SERVER, homeMcpOffered, handleHomeMcpRequest |
 | `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, heldBytes |
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
 | `backend/src/lib/codingInstructions.ts` | MEASURE_FIRST_INSTRUCTIONS, voiceBlock, codingInstructions, measureFirstClosing |
 | `backend/src/lib/codingLedger.ts` | VERBS, emptyLedger, addEntry, notVerified, ledgerLines, parseLedgerLines |
+| `backend/src/lib/codingLocalAskTimeout.ts` | LOCAL_ASK_TIMEOUT_MS, __setLocalAskTimeoutForTests, ASK_TIMED_OUT_NOTICE, askTimeoutMs, startAskTimer, noteAskTimedOut |
+| `backend/src/lib/codingLocalCompact.ts` | LOCAL_COMPACT_REQUEST, LOCAL_COMPACT_COMMAND, LOCAL_COMPACT_EXTENSION, isLocalCompactRequest, withLocalCompact, markLocalCoder |
+| `backend/src/lib/codingLocalContext.ts` | recordLocalContext, localContextUsed, localContextMeter, __resetLocalContextForTests, observeLocal, mapLocalCompaction |
+| `backend/src/lib/codingLocalFailureCopy.ts` | LOCAL_FAILURE_COPY, localFailureLine, agentVersionLine, fullFolderInText, fullFolderInLine, fullFolderError |
+| `backend/src/lib/codingLocalNames.ts` | localDisplayName |
+| `backend/src/lib/codingLocalOrphan.ts` | setOwedStore, oweLeftoverStops, endLeftoverRuns, assertLeftoverEnded, destroyOrOwe |
+| `backend/src/lib/codingLocalTurnAttach.ts` | MAX_ATTACHMENTS, __setCodingImageInputForTests, codingModelReadsPictures, withLocalAttachments |
+| `backend/src/lib/codingLocalTurnMode.ts` | currentRoundMode, roundAllowances, localApprovalJson |
+| `backend/src/lib/codingLocalTurnSendNow.ts` | releaseAskForSendNow |
+| `backend/src/lib/codingLocalWatch.ts` | IDLE_REASON, DEFAULT_IDLE_MINUTES, __setIdleWatchForTests, idleMs, idleLine, runWithIdleWatch |
 | `backend/src/lib/codingMode.ts` | codingModeReadiness |
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
+| `backend/src/lib/codingNativeCommands.ts` | HOME_COMMANDS, recordNativeCommands, nativeCommandsOf, forgetNativeCommands, __resetNativeCommandsForTests, nativeCommandViews |
 | `backend/src/lib/codingNetworkAllowlist.ts` | NETWORK_ALLOWLIST_KEY, MAX_ALLOWED_HOSTS, DEFAULT_MODE_WARNING, parseNetworkAllowlist, householdAllowedHosts, allowedHostsForPerson |
-| `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, OPENCODE_CONFIG_HOME, OPENCODE_TOOL_DIR, ASK_PERSON_TOOL |
-| `backend/src/lib/codingOutside.ts` | outsideNoticeFor, setOutsideCredentialCheck, outsideCredentialReady, outsideSetupLine, recordContextMeter, contextMeterOf |
+| `backend/src/lib/codingOutside.ts` | outsideProviderOf, outsideNoticeFor, setOutsideCredentialCheck, setOutsideFenceCheck, outsideCredentialReady, setOutsidePolicyCheck |
+| `backend/src/lib/codingOutsideAdmin.ts` | OUTSIDE_WORKERS, MODE_ORDER, DEFAULT_OUTSIDE_MAX_MODE, outsidePolicyFor, outsideWorkerAllowed, modeWithinCeiling |
+| `backend/src/lib/codingOutsideAudit.ts` | PROVIDER_OF, recordOutsideSend, listOutsideSends, outsideSendCounts |
 | `backend/src/lib/codingOutsideCredentials.ts` | accountsCredentialCheck, primeOutsideLogins, codexLimitsPayload |
-| `backend/src/lib/codingOutsideLogin.ts` | __setLoginSpawnerForTests, startConnect, disconnect |
+| `backend/src/lib/codingOutsideLogin.ts` | __setLoginTimingForTests, __setLoginSpawnerForTests, startConnect, connectState, cancelConnect, disconnect |
 | `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
 | `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personHomeRoot, personAgentEnv, disconnectPersonLogin, personHomeFor |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, MAX_UNATTENDED_APPROVAL_ASKS, SANDBOX_PROMPT, CODE_AGENT_MANIFEST, mapPiEvent |
+| `backend/src/lib/codingPiLaunch.ts` | PI_EXTENSION, piArgv, PI_EXTENSION_FILES |
 | `backend/src/lib/codingProjectGit.ts` | ProjectGitError, validBranch, CHECKPOINT_REF_PREFIX, git, isRepoRoot, hasCommits |
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
 | `backend/src/lib/codingProjectNotes.ts` | NOTE_MAX, NOTE_LABEL, saveProjectNote, getProjectNote, undoProjectNote, removeProjectNote |
@@ -881,9 +903,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest |
 | `backend/src/lib/codingReadFromParts.ts` | codingReadFromPartsCounts, codingVerdictCountForTests, codingCompareStats, __setPartsReadFaultForTests, __resetPartsReadCountsForTests, readFromPartsPeek |
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
+| `backend/src/lib/codingReconnect.ts` | resumeAfterReconnect |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingReplay.ts` | REPLAY_SCRIPT, replayAgentServing, markReplayServing, createReplayAgent |
 | `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayChangesOf |
+| `backend/src/lib/codingRouting.ts` | SEND_TO_AGENT_LABEL, mayRouteToCode, defaultDecide, forcedRouteOf, routeMessage, appendCompanionAnswer |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
 | `backend/src/lib/codingSandboxEnds.ts` | owe, owed, owedFor, settled, failed |
@@ -911,6 +935,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingUnattended.ts` | nextAction, branchNameFor, commitMessageFor, isPushCommand |
 | `backend/src/lib/codingUpload.ts` | UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES, uploadToWorkspace |
 | `backend/src/lib/codingVoice.ts` | codingVoiceFor |
+| `backend/src/lib/codingWaitLine.ts` | waitKindOf, waitLine |
+| `backend/src/lib/codingWatchdog.ts` | __setWatchClockForTests, watchNow, watchTimer, watchClear, DEFAULT_TURN_QUIET_SECONDS, DEFAULT_ASK_EXPIRE_MINUTES |
 | `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, isDemoSession, sessionChanges, workspaceBranch, sessionTree, sessionFile |
 | `backend/src/lib/comingUp.ts` | listComingUp, createTimer, extendTimer, doneComingUp, snoozeComingUp |

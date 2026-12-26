@@ -12,6 +12,7 @@ import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
 import { createCodingSession } from "@/lib/codingSessions";
 import { appendCodingMessage, listCodingMessages } from "@/lib/codingTranscript";
+import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { activeTurnOf, codingQueueProvider, compactCodingSession, __resetCodingTurnsForTests, queuedMessages, registerCodingAgent, setCodingRuntime, submitTurn, turnFinished, turnState } from "@/lib/codingTurns";
 import { appendCompanionAnswer, routeMessage, sendToAgent, SEND_TO_AGENT_LABEL } from "@/lib/codingRouting";
 import { resetDb } from "./reset-db";
@@ -28,9 +29,9 @@ let restore: () => void = () => undefined;
 beforeEach(() => {
   resetDb(); restore = isolateQueueProvidersForTests(); __resetCodingTurnsForTests();
   setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); __setMissingCodingPieceForTests(null);
-  registerQueueProvider(codingQueueProvider);
+  registerQueueProvider(codingQueueProvider); setOutsideCredentialCheck(() => true);
 });
-afterEach(() => { restore(); __resetCodingTurnsForTests(); });
+afterEach(() => { setOutsideCredentialCheck(null); restore(); __resetCodingTurnsForTests(); });
 
 const SEEDS = [
   { memory: "Willow's daughter is afraid of the neighbour's dog Biscuit", turn: "Honestly the dog thing worries me, want a plan?", persona: "Juniper the warm, teasing companion" },
