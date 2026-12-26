@@ -35639,8 +35639,8 @@ msgstr "Some chat features are limited."
 
 #. js-lingui-explicit-id
 #: src/apps/code/ReviewComments.tsx:17
-msgid "Some comments could not be read. Try again."
-msgstr "Some comments could not be read. Try again."
+msgid "Some comments did not load. Try again."
+msgstr "Some comments did not load. Try again."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1079

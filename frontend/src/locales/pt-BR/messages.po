@@ -35810,7 +35810,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ReviewComments.tsx:17
-msgid "Some comments could not be read. Try again."
+msgid "Some comments did not load. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id

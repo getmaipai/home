@@ -61,7 +61,7 @@ describe("Changes tab: the host's review comments", () => {
     session = { pull_request: PR };
     reviewAnswer = () => Promise.resolve(Response.json({ comments: [comment()], partial: true, message: null }));
     await openChangesTab();
-    expect(await within(document.body).findByText("Some comments could not be read. Try again.")).toBeTruthy();
+    expect(await within(document.body).findByText("Some comments did not load. Try again.")).toBeTruthy();
     expect(document.querySelector("[role='alert']")).toBeNull();
   });
   test("a comment on another file is not shown under this file", async () => {
