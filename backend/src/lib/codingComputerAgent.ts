@@ -78,13 +78,15 @@ const computerExec: PiExec = ({ sessionId, env, message, continued, signal }) =>
     const guard = computer!.hubHost && !access.hubData ? { protected: hubFolders() } : {};
     note("started");
     channel.send({ t: "run", engine: "pi", protocol: PI_PROTOCOL, session_id: sessionId, folder, level: access.level, hub_data: access.hubData, ...guard, message, continue: continued, env: Object.fromEntries(Object.entries(env).filter(([key]) => !HUB_ONLY_ENV.has(key))) });
-    for (;;) {
-      const item = queue.shift();
-      if (!item) { await new Promise<void>((resolve) => { wake = resolve; }); wake = null; continue; }
-      if (item instanceof Error) throw item;
-      yield item;
-      if ("exit" in item) return;
-    }
+    try {
+      for (;;) {
+        const item = queue.shift();
+        if (!item) { await new Promise<void>((resolve) => { wake = resolve; }); wake = null; continue; }
+        if (item instanceof Error) throw item;
+        yield item;
+        if ("exit" in item) return;
+      }
+    } finally { end(); }
   })();
 };
 
