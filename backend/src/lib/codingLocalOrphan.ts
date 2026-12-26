@@ -11,6 +11,7 @@ import { codingSessions } from "@/db/schema";
 import { appendLogLine } from "@/lib/log";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import * as sandboxEnds from "@/lib/codingSandboxEnds";
+import { forgetLocalContext } from "@/lib/codingLocalContext";
 
 export type SandboxAction = "stop" | "destroy";
 export interface OwedEnd { sessionId: string; action: SandboxAction; since: string; attempts: number }
@@ -72,6 +73,7 @@ export async function assertLeftoverEnded(sandbox: EndableSandbox, sessionId: st
 
 /** Delete and purge: the destroy is written down, tried, and written off on success. A failure stays owed (retried at the next start) and is thrown to the caller as before. */
 export async function destroyOrOwe(sandbox: EndableSandbox | undefined, sessionId: string): Promise<void> {
+  forgetLocalContext(sessionId); // the context meter's memory goes with the session
   if (!sandbox) return;
   store.owe(sessionId, "destroy");
   if (!(await tryEnd(sandbox, sessionId, "destroy"))) throw Object.assign(new Error("destroy_failed"), { reason: "destroy_failed" });

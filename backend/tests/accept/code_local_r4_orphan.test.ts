@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createCodingSession, getCodingSession, settleSessionsAtStartup, updateSession } from "@/lib/codingSessions";
 import { deleteCodingSession, destroySandboxForPurge, setCodingRuntime, submitTurn, turnFinished, turnState } from "@/lib/codingTurns";
-import { endLeftoverRuns, oweLeftoverStops, setOwedStore, type OwedEnd, type OwedStore, type SandboxAction } from "@/lib/codingLocalOrphan";
+import { assertLeftoverEnded, endLeftoverRuns, oweLeftoverStops, setOwedStore, type OwedEnd, type OwedStore, type SandboxAction } from "@/lib/codingLocalOrphan";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { fakeAgent } from "../codingFakes";
@@ -107,5 +107,35 @@ describe("R4: a destroy that fails", () => {
     mem.store.owe("csess-aaaaaa", "destroy"); mem.store.owe("csess-aaaaaa", "stop");
     expect(mem.store.owedFor("csess-aaaaaa")!.action).toBe("destroy");
     const action: SandboxAction = "stop"; mem.store.settled("csess-aaaaaa", action); expect(mem.store.owedFor("csess-aaaaaa")).not.toBeNull();
+  });
+});
+
+/** A stop the test releases by hand, so a second caller can arrive while the first is still waiting on the Stack. */
+function heldStop() {
+  const held = new Map<string, () => void>();
+  const slow = { start: async () => undefined, destroy: async () => undefined, stop: (id: string) => { calls.push(`stop:${id}`); return new Promise<void>((resolve) => { held.set(id, resolve); }); } };
+  return { slow, release: (id: string) => held.get(id)?.(), settleB: (id: string) => held.get(id)?.() };
+}
+describe("R4: the startup sweep never stops a run that started meanwhile", () => {
+  test("A's stop is slow; B's turn settles its own debt and starts; releasing A does not stop B a second time", async () => {
+    const a = owner(); const sa = createCodingSession(a, input({ title: "A" })); const sb = createCodingSession(a, input({ title: "B" }));
+    mem.store.owe(sa.id, "stop"); mem.store.owe(sb.id, "stop");
+    const h = heldStop();
+    const sweep = endLeftoverRuns(h.slow); await Promise.resolve(); await Promise.resolve();
+    expect(calls).toEqual([`stop:${sa.id}`]); // the sweep is waiting on A
+    const turnB = assertLeftoverEnded(h.slow, sb.id); await Promise.resolve(); await Promise.resolve();
+    h.release(sb.id); await turnB; // B's own check ended its run and settled the debt: B's turn can start and is now running
+    expect(mem.store.owedFor(sb.id)).toBeNull();
+    h.release(sa.id); await sweep;
+    expect(calls.filter((c) => c === `stop:${sb.id}`)).toHaveLength(1); // the stale snapshot did not stop B again
+    expect(calls.filter((c) => c === `stop:${sa.id}`)).toHaveLength(1); expect(mem.store.owed()).toEqual([]);
+  });
+  test("two callers ending the same session at once make exactly one call to the Stack", async () => {
+    const a = owner(); const s = createCodingSession(a, input({ title: "Same" })); mem.store.owe(s.id, "stop");
+    const h = heldStop();
+    const first = assertLeftoverEnded(h.slow, s.id); const second = assertLeftoverEnded(h.slow, s.id); const sweep = endLeftoverRuns(h.slow);
+    await Promise.resolve(); await Promise.resolve(); h.release(s.id);
+    await Promise.all([first, second, sweep]);
+    expect(calls).toEqual([`stop:${s.id}`]); expect(mem.store.owed()).toEqual([]);
   });
 });

@@ -189,7 +189,8 @@ export function checkpointLine(label: string, files: number): string {
   return files === 1 ? i18n._({ id: "{label}: 1 file saved", message: "{label}: 1 file saved", values: { label } }) : i18n._({ id: "{label}: {files} files saved", message: "{label}: {files} files saved", values: { label, files } });
 }
 
-/** Why a turn stopped, in plain words with the next step. `code` is the reason code the hub kept (never error text); `reason` is the part's own kind. */
+/** The stopped row in the thread. The session's failure card (which has a Retry button, so says "tap Retry") is worded in backend/src/lib/codingFailureCopy.ts and codingLocalFailureCopy.ts; for one code the two sentences mean the same thing, so change them together.
+ * Why a turn stopped, in plain words with the next step. `code` is the reason code the hub kept (never error text); `reason` is the part's own kind. */
 export function stopWords(reason: "user" | "wall_clock" | "error" | "denied", code?: string): string {
   if (reason === "user") return i18n._({ id: "You stopped this. Nothing more is running. Press Resume to carry on, or send a message.", message: "You stopped this. Nothing more is running. Press Resume to carry on, or send a message." });
   if (reason === "denied") return i18n._({ id: "Stopped because you said no. Send a message to carry on another way.", message: "Stopped because you said no. Send a message to carry on another way." });

@@ -14,7 +14,8 @@ export const LOCAL_COMPACT_EXTENSION = `export default function(pi) {
 }`;
 
 /** True for a message that asks for compaction ("/compact", what the Compact button queues). */
-export const isLocalCompactRequest = (message: string): boolean => message.trim().toLowerCase() === LOCAL_COMPACT_REQUEST;
+/** The turn worker puts a compaction summary ahead of the person's message (`${context}${message}`, the context ending in a blank line), so the request is the whole message or the last paragraph after that blank line. */
+export const isLocalCompactRequest = (message: string): boolean => /^(?:[\s\S]*\n\n)?\s*\/compact\s*$/i.test(message);
 
 /** The round's shell script with the compact extension written next to the others and loaded; unchanged for a runner that does not run the script. */
 export function withLocalCompact(script: string, enabled = true): string {

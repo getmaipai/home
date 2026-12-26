@@ -16,7 +16,7 @@ import { isPiRound, line, localRig, said, until, usageLine } from "./codeLocalRi
 
 let rig: Awaited<ReturnType<typeof localRig>> | undefined;
 afterEach(() => { __setStackClientForTests(null); __resetCodingWindowCacheForTests(); __resetLocalContextForTests(); rig?.restore(); rig = undefined; });
-const stackWindow = (n: number) => __setStackClientForTests({ roles: async () => ({ roles: [{ id: "coding", label: "Coding assistant", context_length: n, model: null }] }) } as unknown as StackClient);
+const stackWindow = (n: number) => { __resetCodingWindowCacheForTests(); /* another test file in the same run may have filled the one-minute cache */ __setStackClientForTests({ roles: async () => ({ roles: [{ id: "coding", label: "Coding assistant", context_length: n, model: null }] }) } as unknown as StackClient); };
 const context = async (r: NonNullable<typeof rig>, id: string) => (await r.client.get(`/api/code/sessions/${id}/context`).then((x) => x.json())) as { used_tokens: number; window_tokens: number | null; source: string };
 const texts = (r: NonNullable<typeof rig>, id: string) => listCodingMessages(r.owner.id, id).flatMap((m) => m.parts).filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("\n");
 

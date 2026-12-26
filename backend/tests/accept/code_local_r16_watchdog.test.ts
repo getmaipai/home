@@ -14,13 +14,14 @@ import { people } from "@/db/schema";
 import { setHouseholdSettingValue, writeLayerRow } from "@/lib/settings";
 import { __setWorkspaceRootForTests } from "@/lib/codingShare";
 import { __resetCodingTurnsForTests, __setBudgetMsForTests, __setSessionCapForTests, __unwatchCodingKillSwitchForTests, codingQueueProvider, setCodingRuntime, submitTurn, turnFinished, turnState, watchCodingKillSwitch } from "@/lib/codingTurns";
-import { __setIdleWatchForTests, beat, idleLine, idleWatched, runWithIdleWatch, type IdleScheduler } from "@/lib/codingLocalWatch";
+import { __setIdleWatchForTests, beat, idleWatched, runWithIdleWatch, type IdleScheduler } from "@/lib/codingLocalWatch";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
 import { __resetBridgeForTests, pendingRequestsFor } from "@/lib/codingBridge";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
+import { LOCAL_FAILURE_COPY } from "@/lib/codingLocalFailureCopy";
 import { resetDb } from "../reset-db";
 import { TestClient } from "../client";
 import { input, person as makePerson } from "../codingRig";
@@ -96,9 +97,10 @@ describe("R16a: the idle watchdog", () => {
     expect(view.session.state).toBe("failed"); expect(view.requests).toEqual([]); expect(view.waiting).toBeNull();
     const all = await s.messages(a);
     expect(stoppedOf(all).at(-1)).toMatchObject({ reason: "error", code: "agent_idle" });
-    const line = textsOf(all).find((t) => t.includes("went quiet"))!;
-    expect(line).toBe(idleLine(10 * 60_000)); expect(line).toContain("Send your message again"); expect(line).toContain("stop the session");
-    expect(line).not.toMatch(/\u2014|\/Users|\/home\//);
+    // ONE line for the person: the stopped row above (worded by the app) and the session's failure line. No extra message is written to the thread.
+    expect(textsOf(all).some((t) => /quiet|stopped answering/i.test(t))).toBe(false);
+    const line = getCodingSession(s.owner, a)!.failure!; expect(line).toBe(LOCAL_FAILURE_COPY.agent_idle);
+    expect(line).toContain("Tap Retry"); expect(line).not.toMatch(/\u2014|\/Users|\/home\//);
     expect(turnState(tb)).toBe("running"); // the household slot is free: the waiting session started
     expect(started).toContain(b);
     release.get(b)?.(); await turnFinished(tb);
