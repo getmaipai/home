@@ -11,7 +11,7 @@ const Status = z.object({
   line: z.string().nullable(),
   action: z.enum(["install", "update"]).nullable(),
   description: z.string(),
-  workers: z.array(z.object({ worker: z.enum(["claude-code", "codex", "fence"]), name: z.string(), pinned: z.string(), installed: z.string().nullable(), ok: z.boolean() })),
+  workers: z.array(z.object({ worker: z.enum(["claude-code", "codex", "fence", "gitleaks"]), name: z.string(), pinned: z.string(), installed: z.string().nullable(), ok: z.boolean() })),
 });
 const view = (s: ReturnType<typeof agentInstallStatus>) => ({ state: s.state, line: s.line, action: s.action, description: s.description, workers: s.workers });
 const errors = { 401: "Not signed in", 403: "Not allowed" };

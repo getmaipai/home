@@ -5,10 +5,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ACP_ADAPTERS } from "@/lib/codingAcp";
-import { FENCE_PART, agentInstallStatus, agentPins, agentProgramPath, installAgents, platformKey, type AgentInstallDeps } from "@/lib/codingAgentInstall";
+import { createHash } from "node:crypto";
+import { FENCE_PART, __resetAgentInstallForTests, agentInstallStatus, gitleaksPin, agentPins, agentProgramPath, installAgents, platformKey, type AgentInstallDeps } from "@/lib/codingAgentInstall";
 
 let work = "";
-beforeEach(() => { work = mkdtempSync(join(tmpdir(), "agent-install-")); });
+beforeEach(() => { __resetAgentInstallForTests(); work = mkdtempSync(join(tmpdir(), "agent-install-")); });
 afterEach(() => { rmSync(work, { recursive: true, force: true }); });
 
 /** A fixture archive holding what the real install leaves: both adapters at a version, their bins, and the two platform programs. */
@@ -30,12 +31,29 @@ function fixtureArchive(versions: { codex: string; claude: string; fence?: strin
   expect(Bun.spawnSync(["tar", "czf", tgz, "-C", src, "node_modules"]).exitCode).toBe(0);
   return tgz;
 }
+/** A gitleaks release asset stand-in (a tar.gz holding one file named gitleaks), and a pins folder whose gitleaks.json names its hash for this platform. */
+function gitleaksFixture(version = gitleaksPin().version): { pinsDir: string; fetchAsset: (url: string) => Promise<Uint8Array>; bytes: Uint8Array } {
+  const src = join(work, `gl-src-${++fixtureCount}`);
+  mkdirSync(src, { recursive: true });
+  writeFileSync(join(src, "gitleaks"), "#!/bin/sh\necho gitleaks\n");
+  const tgz = join(work, `gl-${fixtureCount}.tgz`);
+  expect(Bun.spawnSync(["tar", "czf", tgz, "-C", src, "gitleaks"]).exitCode).toBe(0);
+  const bytes = new Uint8Array(readFileSync(tgz));
+  const pinsDir = join(work, `pins-${fixtureCount}`);
+  mkdirSync(pinsDir, { recursive: true });
+  const real = join(import.meta.dir, "..", "src", "lib", "acpPins");
+  for (const f of ["package.json", "pins.json", "bun.lock"]) writeFileSync(join(pinsDir, f), readFileSync(join(real, f)));
+  const pin = gitleaksPin();
+  writeFileSync(join(pinsDir, "gitleaks.json"), JSON.stringify({ version, assets: { [platformKey()]: { url: "https://example.com/gitleaks.tgz", sha256: createHash("sha256").update(bytes).digest("hex") } } }));
+  void pin;
+  return { pinsDir, fetchAsset: async () => bytes, bytes };
+}
 const unpackRunner = (tgz: string): AgentInstallDeps["run"] => async (dir) => {
   const result = Bun.spawnSync(["tar", "xzf", tgz, "-C", dir]);
   return result.exitCode === 0 ? { ok: true } : { ok: false, detail: "tar failed" };
 };
 const goodVersions = () => ({ codex: ACP_ADAPTERS.codex.version, claude: ACP_ADAPTERS["claude-code"].version });
-const deps = (over: Partial<AgentInstallDeps> = {}): AgentInstallDeps => ({ root: join(work, "data", "acp"), runtime: () => process.execPath, ...over, run: over.run ?? unpackRunner(fixtureArchive(goodVersions())) });
+const deps = (over: Partial<AgentInstallDeps> = {}): AgentInstallDeps => { const gl = gitleaksFixture(); return { root: join(work, "data", "acp"), runtime: () => process.execPath, pinsDir: gl.pinsDir, fetchAsset: gl.fetchAsset, ...over, run: over.run ?? unpackRunner(fixtureArchive(goodVersions())) }; };
 
 describe("finding the claude and codex programs", () => {
   test("a computer with neither on PATH still finds the ones this hub installed, and says null before the install", async () => {
@@ -53,6 +71,53 @@ describe("finding the claude and codex programs", () => {
     const dir = join(work, "bin"); mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "codex"), "#!/bin/sh\n", { mode: 0o755 });
     expect(agentProgramPath("codex", { root: join(work, "none"), path: dir })).toBe(join(dir, "codex"));
+  });
+});
+
+describe("gitleaks, the secret check", () => {
+  test("the pin names a version and a SHA-256 for macOS and Linux, arm64 and x64", () => {
+    const pin = gitleaksPin();
+    expect(pin.version).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const key of ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"]) {
+      expect(pin.assets[key]!.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(pin.assets[key]!.url).toContain(`gitleaks_${pin.version}_`);
+    }
+    expect(agentPins().gitleaks.version).toBe(pin.version);
+  });
+  test("install puts the checked program in the hub folder, lists it, and the resolver finds it with nothing on PATH", async () => {
+    const d = deps();
+    const done = await installAgents(d);
+    expect(done.state).toBe("ready");
+    expect(done.workers.find((w) => w.worker === "gitleaks")).toMatchObject({ ok: true, installed: gitleaksPin(d.pinsDir).version });
+    expect(agentProgramPath("gitleaks", { root: d.root, path: "/nonexistent-bin" })).toBe(join(d.root, "bin", "gitleaks"));
+    expect(statSync(join(d.root, "bin", "gitleaks")).mode & 0o111).not.toBe(0);
+  });
+  test("a download that does not match the pinned hash is thrown away and nothing is installed", async () => {
+    const d = deps({ fetchAsset: async () => new TextEncoder().encode("not gitleaks") });
+    const result = await installAgents(d);
+    expect(result.state).toBe("failed");
+    expect(result.line).toContain("checksum");
+    expect(existsSync(d.root)).toBe(false);
+  });
+  test("an install from before the secret check, or an older pinned version, shows Update", async () => {
+    const d = deps();
+    await installAgents(d);
+    rmSync(join(d.root, "bin"), { recursive: true });
+    const missing = agentInstallStatus(d);
+    expect(missing.state).toBe("broken");
+    expect(missing.action).toBe("update");
+    expect(missing.line).toContain("secret check");
+    await installAgents(d);
+    writeFileSync(join(d.root, "bin", "gitleaks.json"), JSON.stringify({ version: "8.0.0" }));
+    const old = agentInstallStatus(d);
+    expect(old.state).toBe("wrong_version");
+    expect(old.line).toContain("8.0.0");
+    expect(old.line).toContain("Update");
+  });
+  test("a failed gitleaks download says to check the connection", async () => {
+    const result = await installAgents(deps({ fetchAsset: async () => { throw new Error("offline"); } }));
+    expect(result.state).toBe("failed");
+    expect(result.line).toContain("online");
   });
 });
 
@@ -160,7 +225,7 @@ function tamperedPinsDir(): string {
   const dir = join(work, "pins");
   mkdirSync(dir, { recursive: true });
   const src = join(import.meta.dir, "..", "src", "lib", "acpPins");
-  for (const f of ["package.json", "pins.json"]) writeFileSync(join(dir, f), readFileSync(join(src, f)));
+  for (const f of ["package.json", "pins.json", "gitleaks.json"]) writeFileSync(join(dir, f), readFileSync(join(src, f)));
   writeFileSync(join(dir, "bun.lock"), readFileSync(join(src, "bun.lock"), "utf8") + "\n// edited\n");
   return dir;
 }

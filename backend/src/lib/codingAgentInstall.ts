@@ -16,10 +16,13 @@ import { ACP_ADAPTERS, ACP_WORKERS, acpRoot, type AcpWorker } from "@/lib/coding
 const PINS_DIR = join(import.meta.dir, "acpPins");
 /** The sandbox runtime that fences the outside agents (docs/dev/coding-fence.md). It is part of the same add-on: without it the outside agents are off. */
 export const FENCE_PART = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
-export type AgentPart = AcpWorker | "fence";
-const PARTS: AgentPart[] = [...ACP_WORKERS, "fence"];
-const META = (part: AgentPart): { pkg: string; version: string; bin: string } => part === "fence" ? FENCE_PART : ACP_ADAPTERS[part];
-const NAMES: Record<AgentPart, string> = { codex: "Codex", "claude-code": "Claude Code", fence: "sandbox" };
+/** `gitleaks` is the secret check in front of Push, pull requests and folder uploads; it is a downloaded program, pinned in acpPins/gitleaks.json. */
+export type AgentPart = AcpWorker | "fence" | "gitleaks";
+type NpmPart = AcpWorker | "fence";
+const NPM_PARTS: NpmPart[] = [...ACP_WORKERS, "fence"];
+const PARTS: AgentPart[] = [...NPM_PARTS, "gitleaks"];
+const META = (part: NpmPart): { pkg: string; version: string; bin: string } => part === "fence" ? FENCE_PART : ACP_ADAPTERS[part];
+const NAMES: Record<AgentPart, string> = { codex: "Codex", "claude-code": "Claude Code", fence: "sandbox", gitleaks: "secret check" };
 
 export type AgentInstallState = "not_installed" | "ready" | "wrong_version" | "broken" | "installing" | "failed";
 export interface AgentInstallStatus {
@@ -41,6 +44,8 @@ export interface AgentInstallDeps {
   run?: (dir: string, env: Record<string, string>) => Promise<{ ok: boolean; detail?: string }>;
   /** The program that runs the adapters (they start with a node shebang): Node on PATH, else Bun. Null when neither is here. */
   runtime?: () => string | null;
+  /** Gets one release file; tests return a fixture archive. */
+  fetchAsset?: (url: string) => Promise<Uint8Array>;
   /** Where package.json, bun.lock and pins.json are (tests point at a copy). */
   pinsDir?: string;
 }
@@ -48,43 +53,51 @@ export interface AgentInstallDeps {
 /** "darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64": the platform suffix of the program packages. */
 export function platformKey(platform: string = process.platform, arch: string = process.arch): string { return `${platform}-${arch}`; }
 
+interface GitleaksPin { version: string; assets: Record<string, { url: string; sha256: string }> }
+export const gitleaksPin = (pinsDir: string = PINS_DIR): GitleaksPin => JSON.parse(readFileSync(join(pinsDir, "gitleaks.json"), "utf8")) as GitleaksPin;
+const gitleaksBin = (root: string) => join(root, "bin", "gitleaks");
+const gitleaksStamp = (root: string) => join(root, "bin", "gitleaks.json");
+
 export function agentPins(pinsDir: string = PINS_DIR): Record<AgentPart, { pkg: string; version: string }> & { lockMatches: boolean } {
   const pkg = JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8")) as { dependencies: Record<string, string> };
   const recorded = (JSON.parse(readFileSync(join(pinsDir, "pins.json"), "utf8")) as { lockSha256: string }).lockSha256;
   const lock = readFileSync(join(pinsDir, "bun.lock"));
   const out = {} as Record<AgentPart, { pkg: string; version: string }>;
-  for (const part of PARTS) out[part] = { pkg: META(part).pkg, version: pkg.dependencies[META(part).pkg] ?? "" };
+  for (const part of NPM_PARTS) out[part] = { pkg: META(part).pkg, version: pkg.dependencies[META(part).pkg] ?? "" };
+  out.gitleaks = { pkg: "gitleaks", version: gitleaksPin(pinsDir).version };
   return { ...out, lockMatches: createHash("sha256").update(lock).digest("hex") === recorded };
 }
 
 function installedVersion(root: string, pkg: string): string | null {
+  if (pkg === "gitleaks") { try { return existsSync(gitleaksBin(root)) ? (JSON.parse(readFileSync(gitleaksStamp(root), "utf8")) as { version?: string }).version ?? null : null; } catch { return null; } }
   try { return (JSON.parse(readFileSync(join(root, "node_modules", pkg, "package.json"), "utf8")) as { version?: string }).version ?? null; } catch { return null; }
 }
 /** The Claude Code and Codex programs for this platform that the adapters bring. */
 function programPaths(root: string, worker: AgentPart): string[] {
-  if (worker === "fence") return [];
+  if (worker === "fence" || worker === "gitleaks") return [];
   const key = platformKey();
   if (worker === "claude-code") return [join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}`, "claude"), join(root, "node_modules", "@anthropic-ai", `claude-agent-sdk-${key}-musl`, "claude")];
   const base = join(root, "node_modules", "@openai", `codex-${key}`, "vendor");
   try { return (require("node:fs").readdirSync(base) as string[]).map((triple) => join(base, triple, "bin", "codex")); } catch { return []; }
 }
-const programOk = (root: string, worker: AgentPart) => worker === "fence" || programPaths(root, worker).some((path) => existsSync(path));
-const binOk = (root: string, worker: AgentPart) => existsSync(join(root, "node_modules", ".bin", META(worker).bin));
+const programOk = (root: string, worker: AgentPart) => worker === "fence" || worker === "gitleaks" || programPaths(root, worker).some((path) => existsSync(path));
+const binOk = (root: string, worker: AgentPart) => worker === "gitleaks" ? existsSync(gitleaksBin(root)) : existsSync(join(root, "node_modules", ".bin", META(worker).bin));
 
-export type AgentProgram = "claude" | "codex" | "srt";
-const PROGRAM_WORKER: Record<AgentProgram, AgentPart> = { claude: "claude-code", codex: "codex", srt: "fence" };
+export type AgentProgram = "claude" | "codex" | "srt" | "gitleaks";
+const PROGRAM_WORKER: Record<AgentProgram, AgentPart> = { claude: "claude-code", codex: "codex", srt: "fence", gitleaks: "gitleaks" };
 /** The one place that answers "where is the claude or codex program": this hub's own install folder first (the program the adapter brought, for this platform),
  * then the .bin entry there, then the PATH the caller gives (a computer where the person installed it themselves). A fresh hub with nothing on PATH still finds it. */
 export function agentProgramPath(program: AgentProgram, opts: { root?: string; path?: string } = {}): string | null {
   const root = opts.root ?? acpRoot();
+  if (program === "gitleaks" && existsSync(gitleaksBin(root))) return gitleaksBin(root);
   const bundled = programPaths(root, PROGRAM_WORKER[program]).find((candidate) => existsSync(candidate));
   if (bundled) return bundled;
   const shim = join(root, "node_modules", ".bin", program);
-  if (existsSync(shim)) return shim;
+  if (program !== "gitleaks" && existsSync(shim)) return shim;
   return Bun.which(program, { PATH: opts.path ?? process.env.PATH ?? "" } as never);
 }
 
-const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Code app, using your own ChatGPT or Claude sign-in, fenced to their own folders. Home downloads the two helper programs, the Codex and Claude Code programs they use and the sandbox that fences them (about 800 MB) into its own data folder, checked against fixed checksums. Nothing is installed anywhere else on this computer.";
+const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Code app, using your own ChatGPT or Claude sign-in, fenced to their own folders. Home downloads the two helper programs, the Codex and Claude Code programs they use and the sandbox that fences them (about 800 MB), plus the secret check that runs before anything is pushed. Everything goes into its own data folder and is checked against fixed checksums. Nothing is installed anywhere else on this computer.";
 
 let running: Promise<AgentInstallStatus> | null = null;
 let lastFailure: string | null = null;
@@ -97,7 +110,7 @@ function computeStatus(deps: AgentInstallDeps): AgentInstallStatus {
   const root = deps.root ?? acpRoot();
   const pins = agentPins(deps.pinsDir);
   const workers = PARTS.map((worker) => {
-    const installed = installedVersion(root, META(worker).pkg);
+    const installed = installedVersion(root, worker === "gitleaks" ? "gitleaks" : META(worker).pkg);
     return { worker, name: NAMES[worker], pinned: pins[worker].version, installed, ok: installed === pins[worker].version && binOk(root, worker) && programOk(root, worker) };
   });
   const base = { workers, root, description: DESCRIPTION };
@@ -133,7 +146,7 @@ async function bunInstall(dir: string, env: Record<string, string>): Promise<{ o
 
 /** Replaces the symlink bun leaves in .bin with a launcher that names the runtime, so the adapters start without a global Node. */
 function writeLaunchers(root: string, runtime: string): void {
-  for (const worker of PARTS) {
+  for (const worker of NPM_PARTS) {
     const meta = META(worker);
     const pkgJson = JSON.parse(readFileSync(join(root, "node_modules", meta.pkg, "package.json"), "utf8")) as { bin?: Record<string, string> | string };
     const rel = typeof pkgJson.bin === "string" ? pkgJson.bin : pkgJson.bin?.[meta.bin] ?? "dist/index.js";
@@ -145,6 +158,33 @@ function writeLaunchers(root: string, runtime: string): void {
     writeFileSync(bin, `#!/bin/sh\nexec "${runtime}" "${target}" "$@"\n`);
     chmodSync(bin, 0o755);
   }
+}
+
+const realFetchAsset = async (url: string): Promise<Uint8Array> => {
+  const response = await fetch(url, { signal: AbortSignal.timeout(5 * 60_000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+};
+
+/** Downloads the pinned gitleaks for this platform, checks its SHA-256 before unpacking, and leaves bin/gitleaks plus a stamp. Returns a plain failure line, or null when it worked. */
+async function installGitleaks(staging: string, pinsDir: string, getAsset: (url: string) => Promise<Uint8Array>): Promise<string | null> {
+  const pin = gitleaksPin(pinsDir);
+  const asset = pin.assets[platformKey()];
+  if (!asset) return `The secret check (gitleaks) has no download for this kind of computer (${platformKey()}). Nothing was changed.`;
+  let bytes: Uint8Array;
+  try { bytes = await getAsset(asset.url); }
+  catch (error) { appendLogLine(`gitleaks download failed: ${error instanceof Error ? error.message : String(error)}`); return "Home could not download the secret check. Check that this computer is online, then press Install again."; }
+  if (createHash("sha256").update(bytes).digest("hex") !== asset.sha256) return "The downloaded secret check did not match its fixed checksum, so Home threw it away. Nothing was changed. Press Install again; if it repeats, update Home.";
+  const bin = join(staging, "bin");
+  mkdirSync(bin, { recursive: true });
+  const archive = join(staging, "gitleaks.download.tgz");
+  writeFileSync(archive, bytes);
+  const unpacked = Bun.spawnSync(["tar", "xzf", archive, "-C", bin, "gitleaks"]);
+  rmSync(archive, { force: true });
+  if (unpacked.exitCode !== 0 || !existsSync(gitleaksBin(staging))) return "Home could not unpack the secret check. Nothing was changed. Press Install again.";
+  chmodSync(gitleaksBin(staging), 0o755);
+  writeFileSync(gitleaksStamp(staging), JSON.stringify({ version: pin.version, sha256: asset.sha256 }));
+  return null;
 }
 
 /** Installs or updates both adapters from the pinned lock. One run at a time; a second press gets the same run. Always answers with the new status. */
@@ -168,12 +208,14 @@ export function installAgents(deps: AgentInstallDeps = {}): Promise<AgentInstall
         appendLogLine(`coding agents install failed: ${result.detail ?? "unknown"}`);
         return fail("Home could not download the coding agents. Check that this computer is online, then press Install again.");
       }
-      for (const worker of PARTS) {
+      for (const worker of NPM_PARTS) {
         const found = installedVersion(staging, META(worker).pkg);
         if (found !== pins[worker].version) return fail(`The downloaded ${NAMES[worker]} helper is version ${found ?? "unknown"}, not the ${pins[worker].version} this Home needs. Nothing was changed. Press Install again; if it keeps happening, update Home.`);
         if (!programOk(staging, worker)) return fail(`The ${NAMES[worker]} program for this computer (${platformKey()}) was not in the download. Nothing was changed. This kind of computer may not be supported yet.`);
       }
       writeLaunchers(staging, runtime);
+      const secret = await installGitleaks(staging, pinsDir, deps.fetchAsset ?? realFetchAsset);
+      if (secret) return fail(secret);
       const old = `${root}.old-${process.pid}`;
       rmSync(old, { recursive: true, force: true });
       if (existsSync(root)) renameSync(root, old);
