@@ -5,7 +5,7 @@
 import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
-import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
@@ -28,7 +28,8 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
-import { codeAttachmentAdapter } from "./codeAttachments";
+import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
+import { rememberSentFiles, sentFor, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
@@ -466,7 +467,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // Embedded in a chat, the composer picker shows this session's own worker, model and effort (the worker is locked once it has started).
   const { agent_kind: pickKind, model: pickModel, effort: pickEffort, tier: pickTier } = session;
   useEffect(() => { if (!embedded) return; const choice = choiceForSession({ agent_kind: pickKind, model: pickModel, effort: pickEffort, tier: pickTier }); if (choice) setPick({ choice }); }, [embedded, pickKind, pickModel, pickEffort, pickTier]);
-  const allRows = useMemo(() => toThreadMessages(messages, running, state.failure !== null, hasHelpers ? sessionId : undefined), [messages, running, state.failure, sessionId, hasHelpers]);
+  // S12: a picture sent with a message comes back on that message (the hub keeps only the text).
+  const sentFiles = useSyncExternalStore(subscribeSentFiles, () => sentFor(sessionId));
+  const allRows = useMemo(() => withSentFiles(sentFiles, toThreadMessages(messages, running, state.failure !== null, hasHelpers ? sessionId : undefined)), [messages, running, state.failure, sessionId, hasHelpers, sentFiles]);
   const windowed = useMemo(() => windowThreadMessages(allRows, rowBudget), [allRows, rowBudget]);
   const shownRows = windowed.rows;
   const earlierOptions = useMemo<ThreadEarlierOptions | undefined>(() => earlier || windowed.hidden > 0 ? {
@@ -479,8 +482,10 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     convertMessage: (m) => m,
     onNew: async (message: AppendMessage) => {
       const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
-      const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: a.id, name: a.name })));
+      const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
       if (!sent) return;
+      // The picture is kept before the send so the new row finds it the moment the hub lists the message.
+      rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
       await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
     },
     onCancel: async () => onStop(),
