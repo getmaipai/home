@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T05:26:58.349Z",
+  "generatedAt": "2026-12-26T05:40:45.138Z",
   "kitTag": "ui-v0.5.1029",
   "items": [
     {
@@ -1567,7 +1567,7 @@
       "group": "composer",
       "verdict": "wire-after",
       "verdictReason": "Deferred until client queue logic in chatModelAdapter (no backend change).",
-      "implemented": true
+      "implemented": false
     },
     {
       "file": "message-timing.tsx",
