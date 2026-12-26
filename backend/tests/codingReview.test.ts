@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { getCodingSession } from "@/lib/codingSessions";
 import { turnFinished } from "@/lib/codingTurns";
-import { mapOpenCodeEvent, OPENCODE_TOOL_DIR, REQUEST_REVIEW_TOOL } from "@/lib/codingOpencode";
+import { mapPiEvent, PI_EXTENSION } from "@/lib/codingPi";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import type { CodingHost } from "@/lib/codingBridge";
 import { TestClient } from "./client";
@@ -111,11 +111,11 @@ describe("the agent asks for a look and keeps working", () => {
 });
 
 test("a request_review event carries its summary", () => {
-  const events = mapOpenCodeEvent({ type: "tool_use", part: { tool: "request_review", state: { status: "completed", input: { summary: "The migration is written." } } } }).events;
+  const events = mapPiEvent({ type: "tool_execution_end", toolName: "request_review", args: { summary: "The migration is written." }, result: { details: { maipaiCodingEvent: { tool: "request_review" } } } }).events;
   expect(events).toEqual([{ kind: "review", summary: "The migration is written." }]);
 });
 
-test("the review tool is written outside the project and answers at once", () => {
-  expect(OPENCODE_TOOL_DIR.startsWith("/workspace")).toBe(false);
-  expect(REQUEST_REVIEW_TOOL).toContain("Noted. Keep working.");
+test("the review tool answers at once", () => {
+  expect(PI_EXTENSION).toContain("request_review");
+  expect(PI_EXTENSION).toContain("Noted.");
 });

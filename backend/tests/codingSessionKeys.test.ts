@@ -150,7 +150,7 @@ describe("the gateway honours the session's tier", () => {
 });
 
 describe("the key carries the turn's tier, not the stored one", () => {
-  const keyFromExec = (env: Record<string, string> | undefined) => JSON.parse(env!.OPENCODE_CONFIG_CONTENT!).provider.maipai.options.apiKey as string;
+  const keyFromExec = (env: Record<string, string> | undefined) => env!.MAIPAI_KEY as string;
   async function* ran(chunks: Array<{ exit: number }>) { for (const c of chunks) yield c; }
   test("a key is dead after its session is deleted, and stays dead when the record is restored", async () => {
     const a = owner(); const s = createCodingSession(a, input()); const secret = createSessionKey(a, s.id, 3_600_000);

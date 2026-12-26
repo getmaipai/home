@@ -18,7 +18,7 @@ You need Bun, this repository, and a pairing code from your hub.
 
 1. Pair: `bun helper/src/cli.ts pair https://hub.example.com ABCD2345`. Check that the certificate fingerprint matches, then type `yes`.
 2. Allow a folder: `bun helper/src/cli.ts allow ~/Projects/thermostat`.
-3. Install the pinned agent: `bun helper/src/cli.ts install-agent release.json opencode --test-root test-root.pem`.
+3. Install the pinned agent, which is Pi plus the code agent's guard, approval and subagent extensions (`extensions` is the folder holding them; the signed release names each file's hash): `bun helper/src/cli.ts install-agent release.json pi extensions --test-root test-root.pem`.
 4. Build the stop button: `bun helper/src/cli.ts build-indicator`.
 5. Connect: `bun helper/src/cli.ts connect --test-root test-root.pem`.
 

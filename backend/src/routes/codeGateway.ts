@@ -133,7 +133,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
     try { body = parseBody(wire, await c.req.json().catch(() => undefined)); }
     catch (error) { if (error instanceof CodeRequestError) return answer(refuse(c, 400, error.message, "invalid_request")); throw error; }
 
-    // A personal key (the tmux OpenCode, Claude Code, any tool) picks Standard, Boost or Max by the model name; a grant is required and Max takes the lease below.
+    // A personal key (the tmux Pi, Claude Code, any tool) picks Standard, Boost or Max by the model name; a grant is required and Max takes the lease below.
     if (!key.sessionId && wire !== "count_tokens") {
       const asked = tierForPersonalKey(person, (body as { model?: unknown }).model);
       if (!asked.ok) return answer(refuse(c, asked.status, asked.message, asked.code));

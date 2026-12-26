@@ -1,14 +1,15 @@
-// The CodingAgent of a session on a paired computer: the same driver, floors and brake as a hub session (lib/codingOpencode.ts), with each agent
+// The CodingAgent of a session on a paired computer: the same Pi driver, floors and brake as a hub session (lib/codingPi.ts), with each agent
 // round sent over the computer's channel instead of run in a hub sandbox. The computer's own helper enforces its sandbox and folder list.
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
-import { denyPendingFor } from "@/lib/codingBridge";
-import { channelOf, computerOfEnvironment, type Channel, type ComputerAskFrame } from "@/lib/codingComputers";
+import { denyPendingFor, type CodingHost, type PermissionAnswer, type PermissionRequest } from "@/lib/codingBridge";
+import { channelOf, computerOfEnvironment, type Channel } from "@/lib/codingComputers";
 import { accessFor } from "@/lib/computerAccess";
 import { recordComputerAudit, type AuditKind } from "@/lib/computerAudit";
 import { classDir, dataDir, repoRoot } from "@/lib/paths";
-import { createOpenCodeAgent, type RunRound } from "@/lib/codingOpencode";
+import { createPiAgent, type PiExec } from "@/lib/codingPi";
+import type { ExecChunk } from "@/lib/codingSandbox";
 import { CodingTurnError, type CodingAgent } from "@/lib/codingTurns";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { Tier } from "@/lib/tiers";
@@ -39,71 +40,88 @@ export function endRunsWithoutAccess(channel: Channel): void {
   }
 }
 
-/** What the agent wants, as the brake knows it. Anything unnamed is treated as a command, the strictest. */
-const effectOf = (permission: string): "command" | "file_write" | "read" =>
-  ["edit", "write", "patch"].includes(permission) ? "file_write" : ["read", "glob", "grep", "list", "todowrite", "todoread"].includes(permission) ? "read" : "command";
-
 /** The computer says a command finished. Only that it did: its text is what was asked. */
 function ranCommand(line: string): boolean {
   try {
-    const event = JSON.parse(line) as { type?: unknown; part?: { tool?: unknown; state?: { status?: unknown } } };
-    return event.type === "tool_use" && event.part?.tool === "bash" && event.part.state?.status === "completed";
+    const event = JSON.parse(line) as { type?: unknown; toolName?: unknown; isError?: unknown };
+    return event.type === "tool_execution_end" && event.toolName === "bash" && event.isError !== true;
   } catch { return false; }
 }
 
-const runRound: RunRound = ({ sessionId, message, continued, config, signal, onLine, permit }) => new Promise((resolve, reject) => {
+/** The hub's own temp folders for Pi's settings and history: the helper keeps its own, so these never leave the hub. */
+const HUB_ONLY_ENV = new Set(["PI_CODING_AGENT_DIR", "PI_SESSION_DIR"]);
+/** The helper speaks the Pi frames from this protocol on; an older helper still runs the retired agent. */
+export const PI_PROTOCOL = 2;
+
+/** One Pi round on the computer: a `run` frame out, the agent's JSON lines and its exit back. Pi has no way to ask mid-run: a blocked tool result
+ * ends the round and the shared Pi loop (lib/codingPi.ts) asks the person, then runs the next round with that one grant. */
+const computerExec: PiExec = ({ sessionId, env, message, continued, signal }) => {
+  const queue: Array<ExecChunk | Error> = []; let wake: (() => void) | null = null;
+  const push = (item: ExecChunk | Error): void => { queue.push(item); wake?.(); };
   const { computer, channel, access, folder, folderOk } = reach(sessionId);
-  if (!access) return reject(new CodingTurnError("no_access"));
-  if (!channel) return reject(new CodingTurnError("computer_offline"));
-  if (!folderOk || (folder && !channel.folders.includes(folder))) return reject(new CodingTurnError("folder_not_allowed"));
-  if (signal.aborted) return resolve({ exit: null, stderrTail: "" });
-  const end = (): void => { channel.runs.delete(sessionId); signal.removeEventListener("abort", onAbort); };
-  const onAbort = (): void => { end(); note("stopped"); channel.send({ t: "stop", session_id: sessionId }); resolve({ exit: null, stderrTail: "" }); };
-  const personId = sessionRow(sessionId)!.personId;
-  const note = (kind: AuditKind, command?: string): void => recordComputerAudit({ computerId: computer!.id, personId, sessionId, kind, level: access.level, command });
-  const asked = new Set<string>();
-  const answer = async (ask: ComputerAskFrame): Promise<void> => {
-    // The grant is read again for each ask: a changed one is the one that decides.
-    const now = reach(sessionId).access;
-    const effect = effectOf(ask.permission);
-    const what = ask.command ?? ask.path ?? ask.permission;
-    note("asked", what);
-    const verdict = now ? await permit({ effect, detail: effect === "command" ? { command: what } : { path: what }, computer: { approval: now.approval, name: computer!.name, level: now.level, folder } }) : "deny";
-    // Still allowed to work here when the yes arrives, or it is a no.
-    const yes = verdict === "allow" && !signal.aborted && reach(sessionId).folderOk;
-    note(yes ? "answered_yes" : "answered_no");
-    channel.send({ t: "answer", session_id: sessionId, ask_id: ask.ask_id, reply: yes ? "once" : "reject" });
-  };
-  channel.runs.set(sessionId, (reply) => {
-    if (reply.t === "event") { if (ranCommand(reply.line)) note("ran"); return onLine(reply.line); }
-    // One card for one ask: a repeated id is not asked twice.
-    if (reply.t === "ask") { if (!asked.has(reply.ask_id)) { asked.add(reply.ask_id); void answer(reply).catch(() => channel.send({ t: "answer", session_id: sessionId, ask_id: reply.ask_id, reply: "reject" })); } return; }
-    end();
-    if (reply.t === "done") note("exit");
-    if (reply.t === "done") return resolve({ exit: reply.exit, stderrTail: "" });
-    if (reply.t === "offline") return reject(new CodingTurnError("computer_offline"));
-    reject(new CodingTurnError((REFUSALS as readonly string[]).includes(reply.reason) ? reply.reason as Refusal : "agent_exit"));
-  });
-  signal.addEventListener("abort", onAbort, { once: true });
-  const guard = computer!.hubHost && !access.hubData ? { protected: hubFolders() } : {};
-  note("started");
-  channel.send({ t: "run", session_id: sessionId, folder, level: access.level, hub_data: access.hubData, ...guard, message, continue: continued, config });
-});
+  const note = (kind: AuditKind): void => { if (computer && access) recordComputerAudit({ computerId: computer.id, personId: sessionRow(sessionId)!.personId, sessionId, kind, level: access.level }); };
+  return (async function* () {
+    if (!access) throw new CodingTurnError("no_access");
+    if (!channel) throw new CodingTurnError("computer_offline");
+    if (!folderOk || (folder && !channel.folders.includes(folder))) throw new CodingTurnError("folder_not_allowed");
+    if (signal.aborted) { yield { exit: 1 }; return; }
+    const end = (): void => { channel.runs.delete(sessionId); signal.removeEventListener("abort", onAbort); };
+    const onAbort = (): void => { end(); note("stopped"); channel.send({ t: "stop", session_id: sessionId }); push({ exit: 1 }); };
+    channel.runs.set(sessionId, (reply) => {
+      if (reply.t === "event") { if (ranCommand(reply.line)) note("ran"); return push({ stream: "stdout", text: `${reply.line}\n` }); }
+      end();
+      if (reply.t === "done") { note("exit"); return push({ exit: reply.exit }); }
+      if (reply.t === "offline") return push(new CodingTurnError("computer_offline"));
+      push(new CodingTurnError((REFUSALS as readonly string[]).includes(reply.reason) ? reply.reason as Refusal : "agent_exit"));
+    });
+    signal.addEventListener("abort", onAbort, { once: true });
+    const guard = computer!.hubHost && !access.hubData ? { protected: hubFolders() } : {};
+    note("started");
+    channel.send({ t: "run", engine: "pi", protocol: PI_PROTOCOL, session_id: sessionId, folder, level: access.level, hub_data: access.hubData, ...guard, message, continue: continued, env: Object.fromEntries(Object.entries(env).filter(([key]) => !HUB_ONLY_ENV.has(key))) });
+    for (;;) {
+      const item = queue.shift();
+      if (!item) { await new Promise<void>((resolve) => { wake = resolve; }); wake = null; continue; }
+      if (item instanceof Error) throw item;
+      yield item;
+      if ("exit" in item) return;
+    }
+  })();
+};
 
 /** Where Home is installed and keeps its data, as this hub knows them. */
 const hubFolders = (): string[] => [...new Set([repoRoot, dataDir, classDir("backups"), classDir("received-backups")])];
 
 export function createComputerCodingAgent(sessionKey: (input: { personId: string; sessionId: string; tier: Tier }) => Promise<string | null>): CodingAgent {
-  const agent = createOpenCodeAgent({ runRound, sessionKey, canMintKeys: () => true, gatewayUrl: (sessionId) => (sessionId ? channelFor(sessionId)?.gatewayUrl ?? null : null) });
+  const agent = createPiAgent({ exec: computerExec, sessionKey, canMintKeys: () => true, gatewayUrl: (sessionId) => (sessionId ? channelFor(sessionId)?.gatewayUrl ?? null : null) });
   return {
     ...agent,
+    /** The same Pi loop as in the sandbox, with this computer's grant deciding every ask: read again for each one, written to the audit, a yes counted only while the person may still work here. */
+    runTurn: (input) => agent.runTurn({ ...input, host: { ...input.host, permit: (request) => decide(input.sessionId, input.signal, request, input.host) } }),
     ready: (sessionId) => {
       if (getHouseholdSettingValue("coding.api.enabled") === false) return "A paired computer needs the coding API, which is turned off. Ask an admin to turn it on in Settings, Coding.";
       const at = sessionId ? reach(sessionId) : null;
       if (at?.computer && !at.computer.revokedAt && !at.access) return "You no longer have access to that computer. Ask an admin to give it to you, then send again.";
       if (!at?.channel) return "That computer is not connected. Wake it, check its MaiPai helper is running, then send again.";
+      if (at.channel.protocol < PI_PROTOCOL) return "That computer's MaiPai helper is too old to run Pi. Update the helper there, then send again.";
       if (!at.folderOk || (at.folder && !at.channel.folders.includes(at.folder))) return "That folder is no longer allowed on the computer. Add it in the helper's window there, or start a new session.";
       return null;
     },
   };
+}
+
+/** One permission for the person's session on a computer. A request that names nothing (Pi's up-front question for a whole turn) is yes only for file changes under a grant without asking; a command is asked when it is blocked, by name. */
+async function decide(sessionId: string, signal: AbortSignal, request: PermissionRequest, host: CodingHost): Promise<PermissionAnswer> {
+  const { computer, access, folder } = reach(sessionId);
+  if (!computer || !access) return "deny";
+  const personId = sessionRow(sessionId)!.personId;
+  const note = (kind: AuditKind, command?: string): void => recordComputerAudit({ computerId: computer.id, personId, sessionId, kind, level: access.level, command });
+  const what = request.detail?.command ?? request.detail?.path;
+  if (!what && !(access.approval === "no_ask" && request.effect === "file_write")) return "deny";
+  if (what) note("asked", what);
+  // The grant is read again for each ask: a changed one is the one that decides.
+  const now = reach(sessionId).access;
+  const verdict = now ? await host.permit({ ...request, computer: { approval: now.approval, name: computer.name, level: now.level, folder } }) : "deny";
+  const yes = verdict === "allow" && !signal.aborted && reach(sessionId).folderOk;
+  if (what) note(yes ? "answered_yes" : "answered_no");
+  return yes ? "allow" : "deny";
 }

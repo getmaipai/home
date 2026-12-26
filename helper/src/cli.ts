@@ -24,7 +24,7 @@ maipai-helper ceiling [level]          the most an admin may give here: ${WHOLE_
 maipai-helper connect                  connect and wait for work
 maipai-helper stop                     end every agent session now
 maipai-helper status                   show pairing and running sessions
-maipai-helper install-agent <release.json> <opencode>
+maipai-helper install-agent <release.json> <pi> <extensions-folder>
 maipai-helper update <release.json> <helper.js>
 maipai-helper build-indicator          build the menu bar stop button
 maipai-helper desktop on|off           let this computer's desktop be used, or stop
@@ -40,7 +40,7 @@ const args = process.argv.slice(2);
 await bridgeCommand(args[0], args.slice(1));
 const at = args.indexOf("--test-root");
 const rootKeys = at >= 0 ? [readFileSync(args.splice(at, 2)[1]!, "utf8")] : CATALOG_ROOT_KEYS;
-const [command, first, second] = args;
+const [command, first, second, third] = args;
 const state = openState();
 const need = (value: string | undefined): string => { if (!value) { console.error(USAGE); process.exit(2); } return value; };
 
@@ -149,7 +149,7 @@ async function main(): Promise<void> {
   } else if (command === "install-agent" || command === "update") {
     const envelope = readJson<ReleaseEnvelope>(need(first));
     if (!envelope) throw new Error("That release file is not readable. Download it again.");
-    const result = command === "update" ? applyUpdate(state, envelope, need(second), { rootKeys }) : installAgent(state, envelope, need(second), rootKeys);
+    const result = command === "update" ? applyUpdate(state, envelope, need(second), { rootKeys }) : installAgent(state, envelope, need(second), rootKeys, need(third));
     if (!result.ok) throw new Error(`Refused (${result.why}). Nothing changed.`);
     console.log("Installed.");
   } else if (command === "build-indicator") {

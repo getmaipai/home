@@ -1,7 +1,7 @@
-// AV7: the Code agent carries the save_project_note tool. The setup script writes it into the sandbox, a completed call maps to the bridge's
+// AV7: the Code agent carries the save_project_note tool. The Pi extension registers it, a completed call maps to the bridge's
 // project_note event (empty text maps to nothing), and a new session of the same project starts with the saved note ahead of its first message.
 import { afterEach, describe, expect, test } from "bun:test";
-import { ASK_PERSON_SETUP_SCRIPT, SAVE_PROJECT_NOTE_TOOL, createOpenCodeAgent, mapOpenCodeEvent, type OpenCodeDeps } from "@/lib/codingOpencode";
+import { createPiAgent, mapPiEvent, PI_EXTENSION, type CodingPiDeps } from "@/lib/codingPi";
 import { getProjectNote } from "@/lib/codingProjectNotes";
 import { createCodingSession } from "@/lib/codingSessions";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
@@ -11,37 +11,35 @@ import { owner, person, settled, startRig } from "./codingRig";
 let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
 
-/** A sandbox whose exec plays a script and records what it was asked (same shape as codingOpencode.test.ts). */
+/** A sandbox whose exec plays a script and records what it was asked. */
 function execSandbox(script: (i: ExecInput) => AsyncIterable<ExecChunk>) {
   const execs: ExecInput[] = [];
   const sandbox: ExecSandbox = {
     start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
     snapshot: async () => ({ id: "snap-1", files: 2 }), restoreCheckpoint: async () => undefined,
     // The Changes read after a turn (codingChanges.ts) is not an agent run: it runs `sh`, so it is not recorded here.
-    exec: (i) => { if (i.argv[0] === "sh") return (async function* () { yield { exit: 1 }; })(); execs.push(i); return script(i); },
+    exec: (i) => { if (i.argv[0] === "sh" && i.argv[3] !== "pi") return (async function* () { yield { exit: 1 }; })(); execs.push(i); return script(i); },
   };
   return { sandbox, execs };
 }
-const deps = (sandbox: ExecSandbox): OpenCodeDeps => ({ sandbox, gatewayUrl: () => "http://192.0.2.1:3000/code/v1", canMintKeys: () => true, sessionKey: async () => "session-key-for-test" });
+const deps = (sandbox: ExecSandbox): CodingPiDeps => ({ sandbox, gatewayUrl: () => "http://192.0.2.1:3000/code/v1", canMintKeys: () => true, sessionKey: async () => "session-key-for-test" });
 async function* play(chunks: ExecChunk[]) { for (const c of chunks) yield c; }
 
 describe("the save_project_note tool reaches the sandbox", () => {
-  test("the setup script writes save_project_note.ts next to ask_person.ts and request_review.ts", () => {
-    expect(ASK_PERSON_SETUP_SCRIPT).toContain("/tmp/maipai-config/opencode/tool/save_project_note.ts");
-    expect(ASK_PERSON_SETUP_SCRIPT).toContain(SAVE_PROJECT_NOTE_TOOL);
-    expect(SAVE_PROJECT_NOTE_TOOL).toContain("Replaces the earlier note.");
-    expect(SAVE_PROJECT_NOTE_TOOL).toContain("return \"Noted.\";");
+  test("the Pi extension registers save_project_note next to ask_person and request_review", () => {
+    expect(PI_EXTENSION).toContain("save_project_note");
+    expect(PI_EXTENSION).toContain("Save a short note for the next session in this project.");
   });
 });
 
 describe("a completed save_project_note call maps to a project note", () => {
   test("trimmed text becomes the bridge's project_note event", () => {
-    expect(mapOpenCodeEvent({ type: "tool_use", part: { tool: "save_project_note", state: { status: "completed", input: { text: "  The sensor driver lives in src/sensor.ts.  " } } } }).events)
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "save_project_note", args: { text: "  The sensor driver lives in src/sensor.ts.  " }, result: { details: { maipaiCodingEvent: { tool: "save_project_note" } } } }).events)
       .toEqual([{ kind: "project_note", text: "The sensor driver lives in src/sensor.ts." }]);
   });
   test("empty or missing text gives no event", () => {
-    expect(mapOpenCodeEvent({ type: "tool_use", part: { tool: "save_project_note", state: { status: "completed", input: { text: "   " } } } }).events).toEqual([]);
-    expect(mapOpenCodeEvent({ type: "tool_use", part: { tool: "save_project_note", state: { status: "completed", input: {} } } }).events).toEqual([]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "save_project_note", args: { text: "   " }, result: { details: { maipaiCodingEvent: { tool: "save_project_note" } } } }).events).toEqual([]);
+    expect(mapPiEvent({ type: "tool_execution_end", toolName: "save_project_note", args: {}, result: { details: { maipaiCodingEvent: { tool: "save_project_note" } } } }).events).toEqual([]);
   });
 });
 
@@ -49,7 +47,7 @@ describe("a new session of the same project starts with the saved note", () => {
   test("the note goes before the first message; another person's session of the same folder does not get it", async () => {
     rig = startRig();
     const sbx = execSandbox(() => play([{ exit: 0 }]));
-    setCodingRuntime({ agent: createOpenCodeAgent(deps(sbx.sandbox)), sandbox: sbx.sandbox });
+    setCodingRuntime({ agent: createPiAgent(deps(sbx.sandbox)), sandbox: sbx.sandbox });
     const willow = owner(); const sage = person("adult");
     const folder = { kind: "hub_folder" as const, path: "projects/thermostat", base_branch: "main", work_branch: "code/fix" };
     const first = createCodingSession(willow, { title: "Fix it", repo: folder, environment_id: "cenv-abcdef12" });

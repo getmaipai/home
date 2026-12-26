@@ -1,4 +1,4 @@
-// CODE-AGENT-01 (slice two): the bridge between the agent's events and Home. The real OpenCode process and the sandbox call stay behind the
+// CODE-AGENT-01 (slice two): the bridge between the agent's events and Home. The real Pi process and the sandbox call stay behind the
 // `CodingAgent` interface (lib/codingTurns.ts); this file is everything Home does with what the agent reports:
 //   - events become message parts in the transcript (redacted on the way in) and lines of the person's audit trail (lib/codingEvents.ts);
 //   - every action the agent wants to take passes the tool brake (CODE-BRAKE-01: effect class, then do, ask or never) and an "ask" is a held host request
@@ -22,7 +22,7 @@ import { addCheckpoint, CodingSessionError, codingSessionRefusal, getSessionRow,
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
 
-/** What the agent reports while it works. The OpenCode adapter (later) maps its own event stream onto these. */
+/** What the agent reports while it works. The Pi adapter maps its own event stream onto these. */
 export type AgentEvent =
   | { kind: "text"; text: string }
   | { kind: "plan"; items: { text: string; done: boolean }[] }

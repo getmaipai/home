@@ -4,12 +4,13 @@ import { dirname, join } from "node:path";
 import { modelTrouble } from "@/lib/codingModelTrouble";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
 import { type AgentEvent, type CodingHost } from "@/lib/codingBridge";
-import type { ExecSandbox } from "@/lib/codingSandbox";
+import type { ExecChunk, ExecSandbox } from "@/lib/codingSandbox";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { codingWindow } from "@/lib/codingContext";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { codingVoiceFor } from "@/lib/codingVoice";
 import { agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, AGENT_COMMAND_TIMEOUT_SECONDS, guardPrompt } from "@/lib/codingAgentDefaults";
+import { PI_EXTENSION } from "@/lib/codingPiLaunch";
 import { noteForNewSession } from "@/lib/codingProjectNotes";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { db } from "@/db";
@@ -38,8 +39,12 @@ async function realPathInSandbox(sandbox: ExecSandbox, sessionId: string, path: 
   return exit === 0 && real.startsWith("/") ? real : "/unresolved";
 }
 export const SANDBOX_PROMPT = codingInstructions();
+/** One Pi round: the sandbox's exec, or a paired computer's channel (lib/codingComputerAgent.ts). `message` and `continued` repeat what `argv` and `env` carry, for a runner that does not run a shell script. */
+export type PiExec = (input: { sessionId: string; argv: string[]; cwd: string; env: Record<string, string>; signal: AbortSignal; message: string; continued: boolean }) => AsyncIterable<ExecChunk>;
 export interface CodingPiDeps {
   sandbox?: ExecSandbox;
+  /** Runs a round somewhere other than the hub's sandbox. Absent means the sandbox. */
+  exec?: PiExec;
   gatewayUrl: (sessionId?: string) => string | null;
   canMintKeys: () => boolean;
   sessionKey: (input: { personId: string; sessionId: string; tier: Tier }) => Promise<string | null>;
@@ -127,17 +132,7 @@ const historyDir = (id: string): string => `${sessionDir(id)}/history`;
 export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tier; contextTokens: number; maxTokens: number }): string {
   return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens }] } } });
 }
-export const PI_EXTENSION = `import { Type } from "@sinclair/typebox";
-export default function(pi) {
-  // Pi's bash has no time limit of its own.
-  const cap = Number(process.env.MAIPAI_COMMAND_TIMEOUT) || 300;
-  pi.on("tool_call", (event) => { if (event.toolName === "bash") event.input.timeout = Math.min(Number(event.input.timeout) > 0 ? Number(event.input.timeout) : cap, cap); });
-  for (const spec of [
-    {name:"ask_person", label:"Ask person", description:"Ask one question with numbered options, then stop.", parameters:Type.Object({question:Type.String(),options:Type.Array(Type.String()),suggested:Type.Optional(Type.Number())}), marker:"question"},
-    {name:"request_review", label:"Request review", description:"Ask the person to review your progress, then continue.", parameters:Type.Object({summary:Type.String()}), marker:"review"},
-    {name:"save_project_note", label:"Save project note", description:"Save a short note for the next session in this project.", parameters:Type.Object({text:Type.String()}), marker:"project_note"}
-  ]) pi.registerTool({...spec, execute: async (_id, input) => ({content:[{type:"text",text:"Noted."}], details:{maipaiCodingEvent:{tool:spec.name,...input}}})});
-}`;
+export { PI_EXTENSION };
 const MODELS_SCRIPT = [
   "mkdir -p -m 700 \"$PI_CODING_AGENT_DIR\" \"$PI_SESSION_DIR\"",
   "chmod 700 \"$PI_CODING_AGENT_DIR\"",
@@ -165,6 +160,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       const host: CodingHost = unattended && ((row.network as { policy?: string } | null)?.policy !== "none" || allowedHostsForPerson(person).length > 0)
         ? { ...input.host, emit(event) { input.host.emit(event); if (event.kind === "command") input.host.emit({ kind: "external_read" }); } }
         : input.host;
+      const runRound: PiExec = deps.exec ?? ((round) => deps.sandbox!.exec({ sessionId: round.sessionId, argv: round.argv, cwd: round.cwd, env: round.env, signal: round.signal }));
       const maxAsks = unattended ? MAX_UNATTENDED_APPROVAL_ASKS : MAX_APPROVAL_ASKS;
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier }); if (!key) throw new Error("no_session_key");
       const hasPrior = readCodingTranscriptForTurn(row.personId, row.id).filter((m) => m.role === "user").length > 1;
@@ -182,7 +178,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", MODELS_SCRIPT, "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map();
-        for await (const chunk of deps.sandbox!.exec({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal })) {
+        for await (const chunk of runRound({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal, message, continued })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
@@ -194,7 +190,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         if (input.signal.aborted) return {};
         if (blocked && row.mode !== "plan" && !close) {
           if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
-          const detail = unattended && blocked.effect === "file_write" && blocked.detail.path ? { path: await editTargetInSandbox(deps.sandbox!, row.id, blocked.detail.path, input.signal) } : blocked.detail;
+          const detail = unattended && deps.sandbox && blocked.effect === "file_write" && blocked.detail.path ? { path: await editTargetInSandbox(deps.sandbox!, row.id, blocked.detail.path, input.signal) } : blocked.detail;
           const answer = await host.permit({ effect: blocked.effect, detail });
           // A refusal still gets one more round, so the person reads what happened instead of silence.
           if (answer !== "allow") { close = true; continued = true; message = "The person declined that action. Do not try it again. Tell me briefly what happened and what remains. Do not run anything."; continue; }

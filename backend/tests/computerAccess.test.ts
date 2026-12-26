@@ -44,7 +44,7 @@ async function computer(boss: PersonRow, hello: Record<string, unknown> = {}) {
   const frames: Array<Record<string, unknown>> = [];
   ws.onmessage = (m) => frames.push(JSON.parse(String(m.data)));
   await new Promise<void>((resolve, reject) => { ws.onopen = () => resolve(); ws.onerror = () => reject(new Error("refused")); });
-  ws.send(JSON.stringify({ t: "hello", folders: ["site", "docs"], ...hello }));
+  ws.send(JSON.stringify({ t: "hello", protocol: 2, folders: ["site", "docs"], ...hello }));
   await until(() => computerById(id)!.offeredFolders?.length);
   return { id, frames, row: () => computerById(id)!, send: (frame: object) => ws.send(JSON.stringify(frame)) };
 }
@@ -87,7 +87,7 @@ describe("the computer's own limits", () => {
     const boss = owner(); const adult = person(); const pc = await computer(boss, { ceiling: "machine" });
     grantAccess(boss, pc.row(), { person_id: adult.id, level: "machine" });
     expect(accessFor(adult.id, pc.row())!.level).toBe("machine");
-    pc.send({ t: "hello", folders: ["site"], ceiling: "look" });
+    pc.send({ t: "hello", protocol: 2, folders: ["site"], ceiling: "look" });
     await until(() => pc.row().ceiling === "look");
     // A whole-machine grant names no folder, so clipped it reaches none.
     expect(accessFor(adult.id, pc.row())).toMatchObject({ level: "look", folders: [] });
@@ -219,6 +219,8 @@ describe("taking it away ends the work", () => {
 
 describe("per-command cards (slice 2)", () => {
   afterEach(() => __setComputerAskTimeoutForTests(null));
+  const blocked = (command: string) => JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "bash", args: { command }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "bash", command })}` }] } });
+  const said = (text: string) => JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: text } });
   async function running(mode: "ask" | "auto_edit" | "plan" = "auto_edit", approval: "ask_each" | "no_ask" = "ask_each") {
     const boss = owner(); const adult = person(); const pc = await computer(boss);
     setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox, computerAgent: createComputerCodingAgent(async (who) => mintSessionKeyFor(who)) });
@@ -226,80 +228,87 @@ describe("per-command cards (slice 2)", () => {
     const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site" }), mode, ...(mode === "auto_edit" ? { confirm: "allow" as const } : {}) });
     const { turn_id } = submitTurn(adult, s.id, "go");
     await until(() => pc.frames.some((f) => f.t === "run"));
-    const ask = (ask_id: string, command: string) => pc.send({ t: "ask", session_id: s.id, ask_id, permission: "bash", command });
-    const answers = () => pc.frames.filter((f) => f.t === "answer").map((f) => `${f.ask_id as string} ${f.reply as string}`);
+    const rounds = () => pc.frames.filter((f) => f.t === "run").length;
+    // Pi cannot ask mid-run: a blocked command ends the round, Home asks, and the next round carries the one grant (or a decline).
+    const ask = (command: string) => { pc.send({ t: "event", session_id: s.id, line: blocked(command) }); pc.send({ t: "done", session_id: s.id, exit: 0 }); };
+    // A round that carries one more grant than the last one is a yes (the grant is the once); one that carries none more is a no.
+    const answers = () => { let before = 0; return pc.frames.filter((f) => f.t === "run").slice(1).map((f, i) => { const n = (JSON.parse((f.env as Record<string, string>).MAIPAI_APPROVAL!).grants as unknown[]).length; const out = `${i + 1} ${n > before ? "once" : "reject"}`; before = n; return out; }); };
     const cards = () => listCodingMessages(adult.id, s.id).flatMap((m) => m.parts).filter((p) => p.type === "approval");
-    const finish = async () => { pc.send({ t: "done", session_id: s.id, exit: 0 }); await turnFinished(turn_id); };
-    return { boss, adult, pc, s, ask, answers, cards, finish };
+    const finish = async () => { pc.send({ t: "event", session_id: s.id, line: said("ok") }); pc.send({ t: "done", session_id: s.id, exit: 0 }); await turnFinished(turn_id); };
+    return { boss, adult, pc, s, ask, answers, cards, finish, rounds };
   }
-  test("two commands give two cards with the computer, level, folder and whole command; a yes is once and nothing is remembered", async () => {
+  test("a command gives a card with the computer, level, folder and whole command; a yes is once and nothing is remembered", async () => {
     const r = await running();
-    r.ask("per_1", "rm -rf build && make"); r.ask("per_2", "rm -rf build && make");
-    await until(() => r.cards().length === 2);
+    r.ask("rm -rf build && make");
+    await until(() => r.cards().length === 1);
     expect(r.cards()[0]).toMatchObject({ detail: "rm -rf build && make", where: { computer: "Studio", level: "folders", folder: "site" } });
     expect(r.cards()[0]).not.toHaveProperty("session_scope");
-    const first = pendingRequestsFor(r.adult.id, r.s.id);
-    answerHostRequest(r.adult, r.s.id, first[0]!.request_id, "allow", "session");
-    answerHostRequest(r.adult, r.s.id, first[1]!.request_id, "deny");
-    await until(() => r.answers().length === 2);
-    expect(r.answers().sort()).toEqual(["per_1 once", "per_2 reject"]);
-    r.ask("per_3", "rm -rf build && make");
-    await until(() => r.cards().length === 3);
+    answerHostRequest(r.adult, r.s.id, pendingRequestsFor(r.adult.id, r.s.id)[0]!.request_id, "allow", "session");
+    await until(() => r.rounds() === 2);
+    expect(r.answers()).toEqual(["1 once"]);
+    // The next command is asked on its own; the first grant was for that one command.
+    r.ask("rm -rf build");
+    await until(() => r.cards().length === 2);
     expect(listAllowances(r.s.id)).toEqual([]);
     answerHostRequest(r.adult, r.s.id, pendingRequestsFor(r.adult.id, r.s.id)[0]!.request_id, "deny");
+    await until(() => r.rounds() === 3);
+    expect(r.answers()).toEqual(["1 once", "2 reject"]);
     await r.finish();
   });
   test("only the session's own person answers, and a frame cannot answer for them", async () => {
     const r = await running();
-    r.ask("per_1", "ls");
+    r.ask("ls");
     await until(() => r.cards().length === 1);
     const [held] = pendingRequestsFor(r.adult.id, r.s.id);
     expect(() => answerHostRequest(r.boss, r.s.id, held!.request_id, "allow")).toThrow();
+    // The retired answer frame does nothing.
     r.pc.send({ t: "answer", session_id: r.s.id, ask_id: "per_1", reply: "once" });
     await Bun.sleep(100);
-    expect(r.answers()).toEqual([]);
+    expect(r.rounds()).toBe(1);
     answerHostRequest(r.adult, r.s.id, held!.request_id, "deny");
+    await until(() => r.rounds() === 2);
     await r.finish();
   });
   test("silence rejects", async () => {
     __setComputerAskTimeoutForTests(100);
     const r = await running();
-    r.ask("per_1", "ls");
-    await until(() => r.answers().length === 1);
-    expect(r.answers()).toEqual(["per_1 reject"]);
+    r.ask("ls");
+    await until(() => r.rounds() === 2);
+    expect(r.answers()).toEqual(["1 reject"]);
     await r.finish();
   });
   test("a grant that was taken away voids its open cards", async () => {
     const r = await running();
-    r.ask("per_1", "ls");
+    r.ask("ls");
     await until(() => r.cards().length === 1);
     expect((await call(r.boss, "DELETE", `/api/code/computers/${r.pc.id}/access/${liveGrants(r.pc.id)[0]!.id}`)).status).toBe(200);
     expect(pendingRequestsFor(r.adult.id, r.s.id)).toEqual([]);
+    await Bun.sleep(100);
     expect(r.answers().filter((a) => a.endsWith("once"))).toEqual([]);
   });
-  test("a grant without asking changes a file in auto edit with no card; a command still asks, as a computer's folder is outside content", async () => {
+  test("a grant without asking changes files in auto edit with no card; a command still asks, as a computer's folder is outside content", async () => {
     const free = await running("auto_edit", "no_ask");
-    free.pc.send({ t: "ask", session_id: free.s.id, ask_id: "per_1", permission: "edit", path: "notes.txt" });
-    await until(() => free.answers().length === 1);
-    expect([free.answers(), free.cards()]).toEqual([["per_1 once"], []]);
-    free.ask("per_2", "ls");
+    expect(JSON.parse((free.pc.frames.find((f) => f.t === "run")!.env as Record<string, string>).MAIPAI_APPROVAL!)).toMatchObject({ allowWrites: true, allowCommands: false });
+    expect(free.cards()).toEqual([]);
+    free.ask("ls");
     await until(() => free.cards().length === 1);
     answerHostRequest(free.adult, free.s.id, pendingRequestsFor(free.adult.id, free.s.id)[0]!.request_id, "deny");
+    await until(() => free.rounds() === 2);
     await free.finish();
   });
   test("a grant without asking still asks in ask mode", async () => {
     const asking = await running("ask", "no_ask");
-    asking.ask("per_1", "ls");
+    asking.ask("ls");
     await until(() => asking.cards().length === 1);
     answerHostRequest(asking.adult, asking.s.id, pendingRequestsFor(asking.adult.id, asking.s.id)[0]!.request_id, "deny");
+    await until(() => asking.rounds() === 2);
     await asking.finish();
   });
   test("plan never runs anything", async () => {
     const plan = await running("plan", "no_ask");
-    plan.ask("per_1", "ls");
-    await until(() => plan.answers().length === 1);
-    expect([plan.answers(), plan.cards()]).toEqual([["per_1 reject"], []]);
-    await plan.finish();
+    plan.ask("ls");
+    await Bun.sleep(150);
+    expect([plan.rounds(), plan.cards()]).toEqual([1, []]);
   });
 });
 
@@ -311,20 +320,22 @@ describe("the audit (slice 3)", () => {
     const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site", title: "Secret surprise title" }), mode: "auto_edit", confirm: "allow" });
     const { turn_id } = submitTurn(adult, s.id, "go");
     await until(() => pc.frames.some((f) => f.t === "run"));
-    pc.send({ t: "ask", session_id: s.id, ask_id: "per_1", permission: "bash", command: "make build TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789" });
+    const command = "make build TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    pc.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "bash", args: { command }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "bash", command })}` }] } }) });
+    pc.send({ t: "done", session_id: s.id, exit: 0 });
     await until(() => pendingRequestsFor(adult.id, s.id).length);
     const view = await (await call(boss, "GET", "/api/code/computers/audit/all")).json() as { running: unknown[]; audit: unknown[] };
     answerHostRequest(adult, s.id, pendingRequestsFor(adult.id, s.id)[0]!.request_id, "allow");
-    await until(() => pc.frames.some((f) => f.t === "answer"));
-    pc.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "tool_use", part: { tool: "bash", state: { status: "completed", input: { command: "make build" }, metadata: { exit: 0 } } } }) });
-    pc.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "text", part: { text: "built" } }) });
+    await until(() => pc.frames.filter((f) => f.t === "run").length === 2);
+    pc.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "tool_execution_end", toolCallId: "t2", toolName: "bash", args: { command: "make build" }, result: { content: [{ type: "text", text: "ok" }], details: { exitCode: 0 } } }) });
+    pc.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "built" } }) });
     pc.send({ t: "done", session_id: s.id, exit: 0 });
     await turnFinished(turn_id);
     return { boss, adult, pc, s, view };
   }
   test("the hub writes a row for each decision, with command text on the ask only and credentials removed", async () => {
     await ran();
-    expect(rows().map((r) => r.kind)).toEqual(["grant_changed", "started", "asked", "answered_yes", "ran", "exit"]);
+    expect(rows().map((r) => r.kind)).toEqual(["grant_changed", "started", "exit", "asked", "answered_yes", "started", "ran", "exit"]);
     expect(rows().filter((r) => r.command !== null).map((r) => r.kind)).toEqual(["asked"]);
     expect(JSON.stringify(rows())).not.toContain("ghp_abcdefgh");
   });
@@ -344,7 +355,7 @@ describe("the audit (slice 3)", () => {
   test("an audit frame from a computer writes nothing", async () => {
     const boss = owner(); const pc = await computer(boss);
     pc.send({ t: "audit", session_id: "x", kind: "answered_yes", command: "forged" });
-    pc.send({ t: "hello", folders: ["marker"] });
+    pc.send({ t: "hello", protocol: 2, folders: ["marker"] });
     await until(() => pc.row().offeredFolders?.includes("marker"));
     expect(rows()).toEqual([]);
   });
@@ -359,7 +370,7 @@ describe("the audit (slice 3)", () => {
     expect((await call(other, "GET", "/api/code/computers/audit/all")).status).toBe(403);
     expect(await (await call(other, "GET", "/api/code/computers/audit")).json()).toEqual([]);
     const own = await (await call(adult, "GET", "/api/code/computers/audit")).json() as { kind: string }[];
-    expect(own.map((r) => r.kind).sort()).toEqual(["answered_yes", "asked", "exit", "grant_changed", "ran", "started"]);
+    expect(own.map((r) => r.kind).sort()).toEqual(["answered_yes", "asked", "exit", "exit", "grant_changed", "ran", "started", "started"]);
     expect(await (await call(boss, "GET", "/api/code/computers/audit")).json()).toEqual([]);
   });
 });

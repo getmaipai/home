@@ -1,7 +1,7 @@
 // CODE-02: the harness, not the model, runs the project's tests after an edit and stamps the real result on the session.
 // Based on the CODE-01 rig: a stand-in agent edits one file and emits a file_write event; it never runs the tests itself. The sandbox seam
 // answers the harness's test command. end-to-end through the HTTP session route and turn worker. A deliberately small fake agent stands at CodingAgent.runTurn
-// because this checkout has no live OpenCode/model runtime; it makes the requested typo edit and supplies the test command result at the sandbox seam.
+// because this checkout has no live Pi/model runtime; it makes the requested typo edit and supplies the test command result at the sandbox seam.
 // Child process execution is unavailable in this test harness, so the command outcome is explicitly simulated. No network or Home/Stack port is used.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
