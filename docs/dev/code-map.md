@@ -917,7 +917,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingProjects.ts` | worktreeDirFor, addProject, cloneProject, listProjects, getProject, removeProject |
 | `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest, openPullRequestOnHost |
 | `backend/src/lib/codingPullRequestStore.ts` | requirePullRequestAccess, getPullRequest, pullRequestForWorktree, pullRequestForSession, listOpenPullRequests, upsertPullRequest |
-| `backend/src/lib/codingPullRequestWire.ts` | pullRequestWire, pullRequestWireForSession |
+| `backend/src/lib/codingPullRequestWire.ts` | pullRequestWire, legacyPullRequestFor, pullRequestWireForSession |
 | `backend/src/lib/codingReadFromParts.ts` | codingReadFromPartsCounts, codingVerdictCountForTests, codingCompareStats, __setPartsReadFaultForTests, __resetPartsReadCountsForTests, readFromPartsPeek |
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingReconnect.ts` | resumeAfterReconnect |
