@@ -518,7 +518,7 @@ msgstr "{count} failed"
 
 #. js-lingui-explicit-id
 #: src/shell/ChatWorkspaceCards.tsx:43
-#: src/shell/composer/PhoneMetaRow.tsx:13
+#: src/shell/composer/PhoneMetaRow.tsx:15
 msgid "{count} files changed"
 msgstr "{count} files changed"
 
@@ -1895,7 +1895,7 @@ msgid "1 Episode"
 msgstr "1 Episode"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:13
+#: src/shell/composer/PhoneMetaRow.tsx:15
 msgid "1 file changed"
 msgstr "1 file changed"
 
@@ -4065,7 +4065,7 @@ msgstr "Allowance not removed. Try again."
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:34
 #: src/apps/settings/FeatureAccess.tsx:97
-#: src/shell/composer/PhoneMetaRow.tsx:29
+#: src/shell/composer/PhoneMetaRow.tsx:32
 msgid "Allowed"
 msgstr "Allowed"
 
@@ -4105,7 +4105,7 @@ msgid "Allowed for this session"
 msgstr "Allowed for this session"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:29
+#: src/shell/composer/PhoneMetaRow.tsx:32
 msgid "Allowed for this session, {count}"
 msgstr "Allowed for this session, {count}"
 
@@ -4609,7 +4609,7 @@ msgid "Applied."
 msgstr "Applied."
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:61
+#: src/shell/ChatWorkspaceFooter.tsx:66
 msgid "Applies from the next step"
 msgstr "Applies from the next step"
 
@@ -9137,7 +9137,7 @@ msgid "Context build"
 msgstr "Context build"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:22
+#: src/shell/composer/PhoneMetaRow.tsx:25
 msgid "Context used"
 msgstr "Context used"
 
@@ -16243,7 +16243,7 @@ msgid "Hide sessions"
 msgstr "Hide sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:26
+#: src/shell/ChatWorkspaceFooter.tsx:27
 msgid "Hide status"
 msgstr "Hide status"
 
@@ -20431,6 +20431,11 @@ msgstr "Level when nobody says"
 #: src/lib/settingCopy.generated.ts:1041
 msgid "setting.generation.video_tier.label"
 msgstr "Level when nobody says"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/LevelControl.tsx:11
+msgid "Level: {tier}"
+msgstr "Level: {tier}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MicTestPage.tsx:52
@@ -34439,7 +34444,7 @@ msgid "Show sessions"
 msgstr "Show sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:26
+#: src/shell/ChatWorkspaceFooter.tsx:27
 msgid "Show status"
 msgstr "Show status"
 
@@ -44273,7 +44278,7 @@ msgstr "Who"
 
 #. js-lingui-explicit-id
 #: src/shell/composer/ComposerPicker.tsx:57
-#: src/shell/composer/PhoneMetaRow.tsx:20
+#: src/shell/composer/PhoneMetaRow.tsx:23
 msgid "Who answers"
 msgstr "Who answers"
 

@@ -570,7 +570,7 @@ msgstr "{count} con error"
 
 #. js-lingui-explicit-id
 #: src/shell/ChatWorkspaceCards.tsx:43
-#: src/shell/composer/PhoneMetaRow.tsx:13
+#: src/shell/composer/PhoneMetaRow.tsx:15
 msgid "{count} files changed"
 msgstr ""
 
@@ -2116,7 +2116,7 @@ msgid "1 Episode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:13
+#: src/shell/composer/PhoneMetaRow.tsx:15
 msgid "1 file changed"
 msgstr "1 archivo cambiado"
 
@@ -4469,7 +4469,7 @@ msgstr "No se quitó el permiso. Inténtalo de nuevo."
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:34
 #: src/apps/settings/FeatureAccess.tsx:97
-#: src/shell/composer/PhoneMetaRow.tsx:29
+#: src/shell/composer/PhoneMetaRow.tsx:32
 msgid "Allowed"
 msgstr "Permitido"
 
@@ -4513,7 +4513,7 @@ msgid "Allowed for this session"
 msgstr "Permitido en esta sesión"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:29
+#: src/shell/composer/PhoneMetaRow.tsx:32
 msgid "Allowed for this session, {count}"
 msgstr "Permitido en esta sesión, {count}"
 
@@ -5062,7 +5062,7 @@ msgid "Applied."
 msgstr "Aplicado."
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:61
+#: src/shell/ChatWorkspaceFooter.tsx:66
 msgid "Applies from the next step"
 msgstr "Se aplica en el siguiente paso"
 
@@ -10016,7 +10016,7 @@ msgid "Context build"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:22
+#: src/shell/composer/PhoneMetaRow.tsx:25
 msgid "Context used"
 msgstr "Contexto usado"
 
@@ -17813,7 +17813,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:26
+#: src/shell/ChatWorkspaceFooter.tsx:27
 msgid "Hide status"
 msgstr "Ocultar estado"
 
@@ -22432,6 +22432,11 @@ msgstr "Nivel cuando nadie lo dice"
 #, needs-review
 msgid "setting.generation.video_tier.label"
 msgstr "Nivel cuando nadie lo dice"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/LevelControl.tsx:11
+msgid "Level: {tier}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MicTestPage.tsx:52
@@ -37693,7 +37698,7 @@ msgid "Show sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:26
+#: src/shell/ChatWorkspaceFooter.tsx:27
 msgid "Show status"
 msgstr "Mostrar estado"
 
@@ -48427,7 +48432,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/composer/ComposerPicker.tsx:57
-#: src/shell/composer/PhoneMetaRow.tsx:20
+#: src/shell/composer/PhoneMetaRow.tsx:23
 msgid "Who answers"
 msgstr "Quién responde"
 

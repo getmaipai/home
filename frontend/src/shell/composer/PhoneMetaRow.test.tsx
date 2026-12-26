@@ -217,3 +217,42 @@ describe("ChatWorkspaceFooter mode reaches the hub", () => {
     expect(row.querySelector("[data-fact=model]")?.className).not.toMatch(/font-mono/);
   });
 });
+
+describe("S2: Level on a phone for a local-coder session", () => {
+  const person = { id: "p1" } as unknown as Roster;
+  const calls: unknown[][] = [];
+  const realTiers = codeApi.tiers; const realSetTier = codeApi.setTier;
+  afterEach(() => { codeApi.tiers = realTiers; codeApi.setTier = realSetTier; });
+  const mount = (agent: string, tiers: string[]) => {
+    calls.length = 0;
+    codeApi.view = (async () => ({ session: { id: "s1", mode: "ask", tier: "standard", changes: { files: 0, additions: 0, deletions: 0 }, repo: { kind: "hub_folder", path: "projects/bramble-notes" }, agent_kind: agent } })) as never;
+    codeApi.context = (async () => ({ used_tokens: 10, window_tokens: 100, source: "engine" })) as never;
+    codeApi.tiers = (async () => ({ tiers, last: "standard" })) as never;
+    codeApi.setTier = (async (...args: unknown[]) => { calls.push(args); return {}; }) as never;
+    window.matchMedia = media(true);
+    api.codingAccess = (async () => ({ allowed: true, can_create: true })) as never;
+    setChatWorkspace("s1", "c1");
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={person}><ChatAgeBandContext.Provider value="adult"><ChatWorkspaceFooter /></ChatAgeBandContext.Provider></WakeWordPersonContext.Provider></QueryClientProvider>);
+  };
+  test("the meta row has a Level control with the levels the hub offers, and a pick reaches the session", async () => {
+    const view = mount("local", ["standard", "boost"]);
+    const level = await waitFor(() => { const el = view.container.querySelector("[data-slot=phone-meta] [data-fact=level]"); if (!el) throw new Error("no level"); return el; });
+    expect(level.textContent).toContain("Standard");
+    fireEvent.pointerDown(level.querySelector("button")!, { button: 0, ctrlKey: false });
+    expect(view.queryByRole("menuitemradio", { name: /Max/ })).toBeNull();
+    fireEvent.click(await view.findByRole("menuitemradio", { name: /Boost/ }));
+    await waitFor(() => expect(calls).toEqual([["s1", "boost"]]));
+  });
+  test("one level on offer, or an outside agent, shows no Level control", async () => {
+    const one = mount("local", ["standard"]);
+    await waitFor(() => expect(one.container.querySelector("[data-slot=phone-meta-row]")).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(one.container.querySelector("[data-fact=level]")).toBeNull();
+    cleanup();
+    const outside = mount("codex", ["standard", "boost"]);
+    await waitFor(() => expect(outside.container.querySelector("[data-slot=phone-meta-row]")).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(outside.container.querySelector("[data-fact=level]")).toBeNull();
+  });
+});
