@@ -49,7 +49,7 @@ import { setPick } from "@/shell/composer/composerPick";
 import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
-import { ActivityFact, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
+import { ActivityFact, StatusLevelDot, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
@@ -343,7 +343,7 @@ const Queue = () => {
 export function noticeLine(statusLine: string, state: string, stage: unknown): string {
   return stage && statusLine === stateWord(state as CodeState) ? "" : statusLine;
 }
-const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{noticeLine(s.statusLine, s.session.state, s.stage)}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
+const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{noticeLine(s.statusLine, s.session.state, s.stage) ? <StatusLevelDot state={s.session.state} /> : null}{noticeLine(s.statusLine, s.session.state, s.stage)}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
 /** CODE-UI-04: the computer and the branch in the row under the box, each with its icon; the branch is left out when the workspace has none. */
 export function RunsOnFacts({ computer, branch }: { computer?: string | undefined; branch?: string | null | undefined }) {
   return <>
