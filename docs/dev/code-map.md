@@ -424,6 +424,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/composer/ComposerPicker.tsx` | AGENT_ACCOUNTS_PATH, useComposerPickerProps |
 | `frontend/src/shell/composer/ComposerSlot.tsx` | ComposerSlot, useComposerSlashCommands |
 | `frontend/src/shell/composer/PhoneComposerBox.tsx` | PhoneComposerTrailing |
+| `frontend/src/shell/composer/PhoneMetaRow.tsx` | OPEN_WORKSPACE_CHANGES_EVENT, requestOpenWorkspaceChanges, PhoneMetaRow |
 | `frontend/src/shell/drawerSections.tsx` | DrawerSectionsContext, useDrawerSections |
 | `frontend/src/shell/incognitoContext.tsx` | INCOGNITO_DISCARDED_EVENT, IncognitoProvider, useIncognitoContext |
 | `frontend/src/shell/library/AddMusicDialog.tsx` | NEW_MUSIC, useAddMusicDialog |
