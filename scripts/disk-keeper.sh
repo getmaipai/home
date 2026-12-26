@@ -137,12 +137,14 @@ under() { WT_P="$1" awk '{p=ENVIRON["WT_P"]; if ($0==p || index($0, p "/")==1) f
 
 cmd_worktrees() {
   local apply=0 sizes=0 archived=0 merged_only=0 wt_only=0 arch_f="" live_f=""
+  # temp files live in a global list so the EXIT trap (the script has no other trap) can remove them on any exit, including errors and Ctrl-C
+  WT_TMP_FILES=""; trap 'rm -f -- $WT_TMP_FILES' EXIT
   while (( $# )); do case "$1" in
     --apply) apply=1;; --sizes) sizes=1;; --archived) archived=1;; --merged-only) merged_only=1;; --wt-only) wt_only=1;; --keep) KEEP_GLOBS="$KEEP_GLOBS ${2:-}"; shift;;
     *) echo "worktrees: unknown option $1" >&2; return 2;; esac; shift; done
   if (( archived )); then
     # one path per line: folders of archived sessions, and folders of sessions still open (a folder both lists is never removed)
-    arch_f="$(mktemp)"; live_f="$(mktemp)"
+    arch_f="$(mktemp)"; live_f="$(mktemp)"; WT_TMP_FILES="$WT_TMP_FILES $arch_f $live_f"
     python3 - "$arch_f" "$live_f" <<'PY'
 import glob, json, os, sys
 arch, live = open(sys.argv[1], "w"), open(sys.argv[2], "w")
@@ -160,7 +162,7 @@ PY
   fi
   LSOF_CWD="$(lsof -d cwd -Fn 2>/dev/null)" && LSOF_OK=1 || LSOF_OK=0   # computed here: classify runs in subshells and cannot cache
   local repo line path branch cls reason n_safe=0 n_other=0 safe_kb=0 kb
-  local other_f; other_f="$(mktemp)"
+  local other_f; other_f="$(mktemp)"; WT_TMP_FILES="$WT_TMP_FILES $other_f"
   local wtroot; wtroot="$(cd "$ORG/wt" 2>/dev/null && pwd -P)"
   for repo in $REPOS; do
     [[ -d "$repo/.git" ]] || continue
