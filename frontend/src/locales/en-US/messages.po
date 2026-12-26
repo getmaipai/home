@@ -3881,6 +3881,11 @@ msgid "Allow edits by itself?"
 msgstr "Allow edits by itself?"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/ModeControl.tsx:18
+msgid "Allow full access"
+msgstr "Allow full access"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1090
 msgid "setting.house.ambient.enabled.label"
 msgstr "Allow household sounds to be heard"
@@ -4786,7 +4791,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:152
+#: src/shell/composer/composerPick.ts:162
 msgid "Ask, give a task, or start on code"
 msgstr "Ask, give a task, or start on code"
 
@@ -4852,6 +4857,11 @@ msgid "Asks before each command"
 msgstr "Asks before each command"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:73
+msgid "Asks before edits and commands."
+msgstr "Asks before edits and commands."
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:258
 msgid "Asks before it changes a file or runs a command."
 msgstr "Asks before it changes a file or runs a command."
@@ -4859,7 +4869,7 @@ msgstr "Asks before it changes a file or runs a command."
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:14
 #: src/apps/settings/WithoutAsking.tsx:38
-#: src/shell/composer/composerPick.ts:68
+#: src/shell/composer/composerPick.ts:73
 msgid "Asks first"
 msgstr "Asks first"
 
@@ -4955,8 +4965,8 @@ msgid "Authenticator setup QR code"
 msgstr "Authenticator setup QR code"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:79
-#: src/shell/composer/composerPick.ts:82
+#: src/shell/composer/composerPick.ts:89
+#: src/shell/composer/composerPick.ts:92
 #: src/shell/composer/composerPickerGroups.ts:52
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
@@ -4991,6 +5001,11 @@ msgstr "Auto"
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:66
 msgid "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ."
 msgstr "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:74
+msgid "Auto-accept edits"
+msgstr "Auto-accept edits"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:174
@@ -6437,7 +6452,7 @@ msgid "Change companion"
 msgstr "Change companion"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:142
+#: src/shell/composer/composerPick.ts:152
 msgid "Change how much the agent asks first"
 msgstr "Change how much the agent asks first"
 
@@ -7780,7 +7795,7 @@ msgid "Choose which sections show on Home and the order they come in."
 msgstr "Choose which sections show on Home and the order they come in."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:143
+#: src/shell/composer/composerPick.ts:153
 msgid "Choose who answers"
 msgstr "Choose who answers"
 
@@ -8961,7 +8976,7 @@ msgid "Context build"
 msgstr "Context build"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:31
+#: src/shell/composer/PhoneMetaRow.tsx:24
 msgid "Context used"
 msgstr "Context used"
 
@@ -12383,6 +12398,11 @@ msgid "area.Does anything need fixing?"
 msgstr "Does anything need fixing?"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:75
+msgid "Does everything without asking."
+msgstr "Does everything without asking."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:40
 msgid "Does it without asking"
 msgstr "Does it without asking"
@@ -12971,7 +12991,6 @@ msgstr "Edit skill"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:15
-#: src/shell/composer/composerPick.ts:66
 msgid "Edits by itself"
 msgstr "Edits by itself"
 
@@ -12979,6 +12998,11 @@ msgstr "Edits by itself"
 #: src/apps/code/codeTranscript.ts:259
 msgid "Edits files and runs commands by itself."
 msgstr "Edits files and runs commands by itself."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:74
+msgid "Edits files and runs commands without asking."
+msgstr "Edits files and runs commands without asking."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:186
@@ -15029,6 +15053,16 @@ msgid "setting.music.dj.option_label.full"
 msgstr "Full"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:75
+msgid "Full access"
+msgstr "Full access"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:76
+msgid "Full access lets the agent run any command without asking."
+msgstr "Full access lets the agent run any command without asking."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1811
 msgid "setting.robot.barge_in.open_mic.label"
 msgstr "Full open-mic interruption"
@@ -16011,7 +16045,7 @@ msgid "Hide sessions"
 msgstr "Hide sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:19
+#: src/shell/ChatWorkspaceFooter.tsx:21
 msgid "Hide status"
 msgstr "Hide status"
 
@@ -18888,6 +18922,7 @@ msgstr "Keep a goal and why it matters, review it with a guide, and mark a daily
 
 #. js-lingui-explicit-id
 #: src/apps/code/useSelfEditConfirm.tsx:38
+#: src/shell/composer/ModeControl.tsx:19
 msgid "Keep asking"
 msgstr "Keep asking"
 
@@ -28821,6 +28856,7 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #: src/apps/code/SessionTabs.tsx:129
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
+#: src/shell/composer/composerPick.ts:72
 msgid "Plan"
 msgstr "Plan"
 
@@ -28830,7 +28866,7 @@ msgid "Plan {done} of {total}"
 msgstr "Plan {done} of {total}"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:146
+#: src/shell/composer/composerPick.ts:156
 msgid "Plan first, change nothing yet"
 msgstr "Plan first, change nothing yet"
 
@@ -28847,7 +28883,6 @@ msgstr "planned maintenance for {time}"
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:18
 #: src/apps/code/codeWords.ts:19
-#: src/shell/composer/composerPick.ts:67
 msgid "Plans only"
 msgstr "Plans only"
 
@@ -33224,7 +33259,7 @@ msgid "Send test"
 msgstr "Send test"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:158
+#: src/shell/composer/composerPick.ts:168
 msgid "Send this message to it"
 msgstr "Send this message to it"
 
@@ -33345,7 +33380,7 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr "Session lock timeout, minutes, for {name}"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/PhoneMetaRow.tsx:17
+#: src/shell/composer/ModeControl.tsx:14
 msgid "Session mode"
 msgstr "Session mode"
 
@@ -34159,7 +34194,7 @@ msgid "Show sessions"
 msgstr "Show sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:19
+#: src/shell/ChatWorkspaceFooter.tsx:21
 msgid "Show status"
 msgstr "Show status"
 
@@ -35752,7 +35787,7 @@ msgid "Start a new chat"
 msgstr "Start a new chat"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:145
+#: src/shell/composer/composerPick.ts:155
 msgid "Start a new conversation"
 msgstr "Start a new conversation"
 
@@ -36249,7 +36284,7 @@ msgid "Stop task"
 msgstr "Stop task"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:144
+#: src/shell/composer/composerPick.ts:154
 msgid "Stop the answer in progress"
 msgstr "Stop the answer in progress"
 
@@ -37959,6 +37994,11 @@ msgstr "The agent keeps this note about the project and reads it when a new sess
 #: src/apps/code/NewSessionChoices.tsx:67
 msgid "The agent may"
 msgstr "The agent may"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPick.ts:72
+msgid "The agent plans and makes no edits."
+msgstr "The agent plans and makes no edits."
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:292
@@ -43986,7 +44026,7 @@ msgstr "Who"
 
 #. js-lingui-explicit-id
 #: src/shell/composer/ComposerPicker.tsx:38
-#: src/shell/composer/PhoneMetaRow.tsx:29
+#: src/shell/composer/PhoneMetaRow.tsx:22
 msgid "Who answers"
 msgstr "Who answers"
 
