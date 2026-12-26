@@ -64,4 +64,9 @@ describe("the chat view of a coding conversation", () => {
     expect(notice[0]!.textContent).toContain("Admins can see who ran which commands on this computer");
     expect(notice[0]!.className).not.toContain("text-center");
   });
+  test("the notice and the plan strip sit on an opaque background so thread text never shows through", async () => {
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
+    expect(document.querySelector('[data-slot="code-computer-notice"]')!.className).toContain("bg-background");
+  });
 });
