@@ -29,7 +29,7 @@ attachmentsRoutes.openapi(audioUploadRoute, async (c) => {
   const form = await c.req.parseBody();
   const file = form.file;
   const turnId = String(form.turn_id ?? "");
-  if (!(file instanceof File) || !/^turn-[a-z0-9]{8,40}$/.test(turnId)) return c.json({ error: "Invalid audio upload." }, 400);
+  if (!(file instanceof File) || !/^turn-[a-z0-9]{8,40}$/.test(turnId)) return c.json({ error: "That audio upload did not go through. Attach the file again." }, 400);
   if (file.size > MAX_CHAT_AUDIO_BYTES) return c.json({ error: CHAT_AUDIO_REFUSAL }, 413);
   const mediaType = (file.type || AUDIO_EXTENSIONS[file.name.toLowerCase().match(/\.[^.]+$/)?.[0] ?? ""] || "").toLowerCase();
   if (!CHAT_AUDIO_TYPES.has(mediaType)) return c.json({ error: "Choose an MP3, M4A, WAV, AAC, OGG, or FLAC audio file." }, 400);
@@ -45,7 +45,7 @@ attachmentsRoutes.openapi(audioUploadRoute, async (c) => {
   if (priorCount >= MAX_CHAT_AUDIO) return c.json({ error: CHAT_AUDIO_REFUSAL }, 400);
   const existingTurn = db.select().from(conversationTurns).where(eq(conversationTurns.id, turnId)).get();
   if (!existingTurn) insertProvisionalTurn(actor, "chat", conversationId, turnId, "");
-  else if (existingTurn.personId !== actor.id || existingTurn.conversationId !== conversationId || existingTurn.status !== "running") return c.json({ error: "Turn unavailable." }, 404);
+  else if (existingTurn.personId !== actor.id || existingTurn.conversationId !== conversationId || existingTurn.status !== "running") return c.json({ error: "That message is no longer open for attachments. Send your message again." }, 404);
   const name = redactCredentials(file.name.replace(/[\r\n\0]/g, "").slice(0, 255)).trim() || "audio";
   const created = createAttachment(actor, { conversationId, turnId, mediaType, bytes: new Uint8Array(await file.arrayBuffer()), provenance: `composer:${name}`, name, deduplicate: false });
   if (!created.ok) return c.json({ error: created.error }, created.status === 403 ? 403 : 400);
@@ -94,7 +94,7 @@ attachmentsRoutes.openapi(uploadRoute, async (c) => {
   const form = await c.req.parseBody();
   const file = form.file;
   const turnId = String(form.turn_id ?? "");
-  if (!(file instanceof File) || !/^turn-[a-z0-9]{8,40}$/.test(turnId)) return c.json({ error: "Invalid image upload." }, 400);
+  if (!(file instanceof File) || !/^turn-[a-z0-9]{8,40}$/.test(turnId)) return c.json({ error: "That picture upload did not go through. Attach the picture again." }, 400);
   if (!photoUploadsAllowed(actor)) return c.json({ error: NOT_AVAILABLE_HERE }, 403);
   if (file.size > MAX_CHAT_IMAGE_BYTES) return c.json({ error: CHAT_IMAGE_REFUSAL }, 400);
   const temporary = form.temporary === "true";
@@ -117,7 +117,7 @@ attachmentsRoutes.openapi(uploadRoute, async (c) => {
     } else {
       const existingTurn = db.select().from(conversationTurns).where(eq(conversationTurns.id, turnId)).get();
       if (!existingTurn) insertProvisionalTurn(actor, "chat", conversationId, turnId, "");
-      else if (existingTurn.personId !== actor.id || existingTurn.conversationId !== conversationId || existingTurn.status !== "running") return c.json({ error: "Turn unavailable." }, 404);
+      else if (existingTurn.personId !== actor.id || existingTurn.conversationId !== conversationId || existingTurn.status !== "running") return c.json({ error: "That message is no longer open for attachments. Send your message again." }, 404);
       const created = createAttachment(actor, { conversationId, turnId, mediaType: cleaned.mediaType, bytes: cleaned.bytes, provenance: `composer:${name}`, deduplicate: false });
       if (!created.ok) return c.json({ error: created.error }, created.status === 403 ? 403 : 400);
       id = created.value.id;
@@ -150,10 +150,10 @@ attachmentsRoutes.openapi(imageRoute, async (c) => {
     }
   }
   const found = db.select().from(attachments).where(eq(attachments.id, id)).get();
-  if (!found || found.mediaType !== "image/jpeg" || !found.conversationId) return c.json({ error: "Picture unavailable." }, 404);
-  if (conversationId && conversationId !== found.conversationId) return c.json({ error: "Picture unavailable." }, 404);
+  if (!found || found.mediaType !== "image/jpeg" || !found.conversationId) return c.json({ error: "That picture is no longer available. Attach it again or pick another." }, 404);
+  if (conversationId && conversationId !== found.conversationId) return c.json({ error: "That picture is no longer available. Attach it again or pick another." }, 404);
   const result = readAttachmentForConversation(actor, found.conversationId, id);
-  if (!result.ok) return c.json({ error: "Picture unavailable." }, 404);
+  if (!result.ok) return c.json({ error: "That picture is no longer available. Attach it again or pick another." }, 404);
   const bytes = v === "thumb" ? await chatImageThumbnail(result.value.bytes) : result.value.bytes;
   return new Response(bytes, { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
 });

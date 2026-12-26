@@ -55,7 +55,7 @@ const getArtifactRoute = createRoute({
 artifactsRoutes.openapi(getArtifactRoute, (c) => {
   const actor = c.get("person");
   const row = getArtifactRow(c.req.valid("param").id);
-  if (!row || !visibleArtifactRow(actor, row)) return c.json({ error: "artifact not found" }, 404);
+  if (!row || !visibleArtifactRow(actor, row)) return c.json({ error: "Home could not find that file. It may have been deleted, so go back to your list and pick another." }, 404);
   return c.json(artifactTextForBand(toArtifact(row), speakerAgeBand(actor, new Date())), 200);
 });
 
@@ -85,9 +85,9 @@ const getCurrentArtifactRoute = createRoute({
 artifactsRoutes.openapi(getCurrentArtifactRoute, (c) => {
   const actor = c.get("person");
   const row = getArtifactRow(c.req.valid("param").id);
-  if (!row || !visibleArtifactRow(actor, row)) return c.json({ error: "artifact not found" }, 404);
+  if (!row || !visibleArtifactRow(actor, row)) return c.json({ error: "Home could not find that file. It may have been deleted, so go back to your list and pick another." }, 404);
   const current = currentArtifactRow(row.artifactKey) ?? row;
-  if (!visibleArtifactRow(actor, current)) return c.json({ error: "artifact not found" }, 404);
+  if (!visibleArtifactRow(actor, current)) return c.json({ error: "Home could not find that file. It may have been deleted, so go back to your list and pick another." }, 404);
   return c.json(artifactTextForBand(toArtifact(current), speakerAgeBand(actor, new Date())), 200);
 });
 
@@ -110,7 +110,7 @@ const exportArtifactRoute = createRoute({
 artifactsRoutes.openapi(exportArtifactRoute, (c) => {
   const actor = c.get("person");
   const row = getArtifactRow(c.req.valid("param").id);
-  if (!row || !visibleArtifactRow(actor, row)) return c.json({ error: "artifact not found" }, 404);
+  if (!row || !visibleArtifactRow(actor, row)) return c.json({ error: "Home could not find that file. It may have been deleted, so go back to your list and pick another." }, 404);
   const kind = row.kind as Artifact["kind"];
   const shown = artifactTextForBand(row, speakerAgeBand(actor, new Date()));
   c.header("Content-Type", `${CONTENT_TYPE_BY_KIND[kind]}; charset=utf-8`);

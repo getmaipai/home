@@ -34,6 +34,13 @@ describe("chat audio attachment route", () => {
     expect(audio.id).toMatch(/^file-/);
     expect(db.select().from(attachments).where(eq(attachments.id, audio.id)).get()?.provenance).toBe("composer:demo.m4a");
   });
+  test("a malformed audio upload says what to do next", async () => {
+    const { client } = await signedIn();
+    const form = new FormData(); form.append("file", new File([new Uint8Array([1])], "a.m4a", { type: "audio/mp4" })); form.append("turn_id", "bad");
+    const res = await client.postForm("/api/attachments/upload-audio", form);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toBe("That audio upload did not go through. Attach the file again.");
+  });
   test("refuses png, oversized files, and temporary chats", async () => {
     const { client } = await signedIn();
     expect((await upload(client, "x.png", "image/png")).status).toBe(400);

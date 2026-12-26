@@ -60,6 +60,7 @@ describe("GET /api/artifacts/:id", () => {
     const { client } = await owner();
     const res = await client.get("/api/artifacts/art-doesnotexist");
     expect(res.status).toBe(404);
+    expect(((await res.json()) as { error: string }).error).toBe("Home could not find that file. It may have been deleted, so go back to your list and pick another.");
   });
 
   test("a child cannot read another person's artifact", async () => {
