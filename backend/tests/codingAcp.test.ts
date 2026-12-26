@@ -22,6 +22,7 @@ import { mcpServersFor, limitsOfUpdate, adapterEnv, ACP_ADAPTERS, ACP_WORKERS, M
 import type { CodingHost, CodingStreamEvent, PermissionRequest } from "@/lib/codingBridge";
 import { resetDb } from "./reset-db";
 import { fakeSandbox } from "./codingFakes";
+import { __resetWatchdogForTests, __setWatchClockForTests } from "@/lib/codingWatchdog";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import type { PersonRow } from "@/types";
 
@@ -242,6 +243,19 @@ describe("the ACP agent against a stub adapter", () => {
     const p = run(mk("p1", { store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "hang", h.h, ctl.signal);
     setTimeout(() => ctl.abort(), 400);
     expect(await p).toEqual({});
+  });
+  test("a Stop the adapter ignores: after the grace the program is closed and the turn ends stopped (fake clock)", async () => {
+    let now = 0; const timers: { at: number; fn: () => void }[] = [];
+    __setWatchClockForTests({ now: () => now, setTimer: (fn, ms) => { const t = { at: now + ms, fn }; timers.push(t); return t; }, clearTimer: (h) => { const i = timers.indexOf(h as never); if (i >= 0) timers.splice(i, 1); } });
+    try {
+      const ctl = new AbortController(); const h = host(); let settled = false;
+      const p = run(mk("p1", { store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "deaf", h.h, ctl.signal).then((r) => { settled = true; return r; });
+      await new Promise((r) => setTimeout(r, 600)); // the adapter is up and the prompt is out
+      ctl.abort(); await new Promise((r) => setTimeout(r, 300));
+      expect(settled).toBe(false); // cancelled, no reply, still inside the grace
+      now += 21_000; for (const t of timers.splice(0)) t.fn(); // the grace passes
+      expect(await p).toEqual({}); expect(settled).toBe(true);
+    } finally { __resetWatchdogForTests(); }
   });
   test("a missing login is a plain refusal, not the adapter's text", async () => {
     await expect(run(mk("p1", { store: { get: () => null, set: () => undefined } }), "csess-aaaaaa", "auth", host().h)).rejects.toMatchObject({ reason: "outside_login" });

@@ -14,6 +14,7 @@ import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWo
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
 import { recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
+import { closeAfterAbort } from "@/lib/codingWatchdog";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -238,6 +239,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         cwd, env: adapterEnv(deps.env ?? process.env, { ...personAgentEnv(personId), ...(deps.envFor?.(personId) ?? {}) }),
         handlers: {
           onUpdate: (u) => {
+            host.alive?.(); // any update is a sign of life for the quiet-turn watchdog, mapped or not
             if (!live) return;
             const up = u as Record<string, any>;
             if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) limits = found; if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
@@ -255,6 +257,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       });
       const stop = (): void => { if (acpId) client.notify("session/cancel", { sessionId: acpId }); else void client.close(); };
       input.signal.addEventListener("abort", stop, { once: true });
+      // A stop is a request: an adapter that does not answer session/cancel within the grace is closed (its process killed), so the turn ends stopped and the slot is freed.
+      const releaseClose = closeAfterAbort(input.signal, () => client.close());
       try {
         const init = await client.initialize();
         const prior = store.get(personId, input.sessionId);
@@ -295,6 +299,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         throw mapped;
       } finally {
         input.signal.removeEventListener("abort", stop);
+        releaseClose();
         await client.close();
       }
     },
