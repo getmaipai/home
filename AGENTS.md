@@ -30,6 +30,7 @@ and tag it yourself, no yes needed (2026-11-01): [docs/PINNING.md](docs/PINNING.
 (`@maipai/spec`, pinned by tag). Stack standard: STACK.md in `getmaipai/.github`. Full command reference: [docs/dev/commands.md](docs/dev/commands.md).
 
 - First command of a session: `bash scripts/fresh-check.sh` (one line; STALE means start a new worktree before reading code).
+- Before starting work, run `bash scripts/already-done.sh <words or paths>` to find open, landed, backlog and promised work.
 - Fast check of a change: `bash scripts/test-changed.sh` runs only the tests that cover the changed files (seconds; the lander still runs the suites).
 - Prove a change: `bash scripts/verify.sh code|ui|docs` (one result line, exit code is the verdict, log in `data-scratch/runs/`); name the mode in the commit.
 - Where things are: read [docs/dev/module-map.md](docs/dev/module-map.md) first, then search; screens and package pages are in the generated `docs/dev/code-map.md`.
