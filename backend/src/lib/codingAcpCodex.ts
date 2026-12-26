@@ -52,9 +52,11 @@ export function codexChoiceSteps(options: CodexOptions, want: { model?: string |
   return { steps, problem: null };
 }
 
-/** Home's session mode to Codex's own approval preset. Home never picks full access, and never the auto review preset: an ask always comes to the person. */
-export function codexModeFor(homeMode: string): { mode: "read-only" | "workspace-write"; plan: boolean } {
+/** Home's session mode to Codex's own approval preset. Full access is given only for Home's own full access mode, which a person turns on with their own Allow;
+ *  every other mode, and a mode this file does not know, asks first. Home never picks Codex's auto review preset: an ask always comes to the person. */
+export function codexModeFor(homeMode: string): { mode: "read-only" | "workspace-write" | "agent-full-access"; plan: boolean } {
   if (homeMode === "plan") return { mode: "read-only", plan: true };
+  if (homeMode === "full_access") return { mode: "agent-full-access", plan: false };
   if (homeMode === "auto_edit" || homeMode === "unattended") return { mode: "workspace-write", plan: false };
   return { mode: "read-only", plan: false }; // ask, measure_first: every edit and every network call asks first
 }
