@@ -62,36 +62,40 @@ test("code09-readiness: the work folder is not writable: the list names the work
     await waitFor(() => expect(noteOf(view)).toBeTruthy());
     const note = within(noteOf(view)!);
     const text = noteOf(view)!.textContent ?? "";
-    expect(text).toContain("Code is not ready: Workspace needs attention.");
+    expect(text).toContain("Coding is not ready");
+    expect(text).not.toContain("Workspace needs attention");
     expect(text).not.toContain("Engine and model");
     expect(text).not.toContain("Sandbox");
-    expect(text).toContain("Make the Code work folder writable by Home, then try again.");
-    expect(note.getByRole("link", { name: "Open Repairs" }).getAttribute("href")).toBe("/repairs");
+    expect(note.getAllByRole("link")).toHaveLength(1);
+    expect(note.getByRole("link", { name: "Fix" }).getAttribute("href")).toBe("/repairs");
     expect(view.queryByRole("button", { name: "New session" })).toBeNull();
   } finally { restore(); }
 });
 
-test("code09-readiness: every piece down is named, one line each", async () => {
+test("code09-readiness: every piece down still gives one short line with a status dot, one action, and the chat list stays visible", async () => {
   const { view, restore } = renderChat("all");
   try {
     await view.findByText("Plain chat");
     await waitFor(() => expect(noteOf(view)).toBeTruthy());
     const text = noteOf(view)!.textContent ?? "";
-    expect(text).toContain("Engine and model need attention, Workspace needs attention, Sandbox needs attention.");
-    expect(text).toContain("Install the coding model in Settings, then AI and models.");
+    expect(text.replace(/\s+/g, " ").trim()).toBe("Coding is not ready Fix");
+    expect(text).not.toContain("needs attention");
+    expect(text).not.toContain("need attention");
     expect(noteOf(view)!.tagName).toBe("P");
+    expect(within(noteOf(view)!).getAllByRole("link")).toHaveLength(1);
+    expect(view.getByText("Plain chat")).toBeTruthy();
+    expect(view.getByText("Fix the porch light")).toBeTruthy();
   } finally { restore(); }
 });
 
-test("code09-readiness: an adult who is not an admin is told which piece and who to ask, with no fix detail and no Repairs link", async () => {
+test("code09-readiness: an adult who is not an admin is told to ask an admin, with no fix detail and no Repairs link", async () => {
   const { view, restore } = renderChat("adult_workspace");
   try {
     await view.findByText("Plain chat");
     await waitFor(() => expect(noteOf(view)).toBeTruthy());
     const note = within(noteOf(view)!);
-    expect(noteOf(view)!.textContent).toContain("Workspace needs attention.");
-    expect(noteOf(view)!.textContent).toContain("Ask an admin to check it in Settings, Coding.");
-    expect(note.queryByRole("link", { name: "Open Repairs" })).toBeNull();
+    expect(noteOf(view)!.textContent).toContain("Coding is not ready");
+    expect(note.queryByRole("link")).toBeNull();
     expect(noteOf(view)!.textContent).not.toContain("writable");
   } finally { restore(); }
 });

@@ -50,24 +50,25 @@ describe("the Code readiness notice (CODE-FIX-02)", () => {
     await waitFor(() => expect(calls.some((c) => c.endsWith("/api/code/readiness"))).toBe(true));
     expect(document.querySelector("[data-chat-notice]")).toBeNull();
   });
-  test("not ready, owner or admin: the sentence with the next step and a Repairs link in Chat's notice line", async () => {
+  test("not ready, owner or admin: one short line and a Fix link in Chat's notice line", async () => {
     readiness = notReady(true);
     open("/apps/code");
-    const line = await within(document.body).findByText(/The engine cannot run commands in a sandbox yet/);
+    const line = await within(document.body).findByText("Coding is not ready");
     const notice = line.closest("[data-chat-notice]") as HTMLElement;
     expect(notice.getAttribute("data-level")).toBe("red");
-    expect(within(notice).getByRole("link", { name: "Open Repairs" }).getAttribute("href")).toBe("/repairs");
+    expect(within(notice).getByRole("link", { name: "Fix" }).getAttribute("href")).toBe("/repairs");
+    expect(notice.textContent).not.toContain("sandbox");
   });
-  test("not ready, anyone else: the plain line and no Repairs link", async () => {
+  test("not ready, anyone else: the same line and no Fix link", async () => {
     readiness = notReady(false);
     open("/apps/code");
-    const line = await within(document.body).findByText(/Ask an admin to check it in Settings, Coding/);
+    const line = await within(document.body).findByText("Coding is not ready");
     expect(within(line.closest("[data-chat-notice]") as HTMLElement).queryByRole("link")).toBeNull();
   });
   test("the session view shows the same line in place of the status line", async () => {
     readiness = notReady(true);
     open("/apps/code/csess-abc123");
-    expect(await within(document.body).findByText(/The engine cannot run commands in a sandbox yet/)).toBeTruthy();
+    expect(await within(document.body).findByText("Coding is not ready")).toBeTruthy();
     expect(document.querySelector('[data-slot="code-status"]')).toBeNull();
   });
 });

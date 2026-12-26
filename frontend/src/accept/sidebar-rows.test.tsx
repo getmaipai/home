@@ -59,15 +59,15 @@ function mount(codingOn: boolean) {
 }
 const rowOf = (view: ReturnType<typeof render>, title: string) => view.getByText(title).closest<HTMLElement>('[data-slot="aui_thread-list-item"]')!;
 
-test("sidebar rows, coding on: Needs you pinned with the waited time, helpers nested and counted, the child's wait lifts the parent", async () => {
+test("sidebar rows, coding on: Needs you pinned with one short line and no time, helpers nested and counted, the child's wait lifts the parent", async () => {
   const { view, restore } = mount(true);
   try {
     await waitFor(() => expect(rowOf(view, "Redo the gallery page").querySelector('[data-slot="aui_thread-list-item-badge"][data-badge="needs_you"]')).toBeTruthy());
     const labels = [...view.container.querySelectorAll('[data-slot="aui_thread-list-group-label"]')].map((n) => n.textContent);
     expect(labels[0]).toBe("Needs you");
     const parent = rowOf(view, "Redo the gallery page");
-    expect(parent.querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("clover-site · Local working, 3 helpers");
-    expect(parent.querySelector('[data-slot="aui_thread-list-item-waited"]')?.textContent).toBe("11m");
+    expect(parent.querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("Needs you");
+    expect(parent.querySelector('[data-slot="aui_thread-list-item-waited"]')).toBeNull();
     const kids = view.container.querySelector('[data-slot="aui_thread-list-children"]')!;
     expect([...kids.querySelectorAll('[data-slot="aui_thread-list-item-title"]')].map((n) => n.textContent)).toEqual(["Resize the images", "Build the grid", "Dark theme"]);
     expect(rowOf(view, "Cat names").querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("What is a good name for the cat?");

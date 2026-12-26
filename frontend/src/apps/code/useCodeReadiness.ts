@@ -3,11 +3,17 @@
 // get the Repairs link; everyone else gets the plain line. While the answer is unknown, or Code is ready, the notice is null: a failed read never blocks a person.
 import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
-import { codeApi } from "./codeApi";
-import { translateServerLine } from "@/apps/chat/serverLines";
+import { codeApi, type CodeReadiness } from "./codeApi";
 import type { ChatComposerNoticeValue } from "@/apps/chat/chatThreadContexts";
 
 export const CODE_READINESS_KEY = ["code-readiness"];
+
+/** The one wording of the Code readiness notice, everywhere it shows (New screen, in the thread, the chats list): a dot, at most four words, and Fix for an admin.
+ *  Which piece is down and what to do live on the Repairs page, not here. */
+export function codeReadinessNotice(data: Pick<CodeReadiness, "reason" | "can_fix">): ChatComposerNoticeValue {
+  const text = data.reason === "not_paused" ? i18n._({ id: "Coding is paused", message: "Coding is paused" }) : i18n._({ id: "Coding is not ready", message: "Coding is not ready" });
+  return { text, repairsLink: data.can_fix ? i18n._({ id: "Fix", message: "Fix" }) : null, level: "red" };
+}
 
 export function useCodeReadiness(enabled = true): { ready: boolean | null; reason?: string; notice: ChatComposerNoticeValue | null; computer?: string; modelName?: string | null } {
   const query = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, retry: false, refetchInterval: enabled ? 15_000 : false, staleTime: 5_000, enabled });
@@ -15,6 +21,5 @@ export function useCodeReadiness(enabled = true): { ready: boolean | null; reaso
   if (!data) return { ready: null, notice: null };
   const where = { ...(data.computer ? { computer: data.computer } : {}), modelName: data.model_name ?? null };
   if (data.ready !== false) return { ready: true, notice: null, ...where };
-  const text = data.line ? translateServerLine(data.line, false) : i18n._({ id: "Code is not ready. Ask an admin to check it in Settings, Coding.", message: "Code is not ready. Ask an admin to check it in Settings, Coding." });
-  return { ready: false, reason: data.reason, notice: { text, repairsLink: data.can_fix ? i18n._({ id: "Open Repairs", message: "Open Repairs" }) : null, level: "red" }, ...where };
+  return { ready: false, reason: data.reason, notice: codeReadinessNotice(data), ...where };
 }
