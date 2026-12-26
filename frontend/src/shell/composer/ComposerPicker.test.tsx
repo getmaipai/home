@@ -141,9 +141,24 @@ describe("A locked session's sheet is one worker row (owner rule: labels, not se
     open(view, /^Who answers/);
     expect(view.getAllByRole("menuitemradio").length).toBe(1);
     for (const word of ["Auto", "Instant", "Thinking", "Codex", "Claude Code", "On this Home", "Outside agents", "stays home", "Stays on this Home."]) expect(view.queryByText(word)).toBeNull();
-    expect(view.getAllByText("Locked for this session").length).toBe(1);
+    expect(view.queryByText("Locked for this session")).toBeNull();
+    expect(view.queryByRole("progressbar")).toBeNull();
+    expect(view.container.querySelector('[data-slot="composer-agent-lock"]')).toBeTruthy();
     expect(view.queryByRole("radiogroup", { name: "Permissions" })).toBeNull();
     expect(view.getByRole("radiogroup", { name: "Level" })).toBeTruthy();
+  });
+
+  test("locked outside worker (Codex): its model and effort choices, one privacy line, no other worker, no Permissions", () => {
+    phoneMedia(); setChatWorkspace("s1", null);
+    const view = renderWithQueryClient(<Harness codingOn locked />);
+    act(() => setPick({ choice: { kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" } as never }));
+    open(view, /^Who answers/);
+    expect(view.getAllByRole("menuitemradio").length).toBe(1);
+    expect(view.getByRole("radiogroup", { name: "Model" })).toBeTruthy();
+    expect(view.getByRole("radiogroup", { name: "Effort" })).toBeTruthy();
+    expect(view.getAllByText("Only your messages leave this Home").length).toBe(1);
+    expect(view.queryByText("Claude Code")).toBeNull();
+    expect(view.queryByRole("radiogroup", { name: "Permissions" })).toBeNull();
   });
 
   test("a live phone thread that is not locked yet keeps every choice but drops Permissions (the footer owns the mode)", () => {

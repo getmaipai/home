@@ -34,18 +34,17 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
   const effort = on ? choice.effort : agent.defaultEffort;
   const isLocal = agent.id === "local";
   return {
-    id: `code:${agent.id}`, name: agent.name, icon: WORKER_ICON[agent.id], selected: on, ...usageWords(agent, usage.find((u) => u.id === agent.id)),
-    // A locked row says so once; its usage figure and the worker's note would only repeat it.
-    ...(show.locked ? { description: i18n._({ id: "Locked for this session", message: "Locked for this session" }) } : {}),
+    id: `code:${agent.id}`, name: agent.name, icon: WORKER_ICON[agent.id], selected: on, ...(show.locked ? {} : usageWords(agent, usage.find((u) => u.id === agent.id))),
     detail: {
-      title: agent.name, ...(show.locked ? {} : { note: agent.note }),
+      // Locked: the row (name and lock) is the header, so the panel repeats no name and no note; an outside worker gets one short privacy line.
+      title: show.locked ? "" : agent.name, ...(show.locked ? (isLocal ? {} : { note: i18n._({ id: "Only your messages leave this Home", message: "Only your messages leave this Home" }) }) : { note: agent.note }),
       sections: [
         { id: "model", label: isLocal ? i18n._({ id: "Level", message: "Level" }) : i18n._({ id: "Model", message: "Model" }), value: model, options: agent.models, onChange: (value) => handlers.onModel(agent, value) },
         ...(agent.efforts.length > 0 ? [{ id: "effort", label: i18n._({ id: "Effort", message: "Effort" }), style: "segmented" as const, value: effort, options: agent.efforts.map((level) => ({ value: level, label: EFFORT_WORDS[level] })), onChange: (value: string) => handlers.onEffort(agent, value as Effort) }] : []),
         // How much the agent asks first lives here, with the worker it applies to, so the composer row stays one quiet line.
         ...(show.permissions ? [{ id: "permission", label: i18n._({ id: "Permissions", message: "Permissions" }), value: handlers.permission, options: PERMISSION_MODES.map((mode) => ({ value: mode, label: permissionWords(mode) })), onChange: (value: string) => handlers.onPermission(value as PermissionMode) }] : []),
       ],
-      meters: detailMeters(agent, usage.find((u) => u.id === agent.id)),
+      ...(show.locked ? {} : { meters: detailMeters(agent, usage.find((u) => u.id === agent.id)) }),
     },
   };
 }
