@@ -2,6 +2,8 @@
 // ask the worker to fix it (one message, only with a session) or undo the update. Nothing is sent without the tap.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Route, Routes } from "react-router-dom";
 import { ProjectDetailPage } from "@/apps/projects/ProjectDetailPage";
 import { fakeHub, person, renderAt, worktree, WORKTREES, type FakeHub } from "@/apps/projects/projectsTestKit";
@@ -11,6 +13,7 @@ const T = "/api/code/projects/proj-bramble/worktrees/wtree-a";
 const state = (over: Record<string, unknown> = {}) => ({ base_branch: "main", ahead: 2, behind: 3, has_remote: true, fetched: false, remote_ahead: null, remote_behind: null, uncommitted: false, in_progress: null, conflict_files: [], ...over });
 let hub: FakeHub;
 let sync: Record<string, unknown>;
+let fetchAnswer: { status: number; body: unknown } | null;
 let updateAnswer: { status: number; body: unknown };
 let sent: { path: string; text: string }[];
 
@@ -22,7 +25,7 @@ const install = (trees = WORKTREES) => {
     const method = (init?.method ?? "GET").toUpperCase();
     const record = () => hub.calls.push({ method, path, body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
     if (path === `${T}/sync` && method === "GET") { record(); return Response.json(sync); }
-    if (path === `${T}/sync/fetch`) { record(); return Response.json({ ...sync, fetched: true }); }
+    if (path === `${T}/sync/fetch`) { record(); return fetchAnswer ? Response.json(fetchAnswer.body, { status: fetchAnswer.status }) : Response.json({ ...sync, fetched: true }); }
     if (path === `${T}/sync/update`) { record(); return Response.json(updateAnswer.body, { status: updateAnswer.status }); }
     if (path === `${T}/sync/abort`) { record(); sync = state({ ahead: 2, behind: 3 }); return Response.json(sync); }
     if (/^\/api\/code\/sessions\/[^/]+\/messages$/.test(path) && method === "POST") { record(); sent.push({ path, text: JSON.parse(String(init?.body)).text }); return Response.json({ turn_id: "t1" }); }
@@ -30,7 +33,7 @@ const install = (trees = WORKTREES) => {
   }) as typeof fetch;
 };
 beforeEach(() => {
-  sync = state(); sent = [];
+  sync = state(); sent = []; fetchAnswer = null;
   updateAnswer = { status: 200, body: { result: "updated", strategy: "merge", source: "remote", files: [], aborted: false, head: "abc1234" } };
   install();
 });
@@ -108,5 +111,24 @@ describe("Worktree sync with the base branch", () => {
     fireEvent.click(await v.findByRole("button", { name: "Undo the update" }));
     await waitFor(() => expect(called("sync/abort")).toHaveLength(1));
     await waitFor(() => expect(v.queryByText("src/notes.ts")).toBeNull());
+  });
+
+  test("a refused fetch keeps its sentence and offers the copy on this hub, which updates without a fetch", async () => {
+    fetchAnswer = { status: 409, body: { error: "Connect example.com in Settings, Coding, then fetch again." } };
+    updateAnswer = { status: 200, body: { ...CONFLICT, source: "base" } };
+    const v = await open();
+    fireEvent.click(await v.findByRole("button", { name: "Update" }));
+    fireEvent.click(await v.findByRole("button", { name: "Update branch" }));
+    expect(await v.findByText("Connect example.com in Settings, Coding, then fetch again.")).toBeTruthy();
+    expect(called("sync/update")).toHaveLength(0);
+    fireEvent.click(await v.findByRole("button", { name: "Update from the copy on this hub" }));
+    expect(await v.findByText("src/notes.ts")).toBeTruthy();
+    expect(called("sync/fetch")).toHaveLength(1);
+    expect(called("sync/update")[0]?.body).toMatchObject({ source: "base" });
+  });
+
+  test("the project page leaves room for the phone bottom bar, as the other scrolling pages do", () => {
+    const page = readFileSync(join(import.meta.dir, "../apps/projects/ProjectDetailPage.tsx"), "utf8");
+    expect(page).toContain("pb-[calc(var(--phone-nav-offset)+1rem)]");
   });
 });

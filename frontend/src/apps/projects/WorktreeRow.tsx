@@ -24,22 +24,23 @@ export function WorktreeRow({ projectId, tree }: { projectId: string; tree: Proj
   const live = tree.exists && tree.state !== "removed";
   const changes = useQuery({ queryKey: ["projects", projectId, "worktrees", tree.id, "changes"], queryFn: () => projectsApi.changes(projectId, tree.id), enabled: live, retry: false });
   const sync = useWorktreeSync(projectId, tree.id, live);
+  const [fetchRefused, setFetchRefused] = useState(false);
   const [conflict, setConflict] = useState<SyncUpdateWire | null>(null);
   const [open, setOpen] = useState<Dialogs>(null);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
   const act = useMutation({
     mutationFn: async (run: () => Promise<string>) => run(),
-    onSuccess: async (said) => { setNote(said); setOpen(null); setMessage(""); await client.invalidateQueries({ queryKey: ["projects", projectId] }); },
+    onSuccess: async (said) => { setNote(said); setOpen(null); setFetchRefused(false); setMessage(""); await client.invalidateQueries({ queryKey: ["projects", projectId] }); },
   });
   const run = (work: () => Promise<string>) => act.mutate(work);
   const files = changes.data ? changes.data.files.length : tree.sessionChanges?.files ?? null;
   const conflictFiles = sync && sync.conflict_files.length > 0 ? sync.conflict_files : conflict?.files ?? [];
   const waiting = Boolean(sync?.in_progress) || (conflict !== null && !conflict.aborted);
   const fact = syncFact(sync);
-  const update = () => run(async () => {
-    const fetched = sync?.has_remote === true;
-    if (fetched) await projectsApi.syncFetch(projectId, tree.id);
+  const update = (viaRemote = true) => run(async () => {
+    const fetched = viaRemote && sync?.has_remote === true;
+    if (fetched) { try { await projectsApi.syncFetch(projectId, tree.id); } catch (error) { setFetchRefused(true); throw error; } }
     const done = await projectsApi.syncUpdate(projectId, tree.id, { source: fetched ? "remote" : "base", keep_conflicts: true });
     setConflict(done.result === "conflicts" ? done : null);
     if (done.result === "conflicts") return i18n._({ id: "The update stopped on conflicts. Choose what happens next.", message: "The update stopped on conflicts. Choose what happens next." });
@@ -47,7 +48,7 @@ export function WorktreeRow({ projectId, tree }: { projectId: string; tree: Proj
   });
   const askWorker = () => { if (tree.session_id) { const id = tree.session_id; run(async () => { await codeApi.send(id, conflictMessage(conflictFiles)); return i18n._({ id: "Sent the conflicting files to the worker.", message: "Sent the conflicting files to the worker." }); }); } };
   const undoUpdate = () => run(async () => { await projectsApi.syncAbort(projectId, tree.id); setConflict(null); return i18n._({ id: "Undid the update. The worktree is as it was.", message: "Undid the update. The worktree is as it was." }); });
-  const close = () => { setOpen(null); act.reset(); };
+  const close = () => { setOpen(null); setFetchRefused(false); act.reset(); };
 
   return (
     <li className="flex flex-col gap-2 p-3">
@@ -91,7 +92,8 @@ export function WorktreeRow({ projectId, tree }: { projectId: string; tree: Proj
         <DialogHeader><DialogTitle>{i18n._({ id: "Update this branch?", message: "Update this branch?" })}</DialogTitle><DialogDescription>{i18n._({ id: "This fetches the base branch from the repository's own remote, then merges it into this branch. If files conflict you choose what happens next. Your own checkout does not move.", message: "This fetches the base branch from the repository's own remote, then merges it into this branch. If files conflict you choose what happens next. Your own checkout does not move." })}</DialogDescription></DialogHeader>
         {refusal(act.error)}
         <DialogFooter><Button variant="ghost" onClick={close}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
-          <Button disabled={act.isPending} onClick={update}>{i18n._({ id: "Update branch", message: "Update branch" })}</Button></DialogFooter>
+          {fetchRefused ? <Button variant="outline" disabled={act.isPending} onClick={() => update(false)}>{i18n._({ id: "Update from the copy on this hub", message: "Update from the copy on this hub" })}</Button> : null}
+          <Button disabled={act.isPending} onClick={() => update()}>{i18n._({ id: "Update branch", message: "Update branch" })}</Button></DialogFooter>
       </DialogContent></Dialog>
 
       <Dialog open={open === "undo"} onOpenChange={(next) => { if (!next) close(); }}><DialogContent>
