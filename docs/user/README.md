@@ -65,6 +65,7 @@ day the hub arrives; the rest are for when you need them.
 - [Control your house from Home](house.md): connect Home Assistant, see rooms and devices, and ask chat to turn lights on or off and lock doors.
 - [Teach MaiPai your own phrase](commands.md): make a command that answers or controls a device.
 - [Notifications](notifications.md): see MaiPai's alerts, and set up Telegram notifications.
+- [Get an alert on your phone when MaiPai is closed](phone-alerts.md): turn on a short alert for your phone, and fix it if none arrives.
 - [Trash](trash.md): bring back or delete for good the files, videos, songs and playlists you deleted.
 - [Set up voice recognition](voice-enrollment.md): record a few samples so MaiPai can tell who is speaking.
 - [Privacy](privacy.md): see exactly what, if anything, leaves your house.
