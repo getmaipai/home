@@ -3,7 +3,7 @@
 import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@maipai/ui/src/ui/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { api } from "@/lib/api";
 import { getIcon } from "@maipai/ui/src/icons";
 import { useProjects, type ComputerGroup } from "@/apps/projects/projectsData";
@@ -22,7 +22,13 @@ export function ProjectList({ rows, onPick }: { rows: readonly ProjectRow[]; onP
   if (rows.length === 0) return null;
   return <section data-slot="new-projects" aria-label={i18n._({ id: "Pick up in a project", message: "Pick up in a project" })} className="mx-auto mt-8 w-full max-w-xl text-body">
     <h3 className="mb-1 px-2 text-supporting text-muted-foreground">{i18n._({ id: "Pick up in a project", message: "Pick up in a project" })}</h3>
-    <ul className="flex flex-col">{rows.map((row) => <li key={row.key}><Button type="button" variant="ghost" className="w-full justify-start" onClick={() => onPick?.(row)}><FolderGlyph aria-hidden="true" className="size-4 text-muted-foreground" /><span className="font-mono font-medium">{row.project}</span><span className="ms-auto font-mono text-supporting text-muted-foreground">{row.computer}{row.branch ? ` \u00b7 ${row.branch}` : ""}</span></Button></li>)}</ul>
+    <ItemGroup>{rows.map((row) => (
+      <Item key={row.key} size="sm" render={<button type="button" onClick={() => onPick?.(row)} />}>
+        <ItemMedia variant="icon"><FolderGlyph aria-hidden="true" /></ItemMedia>
+        <ItemContent><ItemTitle>{row.project}</ItemTitle></ItemContent>
+        <ItemActions><ItemDescription>{row.computer}{row.branch ? ` \u00b7 ${row.branch}` : ""}</ItemDescription></ItemActions>
+      </Item>
+    ))}</ItemGroup>
   </section>;
 }
 
