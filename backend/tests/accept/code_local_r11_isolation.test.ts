@@ -371,8 +371,10 @@ describe("6. a Home restart keeps each session with its person", () => {
     // Resume: each person's run starts again for that person and that session only.
     const before = execs.length;
     for (const p of [s, m]) expect((await call(p.who, "POST", `/api/code/sessions/${p.id}/resume`)).status).toBe(202);
-    await until(() => execs.slice(before).some((e) => e.sessionId === s.id) && execs.slice(before).some((e) => e.sessionId === m.id));
-    for (const e of execs.slice(before)) {
+    const piRounds = (id: string) => execs.slice(before).some((e) => e.sessionId === id && e.env?.MAIPAI_KEY);
+    await until(() => piRounds(s.id) && piRounds(m.id));
+    // Other sandbox commands (the post-turn lockfile check) carry no env; only Pi rounds do.
+    for (const e of execs.slice(before).filter((x) => x.env?.MAIPAI_KEY)) {
       const mine = e.sessionId === s.id ? s : m; const other = mine === s ? m : s;
       expect(e.env!.PI_CODING_AGENT_DIR).toBe(`${PI_SESSION_DIR}/${mine.id}`);
       expect(JSON.stringify([e.argv, e.env])).not.toContain(other.id);
