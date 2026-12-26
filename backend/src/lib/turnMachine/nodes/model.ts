@@ -200,6 +200,7 @@ export type ModelOutput =
 
 import { TOOL_GUIDANCE } from "../toolGuidance";
 import { approvedConnectorTools } from "@/lib/mcp/registry";
+import { hasSuccessfulAccountRead, isAllowedAccountReadCall } from "../accountReadFollowup";
 
 export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState): ToolSpec | null {
   if ((id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID) && !state?.voiceoverAllowed) return null;
@@ -245,6 +246,20 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   const spec: ToolSpec = { id, description, args };
   // VIDEO-LORA-10: the video tools list the styles this person may name (none for a screen or a person that may not).
   return id === "generate_video" || id === "edit_video" ? withStyleList(spec, state) : spec;
+}
+
+/** An account-read follow-up gets the same linked tools but a genuinely read-only schema. */
+function readOnlyAccountTool(tool: ToolSpec): ToolSpec {
+  const schema = tool.args as { properties?: Record<string, unknown> };
+  const properties = { ...(schema.properties ?? {}) } as Record<string, unknown>;
+  const action = properties.action as { enum?: string[] } | undefined;
+  if (action?.enum) properties.action = { ...action, enum: action.enum.filter((value) => isAllowedAccountReadCall(tool.id, { action: value })) };
+  if (tool.id === MAIL_TOOL_ID) {
+    delete properties.to;
+    delete properties.reply_to;
+    delete properties.body;
+  }
+  return { ...tool, args: { ...schema, properties } };
 }
 
 
@@ -1086,6 +1101,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // RESEARCH-PIPELINE-01: the question the stages work on (an answer to our clarifying question reads as the original question).
   const rq = researching ? researchQuestion(state.messages, input.utterance) : input.utterance;
   const continuing = researching && state.outcomes.length > 0 && toolsAllowed && !input.retry;
+  const accountFollowup = (input.roundsUsed ?? 0) > 0 && hasSuccessfulAccountRead(state.outcomes) && toolsAllowed && !input.retry;
   let messages: LlmMessage[] = state.bare ? bareMessages(state.context, input.utterance) : contextToMessages(state.context, input.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], false, state.topicBlock, state.robotName, state.languageLine, state.background?.scheduledPreviousResult, state.actor, !state.background, undefined, state.prefixOptions);
   // REPLAY-CACHE-01: keep the exact final user message so this turn replays as sent.
   if (!state.bare && state.turnId && !state.pictureParts?.length) { const last = messages[messages.length - 1]; if (last?.role === "user" && typeof last.content === "string") rememberSentUserMessage(state.turnId, last.content); }
@@ -1294,7 +1310,10 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     // the Qwen3 template renders the tools block into the prompt's own
     // stable prefix, so anything but a byte-identical array re-renders
     // it and costs the cache hit this item exists to restore).
-    tools = state.lastTools;
+    const accountFollowup = hasSuccessfulAccountRead(state.outcomes);
+    tools = accountFollowup
+      ? state.lastTools.filter((tool) => isAllowedAccountReadCall(tool.id, { action: "list" }) || isAllowedAccountReadCall(tool.id, { action: "free" }) || isAllowedAccountReadCall(tool.id, { action: "search" }) || isAllowedAccountReadCall(tool.id, { action: "read" }) || isAllowedAccountReadCall(tool.id, { action: "who" }))
+      : state.lastTools;
     tool_choice = "none";
   } else if (input.retry) {
     // T5 / THIN-2G: the failed round's own messages byte for byte, then one
@@ -1307,6 +1326,13 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     messages = [...state.messages, markRetryMessage({ role: "user", content: promptSurfaceClass === "written" ? retrying : `${planLineForTurnMachine(state.plan, state.signal, promptSurfaceClass)} ${retrying}` }, state.outcomes.length)];
     tools = retryTools(state.lastTools, state.temporary);
     tool_choice = "auto";
+  } else if (accountFollowup) {
+    const reads = state.outcomes.filter((outcome) => outcome.status === "succeeded" && (outcome.packageId === MAIL_TOOL_ID || outcome.packageId === CALENDAR_TOOL_ID));
+    messages = [...state.messages, toolCallAssistantMessage(reads), ...toolResultMessages(reads), { role: "user", content: "Use the account results above to answer. If another account lookup is needed, make only a mail or calendar read call. Otherwise answer now." }];
+    tools = state.lastTools
+      .filter((tool) => ["list", "free", "search", "read", "who"].some((action) => isAllowedAccountReadCall(tool.id, { action })))
+      .map(readOnlyAccountTool);
+    tool_choice = tools.length > 0 ? "auto" : undefined;
   } else if (continuing) {
     // RESEARCH-TIER-01: a later tool round of a Thinking or Max turn. The turn's first messages, then every search so far
     // (one assistant message naming the calls, one tool message each, source numbers running on from search to search), then

@@ -76,6 +76,7 @@ import { neverAlone } from "@/lib/neverAlone";
 import { attachUseTurn, claimGrant, grantKindFor, markGranted } from "@/lib/taskGrants";
 import { claimOutboundGrant } from "@/lib/outboundTaskGrant";
 import { allKnownContacts } from "@/lib/accounts/contactsResolve";
+import { hasSuccessfulAccountRead, isAllowedAccountReadCall } from "../accountReadFollowup";
 
 export interface PolicyInput {
   calls: readonly ToolCall[];
@@ -395,6 +396,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
+    if (hasSuccessfulAccountRead(state.outcomes) && !isAllowedAccountReadCall(call.tool, (call.args ?? {}) as Record<string, unknown>)) {
+      noteRefusal("not_available", call.tool);
+      entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "not_available" } });
+      continue;
+    }
     if ((NOTES_TOOL_IDS as readonly string[]).includes(call.tool) && !canReadNotes({ id: state.actor.id, role: state.actor.role })) {
       noteRefusal("not_available");
       const notesRefusalProposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };

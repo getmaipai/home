@@ -1,0 +1,21 @@
+import type { ToolExecutionOutcome } from "@/lib/turnContext";
+
+const READ_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
+  mail: new Set(["search", "read", "who"]),
+  calendar: new Set(["list", "free"]),
+};
+
+export function isSuccessfulAccountRead(outcome: ToolExecutionOutcome): boolean {
+  if (outcome.status !== "succeeded") return false;
+  const allowed = READ_ACTIONS[outcome.packageId];
+  return !!allowed && typeof outcome.args?.action === "string" && allowed.has(outcome.args.action);
+}
+
+export function hasSuccessfulAccountRead(outcomes: readonly ToolExecutionOutcome[]): boolean {
+  return outcomes.some(isSuccessfulAccountRead);
+}
+
+export function isAllowedAccountReadCall(tool: string, args: Record<string, unknown>): boolean {
+  const allowed = READ_ACTIONS[tool];
+  return !!allowed && typeof args.action === "string" && allowed.has(args.action);
+}

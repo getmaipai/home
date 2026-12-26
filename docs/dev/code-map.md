@@ -2153,6 +2153,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnEnd.ts` | scoreEdgePartial, UNFINISHED_BELOW, SENTENCE_END_COMMIT_S, isFinishedSentence, predictTurnEnd |
 | `backend/src/lib/turnErrorDetail.ts` | canReadErrorDetail, turnOwnerId, turnErrorDetail, turnErrorDetailFrom, missingTurnErrorDetail, statsForViewer |
 | `backend/src/lib/turnGate.ts` | RATE_LIMIT_RESPONSE, gateTurnBudget, gateTemporaryTurn, gateExternalTurn, gateTurnRequest |
+| `backend/src/lib/turnMachine/accountReadFollowup.ts` | isSuccessfulAccountRead, hasSuccessfulAccountRead, isAllowedAccountReadCall |
 | `backend/src/lib/turnMachine/backbone.ts` | BACKBONE_CHARS, EXTRA_READ_CHARS, __setBackboneWriterForTests, choosePrompt, parseChosen, overlapChoice |
 | `backend/src/lib/turnMachine/bareCompare.ts` | startBareCompare |
 | `backend/src/lib/turnMachine/blockEvents.ts` | acceptPackageBlocks, blockEventsFor |

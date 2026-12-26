@@ -29,6 +29,7 @@ import { outputGateNode, type OutputGateOutput } from "./nodes/outputGate";
 import { planFor } from "@/lib/register";
 import { outcomeText } from "@/lib/turnContext";
 import { webSearchToolDeadlineMs } from "@/lib/webSearchBudget";
+import { hasSuccessfulAccountRead } from "./accountReadFollowup";
 
 const IMPL_VERSION = "1";
 
@@ -416,6 +417,7 @@ export const turnMachine = setup({
     recordOutcomes: ({ context }) => {
       context.turnState.outcomes.push(...(context.step as ToolOutput).outcomes);
       context.turnState.toolEvents.push(...(context.step as ToolOutput).toolEvents);
+      if (hasSuccessfulAccountRead(context.turnState.outcomes)) context.turnState.budget.rounds = Math.max(context.turnState.budget.rounds, 8);
     },
     // U4c (docs/BACKLOG.md): the plan `turnNext.ts` computed up front
     // used a static `evidence: { choices: 0, sources: 0, deliverable:
