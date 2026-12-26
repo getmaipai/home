@@ -417,7 +417,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     } };
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
-    const result = await runWithIdleWatch({ sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal, host: watchedHost }) });
+    const result = await runWithIdleWatch({ agent: rt.agent, sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal, host: watchedHost }) });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {

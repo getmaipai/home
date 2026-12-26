@@ -22,7 +22,13 @@ const FULL = /ENOSPC|No space left on device|Disk quota exceeded|EDQUOT/i;
 export const fullFolderInText = (text: string): boolean => FULL.test(text);
 /** One line of Pi's JSON output: only a failed tool result counts, so a file or log that merely mentions the words does not end a turn. */
 export function fullFolderInLine(line: string): boolean {
-  return /"isError"\s*:\s*true/.test(line) && FULL.test(line);
+  if (!/"isError"\s*:\s*true/.test(line) || !FULL.test(line)) return false;
+  try { // the failed tool's own result text, not its arguments (a command that greps for the words is not a full folder)
+    const raw = JSON.parse(line) as { type?: string; result?: { content?: Array<{ text?: unknown }> } | string; isError?: boolean };
+    if (raw.type !== "tool_execution_end" || raw.isError !== true) return false;
+    const text = typeof raw.result === "string" ? raw.result : (raw.result?.content ?? []).map((c) => (typeof c.text === "string" ? c.text : "")).join("\n");
+    return FULL.test(text);
+  } catch { return false; }
 }
 /** The error the turn worker reads (`reason` only, rule 6a). */
 export function fullFolderError(): Error { return Object.assign(new Error("folder_full"), { reason: "folder_full" }); }

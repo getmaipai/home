@@ -84,6 +84,11 @@ describe("a full work folder is its own failure, not 'the agent quit'", () => {
   });
   test("the detectors", () => {
     expect(fullFolderInText("write failed: ENOSPC")).toBe(true); expect(fullFolderInText("No space left on device")).toBe(true); expect(fullFolderInText("all fine")).toBe(false);
-    expect(fullFolderInLine('{"isError": true,"text":"ENOSPC"}')).toBe(true); expect(fullFolderInLine('{"isError":false,"text":"ENOSPC"}')).toBe(false);
+    const end = (isError: boolean, text: string, args: Record<string, string> = {}): string => JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "write", args, isError, result: { content: [{ type: "text", text }] } });
+    expect(fullFolderInLine(end(true, "ENOSPC: no space left on device, write"))).toBe(true);
+    expect(fullFolderInLine(end(false, "ENOSPC"))).toBe(false);
+    // Review fix: a failed command that only mentions the words in its arguments is not a full folder.
+    expect(fullFolderInLine(end(true, "exit 1", { command: "grep -r 'No space left on device' logs" }))).toBe(false);
+    expect(fullFolderInLine('{"isError": true,"text":"ENOSPC"}')).toBe(false);
   });
 });

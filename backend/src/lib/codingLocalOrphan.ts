@@ -38,14 +38,25 @@ export function oweLeftoverStops(): string[] {
 
 const reasonOf = (e: unknown): string => String((e as { reason?: unknown })?.reason ?? (e as { name?: unknown })?.name ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "error";
 
-async function tryEnd(sandbox: EndableSandbox, sessionId: string, action: SandboxAction): Promise<boolean> {
+/** One end at a time per session: the startup sweep and a turn's own check never both call the Stack for the same session. */
+const ending = new Map<string, Promise<boolean>>();
+function tryEnd(sandbox: EndableSandbox, sessionId: string, action: SandboxAction): Promise<boolean> {
+  const running = ending.get(sessionId);
+  if (running) return running.then((ok) => (ok && !store.owedFor(sessionId) ? true : tryEnd(sandbox, sessionId, store.owedFor(sessionId)?.action ?? action)));
+  const attempt = endOnce(sandbox, sessionId, action).finally(() => { if (ending.get(sessionId) === attempt) ending.delete(sessionId); });
+  ending.set(sessionId, attempt); return attempt;
+}
+async function endOnce(sandbox: EndableSandbox, sessionId: string, action: SandboxAction): Promise<boolean> {
   try { await (action === "stop" ? sandbox.stop(sessionId) : sandbox.destroy(sessionId)); store.settled(sessionId, action); return true; }
   catch (e) { store.failed(sessionId, action, reasonOf(e)); appendLogLine(`coding leftover_end_failed session=${sessionId} action=${action} reason=${reasonOf(e)}`); return false; }
 }
 
 /** Startup, after the runtime exists: try every owed end (the ones written just now and any an earlier start could not finish). */
 export async function endLeftoverRuns(sandbox: EndableSandbox): Promise<void> {
-  for (const debt of store.owed()) await tryEnd(sandbox, debt.sessionId, debt.action);
+  for (const listed of store.owed()) {
+    const debt = store.owedFor(listed.sessionId); // read again: a turn that started meanwhile already ended this run, and its new run must not be stopped
+    if (debt) await tryEnd(sandbox, debt.sessionId, debt.action);
+  }
 }
 
 /** Before a session's turn starts: an owed end is tried now, or the turn does not start. Throws an error whose `reason` is `leftover_run`. */

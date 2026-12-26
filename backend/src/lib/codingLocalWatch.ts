@@ -26,7 +26,17 @@ export function idleLine(ms: number): string {
   return `The coding agent went quiet for ${minutes} ${minutes === 1 ? "minute" : "minutes"}, so Home stopped this step. Send your message again to try once more, or stop the session.`;
 }
 
+/** Only agents that say so are watched (the Pi agent, on the hub and on a paired computer). Other workers keep their own watchdogs and are never ended here. */
+const watchedAgents = new WeakSet<object>();
+export function idleWatched<T extends object>(agent: T): T { watchedAgents.add(agent); return agent; }
+/** The host a watched agent gets: `beat` says "still alive" for output that maps to no event (a tool starting, thinking, a helper's own steps). */
+export type WatchedHost = CodingHost & { beat(): void };
+/** Called by the agent for every line of its own output. A no-op on a host that is not watched. */
+export function beat(host: CodingHost): void { (host as Partial<WatchedHost>).beat?.(); }
+
 export interface IdleWatchInput<T> {
+  /** The agent about to run; one that never called idleWatched runs unwatched. */
+  agent: object;
   sessionId: string; personId: string; turnId: string;
   /** The turn's own signal (the person's Stop, the wall clock, the kill switch). */
   signal: AbortSignal;
@@ -37,6 +47,7 @@ export interface IdleWatchInput<T> {
 
 /** Runs the agent under the idle watch. Throws an error whose `reason` is `agent_idle` when the agent went quiet; otherwise returns the agent's result. */
 export async function runWithIdleWatch<T>(input: IdleWatchInput<T>): Promise<T> {
+  if (!watchedAgents.has(input.agent)) return input.run(input.signal, input.host);
   const scheduler = override.scheduler ?? realScheduler; const period = idleMs();
   const watched = new AbortController();
   const forward = () => watched.abort();
@@ -57,8 +68,9 @@ export async function runWithIdleWatch<T>(input: IdleWatchInput<T>): Promise<T> 
       watched.abort(); // ends the exec: the sandbox client cancels the Stack request
     }, period);
   };
-  const host: CodingHost = {
+  const host: WatchedHost = {
     ...input.host,
+    beat() { arm(); },
     emit(event) { arm(); input.host.emit(event); },
     async permit(request) { holds++; cancel(); try { return await input.host.permit(request); } finally { holds--; arm(); } },
   };
