@@ -37,6 +37,8 @@ import { compactionContextOf, readCodingTranscriptForTurn } from "@/lib/codingTu
 import { readLastErrorStopFromParts, readLastUserTextFromParts, readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
+import { attachmentPart, fileNoteFor, takesBlocks, type PreparedAttachment } from "@/lib/codingAttachments";
+import { forgetAttachments, loadAttachments, saveAttachments } from "@/lib/codingAttachmentStore";
 import { measureFirstClosing } from "@/lib/codingInstructions";
 import { appendSessionLedger } from "@/lib/codingSessions";
 import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
@@ -48,7 +50,7 @@ export interface CodingAgent {
   /** A plain sentence when the agent cannot run now (no gateway key, no driver), else null. Checked before a turn is queued, so nothing starts that cannot finish. */
   ready?(sessionId?: string): string | null;
   /** `host` is how the agent reports events and asks to act (lib/codingBridge.ts); an agent that needs nothing from it may ignore it. */
-  runTurn(input: { sessionId: string; turnId: string; tier: Tier; message: string; signal: AbortSignal; host: CodingHost }): Promise<CodingTurnResult>;
+  runTurn(input: { sessionId: string; turnId: string; tier: Tier; message: string; /** P2-G11: pictures and files that follow the text as prompt blocks (outside agents only). */ attachments?: PreparedAttachment[]; signal: AbortSignal; host: CodingHost }): Promise<CodingTurnResult>;
   compact?(input: { sessionId: string; thread: string; signal: AbortSignal }): Promise<string>;
 }
 /** The sandbox the agent works in (CODE-SANDBOX-01: the Stack's /stack/v1/sandboxes, pinned). Only the seam exists now. */
@@ -112,6 +114,8 @@ type TurnState = "queued" | "running" | "done" | "failed" | "cancelled";
 type WaitReason = "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions";
 interface Turn {
   id: string; sessionId: string; personId: string; message: string;
+  /** P2-G11: what the person attached; held in memory with the turn, never stored with the picture bytes. */
+  attachments?: PreparedAttachment[];
   tier: Tier; state: TurnState; createdAt: number;
   /** P2-T4: `external` turns (Claude Code, Codex, Claude API) run on their own lane: no model tier, never a local hold, their own cap. */
   runsOn: RunsOn;
@@ -229,7 +233,13 @@ export function expirePausedSessions(now: number): number {
 
 /** Writes the messages typed while the agent worked into the transcript and clears the queue, so a Pause loses none of them across a restart. */
 function holdPaused(sessionId: string, personId: string): void {
-  for (const m of listQueue(sessionId)) appendCodingMessage({ sessionId, personId, role: "user", parts: [{ type: "text", text: m.text }] });
+  // Pause keeps what was attached to the held messages: the notes go in the transcript and the files wait for Resume, which sends them.
+  const worker = getSessionRow(personId, sessionId)?.worker; const held: PreparedAttachment[] = loadAttachments(sessionId, "held") ?? [];
+  for (const m of listQueue(sessionId)) {
+    const attached = loadAttachments(sessionId, `q-${m.id}`) ?? []; held.push(...attached);
+    appendCodingMessage({ sessionId, personId, role: "user", parts: [{ type: "text", text: m.text }, ...attached.map((a) => attachmentPart(a, worker))] });
+  }
+  saveAttachments(sessionId, "held", held);
   clearQueue(sessionId);
   updateSession(sessionId, { state: "paused", lastActivityAt: new Date().toISOString() });
   log("session_paused", { id: "none", sessionId, personId });
@@ -252,7 +262,10 @@ export function resumeSession(person: PersonRow, sessionId: string): { turn_id: 
   const row = getSessionRow(person.id, sessionId);
   if (!row || row.state !== "paused") return null;
   updateSession(sessionId, { state: "idle" });
-  return submitTurn(person, sessionId, "Continue where you left off.");
+  const held = loadAttachments(sessionId, "held");
+  const turn = submitTurn(person, sessionId, "Continue where you left off.", held?.length ? { attachments: held } : {});
+  forgetAttachments(sessionId, "held");
+  return turn;
 }
 
 function settle(turn: Turn, state: TurnState): void {
@@ -467,7 +480,9 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.
-    const result = await raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}`, signal: turn.abort.signal, host }), turn.abort.signal);
+    // Only the ACP workers take prompt blocks; any other agent (the local coder, Claude API on the Pi path) is told the file names in the message instead.
+    const blocks = takesBlocks(getSessionRow(turn.personId, turn.sessionId)?.worker);
+    const result = await raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${context}${turn.message}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal: turn.abort.signal, host }), turn.abort.signal);
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {
@@ -548,7 +563,7 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
 }
 
 /** The person sends a message: it becomes one turn in the household queue. One turn per session at a time; messages typed meanwhile belong to the message queue (UI slice). */
-export function submitTurn(person: PersonRow, sessionId: string, message: string, opts: { retry?: boolean; runsOn?: RunsOn } = {}): { turn_id: string; tier: Tier } {
+export function submitTurn(person: PersonRow, sessionId: string, message: string, opts: { retry?: boolean; runsOn?: RunsOn; attachments?: PreparedAttachment[] } = {}): { turn_id: string; tier: Tier } {
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!runtime) throw new CodingSessionError("not_allowed", "Code sessions are not available on this home yet. Try again after the next update.");
@@ -572,12 +587,13 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   const choice = runsOn === "external" ? { tier: "standard" as Tier } : correctStoredTier(session);
   let finish = () => undefined as void;
   const done = new Promise<void>((resolve) => { finish = resolve; });
-  const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, tier: choice.tier, state: "queued", createdAt: Date.now(), runsOn, capReason: null,
+  const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, ...(opts.attachments?.length ? { attachments: opts.attachments } : {}), tier: choice.tier, state: "queued", createdAt: Date.now(), runsOn, capReason: null,
     queueReason: null, position: null, startedAt: null, pauseAfter: false, sendNowPending: false, advanceOnCancel: false, stopReason: null, abort: new AbortController(), done, finish };
   turns.set(turn.id, turn);
   startTaint(sessionId, computerOfEnvironment(session.environmentId) ? "github" : (session.repo as { kind?: string }).kind ?? "none");
   // A retry runs the message already in the transcript again: it is not written twice.
-  if (!opts.retry) appendCodingMessage({ sessionId, personId: person.id, role: "user", parts: [{ type: "text", text: message }] });
+  if (!opts.retry) saveAttachments(sessionId, "last", opts.attachments ?? []);
+  if (!opts.retry) appendCodingMessage({ sessionId, personId: person.id, role: "user", parts: [{ type: "text", text: message }, ...(opts.attachments ?? []).map((a) => attachmentPart(a, session.worker))] });
   const now = new Date().toISOString();
   updateSession(sessionId, { state: "queued", lastActivityAt: now, ...(opts.retry ? { lastOpenedAt: now } : {}) });
   log("turn_queued", turn, `tier=${turn.tier}`);
@@ -622,15 +638,17 @@ export function queueFirstCodingMessage(personId: string, sessionId: string, tex
 export function startFirstCodingMessage(personId: string, sessionId: string): void { advanceQueue(sessionId, personId); }
 function removeFromQueue(sessionId: string, messageId: string): boolean {
   if (!listQueue(sessionId).some((m) => m.id === messageId)) return false;
+  forgetAttachments(sessionId, `q-${messageId}`);
   db.delete(codingQueuedMessages).where(and(eq(codingQueuedMessages.sessionId, sessionId), eq(codingQueuedMessages.id, messageId))).run();
   resequence(sessionId);
   return true;
 }
-function takeFirstFromQueue(sessionId: string): QueuedMessage | null {
+function takeFirstFromQueue(sessionId: string): (QueuedMessage & { attachments?: PreparedAttachment[] }) | null {
   const [next] = listQueue(sessionId);
   if (!next) return null;
+  const attachments = loadAttachments(sessionId, `q-${next.id}`);
   removeFromQueue(sessionId, next.id);
-  return next;
+  return attachments?.length ? { ...next, attachments } : next;
 }
 /** Puts one waiting message ahead of all the others and keeps the rest in their order. */
 function moveToFrontOfQueue(sessionId: string, messageId: string): boolean {
@@ -643,19 +661,20 @@ function moveToFrontOfQueue(sessionId: string, messageId: string): boolean {
   return true;
 }
 function clearQueue(sessionId: string): void {
+  for (const m of listQueue(sessionId)) forgetAttachments(sessionId, `q-${m.id}`);
   db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, sessionId)).run();
 }
 function advanceQueue(sessionId: string, personId: string): void {
   const next = takeFirstFromQueue(sessionId);
   const person = ownerOf(personId);
   if (!next || !person) return;
-  try { submitTurn(person, sessionId, next.text); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId }); }
+  try { submitTurn(person, sessionId, next.text, next.attachments ? { attachments: next.attachments } : {}); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId }); }
 }
 /** The person's message: it starts a turn now, or joins the session's message queue when the agent is still working. */
-export function sendMessage(person: PersonRow, sessionId: string, message: string): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
+export function sendMessage(person: PersonRow, sessionId: string, message: string, attachments?: PreparedAttachment[]): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
   const busy = [...turns.values()].some((turn) => turn.sessionId === sessionId && (turn.state === "queued" || turn.state === "running"));
   // W3-H: after a restart messages can still be waiting with no turn running. A new one joins behind them and the first one starts, so the order holds.
-  if (!busy && (!getSessionRow(person.id, sessionId) || listQueue(sessionId).length === 0)) return submitTurn(person, sessionId, message);
+  if (!busy && (!getSessionRow(person.id, sessionId) || listQueue(sessionId).length === 0)) return submitTurn(person, sessionId, message, attachments?.length ? { attachments } : {});
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
@@ -663,6 +682,7 @@ export function sendMessage(person: PersonRow, sessionId: string, message: strin
   const waiting = listQueue(sessionId).length;
   if (waiting >= MAX_QUEUED_MESSAGES) throw new CodingSessionError("busy", "Too many messages are waiting in this session. Wait for the agent to catch up, or take one back.");
   const { id, position } = pushToQueue(sessionId, person.id, message);
+  if (attachments?.length) saveAttachments(sessionId, `q-${id}`, attachments);
   appendLogLine(`coding message_queued session=${sessionId} person=${person.id} waiting=${position}`);
   if (!busy) advanceQueue(sessionId, person.id);
   return { queued_message_id: id, position };
@@ -689,7 +709,8 @@ export function retryLastTurn(person: PersonRow, sessionId: string): { turn_id: 
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const text = session.state === "failed" || session.state === "idle" ? (readLastErrorStopFromParts(person.id, sessionId, person) ? readLastUserTextFromParts(person.id, sessionId, person) : null) : null;
   if (text === null) throw new CodingSessionError("bad_input", "There is nothing to retry in this session. Send a new message instead.");
-  return submitTurn(person, sessionId, text, { retry: true });
+  const kept = loadAttachments(sessionId, "last");
+  return submitTurn(person, sessionId, text, { retry: true, ...(kept?.length ? { attachments: kept } : {}) });
 }
 /** W1-F: Resume after a stop. One new turn that asks the agent to carry on from where it stopped. Owner only, like every route here. */
 export const RESUME_MESSAGE = "Carry on from where you stopped.";
@@ -721,7 +742,7 @@ export function sendNow(person: PersonRow, sessionId: string, messageId: string)
   else if (!turn) {
     // No turn runs: the front message starts now.
     const next = takeFirstFromQueue(sessionId)!;
-    try { submitTurn(person, sessionId, next.text); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId: person.id }); }
+    try { submitTurn(person, sessionId, next.text, next.attachments ? { attachments: next.attachments } : {}); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId: person.id }); }
   }
   appendLogLine(`coding message_send_now session=${sessionId} person=${person.id} message=${messageId}`);
   refreshHouseholdQueue();
