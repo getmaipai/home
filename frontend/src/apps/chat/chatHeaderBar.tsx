@@ -1,7 +1,6 @@
 "use client";
 
 import { FIND_IN_SESSION_EVENT } from "@/shell/chatSearch/ChatFindInSession";
-import { useCodeLinkTab } from "@/shell/useCodeLinkTab";
 import { i18n } from "@lingui/core";
 // CHAT-HEADER-01: the conversation's own title and actions, in the
 // shell header - beside the sidebar trigger (ui-v0.5.35's headerExtra
@@ -74,7 +73,6 @@ import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayo
 import { useCodeReadiness } from "@/apps/code/useCodeReadiness";
 import { useHandoffAction } from "@/apps/code/sessionActions";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
-import { ChatWorkspaceSheet } from "@/shell/ChatWorkspaceSheet";
 import { NewSession } from "@/apps/code/NewSession";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -217,12 +215,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const [open, setOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
   const [startWorkspaceOpen, setStartWorkspaceOpen] = useState(false);
-  const [workspaceTabsOpen, setWorkspaceTabsOpen] = useState(false);
   const workspace = useChatWorkspace();
-  const [workspaceTab, setWorkspaceTab] = useState<string | null>(null);
-  // CODE-08 step 7 (C24): on a phone an old Code link's ?tab=code-notes opens the workspace drawer on that tab once it registers.
-  useCodeLinkTab({ search: typeof window === "undefined" ? "" : window.location.search, scope: typeof window === "undefined" ? "" : window.location.pathname, // read directly: some pages draw this bar outside a Router
-    tabs: onPhone ? workspace.tabs : [], select: setWorkspaceTab, open: () => setWorkspaceTabsOpen(true) });
 
   // Non-chat pages never call useSetChatHeaderData at all (they don't
   // import this file), so this is only ever null for one real reason:
@@ -250,18 +243,10 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       setWorkspacePickerOpen(false);
     } catch { /* The bridge reports failed saves through the app's mutation path. */ }
   };
-  const workspaceItems = workspaceAllowed ? <WorkspaceMenuItems data={data} onAttach={() => setWorkspacePickerOpen(true)} onDetach={() => void selectWorkspace(null)} onStart={() => setStartWorkspaceOpen(true)} onTabs={onPhone && data.codingSessionId && workspace.tabs.length > 0 ? () => setWorkspaceTabsOpen(true) : undefined} /> : null;
-  // A phone has no side pane to host the workspace's tabs, so the same tabs open in a drawer from the menu (the music queue does the same).
-  const activeWorkspaceTab = workspace.tabs.some((tab) => tab.id === workspaceTab) ? workspaceTab! : workspace.tabs[0]?.id ?? "";
-  // Escape inside a text field (the inline workspace title) ends that edit only; the drawer stays open.
-  const keepDrawerWhileEditingText = (event: KeyboardEvent) => {
-    const target = event.target;
-    if (target instanceof HTMLElement && (target.matches("input, textarea") || target.isContentEditable)) event.preventDefault();
-  };
-  const workspaceTabsDrawer = <ChatWorkspaceSheet open={workspaceTabsOpen && onPhone} onOpenChange={setWorkspaceTabsOpen} tab={activeWorkspaceTab} onTabChange={setWorkspaceTab} onEscapeKeyDown={keepDrawerWhileEditingText} />;
+  const workspaceItems = workspaceAllowed ? <WorkspaceMenuItems data={data} onAttach={() => setWorkspacePickerOpen(true)} onDetach={() => void selectWorkspace(null)} onStart={() => setStartWorkspaceOpen(true)} onTabs={onPhone && data.codingSessionId && workspace.tabs.length > 0 ? requestOpenWorkspacePane : undefined} /> : null;
+  // A phone opens the workspace pane (a full-screen sheet from the shell) by event, like the desktop Show workspace control.
   const workspacePicker = (
     <>
-    {workspaceTabsDrawer}
     <Dialog open={workspacePickerOpen} onOpenChange={setWorkspacePickerOpen}>
       <DialogContent>
         <DialogHeader>

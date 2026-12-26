@@ -1036,3 +1036,34 @@ describe("coding pane below 1024 wide", () => {
     } finally { globalThis.fetch = originalFetch; window.innerWidth = width; setChatWorkspace(null); }
   });
 });
+
+describe("coding pane on a phone", () => {
+  test("opens as a full-screen sheet with a labeled Close, and Close returns to the thread", async () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { value: 375, configurable: true, writable: true });
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input.toString(), "http://home");
+      if (url.pathname === "/api/setup-checklist" || url.pathname === "/api/apps" || url.pathname === "/api/jobs") return Promise.resolve(Response.json([]));
+      if (url.pathname === "/api/settings") return Promise.resolve(Response.json([{ scope: "person:person-abc123", key: "companions.allowed", value: false }]));
+      if (url.pathname === "/api/health") return Promise.resolve(healthResponse());
+      if (url.pathname.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers: [], last: "standard" }));
+      if (url.pathname === "/api/code/sessions/csess-1") return Promise.resolve(Response.json({ session: { id: "csess-1", title: "t", mode: "ask", state: "idle", repo: { kind: "none", base_branch: "main", work_branch: "b" }, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-25T00:00:00Z" }, requests: [], queued_messages: [], terminal_allowed: false, coding_notice: null, waiting: null }));
+      if (url.pathname.startsWith("/api/code/sessions/csess-1/messages")) return Promise.resolve(Response.json({ messages: [], has_earlier: false }));
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+    const { setChatWorkspace } = await import("@/shell/chatWorkspacePane");
+    setChatWorkspace("csess-1", "conv-1");
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/ambient-test"]}><ToastProvider><Routes person={makePerson()} onSignedIn={() => {}} /></ToastProvider></MemoryRouter>);
+    try {
+      await waitFor(() => expect(document.querySelector('[data-slot="sheet-content"]')).toBeNull());
+      act(() => { window.dispatchEvent(new Event("maipai:open-workspace-pane")); });
+      const sheet = await waitFor(() => { const el = document.querySelector<HTMLElement>('[data-slot="sheet-content"]'); expect(el).not.toBeNull(); return el!; });
+      expect(sheet.className).toContain("w-screen");
+      const close = await view.findByRole("button", { name: "Close pane" });
+      expect(close.textContent).toContain("Close");
+      fireEvent.click(close);
+      await waitFor(() => expect(document.querySelector('[data-slot="sheet-content"]')).toBeNull());
+    } finally { globalThis.fetch = originalFetch; Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true }); setChatWorkspace(null); }
+  });
+});

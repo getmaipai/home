@@ -601,8 +601,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const phoneLayout = useIsPhoneLayout();
   const musicHosted = !!ambient && !phoneLayout;
   // A conversation tied to a coding session (only an adult with coding on ever gets one) opens its workspace as a side column at desktop width,
-  // a strip of its own beside the thread; a phone uses the header's workspace sheet. Closing it is the person's choice and sticks for the next one.
-  const codingChat = Boolean(chatWorkspace.sessionId) && !phoneLayout;
+  // a strip of its own beside the thread; a phone gets the same pane as a full-screen sheet (closed until asked for). Closing it is the person's choice and sticks for the next one.
+  const codingChat = Boolean(chatWorkspace.sessionId);
   const codingSessionId = codingChat ? chatWorkspace.sessionId : null;
   // Below 1024 wide there is no room for a column beside the thread: the pane starts closed and opens as a sheet over it (never remembered as the desktop choice).
   const narrowScreen = useBreakpoint().under(1024);
@@ -664,6 +664,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     title={<ChatWorkspaceControls part="pane-title" fallback={i18n._({ id: "Workspace", message: "Workspace" })} />}
     headerActions={<ChatWorkspaceControls part="pane-actions" />}
     width="25rem"
+    phoneFullScreen
     overflowTabs={["code-activity", "code-notes", "code-unattended"]}
     avatar={null}
     pinLabel={i18n._({ id: "Pin pane", message: "Pin pane" })}

@@ -27,29 +27,14 @@ async function openMenu(phone: boolean, tabs: boolean) {
 }
 
 describe("workspace tabs on a phone", () => {
-  test("the menu offers the workspace tabs and a tap opens them with their content", async () => {
+  test("the menu offers the workspace and a tap asks the shell to open its full-screen pane", async () => {
     const { body } = await openMenu(true, true);
     expect(getChatWorkspace().tabs.length).toBe(2);
-    fireEvent.click(await body.findByText("Workspace tabs"));
-    await waitFor(() => expect(body.getByRole("tab", { name: "Terminal" })).toBeVisible());
-    expect(body.getByText("no changes yet")).toBeVisible();
-    await act(async () => { fireEvent.mouseDown(body.getByRole("tab", { name: "Terminal" })); fireEvent.click(body.getByRole("tab", { name: "Terminal" })); });
-    await waitFor(() => expect(body.getByText("terminal pane")).toBeVisible());
-  });
-  test("opens as a full-screen sheet: a labeled Close, safe-area padding, tall touch targets, and Close returns to the thread", async () => {
-    const { body } = await openMenu(true, true);
-    fireEvent.click(await body.findByText("Workspace tabs"));
-    const sheet = await body.findByTestId("workspace-tabs-drawer");
-    expect(sheet.className).toContain("w-screen");
-    expect(sheet.className).toContain("h-dvh");
-    expect(sheet.innerHTML).toContain("env(safe-area-inset-top)");
-    expect(sheet.innerHTML).toContain("env(safe-area-inset-bottom)");
-    expect(body.getByRole("tab", { name: "Terminal" }).className).toContain("min-h-11");
-    const close = body.getByRole("button", { name: "Close" });
-    expect(close.textContent).toContain("Close");
-    expect(close.className).toContain("min-h-11");
-    await act(async () => { fireEvent.click(close); });
-    await waitFor(() => expect(body.queryByTestId("workspace-tabs-drawer")).toBeNull());
+    let asked = 0;
+    const listener = () => { asked += 1; };
+    window.addEventListener("maipai:open-workspace-pane", listener);
+    try { fireEvent.click(await body.findByText("Workspace tabs")); } finally { window.removeEventListener("maipai:open-workspace-pane", listener); }
+    expect(asked).toBe(1);
   });
   test("with no tab published the menu has no such item", async () => {
     const { view } = await openMenu(true, false);
@@ -58,28 +43,5 @@ describe("workspace tabs on a phone", () => {
   test("past a phone the side pane holds the tabs, so the menu leaves the item out", async () => {
     const { view } = await openMenu(false, true);
     await waitFor(() => expect(view.queryByText("Workspace tabs")).toBeNull());
-  });
-});
-
-describe("the title field inside the phone drawer", () => {
-  test("Escape in the inline title field cancels the edit and keeps the drawer open", async () => {
-    const { codeApi } = await import("@/apps/code/codeApi");
-    const saved = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness };
-    const session = { id: "session-1", title: "Garden", repo: { kind: "hub_folder" as const, path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask" as const, tier: "standard" as const, state: "idle" as const, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-22T00:00:00Z" };
-    codeApi.view = mock(async () => ({ session, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
-    codeApi.tiers = mock(async () => ({ tiers: ["standard"], last: "standard" })) as never;
-    codeApi.context = mock(async () => ({ used_tokens: 1200, window_tokens: 32000, source: "engine" })) as never;
-    codeApi.readiness = mock(async () => ({ ready: true, line: null, can_fix: false })) as never;
-    try {
-      const { body } = await openMenu(true, true);
-      fireEvent.click(await body.findByText("Workspace tabs"));
-      fireEvent.click(await body.findByRole("button", { name: "Rename workspace" }));
-      const field = await body.findByRole("textbox", { name: "Workspace title" });
-      field.focus();
-      await act(async () => { field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
-      expect(body.queryByRole("textbox", { name: "Workspace title" })).toBeNull();
-      await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
-      expect(body.queryByTestId("workspace-tabs-drawer")).not.toBeNull();
-    } finally { Object.assign(codeApi, saved); }
   });
 });
