@@ -92,20 +92,26 @@ describe("R13 Send now", () => {
     expect(agentParts.some((p) => p.type === "stopped")).toBe(true);
     expect(userTexts(s.id)).toEqual(["one", "two"]);
   });
-  test("with a slot cap of one, the session's own message takes the slot before another session's waiting turn", async () => {
+  test("with a slot cap of one, Send now never opens a gap: the replacement is queued in the same step the old round ends, behind earlier waiters (first come, first served)", async () => {
     await fresh();
     __setSessionCapForTests(1);
     const a = await make();
     await send(a.id, "a-one"); await settled();
     const aTwo = await send(a.id, "a-two");
     const b = await make();
-    await send(b.id, "b-one"); await settled(); // waits for the slot
+    await send(b.id, "b-one"); await settled(); // waits for the slot, asked before a-two becomes a turn
     expect(rig.agent.calls.map((c) => c.message)).toEqual(["a-one"]);
     const running = activeTurnOf(a.id)!;
     await client.post(`/api/code/sessions/${a.id}/queue/${aTwo.queued_message_id}/now`);
     hosts[0]!.emit({ kind: "command", command: "ls", exit_code: 0, duration_ms: 1 });
     await turnFinished(running); await settled();
-    expect(rig.agent.calls.map((c) => c.message)).toEqual(["a-one", "a-two"]);
+    // b-one was waiting first, so it takes the freed slot; a-two is already its own queued turn (not lost, not left in the message queue).
+    expect(rig.agent.calls.map((c) => c.message)).toEqual(["a-one", "b-one"]);
+    expect((await view(a.id)).queued).toEqual([]);
+    expect(activeTurnOf(a.id)).toBeTruthy();
+    const bTurn = activeTurnOf(b.id)!;
+    rig.agent.finishAll(); await turnFinished(bTurn); await settled();
+    expect(rig.agent.calls.map((c) => c.message)).toEqual(["a-one", "b-one", "a-two"]);
   });
   test("while the round waits on an ask, Send now closes the ask and starts the new message at once", async () => {
     await fresh(true);
@@ -121,8 +127,8 @@ describe("R13 Send now", () => {
     expect(turnState(running)).toBe("cancelled");
     expect(rig.agent.calls.map((c) => c.message)).toEqual(["one", "two"]);
   });
-  test("Stop after Send now still stops everything and leaves no ask open", async () => {
-    await fresh(true);
+  test("Stop right after Send now, before any tool step ends, stops everything: the promoted message never runs", async () => {
+    await fresh();
     const s = await make();
     await send(s.id, "one"); await settled();
     const two = await send(s.id, "two");
@@ -130,7 +136,22 @@ describe("R13 Send now", () => {
     await client.post(`/api/code/sessions/${s.id}/queue/${two.queued_message_id}/now`);
     await client.post(`/api/code/sessions/${s.id}/stop`);
     await turnFinished(running); await settled();
-    expect((await view(s.id)).requests).toEqual([]);
     expect(rig.agent.calls.map((c) => c.message)).toEqual(["one"]);
+  });
+  test("with an ask open, Send now has already started the new message, and Stop then ends that one and leaves no ask open", async () => {
+    await fresh(true);
+    const s = await make();
+    await send(s.id, "one"); await settled();
+    const two = await send(s.id, "two");
+    const running = activeTurnOf(s.id)!;
+    await client.post(`/api/code/sessions/${s.id}/queue/${two.queued_message_id}/now`);
+    await turnFinished(running); await settled();
+    expect(rig.agent.calls.map((c) => c.message)).toEqual(["one", "two"]);
+    const second = activeTurnOf(s.id)!;
+    await client.post(`/api/code/sessions/${s.id}/stop`);
+    await turnFinished(second); await settled();
+    expect(turnState(second)).toBe("cancelled");
+    expect((await view(s.id)).requests).toEqual([]);
+    expect(rig.agent.calls.map((c) => c.message)).toEqual(["one", "two"]);
   });
 });

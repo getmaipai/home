@@ -3,6 +3,7 @@
 // Built here: a switch made while a turn runs (a round, or an ask pending) applies from the next round of that same turn; plan strips every allowance and grant.
 import { afterEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
+import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { createPiAgent } from "@/lib/codingPi";
@@ -11,6 +12,7 @@ import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import { TestClient } from "../client";
 import { ENV, settled, startRig } from "../codingRig";
 
+let calls0 = () => 0;
 let rig: ReturnType<typeof startRig>; let client: TestClient; let actor: { id: string };
 afterEach(() => rig?.restore());
 const line = (v: unknown) => JSON.stringify(v) + "\n";
@@ -20,16 +22,17 @@ const round = (events: string[]) => (async function* (): AsyncIterable<ExecChunk
 
 async function fresh(play: (n: number, i: ExecInput) => string[]) {
   rig = startRig();
-  const calls: ExecInput[] = [];
-  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { calls.push(i); return round(play(calls.length - 1, i)); } };
+  const calls: ExecInput[] = []; let rounds = 0; // only Pi rounds; the sandbox is also used for change counts and test runs after a turn
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (!i.env?.MAIPAI_APPROVAL) return round([]); calls.push(i); return round(play(rounds++, i)); } };
   setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => "http://127.0.0.1:1/v1", canMintKeys: () => true, sessionKey: async () => "session-secret" }), sandbox });
   client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+  calls0 = () => calls.length;
   return calls;
 }
 const body = (mode: string) => ({ title: "Fix it", mode, repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: ENV });
-const make = async (mode = "ask") => (await (await client.post("/api/code/sessions", body(mode))).json()) as { id: string };
+const make = async (mode = "ask") => (await (await client.post("/api/code/sessions", { ...body(mode), ...(mode === "auto_edit" ? { confirm: "allow" } : {}) })).json()) as { id: string };
 const put = (id: string, mode: string, extra: object = {}) => client.put(`/api/code/sessions/${id}/mode`, { mode, ...extra });
 type View = { session: { mode: string }; requests: { request_id: string }[] };
 const view = async (id: string) => (await (await client.get(`/api/code/sessions/${id}`)).json()) as View;
@@ -100,12 +103,24 @@ describe("R15 modes", () => {
     await turnFinished(turn);
     expect(approval(calls.at(-1)!).mode).toBe("ask");
   });
-  test("a person Code no longer admits (a teen) is refused", async () => {
+  test("a person whose role became teen is refused on every route that changes or runs the session", async () => {
     await fresh(() => [text("x")]);
     const s = await make("ask");
     db.update(people).set({ role: "teen" }).where(eq(people.id, actor.id)).run();
-    const res = await put(s.id, "plan");
-    expect([401, 403]).toContain(res.status);
+    invalidateSessionCacheForPerson(actor.id); // what the role-change path does
+    const id = s.id;
+    const refused = [
+      await put(id, "plan"),
+      await client.put(`/api/code/sessions/${id}/tier`, { tier: "boost" }),
+      await client.post(`/api/code/sessions/${id}/messages`, { text: "hello" }),
+      await client.post(`/api/code/sessions/${id}/retry`),
+      await client.post(`/api/code/sessions/${id}/resume`),
+      await client.post(`/api/code/sessions/${id}/compact`, {}),
+      await client.post(`/api/code/sessions/${id}/requests/creq-abc123`, { answer: "allow" }),
+    ];
+    expect(refused.map((r) => r.status)).toEqual(refused.map(() => 403));
+    await settled();
+    expect(calls0()).toBe(0);
   });
   test("another person cannot switch a session they do not own", async () => {
     await fresh(() => [text("x")]);
