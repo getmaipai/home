@@ -216,3 +216,22 @@ describe("the demo projects behind the New screen's project row", () => {
     expect(computerOf(teen)).toBeUndefined(); expect(computerOf(kid)).toBeUndefined();
   });
 });
+
+describe("the demo running steps' clocks", () => {
+  test("no working or needs-you demo session has a user message older than five minutes at seed or after a hub start hours later", () => {
+    rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id, "clover");
+    const worstAge = () => {
+      const rows = sqlite.query("SELECT m.created_at AS at FROM coding_messages m JOIN coding_sessions s ON s.id = m.session_id WHERE s.provenance = 'dev-seed' AND s.state IN ('working','needs_you') AND m.role = 'user'").all() as { at: string }[];
+      expect(rows.length).toBeGreaterThan(0);
+      return Math.max(...rows.map((r) => Date.now() - Date.parse(r.at)));
+    };
+    expect(worstAge()).toBeLessThan(5 * 60_000);
+    const stale = new Date(Date.now() - 25 * 60_000).toISOString();
+    sqlite.query("UPDATE coding_messages SET created_at = ? WHERE session_id LIKE 'csess-demo%'").run(stale);
+    settleSessionsAtStartup();
+    expect(worstAge()).toBeLessThan(5 * 60_000);
+    const states = (sqlite.query("SELECT DISTINCT state FROM coding_sessions WHERE provenance = 'dev-seed'").all() as { state: string }[]).map((r) => r.state);
+    expect(states).toContain("working");
+  });
+});

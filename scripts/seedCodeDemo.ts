@@ -8,6 +8,8 @@ import { mapMessagesToTurnParts, type CodingMessageRow } from "../backend/src/li
 
 const COMPUTER = "pcdemoindigo01";
 const ENV = `cenv-${COMPUTER}`;
+/** A session mid-turn or waiting on an answer reads as just started: its steps show seconds, never a long timer. */
+const LIVE_STATES = new Set(["working", "needs_you"]);
 const FOLDERS = ["bramble-notes", "clover-site", "willow-docs"];
 
 type Part = Record<string, unknown>;
@@ -120,7 +122,7 @@ export function seedCodeDemoSessions(db: Database, personId: string, companionId
     if (made.changes === 0) continue;
     withChanges(d).forEach((m, i) => {
       db.query("INSERT OR IGNORE INTO coding_messages (id, session_id, person_id, seq, role, parts, created_at, hlc) VALUES ($id, $s, $p, $seq, $role, $parts, $at, $hlc)")
-        .run({ $id: messageId(d.id, i), $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (d.minutesAgo + 5 - i) * 60_000), $hlc: `${now}:${i}:codedemo` });
+        .run({ $id: messageId(d.id, i), $s: d.id, $p: personId, $seq: i + 1, $role: m.role, $parts: JSON.stringify(m.parts), $at: iso(now - (LIVE_STATES.has(d.state) ? (60 - i * 10) * 1000 : (d.minutesAgo + 5 - i) * 60_000)), $hlc: `${now}:${i}:codedemo` });
     });
     seedWorkspaceChat(db, d, personId, now, companionId);
   }

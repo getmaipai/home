@@ -428,8 +428,20 @@ export function markSessionDeleted(person: Pick<PersonRow, "id">, id: string): b
 
 const DEV_SEED_PROVENANCE = "dev-seed";
 
+/** Dev workbench only: a demo session still working or waiting is moved to "just started" on every hub start, so its running step shows seconds, not the hours since it was seeded. */
+function freshenDemoLiveSessions(): void {
+  const live = db.select().from(codingSessions).where(and(eq(codingSessions.provenance, DEV_SEED_PROVENANCE), inArray(codingSessions.state, ["working", "needs_you"]))).all();
+  const now = Date.now();
+  for (const row of live) {
+    const messages = sqlite.query("SELECT id FROM coding_messages WHERE session_id = ? ORDER BY seq").all(row.id) as { id: string }[];
+    messages.forEach((m, i) => sqlite.query("UPDATE coding_messages SET created_at = ? WHERE id = ?").run(new Date(now - (60 - i * 10) * 1000).toISOString(), m.id));
+    updateSession(row.id, { lastActivityAt: new Date(now - 5_000).toISOString() });
+  }
+}
+
 /** Startup: a turn does not survive a restart (its transcript store is a later slice), so a session that was queued or working reads as idle again. The stored tier stays. */
 export function settleSessionsAtStartup(): number {
+  freshenDemoLiveSessions();
   // No turn outlives Home, so no turn key may: an agent on a paired computer can still be running with one.
   revokeAllSessionKeys();
   // CODE-FIX-01: a failed session is settled too: nobody can still be looking at that failure, so it gets a stopped message and goes quiet with its reason kept.
