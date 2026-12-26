@@ -18,7 +18,7 @@ function usageWords(agent: CodeAgentFixture, usage: WorkerUsage | undefined): Pi
 }
 
 /** The detail panel's meters, from the same windows as the row. A worker with no reported limit has none: never a stand-in figure. */
-function detailMeters(agent: CodeAgentFixture, usage: WorkerUsage | undefined): CodeAgentFixture["meters"] {
+function detailMeters(usage: WorkerUsage | undefined): CodeAgentFixture["meters"] {
   if (!usage?.windows) return [];
   return usage.windows.map((w) => ({ id: w.window, label: w.window === "5 hour" ? i18n._({ id: "5 hour limit", message: "5 hour limit" }) : i18n._({ id: "Weekly limit", message: "Weekly limit" }), value: [w.words, w.resets].filter(Boolean).join(". "), percent: w.usedPct }));
 }
@@ -44,7 +44,7 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
         // How much the agent asks first lives here, with the worker it applies to, so the composer row stays one quiet line.
         ...(show.permissions ? [{ id: "permission", label: i18n._({ id: "Permissions", message: "Permissions" }), value: handlers.permission, options: PERMISSION_MODES.map((mode) => ({ value: mode, label: permissionWords(mode) })), onChange: (value: string) => handlers.onPermission(value as PermissionMode) }] : []),
       ],
-      ...(show.locked ? {} : { meters: detailMeters(agent, usage.find((u) => u.id === agent.id)) }),
+      ...(show.locked ? {} : { meters: detailMeters(usage.find((u) => u.id === agent.id)) }),
     },
   };
 }
