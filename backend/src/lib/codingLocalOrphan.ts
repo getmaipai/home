@@ -53,10 +53,12 @@ async function endOnce(sandbox: EndableSandbox, sessionId: string, action: Sandb
 
 /** Startup, after the runtime exists: try every owed end (the ones written just now and any an earlier start could not finish). */
 export async function endLeftoverRuns(sandbox: EndableSandbox): Promise<void> {
-  for (const listed of store.owed()) {
-    const debt = store.owedFor(listed.sessionId); // read again: a turn that started meanwhile already ended this run, and its new run must not be stopped
-    if (debt) await tryEnd(sandbox, debt.sessionId, debt.action);
-  }
+  try {
+    for (const listed of store.owed()) {
+      const debt = store.owedFor(listed.sessionId); // read again: a turn that started meanwhile already ended this run, and its new run must not be stopped
+      if (debt) await tryEnd(sandbox, debt.sessionId, debt.action);
+    }
+  } catch (e) { appendLogLine(`coding leftover_sweep_failed reason=${reasonOf(e)}`); } // called without await at startup: never an unhandled rejection; what is owed stays owed
 }
 
 /** Whether an end is still owed for this session. Synchronous, so a turn with nothing owed starts in the same step as before (it still shares a warm-up's sandbox start). */
