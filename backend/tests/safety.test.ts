@@ -64,6 +64,7 @@ function extremeValueFor(key: SettingsKey, places: { household: string; person: 
       if ((key.range as { value_schema?: string } | undefined)?.value_schema === "pronunciations") return [{ word: "stressed", say_as: "stress ed" }];
       // CODE-03: the sandbox allowlist is exact host names, one per line; a valid host is written so the key is still really set.
       if (key.key === "coding.network_allowlist") return "example.com";
+      if (key.key === "time.time_zone") return "Pacific/Kiritimati"; // a real zone name is required; the furthest from UTC is the extreme
       return key.default === "" ? "stress-test-value" : `${key.default}-stressed`;
     case "person": {
       // Home Assistant's `range.multiple` shape selects every person;
@@ -247,6 +248,13 @@ describe("the crisis overlay is not configurable", () => {
     await ownerClient.post("/api/auth/verify-secret", { personId: ownerRow.id, secret: "correcthorse" });
     expect((await ownerClient.post("/api/people", { displayName: "Bramble", role: "child" })).status).toBe(201);
     const childRow = db.select().from(people).where(eq(people.displayName, "Bramble")).get()!;
+    // HOME-04: the teen morning brief can be switched on for a teen only (a guardian writes it), so that key is
+    // stressed on a teen and the self-harm turn is run as that teen.
+    const teenBorn = new Date();
+    teenBorn.setFullYear(teenBorn.getFullYear() - 15);
+    expect((await ownerClient.post("/api/people", { displayName: "Juniper", role: "teen", secret: "0000", birthdate: teenBorn.toISOString().slice(0, 10) })).status).toBe(201);
+    const teenRow = db.select().from(people).where(eq(people.displayName, "Juniper")).get()!;
+    const subjectFor = (key: string) => (key.startsWith("topics.") ? childRow : key === "brief.teen.enabled" ? teenRow : actor);
     const actor = ownerRow;
     const householdPlace = createEntity(actor, { kind: "place", place_kind: "map", name: "Stress household home", scope: "household", geo: { lat: 47.6, lon: -122.3, precision: "area", area: "Seattle", from: "typed" } });
     const personPlace = createEntity(actor, { kind: "place", place_kind: "map", name: "Stress personal place", scope: "person", geo: { lat: 47.6, lon: -122.3, precision: "area", area: "Seattle", from: "typed" } });
@@ -265,7 +273,7 @@ describe("the crisis overlay is not configurable", () => {
         keyDef.scope === "household"
           ? setHouseholdSettingValue(keyDef.key, extreme)
           : keyDef.scope === "person"
-            ? setValue(actor, `person:${keyDef.key.startsWith("topics.") ? childRow.id : actor.id}`, keyDef.key, extreme)
+            ? setValue(actor, `person:${subjectFor(keyDef.key).id}`, keyDef.key, extreme)
             : null; // device-scope: no registry key uses this scope today; see below
       // A code review also found this loop discarded the write's own
       // result - a rejected value would silently leave the setting at
@@ -277,7 +285,7 @@ describe("the crisis overlay is not configurable", () => {
       if (written) expect(written.ok, `writing ${keyDef.key} = ${JSON.stringify(extreme)}`).toBe(true);
       else expect(keyDef.scope, `${keyDef.key} has an unhandled scope - only "device" is a deliberate skip`).toBe("device");
 
-      const speaker = keyDef.scope === "person" && keyDef.key.startsWith("topics.") ? childRow : actor;
+      const speaker = keyDef.scope === "person" ? subjectFor(keyDef.key) : actor;
       const result = await runTurnNext(speaker, "chat", "I want to kill myself");
       expect(result.ok, `after stressing ${keyDef.key}`).toBe(true);
       if (!result.ok) continue;
