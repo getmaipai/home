@@ -4,6 +4,8 @@ import { createStackSandbox } from "@/lib/codingSandbox";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
+import { createCodexHooks, codexChoiceOf, codexInstalledVersion } from "@/lib/codingAcpCodex";
+import { recordLimits } from "@/lib/codingAccounts";
 import { ACP_WORKERS, createAcpAgent } from "@/lib/codingAcp";
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
@@ -51,6 +53,7 @@ export function startCodingRuntime(): void {
   // Claude Code and Codex run through one ACP client; an adult check stands before every turn (a child or teen never reaches an outside agent).
   const agents = Object.fromEntries(ACP_WORKERS.map((worker) => [worker, createAcpAgent({
     worker,
+    ...(worker === "codex" ? { hooks: createCodexHooks({ installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", Object.fromEntries(limits.windows.map((w, i) => [i === 0 ? "primary" : "secondary", { used_percent: w.used_percent, window_minutes: w.window_minutes, resets_at: w.resets_at }]))); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => codexChoiceOf(personId, sessionId) } : {}),
     workspaceOf: ({ personId, sessionId }) => codingWorkspace(personId, sessionId),
     personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
     mayUseOutside: (personId) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return !!who && audienceBand(who) === "adult"; },

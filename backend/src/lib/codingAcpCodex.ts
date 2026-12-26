@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
+import { personAgentEnv } from "@/lib/codingPersonHome";
 import { ACP_ADAPTERS, acpInstalled, acpLaunchFor, acpRoot, adapterEnv, type AcpWorkerHooks } from "@/lib/codingAcp";
 import { AcpClient, AcpError, type AcpLaunch } from "@/lib/codingAcpClient";
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
@@ -195,7 +196,7 @@ export async function readCodexOffer(personId: string, input: { launch?: () => A
     if (installed === null || !acpInstalled("codex")) return fail("not_installed");
     if (installed !== ACP_ADAPTERS.codex.version) return fail("wrong_version");
   }
-  const client = new AcpClient((input.launch ?? (() => acpLaunchFor("codex")))(), { cwd: input.cwd, env: adapterEnv(input.env ?? process.env) });
+  const client = new AcpClient((input.launch ?? (() => acpLaunchFor("codex")))(), { cwd: input.cwd, env: adapterEnv(input.env ?? process.env, personAgentEnv(personId)) });
   try {
     await client.initialize();
     let limits: CodexLimits | null = null;
