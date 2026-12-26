@@ -25,3 +25,17 @@ Change a pin: edit `package.json`, then `bash scripts/acp-pins.sh refresh`. `bas
 - Tests: `backend/tests/codingAgentInstall.test.ts` use a local fixture archive; the gate never touches the network.
 
 A hub with no secret check tool refuses a folder upload with a 503 and the sentence "The secret check tool is not installed on this home. Ask an admin to install it in Settings, Coding agents." (`GITLEAKS_MISSING_LINE`), and Push and pull request say the same.
+
+## Why this is not a Stack part (reuse check, 2026-12-26)
+
+Read in `getmaipai/stack` (`backend/src/rows/partDefs.json`, `lib/components.ts`, `lib/componentsDoc.ts`, `media/pins.ts`) and Home's `lib/stackComponents.ts`:
+
+- The Stack's component list has two kinds, `model` and `lora`. Its tools are of two shapes only: one pinned archive per platform unpacked into the Stack's engine folder (ffmpeg, fpcalc) and hashed PyPI requirement files installed with uv (yt-dlp, shazam-signature). No part definition installs a Node package or a CLI from npm, so the Codex and Claude Code adapters, and the programs they bring, have no Stack part to reuse.
+- gitleaks is one Go archive per platform, the same shape as ffmpeg and fpcalc, so a Stack part for it could be written the same way. None exists today. It would also install on the Stack's computer, which can be a different computer from the hub, while the scan reads the hub's own clean copy of a session; so a Stack part would need the scan to run where the Stack is. That is a design change, not a reuse.
+- The agents also read the household's per-person logins and run in the hub's data folder next to Home's own files, which a Stack part never does.
+
+So Home keeps its own pinned install for these three things. Whether Home may hold their download links and checksums (rules E1 and E3 of `docs/design/RULES.md`) is a separate open question for the owner; if the answer is no, the fix is a Stack part by id, which needs the Stack-side work above first.
+
+## Progress and trouble
+
+While an install runs it is one item, "Coding agents", on the install strip (`setAgentsInstall` in `lib/installStatus.ts`). A failed, broken or out-of-date install is one Repairs item (source `coding`, key `agents_install`, fix "Install or update") raised and closed through `lib/issues.ts`; the status route reads it back, so the module keeps no failure state of its own.

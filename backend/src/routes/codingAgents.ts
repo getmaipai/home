@@ -3,7 +3,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth, requireRole } from "@/middleware/auth";
-import { agentInstallStatus, installAgents } from "@/lib/codingAgentInstall";
+import { agentInstallStatus, installAgents, syncAgentsIssue } from "@/lib/codingAgentInstall";
 
 export const codingAgentsRoutes = apiRouter();
 const Status = z.object({
@@ -20,10 +20,10 @@ const statusR = createRoute({
   method: "get", path: "/", tags: ["Code"], summary: "Whether the Codex and Claude Code helpers are installed on this home, and the one action that fixes it", middleware: [requireAuth] as const,
   responses: { 200: { content: { "application/json": { schema: Status } }, description: "Status in plain words; line says what to do when not ready." }, ...errorResponses(errors) },
 });
-codingAgentsRoutes.openapi(statusR, (c) => c.json(view(agentInstallStatus()), 200));
+codingAgentsRoutes.openapi(statusR, (c) => { const status = agentInstallStatus(); syncAgentsIssue(status); return c.json(view(status), 200); });
 
 const installR = createRoute({
   method: "post", path: "/install", tags: ["Code"], summary: "Install or update the Codex and Claude Code helpers into the hub's own folder", middleware: [requireRole("owner", "admin")] as const,
   responses: { 200: { content: { "application/json": { schema: Status } }, description: "The status after the install finished (or failed, with a line saying what to do)." }, ...errorResponses(errors) },
 });
-codingAgentsRoutes.openapi(installR, async (c) => c.json(view(await installAgents()), 200));
+codingAgentsRoutes.openapi(installR, async (c) => { const status = await installAgents(); syncAgentsIssue(status); return c.json(view(status), 200); });

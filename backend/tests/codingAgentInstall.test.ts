@@ -8,7 +8,8 @@ import { ACP_ADAPTERS } from "@/lib/codingAcp";
 import { createHash } from "node:crypto";
 import { CodingSessionError } from "@/lib/codingSessions";
 import { secretCheckTrouble } from "@/lib/codingGitleaks";
-import { FENCE_PART, __resetAgentInstallForTests, agentInstallStatus, gitleaksPin, agentPins, agentProgramPath, installAgents, platformKey, type AgentInstallDeps } from "@/lib/codingAgentInstall";
+import { agentsInstallRunning } from "@/lib/installStatus";
+import { type AgentIssueSink, syncAgentsIssue, FENCE_PART, __resetAgentInstallForTests, agentInstallStatus, gitleaksPin, agentPins, agentProgramPath, installAgents, platformKey, type AgentInstallDeps } from "@/lib/codingAgentInstall";
 
 let work = "";
 beforeEach(() => { delete process.env.MAIPAI_GITLEAKS_BIN; __resetAgentInstallForTests(); work = mkdtempSync(join(tmpdir(), "agent-install-")); });
@@ -55,7 +56,12 @@ const unpackRunner = (tgz: string): AgentInstallDeps["run"] => async (dir) => {
   return result.exitCode === 0 ? { ok: true } : { ok: false, detail: "tar failed" };
 };
 const goodVersions = () => ({ codex: ACP_ADAPTERS.codex.version, claude: ACP_ADAPTERS["claude-code"].version });
-const deps = (over: Partial<AgentInstallDeps> = {}): AgentInstallDeps => { const gl = gitleaksFixture(); return { root: join(work, "data", "acp"), runtime: () => process.execPath, pinsDir: gl.pinsDir, fetchAsset: gl.fetchAsset, path: "/nonexistent-bin", ...over, run: over.run ?? unpackRunner(fixtureArchive(goodVersions())) }; };
+/** An in-memory Repairs item. */
+function memoryIssues(): AgentIssueSink & { open: string | null; log: string[] } {
+  const sink = { open: null as string | null, log: [] as string[], raise(line: string) { sink.open = line; sink.log.push("raise"); }, resolve() { if (sink.open !== null) sink.log.push("resolve"); sink.open = null; }, failure: () => sink.open };
+  return sink;
+}
+const deps = (over: Partial<AgentInstallDeps> = {}): AgentInstallDeps => { const gl = gitleaksFixture(); return { issues: memoryIssues(), root: join(work, "data", "acp"), runtime: () => process.execPath, pinsDir: gl.pinsDir, fetchAsset: gl.fetchAsset, path: "/nonexistent-bin", ...over, run: over.run ?? unpackRunner(fixtureArchive(goodVersions())) }; };
 
 describe("finding the claude and codex programs", () => {
   test("a computer with neither on PATH still finds the ones this hub installed, and says null before the install", async () => {
@@ -152,7 +158,6 @@ describe("what the install will and will not touch", () => {
     await installAgents(d);
     expect(existsSync(join(work, "data", "acp-cache"))).toBe(false);
     expect(agentInstallStatus(d).state).toBe("failed");
-    expect(agentInstallStatus(deps({ root: join(work, "other", "acp") })).state).toBe("not_installed");
   });
   test("the launcher looks up Node or Bun when it starts, not a path fixed at install", async () => {
     const d = deps({ runtime: () => "/old/node/that/is/gone" });
@@ -170,6 +175,33 @@ describe("what the install will and will not touch", () => {
   });
   test("only the secret check's own trouble is told apart from other session errors", () => {
     expect(secretCheckTrouble(new CodingSessionError("not_allowed", "x"))).toBeNull();
+  });
+});
+
+describe("progress and trouble use Home\'s own surfaces", () => {
+  test("the install strip shows the install while it runs, and a failure becomes one Repairs item that a good run closes", async () => {
+    const issues = memoryIssues();
+    let during = false;
+    const failing = deps({ issues, run: async () => { during = agentsInstallRunning(); return { ok: false, detail: "x" }; } });
+    await installAgents(failing);
+    expect(during).toBe(true);
+    expect(agentsInstallRunning()).toBe(false);
+    expect(issues.open).toContain("online");
+    expect(agentInstallStatus(failing).state).toBe("failed");
+    await installAgents(deps({ issues, root: failing.root }));
+    expect(issues.open).toBeNull();
+    expect(issues.log).toEqual(["raise", "resolve"]);
+  });
+  test("a broken or out-of-date install raises the item and a ready one closes it", async () => {
+    const issues = memoryIssues();
+    const d = deps({ issues });
+    await installAgents(d);
+    rmSync(join(d.root!, "bin"), { recursive: true });
+    syncAgentsIssue(agentInstallStatus(d), issues);
+    expect(issues.open).toContain("secret check");
+    await installAgents(d);
+    syncAgentsIssue(agentInstallStatus(d), issues);
+    expect(issues.open).toBeNull();
   });
 });
 

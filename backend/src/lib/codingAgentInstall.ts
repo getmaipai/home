@@ -11,6 +11,8 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, re
 import { dirname, join, basename } from "node:path";
 import { createHash } from "node:crypto";
 import { appendLogLine } from "@/lib/log";
+import { agentsInstallRunning, setAgentsInstall } from "@/lib/installStatus";
+import { listIssues, raiseIssue, registerFixHandler, resolveIssue } from "@/lib/issues";
 import { ACP_ADAPTERS, ACP_WORKERS, acpRoot, type AcpWorker } from "@/lib/codingAcp";
 
 const PINS_DIR = join(import.meta.dir, "acpPins");
@@ -48,6 +50,8 @@ export interface AgentInstallDeps {
   path?: string;
   /** True while an outside agent session runs from this folder; the swap waits. Default: none (the ACP launcher registers one). */
   agentsInUse?: () => boolean;
+  /** Where a failed or broken install is reported: one Repairs item (lib/issues.ts). Tests pass an in-memory one. */
+  issues?: AgentIssueSink;
   /** Gets one release file; tests return a fixture archive. */
   fetchAsset?: (url: string) => Promise<Uint8Array>;
   /** Where package.json, bun.lock and pins.json are (tests point at a copy). */
@@ -104,10 +108,23 @@ export function agentProgramPath(program: AgentProgram, opts: { root?: string; p
 const DESCRIPTION = "Optional. Lets Codex and Claude Code work inside Home's Code app, using your own ChatGPT or Claude sign-in, fenced to their own folders. Home downloads the two helper programs, the Codex and Claude Code programs they use and the sandbox that fences them (about 800 MB), plus the secret check that runs before anything is pushed. Everything goes into its own data folder and is checked against fixed checksums. Nothing is installed anywhere else on this computer.";
 
 let running: Promise<AgentInstallStatus> | null = null;
-const failures = new Map<string, string>();
+/** S6: progress is the install strip (lib/installStatus.ts), and trouble is one Repairs item; this module keeps no state of its own beyond the one-run-at-a-time promise. */
+export interface AgentIssueSink { raise(line: string): void; resolve(): void; failure(): string | null }
+const ISSUE = { source: "coding", key: "agents_install" } as const;
+const realIssues: AgentIssueSink = {
+  raise: (line) => { void raiseIssue({ source: ISSUE.source, key: ISSUE.key, severity: "warning", title: "The coding agents need attention", detail: line, fix: { label: "Install or update", action: "coding.agents_install" } }).catch(() => undefined); },
+  resolve: () => { try { resolveIssue(ISSUE.source, ISSUE.key, { suppressNotification: true }); } catch { /* closes on the next good run */ } },
+  failure: () => { try { return listIssues().find((i) => i.source === ISSUE.source && i.key === ISSUE.key)?.detail ?? null; } catch { return null; } },
+};
+registerFixHandler("coding.agents_install", async () => { await installAgents(); });
+/** Keeps the Repairs item in step with what is on disk: raised for a broken or out-of-date install, closed when ready or when nothing was ever installed. */
+export function syncAgentsIssue(status: AgentInstallStatus, sink: AgentIssueSink = realIssues): void {
+  if (status.state === "broken" || status.state === "wrong_version" || status.state === "failed") { if (status.line) sink.raise(status.line); }
+  else if (status.state === "ready" || status.state === "not_installed") sink.resolve();
+}
 
 export function agentInstallStatus(deps: AgentInstallDeps = {}): AgentInstallStatus {
-  return running ? { ...computeStatus(deps), state: "installing", line: "Installing the coding agents. This takes a few minutes.", action: null } : computeStatus(deps);
+  return running || agentsInstallRunning() ? { ...computeStatus(deps), state: "installing", line: "Installing the coding agents. This takes a few minutes.", action: null } : computeStatus(deps);
 }
 
 function computeStatus(deps: AgentInstallDeps): AgentInstallStatus {
@@ -124,7 +141,7 @@ function computeStatus(deps: AgentInstallDeps): AgentInstallStatus {
   });
   const base = { workers, root, description: DESCRIPTION };
   if (workers.filter((w) => w.worker !== "gitleaks").every((w) => w.installed === null)) {
-    const failure = failures.get(root);
+    const failure = (deps.issues ?? realIssues).failure();
     if (failure) return { ...base, state: "failed", line: failure, action: "install" };
     return { ...base, state: "not_installed", line: "The Codex and Claude Code helpers are not installed on this home. Press Install to add them (optional).", action: "install" };
   }
@@ -135,7 +152,7 @@ function computeStatus(deps: AgentInstallDeps): AgentInstallStatus {
   return { ...base, state: "ready", line: null, action: null };
 }
 
-const fail = (line: string, deps: AgentInstallDeps = {}): AgentInstallStatus => { failures.set(deps.root ?? acpRoot(), line); return { ...computeStatus(deps), state: "failed", line, action: "install" }; };
+const fail = (line: string, deps: AgentInstallDeps = {}): AgentInstallStatus => { (deps.issues ?? realIssues).raise(line); return { ...computeStatus(deps), state: "failed", line, action: "install" }; };
 /** Set by the ACP launcher: true while an outside agent is running. */
 let inUse: () => boolean = () => false;
 export function setAgentsInUseCheck(check: (() => boolean) | null): void { inUse = check ?? (() => false); }
@@ -204,6 +221,7 @@ async function installGitleaks(staging: string, pinsDir: string, getAsset: (url:
 /** Installs or updates both adapters from the pinned lock. One run at a time; a second press gets the same run. Always answers with the new status. */
 export function installAgents(deps: AgentInstallDeps = {}): Promise<AgentInstallStatus> {
   if (running) return running;
+  setAgentsInstall(true);
   running = (async (): Promise<AgentInstallStatus> => {
     const root = deps.root ?? acpRoot();
     const f = (line: string) => fail(line, { ...deps, root });
@@ -240,14 +258,14 @@ export function installAgents(deps: AgentInstallDeps = {}): Promise<AgentInstall
       try { renameSync(staging, root); } catch (error) { if (existsSync(old)) renameSync(old, root); throw error; }
       rmSync(old, { recursive: true, force: true });
       writeFileSync(join(root, ".maipai-agents.json"), JSON.stringify({ lockSha256: createHash("sha256").update(readFileSync(join(pinsDir, "bun.lock"))).digest("hex"), installedAt: new Date().toISOString() }));
-      failures.delete(root);
+      (deps.issues ?? realIssues).resolve();
       return computeStatus({ ...deps, root });
     } catch (error) {
       appendLogLine(`coding agents install error: ${error instanceof Error ? error.message : String(error)}`);
       return f("Home could not finish installing the coding agents. Press Install again; if it fails twice, check the disk has about 1 GB free.");
     } finally { rmSync(staging, { recursive: true, force: true }); rmSync(cache, { recursive: true, force: true }); /* the download cache would double the disk use */ }
-  })().finally(() => { running = null; });
+  })().finally(() => { running = null; setAgentsInstall(false); });
   return running;
 }
 
-export const __resetAgentInstallForTests = () => { running = null; failures.clear(); inUse = () => false; };
+export const __resetAgentInstallForTests = () => { running = null; setAgentsInstall(false); inUse = () => false; };
