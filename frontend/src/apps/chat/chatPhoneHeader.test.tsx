@@ -90,3 +90,20 @@ test("phone: while the title is pending there is no chevron and no sub-line, the
   await settled.findByRole("button", { name: "Sort the notes newest first" });
   expect(settled.getByText("Local coder · Needs you")).toBeTruthy();
 });
+
+// A child profile's ease preset (larger text, large targets) makes the three round buttons about 54px and the avatar 65px, so the row needs about 426px at a 321px column.
+// Layout is not measured here (happy-dom has none): the contract is that nothing in the row refuses to shrink except the buttons, and the avatar and the 12-character floor only
+// draw when the row's own width has room for them. The pictures in data-scratch/code-chat-revamp/shots/child-header show the measured result.
+test("phone: the row measures its own width, and the avatar and the 12 character floor yield when it is narrow", async () => {
+  const view = show({ ...base, title: "Sort the notes newest first" });
+  const button = await view.findByRole("button", { name: "Sort the notes newest first" });
+  const header = view.container.querySelector("header")!;
+  expect(header.parentElement!.className).toContain("@container");
+  const column = button.parentElement!;
+  const tokens = column.className.split(/\s+/);
+  expect(tokens).toContain("min-w-0");
+  expect(tokens.filter((token) => token.includes("12ch")).every((token) => token.startsWith("@min-["))).toBe(true);
+  const avatar = header.querySelector("header > span")!;
+  expect(avatar.className.split(/\s+/)).toContain("hidden");
+  expect(avatar.className).toContain("@min-[");
+});

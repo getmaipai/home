@@ -332,10 +332,10 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     const phoneTitle = newScreen || !data.title.trim() ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <header className="flex min-h-16 w-full min-w-0 items-center gap-1.5 px-2 py-2">
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <div className="@container w-full min-w-0"><header className="flex min-h-16 w-full min-w-0 items-center gap-1.5 px-2 py-2 @max-[20.5rem]:px-0">
           <Button type="button" variant="outline" size="icon-lg" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
-          <span className="flex shrink-0 items-center justify-center">{media}</span>
-          {titlePending ? <div className="min-w-[12ch] flex-1" aria-hidden /> : <div className="flex min-w-[12ch] flex-1 flex-col">
+          <span className="hidden shrink-0 items-center justify-center @min-[20.5rem]:flex">{media}</span>
+          {titlePending ? <div className="min-w-0 flex-1 @min-[20.5rem]:min-w-[12ch]" aria-hidden /> : <div className="flex min-w-0 flex-1 flex-col @min-[20.5rem]:min-w-[12ch]">
             <Sheet open={switcherOpen} onOpenChange={setSwitcherOpen}>
               <SheetTrigger asChild>
                 <Button type="button" variant="ghost" size="sm" height="auto" align="start" aria-label={phoneTitle}><span className="truncate">{phoneTitle}</span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
@@ -360,7 +360,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
                 {data.codingSessionId ? sessionItems : <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>}
               </DropdownMenuContent>
           </DropdownMenu>
-        </header>}</WithCompanion>
+        </header></div>}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>
