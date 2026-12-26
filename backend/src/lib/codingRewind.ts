@@ -7,7 +7,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingEvents, codingMessages } from "@/db/schema";
-import { checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, RESTORE_RUNNING_LINE, restoreCheckpoint, type CheckpointRow } from "@/lib/codingCheckpoints";
+import { checkpointBefore, checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, RESTORE_RUNNING_LINE, restoreCheckpoint } from "@/lib/codingCheckpoints";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { CodingSessionError, createCodingSession, getSessionRow, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
 import { activeTurnOf, deleteCodingSession } from "@/lib/codingTurns";
@@ -70,8 +70,8 @@ function open(person: PersonRow, sessionId: string, confirm: boolean | null): Fo
   return { session, messages: listCodingMessages(person.id, sessionId) };
 }
 
-/** The person's message and what puts the files back to before it. A message whose turn changed files uses its own restore point (`before`). A message whose turn changed nothing
- *  goes to the state after the nearest earlier restore point, or before the nearest later one; with neither, no turn ever changed a file and only the thread moves. */
+/** The person's message and what puts the files back to before it. A message whose turn changed files uses its own restore point (`before`); a quiet one uses `checkpointBefore`.
+ *  With no restore point at all, no turn ever changed a file and only the thread moves. */
 function target(found: Found, sessionId: string, messageId: string): { message: CodingMessageWire; plan: Plan } {
   const message = found.messages.find((m) => m.id === messageId);
   if (!message) throw new CodingSessionError("not_found", "That message was not found. Pick one of your messages in this chat, then try again.");
@@ -81,13 +81,11 @@ function target(found: Found, sessionId: string, messageId: string): { message: 
   if (found1.reason === "unsupported") throw new CodingSessionError("busy", COMPUTER_SESSION);
   if (found1.checkpoint) return { message, plan: { files: true, id: found1.checkpoint.id, to: "before" } };
   if (found1.reason === "none") throw new CodingSessionError("busy", NO_POINT);
-  // unchanged: the turn answering this message left no restore point
-  const seqOf = new Map(found.messages.map((m) => [m.id, m.seq]));
-  const points = listCheckpoints(sessionId).filter((c): c is CheckpointRow & { message_id: string } => c.kind === "git" && c.message_id !== null && seqOf.has(c.message_id));
-  const earlier = points.filter((c) => seqOf.get(c.message_id)! < message.seq).at(-1);
-  if (earlier) return { message, plan: { files: true, id: earlier.id, to: "after" } };
-  const later = points.find((c) => seqOf.get(c.message_id)! > message.seq);
-  return { message, plan: later ? { files: true, id: later.id, to: "before" } : { files: false } };
+  // unchanged: the turn answering this message left no restore point. The state before it is the nearest point at or before it (after that turn), else the very start (before the first point).
+  const prior = checkpointBefore(sessionId, messageId);
+  if (prior) return { message, plan: { files: true, id: prior.id, to: "after" } };
+  const first = listCheckpoints(sessionId).find((c) => c.kind === "git");
+  return { message, plan: first ? { files: true, id: first.id, to: "before" } : { files: false } };
 }
 
 export interface RewindResult { marker_id: string; prefill: string; safety_checkpoint_id: string | null }
@@ -102,23 +100,29 @@ export async function previewRewind(person: PersonRow, sessionId: string, messag
   return { ...out, thread_only: false };
 }
 
+/** The restore point the library has just saved of the state a restore replaces (pinned, so the 50-point cap cannot drop it). Read inside the hold, where the library has not returned its id yet. */
+function savedBeforeRestore(sessionId: string): string | null { return listCheckpoints(sessionId).findLast((c) => c.label === "Before going back")?.id ?? null; }
+
 /** Files go back to before the message; the thread keeps every turn and the later ones show as rewound. The state it replaces is saved by the restore itself (pinned), so the rewind can be undone. */
 export async function rewindToMessage(person: PersonRow, sessionId: string, messageId: string, opts: { confirm: boolean }): Promise<RewindResult> {
   const found = open(person, sessionId, opts.confirm === true);
   const { message, plan } = target(found, sessionId, messageId);
-  const restored = plan.files ? await restoreCheckpoint(sessionId, plan.id, { to: plan.to, confirm: true }) : null; // holds the session itself; a refusal leaves the thread untouched
-  let marker: { id: string; seq: number };
-  try {
-    const messages = listCodingMessages(person.id, sessionId); // read again after the awaits
+  let marker: { id: string; seq: number } | null = null;
+  const write = async (): Promise<void> => {
+    const saved = plan.files ? savedBeforeRestore(sessionId) : null;
+    const messages = listCodingMessages(person.id, sessionId); // read again now that the session is held
     const kept = liveMessages(messages).filter((m) => m.seq < message.seq);
-    marker = appendMarker(person, sessionId, { type: "rewind", from_seq: message.seq, to_seq: messages.at(-1)!.seq, checkpoint_id: plan.files ? plan.id : null, safety_checkpoint_id: restored?.before_restore_id ?? null }, kept);
-  } catch (e) {
-    if (restored?.before_restore_id) await restoreCheckpoint(sessionId, restored.before_restore_id, { confirm: true }).catch(() => undefined); // the thread did not change, so the files go back too
-    throw e;
+    marker = appendMarker(person, sessionId, { type: "rewind", from_seq: message.seq, to_seq: messages.at(-1)!.seq, checkpoint_id: plan.files ? plan.id : null, safety_checkpoint_id: saved }, kept);
+  };
+  // The marker is written while the library still holds the session, so no message slips in between; if it throws, the library puts the files back.
+  let before: string | null = null;
+  if (plan.files) before = (await restoreCheckpoint(sessionId, plan.id, { to: plan.to, confirm: true, inHold: write })).before_restore_id;
+  else {
+    await write();
+    recordCodingEvent({ sessionId, personId: person.id, kind: "checkpoint_restored", detail: { message_id: messageId, via: "rewind_thread_only" } });
   }
-  if (!restored) recordCodingEvent({ sessionId, personId: person.id, kind: "checkpoint_restored", detail: { message_id: messageId, via: "rewind_thread_only" } });
   appendLogLine("coding rewind_done");
-  return { marker_id: marker.id, prefill: firstTextOf(message.parts) ?? "", safety_checkpoint_id: restored?.before_restore_id ?? null };
+  return { marker_id: marker!.id, prefill: firstTextOf(message.parts) ?? "", safety_checkpoint_id: before };
 }
 
 /** Puts the files and the whole kept thread back. Once per rewind, newest first, and only before the person's next message. */
@@ -131,19 +135,17 @@ export async function undoRewind(person: PersonRow, sessionId: string, markerId:
   if (activeMarkers(found.messages).at(-1)?.message.id !== markerId) throw new CodingSessionError("busy", "A newer rewind comes first. Undo that one, then this one.");
   const part = rewindOf(marker)!;
   if (part.safety_checkpoint_id && !listCheckpoints(sessionId).some((c) => c.id === part.safety_checkpoint_id)) throw new CodingSessionError("busy", "That rewind can no longer be undone: its saved copy of your files is gone. Fork from the earlier message instead.");
-  const restored = part.safety_checkpoint_id ? await restoreCheckpoint(sessionId, part.safety_checkpoint_id, { confirm: true }) : null;
-  let out: { id: string; seq: number };
-  try {
+  let out: { id: string; seq: number } | null = null;
+  const write = async (): Promise<void> => {
     const messages = listCodingMessages(person.id, sessionId);
     const remaining = activeMarkers(messages).filter((k) => k.message.id !== markerId);
     const kept = messages.filter((m) => !rewindOf(m) && !remaining.some((k) => m.seq >= k.part.from_seq && m.seq < k.message.seq));
     out = appendMarker(person, sessionId, { ...part, undo_of: markerId }, kept);
-  } catch (e) {
-    if (restored?.before_restore_id) await restoreCheckpoint(sessionId, restored.before_restore_id, { confirm: true }).catch(() => undefined);
-    throw e;
-  }
+  };
+  if (part.safety_checkpoint_id) await restoreCheckpoint(sessionId, part.safety_checkpoint_id, { confirm: true, inHold: write });
+  else await write();
   appendLogLine("coding rewind_undone");
-  return { marker_id: out.id };
+  return { marker_id: out!.id };
 }
 
 export interface ForkResult { session_id: string; prefill: string }
