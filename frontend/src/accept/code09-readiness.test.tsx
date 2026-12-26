@@ -61,11 +61,11 @@ test("code09-readiness: the work folder is not writable: the list names the work
     await view.findByText("Plain chat");
     await waitFor(() => expect(noteOf(view)).toBeTruthy());
     const note = within(noteOf(view)!);
-    expect(note.getByText("Code is not ready")).toBeTruthy();
-    expect(note.getByText("Engine and model: ready")).toBeTruthy();
-    expect(note.getByText("Workspace: needs attention")).toBeTruthy();
-    expect(note.getByText("Sandbox: ready")).toBeTruthy();
-    expect(note.getByText("Make the Code work folder writable by Home, then try again.")).toBeTruthy();
+    const text = noteOf(view)!.textContent ?? "";
+    expect(text).toContain("Code is not ready: Workspace needs attention.");
+    expect(text).not.toContain("Engine and model");
+    expect(text).not.toContain("Sandbox");
+    expect(text).toContain("Make the Code work folder writable by Home, then try again.");
     expect(note.getByRole("link", { name: "Open Repairs" }).getAttribute("href")).toBe("/repairs");
     expect(view.container.querySelector('[data-slot="chat-code-filter"]')?.textContent ?? "").not.toContain("New session");
   } finally { restore(); }
@@ -76,10 +76,10 @@ test("code09-readiness: every piece down is named, one line each", async () => {
   try {
     await view.findByText("Plain chat");
     await waitFor(() => expect(noteOf(view)).toBeTruthy());
-    const note = within(noteOf(view)!);
-    for (const t of ["Engine and model: needs attention", "Workspace: needs attention", "Sandbox: needs attention"]) expect(note.getByText(t)).toBeTruthy();
-    expect(note.getByText("Install the coding model in Settings, then AI and models.")).toBeTruthy();
-    expect(note.getByText("Start the sandbox system on this computer.")).toBeTruthy();
+    const text = noteOf(view)!.textContent ?? "";
+    expect(text).toContain("Engine and model need attention, Workspace needs attention, Sandbox needs attention.");
+    expect(text).toContain("Install the coding model in Settings, then AI and models.");
+    expect(noteOf(view)!.tagName).toBe("P");
   } finally { restore(); }
 });
 
@@ -89,8 +89,8 @@ test("code09-readiness: an adult who is not an admin is told which piece and who
     await view.findByText("Plain chat");
     await waitFor(() => expect(noteOf(view)).toBeTruthy());
     const note = within(noteOf(view)!);
-    expect(note.getByText("Workspace: needs attention")).toBeTruthy();
-    expect(note.getByText("Ask an admin to check it in Settings, Coding.")).toBeTruthy();
+    expect(noteOf(view)!.textContent).toContain("Workspace needs attention.");
+    expect(noteOf(view)!.textContent).toContain("Ask an admin to check it in Settings, Coding.");
     expect(note.queryByRole("link", { name: "Open Repairs" })).toBeNull();
     expect(noteOf(view)!.textContent).not.toContain("writable");
   } finally { restore(); }

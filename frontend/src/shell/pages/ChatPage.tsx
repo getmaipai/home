@@ -54,6 +54,9 @@ import { VoiceConversation } from "@maipai/ui/src/elements/voice-conversation";
 import { ReplyLanguageContext, replyLanguageChip, translateMenu, useReplyLanguageState } from "@/apps/chat/replyLanguage";
 import { VoiceStage } from "@/shell/VoiceStage";
 import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
+import { FilterMenu } from "@maipai/ui/src/elements/filter-menu";
+import { useSidebarRows } from "@/shell/sidebar/useSidebarRows";
+import { changeFilter, filterGroups, visibleThreadIds, type RowFilter } from "@/shell/sidebar/sidebarRows";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -1597,20 +1600,6 @@ export function ChatPage({ person }: { person: Roster }) {
     setTimeout(() => { if (runtime.thread.composer.getState().text === askText) runtime.thread.composer.setText(""); }, 0);
   }, [askText, askParams, setAskParams, runtime, routeLocation.key]);
   const threadListState = useChatThreadListState(runtime);
-  const threadStatuses = useMemo(() => Object.fromEntries(threadListState.threadIds.flatMap((id) => {
-    const item = threadListState.threadItems[id];
-    const custom = item?.custom as { coding_session_id?: string | null; coding_session_state?: string | null; coding_session_unread?: boolean } | undefined;
-    if (!custom?.coding_session_id || !custom.coding_session_state) return [];
-    const state = custom.coding_session_state;
-    const label = state === "working" || state === "running" ? i18n._({ id: "Working", message: "Working" })
-      : state === "needs_you" ? i18n._({ id: "Needs you", message: "Needs you" })
-      : state === "done" ? i18n._({ id: "Done", message: "Done" })
-      : state === "failed" ? i18n._({ id: "The agent stopped", message: "The agent stopped" })
-      : i18n._({ id: "Ready", message: "Ready" });
-    const tone = state === "working" || state === "running" ? "working" as const : state === "needs_you" ? "needs_you" as const : state === "done" ? "done" as const : state === "failed" ? "failed" as const : "neutral" as const;
-    // The unread dot of the Code list: a session that settled after it was last opened carries a dot before its state word.
-    return [[id, { label: custom.coding_session_unread === true ? `\u25CF ${label}` : label, tone }]];
-  })), [threadListState]);
   // CODE-09: a new coding session starts from the chat list itself (folder choice with import, mode choice), and lands in its own chat. Adults the hub allows only.
   // The hub's own readiness answer is also the admission check: it refuses (403) anyone who may not start a coding session.
   // Same cached answer the page asks for: with Coding off the readiness route would refuse with a 403 the console logs.
@@ -1638,6 +1627,11 @@ export function ChatPage({ person }: { person: Roster }) {
   const [newChatTick, setNewChatTick] = useState(0);
   const onNewChatStarted = useCallback(() => { setSheetOpen(false); setNewChatTick((tick) => tick + 1); }, [setSheetOpen]);
   const { projects, settingsDialog } = useChatProjects({ person, temporary: temporaryNext, onNewChatStarted, runtime });
+  // One plain list (decisions 19, 23 to 25): row details, the Needs you count and the filter icon's narrowing, for people with coding on.
+  const codingOn = !temporaryNext && startAccess.data?.allowed === true;
+  const [rowFilter, setRowFilter] = useState<RowFilter>({});
+  const { rows: sidebarRows, facets: sidebarFacets } = useSidebarRows({ state: threadListState, codingOn, folders: projects?.folders ?? [] });
+  const visibleIds = useMemo(() => (codingOn && (rowFilter.kind || rowFilter.project || rowFilter.state) ? visibleThreadIds(sidebarFacets, rowFilter) : null), [codingOn, rowFilter, sidebarFacets]);
   // CHAT-18: the list shows 30 chats and loads the next 30 near the bottom; a typed search reads them all.
   const reloadThreadList = useCallback(() => runtime.threads.reload(), [runtime]);
   useChatListPaging(threadListAdapter, reloadThreadList, column.search.trim() !== "");
@@ -1660,8 +1654,6 @@ export function ChatPage({ person }: { person: Roster }) {
     <ThreadListRoot density="compact" tourId="chat.history">
       {showCodeFilter ? (
         <div data-slot="chat-code-filter" role="group" aria-label={i18n._({ id: "Show chats", message: "Show chats" })} className="flex items-center gap-1 px-2.5 pb-1">
-          <Button type="button" size="sm" variant={codeOnly ? "ghost" : "secondary"} aria-pressed={!codeOnly} onClick={() => { setCodeOnly(false); setCodeSub(undefined); }}>{i18n._({ id: "All chats", message: "All chats" })}</Button>
-          <Button type="button" size="sm" variant={codeOnly && codeSub === undefined ? "secondary" : "ghost"} aria-pressed={codeOnly && codeSub === undefined} onClick={() => { setCodeOnly(true); setCodeSub(undefined); }}>{i18n._({ id: "Code", message: "Code" })}</Button>
           {canStartSession ? <Button type="button" size="sm" variant="ghost" onClick={() => setNewSessionOpen(true)}>{i18n._({ id: "New session", message: "New session" })}</Button> : null}
         </div>
       ) : null}
@@ -1673,7 +1665,7 @@ export function ChatPage({ person }: { person: Roster }) {
         </div>
       ) : null}
       <Dialog open={newSessionOpen} onOpenChange={setNewSessionOpen}><DialogContent size="lg"><DialogHeader><DialogTitle>{i18n._({ id: "New session", message: "New session" })}</DialogTitle></DialogHeader><NewSession onStarted={(id) => void openStartedSession(id)} /></DialogContent></Dialog>
-      <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} statuses={threadStatuses} />
+      <ThreadListItems density="compact" searchQuery={hasThreads ? column.search : ""} pinnable={!temporaryNext} projects={projects} groupLimit={5} rows={sidebarRows} visibleIds={visibleIds} labels={{ needsYou: i18n._({ id: "Needs you", message: "Needs you" }) }} />
       {hasThreads ? <ChatSearchResults query={column.search} onOpen={openSearchHit} /> : null}
       {archivedChats.length > 0 ? (
         <Collapsible key={codeOnly && codeSub === "archived" ? "open" : "closed"} defaultOpen={codeOnly && codeSub === "archived"} data-slot="chat-archived">
@@ -1734,7 +1726,7 @@ export function ChatPage({ person }: { person: Roster }) {
       onCollapsedChange={(collapsed) => { if (mobile) setSheetOpen(!collapsed); else column.setCollapsedPreference(collapsed); }}
       collapseLabels={{ hide: "Hide conversations", show: "Show conversations", pin: "Keep conversations open" }}
       collapsedStyle="hidden"
-      headerActions={mobile ? <TooltipIconButton tooltip={i18n._({ id: "Chat settings", message: "Chat settings" })} data-slot="chat-column-icon" asChild><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><VoiceSettingsIcon className="size-4.5" /></Link></TooltipIconButton> : undefined}
+      headerActions={!codingOn && !mobile ? undefined : <>{codingOn ? <FilterMenu label={i18n._({ id: "Filter conversations", message: "Filter conversations" })} groups={filterGroups(sidebarFacets, rowFilter)} onChange={(group, value) => setRowFilter((current) => changeFilter(current, group, value))} /> : null}{mobile ? <TooltipIconButton tooltip={i18n._({ id: "Chat settings", message: "Chat settings" })} data-slot="chat-column-icon" asChild><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><VoiceSettingsIcon className="size-4.5" /></Link></TooltipIconButton> : null}</>}
       search={hasThreads ? { value: column.search, onChange: column.setSearch, onSubmit: openFirstSearchResult, label: i18n._({ id: "Search chats", message: "Search chats" }) } : undefined}
       primaryAction={newChatAction}
       collapseShortcut={{ label: chatColumnShortcutLabel(), keys: "Meta+B Control+B" }}

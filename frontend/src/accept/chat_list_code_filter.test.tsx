@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
@@ -34,7 +34,7 @@ afterEach(() => {
 const WORKSPACE = { id: "workspace-chat", surface: "chat", title: "Wire the lamp", created_at: "2026-12-22T00:00:00Z", last_turn_at: "2026-12-22T00:00:00Z", coding_session_id: "session-1", coding_session_state: "needs_you" };
 const PLAIN = { id: "plain-chat", surface: "chat", title: "Plain chat", created_at: "2026-12-21T00:00:00Z", last_turn_at: "2026-12-21T00:00:00Z", coding_session_id: null, coding_session_state: null };
 
-function renderChat(listing: (options: Record<string, unknown>) => unknown) {
+function renderChat(listing: (options: Record<string, unknown>) => unknown, entry = "/chat") {
   api.conversationListPage = mock(async (options: Record<string, unknown> = {}) => { asked.push(options); return listing(options) as never; }) as never;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const originalFetch = globalThis.fetch;
@@ -43,39 +43,30 @@ function renderChat(listing: (options: Record<string, unknown>) => unknown) {
     if (url.includes("/api/conversations") && url.includes("/turns")) return Promise.resolve(Response.json([]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
-  window.history.replaceState({}, "", "/chat");
+  window.history.replaceState({}, "", entry);
   localStorage.setItem("maipai.chat.rail-collapsed", "0");
-  const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
+  const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={[entry]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
   return { view, restore: () => { globalThis.fetch = originalFetch; } };
 }
 
-test("the Code filter lists workspace chats only, asks the hub for kind=workspace, shows the state word and the unread dot, and All chats brings the rest back", async () => {
+test("the deep link /chat?kind=workspace lists workspace chats only and asks the hub for kind=workspace; no All chats or Code buttons are drawn (decision 24)", async () => {
   const { view, restore } = renderChat((options) => options.kind === "workspace"
     ? { next_cursor: null, items: [{ ...WORKSPACE, coding_session_unread: true }] }
-    : { next_cursor: null, items: [WORKSPACE, PLAIN] });
+    : { next_cursor: null, items: [WORKSPACE, PLAIN] }, "/chat?kind=workspace");
   try {
-    await view.findByText("Plain chat");
-    const filter = view.container.querySelector('[data-slot="chat-code-filter"]')!;
-    expect(filter).toBeTruthy();
-    fireEvent.click(within(filter as HTMLElement).getByRole("button", { name: "Code" }));
-    await waitFor(() => expect(view.queryByText("Plain chat")).toBeNull());
+    await view.findByText("Wire the lamp");
+    expect(view.queryByText("Plain chat")).toBeNull();
     expect(asked.some((options) => options.kind === "workspace" && options.archived === undefined)).toBe(true);
-    const row = (await view.findByText("Wire the lamp")).closest<HTMLElement>('[data-slot="aui_thread-list-item"]')!;
-    expect(row.textContent).toContain("Needs you");
-    expect(row.textContent).toContain("\u25CF"); // the unread dot
-    fireEvent.click(within(filter as HTMLElement).getByRole("button", { name: "All chats" }));
-    await view.findByText("Plain chat");
+    expect(view.queryByRole("button", { name: "All chats" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Code" })).toBeNull();
   } finally { restore(); }
 });
 
-test("an empty {} reply from the hub does not break the Code filter", async () => {
-  const { view, restore } = renderChat((options) => options.kind === "workspace" ? ({} as never) : { next_cursor: null, items: [WORKSPACE, PLAIN] });
+test("an empty {} reply from the hub does not break the workspace list", async () => {
+  const { view, restore } = renderChat((options) => options.kind === "workspace" ? ({} as never) : { next_cursor: null, items: [WORKSPACE, PLAIN] }, "/chat?kind=workspace");
   try {
-    await view.findByText("Plain chat");
-    const filter = view.container.querySelector('[data-slot="chat-code-filter"]') as HTMLElement;
-    fireEvent.click(within(filter).getByRole("button", { name: "Code" }));
     await waitFor(() => expect(asked.some((options) => options.kind === "workspace")).toBe(true));
-    expect(within(filter).getByRole("button", { name: "All chats" })).toBeTruthy(); // the filter stays, so the person can go back
+    expect(view.container.querySelector('[data-slot="chat-rail"]')).toBeTruthy();
   } finally { restore(); }
 });
 

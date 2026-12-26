@@ -47,7 +47,7 @@ function answer(options: Record<string, unknown>) {
   return { next_cursor: null, items: [WAITING, BUSY], ...totals };
 }
 
-function renderChat(listing: (options: Record<string, unknown>) => unknown) {
+function renderChat(listing: (options: Record<string, unknown>) => unknown, entry = "/chat?kind=workspace") {
   api.conversationListPage = mock(async (options: Record<string, unknown> = {}) => { asked.push(options); return listing(options) as never; }) as never;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const originalFetch = globalThis.fetch;
@@ -56,9 +56,9 @@ function renderChat(listing: (options: Record<string, unknown>) => unknown) {
     if (url.includes("/api/conversations") && url.includes("/turns")) return Promise.resolve(Response.json([]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
-  window.history.replaceState({}, "", "/chat");
+  window.history.replaceState({}, "", entry);
   localStorage.setItem("maipai.chat.rail-collapsed", "0");
-  const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
+  const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={[entry]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
   return { view, restore: () => { globalThis.fetch = originalFetch; } };
 }
 const chipsOf = (view: ReturnType<typeof render>) => view.findByRole("group", { name: "Filter coding chats" });
@@ -67,8 +67,7 @@ const filterOf = (view: ReturnType<typeof render>) => view.container.querySelect
 test("code-09-filter: the Code filter shows Needs you and Archived chips with the server's counts, and each asks the hub for its own list", async () => {
   const { view, restore } = renderChat(answer);
   try {
-    await view.findByText("Plain chat");
-    fireEvent.click(within(filterOf(view)).getByRole("button", { name: "Code" }));
+    await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     const needs = await within(await chipsOf(view)).findByRole("button", { name: "Needs you (1)" });
     const archived = within(await chipsOf(view)).getByRole("button", { name: "Archived (1)" });
     await view.findByText("Tidy the garage notes");
@@ -81,16 +80,13 @@ test("code-09-filter: the Code filter shows Needs you and Archived chips with th
     await view.findByText("Retire the shed plan");
     expect(asked.some((o) => o.kind === "workspace" && o.archived === "only")).toBe(true);
     expect(view.queryByText("Fix the porch light")).toBeNull();
-    fireEvent.click(within(filterOf(view)).getByRole("button", { name: "Code" }));
-    await view.findByText("Tidy the garage notes");
   } finally { restore(); }
 });
 
 test("code-09-filter: the count on a chip is the number the hub says, not the rows on the page", async () => {
   const { view, restore } = renderChat((o) => o.kind === "workspace" ? { next_cursor: "more", items: [WAITING], needs_you_total: 34, archived_total: 0 } : { next_cursor: null, items: [WAITING, PLAIN] });
   try {
-    await view.findByText("Plain chat");
-    fireEvent.click(within(filterOf(view)).getByRole("button", { name: "Code" }));
+    await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     await within(await chipsOf(view)).findByRole("button", { name: "Needs you (34)" });
   } finally { restore(); }
 });
@@ -98,21 +94,18 @@ test("code-09-filter: the count on a chip is the number the hub says, not the ro
 test("code-09-filter: empty states say what is missing and the chips stay so the person can go back", async () => {
   const { view, restore } = renderChat((o) => o.kind === "workspace" ? { next_cursor: null, items: [], needs_you_total: 0, archived_total: 0 } : { next_cursor: null, items: [WAITING, PLAIN] });
   try {
-    await view.findByText("Plain chat");
-    fireEvent.click(within(filterOf(view)).getByRole("button", { name: "Code" }));
+    await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     fireEvent.click(await within(await chipsOf(view)).findByRole("button", { name: "Needs you (0)" }));
     await view.findByText("Nothing is waiting for you.");
     fireEvent.click(within(await chipsOf(view)).getByRole("button", { name: "Archived (0)" }));
     await view.findByText("No archived coding chats.");
-    expect(within(filterOf(view)).getByRole("button", { name: "Code" })).toBeTruthy();
   } finally { restore(); }
 });
 
 test("code-09-filter: a hub answer with no totals (a person who may not use Code, or an empty {}) shows no chips and no count", async () => {
   const { view, restore } = renderChat((o) => o.kind === "workspace" ? ({} as never) : { next_cursor: null, items: [WAITING, PLAIN] });
   try {
-    await view.findByText("Plain chat");
-    fireEvent.click(within(filterOf(view)).getByRole("button", { name: "Code" }));
+    await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     expect(view.container.querySelector('[data-slot="chat-code-chips"]')).toBeNull();
     expect(filterOf(view).textContent).not.toMatch(/\d/);
@@ -123,12 +116,10 @@ test("code-09-filter: a failed list read tells the person plainly and keeps the 
   let fail = false;
   const { view, restore } = renderChat((o) => { if (o.kind === "workspace" && fail) throw new Error("hub unreachable"); return answer(o); });
   try {
-    await view.findByText("Plain chat");
-    fireEvent.click(within(filterOf(view)).getByRole("button", { name: "Code" }));
+    await waitFor(() => expect(asked.some((o) => o.kind === "workspace")).toBe(true));
     const needs = await within(await chipsOf(view)).findByRole("button", { name: "Needs you (1)" });
     fail = true;
     fireEvent.click(needs);
     await view.findByText("The coding chats did not load. Try again in a moment.");
-    expect(within(filterOf(view)).getByRole("button", { name: "Code" })).toBeTruthy();
   } finally { restore(); }
 });

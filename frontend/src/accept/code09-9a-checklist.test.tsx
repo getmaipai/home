@@ -1,7 +1,7 @@
 // CODE-09 step 9a reachability: from the chat list's Code filter a person opens a coding chat, and the workspace tabs (Changes, Files, Activity, Plan, Notes)
 // are published for that session by the real chat page and the real tabs host. Each checklist item below names the test that proves it (see the table at the end).
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
@@ -41,7 +41,7 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia;
 });
 
-function mount() {
+function mount(entry = "/chat") {
   api.conversationListPage = mock(async (options: Record<string, unknown> = {}) => {
     const workspace = { id: "conv-ws", surface: "chat", title: "Wire the lamp", created_at: "2026-12-22T00:00:00Z", last_turn_at: "2026-12-22T00:00:00Z", coding_session_id: "session-1", coding_session_state: "needs_you" };
     const plain = { id: "conv-plain", surface: "chat", title: "Plain chat", created_at: "2026-12-21T00:00:00Z", last_turn_at: "2026-12-21T00:00:00Z", coding_session_id: null, coding_session_state: null };
@@ -56,28 +56,22 @@ function mount() {
     if (url.includes("/turns")) return Promise.resolve(Response.json([]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
-  window.history.replaceState({}, "", "/chat");
+  window.history.replaceState({}, "", entry);
   localStorage.setItem("maipai.chat.rail-collapsed", "0");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /><Shell /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={[entry]}><ChatPage person={makePerson()} /><Shell /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
 }
 
-test("code09-9a: a coding chat opened from the chat list's Code filter reaches the workspace tabs, with no dead end", async () => {
-  const view = mount();
-  const filter = (await waitFor(() => { const el = view.container.querySelector('[data-slot="chat-code-filter"]'); expect(el).toBeTruthy(); return el as HTMLElement; }));
-  fireEvent.click(within(filter).getByRole("button", { name: "Code" }));
+test("code09-9a: a coding chat opened from the workspace list reaches the workspace tabs, with no dead end", async () => {
+  const view = mount("/chat?kind=workspace");
   await waitFor(() => expect(view.queryByText("Plain chat")).toBeNull());
   const title = await view.findByText("Wire the lamp");
-  expect(title.closest('[data-slot="aui_thread-list-item"]')!.textContent).toContain("Needs you");
   fireEvent.click(title);
   await waitFor(() => {
     expect(getChatWorkspace().sessionId).toBe("session-1");
     expect(getChatWorkspace().conversationId).toBe("conv-ws");
     expect(getChatWorkspace().tabs.map((tab) => tab.label)).toEqual(expect.arrayContaining(["Changes", "Files", "Plan", "Notes"]));
   });
-  // Back out through the same filter: the list is still there, nothing leads off the chat page.
-  fireEvent.click(within(filter).getByRole("button", { name: "All chats" }));
-  await view.findByText("Plain chat");
 });
 
 test("code09-9a: opening a plain chat from the list publishes no workspace", async () => {

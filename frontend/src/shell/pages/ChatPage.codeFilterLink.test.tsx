@@ -37,13 +37,13 @@ async function open(url: string) {
 }
 
 describe("the Code filter link", () => {
-  test("/chat?kind=workspace opens with the Code filter chosen and asks the hub for the workspace list", async () => {
+  test("/chat?kind=workspace opens the workspace list and asks the hub for it; no All chats or Code buttons are drawn (decision 24)", async () => {
     const { view, urls } = await open("/chat?kind=workspace");
-    await waitFor(() => expect(view.getByRole("button", { name: "Code" }).getAttribute("aria-pressed")).toBe("true"));
-    expect(view.getByRole("button", { name: "All chats" }).getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(urls.some((url) => url.startsWith("/api/conversations") && url.includes("kind=workspace"))).toBe(true));
+    expect(view.queryByRole("button", { name: "All chats" })).toBeNull();
     expect(urls.some((url) => url.startsWith("/api/conversations") && url.includes("kind=workspace"))).toBe(true);
   });
-  test("a plain /chat keeps All chats", async () => {
+  test("a plain /chat has no Code button", async () => {
     const { view } = await open("/chat");
     expect(view.queryByRole("button", { name: "Code" })).toBeNull();
   });

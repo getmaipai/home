@@ -6,30 +6,24 @@ import { translateServerLine } from "@/apps/chat/serverLines";
 import type { CodeReadiness, CodeReadinessCheck } from "./codeApi";
 
 const PREFIX = "Code is not ready. ";
-const label = (check: CodeReadinessCheck): string => {
-  if (check.id === "engine_model") return check.ok ? i18n._({ id: "Engine and model: ready", message: "Engine and model: ready" }) : i18n._({ id: "Engine and model: needs attention", message: "Engine and model: needs attention" });
-  if (check.id === "workspace") return check.ok ? i18n._({ id: "Workspace: ready", message: "Workspace: ready" }) : i18n._({ id: "Workspace: needs attention", message: "Workspace: needs attention" });
-  return check.ok ? i18n._({ id: "Sandbox: ready", message: "Sandbox: ready" }) : i18n._({ id: "Sandbox: needs attention", message: "Sandbox: needs attention" });
+const down = (check: CodeReadinessCheck): string => {
+  if (check.id === "engine_model") return i18n._({ id: "Engine and model need attention", message: "Engine and model need attention" });
+  if (check.id === "workspace") return i18n._({ id: "Workspace needs attention", message: "Workspace needs attention" });
+  return i18n._({ id: "Sandbox needs attention", message: "Sandbox needs attention" });
 };
 
+/** One quiet line (no box): which piece is down, the first thing to do, and the Repairs link for an admin. */
 export function CodeNotReadyNote({ readiness }: { readiness: CodeReadiness }) {
-  const checks = readiness.checks ?? [];
+  const failing = (readiness.checks ?? []).filter((c) => !c.ok);
   const said = readiness.line ? translateServerLine(readiness.line, false) : i18n._({ id: "Code is not ready. Ask an admin to check it in Settings, Coding.", message: "Code is not ready. Ask an admin to check it in Settings, Coding." });
   const rest = said.startsWith(PREFIX) ? said.slice(PREFIX.length) : said;
-  const anyDetail = checks.some((c) => !c.ok && c.line);
+  const detail = failing.find((c) => c.line)?.line;
   return (
-    <div data-slot="code-not-ready" role="status" className="mx-2.5 mb-1 flex flex-col gap-1 rounded-md border border-border px-2.5 py-2 text-body text-muted-foreground">
-      <p className="font-medium text-foreground">{i18n._({ id: "Code is not ready", message: "Code is not ready" })}</p>
-      {checks.length ? <ul className="flex flex-col gap-0.5">
-        {checks.map((check) => (
-          <li key={check.id}>
-            <span className={check.ok ? "" : "text-foreground"}>{label(check)}</span>
-            {!check.ok && check.line ? <span className="block">{translateServerLine(check.line, false)}</span> : null}
-          </li>
-        ))}
-      </ul> : null}
-      {!anyDetail ? <p>{rest}</p> : null}
+    <p data-slot="code-not-ready" role="status" className="px-2.5 pb-1 text-supporting text-muted-foreground">
+      {i18n._({ id: "Code is not ready", message: "Code is not ready" })}
+      {failing.length > 0 ? `: ${failing.map(down).join(", ")}. ` : ". "}
+      {detail ? translateServerLine(detail, false) : rest}{" "}
       {readiness.can_fix ? <Link className="underline underline-offset-2" to="/repairs">{i18n._({ id: "Open Repairs", message: "Open Repairs" })}</Link> : null}
-    </div>
+    </p>
   );
 }
