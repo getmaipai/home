@@ -2,13 +2,14 @@
 # Intent: run a test suite or named test files of THIS worktree on a second machine, so a plain test run does not load the dev machine. Prints one result line; never a gate result.
 # Usage: bash scripts/jobs/remote-test.sh <backend|frontend|scripts> [--shards N] [--minutes M]
 #        bash scripts/jobs/remote-test.sh <test file>... [--minutes M]      (files of one workspace, paths from the repo root)
-#        bash scripts/jobs/remote-test.sh setup                             (puts this machine's Bun and Deno versions on the remote, user level)
+#        bash scripts/jobs/remote-test.sh setup                             (puts this machine's Bun, Deno and gitleaks versions on the remote, user level)
 # The remote is named outside the repo: MAIPAI_REMOTE_TEST_HOST (an SSH alias), or a line `MAIPAI_REMOTE_TEST_HOST=<alias>` in
 # ~/.config/maipai/remote-test.env. Optional there too: MAIPAI_REMOTE_TEST_TEMP_FILE (the remote's CPU temperature file) and
 # MAIPAI_REMOTE_TEST_MAX_C (stop the run at this temperature, default 85).
 # What it does: copies the files git knows about (no node_modules, no data folders, nothing secret-shaped) to this worktree's own folder
 # under ~/maipai-remote-test on the remote, installs from the lockfile there, runs with a time limit (default 40 minutes) and a job cap
-# (default 6 shards, at most 8), and saves the log under data-scratch/runs/. At most two runs at a time (lease.sh run --slots).
+# (default 6 shards, at most 8), and saves the log under data-scratch/runs/. Two whole suites and four named-file runs at a time (lease.sh run --slots); a run that
+# waits for a slot says so in its result line. It does not start when the remote has under 6 GB of free memory.
 # Exit: 0 pass, 1 fail, 124 time limit, 75 not run (remote unreachable, busy, not set up or too hot), 2 wrong use.
 # It is not the gate: scripts/check.sh and scripts/land.sh --checked run on this machine only. Details: docs/dev/dev-jobs.md.
 set -u
@@ -68,8 +69,8 @@ esac
 [ "$MODE" = files ] || [ ${#TARGETS[@]} -eq 1 ] || { say "name one suite per run, or only test files."; exit 2; }
 
 if [ "$MODE" = setup ]; then
-  BUNV="$(bun --version)"; DENOV="$(deno --version 2>/dev/null | awk 'NR==1{print $2}')"
-  "${SSH[@]}" "$HOST" "RROOT=$(printf %q "$RROOT") BUNV=$(printf %q "$BUNV") DENOV=$(printf %q "$DENOV") bash -s" <<'REMOTE'
+  BUNV="$(bun --version)"; DENOV="$(deno --version 2>/dev/null | awk 'NR==1{print $2}')"; LEAKV="$(gitleaks version 2>/dev/null)"
+  "${SSH[@]}" "$HOST" "RROOT=$(printf %q "$RROOT") BUNV=$(printf %q "$BUNV") DENOV=$(printf %q "$DENOV") LEAKV=$(printf %q "$LEAKV") bash -s" <<'REMOTE'
 set -eu
 [ "$(uname -s)" = Linux ] || { echo "remote-test: setup knows Linux remotes only; install Bun $BUNV into ~/$RROOT/bin by hand."; exit 1; }
 case "$(uname -m)" in x86_64) b=x64; d=x86_64 ;; aarch64) b=aarch64; d=aarch64 ;; *) echo "remote-test: unknown CPU type $(uname -m)"; exit 1 ;; esac
@@ -86,16 +87,32 @@ if [ -n "$DENOV" ] && [ "$("$R/bin/deno" --version 2>/dev/null | awk 'NR==1{prin
   [ "$(cut -d' ' -f1 deno.sum)" = "$(sha256sum deno.zip | cut -d' ' -f1)" ]
   unzip -oq deno.zip -d "$R/bin"
 fi
+# Code session tests call gitleaks (the secret check before a push); without it an upload route answers 500.
+if [ -n "$LEAKV" ] && [ "$b" = x64 ] && [ "$("$R/bin/gitleaks" version 2>/dev/null)" != "$LEAKV" ]; then
+  curl -fsSL --max-time 120 -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v$LEAKV/gitleaks_${LEAKV}_linux_x64.tar.gz"
+  curl -fsSL --max-time 60 -o gitleaks.sums "https://github.com/gitleaks/gitleaks/releases/download/v$LEAKV/gitleaks_${LEAKV}_checksums.txt"
+  grep " gitleaks_${LEAKV}_linux_x64.tar.gz\$" gitleaks.sums | sed 's/gitleaks_.*/gitleaks.tgz/' | sha256sum -c - >/dev/null
+  tar -xzf gitleaks.tgz -C "$R/bin" gitleaks
+fi
 echo "remote-test: setup done, bun $("$R/bin/bun" --version)$([ -x "$R/bin/deno" ] && echo ", $("$R/bin/deno" --version | head -1)") in ~/$RROOT/bin. Remove everything with: rm -rf ~/$RROOT"
 REMOTE
   exit $?
 fi
 
-# At most two remote runs at a time: the same counting slots the local suites use (scripts/jobs/slots.ts).
+# A cap on runs at a time, through the same counting slots the local suites use (scripts/jobs/slots.ts): two whole suites, four named-file
+# runs. A run with no free slot waits (up to 30 minutes) and says how long it waited in its result line.
 if [ -z "${MAIPAI_REMOTE_TEST_NO_SLOT:-}${MAIPAI_REMOTE_TEST_IN_SLOT:-}" ]; then
   args=("${TARGETS[@]}" --shards "$SHARDS" --minutes "$MINUTES")
-  MAIPAI_REMOTE_TEST_IN_SLOT=1 exec bash "$HERE/lease.sh" run --slots remote-test:2 --what "remote-test ${TARGETS[0]}" --wait 30m -- bash "${BASH_SOURCE[0]}" "${args[@]}"
+  slot="remote-test:2"; [ "$MODE" = files ] && slot="remote-test-files:${MAIPAI_REMOTE_TEST_FILE_SLOTS:-4}"
+  started="$(mktemp "${TMPDIR:-/tmp}/remote-test-started.XXXXXX")"; rm -f "$started"
+  MAIPAI_REMOTE_TEST_IN_SLOT=1 MAIPAI_REMOTE_TEST_ASKED_AT="$(date +%s)" MAIPAI_REMOTE_TEST_STARTED_FILE="$started" \
+    bash "$HERE/lease.sh" run --slots "$slot" --what "remote-test ${TARGETS[0]}" --wait 30m -- bash "${BASH_SOURCE[0]}" "${args[@]}"
+  rc=$?
+  if [ ! -e "$started" ]; then say "NOT RUN ${TARGETS[0]}: no free slot after waiting 30 minutes (${slot#*:} at a time); nothing ran, run it again later"; exit 75; fi
+  rm -f "$started"; exit "$rc"
 fi
+[ -z "${MAIPAI_REMOTE_TEST_STARTED_FILE:-}" ] || : > "$MAIPAI_REMOTE_TEST_STARTED_FILE"
+WAITED=""; [ -z "${MAIPAI_REMOTE_TEST_ASKED_AT:-}" ] || { w=$(( $(date +%s) - MAIPAI_REMOTE_TEST_ASKED_AT )); [ "$w" -lt 5 ] || WAITED=" waited ${w}s for a slot,"; }
 
 LABEL="$WS"; [ "$MODE" = files ] && LABEL="$WS (${#FILES[@]} file$([ ${#FILES[@]} -eq 1 ] || echo s))"
 TREE="$(basename "$TOP")-$(printf %s "$TOP" | cksum | cut -d' ' -f1)"
@@ -124,16 +141,19 @@ for tag in $(grep -ho 'file:\.\./\.\./commons-tags/[^/"]*' backend/package.json 
 done
 
 {
-  printf 'RROOT=%q TREE=%q MODE=%q WS=%q SROOT=%q SHARDS=%q MINUTES=%q MAXC=%q TEMPF=%q BUNV=%q\n' "$RROOT" "$TREE" "$MODE" "$WS" "$SROOT" "$SHARDS" "$MINUTES" "$MAXC" "$TEMPF" "$(bun --version 2>/dev/null)"
+  printf 'RROOT=%q TREE=%q MODE=%q WS=%q SROOT=%q SHARDS=%q MINUTES=%q MAXC=%q TEMPF=%q MINFREE=%q BUNV=%q\n' "$RROOT" "$TREE" "$MODE" "$WS" "$SROOT" "$SHARDS" "$MINUTES" "$MAXC" "$TEMPF" "${MAIPAI_REMOTE_TEST_MIN_FREE_MB:-6000}" "$(bun --version 2>/dev/null)"
   printf 'FILES=('; [ ${#FILES[@]} -eq 0 ] || printf '%q ' "${FILES[@]}"; printf ')\n'
   cat <<'REMOTE'
 set -u
 R="$HOME/$RROOT"; T="$R/trees/$TREE"
-export PATH="$R/bin:$PATH" TMPDIR="$R/tmp/$TREE" DENO_DIR="$R/deno-cache" BUN_INSTALL_CACHE_DIR="$R/bun-cache" MAIPAI_JOBS_OFF=1 MAIPAI_REMOTE_TEST=1
+export PATH="$R/bin:$PATH" TMPDIR="$R/tmp/$TREE.$$" DENO_DIR="$R/deno-cache" BUN_INSTALL_CACHE_DIR="$R/bun-cache" MAIPAI_JOBS_OFF=1 MAIPAI_REMOTE_TEST=1
 [ "$(bun --version 2>/dev/null)" = "$BUNV" ] || { echo "REMOTE-NOT-SET-UP"; exit 96; }
 cd "$T" || exit 97
-exec 9> "$T/.remote-test.lock"; flock -n 9 || { echo "REMOTE-BUSY"; exit 98; }
+# Runs of one worktree share this folder: the tidy-up and install step is one at a time, the tests themselves run side by side.
+exec 9> "$T/.remote-test.lock"; flock -w 900 9 || { echo "REMOTE-BUSY"; exit 98; }
 temp() { local m=0 v f; for f in ${TEMPF:-/sys/class/thermal/thermal_zone*/temp}; do v=$(cat "$f" 2>/dev/null || echo 0); [ "$v" -gt 1000 ] && v=$((v / 1000)); [ "$v" -gt "$m" ] && m=$v; done; echo "$m"; }
+free_mb=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 99999)
+[ "$free_mb" -ge "$MINFREE" ] || { echo "REMOTE-LOW-MEMORY $free_mb"; exit 99; }
 [ "$(temp)" -lt $((MAXC - 10)) ] || { echo "REMOTE-RC=143 PEAK-C=$(temp) HOT=1"; exit 143; }
 # Files that left the worktree since the last copy go away here too, so a deleted test cannot keep running.
 find . -type f ! -path '*/node_modules/*' ! -name '.remote-test*' ! -name .deps-hash | sed 's|^\./||' | sort > .remote-test-have
@@ -143,17 +163,19 @@ if [ "$(cat .deps-hash 2>/dev/null)" != "$h" ] || [ ! -d node_modules ]; then
   timeout 600 bun install --frozen-lockfile --force > .remote-test-install.log 2>&1 || { tail -20 .remote-test-install.log; echo "REMOTE-INSTALL-FAILED"; exit 96; }
   echo "$h" > .deps-hash
 fi
-rm -rf "$TMPDIR"; mkdir -p "$TMPDIR"
+flock -u 9
+rm -rf "$TMPDIR"; mkdir -p "$TMPDIR"; PEAKF="$T/.remote-test-peak.$$"; HOTF="$T/.remote-test-hot.$$"
 if [ "$MODE" = suite ]; then cmd=(bun scripts/gate/shardTests.ts --dir "$WS" --root "$SROOT" --shards "$SHARDS")
 else cd "$WS" || exit 97; cmd=(bun test --timeout 20000 "${FILES[@]}"); fi
 timeout --kill-after=15 "${MINUTES}m" nice -n 5 "${cmd[@]}" &
 P=$!
-echo 0 > "$T/.remote-test-peak"; rm -f "$T/.remote-test-hot"
-( peak=0; while kill -0 $P 2>/dev/null; do t=$(temp); [ "$t" -gt "$peak" ] && { peak=$t; echo "$peak" > "$T/.remote-test-peak"; }
-    if [ "$t" -ge "$MAXC" ]; then touch "$T/.remote-test-hot"; kill -TERM -- -$P 2>/dev/null || kill -TERM $P; break; fi; sleep 5; done ) &
+echo 0 > "$PEAKF"; rm -f "$HOTF"
+( peak=0; while kill -0 $P 2>/dev/null; do t=$(temp); [ "$t" -gt "$peak" ] && { peak=$t; echo "$peak" > "$PEAKF"; }
+    if [ "$t" -ge "$MAXC" ]; then touch "$HOTF"; kill -TERM -- -$P 2>/dev/null || kill -TERM $P; break; fi; sleep 5; done ) &
 wait $P; rc=$?
 rm -rf "$TMPDIR"
-echo "REMOTE-RC=$rc PEAK-C=$(cat "$T/.remote-test-peak") HOT=$([ -f "$T/.remote-test-hot" ] && echo 1 || echo 0)"
+echo "REMOTE-RC=$rc PEAK-C=$(cat "$PEAKF") HOT=$([ -f "$HOTF" ] && echo 1 || echo 0)"
+rm -f "$PEAKF" "$HOTF"
 exit $rc
 REMOTE
 } | "${SSH[@]}" "$HOST" "TREE=$TREE bash -s" >> "$LOG" 2>&1
@@ -163,14 +185,15 @@ TOOK=$((SECONDS - BEGAN))
 VERDICT="$(grep -a '^REMOTE-RC=' "$LOG" | tail -1)"
 if [ -z "$VERDICT" ]; then
   if grep -aq '^REMOTE-NOT-SET-UP' "$LOG"; then not_run "the remote has no Bun $(bun --version 2>/dev/null); run bash scripts/jobs/remote-test.sh setup"; fi
-  if grep -aq '^REMOTE-BUSY' "$LOG"; then not_run "another run of this worktree is still going on the remote; wait for it"; fi
+  if grep -aq '^REMOTE-LOW-MEMORY' "$LOG"; then not_run "the remote has too little free memory ($(grep -a '^REMOTE-LOW-MEMORY' "$LOG" | awk '{print $2}') MB, floor ${MAIPAI_REMOTE_TEST_MIN_FREE_MB:-6000} MB); run it again when other runs finish"; fi
+  if grep -aq '^REMOTE-BUSY' "$LOG"; then not_run "another run of this worktree held the remote folder for 15 minutes; run it again"; fi
   if grep -aq '^REMOTE-INSTALL-FAILED' "$LOG"; then not_run "bun install failed on the remote; read the log"; fi
   not_run "the connection to the remote ended before a result (ssh exit $SSH_RC); run it again"
 fi
 RC="${VERDICT#REMOTE-RC=}"; RC="${RC%% *}"
 PEAK="$(echo "$VERDICT" | sed -n 's/.*PEAK-C=\([0-9]*\).*/\1/p')"
 case "$VERDICT" in *HOT=1*) not_run "the remote was too hot (${PEAK} C, limit ${MAXC} C) and the run was stopped; let it cool, then use fewer shards" ;; esac
-TAIL="(remote, not a gate result) ${TOOK}s peak ${PEAK} C log $LOG"
+TAIL="(remote, not a gate result)${WAITED:-} ${TOOK}s peak ${PEAK} C log $LOG"
 case "$RC" in
   0) say "PASS $LABEL $TAIL"; exit 0 ;;
   124|137) say "TIMEOUT $LABEL after ${MINUTES}m $TAIL"; exit 124 ;;
