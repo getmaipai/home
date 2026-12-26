@@ -134,8 +134,18 @@ describe("the settings route", () => {
   test("an owner opens Settings and sees the personal and household pages together", async () => {
     const view = open(makePerson("owner"), "/settings/home");
     await waitFor(() => expect(where(view)).toBe("/settings/household"));
-    expect(rows(view)).toEqual(["Profile", "Look and ease", "Chat", "Notifications", "Your data", "Voice and robot", "Media", "Voices", "Search and web", "Household", "Computers", "Privacy and safety", "Stack", "Apps and devices", "Backups and updates", "Advanced"]);
+    expect(rows(view)).toEqual(["Profile", "Look and ease", "Chat", "Notifications", "Your data", "Voice and robot", "Media", "Voices", "Search and web", "Household", "Computers", "Who is connected", "Privacy and safety", "Stack", "Apps and devices", "Backups and updates", "Advanced"]);
     expect(view.getByRole("heading", { level: 1, name: /^Household$/ })).toBeTruthy();
+  });
+
+  test("only an owner or admin sees the Who is connected page; an adult does not", async () => {
+    const adult = open(makePerson("adult"), "/settings/chat?tab=general");
+    expect(await adult.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
+    expect(rows(adult)).not.toContain("Who is connected");
+    adult.unmount();
+    const admin = open(makePerson("admin"), "/settings/chat?tab=general");
+    expect(await admin.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
+    expect(rows(admin)).toContain("Who is connected");
   });
 
   test("robot detail uses the spec tabs and the URL selects the active shell tab", async () => {

@@ -2,7 +2,8 @@
 // a companion picture with "Add to project" and "Send to agent", and the privacy line.
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { noticeLine, phoneComposerModes, threadComponents, toThreadMessages } from "./CodeThread";
+import { codeFieldCandidates, noticeLine, phoneComposerModes, threadComponents, toThreadMessages } from "./CodeThread";
+import { pickFittingPlaceholder } from "@/lib/fittingPlaceholder";
 import { stateWord } from "./codeTranscript";
 import { AuthorMark, CompanionPicture, PrivacyLine, authorOf, diffOf, subSessionCard, toolBurstNode } from "./codeThreadParts";
 import type { CodeMessage } from "./codeApi";
@@ -143,5 +144,13 @@ describe("one status line (N3)", () => {
     expect(noticeLine(stateWord("working"), "working", stage)).toBe("");
     expect(noticeLine("Waiting in line", "queued", stage)).toBe("Waiting in line");
     expect(noticeLine(stateWord("working"), "working", null)).toBe(stateWord("working"));
+  });
+});
+
+describe("the composer line never cuts a phrase", () => {
+  test("a phone offers the short word then nothing; a wider field offers the whole line first", () => {
+    expect(codeFieldCandidates("Message Tessa. Type @ to point at a file.", true)).toEqual(["Message", ""]);
+    expect(codeFieldCandidates("Message Tessa. Type @ to point at a file.", false)).toEqual(["Message Tessa. Type @ to point at a file.", "Message", ""]);
+    expect(pickFittingPlaceholder(codeFieldCandidates("Message Tessa. Type @ to point at a file.", false), 80, (t) => t.length * 8)).toBe("Message");
   });
 });

@@ -61,6 +61,6 @@ export function ChatWorkspaceFooter({ activity }: { activity?: string | null | u
   const hintLine = hint ? <p role="status" data-slot="mode-hint" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "Applies from the next step", message: "Applies from the next step" })}</p> : null;
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
-  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} />{activity ? <div data-slot="status-activity" className="px-3 pb-1"><ActivityFact text={activity} /></div> : null}</div> : null;
+  if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} activity={activity} /></div> : null;
   return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}<ChatWorkspaceFooterView facts={facts} activity={activity} /></div>;
 }

@@ -33,6 +33,7 @@ import { PageContext } from "@/shell/pages/chatProjectPageContext";
 import { CompanionComposerMentions } from "@/apps/chat/companionComposerMentions";
 import { composerPlaceholder } from "@/shell/composer/composerPick";
 import { useCodingOn } from "@/shell/composer/useCodingOn";
+import { useFittingPlaceholder } from "@/lib/fittingPlaceholder";
 
 const DictationLevelMeterContext = createContext<LevelMeter | null>(null);
 
@@ -97,13 +98,17 @@ export function ComposerDictationWaveform() {
 
   // The kit's compact composer (Thread `composerDensity`) owns the single-row
   // versus wrapped layout and marks its own shell when the text wraps.
+  // A child profile's larger text and targets leave a phone's field about 75 to 115 px, and a native placeholder is cut mid-word, so the longest placeholder that fits whole wins (the first candidate in every field wide enough).
+  const longPlaceholder = projectPage ? i18n._({ id: "New chat in {folder}", message: "New chat in {folder}", values: { folder: projectPage.folderName ?? i18n._({ id: "this project", message: "this project" }) } }) : (codingPlaceholder ?? kitI18n._({ id: "ui.Send a message...", message: "Send a message..." }));
+  const { ref: fitRef, placeholder } = useFittingPlaceholder([longPlaceholder, i18n._({ id: "Message", message: "Message" }), ""]);
   const field = <ComposerInputField
+      ref={fitRef}
       // CHAT-CALM-ERRORS-01d (design section 7): the field stays usable
       // while chat is paused or starting so a thought is not lost; the kit
       // holds Send (Thread `sendHeld`, ChatThread.tsx) and Enter sends
       // nothing here. Why it waits is the composer line's job, so the
       // placeholder stays the plain one.
-      placeholder={projectPage ? i18n._({ id: "New chat in {folder}", message: "New chat in {folder}", values: { folder: projectPage.folderName ?? i18n._({ id: "this project", message: "this project" }) } }) : (codingPlaceholder ?? kitI18n._({ id: "ui.Send a message...", message: "Send a message..." }))}
+      placeholder={placeholder}
       submitMode={held ? "none" : submitMode}
       onKeyDown={held ? (event) => { if (event.key === "Enter" && !event.shiftKey) event.preventDefault(); } : undefined}
     />;

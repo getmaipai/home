@@ -76,7 +76,7 @@ describe("Auto picker", () => {
     act(() => setPick({ choice: { kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" } }));
     open(view, /^Who answers/);
     expect(view.getByLabelText("This session stays with Claude Code")).toBeTruthy();
-    fireEvent.click(view.getByText("Codex"));
+    expect(view.queryByText("Codex")).toBeNull();
     expect(getPick().choice).toMatchObject({ agent: "claude-code" });
     fireEvent.click(view.getByRole("radio", { name: "low" }));
     expect(getPick().choice).toMatchObject({ agent: "claude-code", effort: "low" });
@@ -127,4 +127,55 @@ describe("The level shows once (P3, P5)", () => {
   test("phone: the worker name only, never a cut word", () => { expect(labelAt(true, false)).toBe("Local coder"); expect(labelAt(true, true)).toBe("Local coder"); });
   test("wide with a Level control beside the mode (a session is open): no level in the label", () => { expect(labelAt(false, true)).toBe("Local coder"); });
   test("wide with no Level control: the level stays in the label", () => { expect(labelAt(false, false)).toBe("Local coder \u00b7 Standard"); });
+});
+
+describe("A locked session's sheet is one worker row (owner rule: labels, not sentences)", () => {
+  const realMatchMedia = window.matchMedia;
+  afterEach(() => { window.matchMedia = realMatchMedia; setChatWorkspace(null); });
+  const phoneMedia = () => { window.matchMedia = ((query: string) => ({ matches: query.includes("max-width: 639"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia; };
+
+  test("locked: only the locked worker row, one 'Locked for this session' line, no Permissions group, no repeated note", () => {
+    phoneMedia(); setChatWorkspace("s1", null);
+    const view = renderWithQueryClient(<Harness codingOn locked />);
+    act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "" } as never }));
+    open(view, /^Who answers/);
+    expect(view.getAllByRole("menuitemradio").length).toBe(1);
+    for (const word of ["Auto", "Instant", "Thinking", "Codex", "Claude Code", "On this Home", "Outside agents", "stays home", "Stays on this Home."]) expect(view.queryByText(word)).toBeNull();
+    expect(view.queryByText("Locked for this session")).toBeNull();
+    expect(view.queryByRole("progressbar")).toBeNull();
+    expect(view.container.querySelector('[data-slot="composer-agent-lock"]')).toBeTruthy();
+    expect(view.queryByRole("radiogroup", { name: "Permissions" })).toBeNull();
+    expect(view.getByRole("radiogroup", { name: "Level" })).toBeTruthy();
+  });
+
+  test("locked outside worker (Codex): its model and effort choices, one privacy line, no other worker, no Permissions", () => {
+    phoneMedia(); setChatWorkspace("s1", null);
+    const view = renderWithQueryClient(<Harness codingOn locked />);
+    act(() => setPick({ choice: { kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" } as never }));
+    open(view, /^Who answers/);
+    expect(view.getAllByRole("menuitemradio").length).toBe(1);
+    expect(view.getByRole("radiogroup", { name: "Model" })).toBeTruthy();
+    expect(view.getByRole("radiogroup", { name: "Effort" })).toBeTruthy();
+    expect(view.getAllByText("Only your messages leave this Home").length).toBe(1);
+    expect(view.queryByText("Claude Code")).toBeNull();
+    expect(view.queryByRole("radiogroup", { name: "Permissions" })).toBeNull();
+  });
+
+  test("a live phone thread that is not locked yet keeps every choice but drops Permissions (the footer owns the mode)", () => {
+    phoneMedia(); setChatWorkspace("s1", null);
+    const view = renderWithQueryClient(<Harness codingOn />);
+    act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "" } as never }));
+    open(view, /^Who answers/);
+    for (const word of ["Auto", "Instant", "Codex", "Claude Code"]) expect(view.getByText(word)).toBeTruthy();
+    expect(view.queryByRole("radiogroup", { name: "Permissions" })).toBeNull();
+  });
+
+  test("New chat on a phone still offers every choice and Permissions", () => {
+    phoneMedia();
+    const view = renderWithQueryClient(<Harness codingOn />);
+    act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "" } as never }));
+    open(view, /^Who answers/);
+    for (const word of ["Auto", "Instant", "Thinking", "Codex", "Claude Code"]) expect(view.getByText(word)).toBeTruthy();
+    expect(view.getByRole("radiogroup", { name: "Permissions" })).toBeTruthy();
+  });
 });

@@ -32,6 +32,7 @@ import { codeAttachmentAdapter } from "./codeAttachments";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
+import { useFittingPlaceholder } from "@/lib/fittingPlaceholder";
 import { messageWords, modeName } from "./codeWords";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "./codeCommands";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
@@ -352,12 +353,21 @@ const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-sta
 const FileIcon = getIcon("file-text");
 type MentionItem = { id: string; type: string; label: string; description?: string };
 const MentionsContext = createContext<readonly MentionItem[]>([]);
+/** The composer's opening line as the field shows it: the whole phrase when it fits, else the short word, never a cut phrase (a phone always shows the short word). */
+export function codeFieldCandidates(long: string, phone: boolean): string[] {
+  const short = i18n._({ id: "Message", message: "Message" });
+  return phone ? [short, ""] : [long, short, ""];
+}
 function CodeInput() {
   const mentions = useContext(MentionsContext);
   const state = useContext(StateContext);
+  const waiting = useContext(WaitingContext);
+  const phone = useIsPhoneLayout();
+  const long = waiting.some((w) => w.name === "question") ? i18n._({ id: "Or type your own answer", message: "Or type your own answer" }) : state?.speaker ? messageWords(state.speaker.name) : i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
+  const { ref, placeholder } = useFittingPlaceholder(codeFieldCandidates(long, phone));
   const folder = state ? whereWords(state.session.repo) : "";
   return <ComposerPrimitive.Unstable_TriggerPopoverRoot>
-    <ComposerInputField />
+    <ComposerInputField ref={ref} placeholder={placeholder} />
     {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} fallbackIcon={FileIcon} width="fill" heading={folder ? i18n._({ id: "Files in {folder}", message: "Files in {folder}", values: { folder } }) : i18n._({ id: "Files", message: "Files" })} /> : null}
   </ComposerPrimitive.Unstable_TriggerPopoverRoot>;
 }
