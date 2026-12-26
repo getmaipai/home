@@ -84,7 +84,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     who = db.insert(people).values({ id, displayName: "Willow", role: "adult", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
     const token = "token-codex-real";
     db.insert(sessions).values({ id: "auth-codex-real", personId: who.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), createdAt: at } as never).run();
-    api = (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } });
+    api = async (path, init = {}) => app.request(`http://localhost${path}`, { ...init, headers: { cookie: `session=${token}`, "content-type": "application/json" } });
     wire();
   });
   afterAll(() => { setOutsideCredentialCheck(null); restore(); __resetCodingTurnsForTests(); });
