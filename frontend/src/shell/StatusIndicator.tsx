@@ -8,11 +8,9 @@ import type { StatusBoard } from "@/lib/api";
 import { useStatusApps } from "@/shell/useStatusApps";
 import { statusAppsSummary } from "@/shell/statusApps";
 import { withMaintenance, worstSummary } from "@/shell/statusSummary";
+import { prefersReducedMotion } from "@/lib/companionCue";
 
-// Reduced motion: the healthy dot's ping is decoration, so it stops too.
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+// Reduced motion (prefersReducedMotion): the healthy dot's ping is decoration, so it stops too.
 
 /** `child`: while something is paused or down a child sees no pill
  * (CHAT-CALM-ERRORS-01d, design section 6): they cannot fix it, and in chat

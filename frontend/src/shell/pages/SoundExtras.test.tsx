@@ -38,6 +38,18 @@ describe("SoundTakes", () => {
     fireEvent.click(view.getAllByRole("button", { name: "Delete" })[2]!);
     await waitFor(() => expect(calls.filter(call => call.url.endsWith("/delete")).map(call => call.url)).toEqual(["/api/music/jobs/mus-2/delete"]));
   });
+  test("a Delete that never reaches Home shows the restarting line, not the browser's own error text", async () => {
+    const inner = globalThis.fetch;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      return url.endsWith("/delete") ? Promise.reject(new TypeError("Failed to fetch")) : inner(input, init);
+    }) as typeof fetch;
+    const view = renderWithQueryClient(<ToastProvider><SoundTakes group="snd-abc123def456" onChanged={() => {}} /></ToastProvider>);
+    await view.findAllByText("Take 1");
+    fireEvent.click(view.getAllByRole("button", { name: "Delete" })[2]!);
+    expect(await view.findByText("Home is not answering. It is likely restarting, so try again in about a minute.")).toBeTruthy();
+    expect(view.queryByText("Failed to fetch")).toBeNull();
+  });
 });
 
 describe("AddSoundToSong", () => {
