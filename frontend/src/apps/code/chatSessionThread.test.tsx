@@ -56,4 +56,12 @@ describe("the chat view of a coding conversation", () => {
     await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
     for (const word of ["Running elsewhere", "Stop all", "session running"]) expect(document.body.textContent).not.toContain(word);
   });
+  test("the admin-visibility notice shows once, as one quiet line, never a centered paragraph", async () => {
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
+    const notice = document.querySelectorAll('[data-slot="code-computer-notice"]');
+    expect(notice.length).toBe(1);
+    expect(notice[0]!.textContent).toContain("Admins can see who ran which commands on this computer");
+    expect(notice[0]!.className).not.toContain("text-center");
+  });
 });
