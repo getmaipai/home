@@ -6,10 +6,15 @@ import { devices, people } from "@/db/schema";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { createDuplexSession, type DuplexDeps, type DuplexMessage } from "@/lib/duplexSession";
 import type { TurnRecord } from "@/lib/duplexTurnLine";
-import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import { getHouseholdSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import * as stack from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
 
+// A rig fakes the Stack client and turns the duplex setting on for the whole test process; bun shares both with every later file in the same
+// shard, so the last open rig puts them back (stackSelfHeal and imaging tests read the real fixture client and failed after a rig file).
+let liveRigs = 0;
+let restoreStack: (() => void) | null = null;
+let priorDuplex: unknown;
 let rigs = 0; // the addressed gate keeps its follow-up window per device, so every rig gets a robot of its own
 export const RIG_NAME = "Rivet";
 const owner = { id: "person-marlow", role: "owner", displayName: "Marlow" } as PersonRow;
@@ -24,8 +29,13 @@ function prepareRig(): string {
   db.insert(people).values({ id: owner.id, displayName: "Marlow", role: "owner", avatarSeed: owner.id, source: "test", createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
   db.insert(devices).values({ id: device, kind: "robot", name: RIG_NAME, area: null, capabilities: "[]", personId: owner.id, offlineScope: "[]", watermarks: "{}", lastSeenAt: now, offlineNotifiedAt: null, createdAt: now, updatedAt: now, hlc: "1:0:test" } as never).onConflictDoNothing().run();
   setValue(owner, `device:${device}`, "robot.controls", "adult");
-  spyOn(stack, "getStackClient").mockReturnValue({ speakerEmbedding: async () => ({ data: { embedding: [1, 0, 0] } }) } as never);
-  setHouseholdSettingValue("voice.duplex", true);
+  if (liveRigs === 0) {
+    const spy = spyOn(stack, "getStackClient").mockReturnValue({ speakerEmbedding: async () => ({ data: { embedding: [1, 0, 0] } }) } as never);
+    restoreStack = () => spy.mockRestore();
+    priorDuplex = getHouseholdSettingValue("voice.duplex");
+    setHouseholdSettingValue("voice.duplex", true);
+  }
+  liveRigs += 1;
   return device;
 }
 
@@ -42,6 +52,7 @@ export interface Rig {
 /** `reply` is what the model says (default one sentence); `judge` stands for the small model's addressed judgement (default: unavailable). */
 export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?: string | (() => Promise<never>); /** A streamed turn whose model said these chunks (none: the model finished with no words). */ stream?: string[]; /** The turn signal a streamed fake carries (the act the person performed). */ signal?: { primary_act?: string; secondary_acts?: string[] }; judge?: Parameters<typeof makeDuplexDeps>[4] extends infer O ? (O extends { judge?: infer J } ? J : never) : never } = {}): Rig {
   const device = prepareRig();
+  let closed = false;
   let clock = 1_000;
   const records: TurnRecord[] = [];
   const sent: DuplexMessage[] = [];
@@ -59,7 +70,13 @@ export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?:
   const session = createDuplexSession(deps, (m) => sent.push(m));
   return {
     sent, records,
-    close: () => session.close(),
+    close: () => {
+      session.close();
+      if (closed) return;
+      closed = true;
+      liveRigs -= 1;
+      if (liveRigs === 0) { restoreStack?.(); restoreStack = null; setHouseholdSettingValue("voice.duplex", priorDuplex as never); }
+    },
     advance: (s) => { clock += s; },
     robotSaid: (text) => { made.robotSaid?.(text); },
     async say(line, o = {}) {
