@@ -3,7 +3,7 @@ import { useAui } from "@assistant-ui/react";
 import { ASK_MODE, pickedComposerMode, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
 import { ComposerExtraControls, ComposerTrailingWithThinkingMode } from "@/apps/chat/chatThreadSlots";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
-import { ComposerAgentPicker, useComposerPickerProps, usePermissionPickerProps } from "@/shell/composer/ComposerPicker";
+import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 import { composerSlashCommands, loadPick, requestMenu, setPick, useComposerPick, type ComposerSlash } from "@/shell/composer/composerPick";
 import { useCodingOn } from "@/shell/composer/useCodingOn";
@@ -18,14 +18,12 @@ export function ComposerSlot() {
   // A started outside-agent session keeps its worker (decision 26); the picker shows the lock and still lets model and effort change.
   const locked = Boolean(useChatWorkspace().sessionId) && choice.kind === "code" && choice.agent !== "local";
   const picker = useComposerPickerProps(codingOn, locked);
-  const permission = usePermissionPickerProps();
   useEffect(() => { if (person?.id) loadPick(person.id, codingOn); }, [person?.id, codingOn]);
   if (!codingOn) return <ComposerTrailingWithThinkingMode />;
   if (pickedMode !== ASK_MODE) return <ComposerExtraControls />;
   return (
     <>
       <ComposerAgentPicker {...picker} />
-      <ComposerAgentPicker {...permission} />
       <ComposerExtraControls />
     </>
   );
@@ -37,7 +35,7 @@ export function useComposerSlashCommands(): ComposerSlash[] | undefined {
   const aui = useAui();
   return useMemo(() => codingOn ? composerSlashCommands({
     openPicker: () => requestMenu("pick"),
-    openPermission: () => requestMenu("permission"),
+    openPermission: () => requestMenu("pick"),
     stop: () => { try { aui.thread.cancelRun(); } catch { /* nothing is running */ } },
     newChat: () => { void aui.threads.switchToNewThread(); },
     plan: () => setPick({ permission: "plan" }),

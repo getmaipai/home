@@ -5,15 +5,15 @@ import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-pick
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
-import { codeAgentFixtures, defaultChoiceForAgent, PERMISSION_MODES, permissionWords, pickLabel, setPick, takeMenuRequest, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
+import { codeAgentFixtures, defaultChoiceForAgent, pickLabel, setPick, takeMenuRequest, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
 
 // Built on the kit's ComposerAgentPicker: no Home look, only data, handlers and copy. Phase 1 data is fixture (composerPick.ts).
 
 /** Where an agent with no account gets set up (Phase 1 fixture target; the Accounts page owns it later). */
 export const AGENT_ACCOUNTS_PATH = "/settings/agent-accounts";
 
-/** `/model` and `/mode` open a menu by asking through the pick store. */
-function useRequestedOpen(requestId: 1 | 2) {
+/** `/model` and `/mode` open the picker by asking through the pick store. */
+function useRequestedOpen(requestId: 1) {
   const [open, setOpen] = useState(false);
   const request = useMenuRequest();
   useEffect(() => { if (request === requestId && takeMenuRequest() === requestId) setOpen(true); }, [request, requestId]);
@@ -27,7 +27,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   const capability = useContext(ThinkingModeCapabilityContext);
   const adult = useContext(ChatAgeBandContext) === "adult";
   const navigate = useNavigate();
-  const { choice } = useComposerPick();
+  const { choice, permission } = useComposerPick();
   const [open, setOpen] = useRequestedOpen(1);
   const chat = !adult ? [] : MODE_CHOICES.filter((c) => (c.id === "instant" ? capability === "switchable" : capability !== "none")).map((c) => ({ id: c.id, word: c.word, line: c.line }));
   const chatWord = (id: "instant" | "thinking") => MODE_CHOICES.find((c) => c.id === id)?.word ?? id;
@@ -40,6 +40,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
     groups: buildPickerGroups({
       codingOn, choice, chat,
       handlers: {
+        permission, onPermission: (mode) => setPick({ permission: mode }),
         onModel: (agent, model) => setPick({ choice: { kind: "code", agent: agent.id, model, effort: choice.kind === "code" && choice.agent === agent.id ? choice.effort : agent.defaultEffort } }),
         onEffort: (agent, effort) => setPick({ choice: { kind: "code", agent: agent.id, model: choice.kind === "code" && choice.agent === agent.id ? choice.model : agent.defaultModel, effort } }),
       },
@@ -51,17 +52,6 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
       if (agent && !(choice.kind === "code" && choice.agent === agent.id)) setPick({ choice: defaultChoiceForAgent(agent) });
     },
     onAction: () => { void navigate(AGENT_ACCOUNTS_PATH); },
-  };
-}
-
-export function usePermissionPickerProps() {
-  const { permission } = useComposerPick();
-  const [open, setOpen] = useRequestedOpen(2);
-  const accessible = i18n._({ id: "Permissions: {mode}", message: "Permissions: {mode}", values: { mode: permissionWords(permission) } });
-  return {
-    label: permissionWords(permission), ariaLabel: accessible, menuLabel: i18n._({ id: "Agent permissions", message: "Agent permissions" }), open, onOpenChange: setOpen,
-    groups: [{ id: "permissions", label: i18n._({ id: "Agent permissions", message: "Agent permissions" }), items: PERMISSION_MODES.map((mode) => ({ id: mode, name: permissionWords(mode), selected: permission === mode })) }],
-    onSelect: (id: string) => setPick({ permission: id as (typeof PERMISSION_MODES)[number] }),
   };
 }
 

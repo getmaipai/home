@@ -10,6 +10,7 @@ import { Thread, type ThreadComponents, type ThreadSlashCommand } from "@maipai/
 import { setPendingChatFolder } from "@/apps/chat/chatThreadListAdapter";
 import { AdminToolFallback, DATA_BINDINGS, MODEL_TRAILING_SLOT, THREAD_SLOTS, TOOL_BINDINGS, type DataBinding, type ToolBinding } from "@/apps/chat/elementBindings";
 import { ChatConnectionBanner } from "@/apps/chat/chatConnectionBanner";
+import { ComposerModeOverrideContext, type ComposerModeOverrides } from "@/apps/chat/composerAddMenu";
 import { useCodingOn } from "@/shell/composer/useCodingOn";
 import { useComposerSlashCommands } from "@/shell/composer/ComposerSlot";
 import { ChatThreadExtras } from "@/apps/chat/ChatThreadExtras";
@@ -358,7 +359,10 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   }, [pickedMode, pickedSettings]);
   // Plain chat keeps the Thread's own placeholder (or the project's), so the Ask mode carries none.
   const chatModes = useMemo(() => composer.kitModes.map((m) => (m.id === ASK_MODE ? { ...m, placeholder: undefined } : m)), [composer.kitModes]);
-  const composerModes = useMemo(() => modeData.modes.length > 1 ? { modes: chatModes, mode: composer.mode, onModeChange: composer.setMode, quality: composer.quality } : undefined, [modeData.modes.length, chatModes, composer.mode, composer.setMode, composer.quality]);
+  // One quiet row: while plain Ask is picked the kit sees Ask alone (no mode pill beside the box); the other modes are an override in the "+" menu.
+  // Once one is picked the full list returns so the pill can switch back.
+  const composerModes = useMemo(() => modeData.modes.length > 1 ? { modes: composer.mode === ASK_MODE ? chatModes.filter((m) => m.id === ASK_MODE) : chatModes, mode: composer.mode, onModeChange: composer.setMode, quality: composer.quality } : undefined, [modeData.modes.length, chatModes, composer.mode, composer.setMode, composer.quality]);
+  const modeOverrides = useMemo<ComposerModeOverrides | null>(() => modeData.modes.length > 1 ? { modes: chatModes.map((m) => ({ id: m.id, label: m.label, icon: m.icon ?? "sparkles" })), mode: composer.mode, setMode: composer.setMode, askId: ASK_MODE } : null, [modeData.modes.length, chatModes, composer.mode, composer.setMode]);
   // A mode with reference slots or presets (Picture, Video) needs the kit's unified panel: its own text line, the references above it, the options row below.
   // The slim one-row composer has no room for them, so only those modes leave compact density; Ask and plain chat keep it.
   const pickedKitMode = chatModes.find((m) => m.id === composer.mode);
@@ -392,6 +396,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
         {originHighlight ? <div data-origin-highlight data-origin-message-id={originHighlight.messageId} aria-hidden="true" className="pointer-events-none z-50 rounded-lg border-2 border-primary bg-primary/10 motion-reduce:transition-none" style={{ "--origin-left": originHighlight["--origin-left"], "--origin-top": originHighlight["--origin-top"], "--origin-width": originHighlight["--origin-width"], "--origin-height": originHighlight["--origin-height"] } as CSSProperties} /> : null}
         <ReadAloudBar />
         <ChatViewerOwnershipContext.Provider value={viewerIsOwner}>
+        <ComposerModeOverrideContext.Provider value={modeOverrides}>
         <Thread
           tourId="chat.thread"
           composerTourId="chat.composer"
@@ -435,6 +440,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             ...(roomyComposer ? { composerDensity: undefined } : {}),
           }}
         />
+        </ComposerModeOverrideContext.Provider>
         </ChatViewerOwnershipContext.Provider>
       </ChatExtrasContext.Provider>
     </div>

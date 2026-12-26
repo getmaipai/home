@@ -1,9 +1,9 @@
 import { i18n } from "@lingui/core";
 import type { ComposerPickerGroup, ComposerPickerItem } from "@maipai/ui/src/elements/composer-agent-picker";
-import { codeAgentFixtures, type CodeAgentFixture, type ComposerChoice, type Effort } from "@/shell/composer/composerPick";
+import { codeAgentFixtures, PERMISSION_MODES, permissionWords, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
 export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
-export interface PickerHandlers { onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void }
+export interface PickerHandlers { permission: PermissionMode; onPermission: (mode: PermissionMode) => void; onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void }
 
 const EFFORT_WORDS: Record<Effort, string> = { low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" };
 
@@ -20,6 +20,8 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
       sections: [
         { id: "model", label: isLocal ? i18n._({ id: "Level", message: "Level" }) : i18n._({ id: "Model", message: "Model" }), value: model, options: agent.models, onChange: (value) => handlers.onModel(agent, value) },
         ...(agent.efforts.length > 0 ? [{ id: "effort", label: i18n._({ id: "Effort", message: "Effort" }), style: "segmented" as const, value: effort, options: agent.efforts.map((level) => ({ value: level, label: EFFORT_WORDS[level] })), onChange: (value: string) => handlers.onEffort(agent, value as Effort) }] : []),
+        // How much the agent asks first lives here, with the worker it applies to, so the composer row stays one quiet line.
+        { id: "permission", label: i18n._({ id: "Permissions", message: "Permissions" }), value: handlers.permission, options: PERMISSION_MODES.map((mode) => ({ value: mode, label: permissionWords(mode) })), onChange: (value: string) => handlers.onPermission(value as PermissionMode) },
       ],
       meters: agent.meters,
     },

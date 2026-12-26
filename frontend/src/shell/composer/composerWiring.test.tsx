@@ -44,7 +44,7 @@ describe("composer wiring", () => {
     serve(true);
     const view = renderWithQueryClient(<Harness />);
     expect(await view.findByRole("button", { name: "Who answers: Auto" })).toBeTruthy();
-    expect(view.getByRole("button", { name: /^Permissions/ })).toBeTruthy();
+    expect(view.queryAllByRole("button", { name: /^Permissions/ })).toHaveLength(0);
     expect(view.getByTestId("cmds").textContent).toBe("/mode /model /stop /new /plan");
   });
 

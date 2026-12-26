@@ -2,15 +2,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ChatAgeBandContext, ThinkingModeCapabilityContext, ThinkingModeContext } from "@/apps/chat/chatThreadContexts";
-import { ComposerAgentPicker, useComposerPickerProps, usePermissionPickerProps } from "@/shell/composer/ComposerPicker";
+import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
 import { getPick, resetPickStore, setPick } from "@/shell/composer/composerPick";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 let modes: string[] = [];
 function Both({ codingOn, locked }: { codingOn: boolean; locked: boolean }) {
   const picker = useComposerPickerProps(codingOn, locked);
-  const permission = usePermissionPickerProps();
-  return <><ComposerAgentPicker {...picker} />{codingOn ? <ComposerAgentPicker {...permission} /> : null}</>;
+  return <ComposerAgentPicker {...picker} />;
 }
 function Harness({ codingOn, locked = false }: { codingOn: boolean; locked?: boolean }) {
   return (
@@ -77,10 +76,13 @@ describe("Auto picker", () => {
     expect(getPick().choice).toMatchObject({ agent: "claude-code", effort: "low" });
   });
 
-  test("the permission control is one collapsed control and changes the mode", () => {
+  test("permissions live inside the picker panel with the worker, not as a second control", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
-    open(view, /^Permissions: Asks first/);
-    fireEvent.click(view.getByText("Plans only"));
+    expect(view.queryByRole("button", { name: /^Permissions/ })).toBeNull();
+    open(view, /^Who answers/);
+    fireEvent.click(view.getByText("Claude Code"));
+    expect(view.getByRole("radiogroup", { name: "Permissions" })).toBeTruthy();
+    fireEvent.click(view.getByRole("radio", { name: "Plans only" }));
     expect(getPick().permission).toBe("plan");
   });
 });

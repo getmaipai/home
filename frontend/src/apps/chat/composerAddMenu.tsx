@@ -273,6 +273,23 @@ function AppsGroup({ onSelect }: { onSelect: (pkg: InstalledPackage) => void }) 
   );
 }
 
+/** The other ways to start a message (Picture, Video, Song...), carried from the chat thread so the "+" menu can offer them as an override.
+ * Plain Ask is the default and never drawn as a pill beside the box. */
+export interface ComposerModeOverrides { modes: ReadonlyArray<{ id: string; label: string; icon: string }>; mode: string; setMode: (id: string) => void; askId: string }
+export const ComposerModeOverrideContext = createContext<ComposerModeOverrides | null>(null);
+
+function ModeOverrideGroup({ onSelect }: { onSelect: () => void }) {
+  const overrides = useContext(ComposerModeOverrideContext);
+  const others = overrides?.modes.filter((m) => m.id !== overrides.askId) ?? [];
+  if (!overrides || others.length === 0) return null;
+  return (
+    <>
+      <GroupLabel>{i18n._({ id: "Make something", message: "Make something" })}</GroupLabel>
+      {others.map((m) => <ComposerAddMenuItem key={m.id} icon={getIcon(m.icon)} name={m.label} description={m.label} onClick={() => { overrides.setMode(m.id); onSelect(); }} />)}
+    </>
+  );
+}
+
 export function ComposerAddMenu() {
   const [open, setOpen] = useState(false);
   const { setScope } = useContext(PackageScopeContext);
@@ -284,7 +301,8 @@ export function ComposerAddMenu() {
   useAttachmentAddErrorToast(photoAccess.settingAllowed, photoAccess.modelCanReadPictures);
   useChatFileDrop();
   const breakpoint = useBreakpoint();
-  const directAttachment = breakpoint.atLeast(640) && photosAllowed;
+  const hasModeOverrides = (useContext(ComposerModeOverrideContext)?.modes.length ?? 0) > 1;
+  const directAttachment = breakpoint.atLeast(640) && photosAllowed && !hasModeOverrides;
   // GET /api/engines is owner/admin only (a 403 console error for anyone else).
   const isAdmin = useContext(AdminContext);
   const enginesQuery = useQuery<EnginesOverview>({ queryKey: ["engines"], queryFn: () => api.engines(), enabled: !directAttachment && isAdmin });
@@ -318,6 +336,7 @@ export function ComposerAddMenu() {
         {photosAllowed && <TakeAPhotoItem onSelect={close} />}
         <CreateImageItem overview={enginesQuery.data} onSelect={close} />
         <WebSearchItem onSelect={close} />
+        <ModeOverrideGroup onSelect={close} />
         <AppsGroup
           onSelect={(pkg) => {
             setScope(pkg);
