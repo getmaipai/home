@@ -14,7 +14,7 @@ import { requireApiKey, requireAuth, resolveSessionDeviceId } from "@/middleware
 import { getDeviceById } from "@/lib/devices";
 import { keyOriginOf } from "@/lib/apiKeys";
 import { getClientIp } from "@/lib/secretThrottle";
-import { audienceBand, isAdultRole } from "@/lib/audience";
+import { audienceBand, isAdultRole, isGuestRole } from "@/lib/audience";
 import { recognize } from "@/lib/perception/recognize";
 import { robotSource } from "@/lib/perception/intake";
 import { recentFrigateRecognitions } from "@/lib/perception/frigateMqtt";
@@ -29,7 +29,7 @@ const recent = () => (deps.recent ?? recentFrigateRecognitions)().slice(-50).rev
 
 export const MAX_PICTURE_BYTES = 4 * 1024 * 1024;
 const WANT = ["objects", "people", "vehicles", "plates", "packages", "carriers"] as const;
-const isAdult = (person: PersonRow) => person.role !== "guest" && isAdultRole(person.role) && audienceBand(person) === "adult";
+const isAdult = (person: PersonRow) => !isGuestRole(person.role) && isAdultRole(person.role) && audienceBand(person) === "adult";
 /** Refuses an oversized body before it is buffered: the picture limit plus room for the form and the request JSON. */
 const capBody = bodyLimit({ maxSize: MAX_PICTURE_BYTES + 256 * 1024, onError: (c) => c.json({ error: "The picture is over 4 MB. Send a smaller JPEG." }, 413) });
 const isJpeg = (b: Uint8Array) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
