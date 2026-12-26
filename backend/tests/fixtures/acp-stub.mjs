@@ -5,20 +5,30 @@ const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 const upd = (u) => out({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: u } });
 const ask = (params) => new Promise((resolve) => { const id = nextId++; waits.set(id, resolve); out({ jsonrpc: "2.0", id, method: "session/request_permission", params: { sessionId: sid, ...params } }); });
 const rl = createInterface({ input: process.stdin });
-let method = "new";
+let method = "new"; let modeSet = "none";
 rl.on("line", async (line) => {
   const m = JSON.parse(line);
   if (m.id !== undefined && !m.method) { waits.get(m.id)?.(m.result); waits.delete(m.id); return; }
   if (m.method === "session/cancel") { cancelResolve?.(); return; }
   const reply = (result) => out({ jsonrpc: "2.0", id: m.id, result });
   if (m.method === "initialize") return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [] });
+  if (m.method === "session/set_mode") { modeSet = m.params.modeId; return reply({}); }
   if (m.method === "session/new") { method = "new"; return reply({ sessionId: sid }); }
   if (m.method === "session/load") { if (m.params.sessionId === "gone") return out({ jsonrpc: "2.0", id: m.id, error: { code: -32002, message: "no such session" } }); method = "load"; sid = m.params.sessionId; upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "OLD ANSWER" } }); upd({ sessionUpdate: "tool_call", toolCallId: "old", title: "old", kind: "execute", status: "completed" }); upd({ sessionUpdate: "user_message_chunk", content: { type: "text", text: "old" } }); return reply({}); }
   if (m.method === "session/prompt") {
     const text = m.params.prompt[0].text;
     if (text.includes("auth")) return out({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "Authentication required" } });
     if (text.includes("hang")) { await new Promise((r) => { cancelResolve = r; }); return reply({ stopReason: "cancelled" }); }
-    upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: `via ${method} ` } });
+    upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: `via ${method} mode=${modeSet} ` } });
+    if (text.includes("helper")) {
+      upd({ sessionUpdate: "tool_call", toolCallId: "h1", title: "Explore", kind: "think", status: "pending", rawInput: { description: "look around" }, _meta: { claudeCode: { toolName: "Agent" } } });
+      upd({ sessionUpdate: "tool_call", toolCallId: "c1", title: "Read a.ts", kind: "read", status: "pending", _meta: { claudeCode: { toolName: "Read", parentToolUseId: "h1" } } });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "c1", status: "completed" });
+      upd({ sessionUpdate: "tool_call", toolCallId: "hb", title: "SubagentHandback", kind: "other", status: "pending", _meta: { claudeCode: { toolName: "SubagentHandback" } } });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "hb", status: "completed" });
+      upd({ sessionUpdate: "tool_call_update", toolCallId: "h1", status: "completed", content: [{ type: "content", content: { type: "text", text: "found two files" } }] });
+    }
+    if (text.includes("limits")) upd({ sessionUpdate: "usage_update", used: 5, size: 100, cost: { amount: 0.145, currency: "USD" }, _meta: { "_claude/rateLimit": { status: "allowed", resetsAt: 1798304400, rateLimitType: "seven_day", unifiedWindows: { seven_day: { utilization: 0.23, resetsAt: 1798304400, status: "allowed" } } } } });
     if (text.includes("ask")) {
       upd({ sessionUpdate: "tool_call", toolCallId: "tc1", title: "Run ls", kind: "execute", status: "pending", rawInput: { command: "ls -la" } });
       const r = await ask({ toolCall: { toolCallId: "tc1", title: "Run ls", kind: "execute", rawInput: { command: "ls -la" } }, options: [{ optionId: "a1", kind: "allow_once", name: "Allow" }, { optionId: "a2", kind: "allow_always", name: "Always" }, { optionId: "r1", kind: "reject_once", name: "Reject" }] });
