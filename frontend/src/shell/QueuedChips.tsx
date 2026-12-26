@@ -13,7 +13,7 @@ const More = getIcon("ellipsis");
 
 /** Q1-QUEUEDCHIP: messages sent while the worker is busy, as quiet chips above the composer. One column at every width, muted tokens only
  * (no accent: that stays on send and "needs you"). Three show; the rest are counted. Tapping the words takes the message back to edit. */
-export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: readonly QueuedChip[]; onCancel: (id: string) => void; onSendNow: (id: string) => void; onEdit: (item: QueuedChip) => void }) {
+export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: readonly QueuedChip[]; onCancel: (id: string) => void; onSendNow?: ((id: string) => void) | undefined; onEdit: (item: QueuedChip) => void }) {
   const phone = useIsPhoneLayout();
   if (queued.length === 0) return null;
   const shown = queued.slice(0, MAX_VISIBLE);
@@ -30,11 +30,11 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
               {phone ? <DropdownMenu>
                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "More for \"{text}\"", message: "More for \"{text}\"", values: { text: words } })}><More /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</DropdownMenuItem>
+                  {onSendNow ? <DropdownMenuItem onSelect={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</DropdownMenuItem> : null}
                   <DropdownMenuItem onSelect={() => onCancel(q.id)}>{i18n._({ id: "Take back", message: "Take back" })}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu> : <>
-                <Button variant="ghost" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button>
+                {onSendNow ? <Button variant="ghost" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button> : null}
                 <Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Remove \"{text}\" from the queue", message: "Remove \"{text}\" from the queue", values: { text: words } })} onClick={() => onCancel(q.id)}><X /></Button>
               </>}
             </li>

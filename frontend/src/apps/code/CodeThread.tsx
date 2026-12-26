@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
-import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
@@ -19,7 +19,7 @@ import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { Input } from "@maipai/ui/src/ui/input";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
 import { Button } from "@maipai/ui/src/ui/button";
-import { MessageQueue } from "@maipai/ui/src/elements/message-queue";
+import { QueuedChips } from "@/shell/QueuedChips";
 import { PendingActions, type PendingAction } from "@maipai/ui/src/elements/pending-actions";
 import { DraftRestore } from "@maipai/ui/src/elements/draft-restore";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
@@ -302,6 +302,7 @@ const Queue = () => {
   const draft = useComposerDraftRestore();
   const waiting = useContext(WaitingContext);
   const jumpBand = useJumpBand();
+  const aui = useAui();
   return <>
     {jumpBand}
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
@@ -312,7 +313,7 @@ const Queue = () => {
     {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
     {s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt) : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
-    {s.queued.length > 0 ? <MessageQueue width="fill" cancelLabel={i18n._({ id: "Take back", message: "Take back" })} running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} /> : null}
+    {s.queued.length > 0 ? <QueuedChips queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} onEdit={(item) => { s.onCancelQueued(item.id); aui.composer().setText(item.text); }} /> : null}
     {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : s.retryAllowed === false ? undefined : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
     {s.problem ? <ErrorState title={s.problem} retrying={false} layout="inline" /> : null}
     {draft ? <DraftRestore {...draft} /> : null}

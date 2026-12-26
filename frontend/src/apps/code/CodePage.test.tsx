@@ -157,13 +157,26 @@ describe("the Code app page", () => {
     open("/apps/code/csess-abc123");
     await waitFor(() => expect(document.querySelector('[data-slot="code-subtitle"]')?.textContent).toBe("Scratch folder"));
   });
-  test("a waiting message spans the box with a Take back button that cancels it (CODE-UI-04)", async () => {
+  test("a waiting message is a quiet chip above the box with Send now and Take back (Q1-QUEUEDCHIP)", async () => {
     sessionState = "working"; queuedList = [{ id: "cqm-1", text: "Also keep the live versions" }];
     open("/apps/code/csess-abc123");
-    const button = await within(document.body).findByRole("button", { name: "Take back" });
-    expect(document.querySelector('[data-slot="message-queue"]')?.getAttribute("data-width")).toBe("fill");
+    const button = await within(document.body).findByRole("button", { name: /^Remove "Also keep the live versions" from the queue/ });
+    expect(document.querySelector('[data-slot="queued-chips"]')).toBeTruthy();
+    expect(document.querySelector('[data-slot="message-queue"]')).toBeNull();
     fireEvent.click(button);
     await waitFor(() => expect(calls.some((c) => c.includes("cqm-1"))).toBe(true));
+  });
+  test("at phone width the same screen keeps Send now and Take back behind a menu, never inline", async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+    try {
+      sessionState = "working"; queuedList = [{ id: "cqm-1", text: "Also keep the live versions" }];
+      open("/apps/code/csess-abc123");
+      await within(document.body).findByRole("button", { name: /^More for "Also keep the live versions"/ });
+      expect(document.querySelector('[data-slot="queued-chips"]')).toBeTruthy();
+      expect(within(document.body).queryByRole("button", { name: "Send now" })).toBeNull();
+      expect(within(document.body).queryByRole("button", { name: "Take back" })).toBeNull();
+    } finally { window.matchMedia = real; }
   });
   test("a working session shows the live line with the stage and the time, and the kit's stop button", async () => {
     sessionState = "working";
