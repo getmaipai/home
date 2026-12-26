@@ -31,7 +31,7 @@ function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: Pi
         { id: "model", label: isLocal ? i18n._({ id: "Level", message: "Level" }) : i18n._({ id: "Model", message: "Model" }), value: model, options: agent.models, onChange: (value) => handlers.onModel(agent, value) },
         ...(agent.efforts.length > 0 ? [{ id: "effort", label: i18n._({ id: "Effort", message: "Effort" }), style: "segmented" as const, value: effort, options: agent.efforts.map((level) => ({ value: level, label: EFFORT_WORDS[level] })), onChange: (value: string) => handlers.onEffort(agent, value as Effort) }] : []),
         // How much the agent asks first lives here, with the worker it applies to, so the composer row stays one quiet line.
-        { id: "permission", label: i18n._({ id: "Permissions", message: "Permissions" }), value: handlers.permission, options: PERMISSION_MODES.map((mode) => ({ value: mode, label: permissionWords(mode) })), onChange: (value: string) => handlers.onPermission(value as PermissionMode) },
+        { id: "permission", label: i18n._({ id: "Permissions", message: "Permissions" }), value: handlers.permission, options: PERMISSION_MODES.filter((mode) => mode !== "full_access").map((mode) => ({ value: mode, label: permissionWords(mode) })), onChange: (value: string) => handlers.onPermission(value as PermissionMode) },
       ],
       meters: agent.meters,
     },

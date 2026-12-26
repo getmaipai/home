@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { Button } from "@maipai/ui/src/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
-import { PERMISSION_MODES, permissionWords, type PermissionMode } from "./composerPick";
+import type { PermissionMode } from "./composerPick";
+import { ModeControl } from "./ModeControl";
 import type { WorkspaceFooterFacts } from "../chatWorkspaceFacts";
 import { requestOpenWorkspaceChanges } from "../workspacePaneSignal";
 
@@ -13,14 +13,7 @@ export function PhoneMetaRow({ facts, mode, onMode, workerLocked, onWorker }: { 
   return <div data-slot="phone-meta" className="flex flex-col gap-0.5 px-3 py-1 text-supporting text-muted-foreground">
     <div data-slot="phone-meta-row" className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap">
       <span className="flex min-w-0 items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="ghost" size="xs" data-fact="mode" aria-label={i18n._({ id: "Session mode", message: "Session mode" })} className="text-muted-foreground">{permissionWords(mode)}</Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuRadioGroup value={mode} onValueChange={(next) => onMode(next as PermissionMode)}>
-              {PERMISSION_MODES.map((choice) => <DropdownMenuRadioItem key={choice} value={choice}>{permissionWords(choice)}</DropdownMenuRadioItem>)}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ModeControl mode={mode} onMode={onMode} />
         {files !== undefined ? <Button variant="ghost" size="xs" data-fact="files" aria-label={filesLabel} className="text-muted-foreground" onClick={requestOpenWorkspaceChanges}><span className="font-mono tabular-nums">{files}</span></Button> : null}
       </span>
       <span className="flex min-w-0 items-center gap-2">

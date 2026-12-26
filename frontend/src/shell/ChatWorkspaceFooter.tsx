@@ -8,6 +8,7 @@ import { codeApi } from "@/apps/code/codeApi";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { useChatWorkspace } from "./chatWorkspacePane";
 import { useCodingOn } from "./composer/useCodingOn";
+import { ModeControl } from "./composer/ModeControl";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
 import { setPick, requestMenu, useComposerPick } from "./composer/composerPick";
 import { useWorkerLocked } from "./composer/ComposerSlot";
@@ -37,5 +38,5 @@ export function ChatWorkspaceFooter() {
   const facts = workspaceFooterFacts(view.data, context.data);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
   if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col"><PhoneMetaRow facts={facts} mode={permission} onMode={(next) => setPick({ permission: next })} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} /></div> : null;
-  return <div data-slot="chat-workspace-footer" className="relative flex flex-col"><ChatWorkspaceFooterView facts={facts} /></div>;
+  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{codingOn ? <div data-slot="chat-workspace-mode" className="flex px-3 pt-1"><ModeControl mode={permission} onMode={(next) => setPick({ permission: next })} /></div> : null}<ChatWorkspaceFooterView facts={facts} /></div>;
 }

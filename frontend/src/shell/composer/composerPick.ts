@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 
 export type CodeAgentId = "local" | "claude-code" | "codex" | "claude-api";
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
-export type PermissionMode = "ask" | "auto_edit" | "plan";
+export type PermissionMode = "ask" | "auto_edit" | "plan" | "full_access";
 
 export type ComposerChoice =
   | { kind: "auto" }
@@ -61,14 +61,20 @@ export function codeAgentFixtures(): readonly CodeAgentFixture[] {
   ];
 }
 
-export function permissionWords(mode: PermissionMode): string {
-  switch (mode) {
-    case "auto_edit": return i18n._({ id: "Edits by itself", message: "Edits by itself" });
-    case "plan": return i18n._({ id: "Plans only", message: "Plans only" });
-    default: return i18n._({ id: "Asks first", message: "Asks first" });
-  }
+/** The one list of session modes (plan, ask, auto_edit keep their wire names; full_access is the added value). Full access carries a warning and
+ * needs a second tap; it is never the default and never restored from storage. */
+export interface PermissionDef { id: PermissionMode; label: string; line: string; warning?: string }
+export function permissionDefs(): readonly PermissionDef[] {
+  return [
+    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), line: i18n._({ id: "The agent plans and makes no edits.", message: "The agent plans and makes no edits." }) },
+    { id: "ask", label: i18n._({ id: "Asks first", message: "Asks first" }), line: i18n._({ id: "Asks before edits and commands.", message: "Asks before edits and commands." }) },
+    { id: "auto_edit", label: i18n._({ id: "Auto-accept edits", message: "Auto-accept edits" }), line: i18n._({ id: "Edits without asking; commands still ask.", message: "Edits without asking; commands still ask." }) },
+    { id: "full_access", label: i18n._({ id: "Full access", message: "Full access" }), line: i18n._({ id: "Does everything without asking.", message: "Does everything without asking." }),
+      warning: i18n._({ id: "Full access lets the agent run any command without asking.", message: "Full access lets the agent run any command without asking." }) },
+  ];
 }
-export const PERMISSION_MODES: readonly PermissionMode[] = ["ask", "auto_edit", "plan"];
+export function permissionWords(mode: PermissionMode): string { return (permissionDefs().find((def) => def.id === mode) ?? permissionDefs()[1]!).label; }
+export const PERMISSION_MODES: readonly PermissionMode[] = ["plan", "ask", "auto_edit", "full_access"];
 
 export function defaultChoiceForAgent(agent: CodeAgentFixture): ComposerChoice {
   return { kind: "code", agent: agent.id, model: agent.defaultModel, effort: agent.defaultEffort };
@@ -94,7 +100,7 @@ export function readPick(storage: Pick<Storage, "getItem"> | undefined, personId
     if (!raw) return DEFAULT_PICK;
     const parsed = JSON.parse(raw) as Partial<ComposerPickState>;
     const choice = parsed.choice;
-    const permission = PERMISSION_MODES.includes(parsed.permission as PermissionMode) ? (parsed.permission as PermissionMode) : "ask";
+    const permission = parsed.permission !== "full_access" && PERMISSION_MODES.includes(parsed.permission as PermissionMode) ? (parsed.permission as PermissionMode) : "ask";
     if (choice?.kind === "chat" && (choice.id === "instant" || choice.id === "thinking")) return { choice, permission };
     if (choice?.kind === "code" && codingOn && codeAgentFixtures().some((agent) => agent.id === choice.agent && agent.ready)) return { choice, permission };
     return { choice: DEFAULT_PICK.choice, permission: codingOn ? permission : "ask" };

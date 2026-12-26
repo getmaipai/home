@@ -64,7 +64,7 @@ describe("PhoneMetaRow triggers", () => {
     const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={(mode) => picked.push(mode)} workerLocked={false} onWorker={() => {}} />);
     const trigger = view.getByRole("button", { name: /session mode/i });
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
-    fireEvent.click(view.getByRole("menuitemradio", { name: "Plans only" }));
+    fireEvent.click(view.getByRole("menuitemradio", { name: /^Plan/ }));
     expect(picked).toEqual(["plan"]);
   });
 });
@@ -94,7 +94,7 @@ describe("ChatWorkspaceFooter on a phone", () => {
     fireEvent.click(await view.findByRole("button", { name: /who answers/i }));
     expect(takeMenuRequest()).toBe(1);
     fireEvent.pointerDown(view.getByRole("button", { name: /session mode/i }), { button: 0, ctrlKey: false });
-    fireEvent.click(await view.findByRole("menuitemradio", { name: "Plans only" }));
+    fireEvent.click(await view.findByRole("menuitemradio", { name: /^Plan/ }));
     expect(getPick().permission).toBe("plan");
   });
   test("a person with coding off gets no coding meta at all", async () => {
@@ -108,5 +108,24 @@ describe("ChatWorkspaceFooter on a phone", () => {
     const view = mount(true, false);
     await waitFor(() => expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull());
     expect(view.container.querySelector("[data-slot=phone-meta-row]")).toBeNull();
+  });
+});
+
+describe("ChatWorkspaceFooter on desktop", () => {
+  test("a coding person gets the mode control; a coding-off person gets none", async () => {
+    const person = { id: "p1" } as unknown as Roster;
+    codeApi.view = (async () => ({ session: { id: "s1", mode: "ask", changes: { files: 3, additions: 1, deletions: 0 }, repo: { kind: "hub_folder", path: "projects/bramble-notes" }, agent_kind: "codex" } })) as never;
+    codeApi.context = (async () => ({ used_tokens: 10, window_tokens: 100, source: "engine" })) as never;
+    for (const allowed of [true, false]) {
+      window.matchMedia = media(false);
+      api.codingAccess = (async () => ({ allowed, can_create: allowed })) as never;
+      setChatWorkspace("s1", "c1");
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={person}><ChatAgeBandContext.Provider value="adult"><ChatWorkspaceFooter /></ChatAgeBandContext.Provider></WakeWordPersonContext.Provider></QueryClientProvider>);
+      await waitFor(() => expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull());
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(view.queryByRole("button", { name: /session mode/i }) !== null).toBe(allowed);
+      cleanup();
+    }
   });
 });

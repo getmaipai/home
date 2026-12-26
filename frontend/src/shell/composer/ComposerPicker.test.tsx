@@ -87,7 +87,7 @@ describe("Auto picker", () => {
     open(view, /^Who answers/);
     fireEvent.click(view.getByText("Claude Code"));
     expect(view.getByRole("radiogroup", { name: "Permissions" })).toBeTruthy();
-    fireEvent.click(view.getByRole("radio", { name: "Plans only" }));
+    fireEvent.click(view.getByRole("radio", { name: "Plan" }));
     expect(getPick().permission).toBe("plan");
   });
 });
