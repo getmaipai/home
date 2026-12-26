@@ -34,7 +34,8 @@ afterAll(async () => { robot?.stop(); await stack?.stop(); await home?.destroy()
 const lastYaw = (r: RobotProcess) => r.poses().filter((p) => p.call === "set_target").at(-1)?.head_yaw_deg ?? 0;
 
 test("a voice at 40 degrees left and a person at 25 left: the head settles on the person and follows them", async () => {
-  stack.heard = { text: "Hey robot, are you there", language: "en", confidence: 0.95 };
+  // A question about seeing: Home gives the model the camera line only on a turn about what the robot sees, or a greeting.
+  stack.heard = { text: "Hey robot, can you see me", language: "en", confidence: 0.95 };
   robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: 0.8708, speechAtStart: true, mic: wavWithBursts(60, [{ at: 1, seconds: 1.8, hz: 300 }]) });
   robot.see(PICTURE);
   robot.faceAt(25);
