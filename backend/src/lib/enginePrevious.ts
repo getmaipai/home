@@ -1,8 +1,9 @@
 // OPS-03: the engine build each engine ran before its last applied update, kept on the hub so "Go back" survives a
 // reload and a restart. The Stack names the previous build only in the apply reply, so Home writes it down then.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { dataDir } from "@/lib/paths";
+import { makeDir } from "@/lib/classFolders";
 
 function file(): string {
   return join(dataDir, "updates", "engine-previous.json");
@@ -22,7 +23,7 @@ function readAll(): Record<string, string> {
 }
 
 function writeAll(all: Record<string, string>): void {
-  mkdirSync(dirname(file()), { recursive: true });
+  makeDir(dirname(file()), { recursive: true });
   const tmp = `${file()}.tmp`;
   writeFileSync(tmp, JSON.stringify(all));
   renameSync(tmp, file());

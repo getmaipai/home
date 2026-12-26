@@ -2,7 +2,7 @@
 // It holds no names or record ids (rule 6a): a stage is a name from the spec's closed list, a time offset and short machine tokens. The only
 // words are the heard and reply lines of rule 6a's turn record exception, for adult turns, in these files alone. The last MAX_TRACES turns
 // younger than MAX_AGE_MS are kept, and switching the setting off deletes them.
-import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -12,6 +12,7 @@ import { dataDir } from "./paths";
 import { getHouseholdSettingValue } from "./settings";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
 import { ROBOT_STAGES } from "./robotTraceStages";
+import { makeDir } from "@/lib/classFolders";
 
 export { ROBOT_STAGES };
 
@@ -62,7 +63,7 @@ function grantAdmins(dir: string): void {
 
 function persist(): void {
   try {
-    mkdirSync(turnTraceDir(), { recursive: true, mode: 0o755 });
+    makeDir(turnTraceDir(), { recursive: true, mode: 0o755 });
     chmodSync(turnTraceDir(), 0o755);
     grantAdmins(turnTraceDir());
     writeReadable(storeFile(), JSON.stringify({ traces: load() }));

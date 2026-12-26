@@ -5,6 +5,7 @@
 // `image` (PNG, at least 128 px), `audio` (WAV PCM 16 kHz mono 16-bit, 0.5 to 30 s), `head_motion`, `with_audio`, `timeout_ms`. 200 means the clip is
 // ready; 202 means poll `GET /stack/v1/jobs/{job}` (state, status text, percent 10/30/85/100; a refusal arrives as `result.rejected`), then read
 // `/v1/videos/talking-head/{job}/clip.mp4` (the picture's own size, 25 fps, RGB). Cancel is `DELETE /stack/v1/jobs/{job}`.
+import { makeDir } from "@/lib/classFolders";
 import { getStackClient } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";
 import { LipSyncError, lipSyncCodeOf, type LipSyncClip, type LipSyncInput, type LipSyncProvider } from "@/lib/companionRig/lipSync";
@@ -123,8 +124,8 @@ export function stackLipSyncProvider(deps: StackLipSyncDeps): LipSyncProvider {
         input.onStatus?.("working"); input.onProgress(STACK_SHARE);
         const bytes = await api.clip(job, signal);
         if (bytes.length === 0) throw new LipSyncError("failed");
-        const { mkdirSync, rmSync, writeFileSync } = await import("node:fs"), { join } = await import("node:path");
-        mkdirSync(input.workDir, { recursive: true }); const video = join(input.workDir, "talking.mp4"); writeFileSync(video, bytes);
+        const { rmSync, writeFileSync } = await import("node:fs"), { join } = await import("node:path");
+        makeDir(input.workDir, { recursive: true }); const video = join(input.workDir, "talking.mp4"); writeFileSync(video, bytes);
         try {
           const clip = await compose({ video, rest: input.rest, fps: TALKING_HEAD_FPS, ...(signal ? { signal } : {}) });
           input.onProgress(100);

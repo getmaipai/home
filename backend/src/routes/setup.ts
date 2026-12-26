@@ -46,11 +46,12 @@ import { importBackupKey, BackupKeyError } from "@/lib/backupKeyImport";
 import { listBackups, stageRestore, pendingRestore } from "@/lib/backup";
 import { RestoreRefused } from "@/lib/restoreStaging";
 import { backupDir } from "@/lib/paths";
-import { createWriteStream, existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { createWriteStream, existsSync, unlinkSync } from "node:fs";
 import { basename, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
+import { makeDir } from "@/lib/classFolders";
 
 // A person on the household's own LAN hits this a handful of times while
 // working through the trust step, never dozens of times a second - the
@@ -348,7 +349,7 @@ setupRoutes.openapi(setupRestoreUploadRoute, async (c) => {
   if (setupIsOver()) return c.json(SETUP_CLOSED, 409);
   const filename = c.req.valid("param").filename;
   if (filename !== basename(filename) || filename === "." || filename === ".." || !filename.endsWith(".db.enc")) return c.json({ error: "Choose a backup file ending in .db.enc with no folder path." }, 400);
-  mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+  makeDir(backupDir, { recursive: true, mode: 0o700 });
   const destination = join(backupDir, filename);
   if (existsSync(destination)) return c.json({ error: "A backup with that name already exists. Choose a different name." }, 409);
   let bytes = 0;

@@ -3,7 +3,7 @@
 // pack maker's `instant` stage) art-checks the folder and installs it. The rig, shape, idle and encode functions are the real modules
 // (`REAL_INSTANT_DEPS`); `InstantDeps` stays an injection point so tests can pass fakes.
 import sharp from "sharp";
-import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { PACK_FRAME_PX, cropToPack, headshotFrame, opaqueBox, packPoint, type Dims } from "@/lib/companionPackFrame";
 import { packFolderProblems } from "@/lib/companionPack";
@@ -15,6 +15,7 @@ import { encodeStackedAlpha, idleTransforms, renderIdleFrames, type EncodeOption
 import { speakTransformsFor, warpSpeakFrame, type SpeakMotion } from "@/lib/companionRig/speakMotion";
 import { drawMouthShapes } from "@/lib/companionRig/shapes";
 import { findMouthAndEyes, type AutoInputsResult } from "@/lib/companionRig/autoInputs";
+import { makeDir } from "@/lib/classFolders";
 
 export { LETTERS };
 export type { Letter, Point, Rig, RigInput };
@@ -159,7 +160,7 @@ export async function makeInstantPack(ctx: InstantPackContext, deps: InstantDeps
   }
 
   // 3. Assemble in the pack format, then validate it with the same checks an installed pack gets.
-  rmSync(ctx.outDir, { recursive: true, force: true }); mkdirSync(ctx.outDir, { recursive: true });
+  rmSync(ctx.outDir, { recursive: true, force: true }); makeDir(ctx.outDir, { recursive: true });
   const written = await step("assemble", () => writeInstantPack({ id: ctx.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "c-") || "companion", name: ctx.name || ctx.id, kind: ctx.kind, created: ctx.created ?? new Date().toISOString(), rest, ...(ctx.phase === "idle" ? {} : { letters }), mouthBox: rig.mouth.box, mp4, transforms, ...(speak ? { speak } : {}), frames: frames.length, ...(ctx.phase === "idle" ? { stage: "idle" as const, cue } : {}), dir: ctx.outDir }));
   const problems = await step("validate", () => packFolderProblems(ctx.outDir, JSON.parse(readFileSync(join(ctx.outDir, "pack.json"), "utf8"))));
   if (problems.length) throw Object.assign(new InstantPackError(`The quick preview came out wrong (${problems.slice(0, 2).join(" ")}). Try again.`), { reasons: problems });
@@ -201,7 +202,7 @@ export async function makeTalkingLayer(ctx: TalkingLayerContext, deps: Pick<Inst
     const png = shapes[l]; if (!png) throw failed(`the mouth shape ${l}`);
     letters[l] = await sharp(png).ensureAlpha().resize(PACK_FRAME_PX, PACK_FRAME_PX, { fit: "fill" }).png().toBuffer();
   }
-  rmSync(ctx.outDir, { recursive: true, force: true }); mkdirSync(join(ctx.outDir, ".."), { recursive: true });
+  rmSync(ctx.outDir, { recursive: true, force: true }); makeDir(join(ctx.outDir, ".."), { recursive: true });
   cpSync(ctx.fromDir, ctx.outDir, { recursive: true });
   const added = await step("mouth", () => addMouthLayer(ctx.outDir, { rest, letters, mouthBox: ctx.inputs.mouthBox }));
   const problems = await step("validate", () => packFolderProblems(ctx.outDir, JSON.parse(readFileSync(join(ctx.outDir, "pack.json"), "utf8"))));

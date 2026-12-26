@@ -6,6 +6,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { runGit, type GitRun, type RunOptions } from "@/lib/gitHost";
+import { makeDirAsync } from "@/lib/classFolders";
 
 /** A failure written for the person: what went wrong and what to do. */
 export class ProjectGitError extends Error {
@@ -127,7 +128,7 @@ export async function branchExists(dir: string, name: string): Promise<boolean> 
 /** Makes `dest` a worktree of the repository on a new branch `branch` started at `base`. */
 export async function addWorktree(repoDir: string, dest: string, branch: string, base: string): Promise<void> {
   if (!validBranch(branch) || !validBranch(base)) throw new ProjectGitError("bad_input", "That branch name is not valid. Use letters, numbers, dots, dashes and slashes, then try again.");
-  await fs.mkdir(path.dirname(dest), { recursive: true });
+  await makeDirAsync(path.dirname(dest), { recursive: true });
   await must(repoDir, ["worktree", "add", "-q", "-b", branch, dest, `refs/heads/${base}`], "make a worktree");
 }
 

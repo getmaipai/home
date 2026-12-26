@@ -1,5 +1,6 @@
-import { existsSync, lstatSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { makeDir } from "@/lib/classFolders";
 
 export type VaultScope = "person" | "household";
 export interface VaultRef { scope: VaultScope; ownerPersonId?: string | null }
@@ -26,7 +27,7 @@ export function vaultPath(root: string | undefined, vault: VaultRef, path = ""):
 export function resolveVaultPath(root: string, vault: VaultRef, path: string): string { return vaultPath(root, vault, path); }
 export function vaultRoot(root: string | undefined, vault: VaultRef): string { return vaultPath(root, vault); }
 function safePersonId(id: string | null | undefined): string { if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error("Invalid person id"); return id; }
-export function ensureVault(root: string | undefined, vault: VaultRef): string { const dir = vaultRoot(root, vault); mkdirSync(dir, { recursive: true }); return dir; }
+export function ensureVault(root: string | undefined, vault: VaultRef): string { const dir = vaultRoot(root, vault); makeDir(dir, { recursive: true }); return dir; }
 export function ensureVaultRepo(dir: string): void {
   if (existsSync(join(dir, ".git"))) return;
   const run = (args: string[]) => {

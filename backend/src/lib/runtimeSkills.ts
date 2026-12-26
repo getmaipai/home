@@ -5,7 +5,7 @@
 //
 // Storage and versions follow COMP-10 (lib/companionVersions.ts): one folder per skill under the records folder holding `skill.json` and
 // `versions.json` (every save, newest first). Every write, a restore included, goes through saveRuntimeSkill, the one writer.
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "@hono/zod-openapi";
 import { dataDir } from "@/lib/paths";
@@ -13,6 +13,7 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { isAdultBand, isChildBand, isGuestRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
+import { makeDir } from "@/lib/classFolders";
 
 export const NAME_MAX = 60;
 export const WHEN_MAX = 200;
@@ -77,7 +78,7 @@ function all(): Map<string, RuntimeSkill> {
   return found;
 }
 function writeJson(dir: string, file: string, value: unknown): void {
-  mkdirSync(dir, { recursive: true });
+  makeDir(dir, { recursive: true });
   const tmp = join(dir, `.${file}-${crypto.randomUUID()}.tmp`);
   writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { flag: "wx" });
   renameSync(tmp, join(dir, file));
