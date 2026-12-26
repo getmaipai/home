@@ -201,7 +201,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/ApplyBar.tsx` | ApplyBar |
 | `frontend/src/apps/code/CodeNotReadyNote.tsx` | CodeNotReadyNote |
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
-| `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, RunsOnFacts, ModelWords, mentionItems |
+| `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
 | `frontend/src/apps/code/MeasureLedger.tsx` | MeasureLedger |
