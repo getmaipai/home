@@ -11,7 +11,7 @@ import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } fro
 const originalActivity = api.companionActivity;
 afterEach(() => { cleanup(); api.companionActivity = originalActivity; });
 function Bridge() {
-  const data: ChatHeaderData = { title: "A chat", ttsAvailable: false, autoReadReplies: false, onAutoReadRepliesChange: () => {}, onRename: async () => {}, onDelete: async () => {}, pinnable: false, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {}, companionRing: "needs-you" };
+  const data: ChatHeaderData = { title: "A chat", ttsAvailable: false, autoReadReplies: false, onAutoReadRepliesChange: () => {}, onRename: async () => {}, onDelete: async () => {}, pinnable: false, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {}, conversationExists: true, companionRing: "needs-you" };
   useSetChatHeaderData(data);
   return null;
 }

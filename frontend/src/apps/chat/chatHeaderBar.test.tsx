@@ -62,6 +62,7 @@ function baseData(overrides: Partial<ChatHeaderData> = {}): ChatHeaderData {
     companionId: null,
     companions: [],
     onCompanionChange: async () => {},
+    conversationExists: true,
     ...overrides,
   };
 }
@@ -87,14 +88,10 @@ describe("ChatHeaderBar", () => {
     expect(view.container).toBeEmptyDOMElement();
   });
 
-  test("a new chat with no companion yet shows the person's default companion", async () => {
-    requestedIds = [];
-    const view = renderBar(baseData({ companionId: null, defaultCompanionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }] }));
-    expect(await view.findByText("Sprout")).toBeVisible();
-    expect(requestedIds).toContain("sprout");
-    expect(view.container.querySelector("video")).toBeNull();
-    // PRESENCE-01: a portrait-only companion draws through the kit avatar (a still, so the state ring can show).
-    expect(view.container.querySelector('img[src="/sprout.png"]')).not.toBeNull();
+  test("the New screen draws no companion name or pill in the header (the hero names the companion)", async () => {
+    const view = renderBar(baseData({ conversationExists: false, companionId: null, defaultCompanionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }] }));
+    await view.findByRole("button", { name: "Conversation actions" });
+    expect(view.queryByText("Sprout")).toBeNull();
   });
 
   test("the companion pill shows companion activity without reserving a large media slot", async () => {
