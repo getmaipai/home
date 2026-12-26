@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db } from "@/db";
-import { __setLoginProbeForTests } from "@/lib/codingAccounts";
+import { __setLoginProbeForTests, detectLogin } from "@/lib/codingAccounts";
 import { __setLoginSpawnerForTests, __setLoginTimingForTests, cancelConnect, connectState, startConnect, type Spawner } from "@/lib/codingOutsideLogin";
 import { __setPersonHomeRootForTests, personAgentEnv } from "@/lib/codingPersonHome";
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
@@ -14,7 +14,7 @@ import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
 import { acpFailureOf } from "@/lib/codingAcp";
 import { resumeAfterReconnect } from "@/lib/codingReconnect";
-import { RESUME_MESSAGE, setCodingRuntime, submitTurn, turnFinished, type CodingAgent } from "@/lib/codingTurns";
+import { RESUME_MESSAGE, registerCodingAgent, setCodingRuntime, submitTurn, turnFinished, type CodingAgent } from "@/lib/codingTurns";
 import { TestClient } from "./client";
 import { input, person, settled, startRig } from "./codingRig";
 
@@ -82,7 +82,7 @@ describe("sign in on a headless hub", () => {
       const s = stub({ writeLogin }); __setLoginSpawnerForTests(s.spawner);
       const a = person("adult"); await startConnect(a.id, "codex"); s.finish(exit); await tick();
       const v = connectState(a.id, "codex");
-      expect(v.state).toBe("failed"); expect(v.message).toMatch(/did not finish.*Connect again/s); expect(v.url).toBeNull(); expect(v.code).toBeNull();
+      expect(v.state).toBe("failed"); expect(v.message).toMatch(/did not finish.*Connect.*try again/s); expect(v.url).toBeNull(); expect(v.code).toBeNull();
     }
   });
   test("no link in time: failed with a plain message and the program is stopped", async () => {
@@ -131,10 +131,10 @@ function allRows(): unknown[] {
 describe("a login that expires mid-turn", () => {
   test("the turn stops cleanly with a distinct reconnect state (not a generic failure), and after reconnecting the session resumes in the same session", async () => {
     __setLoginProbeForTests(probeByConfigHome); setOutsideCredentialCheck(accountsCredentialCheck);
-    const a = person("adult"); writeFileSync(join(personAgentEnv(a.id).CODEX_HOME!, "auth.json"), "x");
+    const a = person("adult"); writeFileSync(join(personAgentEnv(a.id).CODEX_HOME!, "auth.json"), "x"); await detectLogin(a, "codex", { fresh: true });
     const sent: string[] = []; let expired = true;
     const agent: CodingAgent = { runTurn: async ({ message }) => { sent.push(message); if (expired) throw Object.assign(new Error("Authentication required"), { reason: "outside_login" }); return { modelId: "m" }; } };
-    setCodingRuntime({ agent, sandbox: rig.sandbox.sandbox });
+    setCodingRuntime({ agent, sandbox: rig.sandbox.sandbox }); registerCodingAgent("codex", agent);
     const s = createCodingSession(a, input({ worker: "codex" }));
     await turnFinished(submitTurn(a, s.id, "fix the thermostat").turn_id);
     const failed = getCodingSession(a, s.id)!;
