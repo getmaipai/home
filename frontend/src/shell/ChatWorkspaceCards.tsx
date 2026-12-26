@@ -3,9 +3,10 @@ import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@maipai/ui/src/dashboard/components/ui/card";
 import { Button } from "@maipai/ui/src/ui/button";
+import { useCodeSessionLive } from "@/apps/code/useCodeSessionLive";
 import { codeApi, type CodeMessage } from "@/apps/code/codeApi";
 import type { ApplyPlan } from "@/apps/code/codeApi";
-import { isBusy, approvalWords, questionChoices } from "@/apps/code/codeTranscript";
+import { approvalWords, questionChoices } from "@/apps/code/codeTranscript";
 import { useChatWorkspace } from "./chatWorkspacePane";
 import { ChatWorkspaceFooter } from "./ChatWorkspaceFooter";
 
@@ -23,8 +24,9 @@ function ChatWorkspaceRequests({ person }: { person: Person }) {
   const adult = person.age_band === "adult" || person.ageBand === "adult" || person.role === "adult";
   const [draft, setDraft] = useState("");
   const [applyPlan, setApplyPlan] = useState<ApplyPlan | null>(null);
-  const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: adult && !!sessionId, retry: false, refetchInterval: (q) => q.state.data && isBusy(q.state.data.session.state) ? 1000 : 6000 });
-  const transcript = useQuery({ queryKey: ["code-messages", sessionId, "tail"], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: adult && !!sessionId, retry: false, refetchInterval: 1000 });
+  const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: adult && !!sessionId, retry: false, refetchInterval: false });
+  const transcript = useQuery({ queryKey: ["code-messages", sessionId, "tail"], queryFn: async () => (await codeApi.messagePage(sessionId!, undefined, 50)).messages, enabled: adult && !!sessionId, retry: false, refetchInterval: false });
+  useCodeSessionLive(sessionId, adult);
   if (!adult || !sessionId || !view.data) return null;
   const messages: CodeMessage[] = transcript.data ?? [];
   const waiting = messages.flatMap((message) => message.parts).reverse().find((part) => part.type === "approval" && part.status === "pending" || part.type === "question" && part.answered === undefined);

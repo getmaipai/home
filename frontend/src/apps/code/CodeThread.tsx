@@ -39,6 +39,7 @@ import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots"
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
+import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
 import { CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { CodeComposerContexts } from "./codeShared";
@@ -393,8 +394,18 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
+  // P2-T5-F3: only the newest rows are drawn; "earlier" first widens this window, then asks the hub for an older page.
+  const [rowBudget, setRowBudget] = useState(THREAD_ROW_BUDGET);
+  useEffect(() => { setRowBudget(THREAD_ROW_BUDGET); }, [sessionId]);
+  const allRows = useMemo(() => toThreadMessages(messages, running, state.failure !== null, sessionId), [messages, running, state.failure, sessionId]);
+  const windowed = useMemo(() => windowThreadMessages(allRows, rowBudget), [allRows, rowBudget]);
+  const shownRows = windowed.rows;
+  const earlierOptions = useMemo<ThreadEarlierOptions | undefined>(() => earlier || windowed.hidden > 0 ? {
+    hasEarlier: windowed.hidden > 0 || (earlier?.hasEarlier ?? false), loading: earlier?.loading ?? false,
+    onLoad: () => { if (windowed.hidden > 0) setRowBudget((n) => n + THREAD_ROW_BUDGET); else earlier?.onLoad(); },
+  } : undefined, [earlier, windowed.hidden]);
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
-    messages: useMemo(() => toThreadMessages(messages, running, state.failure !== null, sessionId), [messages, running, state.failure, sessionId]),
+    messages: shownRows,
     isRunning: running,
     convertMessage: (m) => m,
     onNew: async (message: AppendMessage) => {
@@ -454,7 +465,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section> : null}
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body">
-        <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded), composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />
+        <Thread tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded), composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
       </MentionsContext.Provider>
       </CodeComposerContexts>

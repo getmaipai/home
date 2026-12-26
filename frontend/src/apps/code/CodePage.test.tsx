@@ -372,9 +372,9 @@ describe("the Code app page", () => {
     expect(read("./NewSession.tsx")).not.toMatch(/"GitHub" : "Gitea"\}`/);
   });
   test("polling backs off: 5 s in view, a minute when hidden, doubling after failures up to a minute", () => {
-    expect(pollDelay({ hidden: false, failures: 0 })).toBe(5000);
+    expect(pollDelay({ hidden: false, failures: 0 })).toBe(30_000);
     expect(pollDelay({ hidden: true, failures: 0 })).toBe(60_000);
-    expect(pollDelay({ hidden: false, failures: 2 })).toBe(20_000);
+    expect(pollDelay({ hidden: false, failures: 1 })).toBe(60_000);
     expect(pollDelay({ hidden: false, failures: 9 })).toBe(60_000);
   });
 });

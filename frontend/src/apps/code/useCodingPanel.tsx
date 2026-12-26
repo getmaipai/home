@@ -3,17 +3,17 @@ import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { codeApi, type CodeSession } from "./codeApi";
 import { codeErrorLine } from "./codeShared";
-import { isBusy, activityOf, changesTabTarget, type SessionActivity } from "./codeTranscript";
+import { activityOf, changesTabTarget, type SessionActivity } from "./codeTranscript";
 import type { CodeMessage } from "./codeApi";
 import { ChangesTab, FilesTab, NotesTab, PlanTab } from "./SessionTabs";
 import { ActivityTab } from "./ActivityTab";
 
 export function useCodingPanel(sessionId: string, messages: CodeMessage[] = []) {
   const queryClient = useQueryClient();
-  const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId), retry: false, refetchInterval: (q) => q.state.data && isBusy(q.state.data.session.state) ? 1000 : false, refetchIntervalInBackground: true });
+  const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId), retry: false, refetchInterval: false });
   const session = view.data?.session;
   const storage = useQuery({ queryKey: ["code-storage"], queryFn: codeApi.storage, retry: false, staleTime: 30_000 });
-  const context = useQuery({ queryKey: ["code-context", sessionId], queryFn: () => codeApi.context(sessionId), retry: false, refetchInterval: (q) => q.state.data && session && isBusy(session.state) ? 4000 : 20000 });
+  const context = useQuery({ queryKey: ["code-context", sessionId], queryFn: () => codeApi.context(sessionId), retry: false, refetchInterval: false });
   const [changesPath, setChangesPath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

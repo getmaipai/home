@@ -51,7 +51,7 @@ export function useCodeFilteredList({ enabled, query, needsYouOnly, includeArchi
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor,
     enabled,
-    // 5 s in view, a minute hidden, doubling after a failure: the cadence of the Code list.
+    // 30 s in view (the open session refreshes the list from its stream), a minute hidden, doubling after a failure: the cadence of the Code list.
     refetchInterval: (q) => pollDelay({ hidden: typeof document !== "undefined" && document.hidden, failures: q.state.fetchFailureCount + q.state.errorUpdateCount }),
     refetchIntervalInBackground: true, retry: false,
   });

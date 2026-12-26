@@ -16,6 +16,7 @@ import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ApiError } from "@/lib/api";
+import { unsettled, withPending, type PendingMessage } from "./threadWindow";
 import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
@@ -59,9 +60,10 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const phone = useBreakpoint().tier === "phone";
-  const view = useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), retry: false, refetchInterval: (q) => q.state.data && isBusy(q.state.data.session.state) ? 1000 : pollDelay({ hidden: typeof document !== "undefined" && document.hidden, failures: q.state.errorUpdateCount }, 6000), refetchIntervalInBackground: true });
-  // W2-E: the transcript opens on its last TRANSCRIPT_PAGE messages. The window lives in this one cache entry: earlier pages prepend into it, polling appends, and a refetch keeps what was loaded.
+  // P2-T5-F1: the shared session stream refreshes the view; only a stream that cannot connect falls back to polling.
   const [streamFallback, setStreamFallback] = useState(false);
+  const view = useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), retry: false, refetchInterval: (q) => !streamFallback ? false : q.state.data && isBusy(q.state.data.session.state) ? 1000 : pollDelay({ hidden: typeof document !== "undefined" && document.hidden, failures: q.state.errorUpdateCount }, 6000), refetchIntervalInBackground: true });
+  // W2-E: the transcript opens on its last TRANSCRIPT_PAGE messages. The window lives in this one cache entry: earlier pages prepend into it, polling appends, and a refetch keeps what was loaded.
   const messages = useQuery({ queryKey: ["code-messages", id], queryFn: async () => {
     const page = await codeApi.messagePage(id, undefined, TRANSCRIPT_PAGE);
     return refreshWindow(queryClient.getQueryData<TranscriptWindow>(["code-messages", id]), { messages: page.messages, hasEarlier: page.has_earlier });
@@ -70,7 +72,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
     queryClient.setQueryData<TranscriptWindow>(["code-messages", id], (old) => old ? { ...old, messages: mergeMessages(old.messages, [message]) } : old);
   }, [id, queryClient]);
   const reportStreamFallback = useCallback((enabled: boolean) => setStreamFallback(enabled), []);
-  useSessionStream(id, messages.data?.messages.at(-1)?.seq ?? 0, onStreamMessage, reportStreamFallback);
+  useSessionStream(id, messages.data?.messages.at(-1)?.seq ?? 0, onStreamMessage, reportStreamFallback, messages.data !== undefined);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [surface, setSurface] = useState<"chat" | "terminal">("chat");
   // A session opens on its chat, whatever the last one was left on.
@@ -137,7 +139,10 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const attached: CodeMessage[] = embedded && !own.some((m) => m.role === "system" && m.parts.some((p) => p.type === "notice")) ? [{ id: `attached-${id}`, seq: -1, role: "system", created_at: own[0]?.created_at ?? new Date(0).toISOString(), parts: [{ type: "notice", text: "" }] }] : [];
   // Only the turns from before the work started; the chat's own copy of what the session did is already in the session.
   const before = lead.filter((m) => own.length === 0 || Date.parse(m.created_at) < Date.parse(own[0]!.created_at));
-  const list = [...before, ...attached, ...own].filter((m) => !m.parts.every((p) => p.type === "usage"));
+  // P2-T5-F2: what the person just sent is drawn at once; the hub's copy replaces it when it arrives.
+  const [pending, setPending] = useState<PendingMessage[]>([]);
+  useEffect(() => { if (pending.length > 0) { const open = unsettled(messages.data?.messages ?? [], pending); if (open.length !== pending.length) setPending(open); } }, [messages.data, pending]);
+  const list = [...before, ...attached, ...withPending(own, pending)].filter((m) => !m.parts.every((p) => p.type === "usage"));
   const panel = useCodingPanel(id, list);
   const { tabs, openChanges } = panel;
   const session = view.data?.session;
@@ -229,7 +234,8 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
-            onSend={(message) => run(() => codeApi.send(id, message), i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." }))}
+            onSend={(message) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
+              return run(async () => { try { await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
             state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: stageStart(list, now) } : null,

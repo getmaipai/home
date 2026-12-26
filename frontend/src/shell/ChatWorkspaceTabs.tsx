@@ -21,7 +21,7 @@ export const ChatWorkspaceTabs = memo(function ChatWorkspaceTabs({ sessionId }: 
   const onStreamMessage = useCallback((message: CodeMessage) => {
     queryClient.setQueryData<{ messages: CodeMessage[]; hasEarlier: boolean }>(["code-messages", sessionId], (old) => old ? { ...old, messages: mergeMessages(old.messages, [message]) } : old);
   }, [queryClient, sessionId]);
-  useSessionStream(sessionId, messages.data?.messages.at(-1)?.seq ?? 0, onStreamMessage);
+  useSessionStream(sessionId, messages.data?.messages.at(-1)?.seq ?? 0, onStreamMessage, undefined, messages.data !== undefined);
   const panel = useCodingPanel(sessionId, messages.data?.messages ?? []);
   // Same query key as the panel, so this shares its cache entry: the live terminal is offered only when the hub says this person may open it.
   const view = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId), retry: false, refetchInterval: false });

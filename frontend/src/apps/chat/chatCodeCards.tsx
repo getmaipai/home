@@ -19,20 +19,22 @@ import { whereWords } from "@/apps/code/SessionRow";
 import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { codeApi, type CodeMessage, type CodePart, type CodeState } from "@/apps/code/codeApi";
 import { errorLine } from "@/lib/hubReachability";
+import { useCodeSessionLive } from "@/apps/code/useCodeSessionLive";
 import { approvalWords, computerWords, isBusy, questionChoices, stateWord } from "@/apps/code/codeTranscript";
 
 export type CodeSessionPart = { session_id: string };
 
 const ShieldIcon = getIcon("shield-check");
 
-const interval = (state: CodeState | undefined): number | false => (state === undefined ? false : isBusy(state) ? 2000 : state === "needs_you" ? 4000 : false);
+// P2-T5-F1: no timer here; the session's one shared stream (codeSessionStore) refreshes these queries when something happens.
 
 /** The session as its owner sees it; anyone else gets 404 and every card draws nothing. */
 function useSession(id: string) {
-  return useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), enabled: id !== "", retry: false, refetchInterval: (q) => interval(q.state.data?.session.state) });
+  useCodeSessionLive(id === "" ? null : id);
+  return useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), enabled: id !== "", retry: false, refetchInterval: false });
 }
 function useMessages(id: string, state: CodeState | undefined) {
-  return useQuery({ queryKey: ["code-chat-messages", id, state], queryFn: () => codeApi.messages(id), retry: false, enabled: state !== undefined, refetchInterval: () => interval(state) });
+  return useQuery({ queryKey: ["code-chat-messages", id, state], queryFn: () => codeApi.messages(id), retry: false, enabled: state !== undefined, refetchInterval: false });
 }
 function useRefresh(id: string): () => Promise<void> {
   const client = useQueryClient();
@@ -144,7 +146,7 @@ export const CodeAttachedRender: DataMessagePartComponent<CodeSessionPart> = ({ 
 export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
   const navigate = useNavigate();
   const client = useQueryClient();
-  const list = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 5000 });
+  const list = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 30_000 });
   const helpers = (Array.isArray(list.data) ? list.data : []).filter((s) => s.parent_session_id === data.session_id);
   const waiting = helpers.filter((h) => h.state === "needs_you");
   const texts = useQueries({ queries: waiting.map((h) => ({ queryKey: ["code-chat-messages", h.id, h.state], queryFn: () => codeApi.messages(h.id), retry: false })) });

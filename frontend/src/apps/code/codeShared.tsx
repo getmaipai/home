@@ -14,7 +14,8 @@ export function codeErrorLine(error: unknown, fallback: string): string {
 }
 
 /** How long to wait before asking for a list again: 5 s while the tab is in view, a minute when it is hidden, and doubling (up to a minute) after each failure. */
-export function pollDelay({ hidden, failures }: { hidden: boolean; failures: number }, base = 5000): number {
+// P2-T5-F1: the open session refreshes the list from its stream (codeSessionStore); this is only the safety net for sessions running elsewhere.
+export function pollDelay({ hidden, failures }: { hidden: boolean; failures: number }, base = 30_000): number {
   if (hidden) return 60_000;
   return Math.min(60_000, base * 2 ** Math.max(0, failures));
 }
