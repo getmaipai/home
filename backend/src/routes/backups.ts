@@ -269,13 +269,14 @@ backupsRoutes.openapi(removeSmbTargetRoute, (c) => {
 const MAX_RECEIVED_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
 backupsRoutes.post("/received", requireAuth, bodyLimit({ maxSize: MAX_RECEIVED_BACKUP_BYTES + 64 * 1024 }), async (c) => {
   const actor = c.get("person");
-  const activityId = `import:${crypto.randomUUID()}`;
-  createJob({ id: activityId, kind: "import", startedBy: actor.id, forPerson: actor.id, title: "Import backup", state: "running", progress: { phase: "receiving" }, conversationId: null, resultRef: null, waitingReason: null, errorKind: null, raw: null, provenance: { producer: "received_backup", legacy: "POST /api/backups/received remains readable through 2026-10-13" } });
   const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
   const file = body.file;
   const deviceId = body.deviceId;
-  if (!(file instanceof File)) { updateJob(activityId, { state: "failed", errorKind: "failed" }); return c.json({ error: "a file is required" }, 400); }
-  if (typeof deviceId !== "string" || !deviceId) { updateJob(activityId, { state: "failed", errorKind: "failed" }); return c.json({ error: "deviceId is required" }, 400); }
+  if (!(file instanceof File)) return c.json({ error: "Choose a backup file to import." }, 400);
+  if (typeof deviceId !== "string" || !deviceId) return c.json({ error: "Send the device this backup came from, then try again." }, 400);
+
+  const activityId = `import:${crypto.randomUUID()}`;
+  createJob({ id: activityId, kind: "import", startedBy: actor.id, forPerson: actor.id, title: "Import backup", state: "running", progress: { phase: "receiving" }, conversationId: null, resultRef: null, waitingReason: null, errorKind: null, raw: null, provenance: { producer: "received_backup", legacy: "POST /api/backups/received remains readable through 2026-10-13" } });
 
   const device = db.select({ personId: devicesTable.personId }).from(devicesTable).where(eq(devicesTable.id, deviceId)).get();
   if (!device || device.personId !== actor.id) { updateJob(activityId, { state: "failed", errorKind: "failed" }); return c.json({ error: "no such device (or it isn't yours)" }, 404); }
