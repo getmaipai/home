@@ -1,18 +1,53 @@
-// The Claude Code worker's own routes, /api/code/workers/claude-code: the model and effort chosen for a session. What the program offers is read from the program itself
-// (recorded with the session's first turn), never listed here. Adults only, and only a person who connected their own Claude account; no route returns a login or a key.
+// The Claude Code worker's own routes, /api/code/workers/claude-code: what the program offers before a session exists (options), and the model and effort
+// chosen for a session. What the program offers is read from the program itself (lib/codingWorkers/claudeCodeOffer.ts, and the session's first turn), never listed here. Adults only, and only a person who connected their own Claude account; no route returns a login or a key.
 import { createRoute, z } from "@hono/zod-openapi";
+import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isOutsideAgentAudience } from "@/lib/audience";
 import { acpChoicesOf, contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow, setWorkerChoice, workerChoiceOf } from "@/lib/codingSessions";
-import { claudeContextNote } from "@/lib/codingWorkers/claudeCode";
+import { limitsFor } from "@/lib/codingAccounts";
+import { CLAUDE_LIMIT_LABEL, claudeContextNote } from "@/lib/codingWorkers/claudeCode";
+import { readClaudeOffer } from "@/lib/codingWorkers/claudeCodeOffer";
 import type { PersonRow } from "@/types";
 
 export const codingClaudeCodeRoutes = apiRouter();
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found" };
 const refusal = (person: PersonRow): string | null => !isOutsideAgentAudience(person) ? "Only adults can use an outside coding agent. Ask an adult in your home."
   : !outsideCredentialReady(person.id, "claude-code") ? outsideSetupLine("claude-code") : null;
+
+let offerSource: Parameters<typeof readClaudeOffer>[1] | null = null;
+/** Tests point the offer at a stand-in adapter. */
+export function __setClaudeOfferSourceForTests(source: Parameters<typeof readClaudeOffer>[1] | null): void { offerSource = source; }
+/** The empty folder the program is started in to read its lists: one per person, used again each time, so asking often leaves nothing behind. */
+const offerFolder = (personId: string): string => { const dir = join(tmpdir(), "maipai-claude-offer", personId.replace(/[^a-zA-Z0-9_-]/g, "_")); mkdirSync(dir, { recursive: true, mode: 0o700 }); return dir; };
+/** The weekly limit last reported for this person, in the shape the Codex options route answers. No five hour meter for Claude Code. */
+const limitsOf = (person: PersonRow) => {
+  const week = limitsFor(person).claude_code?.seven_day; if (!week) return null;
+  return { windows: [{ window: "seven_day", label: CLAUDE_LIMIT_LABEL.seven_day!, used_percent: week.used_percent, window_minutes: 10080, resets_at: week.resets_at }], exhausted: week.used_percent >= 100 };
+};
+const OfferChoice = z.object({ id: z.string(), name: z.string(), description: z.string().optional() });
+const Limits = z.object({ windows: z.array(z.object({ window: z.string(), label: z.string(), used_percent: z.number(), window_minutes: z.number().nullable(), resets_at: z.string().nullable() })), exhausted: z.boolean() }).nullable();
+const Offer = z.object({
+  state: z.enum(["ready", "not_signed_in", "not_installed", "wrong_version", "not_responding"]),
+  /** What went wrong and what to do when the state is not ready. */
+  line: z.string().nullable(),
+  models: z.array(OfferChoice), efforts: z.array(OfferChoice), current: z.object({ model: z.string().nullable(), effort: z.string().nullable() }), limits: Limits,
+});
+const optionsR = createRoute({
+  method: "get", path: "/options", tags: ["Code"], summary: "The models, effort levels and weekly limit Claude Code offers this person, read from the Claude Code program itself", middleware: [requireAuth] as const,
+  request: { query: z.object({ fresh: z.enum(["1"]).optional() }) },
+  responses: { 200: { content: { "application/json": { schema: Offer } }, description: "The program's own lists. A state other than ready comes with a line that says what to do." }, ...errorResponses(errors) },
+});
+codingClaudeCodeRoutes.openapi(optionsR, async (c) => {
+  const person = c.get("person"); const no = refusal(person); if (no) return c.json({ error: no }, 403);
+  const offer = await readClaudeOffer(person.id, { ...(offerSource ?? { cwd: offerFolder(person.id) }), fresh: c.req.valid("query").fresh === "1" });
+  return c.json({ state: offer.state, line: offer.line, models: offer.models, efforts: offer.efforts, current: offer.current, limits: limitsOf(person) }, 200);
+});
+
 const sessionIdParam = z.object({ id: z.string().regex(/^csess-[a-z0-9]{6,}$/) });
 const Choice = z.object({ id: z.string(), name: z.string() });
 const View = z.object({
