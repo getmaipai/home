@@ -44,7 +44,8 @@ describe("a live coding thread on a phone", () => {
     const local = await view.findByRole("menuitemradio", { name: /Local coder/ });
     fireEvent.click(local);
     await waitFor(() => expect(view.getAllByText("Level").length).toBeGreaterThan(0));
-    expect(view.getByText("Standard")).toBeTruthy();
+    // Standard shows twice: once as the meta row's own Level control, once in the sheet.
+    expect(view.getAllByText("Standard").length).toBeGreaterThan(0);
     expect(view.getByText("Boost")).toBeTruthy();
     expect(view.queryByText("Max")).toBeNull();
   });
