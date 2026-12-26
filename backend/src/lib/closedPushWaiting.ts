@@ -105,6 +105,7 @@ export function waitingFor(person: PersonRow, nowMs = Date.now()): WaitingItem[]
 
 /** The phone showed these alerts: only the named ids, only this person's own coding alerts, are hidden from the next ask. Returns how many were marked. */
 export function markWaitingSeen(person: PersonRow, ids: readonly string[], nowMs = Date.now()): number {
+  sweepSeen(nowMs);
   if (ids.length === 0) return 0;
   const mine = seenFor(person.id, nowMs);
   const own = db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)

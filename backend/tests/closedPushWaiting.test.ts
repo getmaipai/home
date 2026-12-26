@@ -13,7 +13,7 @@ import { listPending, trigger } from "@/lib/notifications";
 import { createCodingSession } from "@/lib/codingSessions";
 import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { __setClosedPushSenderForTests, __setClosedPushKeysForTests } from "@/lib/closedBrowserPush";
-import { __seenCountForTests, markWaitingSeen, WAITING_WINDOW_MS } from "@/lib/closedPushWaiting";
+import { __resetClosedPushSeenForTests, __seenCountForTests, markWaitingSeen, WAITING_WINDOW_MS } from "@/lib/closedPushWaiting";
 import { generateVapidKeys } from "@/lib/webPush";
 import type { PersonRow } from "@/types";
 import { TestClient } from "./client";
@@ -22,7 +22,7 @@ import { input, startRig } from "./codingRig";
 const WAITING = "/api/notifications/closed-push/waiting";
 const SEEN = "/api/notifications/closed-push/seen";
 let rig: ReturnType<typeof startRig>;
-beforeEach(() => { rig = startRig(); __setClosedPushKeysForTests(generateVapidKeys()); __setClosedPushSenderForTests(async () => new Response(null, { status: 201 })); });
+beforeEach(() => { rig = startRig(); __resetClosedPushSeenForTests(); __setClosedPushKeysForTests(generateVapidKeys()); __setClosedPushSenderForTests(async () => new Response(null, { status: 201 })); });
 afterEach(() => { rig.restore(); __setClosedPushSenderForTests(); });
 
 async function signed(role: "owner" | "adult" | "teen" | "child", name: string) {
@@ -96,7 +96,7 @@ describe("GET /api/notifications/closed-push/waiting", () => {
     for (const role of ["teen", "child"] as const) {
       const minor = await signed(role, role === "teen" ? "Marlow" : "Nova");
       const at = new Date().toISOString();
-      db.insert(grants).values({ id: `grant-${role}`, person: minor.person.id, action: "use:code", effect: "allow", grantedByPersonId: minor.person.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+      db.insert(grants).values({ id: `grant-${role}abcdef`, person: minor.person.id, action: "use:code", effect: "allow", grantedByPersonId: minor.person.id, createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
       invalidatePass(minor.person.id);
       await trigger("coding.needs_you", { session: "csess-abcdef12", kind: "question" }, { personId: minor.person.id });
       const res = await minor.client.get(WAITING);
