@@ -6,7 +6,9 @@
 from="${1:-}"; to="${2:-}"; out="${3:-}"
 cmd="${MAIPAI_SHIP_NOTES_CMD:-$(dirname "$0")/release-notes.sh}"
 if [[ -z "$from" || -z "$to" || -z "$out" ]]; then echo "ship notes: warning, usage is ship-notes.sh <from-tag> <to-tag> <out-dir>; no note written" >&2; exit 0; fi
-if ! ( perl -e 'alarm 20; exec { $ARGV[0] } @ARGV or exit 127' "$cmd" "$from" "$to" --out-dir "$out" >/dev/null 2>&1 ); then
-  echo "ship notes: warning, the release note for $to was not written (the ship is not affected; run scripts/release-notes.sh $from $to later)" >&2
+err_f="$(mktemp)"; trap 'rm -f -- "$err_f"' EXIT
+if ! ( perl -e 'alarm 20; exec { $ARGV[0] } @ARGV or exit 127' "$cmd" "$from" "$to" --out-dir "$out" >/dev/null 2>"$err_f" ); then
+  why="$(grep -v '^[[:space:]]*$' "$err_f" 2>/dev/null | tail -n 1)"
+  echo "ship notes: warning, the release note for $to was not written${why:+ (last error: $why)} (the ship is not affected; run scripts/release-notes.sh $from $to later)" >&2
 fi
 exit 0
