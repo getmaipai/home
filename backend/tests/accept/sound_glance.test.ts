@@ -27,6 +27,7 @@ beforeAll(async () => {
   const device = devices.find((d) => d.kind === "robot");
   expect(device, JSON.stringify(devices)).toBeDefined();
   expect((await owner.put("/api/settings", { scope: `device:${device!.id}`, key: "device.ambient", value: "continual" })).status).toBe(200);
+  expect((await owner.put("/api/settings", { scope: `device:${device!.id}`, key: "robot.answer_when_addressed", value: false })).status).toBe(200); // the spoken line never says the robot's name
   deviceToken = paired.deviceToken;
   robot = await RobotProcess.start({ homeUrl: home.base, deviceToken: paired.deviceToken, mic: wavWithBursts(60, [{ at: BARK_AT, seconds: 0.6 }]) });
 }, 240_000);
