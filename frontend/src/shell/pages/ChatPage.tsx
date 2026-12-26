@@ -2100,7 +2100,7 @@ export function ChatPage({ person }: { person: Roster }) {
                 <CompanionSpeechContext.Provider value={{ isSpeaking, liveVoiceListening: voiceSession.mode === "listening" }}>
                 {requestedConversationId && requestedConversationId === unopenableConversationId ? (
                   <p data-slot="chat-missing-conversation" role="status" className="px-4 pt-2 text-center text-supporting text-muted-foreground">
-                    {i18n._({ id: "That conversation is gone.", message: "That conversation is gone." })} <Link to="/chat" className="underline underline-offset-2">{i18n._({ id: "Start a new chat", message: "Start a new chat" })}</Link>
+                    {i18n._({ id: "This chat could not be found.", message: "This chat could not be found." })} <Link to="/chat" className="underline underline-offset-2">{i18n._({ id: "Start a new chat", message: "Start a new chat" })}</Link>
                   </p>
                 ) : null}
                 {embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
