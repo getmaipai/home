@@ -7,6 +7,7 @@ import { conversations } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
 import { matchQueryFor } from "@/lib/conversationHistory";
 import { workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
+import { codingSearchAdmitted, searchCodingTurns } from "@/lib/codingTranscriptSearch";
 import type { PersonRow } from "@/types";
 
 export const CHAT_SEARCH_MAX_RESULTS = 30;
@@ -55,6 +56,8 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
 
   // Titles: only on the first page, every typed word must be in the title.
   let chats: ChatSearchChat[] = [];
+  // P3-FO-16: coding sessions are searched only for a person Code admits now (an adult); a coding-off household, a denied person, a teen and a child get no coding hits and no error.
+  const codeOk = codingSearchAdmitted(actor);
   const only = options.conversationId; // CODE-09: find in session, one of the caller's own chats; no title rows
   if (offset === 0 && !only) {
     const words = fold(text).split(/\s+/).filter(Boolean);
@@ -62,7 +65,7 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
       .where(and(eq(conversations.personId, actor.id), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
       .all()
       .filter((row) => row.title && words.every((word) => fold(row.title!).includes(word)))
-      .filter((row) => !row.codingSessionId || audienceBand(actor) === "adult"); // CODE-08 C7: a demoted owner finds no workspace chat
+      .filter((row) => !row.codingSessionId || codeOk); // CODE-08 C7: a demoted owner finds no workspace chat; P3-FO-16: nor does anyone Code does not admit
     const trashed = workspaceSessionsInTrash(own.map((row) => row.codingSessionId));
     chats = own
       .filter((row) => !row.codingSessionId || !trashed.has(row.codingSessionId))
@@ -90,7 +93,8 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
         AND c.status <> 'deleted' AND c.mode <> 'temporary'
         AND ct.status = 'done' AND ct.plugin_id IS NOT 'film'
         AND NOT EXISTS (SELECT 1 FROM conversation_turns s WHERE s.conversation_id = ct.conversation_id AND s.supersedes = ct.id)
-        ${minor ? "AND ct.safety_flagged = 0 AND ct.safety_action <> 'refuse' AND ct.crisis_signal = 0 AND c.coding_session_id IS NULL" : ""}
+        ${minor ? "AND ct.safety_flagged = 0 AND ct.safety_action <> 'refuse' AND ct.crisis_signal = 0" : ""}
+        ${codeOk ? "" : "AND c.coding_session_id IS NULL"}
       ORDER BY ct.created_at DESC, ct.rowid DESC
       LIMIT ? OFFSET ?`,
   ).all(...[fts, actor.id, actor.id, ...(only ? [only] : []), limit + 1, offset] as [string, ...Array<string | number>]) as Row[];
@@ -113,5 +117,8 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
         snippet: partsOf(inUser ? row.userSnippet : row.replySnippet),
       };
     });
-  return { chats, messages, next_offset: more ? offset + limit : null };
+  // P3-FO-16: the first page also lists coding turns the copy has not reached yet, merged by time; later pages come from the full-text index alone.
+  const uncopied = codeOk && offset === 0 ? searchCodingTurns(actor, text, only ? { conversationId: only } : {}) : [];
+  const merged = uncopied.length ? [...messages, ...uncopied].sort((a, b) => b.created_at.localeCompare(a.created_at)) : messages;
+  return { chats, messages: merged, next_offset: more ? offset + limit : null };
 }

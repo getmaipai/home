@@ -42,6 +42,7 @@ import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { sessionHandoff } from "@/lib/codingHandoff";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
+import { exportCodingSession } from "@/lib/codingTranscriptExport";
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -423,6 +424,18 @@ const changesR = createRoute({
 });
 codingSessionsRoutes.openapi(changesR, async (c) => {
   try { return c.json(await sessionChanges(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+// P3-FO-16: the session as a Markdown file the owner saves. Plain route like the chat export (a file, not JSON); owner only, redacted, never cached.
+codingSessionsRoutes.get("/:id/export", requireAuth, (c) => {
+  const id = c.req.param("id");
+  if (!sessionIdParam.shape.id.safeParse(id).success) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  const result = exportCodingSession(c.get("person"), id);
+  if (!result.ok) return c.json({ error: result.error }, result.status);
+  c.header("Content-Type", result.contentType);
+  c.header("Content-Disposition", `attachment; filename="${result.filename}"`);
+  c.header("Cache-Control", "private, no-store");
+  return c.body(result.body);
 });
 
 const handoffR = createRoute({
