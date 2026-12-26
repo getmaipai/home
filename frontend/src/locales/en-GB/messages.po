@@ -1436,8 +1436,8 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:17
-msgid "{percent}% of the {limit} used"
+#: src/shell/composer/workerUsage.ts:42
+msgid "{percent}% of the {window} limit used"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1976,6 +1976,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:48
 msgid "setting.alarms.snooze_minutes.option_label.5"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/workerUsage.ts:42
+msgid "5 hour"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:23
+msgid "5 hour limit"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4969,7 +4979,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:89
 #: src/shell/composer/composerPick.ts:92
-#: src/shell/composer/composerPickerGroups.ts:52
+#: src/shell/composer/composerPickerGroups.ts:59
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -13017,7 +13027,7 @@ msgid "Effects"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:32
+#: src/shell/composer/composerPickerGroups.ts:38
 msgid "Effort"
 msgstr ""
 
@@ -20215,7 +20225,7 @@ msgstr ""
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:47
 #: src/shell/ChatWorkspaceControls.tsx:57
-#: src/shell/composer/composerPickerGroups.ts:31
+#: src/shell/composer/composerPickerGroups.ts:37
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr ""
@@ -23229,7 +23239,7 @@ msgid "Mode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:31
+#: src/shell/composer/composerPickerGroups.ts:37
 #: src/shell/library/LibraryViewer.tsx:160
 #: src/shell/pages/EnginesPage.tsx:40
 msgid "Model"
@@ -26766,7 +26776,7 @@ msgid "On this device only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:53
+#: src/shell/composer/composerPickerGroups.ts:60
 msgid "On this Home"
 msgstr ""
 
@@ -27664,7 +27674,7 @@ msgid "setting.coding.max_external_sessions.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:54
+#: src/shell/composer/composerPickerGroups.ts:61
 msgid "Outside agents"
 msgstr ""
 
@@ -28071,7 +28081,7 @@ msgid "area.Performance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:34
+#: src/shell/composer/composerPickerGroups.ts:40
 msgid "Permissions"
 msgstr ""
 
@@ -31009,6 +31019,11 @@ msgid "Reset to the synth"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/composer/workerUsage.ts:43
+msgid "Resets {when}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/EnginesHealthBody.tsx:30
 msgid "Resolved {date}"
 msgstr ""
@@ -33520,7 +33535,7 @@ msgid "setting.podcasts.skip.sponsor.default.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:21
+#: src/shell/composer/composerPickerGroups.ts:27
 msgid "Set up"
 msgstr ""
 
@@ -43174,9 +43189,19 @@ msgid "Weekends"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/composer/workerUsage.ts:42
+msgid "weekly"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:111
 #: src/shell/pages/status/StatusBoard.tsx:111
 msgid "Weekly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:23
+msgid "Weekly limit"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -45191,7 +45216,7 @@ msgid "setting.notifications.read_aloud.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:52
+#: src/shell/composer/composerPickerGroups.ts:59
 msgid "your companion decides"
 msgstr ""
 

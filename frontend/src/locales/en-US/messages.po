@@ -1440,9 +1440,9 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr "{ok} of {total} updated. {failed} did not work."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:17
-msgid "{percent}% of the {limit} used"
-msgstr "{percent}% of the {limit} used"
+#: src/shell/composer/workerUsage.ts:42
+msgid "{percent}% of the {window} limit used"
+msgstr "{percent}% of the {window} limit used"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusApps.tsx:82
@@ -1981,6 +1981,16 @@ msgstr "4 beats (one bar)"
 #: src/lib/settingCopy.generated.ts:48
 msgid "setting.alarms.snooze_minutes.option_label.5"
 msgstr "5"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/workerUsage.ts:42
+msgid "5 hour"
+msgstr "5 hour"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:23
+msgid "5 hour limit"
+msgstr "5 hour limit"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/TwoStepSignInSection.tsx:48
@@ -4972,7 +4982,7 @@ msgstr "Authenticator setup QR code"
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:89
 #: src/shell/composer/composerPick.ts:92
-#: src/shell/composer/composerPickerGroups.ts:52
+#: src/shell/composer/composerPickerGroups.ts:59
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -13020,7 +13030,7 @@ msgid "Effects"
 msgstr "Effects"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:32
+#: src/shell/composer/composerPickerGroups.ts:38
 msgid "Effort"
 msgstr "Effort"
 
@@ -20218,7 +20228,7 @@ msgstr "Lets your key connect through your Tailscale when you are out."
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:47
 #: src/shell/ChatWorkspaceControls.tsx:57
-#: src/shell/composer/composerPickerGroups.ts:31
+#: src/shell/composer/composerPickerGroups.ts:37
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Level"
@@ -23242,7 +23252,7 @@ msgid "Mode"
 msgstr "Mode"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:31
+#: src/shell/composer/composerPickerGroups.ts:37
 #: src/shell/library/LibraryViewer.tsx:160
 #: src/shell/pages/EnginesPage.tsx:40
 msgid "Model"
@@ -26779,7 +26789,7 @@ msgid "On this device only"
 msgstr "On this device only"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:53
+#: src/shell/composer/composerPickerGroups.ts:60
 msgid "On this Home"
 msgstr "On this Home"
 
@@ -27677,7 +27687,7 @@ msgid "setting.coding.max_external_sessions.label"
 msgstr "Outside agent limit"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:54
+#: src/shell/composer/composerPickerGroups.ts:61
 msgid "Outside agents"
 msgstr "Outside agents"
 
@@ -28084,7 +28094,7 @@ msgid "area.Performance"
 msgstr "Performance"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:34
+#: src/shell/composer/composerPickerGroups.ts:40
 msgid "Permissions"
 msgstr "Permissions"
 
@@ -31022,6 +31032,11 @@ msgid "Reset to the synth"
 msgstr "Reset to the synth"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/workerUsage.ts:43
+msgid "Resets {when}"
+msgstr "Resets {when}"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/EnginesHealthBody.tsx:30
 msgid "Resolved {date}"
 msgstr "Resolved {date}"
@@ -33533,7 +33548,7 @@ msgid "setting.podcasts.skip.sponsor.default.help"
 msgstr "Set the household default for sponsor segments in podcast episodes."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:21
+#: src/shell/composer/composerPickerGroups.ts:27
 msgid "Set up"
 msgstr "Set up"
 
@@ -43187,10 +43202,20 @@ msgid "Weekends"
 msgstr "Weekends"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/workerUsage.ts:42
+msgid "weekly"
+msgstr "weekly"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:111
 #: src/shell/pages/status/StatusBoard.tsx:111
 msgid "Weekly"
 msgstr "Weekly"
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:23
+msgid "Weekly limit"
+msgstr "Weekly limit"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/taskPresets.ts:15
@@ -45204,7 +45229,7 @@ msgid "setting.notifications.read_aloud.help"
 msgstr "Your companion can say a short notice out loud on the screen or robot you used last. Never while you are talking, in quiet hours, or more than 3 times in 10 minutes."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:52
+#: src/shell/composer/composerPickerGroups.ts:59
 msgid "your companion decides"
 msgstr "your companion decides"
 
