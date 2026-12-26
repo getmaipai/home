@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T00:23:10.355Z",
+  "generatedAt": "2026-12-26T00:27:43.442Z",
   "kitTag": "ui-v0.5.1013",
   "items": [
     {
@@ -1367,7 +1367,7 @@
       "group": "inline",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "job-progress.tsx",
@@ -1896,7 +1896,7 @@
       "group": "running",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.1012; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "scene-tile.tsx",
