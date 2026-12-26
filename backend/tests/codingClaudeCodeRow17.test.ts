@@ -33,7 +33,7 @@ describe("Claude Code row 17: watchdog", () => {
   test("the cap on outside sessions at once: one more waits its turn instead of starting another program", async () => {
     const api = await claudeApi("cancel"); restore = api.restore; __setExternalCapForTests(CAP);
     const ids: string[] = [];
-    for (let i = 0; i <= CAP; i++) { const { id } = (await (await api.client.post("/api/code/sessions", input({ title: `Job ${i}`, mode: "plan", worker: "claude-code" }))).json()) as { id: string }; ids.push(id); await api.client.post(`/api/code/sessions/${id}/messages`, { text: "go" }); }
+    for (let i = 0; i <= CAP; i++) { const { id } = (await (await api.client.post("/api/code/sessions", input({ title: `Job ${i}`, mode: "ask", worker: "claude-code" }))).json()) as { id: string }; ids.push(id); await api.client.post(`/api/code/sessions/${id}/messages`, { text: "go" }); }
     await until(() => api.rig.pids().length >= CAP);
     await new Promise((r) => setTimeout(r, 300));
     expect(api.rig.pids().filter(alive).length).toBe(CAP);

@@ -4,9 +4,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { sqlite } from "@/db";
 import { pendingRequestsFor } from "@/lib/codingBridge";
-import { __setLoginSpawnerForTests, startConnect } from "@/lib/codingOutsideLogin";
+import { __setLoginSpawnerForTests } from "@/lib/codingOutsideLogin";
 import { claudeApi, claudeRig, fixturePath, runTurn, seenHost, until } from "./codingClaudeCodeHarness";
-import { input, person } from "./codingRig";
+import { input } from "./codingRig";
 
 let restore: (() => void) | null = null;
 afterEach(() => { __setLoginSpawnerForTests(null); restore?.(); restore = null; });
@@ -40,18 +40,16 @@ describe("Claude Code row 21: no leak of the sign-in", () => {
       for (const m of MARKERS) expect(seen).not.toContain(m);
     } finally { Object.assign(console, real); }
   }, 30_000);
-  test("the sign-in link goes to the person who asked and is kept nowhere: not in the database, not in the log", async () => {
+  test("connect for Claude Code starts no sign-in and shows no link: the program's authorize link never passes through Home", async () => {
     const logged: string[] = []; const real = { log: console.log, warn: console.warn, error: console.error, info: console.info };
     for (const k of Object.keys(real) as (keyof typeof real)[]) console[k] = (...a: unknown[]) => { logged.push(a.map(String).join(" ")); };
     try {
-      const api = await claudeApi("start"); restore = api.restore;
-      __setLoginSpawnerForTests(() => ({ stdout: new Response("If the browser didn't open, visit: https://claude.ai/oauth/authorize?state=LEAK-MARKER-STATE\n\nPaste code here if prompted > ").body, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) }));
-      const r = await startConnect(person("adult").id, "claude_code");
-      expect(r.ok && r.url).toContain("LEAK-MARKER-STATE");
-      const viaRoute = await api.client.post("/api/code/accounts/claude_code/connect", {});
-      expect(await viaRoute.text()).toContain("LEAK-MARKER-STATE"); // only in the answer to the person who asked
-      expect(wholeDatabase()).not.toContain("LEAK-MARKER-STATE");
-      expect(logged.join("\n")).not.toContain("LEAK-MARKER-STATE");
+      const api = await claudeApi("start"); restore = api.restore; let spawned = 0;
+      __setLoginSpawnerForTests(() => { spawned += 1; return { stdout: new Response("If the browser didn't open, visit: https://claude.ai/oauth/authorize?state=LEAK-MARKER-STATE\n\nPaste code here if prompted > ").body, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) }; });
+      const answer = await (await api.client.post("/api/code/accounts/claude_code/connect", {})).text();
+      expect(spawned).toBe(0);
+      expect(answer).toContain("terminal_required"); expect(answer).not.toContain("https://");
+      for (const where of [answer, wholeDatabase(), logged.join("\n")]) expect(where).not.toContain("LEAK-MARKER-STATE");
     } finally { Object.assign(console, real); }
   });
 });

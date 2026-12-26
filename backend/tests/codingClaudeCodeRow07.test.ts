@@ -8,8 +8,11 @@ import { SESSION, claudeRig, fixturePath, runTurn, seenHost } from "./codingClau
 
 /** The option lists the real adapter sent in the recording. */
 function recordedOptions(): unknown {
-  for (const line of readFileSync(fixturePath("start"), "utf8").split("\n").filter(Boolean)) { const r = JSON.parse(line); if (r.d === "a" && Array.isArray(r.m.result?.configOptions)) return r.m.result.configOptions; }
-  throw new Error("no options in the recording");
+  // The last answer that carries the options: the one after Home set the person's effort (low) and model.
+  let last: unknown = null;
+  for (const line of readFileSync(fixturePath("start"), "utf8").split("\n").filter(Boolean)) { const r = JSON.parse(line); if (r.d === "a" && Array.isArray(r.m.result?.configOptions)) last = r.m.result.configOptions; }
+  if (!last) throw new Error("no options in the recording");
+  return last;
 }
 
 describe("Claude Code row 7: model and effort", () => {

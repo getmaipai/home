@@ -1,5 +1,5 @@
-// Claude Code row 11: each person's program runs in that person's own private config home. Connect is the program's own sign-in, started there;
-// Home shows the link it prints and nothing else. Disconnect removes only that person's folder for this program.
+// Claude Code row 11: each person's program runs in that person's own private config home. Connect is the program's own sign-in, run by the person in a terminal
+// inside that home: Home starts nothing, shows the one command and reads only signed in or not. Disconnect removes only that person's folder for this program.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,16 +27,17 @@ describe("Claude Code row 11: per-person sign-in", () => {
     expect(statSync(seen.CLAUDE_CONFIG_DIR!).mode & 0o777).toBe(0o700);
     expect(statSync(join(HOMES, "pers-sage")).mode & 0o777).toBe(0o700);
   });
-  test("connect runs the program's own sign-in inside that person's config home and returns the link it printed; the prompt text is not taken for a code", async () => {
-    const seen: { cmd: string[]; env: Record<string, string> }[] = [];
-    __setLoginSpawnerForTests((cmd, env) => { seen.push({ cmd, env }); return { stdout: new Response(REAL_LOGIN_TEXT).body, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) }; });
-    const sage = person("adult");
-    const r = await startConnect(sage.id, "claude_code");
-    expect(r).toEqual({ ok: true, url: "https://claude.ai/oauth/authorize?code=true&client_id=example&state=STATE-0001", code: null });
-    expect(seen[0]!.cmd.slice(1)).toEqual(["auth", "login"]);
-    expect(seen[0]!.env.CLAUDE_CONFIG_DIR).toBe(personAgentEnv(sage.id).CLAUDE_CONFIG_DIR!);
-    expect(seen[0]!.env.HOME).toContain(sage.id);
-    for (const k of Object.keys(seen[0]!.env)) expect(k).not.toMatch(/KEY|TOKEN|SECRET/);
+  test("connect starts no program for Claude Code: Home answers with the one command to run in a terminal, for this person's config home only, and no link or code", async () => {
+    let spawned = 0;
+    __setLoginSpawnerForTests(() => { spawned += 1; return { stdout: new Response(REAL_LOGIN_TEXT).body, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) }; });
+    const sage = person("adult"); const willow = person("adult");
+    const r = (await startConnect(sage.id, "claude_code")) as unknown as { state: string; url: string | null; code: string | null; command: string | null; message: string | null };
+    expect(spawned).toBe(0);
+    expect(r).toMatchObject({ state: "terminal_required", url: null, code: null });
+    expect(r.command).toContain(personAgentEnv(sage.id).CLAUDE_CONFIG_DIR!); expect(r.command).toMatch(/claude auth login$/);
+    expect(r.command).not.toContain(willow.id);
+    expect(r.message).toMatch(/terminal.*then tap Check/i);
+    expect(JSON.stringify(r)).not.toContain("https://");
   });
   test("disconnect removes only that person's folder for Claude Code: the other person and their own Codex folder stay", () => {
     const sage = person("adult"); const willow = person("adult");

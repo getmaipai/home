@@ -24,7 +24,7 @@ describe("Claude Code row 18: sign-in runs out mid-turn", () => {
     await api.client.post(`/api/code/sessions/${id}/messages`, { text: "go" });
     await until(async () => ((await (await api.client.get(`/api/code/sessions/${id}`)).json()) as View).session.state === "failed");
     const messages = JSON.stringify(await (await api.client.get(`/api/code/sessions/${id}/messages`)).json());
-    expect(messages).toContain(codingFailureLine("outside_login"));
+    expect(messages).toContain('"type":"stopped","reason":"error","code":"outside_login"'); // the screen shows this code as the line below
     expect(codingFailureLine("outside_login")).toMatch(/connect.*again|sign in again/i);
     expect(messages).not.toContain("Authentication required");
   });
