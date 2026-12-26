@@ -39,6 +39,8 @@ test("workspace chat shows its state, plain chat does not, and clicking opens th
   globalThis.fetch = mock((input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input.toString();
     if (url.includes("/api/conversations") && url.includes("/turns")) return Promise.resolve(Response.json([]));
+    if (url.includes("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: true, can_create: true }));
+    if (url.includes("/api/code/sessions")) return Promise.resolve(Response.json([{ id: "session-1", title: "Workspace chat", repo: { kind: "none", base_branch: "main", work_branch: "w" }, mode: "ask", state: "needs_you", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: new Date().toISOString(), waiting_reason: "Asks to install a package", agent_kind: "local" }]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
   window.history.replaceState({}, "", "/chat");
@@ -46,20 +48,17 @@ test("workspace chat shows its state, plain chat does not, and clicking opens th
   try {
   const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
 
-  const workspaceTitle = await view.findByText("Workspace chat");
-  const plainTitle = view.getByText("Plain chat");
-  const workspaceRow = workspaceTitle.closest<HTMLElement>('[data-slot="aui_thread-list-item"]')!;
-  const plainRow = plainTitle.closest<HTMLElement>('[data-slot="aui_thread-list-item"]')!;
-  expect(withinRowText(workspaceRow)).toContain("Needs you");
-  expect(withinRowText(plainRow)).not.toContain("Needs you");
+  await view.findByText("Workspace chat");
+  const rowOf = (title: string) => [...view.container.querySelectorAll<HTMLElement>('[data-slot="aui_thread-list-item"]')].find((r) => r.querySelector('[data-slot="aui_thread-list-item-title"]')?.textContent === title)!;
+  await waitFor(() => expect(rowOf("Workspace chat").querySelector('[data-slot="aui_thread-list-item-badge"][data-badge="needs_you"]')).toBeTruthy());
+  expect(rowOf("Workspace chat").textContent).toContain("Asks to install a package");
+  expect(rowOf("Plain chat").querySelector('[data-slot="aui_thread-list-item-badge"]')).toBeNull();
+  const workspaceTitle = rowOf("Workspace chat").querySelector<HTMLElement>('[data-slot="aui_thread-list-item-title"]')!;
   fireEvent.click(workspaceTitle);
-  await waitFor(() => expect(workspaceRow.getAttribute("data-active")).toBe("true"));
+  await waitFor(() => expect(rowOf("Workspace chat").getAttribute("data-active")).toBe("true"));
 
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-function withinRowText(row: HTMLElement): string {
-  return row.textContent ?? "";
-}
