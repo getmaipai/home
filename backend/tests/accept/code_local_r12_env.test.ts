@@ -128,8 +128,12 @@ describe("3. what Home sends a paired computer", () => {
   });
 });
 
+const PI_BIN_DIR = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
+const PI_PACKAGE_DIR = resolve("../../commons-tags/code-agent-code-agent-v0.2.1/code-agent");
+const REAL_PI_MISSING = !existsSync(join(PI_BIN_DIR, "pi")) ? "the pinned Pi binary is not installed here" : !existsSync(PI_PACKAGE_DIR) ? "the pinned code-agent package is not checked out here" : !Bun.which("node") ? "node is not on the PATH (Pi's launcher needs it)" : null;
+if (REAL_PI_MISSING) console.warn(`SKIPPED real-Pi case in code_local_r12_env: ${REAL_PI_MISSING}. Run it on a machine that has the pinned Pi.`);
 describe("4. the real pinned Pi answers through the hub gateway and nowhere else", () => {
-  test("with decoy provider variables, decoy base URLs and a decoy home folder, every request goes to the gateway", async () => {
+  test.skipIf(REAL_PI_MISSING !== null)("with decoy provider variables, decoy base URLs and a decoy home folder, every request goes to the gateway", async () => {
     const root = temp("pi"); const workspace = join(root, "workspace"); mkdirSync(workspace, { recursive: true });
     const decoyHome = join(root, "decoy-home"); mkdirSync(join(decoyHome, ".pi", "agent"), { recursive: true });
     writeFileSync(join(decoyHome, ".pi", "agent", "auth.json"), JSON.stringify({ openai: { type: "api_key", key: "decoy-value-home-auth" } }));

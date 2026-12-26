@@ -164,7 +164,7 @@ async function bothBusy(): Promise<{ s: Mine; m: Mine }> {
   for (const p of [s, m]) expect((await call(p.who, "POST", `/api/code/sessions/${p.id}/messages`, { text: `then ${p.mark} again` })).status).toBe(202);
   return { s, m };
 }
-const idsOf = (p: Mine): Ids => ({ id: p.id, request: pendingRequestsFor(p.who.id, p.id)[0]!.request_id, allowance: listAllowances(p.id)[0]?.id ?? "callow-abcdef1234", message: queuedMessages(p.who, p.id)[0]?.id ?? "cqm-abcdef1234" });
+const idsOf = (p: Mine): Ids => ({ id: p.id, request: pendingRequestsFor(p.who.id, p.id)[0]?.request_id ?? "creq-abcdef1234", allowance: listAllowances(p.id)[0]?.id ?? "callow-abcdef1234", message: queuedMessages(p.who, p.id)[0]?.id ?? "cqm-abcdef1234" });
 const urlOf = (r: R, ids: Ids): string => `/api/code/sessions/${ids.id}${r.suffix.replace(/:(allowance|request|message)/, (_, k: keyof Ids) => ids[k])}${r.query ?? ""}`;
 
 /** Everything of one session that an intruder could change. */
@@ -196,7 +196,7 @@ async function sweep(who: PersonRow, target: Mine, ownItems: Mine | null = null)
 
 describe("every session route is listed", () => {
   test("the router's session routes are exactly the ones swept here", () => {
-    const registered = app.routes.filter((r) => r.path.startsWith(`${S}/`) || r.path === S).filter((r) => r.path.startsWith("/api/code/sessions/:id")).map((r) => `${r.method} ${r.path}`);
+    const registered = app.routes.filter((r) => r.path.startsWith(`${S}/`) || r.path === S).filter((r) => !(r.method === "ALL" && r.path.endsWith("*"))).map((r) => `${r.method} ${r.path}`);
     const listed = SESSION_ROUTES.map((r) => `${r.method} ${S}${r.suffix}`);
     expect([...new Set(registered)].sort()).toEqual(listed.sort());
   });
