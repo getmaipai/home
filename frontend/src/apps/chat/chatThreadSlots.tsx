@@ -9,6 +9,7 @@ import { GuidedSessionChip } from "@/apps/chat/guidedSessionChip";
 import { useMakingAvailability } from "@/apps/chat/useMakingAvailability";
 import { useReplyFeedbackForm } from "@/apps/chat/chatFeedbackDialog";
 import { NewProjects } from "@/apps/code/newStart";
+import { NewHero } from "@/apps/chat/newHero";
 import { FeedbackDialog } from "@maipai/ui/src/elements/feedback-dialog";
 import { MemoryChips } from "@maipai/ui/src/elements/memory-chips";
 import { memoryChipsAllowed, useReplyMemoryChips } from "@/apps/chat/chatMemoryChips";
@@ -674,6 +675,7 @@ export function ChatWelcome() {
     <>
       <EngineStartingLoader />
       <EmptyState>
+        {on ? null : <NewHero />}
         <EmptyStateGreeting size="lg" className="text-title">{on ? "Temporary chat" : i18n._({ id: "What are we doing?", message: "What are we doing?" })}</EmptyStateGreeting>
         {on ? <p className="text-muted-foreground text-center text-supporting">{i18n._({ id: "This chat won't be saved to your history.", message: "This chat won't be saved to your history." })}</p> : null}
       </EmptyState>

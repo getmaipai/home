@@ -282,6 +282,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
 
   // PRESENCE-01: the companion fronts every coding chat too, even one that was never given its own companion.
   const companionId = data.conversationExists && !data.codingSessionId ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
+  // The New screen carries the companion large in the page itself, so its header stays a quiet title.
+  const newScreen = data.conversationExists !== true && !data.codingSessionId;
   const selectedName = data.companions.find(({ id }) => id === companionId)?.name ?? data.companionName;
   // CHAT-16: a phone has no column beside the chat, so the list opens from a visible button (the same sheet the desktop column becomes).
   const openList = inBar ? data.onToggleSheet : onHistory;
@@ -325,7 +327,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   if (shells || companionId) {
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={name} media={media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={() => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? i18n._({ id: "New", message: "New" }) : name} media={newScreen ? null : media} mediaSize="md" activityLine={data.companionActivityLine} onOpenCompanionPane={() => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} onCall={onCall} actions={actions} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>

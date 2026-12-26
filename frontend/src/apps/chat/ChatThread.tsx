@@ -369,6 +369,8 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const roomyComposer = composerModes !== undefined && ((pickedKitMode?.references?.length ?? 0) > 0 || Boolean(pickedKitMode?.presets));
   // CHAT-18: older turns of a long chat (the kit's "Show earlier messages", pressed on reaching the top).
   const isStreaming = useAuiState((s) => s.thread.isRunning);
+  // The New screen: a taller box with its controls on a bottom row (the kit's unified panel); once a message is sent it is the slim row.
+  const threadIsEmpty = useAuiState((s) => s.thread.isEmpty);
   const rebuildThread = useCallback(() => aui.threads.reloadMainThread(), [aui]);
   const earlier = useEarlierMessages(mainRemoteId, rootRef, isStreaming, originMessages.length, rebuildThread);
   // CHAT-17: the same chat open on another device shows its new turns here within a few seconds.
@@ -437,7 +439,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             ...(thinkingModeVisible || codingOn ? { ComposerExtraEnd: MODEL_TRAILING_SLOT } : {}),
             ...(composerModes ? { composerModes } : {}),
             ...pageSlots,
-            ...(roomyComposer ? { composerDensity: undefined } : {}),
+            ...(roomyComposer || (composerModes && threadIsEmpty) ? { composerDensity: undefined } : {}),
           }}
         />
         </ComposerModeOverrideContext.Provider>
