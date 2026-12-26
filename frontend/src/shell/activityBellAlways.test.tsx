@@ -21,7 +21,7 @@ describe("the bell is always on a chat page", () => {
     });
   }
   test("a running job keeps the bell beside its capsule too", () => {
-    const out = activityTriggers({ ...base, items: [{ id: "r", state: "running", title: "Clip", kind: "video" }] as never });
+    const out = activityTriggers({ ...base, trigger: "capsule" as "capsule" | "bell", items: [{ id: "r", state: "running", title: "Clip", kind: "video" }] as never });
     expect(out.map((p) => p.trigger)).toEqual(["capsule", "bell"]);
   });
 });
