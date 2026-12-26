@@ -841,7 +841,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingAcpClient.ts` | AcpError, AcpClient |
 | `backend/src/lib/codingAcpCodex.ts` | codexOptionsOf, CODEX_CONFIG, codexChoiceSteps, codexModeFor, windowMinutes, codexLimitsOf |
 | `backend/src/lib/codingAgentDefaults.ts` | AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, agentContextTokens, TELEMETRY_OFF_ENV, agentEnv |
-| `backend/src/lib/codingAgentInstall.ts` | partFolderFor, platformKey, agentProgramPath, agentInstallStatus |
+| `backend/src/lib/codingAgentInstall.ts` | codingProgramsFolder, codingProgramPath, codingProgramsMissing |
 | `backend/src/lib/codingAgentWindow.ts` | driverOf, openAgentWindow, closeAgentWindow |
 | `backend/src/lib/codingApply.ts` | ApplyRefusal, planApply, applyPlan, recoverApply, undoApply |
 | `backend/src/lib/codingApplyRecover.ts` | recoverAllApplies |
