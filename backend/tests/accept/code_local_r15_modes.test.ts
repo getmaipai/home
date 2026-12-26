@@ -1,0 +1,119 @@
+// R15 (local coder): PUT /{id}/mode between plan, ask and auto_edit, through the HTTP API with the real Pi driver and a recording sandbox.
+// Already worked: the route, the turn-start read of the mode, refusing unattended (not in the route's choices) and refusing a person Code no longer admits.
+// Built here: a switch made while a turn runs (a round, or an ask pending) applies from the next round of that same turn; plan strips every allowance and grant.
+import { afterEach, describe, expect, test } from "bun:test";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { createPiAgent } from "@/lib/codingPi";
+import { activeTurnOf, setCodingRuntime, turnFinished } from "@/lib/codingTurns";
+import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
+import { TestClient } from "../client";
+import { ENV, settled, startRig } from "../codingRig";
+
+let rig: ReturnType<typeof startRig>; let client: TestClient; let actor: { id: string };
+afterEach(() => rig?.restore());
+const line = (v: unknown) => JSON.stringify(v) + "\n";
+const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "write", args: { path }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "write", path })}` }] } });
+const text = (t: string) => line({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: t } });
+const round = (events: string[]) => (async function* (): AsyncIterable<ExecChunk> { for (const t of events) yield { stream: "stdout", text: t }; yield { exit: 0 }; })();
+
+async function fresh(play: (n: number, i: ExecInput) => string[]) {
+  rig = startRig();
+  const calls: ExecInput[] = [];
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { calls.push(i); return round(play(calls.length - 1, i)); } };
+  setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => "http://127.0.0.1:1/v1", canMintKeys: () => true, sessionKey: async () => "session-secret" }), sandbox });
+  client = new TestClient();
+  await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+  return calls;
+}
+const body = (mode: string) => ({ title: "Fix it", mode, repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: ENV });
+const make = async (mode = "ask") => (await (await client.post("/api/code/sessions", body(mode))).json()) as { id: string };
+const put = (id: string, mode: string, extra: object = {}) => client.put(`/api/code/sessions/${id}/mode`, { mode, ...extra });
+type View = { session: { mode: string }; requests: { request_id: string }[] };
+const view = async (id: string) => (await (await client.get(`/api/code/sessions/${id}`)).json()) as View;
+const approval = (c: ExecInput) => JSON.parse(c.env!.MAIPAI_APPROVAL) as { mode: string; allowWrites: boolean; allowCommands: boolean; grants: unknown[] };
+
+describe("R15 modes", () => {
+  test("a switch between turns applies to the next turn, and the session view reports the mode", async () => {
+    const calls = await fresh(() => [text("done")]);
+    const s = await make("ask");
+    expect((await view(s.id)).session.mode).toBe("ask");
+    expect((await put(s.id, "plan")).status).toBe(200);
+    expect((await view(s.id)).session.mode).toBe("plan");
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "look around" }); await settled();
+    expect(approval(calls[0]!).mode).toBe("plan");
+    const first = activeTurnOf(s.id);
+    if (first) await turnFinished(first);
+    expect((await put(s.id, "ask")).status).toBe(200);
+    expect((await put(s.id, "auto_edit", { confirm: "allow" })).status).toBe(200);
+    expect((await view(s.id)).session.mode).toBe("auto_edit");
+  });
+  test("auto_edit needs the person's Allow first", async () => {
+    await fresh(() => [text("x")]);
+    const s = await make("ask");
+    const res = await put(s.id, "auto_edit");
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: string }).error).toContain("Allow");
+    expect((await view(s.id)).session.mode).toBe("ask");
+  });
+  test("unattended cannot be set by this route", async () => {
+    await fresh(() => [text("x")]);
+    const s = await make("ask");
+    expect((await put(s.id, "unattended", { confirm: "allow" })).status).toBe(400);
+    expect((await view(s.id)).session.mode).toBe("ask");
+  });
+  test("switching to plan while an ask is pending: the ask stays pending as asked, and the next round runs in plan with no write allowed", async () => {
+    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : [text("Plan only.")]));
+    const s = await make("ask");
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write a.txt" }); await settled();
+    const turn = activeTurnOf(s.id)!;
+    const before = await view(s.id);
+    expect(before.requests.length).toBe(1);
+    expect(approval(calls[0]!).mode).toBe("ask");
+    expect((await put(s.id, "plan")).status).toBe(200);
+    const mid = await view(s.id);
+    expect(mid.session.mode).toBe("plan");
+    expect(mid.requests.map((r) => r.request_id)).toEqual(before.requests.map((r) => r.request_id)); // still pending, not re-asked or dropped
+    expect(calls).toHaveLength(1); // the switch did not touch the round in flight
+    // The person answers allow under the rule the ask was made under. The next round is the first one that sees plan.
+    expect((await client.post(`/api/code/sessions/${s.id}/requests/${before.requests[0]!.request_id}`, { answer: "allow" })).status).toBe(200);
+    await turnFinished(turn); await settled();
+    expect(calls).toHaveLength(2);
+    const next = approval(calls[1]!);
+    expect(next.mode).toBe("plan");
+    expect(next.allowWrites).toBe(false); expect(next.allowCommands).toBe(false);
+    expect(next.grants).toEqual([]); // the one-time grant given under ask cannot write once the session is in plan
+  });
+  test("switching to ask from auto_edit mid-turn applies at the next round", async () => {
+    const calls = await fresh((n) => (n === 0 ? [blockedWrite("/workspace/a.txt")] : [text("ok")]));
+    const s = await make("auto_edit");
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "write" }); await settled();
+    // auto_edit asks its allowance once at the start; a held ask here is the blocked write
+    const turn = activeTurnOf(s.id)!;
+    const held = await view(s.id);
+    for (const r of held.requests) await client.post(`/api/code/sessions/${s.id}/requests/${r.request_id}`, { answer: "allow" });
+    expect((await put(s.id, "ask")).status).toBe(200);
+    await settled();
+    for (let i = 0; i < 4 && activeTurnOf(s.id) === turn; i++) { for (const r of (await view(s.id)).requests) await client.post(`/api/code/sessions/${s.id}/requests/${r.request_id}`, { answer: "allow" }); await settled(); }
+    await turnFinished(turn);
+    expect(approval(calls.at(-1)!).mode).toBe("ask");
+  });
+  test("a person Code no longer admits (a teen) is refused", async () => {
+    await fresh(() => [text("x")]);
+    const s = await make("ask");
+    db.update(people).set({ role: "teen" }).where(eq(people.id, actor.id)).run();
+    const res = await put(s.id, "plan");
+    expect([401, 403]).toContain(res.status);
+  });
+  test("another person cannot switch a session they do not own", async () => {
+    await fresh(() => [text("x")]);
+    const s = await make("ask");
+    const created = await client.post("/api/people", { displayName: "Nova", role: "adult", secret: "whatever123" });
+    const nova = new TestClient();
+    await nova.post("/api/auth/verify-secret", { personId: ((await created.json()) as { id: string }).id, secret: "whatever123" });
+    expect((await nova.put(`/api/code/sessions/${s.id}/mode`, { mode: "plan" })).status).toBe(404);
+    expect((await view(s.id)).session.mode).toBe("ask");
+  });
+});
