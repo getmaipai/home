@@ -64,12 +64,14 @@ describe("the chat view of a coding conversation", () => {
     expect(notice[0]!.textContent).toContain("Admins can see who ran which commands on this computer");
     expect(notice[0]!.className).not.toContain("text-center");
   });
-  test("R3: the admin note is inline in the thread (it scrolls away), not a sticky bar over it", async () => {
+  test("R3 (phone clip): the admin note sits above the scrolling thread, so a thread scrolled to its end never clips it to a bare Got it", async () => {
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
     const note = document.querySelector('[data-slot="code-computer-notice"]')!;
-    expect(note.closest('[data-slot="aui_thread-viewport"]')).toBeTruthy();
-    expect(note.className).not.toMatch(/sticky|z-10|bg-background/);
+    expect(note.closest('[data-slot="aui_thread-viewport"]')).toBeNull();
+    expect(note.textContent).toContain("Admins can see who ran which commands on this computer, command text included.");
+    expect(note.querySelector("button")?.textContent).toBe("Got it");
+    expect(note.className).not.toMatch(/sticky|z-10|bg-background|\bh-\d/);
   });
   test("dismissing the admin note is remembered", async () => {
     window.localStorage.removeItem("maipai.code.admin-note-dismissed");
