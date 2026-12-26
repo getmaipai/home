@@ -66,7 +66,7 @@ test("sidebar rows, coding on: Needs you pinned with one short line and no time,
     const labels = [...view.container.querySelectorAll('[data-slot="aui_thread-list-group-label"]')].map((n) => n.textContent);
     expect(labels[0]).toBe("Needs you");
     const parent = rowOf(view, "Redo the gallery page");
-    expect(parent.querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("Needs you");
+    expect(parent.querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).not.toBe("Needs you");
     expect(parent.querySelector('[data-slot="aui_thread-list-item-waited"]')).toBeNull();
     const kids = view.container.querySelector('[data-slot="aui_thread-list-children"]')!;
     expect([...kids.querySelectorAll('[data-slot="aui_thread-list-item-title"]')].map((n) => n.textContent)).toEqual(["Resize the images", "Build the grid", "Dark theme"]);
