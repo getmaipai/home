@@ -14,6 +14,7 @@ import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWo
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
 import { acpChoicesOf, recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
+import { recordNativeCommands } from "@/lib/codingNativeCommands";
 
 /** The workers that run through ACP, with the adapter pinned to the exact version the spikes passed on. `@zed-industries/*` are deprecated renames. */
 export const ACP_ADAPTERS = {
@@ -286,6 +287,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
           // Only the quota notification is read (limits for the meter). `auth/status_update` carries the person's account email: it is never read, stored or shown.
           onNotification: (method, params) => { if (live && method === "quota/status_update") { const found = limitsOfQuotaStatus(params as Record<string, any>); if (found.length) limits = found; } },
           onUpdate: (u) => {
+            // The adapter lists its own slash commands right after the session starts, before `live`: kept in memory for the composer only (never stored or logged).
+            if ((u as Record<string, any>).sessionUpdate === "available_commands_update") recordNativeCommands(input.sessionId, u as Record<string, any>);
             if (!live) return;
             lastActive = Date.now();
             const up = u as Record<string, any>;
