@@ -6,7 +6,7 @@ import { requireAuth } from "@/middleware/auth";
 import { CodingSessionError } from "@/lib/codingSessions";
 import {
   addCheckpoint, addProject, cleanupProject, cloneProject, commitWorktree, createWorktree, finishWorktree, getProject, getWorktree, listCheckpoints, listProjects, listWorktrees,
-  projectBranches, pushWorktree, removeProject, removeWorktreeFor, undoToCheckpoint, worktreeChanges, worktreeForSession,
+  abortWorktreeSync, fetchWorktreeBase, projectBranches, pushWorktree, updateWorktreeFromBase, worktreeSyncStatus, removeProject, removeWorktreeFor, undoToCheckpoint, worktreeChanges, worktreeForSession,
 } from "@/lib/codingProjects";
 
 export const codingProjectsRoutes = apiRouter();
@@ -101,6 +101,26 @@ codingProjectsRoutes.openapi(commitR, (c) => run(() => { const p = c.req.valid("
 const pushR = route("post", "/{id}/worktrees/{wid}/push", "Push the worktree's own branch to the repository's remote after the secret check (the person's confirmation)", { params: W, ...body(z.object({ confirm: z.boolean().optional() }).strict()) },
   { 200: { content: json(ok).content, description: "Pushed." } });
 codingProjectsRoutes.openapi(pushR, (c) => run(async () => { const p = c.req.valid("param"); await pushWorktree(c.get("person"), p.id, p.wid, (c.req.valid("json") as { confirm?: boolean }).confirm === true); return { ok: true as const }; }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
+
+const Sync = z.object({ base_branch: z.string(), ahead: z.number(), behind: z.number(), has_remote: z.boolean(), fetched: z.boolean(), remote_ahead: z.number().nullable(), remote_behind: z.number().nullable(),
+  uncommitted: z.boolean(), in_progress: z.enum(["merge", "rebase"]).nullable(), conflict_files: z.array(z.string()) });
+const SyncUpdate = z.object({ result: z.enum(["updated", "already_up_to_date", "conflicts"]), strategy: z.enum(["merge", "rebase"]), source: z.enum(["base", "remote"]), files: z.array(z.string()), aborted: z.boolean(), head: z.string() });
+
+const syncR = route("get", "/{id}/worktrees/{wid}/sync", "Ahead and behind versus the base branch, and any merge waiting to be resolved (reads the local repository only)", { params: W }, { 200: { content: json(Sync).content, description: "Sync state." } });
+codingProjectsRoutes.openapi(syncR, (c) => run(() => { const p = c.req.valid("param"); return worktreeSyncStatus(c.get("person"), p.id, p.wid); }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
+
+const fetchR = route("post", "/{id}/worktrees/{wid}/sync/fetch", "Fetch the base branch from the repository's own remote (the person's confirmation, like a push)", { params: W, ...body(z.object({ confirm: z.boolean().optional() }).strict()) },
+  { 200: { content: json(Sync).content, description: "Fetched; the new sync state." } });
+codingProjectsRoutes.openapi(fetchR, (c) => run(() => { const p = c.req.valid("param"); return fetchWorktreeBase(c.get("person"), p.id, p.wid, (c.req.valid("json") as { confirm?: boolean }).confirm === true); }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
+
+const updateR = route("post", "/{id}/worktrees/{wid}/sync/update", "Bring the base branch into the worktree branch: merge by default, rebase only when asked; conflicts are listed and aborted unless keep_conflicts is set (merge only)",
+  { params: W, ...body(z.object({ strategy: z.enum(["merge", "rebase"]).optional(), source: z.enum(["base", "remote"]).optional(), keep_conflicts: z.boolean().optional() }).strict()) },
+  { 200: { content: json(SyncUpdate).content, description: "Updated, already up to date, or conflicts." } });
+codingProjectsRoutes.openapi(updateR, (c) => run(() => { const p = c.req.valid("param"); const b = c.req.valid("json") as { strategy?: "merge" | "rebase"; source?: "base" | "remote"; keep_conflicts?: boolean };
+  return updateWorktreeFromBase(c.get("person"), p.id, p.wid, { ...(b.strategy ? { strategy: b.strategy } : {}), ...(b.source ? { source: b.source } : {}), keepConflicts: b.keep_conflicts === true }); }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
+
+const abortR = route("post", "/{id}/worktrees/{wid}/sync/abort", "Abandon a kept merge or stopped rebase and put the worktree back as it was", { params: W }, { 200: { content: json(Sync).content, description: "Aborted; the new sync state." } });
+codingProjectsRoutes.openapi(abortR, (c) => run(() => { const p = c.req.valid("param"); return abortWorktreeSync(c.get("person"), p.id, p.wid); }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
 
 const finishR = route("post", "/{id}/worktrees/{wid}/finish", "Mark the worktree finished, so cleanup may remove it", { params: W }, { 200: { content: json(Worktree).content, description: "Finished." } });
 codingProjectsRoutes.openapi(finishR, (c) => run(() => { const p = c.req.valid("param"); return finishWorktree(c.get("person"), p.id, p.wid); }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));

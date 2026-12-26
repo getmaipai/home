@@ -298,6 +298,27 @@ async function pushFailure(personId: string, credential: GitCredential | null, s
   return new CodingSessionError("bad_input", "The push did not finish. Check your connection to the host and try again.");
 }
 
+/** The project's remote as a git call needs it: the https address without credentials and the person's connected token for that host (or a file path while tests allow it). `doing` is "push" or "fetch". */
+async function resolveRemote(person: PersonRow, repoDir: string, doing: "push" | "fetch"): Promise<{ url: string; credential: GitCredential | null; allowFile: boolean }> {
+  const remote = await guard(() => pg.remoteOf(repoDir));
+  if (!remote) throw new CodingSessionError("busy", doing === "push"
+    ? "This project has no remote to push to. Add one in the project's folder (git remote add origin <https address>), then push again."
+    : "This project has no remote to fetch from. Add one in the project's folder (git remote add origin <https address>), then fetch again.");
+  let url = remote.url; let credential: GitCredential | null = null; let allowFile = false;
+  if (gitAllowsFileRemotes() && path.isAbsolute(url)) allowFile = true;
+  else {
+    const notHttps = `Home ${doing === "push" ? "pushes" : "fetches"} over https to a host you connected, and this remote is not an https address. Change the remote to its https address, then ${doing} again.`;
+    let u: URL;
+    try { u = new URL(url); } catch { throw new CodingSessionError("bad_input", notHttps); }
+    if (u.protocol !== "https:") throw new CodingSessionError("bad_input", notHttps);
+    u.username = ""; u.password = ""; url = u.href;
+    const hit = listGitConnections(person).find((c) => c.status === "active" && c.host.toLowerCase() === u.hostname.toLowerCase());
+    credential = hit ? gitCredentialFor(person.id, hit.id) : null;
+    if (!credential) throw new CodingSessionError("bad_input", `Connect ${u.hostname} in Settings, Coding, then ${doing} again. Home only ${doing === "push" ? "pushes" : "fetches"} to hosts you connected.`.replace("fetches to", "fetches from"));
+  }
+  return { url, credential, allowFile };
+}
+
 /** The person's click on Push: the worktree's own branch to the repository's own remote, from a clean copy, after the tree and secret checks. Never forced, never the default or base branch. */
 export async function pushWorktree(person: PersonRow, projectId: string, id: string, confirm: boolean): Promise<void> {
   requireCodingAccess(person);
@@ -308,19 +329,7 @@ export async function pushWorktree(person: PersonRow, projectId: string, id: str
   const repoDir = projectDir(person, project);
   if (!(await guard(() => pg.isClean(dir)))) throw new CodingSessionError("busy", "This worktree has changes that are not committed yet. Commit them, then push.");
   if ((await guard(() => pg.commitsAhead(repoDir, wt.baseBranch, wt.branch))) === 0) throw new CodingSessionError("busy", "This branch has no commits of its own yet. Commit your changes, then push.");
-  const remote = await guard(() => pg.remoteOf(repoDir));
-  if (!remote) throw new CodingSessionError("busy", "This project has no remote to push to. Add one in the project's folder (git remote add origin <https address>), then push again.");
-  let url = remote.url; let credential: GitCredential | null = null; let allowFile = false;
-  if (gitAllowsFileRemotes() && path.isAbsolute(url)) allowFile = true;
-  else {
-    let u: URL;
-    try { u = new URL(url); } catch { throw new CodingSessionError("bad_input", "Home pushes over https to a host you connected, and this remote is not an https address. Change the remote to its https address, then push again."); }
-    if (u.protocol !== "https:") throw new CodingSessionError("bad_input", "Home pushes over https to a host you connected, and this remote is not an https address. Change the remote to its https address, then push again.");
-    u.username = ""; u.password = ""; url = u.href;
-    const hit = listGitConnections(person).find((c) => c.status === "active" && c.host.toLowerCase() === u.hostname.toLowerCase());
-    credential = hit ? gitCredentialFor(person.id, hit.id) : null;
-    if (!credential) throw new CodingSessionError("bad_input", `Connect ${u.hostname} in Settings, Coding, then push again. Home only pushes to hosts you connected.`);
-  }
+  const { url, credential, allowFile } = await resolveRemote(person, repoDir, "push");
   const copy = await fs.mkdtemp(path.join(os.tmpdir(), "maipai-wpush-"));
   try {
     if ((await runGit(["init", "--quiet", "--template=", copy])).code !== 0) throw new CodingSessionError("bad_input", "Home could not prepare the push. Try again.");
@@ -380,4 +389,78 @@ export async function cleanupProject(person: PersonRow, projectId: string): Prom
     if (branchKept) out.branches_kept.push(wt.branch);
   }
   return out;
+}
+
+// ---------------------------------------------------------------- pull, sync and merge conflicts (P2-T7-12)
+
+export interface SyncWire {
+  base_branch: string; ahead: number; behind: number; has_remote: boolean; fetched: boolean; remote_ahead: number | null; remote_behind: number | null;
+  uncommitted: boolean; in_progress: "merge" | "rebase" | null; conflict_files: string[];
+}
+export interface SyncUpdateWire { result: "updated" | "already_up_to_date" | "conflicts"; strategy: "merge" | "rebase"; source: "base" | "remote"; files: string[]; aborted: boolean; head: string }
+
+/** Reads only the local repository: no network. Ahead and behind are against the worktree's base branch in the project's own folder. */
+export async function worktreeSyncStatus(person: PersonRow, projectId: string, id: string): Promise<SyncWire> {
+  requireCodingAccess(person);
+  const { project, wt } = ownWorktree(person, projectId, id);
+  const dir = await liveDir(person, project, wt);
+  const repoDir = projectDir(person, project);
+  return guard(async () => {
+    const local = await pg.aheadBehindRef(dir, pg.localBaseRef(wt.baseBranch));
+    const remote = await pg.remoteOf(repoDir);
+    const fetched = await pg.refExists(dir, pg.remoteBaseRef(wt.baseBranch));
+    const far = fetched ? await pg.aheadBehindRef(dir, pg.remoteBaseRef(wt.baseBranch)) : null;
+    const state = await pg.syncInProgress(dir);
+    return { base_branch: wt.baseBranch, ahead: local.ahead, behind: local.behind, has_remote: remote !== null, fetched, remote_ahead: far?.ahead ?? null, remote_behind: far?.behind ?? null,
+      uncommitted: !(await pg.isClean(dir)), in_progress: state, conflict_files: state ? await pg.conflictFiles(dir) : [] };
+  });
+}
+
+/** Fetches the base branch from the repository's own remote into a ref of its own (the person's checkout and branches never move). Needs the person's confirmation, like a push. */
+export async function fetchWorktreeBase(person: PersonRow, projectId: string, id: string, confirm: boolean): Promise<SyncWire> {
+  requireCodingAccess(person);
+  const { project, wt } = ownWorktree(person, projectId, id);
+  if (!confirm) throw new CodingSessionError("bad_input", "Fetch needs your confirmation because it contacts the project's remote. Confirm the fetch to continue.");
+  await liveDir(person, project, wt);
+  const repoDir = projectDir(person, project);
+  const { url, credential, allowFile } = await resolveRemote(person, repoDir, "fetch");
+  const got = await runGit(["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", url, `+refs/heads/${wt.baseBranch}:${pg.remoteBaseRef(wt.baseBranch)}`],
+    { cwd: repoDir, ...(credential ? { token: credential.token, credentialUser: userFor(credential), credentialHost: credential.host } : {}), allowFile, timeoutMs: NETWORK_MS });
+  if (got.code !== 0) {
+    if (credential && /authentication failed|invalid credentials|401|403|denied|permission|could not read username|not authorized/i.test(`${got.stderr}\n${got.stdout}`)) {
+      markGitConnectionFailing(person.id, credential.id);
+      throw new CodingSessionError("bad_input", "The host refused the fetch. The token may have expired or may not cover this repository: replace the connection in Settings, Coding, then try again.");
+    }
+    if (/couldn't find remote ref|not found|does not exist/i.test(got.stderr)) throw new CodingSessionError("bad_input", `The remote has no branch called ${wt.baseBranch}. Push it from the project's folder or pick another base, then fetch again.`);
+    throw new CodingSessionError("bad_input", "The fetch did not finish. Check your connection to the host and try again.");
+  }
+  appendLogLine(`coding worktree_fetched`);
+  return worktreeSyncStatus(person, projectId, id);
+}
+
+/** Brings the base branch (this project's own copy, or the fetched remote copy) into the worktree branch. A conflict aborts and lists the files unless `keepConflicts` asks to resolve. */
+export async function updateWorktreeFromBase(person: PersonRow, projectId: string, id: string, opts: { strategy?: "merge" | "rebase"; source?: "base" | "remote"; keepConflicts?: boolean }): Promise<SyncUpdateWire> {
+  requireCodingAccess(person);
+  const { project, wt } = ownWorktree(person, projectId, id);
+  const strategy = opts.strategy ?? "merge"; const source = opts.source ?? "base"; const keep = opts.keepConflicts === true;
+  if (keep && strategy === "rebase") throw new CodingSessionError("bad_input", "Rebase cannot stop in the middle for you to resolve. Use merge to resolve conflicts yourself, or run the rebase without keeping conflicts.");
+  const dir = await liveDir(person, project, wt);
+  if (await guard(() => pg.syncInProgress(dir))) throw new CodingSessionError("busy", "A merge or rebase is already waiting in this worktree. Resolve the files and commit, or abort it, then update again.");
+  if (!(await guard(() => pg.isClean(dir)))) throw new CodingSessionError("busy", "This worktree has changes that are not committed yet. Commit them, then update from the base branch.");
+  const ref = source === "remote" ? pg.remoteBaseRef(wt.baseBranch) : pg.localBaseRef(wt.baseBranch);
+  if (!(await guard(() => pg.refExists(dir, ref)))) {
+    throw new CodingSessionError("busy", source === "remote" ? "The remote's base branch has not been fetched yet. Fetch it first, then update." : `The base branch ${wt.baseBranch} is gone from this project. Remove the worktree and make a new one.`);
+  }
+  const out = await guard(() => pg.updateFromRef(dir, ref, strategy, identOf(person), keep));
+  appendLogLine(`coding worktree_synced result=${out.result}`);
+  return { ...out, strategy, source, head: (await guard(() => pg.git(dir, ["rev-parse", "HEAD"]))).stdout.trim() };
+}
+
+/** Puts a worktree back to before a kept merge or a stopped rebase. */
+export async function abortWorktreeSync(person: PersonRow, projectId: string, id: string): Promise<SyncWire> {
+  requireCodingAccess(person);
+  const { project, wt } = ownWorktree(person, projectId, id);
+  const dir = await liveDir(person, project, wt);
+  if (!(await guard(() => pg.abortInProgress(dir)))) throw new CodingSessionError("busy", "There is no merge or rebase waiting in this worktree, so there is nothing to abort.");
+  return worktreeSyncStatus(person, projectId, id);
 }

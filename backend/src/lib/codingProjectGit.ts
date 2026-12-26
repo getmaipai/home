@@ -245,3 +245,63 @@ export async function commitsAhead(dir: string, base: string, branch: string): P
   const r = await git(dir, ["rev-list", "--count", `refs/heads/${base}..refs/heads/${branch}`]);
   return r.code === 0 ? Number(r.stdout.trim()) || 0 : 0;
 }
+
+// ---------------------------------------------------------------- pull, sync and merge conflicts (P2-T7-12)
+
+/** Where a fetched copy of the remote's base branch is kept: inside the repository, never in a branch the person works on. */
+export const REMOTE_BASE_PREFIX = "refs/maipai/remote";
+export type SyncStrategy = "merge" | "rebase";
+export type SyncState = "merge" | "rebase" | null;
+
+async function gitPathExists(dir: string, name: string): Promise<boolean> {
+  const r = await git(dir, ["rev-parse", "--git-path", name]);
+  if (r.code !== 0) return false;
+  return fs.lstat(path.resolve(dir, r.stdout.trim())).then(() => true, () => false);
+}
+/** A merge or rebase left half done in this worktree, or null. */
+export async function syncInProgress(dir: string): Promise<SyncState> {
+  if (await gitPathExists(dir, "MERGE_HEAD")) return "merge";
+  if ((await gitPathExists(dir, "rebase-merge")) || (await gitPathExists(dir, "rebase-apply"))) return "rebase";
+  return null;
+}
+/** Files git lists as unmerged right now. */
+export async function conflictFiles(dir: string): Promise<string[]> {
+  const out = await must(dir, ["diff", "--name-only", "--diff-filter=U", "-z"], "list the conflicting files");
+  return out.split("\0").filter(Boolean).sort();
+}
+async function revCount(dir: string, range: string): Promise<number> {
+  const r = await git(dir, ["rev-list", "--count", range]);
+  return r.code === 0 ? Number(r.stdout.trim()) || 0 : 0;
+}
+/** Commits the worktree has that `ref` lacks (ahead) and commits `ref` has that the worktree lacks (behind). */
+export async function aheadBehindRef(dir: string, ref: string): Promise<{ ahead: number; behind: number }> {
+  return { ahead: await revCount(dir, `${ref}..HEAD`), behind: await revCount(dir, `HEAD..${ref}`) };
+}
+export const localBaseRef = (base: string): string => `refs/heads/${base}`;
+export const remoteBaseRef = (base: string): string => `${REMOTE_BASE_PREFIX}/${base}`;
+export async function refExists(dir: string, ref: string): Promise<boolean> {
+  return (await git(dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])).code === 0;
+}
+
+/** Brings `ref` into the worktree's branch. A conflict is aborted (nothing half applied) unless `keepConflicts` is set (merge only). Hooks never run. */
+export async function updateFromRef(dir: string, ref: string, strategy: SyncStrategy, ident: Ident, keepConflicts: boolean): Promise<{ result: "updated" | "already_up_to_date" | "conflicts"; files: string[]; aborted: boolean }> {
+  if ((await revCount(dir, `HEAD..${ref}`)) === 0) return { result: "already_up_to_date", files: [], aborted: false };
+  const args = strategy === "merge" ? ["merge", "--no-edit", "--no-stat", "--no-verify", ref] : ["rebase", "--no-verify", ref];
+  const run = await git(dir, args, { ident });
+  if (run.code === 0) return { result: "updated", files: [], aborted: false };
+  const files = await conflictFiles(dir);
+  if (files.length === 0) {
+    await abortInProgress(dir).catch(() => undefined);
+    throw new ProjectGitError("conflict", `Git could not update this branch. ${firstLine(run.stderr || run.stdout)} Nothing was changed. Check the folder, then try again.`);
+  }
+  if (keepConflicts && strategy === "merge") return { result: "conflicts", files, aborted: false };
+  await abortInProgress(dir);
+  return { result: "conflicts", files, aborted: true };
+}
+/** Puts the worktree back to where it was before the merge or rebase began. False when none was running. */
+export async function abortInProgress(dir: string): Promise<boolean> {
+  const state = await syncInProgress(dir);
+  if (!state) return false;
+  await must(dir, [state, "--abort"], `abandon the ${state}`);
+  return true;
+}

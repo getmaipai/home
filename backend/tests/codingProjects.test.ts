@@ -344,7 +344,8 @@ describe("who may touch what (P2-T7-10, P2-T7-11)", () => {
     const p = `/api/code/projects/${project.id}`, w = `${p}/worktrees/${wt.id}`;
     for (const [m, url, b] of [["GET", `${p}/branches`], ["GET", `${p}/worktrees`], ["POST", `${p}/worktrees`, {}], ["POST", `${p}/cleanup`, {}], ["DELETE", p], ["GET", w], ["DELETE", w],
       ["GET", `${w}/changes`], ["GET", `${w}/checkpoints`], ["POST", `${w}/checkpoints`, {}], ["POST", `${w}/undo`, { checkpoint_id: "cp-abcdef1234" }], ["POST", `${w}/commit`, { message: "x" }],
-      ["POST", `${w}/push`, { confirm: true }], ["POST", `${w}/finish`, {}], ["GET", `${p}/worktrees/by-session/csess-abcdef1234`]] as [string, string, unknown?][]) {
+      ["POST", `${w}/push`, { confirm: true }], ["POST", `${w}/finish`, {}],
+      ["GET", `${w}/sync`], ["POST", `${w}/sync/fetch`, { confirm: true }], ["POST", `${w}/sync/update`, {}], ["POST", `${w}/sync/abort`, {}], ["GET", `${p}/worktrees/by-session/csess-abcdef1234`]] as [string, string, unknown?][]) {
       const res = await other.request(url, { method: m, ...(b !== undefined ? { body: b } : {}) });
       expect([m, url, res.status]).toEqual([m, url, 404]);
     }
@@ -374,5 +375,126 @@ describe("who may touch what (P2-T7-10, P2-T7-11)", () => {
     erasePersonData(sage.id, []);
     expect(db.select().from(codingProjects).all().length).toBe(0);
     expect(db.select().from(codingWorktrees).all().length).toBe(0);
+  });
+});
+
+describe("pull, sync and merge conflicts for a worktree (P2-T7-12)", () => {
+  const sync = (p: string, w: string, tail = "") => wtUrl(p, w, `/sync${tail}`);
+  /** A worktree with one commit of its own, and the base branch moved on by one commit in the person's own checkout. */
+  async function diverged(baseFile = "b.txt", wtFile = "w.txt", body = ["base\n", "mine\n"]) {
+    const made = await addRepoProject();
+    const wt = await newWorktree(made.project.id, { name: "sync-me" });
+    const dir = join(root, "..", "worktrees", made.project.id, wt.id);
+    writeFileSync(join(dir, wtFile), body[1]!);
+    await client.post(wtUrl(made.project.id, wt.id, "/commit"), { message: "My change" });
+    writeFileSync(join(root, "notes", baseFile), body[0]!);
+    git(join(root, "notes"), "add", "-A"); git(join(root, "notes"), "commit", "-q", "-m", "Base moved");
+    return { ...made, wt, dir };
+  }
+  test("sync_status_shows_ahead_and_behind_versus_the_base_branch", async () => {
+    const { project, wt } = await diverged();
+    const res = await client.get(sync(project.id, wt.id));
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ base_branch: "main", ahead: 1, behind: 1, uncommitted: false, has_remote: true, fetched: false, conflict_files: [], in_progress: null });
+  });
+  test("update_merges_the_base_in_and_says_so_and_a_second_run_is_up_to_date", async () => {
+    const { project, wt, dir } = await diverged();
+    const res = await client.post(sync(project.id, wt.id, "/update"), {});
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ result: "updated", strategy: "merge", files: [] });
+    expect(readFileSync(join(dir, "b.txt"), "utf8")).toBe("base\n");
+    expect(readFileSync(join(dir, "w.txt"), "utf8")).toBe("mine\n");
+    const again = await json(await client.post(sync(project.id, wt.id, "/update"), {}));
+    expect(again.result).toBe("already_up_to_date");
+    expect(await json(await client.get(sync(project.id, wt.id)))).toMatchObject({ behind: 0 });
+  });
+  test("update_by_rebase_only_when_asked", async () => {
+    const { project, wt, dir } = await diverged();
+    const before = git(dir, "rev-parse", "HEAD");
+    const res = await json(await client.post(sync(project.id, wt.id, "/update"), { strategy: "rebase" }));
+    expect(res).toMatchObject({ result: "updated", strategy: "rebase" });
+    expect(git(dir, "rev-parse", "HEAD")).not.toBe(before);
+    expect(git(dir, "rev-list", "--merges", "--count", "HEAD")).toBe("0");
+    expect(git(dir, "merge-base", "HEAD", "main")).toBe(git(join(root, "notes"), "rev-parse", "main"));
+  });
+  test("a_conflict_lists_the_files_and_leaves_the_worktree_as_it_was", async () => {
+    const { project, wt, dir } = await diverged("c.txt", "c.txt", ["theirs\n", "mine\n"]);
+    const head = git(dir, "rev-parse", "HEAD");
+    for (const strategy of ["merge", "rebase"]) {
+      const res = await json(await client.post(sync(project.id, wt.id, "/update"), { strategy }));
+      expect(res).toMatchObject({ result: "conflicts", strategy, files: ["c.txt"], aborted: true });
+      expect(git(dir, "rev-parse", "HEAD")).toBe(head);
+      expect(git(dir, "status", "--porcelain")).toBe("");
+      expect(readFileSync(join(dir, "c.txt"), "utf8")).toBe("mine\n");
+    }
+  });
+  test("keep_conflicts_leaves_markers_to_resolve_then_abort_puts_it_back", async () => {
+    const { project, wt, dir } = await diverged("c.txt", "c.txt", ["theirs\n", "mine\n"]);
+    const head = git(dir, "rev-parse", "HEAD");
+    const res = await json(await client.post(sync(project.id, wt.id, "/update"), { keep_conflicts: true }));
+    expect(res).toMatchObject({ result: "conflicts", files: ["c.txt"], aborted: false });
+    expect(readFileSync(join(dir, "c.txt"), "utf8")).toContain("<<<<<<<");
+    const st = await json(await client.get(sync(project.id, wt.id)));
+    expect(st).toMatchObject({ in_progress: "merge", conflict_files: ["c.txt"] });
+    expect((await client.post(sync(project.id, wt.id, "/update"), {})).status).toBe(409); // finish or abort first
+    expect((await client.post(sync(project.id, wt.id, "/abort"), {})).status).toBe(200);
+    expect(git(dir, "rev-parse", "HEAD")).toBe(head);
+    expect(git(dir, "status", "--porcelain")).toBe("");
+    expect((await client.post(sync(project.id, wt.id, "/abort"), {})).status).toBe(409); // nothing to abort
+  });
+  test("resolving_and_committing_finishes_a_kept_merge", async () => {
+    const { project, wt, dir } = await diverged("c.txt", "c.txt", ["theirs\n", "mine\n"]);
+    await client.post(sync(project.id, wt.id, "/update"), { keep_conflicts: true });
+    writeFileSync(join(dir, "c.txt"), "both\n");
+    expect((await client.post(wtUrl(project.id, wt.id, "/commit"), { message: "Resolve" })).status).toBe(200);
+    expect(await json(await client.get(sync(project.id, wt.id)))).toMatchObject({ behind: 0, in_progress: null, conflict_files: [] });
+  });
+  test("uncommitted_work_and_rebase_with_keep_are_refused_before_git_runs", async () => {
+    const { project, wt, dir } = await diverged();
+    writeFileSync(join(dir, "dirty.txt"), "x\n");
+    const res = await client.post(sync(project.id, wt.id, "/update"), {});
+    expect(res.status).toBe(409);
+    expect((await json(res)).error).toContain("Commit");
+    expect((await client.post(sync(project.id, wt.id, "/update"), { strategy: "rebase", keep_conflicts: true })).status).toBe(400);
+    expect((await client.post(sync(project.id, wt.id, "/update"), { strategy: "squash" })).status).toBe(400);
+  });
+  test("repo_hooks_never_run_during_an_update", async () => {
+    const { project, wt, dir } = await diverged();
+    const marker = join(tmpdir(), `maipai-hook-${Date.now()}`); scratch.push(marker);
+    for (const h of ["pre-merge-commit", "post-merge", "pre-rebase", "post-checkout", "post-rewrite", "commit-msg", "prepare-commit-msg"]) {
+      const f = join(root, "notes", ".git", "hooks", h);
+      writeFileSync(f, `#!/bin/sh\necho ran > "${marker}"\n`, { mode: 0o755 });
+    }
+    expect((await client.post(sync(project.id, wt.id, "/update"), {})).status).toBe(200);
+    expect(existsSync(marker)).toBe(false);
+    expect(dir).toBeTruthy();
+  });
+  test("fetch_needs_confirmation_then_brings_the_remote_base_and_update_can_use_it", async () => {
+    const { project, wt, bare, dir } = await diverged();
+    const other = mkdtempSync(join(tmpdir(), "maipai-other-")); scratch.push(other);
+    git(other, "clone", "-q", bare, "."); writeFileSync(join(other, "r.txt"), "remote\n");
+    git(other, "add", "-A"); git(other, "commit", "-q", "-m", "Remote moved"); git(other, "push", "-q", "origin", "main");
+    expect((await client.post(sync(project.id, wt.id, "/fetch"), {})).status).toBe(400); // needs confirm
+    const f = await client.post(sync(project.id, wt.id, "/fetch"), { confirm: true });
+    expect(f.status).toBe(200);
+    const st = await json(await client.get(sync(project.id, wt.id)));
+    expect(st).toMatchObject({ fetched: true, remote_behind: 1 }); // the remote main has "Remote moved", which the worktree lacks
+    const res = await json(await client.post(sync(project.id, wt.id, "/update"), { source: "remote" }));
+    expect(res).toMatchObject({ result: "updated" });
+    expect(readFileSync(join(dir, "r.txt"), "utf8")).toBe("remote\n");
+    expect(git(join(root, "notes"), "status", "--porcelain")).toBe(""); // the person's own checkout never moves
+  });
+  test("update_from_the_remote_before_any_fetch_and_fetch_without_a_remote_say_what_to_do", async () => {
+    const { project, wt } = await diverged();
+    const res = await client.post(sync(project.id, wt.id, "/update"), { source: "remote" });
+    expect(res.status).toBe(409);
+    expect((await json(res)).error).toContain("Fetch");
+    const p = mkdtempSync(join(root, "plain-")); scratch.push(p);
+    const name = p.split("/").pop()!; makeRepo(p);
+    const added = await json(await client.post("/api/code/projects", { path: name }));
+    const w2 = await newWorktree(added.id);
+    const nf = await client.post(sync(added.id, w2.id, "/fetch"), { confirm: true });
+    expect(nf.status).toBe(409);
+    expect((await json(nf)).error).toContain("remote");
   });
 });
