@@ -49,6 +49,32 @@ describe("PhoneMetaRow", () => {
   });
 });
 
+describe("PhoneMetaRow counts say what they count (M4)", () => {
+  const row = (extra: object = {}, f = facts) => render(<PhoneMetaRow facts={f} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} {...extra} />);
+  test("the changed-files count is written out, never a bare number", () => {
+    const view = row();
+    expect(view.container.querySelector("[data-fact=files]")?.textContent).toBe("6 files changed");
+    cleanup();
+    expect(row({}, { ...facts, filesChanged: 1 }).container.querySelector("[data-fact=files]")?.textContent).toBe("1 file changed");
+  });
+  test("zero changed files shows nothing", () => {
+    expect(row({}, { ...facts, filesChanged: 0 }).container.querySelector("[data-fact=files]")).toBeNull();
+  });
+  test("Allowed shows only when something is allowed, and says it is for this session", () => {
+    expect(row({ allowedCount: 0 }).container.querySelector("[data-fact=allowed]")).toBeNull();
+    cleanup();
+    const view = row({ allowedCount: 3 });
+    const allowed = view.container.querySelector("[data-fact=allowed]")!;
+    expect(allowed.textContent).toContain("Allowed");
+    expect(allowed.textContent).toContain("3");
+    expect(allowed.getAttribute("aria-label")).toBe("Allowed for this session, 3");
+  });
+  test("the row never shows the level: the picker owns it", () => {
+    const view = row({}, { ...facts, model: "Local coder" });
+    expect(view.container.textContent).not.toMatch(/Standard|Boost|Max/);
+  });
+});
+
 describe("PhoneMetaRow bottom edge (N4)", () => {
   test("the row clears the home indicator and drops that padding while the keyboard is open", () => {
     const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} />);

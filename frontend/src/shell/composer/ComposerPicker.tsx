@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import { useContext, useState, useEffect } from "react";
+import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { codeApi } from "@/apps/code/codeApi";
@@ -15,6 +16,20 @@ import { defaultChoiceForAgent, pickLabel, setPick, workerRoute, takeMenuRequest
 
 /** Where an agent with no account gets set up (Phase 1 fixture target; the Accounts page owns it later). */
 export const AGENT_ACCOUNTS_PATH = "/settings/agent-accounts";
+
+const MIDDLE_DOT = " \u00b7 ";
+const NBSP = "\u00a0";
+/** The closed control's words on one line: spaces are non-breaking (the kit button cannot wrap), and past `max` characters the level and model part is
+ * cut with an ellipsis first, so the worker name always stays whole. */
+export function fitPickerLabel(label: string, max: number): string {
+  const [name = "", ...rest] = label.split(MIDDLE_DOT);
+  let tail = rest.join(MIDDLE_DOT);
+  if (tail && label.length > max) {
+    const room = Math.max(0, max - name.length - MIDDLE_DOT.length - 1);
+    tail = room > 0 ? `${tail.slice(0, room).trimEnd()}\u2026` : "\u2026";
+  }
+  return (tail ? `${name}${MIDDLE_DOT}${tail}` : name).replace(/ /g, NBSP);
+}
 
 /** `/model` and `/mode` open the picker by asking through the pick store. */
 function useRequestedOpen(requestId: 1) {
@@ -35,7 +50,9 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
   const [open, setOpen] = useRequestedOpen(1);
   const chat = !adult ? [] : MODE_CHOICES.filter((c) => (c.id === "instant" ? capability === "switchable" : capability !== "none")).map((c) => ({ id: c.id, word: c.word, line: c.line }));
   const chatWord = (id: "instant" | "thinking") => MODE_CHOICES.find((c) => c.id === id)?.word ?? id;
-  const label = pickLabel(choice, chatWord);
+  const fullLabel = pickLabel(choice, chatWord);
+  const phone = useIsPhoneLayout();
+  const label = fitPickerLabel(fullLabel, phone ? 24 : 40);
   const agents = useLiveAgents(codingOn);
   // With a coding session open, a model, effort or Level pick on its own worker reaches that session (the next message uses it); the pick is kept when the hub refuses.
   const { sessionId } = useChatWorkspace();
@@ -46,7 +63,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean) {
     const done = route ? codeApi.setWorkerChoice(route, sessionId, change) : change.model ? codeApi.setTier(sessionId, change.model as never) : undefined;
     void done?.then(() => Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }), queryClient.invalidateQueries({ queryKey: ["code-tiers"] })]), () => undefined);
   };
-  const accessible = i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: label } });
+  const accessible = i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: fullLabel } });
   return {
     label, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? (agents.find((a) => a.id === choice.agent)?.name ?? "") : "" } }) } : {}),

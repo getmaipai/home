@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ChatAgeBandContext, ThinkingModeCapabilityContext, ThinkingModeContext } from "@/apps/chat/chatThreadContexts";
-import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
+import { ComposerAgentPicker, fitPickerLabel, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
 import { getPick, resetPickStore, setPick } from "@/shell/composer/composerPick";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
@@ -89,5 +89,20 @@ describe("Auto picker", () => {
     expect(view.getByRole("radiogroup", { name: "Permissions" })).toBeTruthy();
     fireEvent.click(view.getByRole("radio", { name: "Plan" }));
     expect(getPick().permission).toBe("plan");
+  });
+});
+
+describe("Picker label stays on one line (M2)", () => {
+  test("the closed label cannot wrap: its spaces are non-breaking", () => {
+    expect(fitPickerLabel("Local coder \u00b7 Standard", 40)).toBe("Local\u00a0coder\u00a0\u00b7\u00a0Standard");
+  });
+  test("when too long, the level and model part is cut first and the worker name stays whole", () => {
+    const out = fitPickerLabel("Claude Code \u00b7 Sonnet 5.5 \u00b7 high", 20);
+    expect(out.startsWith("Claude\u00a0Code")).toBe(true);
+    expect(out.endsWith("\u2026")).toBe(true);
+    expect(out.length).toBeLessThanOrEqual(20);
+  });
+  test("a label with no level part is left whole", () => {
+    expect(fitPickerLabel("Auto", 3)).toBe("Auto");
   });
 });

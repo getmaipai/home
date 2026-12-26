@@ -14,7 +14,7 @@ export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onW
     <div data-slot="phone-meta-row" className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap">
       <span className="flex min-w-0 items-center gap-2">
         <ModeControl mode={mode} {...(modeLabel ? { label: modeLabel } : {})} onMode={onMode} />
-        {files !== undefined ? <Button variant="ghost" size="xs" data-fact="files" aria-label={filesLabel} className="text-muted-foreground" onClick={requestOpenWorkspaceChanges}><span className="font-mono tabular-nums">{files}</span></Button> : null}
+        {files !== undefined && files > 0 ? <Button variant="ghost" size="xs" data-fact="files" aria-label={filesLabel} className="text-muted-foreground" onClick={requestOpenWorkspaceChanges}><span className="tabular-nums">{filesLabel}</span></Button> : null}
       </span>
       <span className="flex min-w-0 items-center gap-2">
         {facts.model ? <Button variant="ghost" size="xs" data-fact="model" data-locked={workerLocked ? "true" : undefined} aria-label={i18n._({ id: "Who answers", message: "Who answers" })} className="truncate font-mono text-muted-foreground" onClick={onWorker}>{facts.model}</Button> : null}
@@ -26,7 +26,7 @@ export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onW
     </div>
     <div className="flex min-w-0 items-center justify-between gap-2">
       {facts.repo ? <div data-slot="phone-meta-folder" className="min-w-0 truncate font-mono text-muted-foreground/70">{facts.repo}</div> : <span />}
-      {allowedCount !== undefined ? <Button variant="ghost" size="xs" data-fact="allowed" aria-label={i18n._({ id: "Allowed for this session, {count}", message: "Allowed for this session, {count}", values: { count: allowedCount } })} className="shrink-0 text-muted-foreground" onClick={requestOpenSessionAllowances}>{i18n._({ id: "Allowed", message: "Allowed" })} <span className="font-mono tabular-nums">{allowedCount}</span></Button> : null}
+      {allowedCount !== undefined && allowedCount > 0 ? <Button variant="ghost" size="xs" data-fact="allowed" aria-label={i18n._({ id: "Allowed for this session, {count}", message: "Allowed for this session, {count}", values: { count: allowedCount } })} className="shrink-0 text-muted-foreground" onClick={requestOpenSessionAllowances}>{i18n._({ id: "Allowed", message: "Allowed" })} <span className="font-mono tabular-nums">{allowedCount}</span></Button> : null}
     </div>
   </div>;
 }

@@ -2052,7 +2052,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/InstallDock.tsx:286
 #: src/shell/InstallDock.tsx:314
-#: src/shell/QueuedChips.tsx:32
+#: src/shell/QueuedChips.tsx:44
 #, needs-review
 msgid "+{count} more"
 msgstr "+{count} más"
@@ -14339,7 +14339,7 @@ msgstr "Editar"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:122
-#: src/shell/QueuedChips.tsx:25
+#: src/shell/QueuedChips.tsx:29
 msgid "Edit \"{text}\""
 msgstr "Editar \"{text}\""
 
@@ -25822,6 +25822,11 @@ msgid "More detail"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/QueuedChips.tsx:31
+msgid "More for \"{text}\""
+msgstr "Más opciones para \"{text}\""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:76
 msgid "More for {name}"
 msgstr ""
@@ -32644,7 +32649,7 @@ msgid "Queue message"
 msgstr "Coloca el mensaje en cola"
 
 #. js-lingui-explicit-id
-#: src/shell/QueuedChips.tsx:24
+#: src/shell/QueuedChips.tsx:28
 #: src/shell/workStateWords.ts:7
 msgid "Queued"
 msgstr ""
@@ -33524,7 +33529,7 @@ msgid "Remove"
 msgstr "Quitar"
 
 #. js-lingui-explicit-id
-#: src/shell/QueuedChips.tsx:27
+#: src/shell/QueuedChips.tsx:38
 msgid "Remove \"{text}\" from the queue"
 msgstr "Quitar \"{text}\" de la cola"
 
@@ -36565,7 +36570,8 @@ msgid "setting.notifications.brief.ready.telegram.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/QueuedChips.tsx:26
+#: src/shell/QueuedChips.tsx:33
+#: src/shell/QueuedChips.tsx:37
 msgid "Send now"
 msgstr "Enviar ahora"
 
@@ -40508,6 +40514,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:312
 #: src/apps/reminders/TaskGrants.tsx:78
+#: src/shell/QueuedChips.tsx:34
 msgid "Take back"
 msgstr ""
 
@@ -44240,7 +44247,7 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:52
+#: src/shell/composer/ComposerPicker.tsx:69
 msgid "This session stays with {name}"
 msgstr "Esta sesión se queda con {name}"
 
@@ -48409,13 +48416,13 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:51
+#: src/shell/composer/ComposerPicker.tsx:68
 #: src/shell/composer/PhoneMetaRow.tsx:20
 msgid "Who answers"
 msgstr "Quién responde"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:49
+#: src/shell/composer/ComposerPicker.tsx:66
 msgid "Who answers: {name}"
 msgstr "Responde: {name}"
 
