@@ -133,12 +133,14 @@ export function RewindHost({ sessionId }: { sessionId: string }) {
   return ask ? <RewindDialog sessionId={sessionId} messageId={ask.messageId} kind={ask.kind} onClose={() => setAsk(null)} /> : null;
 }
 
-const ITEM = "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-body outline-none select-none disabled:pointer-events-none disabled:opacity-50 [@media(pointer:fine)]:min-h-0";
+// The kit's own menu item look, the same string the kit gives its Export item (no size, padding or text class of Home's own).
+// eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
+const ITEM = "aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none select-none";
 
-/** The assistant reply's "..." menu (the slot "Branch in new chat" uses in ordinary chats): the two actions on the person's message this reply answers.
+/** The "..." menu on the person's own message (the kit's UserMoreItems slot): the two actions, acting on that message.
  * The hub is asked once per menu opening (preview, read only); a refusal (a session on the person's own computer, a turn running) disables both and shows the hub's sentence. */
 export function CodeRewindItems({ sessionId }: { sessionId: string }) {
-  const userId = useAuiState((s) => { for (let i = s.message.index - 1; i >= 0; i -= 1) { const m = s.thread.messages[i]; if (m?.role === "user") return m.id; } return undefined; });
+  const userId = useAuiState((s) => (s.message.role === "user" ? s.message.id : undefined));
   const check = useQuery({ queryKey: ["code-rewind-check", sessionId, userId], queryFn: () => rewindApi.preview(sessionId, userId!), enabled: userId !== undefined, retry: false, gcTime: 0, staleTime: 0 });
   if (userId === undefined) return null;
   const refused = check.isError ? lineOf(check.error, i18n._({ id: "Home could not check this message. Try again.", message: "Home could not check this message. Try again." })) : null;

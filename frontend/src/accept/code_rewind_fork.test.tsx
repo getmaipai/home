@@ -35,9 +35,11 @@ const names = (n: number) => Array.from({ length: n }, (_, i) => `notes/file-${i
 const refuse = (status: number, text: string) => new ApiError(text, status);
 
 
-/** The two actions live in the assistant reply's "..." menu, the slot "Branch in new chat" uses in ordinary chats. */
+/** The two actions live in the "..." menu on the person's own message (the first message of the thread), the kit's UserMoreItems slot. */
 async function openMenu(view: ReturnType<typeof render>) {
-  const trigger = await waitFor(() => view.getAllByRole("button", { name: "More" }).at(-1)!);
+  await waitFor(() => view.getByText("Rename the notes folder."));
+  fireEvent.mouseEnter(view.container.querySelector('[data-role="user"]')!); // the person's action bar shows on hover
+  const trigger = await waitFor(() => within(view.container.querySelector('[data-role="user"]') as HTMLElement).getByRole("button", { name: "More" }));
   fireEvent.keyDown(trigger, { key: "ArrowDown" });
   await waitFor(() => within(document.body).getByRole("menuitem", { name: "Go back to here" }));
   return within(document.body);
@@ -148,15 +150,17 @@ test("a refusal when confirming shows the sentence in the dialog and keeps it op
   await waitFor(() => within(dialog).getByText("This chat is still working. Stop it first, then try again."));
 });
 
-test("the person's own message has no action of its own, and a reply with no message before it offers none", async () => {
-  Object.assign(rewindApi, { preview: async () => ({ files: [], count: 0, thread_only: true }) });
+test("the reply's menu no longer carries the two actions, and a person's message in the middle acts on itself", async () => {
+  const preview = mock(async () => ({ files: [], count: 0, thread_only: true }));
+  Object.assign(rewindApi, { preview });
   const view = render(thread);
   await waitFor(() => view.getByText("Rename the notes folder."));
-  expect(view.queryByRole("button", { name: "Go back to here" })).toBeNull();
-  cleanup();
-  const lone = render([msg(1, [{ type: "text", text: "Hello from the agent." }])]);
-  const trigger = await waitFor(() => lone.getAllByRole("button", { name: "More" }).at(-1)!);
-  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  const reply = view.getAllByRole("button", { name: "More" }).at(-1)!;
+  fireEvent.keyDown(reply, { key: "ArrowDown" });
   await waitFor(() => within(document.body).getByRole("menuitem", { name: "Export as Markdown" }));
   expect(within(document.body).queryByRole("menuitem", { name: "Go back to here" })).toBeNull();
+  cleanup();
+  const view2 = render(thread);
+  await pick(view2, "Branch from here");
+  expect(preview).toHaveBeenCalledWith("csess-rw", "m1");
 });
