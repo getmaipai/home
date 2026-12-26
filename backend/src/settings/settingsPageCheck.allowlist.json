@@ -57,7 +57,7 @@
   {
     "id": "row-cap:settings/stack/tab:maintain",
     "rule": "row-cap",
-    "detail": "settings/stack/tab:maintain has 55 setting rows"
+    "detail": "settings/stack/tab:maintain has 61 setting rows"
   },
   {
     "id": "row-cap:settings/stack/tab:models",

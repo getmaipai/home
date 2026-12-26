@@ -16777,14 +16777,14 @@ msgid "setting.music.dj.option_label.full"
 msgstr "Completo"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:257
-msgid "setting.coding.person.outside_max_mode.option_label.full_access"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:72
 msgid "Full access"
 msgstr "Acceso total"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:257
+msgid "setting.coding.person.outside_max_mode.option_label.full_access"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:73
