@@ -1,6 +1,6 @@
 // CODE-08 step 7 follow-up: the sweep has a per-tick time budget, and the repair of one big session runs in chunks that yield to the event loop.
-// Deterministic: a fake clock moved by a slow-copy hook (every copied message costs 1 ms), never wall time. One measured run on the real clock
-// prints the longest block, for the report only.
+// Deterministic: a fake clock moved by a slow-copy hook (every copied message costs 1 ms), never wall time. The runs on the real clock are in
+// codingTurnPartsSweepMeasure.test.ts (bench lane: wall-clock work belongs there, not in the gate).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db, sqlite } from "@/db";
@@ -265,29 +265,3 @@ describe("the continuation ticks", () => {
   });
 });
 
-describe("measured on the real clock", () => {
-  test("45 sessions, about 7,000 messages, one of 1,400 divergent: longest block, total, and the idle tick", async () => {
-    const a = owner(); const big = session(a, 1400, false);
-    for (let i = 0; i < 44; i++) session(a, 128, true);
-    const ticks: number[] = []; let worst = 0, total = 0, r;
-    do { const t = performance.now(); r = await runPartsSweep(); const d = performance.now() - t; ticks.push(d); total += d; worst = Math.max(worst, r.blockMs); } while (!r.passComplete && ticks.length < 400);
-    do { r = await runPartsSweep(); } while (!r.passComplete);       // the clean pass that stores the idle stamp
-    const t0 = performance.now(); const idle = await runPartsSweep(); const idleMs = performance.now() - t0;
-    console.log(`SWEEP-MEASURE ticks=${ticks.length} longestBlockMs=${worst.toFixed(1)} longestTickMs=${Math.max(...ticks).toFixed(1)} totalMs=${total.toFixed(0)} idleMs=${idleMs.toFixed(3)} messages=${partsSweepStatus().lastPass?.messages}`);
-    expect(partsSweepStatus()).toMatchObject({ equal: true });
-    expect(partRows(big.id)).toBe(1401);
-    expect(idle.unchanged).toBe(true);
-  });
-  test("end to end with real timers (50 ms delay here, 2 s in production): continuations alone finish the 45-session copy", async () => {
-    const a = owner(); const big = session(a, 1400, false);
-    for (let i = 0; i < 44; i++) session(a, 128, true);
-    __setPartsSweepContinuationDelayForTests(50);
-    const t0 = performance.now();
-    await runPartsSweep();
-    while (partsSweepStatus().passes === 0 && performance.now() - t0 < 100000) await new Promise((r) => setTimeout(r, 20));
-    const total = performance.now() - t0;
-    console.log(`SWEEP-CONT continuations=${partsSweepContinuations().count} wallMs=${total.toFixed(0)} delayMs=50 longestBlockMs=${partsSweepStatus().longestBlockMs.toFixed(1)}`);
-    expect(partsSweepStatus().passes).toBeGreaterThan(0);
-    expect(partRows(big.id)).toBe(1401);
-  }, 120000);
-});

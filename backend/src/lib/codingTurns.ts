@@ -512,7 +512,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     const blocks = takesBlocks(getSessionRow(turn.personId, turn.sessionId)?.worker);
     agentRunning = true; quiet.touch();
     const result = await runWithIdleWatch({ agent: rt.agent, sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
-    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); await recordTurnCheckpoint(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
+    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); await checkpointWithin(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row?.mode === "measure_first") {
       const segments = collectedAssistantText.get(turn.id);
@@ -546,7 +546,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     if (!computerOfEnvironment(environmentId)) {
       await recordChanges(rt, turn.sessionId, turn.personId);
       await recordTests(rt, turn.sessionId, turn.personId, wroteFile);
-      await recordTurnCheckpoint(turn.sessionId, turn.personId, turn.id); // P2 rewind: one restore point per turn that changed files
+      await checkpointWithin(turn.sessionId, turn.personId, turn.id); // P2 rewind: one restore point per turn that changed files
       const afterTests = getSessionRow(turn.personId, turn.sessionId);
       if (afterTests?.mode === "unattended" && wroteFile && afterTests.tests) {
         const cycles = [...(afterTests.unattendedCycles ?? []), { passed: afterTests.tests.exit === 0 }].slice(-10);
@@ -819,6 +819,14 @@ export async function compactCodingSession(person: PersonRow, sessionId: string,
 export function turnFinished(turnId: string): Promise<void> { return turns.get(turnId)?.done ?? Promise.resolve(); }
 export function turnState(turnId: string): TurnState | null { return turns.get(turnId)?.state ?? null; }
 export function __collectedAssistantTextForTests(turnId: string): string[] | undefined { return collectedAssistantText.get(turnId); }
+
+/** A turn-end restore point is best effort: a Stop or a finish never waits on it longer than this (its own exec has a 60 s bound; the work carries on in the background). */
+export const checkpointWait = { ms: 8000 };
+async function checkpointWithin(sessionId: string, personId: string, turnId: string): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([recordTurnCheckpoint(sessionId, personId, turnId).catch(() => null), new Promise<void>((r) => { timer = setTimeout(r, checkpointWait.ms); timer.unref?.(); })]);
+  if (timer) clearTimeout(timer);
+}
 
 /** Stop cancels a queued turn and aborts a running one. The session returns to idle and keeps its tier. The person's own Stop passes `keepQueue`: waiting messages stay
  * and run, in order, with the next one sent. Every other stop (switched off, deleted) clears them. */

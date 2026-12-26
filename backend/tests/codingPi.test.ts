@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mapPiEvent, piCommand, piModelsJson, PI_SESSION_DIR, PI_EXTENSION, SANDBOX_PROMPT } from "@/lib/codingPi";
 import { createPiAgent, piTools } from "@/lib/codingPi";
 import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
-import { setCodingRuntime, submitTurn, stopCodingSession, turnFinished, turnState } from "@/lib/codingTurns";
+import { checkpointWait, setCodingRuntime, submitTurn, stopCodingSession, turnFinished, turnState } from "@/lib/codingTurns";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { logsDir } from "@/lib/paths";
 import { startRig, input, owner, settled } from "./codingRig";
@@ -281,6 +281,18 @@ describe("a Pi turn that fails or stops says why", () => {
     const agent = createPiAgent(piDeps(fakeSandbox(() => play([{ exit: 0 }])).sandbox));
     const s2 = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow", title: "Two" }));
     expect(await agent.runTurn({ sessionId: s2.id, turnId: "t2", tier: "standard", message: "x", signal: aborted.signal, host: { emit: () => undefined, permit: async () => "allow" } })).toEqual({});
+  });
+  test("Stop never waits on a restore point: an exec that never answers does not hold the cancelled turn", async () => {
+    rig = startRig(); const old = checkpointWait.ms; checkpointWait.ms = 100;
+    try {
+      const sbx = fakeSandbox((i) => (async function* () { await new Promise<void>((r) => i.signal.addEventListener("abort", () => r())); })());
+      setCodingRuntime({ agent: createPiAgent(piDeps(sbx.sandbox)), sandbox: sbx.sandbox });
+      const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
+      const t = submitTurn(a, s.id, "x");
+      for (let i = 0; i < 200 && !sbx.calls.some((c) => c.argv[3] === "pi"); i++) await new Promise((r) => setTimeout(r, 10));
+      stopCodingSession(a, s.id); await turnFinished(t.turn_id);
+      expect(turnState(t.turn_id)).toBe("cancelled");
+    } finally { checkpointWait.ms = old; }
   });
   test("a message too long for the command line fails the turn instead of being cut", async () => {
     rig = startRig(); const sbx = fakeSandbox(() => play([{ exit: 0 }]));

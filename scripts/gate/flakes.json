@@ -55,6 +55,10 @@
   "bench": {
     "backend": [
       {
+        "file": "tests/codingTurnPartsSweepMeasure.test.ts",
+        "reason": "Wall-clock measurement of the 45-session parts sweep (about 5 s idle, longer under gate load); the deterministic budget tests stay in codingTurnPartsSweepBudget.test.ts."
+      },
+      {
         "file": "tests/mdns.test.ts",
         "reason": "Real multicast advertise and browse on the machine's network; 222 gate reds in 8 days. Offline rule: not a gate test."
       },
