@@ -9,6 +9,7 @@ import { InlineDiff } from "@maipai/ui/src/elements/inline-diff";
 import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
 import { Button } from "@maipai/ui/src/ui/button";
 import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
+import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { useCompanionAvatar } from "@/apps/chat/useCompanionAvatar";
 import { getIcon } from "@maipai/ui/src/icons";
 
@@ -31,7 +32,25 @@ const KIND: Record<string, ToolGroupItem["kind"]> = { read: "read", command: "co
 /** One run of tool use as the kit's burst: "Read 2 files, ran 2 commands", open for the list. */
 export function toolBurstNode(tools: readonly { name: string; summary: string; failed?: boolean; running?: boolean }[]): ReactNode {
   const items: ToolGroupItem[] = tools.map((t, i) => ({ id: String(i), kind: KIND[t.name] ?? "other", label: t.summary, state: t.failed ? "failed" : t.running ? "running" : "done" }));
-  return <ToolGroup variant="burst" items={items} />;
+  const burst = <ToolGroup variant="burst" items={items} />;
+  const failed = items.filter((i) => i.state === "failed");
+  if (failed.length === 0) return burst;
+  // I11, something-happened level: a failed step is a red card (the kit's problem level) with its icon; the burst stays under it for the list and the output.
+  const commands = failed.every((i) => i.kind === "command");
+  const title = commands
+    ? failed.length === 1 ? i18n._({ id: "A command failed", message: "A command failed" }) : i18n._({ id: "{n} commands failed", message: "{n} commands failed", values: { n: failed.length } })
+    : failed.length === 1 ? i18n._({ id: "A step failed", message: "A step failed" }) : i18n._({ id: "{n} steps failed", message: "{n} steps failed", values: { n: failed.length } });
+  return <div data-slot="code-tool-failed" className="flex flex-col gap-1">
+    <StatusCard kind="problem" icon={<AlertIcon aria-hidden className="size-6" />} title={title} line={failed.map((i) => i.label).join(", ")} />
+    {burst}
+  </div>;
+}
+
+const AlertIcon = getIcon("circle-alert");
+
+/** The red "The agent stopped" card, with its icon (the kit leaves the lead empty without one). */
+export function agentStoppedNode(line: string, action: { label: string; onSelect: () => void } | undefined): ReactNode {
+  return <StatusCard kind="problem" icon={<AlertIcon aria-hidden className="size-6" />} title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={line} {...(action ? { action } : {})} />;
 }
 
 /** The ToolGroup slot of the thread: reads its own calls from the message and draws the burst; the full output stays one fold away. */
