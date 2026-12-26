@@ -13373,6 +13373,183 @@
       }
     },
     "/api/accounts/{id}": {
+      "patch": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Change what Home may do with a linked account. Only the owner's own password row can change; the secret never comes back.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verbs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "mail_read",
+                        "mail_send",
+                        "calendar_read",
+                        "calendar_write",
+                        "contacts_read",
+                        "contacts_write"
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "verbs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account with its new permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "account": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "person_id": {
+                          "type": "string"
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "account": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "auth": {
+                          "type": "string",
+                          "enum": [
+                            "password",
+                            "oauth"
+                          ]
+                        },
+                        "verbs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "mail_read",
+                              "mail_send",
+                              "calendar_read",
+                              "calendar_write",
+                              "contacts_read",
+                              "contacts_write"
+                            ]
+                          }
+                        },
+                        "granted_scopes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "failing",
+                            "expired",
+                            "revoked"
+                          ]
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "last_checked_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "provenance": {
+                          "type": "string"
+                        },
+                        "hlc": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "person_id",
+                        "provider",
+                        "account",
+                        "auth",
+                        "verbs",
+                        "granted_scopes",
+                        "status",
+                        "expires_at",
+                        "last_checked_at",
+                        "provenance",
+                        "hlc"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "account"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The permission list was empty or repeated a verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Accounts"

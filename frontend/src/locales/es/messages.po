@@ -1715,7 +1715,7 @@ msgid "{problem} Select Retry, or open Engines and AI and select Check the conne
 msgstr "{problem} Selecciona Reintentar o abre Motores e IA y selecciona Comprobar la conexión."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:155
+#: src/apps/settings/ConnectedAccounts.tsx:161
 msgid "{provider} · {account} · {verbs}"
 msgstr ""
 
@@ -3717,7 +3717,7 @@ msgid "Adding…"
 msgstr "Añadiendo…"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:175
+#: src/apps/settings/ConnectedAccounts.tsx:187
 #: src/shell/pages/EnginesPage.tsx:41
 #, needs-review
 msgid "Address"
@@ -4691,7 +4691,7 @@ msgid "setting.person.immich.api_key.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:190
+#: src/apps/settings/ConnectedAccounts.tsx:202
 msgid "An app password and Google's mail permission are all or nothing. Home cannot limit them at the provider, so Home enforces these switches itself."
 msgstr ""
 
@@ -5016,7 +5016,7 @@ msgid "App folders keep whatever an installed app saved until that app is remove
 msgstr "Las carpetas de apps guardan lo que una app instalada haya guardado hasta que la elimines."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:180
+#: src/apps/settings/ConnectedAccounts.tsx:192
 msgid "App password"
 msgstr ""
 
@@ -6614,7 +6614,6 @@ msgstr "Explora este libro"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:28
-#: src/apps/settings/IntegrationReadiness.tsx:23
 #: src/shell/coreLabels.ts:20
 #: src/shell/pages/BrowserPage.tsx:21
 #, needs-review
@@ -6750,11 +6749,6 @@ msgid "By {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:14
-msgid "Calendar"
-msgstr "Calendario"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:107
 msgid "setting.calendar.clash_alerts.label"
 msgstr ""
@@ -6839,11 +6833,6 @@ msgid "Camera alerts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:19
-msgid "Camera events"
-msgstr "Eventos de la cámara"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1992
 msgid "setting.robot.vision.option_label.none"
 msgstr ""
@@ -6923,7 +6912,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:145
 #: src/apps/settings/ComputersAdmin.tsx:122
 #: src/apps/settings/ComputersAdmin.tsx:154
-#: src/apps/settings/ConnectedAccounts.tsx:205
+#: src/apps/settings/ConnectedAccounts.tsx:217
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:123
 #: src/apps/settings/PersonMore.tsx:94
 #: src/apps/settings/PlacesSection.tsx:105
@@ -7222,13 +7211,18 @@ msgid "Change a voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:121
+#: src/apps/settings/accountsApi.ts:123
 msgid "Change calendar"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:412
 msgid "Change companion"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/accountsApi.ts:125
+msgid "Change contacts"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9830,12 +9824,12 @@ msgid "Connect a coding tool"
 msgstr "Conectar una herramienta de código"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:191
+#: src/apps/settings/ConnectedAccounts.tsx:203
 msgid "Connect Google"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:192
+#: src/apps/settings/ConnectedAccounts.tsx:204
 msgid "Connect Microsoft"
 msgstr ""
 
@@ -9855,7 +9849,7 @@ msgid "Connect your smart home to pick devices."
 msgstr "Conecta tu casa inteligente para elegir dispositivos."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:107
+#: src/apps/settings/accountsApi.ts:109
 #: src/apps/settings/CodingComputers.tsx:31
 #, needs-review
 msgid "Connected"
@@ -9873,8 +9867,8 @@ msgid "area.Connected accounts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:149
-#: src/apps/settings/ConnectedAccounts.tsx:152
+#: src/apps/settings/ConnectedAccounts.tsx:155
+#: src/apps/settings/ConnectedAccounts.tsx:158
 msgid "Connected accounts"
 msgstr ""
 
@@ -9948,11 +9942,6 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:414
 msgid "Contact sheet saved to your Library"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:15
-msgid "Contacts"
-msgstr "Contactos"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonContentSection.tsx:22
@@ -11165,11 +11154,6 @@ msgid "Could not load voices. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:50
-msgid "Could not load what Home can reach for you."
-msgstr "No se pudo cargar lo que Home puede consultar."
-
-#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:87
 msgid "Could not load what is running."
 msgstr "No se pudo cargar lo que está en marcha."
@@ -11204,7 +11188,7 @@ msgid "Could not load your computers."
 msgstr "No se pudieron cargar tus equipos."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:151
+#: src/apps/settings/ConnectedAccounts.tsx:157
 msgid "Could not load your connected accounts."
 msgstr ""
 
@@ -13704,18 +13688,18 @@ msgid "Discarding"
 msgstr "Descartando"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:160
-#: src/apps/settings/ConnectedAccounts.tsx:209
+#: src/apps/settings/ConnectedAccounts.tsx:172
+#: src/apps/settings/ConnectedAccounts.tsx:221
 msgid "Disconnect"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:208
+#: src/apps/settings/ConnectedAccounts.tsx:220
 msgid "Disconnect this account?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:110
+#: src/apps/settings/accountsApi.ts:112
 msgid "Disconnected"
 msgstr ""
 
@@ -15479,11 +15463,6 @@ msgid "setting.generation.household_likeness.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:20
-msgid "Family files"
-msgstr "Archivos familiares"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1095
 msgid "setting.household.family_files.url.label"
 msgstr ""
@@ -15535,7 +15514,7 @@ msgid "Faster, about 1 to 2 minutes. The firmware now on the StackChan is replac
 msgstr "Más rápido, entre 1 y 2 minutos. El firmware actual del StackChan se reemplaza y no se puede restaurar desde Home."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:69
+#: src/apps/settings/accountsApi.ts:71
 msgid "Fastmail"
 msgstr ""
 
@@ -15881,7 +15860,7 @@ msgid "Finish setting up"
 msgstr "Termina la configuración"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:111
+#: src/apps/settings/ConnectedAccounts.tsx:118
 msgid "Finish signing in in the new tab, then press Refresh list."
 msgstr ""
 
@@ -17354,7 +17333,7 @@ msgid "Go back to the note, reload it, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:196
+#: src/apps/settings/ConnectedAccounts.tsx:208
 msgid "Go to {verificationUri} and enter {userCode}."
 msgstr ""
 
@@ -17455,8 +17434,8 @@ msgid "Good to know"
 msgstr "Bueno saberlo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:67
-#: src/apps/settings/accountsApi.ts:87
+#: src/apps/settings/accountsApi.ts:69
+#: src/apps/settings/accountsApi.ts:89
 msgid "Google"
 msgstr ""
 
@@ -18245,7 +18224,7 @@ msgid "Home checked your computers and updated Health."
 msgstr "Home revisó tus computadoras y actualizó Health."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:203
+#: src/apps/settings/ConnectedAccounts.tsx:215
 msgid "Home checks the new password with {provider} before it saves it. Nothing you type here is shown again."
 msgstr ""
 
@@ -18337,7 +18316,7 @@ msgid "Home could not check the drive space"
 msgstr "Home no pudo comprobar el espacio en la unidad"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:141
+#: src/apps/settings/ConnectedAccounts.tsx:148
 msgid "Home could not check the sign-in. Press Connect Microsoft to try again."
 msgstr ""
 
@@ -18428,7 +18407,7 @@ msgid "Home could not keep that take. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:101
+#: src/apps/settings/ConnectedAccounts.tsx:108
 msgid "Home could not link this account. Check the address and the password, then try again."
 msgstr ""
 
@@ -18537,7 +18516,7 @@ msgid "Home could not save the name. You can set it later in your profile."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:72
+#: src/apps/settings/ConnectedAccounts.tsx:67
 msgid "Home could not save the new password. Try again."
 msgstr ""
 
@@ -18563,12 +18542,12 @@ msgid "Home could not start that recording. Check the script and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:113
+#: src/apps/settings/ConnectedAccounts.tsx:120
 msgid "Home could not start the Google sign-in. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:124
+#: src/apps/settings/ConnectedAccounts.tsx:131
 msgid "Home could not start the Microsoft sign-in. Try again."
 msgstr ""
 
@@ -18589,7 +18568,7 @@ msgid "Home could not turn that on. Check that the Stack is running, then try ag
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:85
+#: src/apps/settings/ConnectedAccounts.tsx:80
 msgid "Home could not unlink this account. Try again."
 msgstr ""
 
@@ -18598,6 +18577,11 @@ msgstr ""
 #, needs-review
 msgid "Home could not update coding mode. Try again."
 msgstr "Home no pudo actualizar el modo de código. Intenta de nuevo."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/ConnectedAccounts.tsx:98
+msgid "Home could not update this account. Try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:174
@@ -19009,7 +18993,7 @@ msgid "Home uses its ready-to-use default folder."
 msgstr "Home usa su carpeta predeterminada lista para usar."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:208
+#: src/apps/settings/ConnectedAccounts.tsx:220
 msgid "Home will delete the saved password or token now. To also remove Home's access at {provider}, open your {provider} account security page and remove MaiPai."
 msgstr ""
 
@@ -20068,8 +20052,8 @@ msgid "failure.composer.starting.child"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:66
-#: src/apps/settings/accountsApi.ts:85
+#: src/apps/settings/accountsApi.ts:68
+#: src/apps/settings/accountsApi.ts:87
 msgid "iCloud"
 msgstr ""
 
@@ -21053,7 +21037,7 @@ msgstr ""
 #: src/apps/reminders/TaskSchedulesView.tsx:110
 #: src/apps/settings/AssistantKeysSettings.tsx:118
 #: src/apps/settings/AwaySessionsSection.tsx:50
-#: src/apps/settings/ConnectedAccounts.tsx:209
+#: src/apps/settings/ConnectedAccounts.tsx:221
 #: src/apps/settings/DevicesSection.tsx:142
 #: src/apps/settings/DevicesSection.tsx:223
 #: src/apps/settings/HouseholdRobotsSection.tsx:248
@@ -22700,12 +22684,12 @@ msgid "Lines that would change"
 msgstr "Líneas que cambiarían"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:193
+#: src/apps/settings/ConnectedAccounts.tsx:205
 msgid "Link account"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:168
+#: src/apps/settings/ConnectedAccounts.tsx:180
 msgid "Link an account"
 msgstr ""
 
@@ -22715,7 +22699,7 @@ msgid "setting.scene.ha_person_entity.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:149
+#: src/apps/settings/ConnectedAccounts.tsx:155
 msgid "Link your own mail and calendar so Home can answer questions about them. Home keeps no copy of your mail. Your password is stored encrypted and is never shown again."
 msgstr ""
 
@@ -23075,14 +23059,9 @@ msgid "Loading computers"
 msgstr "Cargando computadoras"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:151
+#: src/apps/settings/ConnectedAccounts.tsx:157
 msgid "Loading connected accounts"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:50
-msgid "Loading connections"
-msgstr "Cargando conexiones"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:398
@@ -24082,11 +24061,6 @@ msgid "setting.talent.life.enabled.does_teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:13
-msgid "Mail"
-msgstr "Correo"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2688
 msgid "area.Mail and calendar sign-in"
 msgstr ""
@@ -24302,7 +24276,7 @@ msgid "Make a new cover for this album."
 msgstr "Haz una portada nueva para este álbum."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:94
+#: src/apps/settings/accountsApi.ts:96
 msgid "Make a new password named MaiPai."
 msgstr ""
 
@@ -25207,7 +25181,6 @@ msgstr "Mide, corrige y comprueba."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:165
-#: src/apps/settings/IntegrationReadiness.tsx:18
 #: src/shell/pageHeaderTitle.tsx:117
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
@@ -25503,8 +25476,8 @@ msgid "Microphone test results"
 msgstr "Resultados de la prueba de micrófono"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:68
-#: src/apps/settings/accountsApi.ts:88
+#: src/apps/settings/accountsApi.ts:70
+#: src/apps/settings/accountsApi.ts:90
 msgid "Microsoft"
 msgstr ""
 
@@ -26334,7 +26307,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/PriceWatchesView.tsx:45
-#: src/apps/settings/ConnectedAccounts.tsx:177
+#: src/apps/settings/ConnectedAccounts.tsx:189
 msgid "Name (optional)"
 msgstr ""
 
@@ -26579,11 +26552,6 @@ msgstr ""
 #, needs-review
 msgid "Needs fixing"
 msgstr "Necesita reparación"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:33
-msgid "Needs reconnect"
-msgstr "Necesita reconectar"
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptCaptionTracks.tsx:127
@@ -27145,7 +27113,7 @@ msgid "No accent"
 msgstr "Sin acento"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:151
+#: src/apps/settings/ConnectedAccounts.tsx:157
 msgid "No accounts linked yet."
 msgstr ""
 
@@ -27355,11 +27323,6 @@ msgstr "Todavía no hay ninguna computadora vinculada. Vincule una en Configurac
 #: src/apps/settings/HouseholdRobotsSection.tsx:214
 msgid "No connection details reported."
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:50
-msgid "No connections to show yet."
-msgstr "Aún no hay conexiones para mostrar."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:398
@@ -28253,11 +28216,6 @@ msgid "Not available for {name}"
 msgstr "No disponible para {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:34
-msgid "Not available for you"
-msgstr "No disponible para ti"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/status/statusChecksFormat.ts:13
 #, needs-review
 msgid "Not checked"
@@ -28420,11 +28378,6 @@ msgstr ""
 #: src/shell/pages/settings/SettingField.tsx:245
 msgid "Not set"
 msgstr "Sin definir"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:32
-msgid "Not set up"
-msgstr "Sin configurar"
 
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentBody.tsx:32
@@ -30179,7 +30132,7 @@ msgid "Open Settings"
 msgstr "Abrir Ajustes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:93
+#: src/apps/settings/accountsApi.ts:95
 msgid "Open Sign-In and Security, then App-Specific Passwords."
 msgstr ""
 
@@ -30478,8 +30431,8 @@ msgid "setting.integrations.other_server.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:71
-#: src/apps/settings/accountsApi.ts:86
+#: src/apps/settings/accountsApi.ts:73
+#: src/apps/settings/accountsApi.ts:88
 msgid "Other mail server"
 msgstr ""
 
@@ -30756,7 +30709,7 @@ msgid "Passed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:204
+#: src/apps/settings/ConnectedAccounts.tsx:216
 #: src/apps/settings/SignInSecretSection.tsx:67
 #: src/shell/pages/SignInPage.tsx:111
 #, needs-review
@@ -30770,7 +30723,7 @@ msgid "Past conversations"
 msgstr "Conversaciones anteriores"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:95
+#: src/apps/settings/accountsApi.ts:97
 msgid "Paste it here. It looks like abcd-efgh-ijkl-mnop. Do not use your Apple Account password."
 msgstr ""
 
@@ -31237,11 +31190,6 @@ msgstr "Teléfono"
 #, needs-review
 msgid "Photo"
 msgstr "Foto"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:17
-msgid "Photos"
-msgstr "Fotos"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkillTry.tsx:45
@@ -31774,11 +31722,6 @@ msgstr "Lugar"
 #: src/lib/settingCopy.generated.ts:1125
 msgid "setting.household.places.enabled.label"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:21
-msgid "Places"
-msgstr "Lugares"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1183
@@ -32391,11 +32334,6 @@ msgid "Print"
 msgstr "Imprimir"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:22
-msgid "Printer"
-msgstr "Impresora"
-
-#. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:12
 #: src/shell/pageHeaderTitle.tsx:109
 #: src/shell/pages/PrivacyPage.tsx:45
@@ -32532,7 +32470,7 @@ msgid "Prop"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:170
+#: src/apps/settings/ConnectedAccounts.tsx:182
 msgid "Provider"
 msgstr ""
 
@@ -33011,7 +32949,7 @@ msgid "Read aloud is unavailable because voice output is not ready. Check Voice 
 msgstr "La lectura en voz alta no está disponible porque la salida de audio no está lista. Revisa los ajustes de Voz e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:120
+#: src/apps/settings/accountsApi.ts:122
 msgid "Read calendar"
 msgstr ""
 
@@ -33021,13 +32959,18 @@ msgid "setting.coding.read_from_parts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/accountsApi.ts:124
+msgid "Read contacts"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:92
 #, needs-review
 msgid "Read diagnostics only"
 msgstr "Solo leer diagnósticos"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:118
+#: src/apps/settings/accountsApi.ts:120
 msgid "Read mail"
 msgstr ""
 
@@ -33130,7 +33073,6 @@ msgstr ""
 #: src/apps/code/codeTranscript.ts:60
 #: src/apps/library/appPresentation.ts:18
 #: src/apps/settings/CodingSettings.tsx:71
-#: src/apps/settings/IntegrationReadiness.tsx:31
 #: src/apps/settings/RobotBody.tsx:19
 #: src/apps/setup/AwayFromHome.tsx:120
 #: src/apps/setup/AwayFromHome.tsx:127
@@ -33272,7 +33214,7 @@ msgid "Recommended"
 msgstr "Recomendado"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:159
+#: src/apps/settings/ConnectedAccounts.tsx:171
 msgid "Reconnect"
 msgstr ""
 
@@ -33405,8 +33347,8 @@ msgid "Refresh"
 msgstr "Actualizar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:197
-#: src/apps/settings/ConnectedAccounts.tsx:199
+#: src/apps/settings/ConnectedAccounts.tsx:209
+#: src/apps/settings/ConnectedAccounts.tsx:211
 msgid "Refresh list"
 msgstr ""
 
@@ -34020,13 +33962,13 @@ msgid "Repeats with no end date"
 msgstr "Se repite sin fecha de fin"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:159
-#: src/apps/settings/ConnectedAccounts.tsx:203
+#: src/apps/settings/ConnectedAccounts.tsx:171
+#: src/apps/settings/ConnectedAccounts.tsx:215
 msgid "Replace password"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:156
+#: src/apps/settings/ConnectedAccounts.tsx:162
 msgid "Replace the password to link it again."
 msgstr ""
 
@@ -35504,7 +35446,7 @@ msgid "Save outcome"
 msgstr "Guardar el resultado"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:205
+#: src/apps/settings/ConnectedAccounts.tsx:217
 msgid "Save password"
 msgstr ""
 
@@ -36601,7 +36543,7 @@ msgid "api.error.file_edit_nothing"
 msgstr "Envía un nombre nuevo o una opción de conservación y guarda de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:119
+#: src/apps/settings/accountsApi.ts:121
 msgid "Send mail"
 msgstr ""
 
@@ -37924,7 +37866,7 @@ msgid "Sign in"
 msgstr "Iniciar sesión"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:92
+#: src/apps/settings/accountsApi.ts:94
 msgid "Sign in at account.apple.com."
 msgstr ""
 
@@ -37961,12 +37903,12 @@ msgid "Sign out {label}? It will need to sign in again."
 msgstr "¿Cerrar sesión de {label}? Tendrá que iniciar sesión de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:109
+#: src/apps/settings/accountsApi.ts:111
 msgid "Sign-in expired"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:108
+#: src/apps/settings/accountsApi.ts:110
 msgid "Sign-in failed"
 msgstr ""
 
@@ -37989,7 +37931,7 @@ msgid "Signed in away from home"
 msgstr "Sesión iniciada fuera de casa"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:137
+#: src/apps/settings/ConnectedAccounts.tsx:144
 msgid "Signed in. The list is up to date."
 msgstr ""
 
@@ -38468,11 +38410,6 @@ msgstr "Pequeño da 2 CPUs, 2 GB de memoria y 5 GB de almacenamiento. Estándar 
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:285
 msgid "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them."
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:16
-msgid "Smart home"
-msgstr "Casa inteligente"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2350
@@ -43291,11 +43228,6 @@ msgid "The starter apps will be closed when a big job needs room. Review the lis
 msgstr "Las apps iniciales se cerrarán cuando una tarea grande necesite espacio. Revisa la lista y luego activa Automático."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:48
-msgid "The state of each connection, in the same words Home uses in chat."
-msgstr "El estado de cada conexión, en las mismas palabras que Home usa en el chat."
-
-#. js-lingui-explicit-id
 #: src/lib/musicErrors.ts:19
 #: src/shell/library/LibraryViewer.tsx:120
 msgid "The stems could not be made. Try again in a minute."
@@ -46210,7 +46142,7 @@ msgid "Use a PIN instead"
 msgstr "Usa un PIN en su lugar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:97
+#: src/apps/settings/accountsApi.ts:99
 msgid "Use an app password if your provider has one."
 msgstr ""
 
@@ -47625,12 +47557,6 @@ msgstr ""
 #, needs-review
 msgid "What gets installed"
 msgstr "Lo que se instala"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/IntegrationReadiness.tsx:47
-#: src/apps/settings/IntegrationReadiness.tsx:51
-msgid "What Home can reach for you"
-msgstr "Lo que Home puede consultar para ti"
 
 #. js-lingui-explicit-id
 #: src/shell/incognitoContext.tsx:58

@@ -303,7 +303,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/HostTuneSettings.tsx` | HostTuneSettings |
 | `frontend/src/apps/settings/HouseholdRobotsSection.tsx` | isTestFirmware, checkinFacts, HouseholdRobotsSection |
 | `frontend/src/apps/settings/HuggingFaceTokenSection.tsx` | HuggingFaceTokenSection |
-| `frontend/src/apps/settings/IntegrationReadiness.tsx` | IntegrationReadinessRows |
 | `frontend/src/apps/settings/IntegrationsAdd.tsx` | IntegrationsAdd |
 | `frontend/src/apps/settings/MakeConvertedVoiceForm.tsx` | MakeConvertedVoiceForm |
 | `frontend/src/apps/settings/McpConnectorsSection.tsx` | McpConnectorsSection |
@@ -698,7 +697,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/scheduledJobsPanel.ts` | SCHEDULABLE_KINDS, canSchedule, listScheduledJobs, pauseJob, deleteJob, householdJobCounts |
 | `backend/src/lib/accounts/scheduledJobsRegistry.ts` | registerJobSource, jobSources, __resetJobSourcesForTests |
 | `backend/src/lib/accounts/sessions.ts` | __setSessionDepsForBench, openMailSessionFor, openReplyCheckClient, openCalendarSessionFor, openContactsSessionFor |
-| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, ensureMorningNoteDefault, replaceSecret, markExpired, revokeAccount |
+| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, ensureMorningNoteDefault, replaceSecret, setVerbs, markExpired |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, stampAccountRead, flagFromRecalled |
 | `backend/src/lib/accounts/toolFix.ts` | FIX_LINES, fixLine, withFix, markBlocked, isBlocked |
