@@ -48,9 +48,10 @@ export function checkAppearance(state: CheckState | ItemState | "stopped"): { st
 
 interface Entry { pushedAt: number; step: number; nextAt: number; etag: string | null; done: boolean; owed: { head: string; items: CheckItem[] } | null }
 const entries = new Map<string, Entry>(); // by pull request id; kept in memory, rebuilt (bounded by the six hours) after a restart
+const fixing = new Map<string, string>(); // session id -> person id, for a fix turn Fix it (or auto-fix) started; the tick reads its result when the turn is over
 const declined = new Map<string, string>(); // pull request id -> row.updatedAt when adopt said no; asked again only when the row changes
 const pauses = new Map<string, { until: number; streak: number }>(); // by connection id: a rate limit stops every read for that connection
-export function __resetChecksWatchForTests(): void { __resetAutoFixForTests(); entries.clear(); pauses.clear(); declined.clear(); }
+export function __resetChecksWatchForTests(): void { __resetAutoFixForTests(); entries.clear(); pauses.clear(); declined.clear(); fixing.clear(); }
 
 type Row = typeof codingPullRequests.$inferSelect;
 const personOf = (id: string): PersonRow | undefined => db.select().from(people).where(eq(people.id, id)).get() as PersonRow | undefined;
@@ -134,6 +135,35 @@ function raise(person: PersonRow, row: Row, sessionId: string, head: string, ite
   return true;
 }
 
+const RUNNING = ["queued", "starting", "working", "needs_you"];
+/** A fix turn that has ended: with changes recorded after it, one "Fix is ready: push it" card (needs you, one notification); without, a plain note and Fix it stays available. Never pushes: the card
+ *  offers the existing confirmed push (`POST /api/code/sessions/{id}/push` with `confirm: true`), which is the one push implementation. */
+function sweepFixTurns(counts: Counts): void {
+  for (const [sessionId, personId] of [...fixing]) {
+    const person = personOf(personId); const session = person ? getSessionRow(personId, sessionId) : null;
+    if (!person || !session) { fixing.delete(sessionId); continue; }
+    try { requirePullRequestAccess(person); } catch { continue; } // not admitted right now: leave it until they are, or the process ends
+    if (RUNNING.includes(session.state)) continue; // the fix turn is still going, or waits on a question
+    const card = find(personId, sessionId, (p) => p.status === "fixing");
+    fixing.delete(sessionId);
+    if (!card) continue;
+    const after = card.part.fix_after_seq ?? 0;
+    const changed = listCodingMessages(personId, sessionId).some((m) => m.seq > after && parts(m).some((p) => p.type === "changes" && p.total > 0));
+    const base = { type: "checks" as const, request_id: newCodingRequestId(), pull_request: card.part.pull_request, head: card.part.head, state: card.part.state, items: card.part.items.map((i) => ({ name: i.name, state: i.state, kit_status: i.kit_status, word: i.word, ...(i.link ? { link: i.link } : {}) })) };
+    if (changed) {
+      setCardStatus(person, card, "fixed");
+      appendCodingMessage({ sessionId, personId, role: "system", parts: [{ ...base, status: "ready", kit_status: "maintenance", word: "Fix ready", message: "The fix is ready. Look at the changes, then push the branch from this card.", action: "push" }] });
+      updateSession(sessionId, { state: "needs_you" });
+      void trigger("coding.needs_you", { session: sessionId }, { personId }).catch(() => undefined); // rule 6a: counts only in the log, no names in the line
+      counts.raised++;
+    } else {
+      setCardStatus(person, card, "waiting"); // the failed card is open again: Fix it can run again
+      appendCodingMessage({ sessionId, personId, role: "system", parts: [{ ...base, status: "info", kit_status: "degraded", word: "No changes", message: "The fix turn finished without changing any files, so there is nothing to push. Try Fix it again, or look at the failure yourself." }] });
+      updateSession(sessionId, { state: "needs_you" });
+    }
+  }
+}
+
 interface Counts { polled: number; stopped: number; raised: number }
 
 /** One tick of the core job at `now`. Never throws; `idle` is true when nothing was due. */
@@ -141,6 +171,7 @@ export async function runChecksWatch(now: number = Date.now()): Promise<{ idle: 
   const counts: Counts = { polled: 0, stopped: 0, raised: 0 };
   try {
     sweepAutoFix();
+    sweepFixTurns(counts);
     const open = db.select().from(codingPullRequests).where(eq(codingPullRequests.state, "open")).all();
     const ids = new Set(open.map((r) => r.id));
     for (const id of [...entries.keys()]) if (!ids.has(id)) { entries.delete(id); autoFixWatchEnded(id); }
@@ -201,8 +232,8 @@ function schedule(entry: Entry, now: number, atLeastMs = 0): void {
 function supersede(person: PersonRow, sessionId: string, head: string): void {
   let changed = false;
   for (const m of listCodingMessages(person.id, sessionId)) {
-    if (!m.parts.some((p) => p.type === "checks" && p.status === "waiting" && p.head !== head)) continue;
-    replaceCodingMessageParts(person.id, m.id, m.parts.map((p) => (p.type === "checks" && p.status === "waiting" && p.head !== head ? { ...p, status: "superseded" as const } : p))); changed = true;
+    if (!m.parts.some((p) => p.type === "checks" && (p.status === "waiting" || p.status === "ready") && p.head !== head)) continue;
+    replaceCodingMessageParts(person.id, m.id, m.parts.map((p) => (p.type === "checks" && (p.status === "waiting" || p.status === "ready") && p.head !== head ? { ...p, status: "superseded" as const } : p))); changed = true;
   }
   if (changed) releaseWaiting(person, sessionId);
 }
@@ -211,7 +242,7 @@ function releaseWaiting(person: PersonRow, sessionId: string): void {
   const session = getSessionRow(person.id, sessionId); if (!session || session.state !== "needs_you") return;
   const messages = listCodingMessages(person.id, sessionId);
   const asking = messages.some((m) => parts(m).some((p) => p.type === "question" && p.answered === undefined));
-  const card = messages.some((m) => parts(m).some((p) => p.type === "checks" && p.status === "waiting"));
+  const card = messages.some((m) => parts(m).some((p) => p.type === "checks" && (p.status === "waiting" || p.status === "ready")));
   if (!asking && !card && pendingRequestsFor(person.id, sessionId).length === 0) updateSession(sessionId, { state: "idle" });
 }
 
@@ -252,14 +283,15 @@ function apply(person: PersonRow, row: Row, entry: Entry, sessionId: string, res
 // ---- the person's two taps on the failure card ----
 
 const waitingCard = (person: PersonRow, sessionId: string) => find(person.id, sessionId, (p) => p.status === "waiting");
+const openCard = (person: PersonRow, sessionId: string) => find(person.id, sessionId, (p) => p.status === "waiting" || p.status === "ready");
 function ownSession(person: PersonRow, sessionId: string) {
   requirePullRequestAccess(person);
   const session = getSessionRow(person.id, sessionId);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   return session;
 }
-const setCardStatus = (person: PersonRow, card: NonNullable<ReturnType<typeof waitingCard>>, status: ChecksPart["status"]) =>
-  replaceCodingMessageParts(person.id, card.messageId, card.parts.map((p) => (p === card.part ? { ...card.part, status } : p)));
+const setCardStatus = (person: PersonRow, card: NonNullable<ReturnType<typeof waitingCard>>, status: ChecksPart["status"], extra: Partial<ChecksPart> = {}) =>
+  replaceCodingMessageParts(person.id, card.messageId, card.parts.map((p) => (p === card.part ? { ...card.part, ...extra, status } : p)));
 
 const oneLine = (value: unknown, cap: number): string => String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, cap);
 const MAX_CHECKS = 10; const MAX_ANNOTATIONS = 5;
@@ -290,14 +322,16 @@ export function fixFailedChecks(person: PersonRow, sessionId: string): { turn_id
   if (!card) throw new CodingSessionError("not_found", "There is no failed check waiting for a fix on this session. Open the pull request and check again.");
   markSessionTainted(sessionId);
   const sent = submitTurn(person, sessionId, fixMessage(card.part));
-  setCardStatus(person, card, "fixing");
+  const after = listCodingMessages(person.id, sessionId).filter((m) => m.role === "user").at(-1)?.seq ?? 0; // the fix turn's own message: its result is what comes after it
+  setCardStatus(person, card, "fixing", { fix_after_seq: after });
+  fixing.set(sessionId, person.id);
   return { turn_id: sent.turn_id };
 }
 
 /** Not now: the card stays, the waiting state clears when nothing else waits on the person. */
 export function dismissChecksCard(person: PersonRow, sessionId: string): void {
   ownSession(person, sessionId);
-  const card = waitingCard(person, sessionId);
+  const card = openCard(person, sessionId);
   if (!card) return;
   setCardStatus(person, card, "dismissed");
   releaseWaiting(person, sessionId);

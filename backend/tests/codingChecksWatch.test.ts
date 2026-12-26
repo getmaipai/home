@@ -11,7 +11,7 @@ import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __setChecksDepsForTests } from "@/lib/codingChecks";
 import { createCodingSession, listCodingSessions, updateSession } from "@/lib/codingSessions";
 import { getPullRequest, upsertPullRequest } from "@/lib/codingPullRequestStore";
-import { listCodingMessages, type CodingPart } from "@/lib/codingTranscript";
+import { appendCodingMessage, listCodingMessages, type CodingPart } from "@/lib/codingTranscript";
 import { isSessionTainted } from "@/lib/codingBridge";
 import { submitTurn, turnFinished } from "@/lib/codingTurns";
 import { recordCodingEvent } from "@/lib/codingEvents";
@@ -28,12 +28,13 @@ const SHA2 = "fedcba9876543210fedcba9876543210fedcba98";
 const publicDns = async () => ({ address: "203.0.113.7", family: 4 });
 const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, ...init });
 const calls: string[] = [];
+const writes: string[] = []; // every non-GET the fake host saw: nothing here may ever write to the host
 let routes: Array<[RegExp, (headers: Headers, url: URL) => Response | Promise<Response>]> = [];
 let hostThrows = false;
 const fakeFetch = (async (url: URL | string, init?: RequestInit) => {
   if (hostThrows) throw new Error("socket closed");
   const u = new URL(String(url)); const h = new Headers(init?.headers);
-  calls.push(String(url)); void h;
+  calls.push(String(url)); void h; if (init?.method && init.method !== "GET") writes.push(`${init.method} ${String(url)}`);
   const hit = routes.find(([re]) => re.test(u.pathname + u.search));
   return hit ? hit[1](h, u) : new Response("{}", { status: 404 });
 }) as unknown as typeof fetch;
@@ -54,7 +55,7 @@ const at = (seconds: number) => T0 + seconds * 1000;
 const tick = async (seconds: number) => { __resetRateLimiterForTests(); return runChecksWatch(at(seconds)); };
 
 let rig: ReturnType<typeof startRig>;
-beforeEach(() => { rig = startRig(); calls.length = 0; routes = []; hostThrows = false; __resetChecksWatchForTests(); __resetRateLimiterForTests(); __setChecksDepsForTests({ fetch: fakeFetch, dnsLookup: publicDns }); });
+beforeEach(() => { rig = startRig(); calls.length = 0; writes.length = 0; routes = []; hostThrows = false; __resetChecksWatchForTests(); __resetRateLimiterForTests(); __setChecksDepsForTests({ fetch: fakeFetch, dnsLookup: publicDns }); });
 afterEach(() => { rig.restore(); __setChecksDepsForTests(null); __resetChecksWatchForTests(); });
 
 /** An adult with a git connection, a session and the session's stored pull request, pushed at T0. */
@@ -287,6 +288,42 @@ describe("review fixes", () => {
     expect(() => fixFailedChecks(who, session.id)).toThrow();
     noteBranchPushed(who, { sessionId: session.id }, at(200)); routes = []; githubHost({ sha: SHA, runs: failingRuns(1) }); await tick(231);
     expect(checksParts(who, session.id).filter((c) => c.status === "waiting")).toHaveLength(1);
+  });
+});
+
+describe("the fix-ready card", () => {
+  const needsYou = (who: Parameters<typeof listPending>[0]) => listPending(who).filter((n) => n.typeId === "coding.needs_you").length;
+  /** Failed card, Fix it, then a fix turn that finishes; `changed` appends the `changes` part the turn writes when it leaves files changed. */
+  async function fixTurn(changed: boolean) {
+    const ctx = setup(); githubHost({ runs: [failingRun()] }); await tick(30);
+    const sent = fixFailedChecks(ctx.who, ctx.session.id); await settled();
+    if (changed) appendCodingMessage({ sessionId: ctx.session.id, personId: ctx.who.id, role: "agent", parts: [{ type: "changes", files: [{ path: "src/a.ts", additions: 3, deletions: 1 }], total: 1 }] });
+    rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
+    return ctx;
+  }
+  test("a fix turn that ends with changes raises exactly one 'Fix is ready: push it' card, behind the existing confirmed push; nothing pushes", async () => {
+    const { who, session } = await fixTurn(true); const before = needsYou(who);
+    await tick(60); await tick(120); await tick(900);
+    const ready = checksParts(who, session.id).filter((p) => p.status === "ready");
+    expect(ready).toHaveLength(1); expect(ready[0]!.action).toBe("push"); expect(ready[0]!.message).toContain("push"); expect(ready[0]!.word).toBe("Fix ready");
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).toBe("needs_you");
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.waiting_reason).toBe("Fix is ready: push it");
+    expect(needsYou(who)).toBe(before + 1); expect(writes).toEqual([]);
+    expect(checksParts(who, session.id).find((p) => p.status === "fixed")).toBeTruthy(); // the spent Fix it card
+  });
+  test("a fix turn with no changes says so plainly, raises no push card, and leaves Fix it available", async () => {
+    const { who, session } = await fixTurn(false);
+    await tick(60);
+    const parts = checksParts(who, session.id);
+    expect(parts.some((p) => p.status === "ready")).toBe(false); expect(parts.some((p) => p.action === "push")).toBe(false);
+    const note = parts.find((p) => p.word === "No changes")!; expect(note).toBeTruthy(); expect(note.message).toMatch(/no files|nothing to push/i);
+    expect(parts.filter((p) => p.status === "waiting")).toHaveLength(1); expect(writes).toEqual([]);
+  });
+  test("a push after the fix sets the ready card aside when the new head's result arrives", async () => {
+    const { who, session } = await fixTurn(true); await tick(60);
+    noteBranchPushed(who, { sessionId: session.id }, at(100)); routes = []; githubHost({ sha: SHA2, runs: [run()] }); await tick(131);
+    expect(checksParts(who, session.id).filter((p) => p.status === "ready" || p.status === "waiting")).toHaveLength(0);
+    expect(listCodingSessions(who).find((s) => s.id === session.id)!.state).not.toBe("needs_you");
   });
 });
 

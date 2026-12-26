@@ -136,7 +136,8 @@ export function waitingReason(row: Row, ctx?: ListReadContext): string | null {
   const held = pendingRequestsFor(row.personId, row.id)[0];
   if (held) return effectWaitingLine(held.effect);
   // CODE-PR-05: a failed check on the pull request waits for Fix it or Not now (a `checks` part with status waiting).
-  return listCodingMessages(row.personId, row.id).some((m) => m.parts.some((p) => p.type === "checks" && p.status === "waiting")) ? "Checks failed on your pull request" : null;
+  const open = listCodingMessages(row.personId, row.id).flatMap((m) => m.parts).filter((p) => p.type === "checks" && (p.status === "waiting" || p.status === "ready")).at(-1);
+  return !open ? null : (open as { status: string }).status === "ready" ? "Fix is ready: push it" : "Checks failed on your pull request";
 }
 
 /** The failure line of a session row, from its kept error stop (the one definition the list, a session and the Code filter rows share). */

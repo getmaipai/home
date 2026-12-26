@@ -46,8 +46,8 @@ export type CodingPart =
   /** CODE-PR-05 (a Home coding vocabulary part, not spec): what the person's git host reports for the pull request's head commit, written by Home, never by the agent. `status` is where the card is
    *  (`waiting` for Fix it and Not now, `fixing` once Fix it ran, `dismissed`, `info` for a pass or "no checks", `stopped` when Home stopped watching and says why in `message`). `kit_status` and `word`
    *  are the kit Status kind and the word shown beside it, for the whole card and for each check. */
-  | { type: "checks"; request_id: string; pull_request: number; head: string; state: "none" | "pending" | "passing" | "failing" | "unknown"; status: "waiting" | "fixing" | "dismissed" | "superseded" | "info" | "stopped";
-      kit_status: "online" | "offline" | "maintenance" | "degraded"; word: string; message?: string;
+  | { type: "checks"; request_id: string; pull_request: number; head: string; state: "none" | "pending" | "passing" | "failing" | "unknown"; status: "waiting" | "fixing" | "fixed" | "ready" | "dismissed" | "superseded" | "info" | "stopped";
+      kit_status: "online" | "offline" | "maintenance" | "degraded"; word: string; message?: string; /** `push`: the card offers the existing confirmed push (never a push of its own). */ action?: "push"; /** The seq of the fix turn's own message: only parts after it count as that turn's result. */ fix_after_seq?: number;
       items: { name: string; state: "pending" | "passing" | "failing" | "skipped" | "unknown"; kit_status: "online" | "offline" | "maintenance" | "degraded"; word: string; link?: string;
         detail?: { title: string; summary: string; annotations: { path: string; line: number; level: string; title: string; message: string }[] } }[] };
 export interface CodingMessageWire { id: string; session_id: string; seq: number; role: "user" | "agent" | "system"; parts: CodingPart[]; created_at: string }
