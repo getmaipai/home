@@ -279,6 +279,11 @@ export function resumeSession(person: PersonRow, sessionId: string): { turn_id: 
   return turn;
 }
 
+/** A turn can end after its session row was purged (a hard delete while it ran, a test teardown). The late transcript and event writes check this first; any other error still surfaces. */
+function sessionRowExists(sessionId: string): boolean {
+  return db.select({ id: codingSessions.id }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get() !== undefined;
+}
+
 function settle(turn: Turn, state: TurnState): void {
   turn.state = state;
   // The turn's session key ends with the turn, whatever the outcome.
@@ -429,6 +434,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
   const quiet = quietWatch({ quietMs: () => (toolsInFlight.size > 0 ? toolQuietMs() : turnQuietMs()), paused: () => !agentRunning || hasPendingAsk(turn.sessionId), onQuiet: () => { turn.stopReason ??= "quiet_stop"; log("turn_quiet", turn); turn.abort.abort(); } });
   sessionWentLive(turn.sessionId);
   const stopped = (): void => {
+    if (!sessionRowExists(turn.sessionId)) return; // purged while the turn was ending: nothing to attach a message or an event to
     const reason = turn.stopReason ?? "user";
     // The watchdog's own reasons are stored as an error with its code, so the person reads the plain sentence for that code (lib/codingFailureCopy.ts).
     const part = reason === "quiet_stop" || reason === "session_max_time" || reason === "session_idle_stop" ? { type: "stopped" as const, reason: "error" as const, code: reason } : { type: "stopped" as const, reason };
@@ -576,7 +582,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // Reason code only: the error text can hold a path or a repository name (rule 6a).
 const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown }).name ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "error";
     updateSession(turn.sessionId, { state: turn.abort.signal.aborted ? "idle" : "failed", lastActivityAt: new Date().toISOString() });
-    if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); }
+    if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); if (sessionRowExists(turn.sessionId)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); }
     settle(turn, turn.abort.signal.aborted ? "cancelled" : "failed");
   } finally {
     collectedAssistantText.delete(turn.id);
