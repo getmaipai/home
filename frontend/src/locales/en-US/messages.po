@@ -12642,6 +12642,8 @@ msgstr "Don't notify me about shares from"
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
 #: src/apps/reminders/ErrandsView.tsx:23
+#: src/apps/reminders/ErrandTaskPage.tsx:19
+#: src/apps/reminders/ErrandTaskPage.tsx:25
 #: src/apps/reminders/TaskSchedulesView.tsx:96
 #: src/apps/settings/AddRobotSection.tsx:191
 #: src/apps/settings/AddRobotSection.tsx:255
@@ -14067,6 +14069,7 @@ msgstr "failed"
 
 #. js-lingui-explicit-id
 #: src/apps/projects/projectWords.ts:13
+#: src/apps/reminders/ErrandTaskPage.tsx:19
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
@@ -25975,6 +25978,11 @@ msgid "setting.ease.word_help.option.off"
 msgstr "Not shown."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:26
+msgid "Not started"
+msgstr "Not started"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:23
 #: src/apps/settings/VoiceManagerSection.tsx:30
 msgid "Not stated"
@@ -28186,6 +28194,7 @@ msgstr "Pause coding requests until you resume. This does not delete keys."
 #: src/apps/projects/projectWords.ts:15
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
 #: src/apps/reminders/ErrandsView.tsx:22
+#: src/apps/reminders/ErrandTaskPage.tsx:19
 #: src/apps/scheduled/PersonalWatchRows.tsx:53
 #: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/scheduled/ScheduledPage.tsx:50
@@ -32154,6 +32163,7 @@ msgid "Rung:"
 msgstr "Rung:"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:19
 #: src/apps/settings/CodingSettings.tsx:76
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/EnginesPage.tsx:61
@@ -36573,6 +36583,7 @@ msgstr "Stop translating"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:24
+#: src/apps/reminders/ErrandTaskPage.tsx:19
 #: src/apps/reminders/PriceWatchesView.tsx:18
 #: src/apps/reminders/TaskSchedulesView.tsx:96
 #: src/apps/settings/ComputersAdmin.tsx:36
@@ -41997,6 +42008,7 @@ msgid "Up"
 msgstr "Up"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandTaskPage.tsx:26
 #: src/shell/media/NowPlayingStage.tsx:153
 #: src/shell/media/NowPlayingStage.tsx:201
 msgid "Up next"
@@ -43129,6 +43141,7 @@ msgstr "Waiting for the robot to report its networks."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:9
+#: src/apps/reminders/ErrandTaskPage.tsx:19
 #: src/shell/pages/CompanionsPage.tsx:326
 #: src/shell/workStateWords.ts:14
 msgid "Waiting for you"

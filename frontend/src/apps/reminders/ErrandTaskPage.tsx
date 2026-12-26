@@ -16,14 +16,14 @@ import { useCanGrantHouse } from "@/apps/reminders/HouseScenePicker";
 
 // TASK-07: one page per task at /activity/tasks/:id. It reads the one errand record (plan, step times, pages read, questions, result);
 // there is no second store. The runtime has no way to add an instruction to a running task, so there is no Steer control.
-const label = (status: string) => ({ working: "Running", waiting: "Waiting for you", paused: "Paused", done: "Done", stopped: "Stopped", failed: "Failed" }[status] ?? status);
+const label = (status: string): string => { switch (status) { case "working": return i18n._({ id: "Running", message: "Running" }); case "waiting": return i18n._({ id: "Waiting for you", message: "Waiting for you" }); case "paused": return i18n._({ id: "Paused", message: "Paused" }); case "done": return i18n._({ id: "Done", message: "Done" }); case "stopped": return i18n._({ id: "Stopped", message: "Stopped" }); case "failed": return i18n._({ id: "Failed", message: "Failed" }); default: return status; } };
 const host = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const isOpen = (status: string) => status === "working" || status === "waiting" || status === "paused";
 
 /** One plan step's state word: finished, the one in hand (worded by the task's own state), or not reached. */
 function stepState(task: Errand, index: number): string {
-  if (task.status === "done" || (task.plan_progress ?? 0) > index) return "Done";
-  if (index > (task.plan_progress ?? 0)) return isOpen(task.status) ? "Up next" : "Not started";
+  if (task.status === "done" || (task.plan_progress ?? 0) > index) return i18n._({ id: "Done", message: "Done" });
+  if (index > (task.plan_progress ?? 0)) return isOpen(task.status) ? i18n._({ id: "Up next", message: "Up next" }) : i18n._({ id: "Not started", message: "Not started" });
   return label(task.status);
 }
 
@@ -57,7 +57,7 @@ export function ErrandTaskPage() {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
     <div className="grid gap-5 p-4">
       <div><Button asChild variant="link"><Link to="/activity">{i18n._({ id: "Back to Activity", message: "Back to Activity" })}</Link></Button>
-        {task ? <><h1 className="m-0 break-words text-title">{task.goal}</h1><div className="mt-2 flex flex-wrap items-center gap-2"><Badge variant={task.status === "waiting" ? "secondary" : task.status === "failed" ? "destructive" : "outline"}>{i18n._({ id: label(task.status), message: label(task.status) })}</Badge>
+        {task ? <><h1 className="m-0 break-words text-title">{task.goal}</h1><div className="mt-2 flex flex-wrap items-center gap-2"><Badge variant={task.status === "waiting" ? "secondary" : task.status === "failed" ? "destructive" : "outline"}>{label(task.status)}</Badge>
           {task.household && task.household !== "private" ? <Badge variant="secondary">{i18n._({ id: "Family", message: "Family" })}</Badge> : null}
           <span className="text-supporting text-muted-foreground">{i18n._({ id: "Started {when}", message: "Started {when}", values: { when: formatRelative(task.created_at) } })}</span>
           {task.can_control !== false && task.status === "paused" ? <Button variant="outline" disabled={action.busy} onClick={() => void action.run("resume")}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
@@ -79,7 +79,7 @@ export function ErrandTaskPage() {
       </div> : null}
       {task && plan?.length ? <section><h2 className="m-0 text-section font-semibold">{i18n._({ id: "Plan", message: "Plan" })}</h2><ol className="mt-2 grid gap-2 pl-6">{plan.map((step, index) => {
         const doneAt = task.step_times?.[index];
-        return <li key={`${index}-${step}`} className={stepState(task, index) === "Done" || index !== task.plan_progress ? "" : "font-medium"}>{step}<span className="block text-supporting text-muted-foreground">{i18n._({ id: stepState(task, index), message: stepState(task, index) })}{doneAt ? ` · ${formatRelative(doneAt)}` : ""}</span>{(task.step_actions ?? []).filter((entry) => entry.step === index).map((entry, at) => <span key={`acted-${at}`} className="block text-supporting text-muted-foreground">{entry.line}</span>)}{(task.page_reads ?? []).filter((entry) => entry.step === index).map((entry, at) => <span key={`read-${at}`} className="block text-supporting text-muted-foreground">{entry.refused ? i18n._({ id: "Did not read {where}", message: "Did not read {where}", values: { where: entry.where } }) : i18n._({ id: "Read {where}", message: "Read {where}", values: { where: entry.where } })}</span>)}</li>;
+        return <li key={`${index}-${step}`} className={(task.status === "done" || (task.plan_progress ?? 0) > index) || index !== task.plan_progress ? "" : "font-medium"}>{step}<span className="block text-supporting text-muted-foreground">{stepState(task, index)}{doneAt ? ` · ${formatRelative(doneAt)}` : ""}</span>{(task.step_actions ?? []).filter((entry) => entry.step === index).map((entry, at) => <span key={`acted-${at}`} className="block text-supporting text-muted-foreground">{entry.line}</span>)}{(task.page_reads ?? []).filter((entry) => entry.step === index).map((entry, at) => <span key={`read-${at}`} className="block text-supporting text-muted-foreground">{entry.refused ? i18n._({ id: "Did not read {where}", message: "Did not read {where}", values: { where: entry.where } }) : i18n._({ id: "Read {where}", message: "Read {where}", values: { where: entry.where } })}</span>)}</li>;
       })}</ol></section> : null}
       {task && sources.length && !(task.result?.includes("## Sources") && !task.choices?.length) ? <section><h2 className="m-0 text-section font-semibold">{i18n._({ id: "Sources", message: "Sources" })}</h2><ul className="mt-2 grid gap-2 pl-6">{sources.map((source) => <li key={source.url}><a className="underline" href={source.url} target="_blank" rel="noreferrer noopener">{source.title}</a>{host(source.url) ? <span className="block text-supporting text-muted-foreground">{host(source.url)}</span> : null}{source.detail ? <p className="m-0 text-supporting text-muted-foreground">{source.detail}</p> : null}</li>)}</ul></section> : null}
       {task && shownQuestions.length ? <section><h2 className="m-0 text-section font-semibold">{i18n._({ id: "Questions", message: "Questions" })}</h2><ul className="mt-2 grid gap-3 pl-0">{shownQuestions.map((entry, index) => <li key={`${index}-${entry.question}`} className="list-none">
