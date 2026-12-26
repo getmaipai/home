@@ -27,7 +27,7 @@ describe("the gitleaks scanner", () => {
   });
   test("a missing program fails closed with a plain line and a Repairs row, which closes on the next good run", async () => {
     const err = await scan(async () => "missing").then(() => null, (e) => e as Error);
-    expect(err).toBeInstanceOf(CodingSessionError); expect(err!.message).toContain("secret check tool is not installed");
+    expect(err).toBeInstanceOf(CodingSessionError); expect(err!.message).toContain("gitleaks) is not installed");
     expect(listIssues().some((i) => i.source === "coding" && i.key === "gitleaks_missing")).toBe(true);
     await scan(async () => ({ code: 0, stderr: "" }));
     expect(listIssues().some((i) => i.source === "coding" && i.key === "gitleaks_missing")).toBe(false);

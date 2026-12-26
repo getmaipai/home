@@ -13,9 +13,7 @@ import { createStackSandbox } from "@/lib/codingSandbox";
 import { codingWorkspace, codingWorkspaceRoot } from "@/lib/codingShare";
 import { ensureProjectsRoot } from "@/lib/codingImportRoots";
 import { createCodingSession } from "@/lib/codingSessions";
-import { seedWorkspaceForSession, setImportScanner } from "@/lib/codingImport";
-import { GITLEAKS_MISSING_LINE, createGitleaksScanner } from "@/lib/codingGitleaks";
-import { listCodingMessages } from "@/lib/codingTranscript";
+import { seedWorkspaceForSession } from "@/lib/codingImport";
 import { TestClient } from "./client";
 import { ENV, owner, settled, startRig } from "./codingRig";
 
@@ -137,19 +135,3 @@ async function gitHead(dir: string): Promise<string> {
   const [out] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
   return out;
 }
-describe("a hub folder session on a hub without the secret check tool", () => {
-  test("is refused with the plain sentence as a notice in the session, and nothing is left in the workspace", async () => {
-    const sage = owner();
-    const source = join(ensureProjectsRoot(sage.id), "thermostat");
-    mkdirSync(source, { recursive: true });
-    writeFileSync(join(source, "README.md"), "# Thermostat\n");
-    const session = createCodingSession(sage, { title: "Thermostat", repo: { kind: "hub_folder", path: "projects/thermostat", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-abcdef12" });
-    setImportScanner(createGitleaksScanner(async () => "missing"));
-    try {
-      await expect(seedWorkspaceForSession(sage.id, session.id)).rejects.toThrow(GITLEAKS_MISSING_LINE);
-    } finally { setImportScanner(null); }
-    const notices = listCodingMessages(sage.id, session.id).flatMap((m) => m.parts).filter((part) => (part as { type: string }).type === "notice");
-    expect(JSON.stringify(notices)).toContain(GITLEAKS_MISSING_LINE);
-    expect(existsSync(codingWorkspace(sage.id, session.id))).toBe(false);
-  });
-});

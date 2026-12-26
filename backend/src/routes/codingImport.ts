@@ -9,7 +9,6 @@ import { tryConsume } from "@/lib/rateLimiter";
 import { listBrowseFolders, resolveBrowseTarget } from "@/lib/codingImportRoots";
 import { IMPORT_LIMITS, ImportRefusal, uploadIntoProjects } from "@/lib/codingImport";
 import { appendLogLine } from "@/lib/log";
-import { CodingSessionError } from "@/lib/codingSessions";
 
 export const codingImportRoutes = apiRouter();
 
@@ -68,7 +67,7 @@ const uploadR = createRoute({
   },
   responses: {
     200: { content: { "application/json": { schema: UploadResponse } }, description: "The upload landed in a new subfolder." },
-    ...errorResponses({ 400: "The upload is not valid", 401: "Not signed in", 403: "Not allowed", 409: "A folder of that name is already there", 429: "Too many requests", 503: "The secret check is not installed" }),
+    ...errorResponses({ 400: "The upload is not valid", 401: "Not signed in", 403: "Not allowed", 409: "A folder of that name is already there", 429: "Too many requests" }),
   },
 });
 codingImportRoutes.openapi(uploadR, async (c) => {
@@ -94,7 +93,6 @@ codingImportRoutes.openapi(uploadR, async (c) => {
     const result = await uploadIntoProjects(person.id, { folder, files, archive });
     return c.json({ host_id: "hub", path: `projects/${result.path}`, files: result.files, bytes: result.bytes, skipped: result.skipped, scan: result.scan }, 200);
   } catch (e) {
-    if (e instanceof CodingSessionError) { appendLogLine(`coding.folder_refused person=${person.id} reason=secret_check_failed`); return c.json({ error: e.message }, 503); }
     if (!(e instanceof ImportRefusal)) throw e;
     appendLogLine(`coding.folder_refused person=${person.id} reason=${e.reason}`);
     return c.json({ error: e.message }, e.reason === "already_exists" ? 409 : 400);
