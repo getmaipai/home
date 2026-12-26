@@ -130,7 +130,7 @@ No ready solution takes a few pictures from a head that cannot move through the 
 
 ### 8.3 Rules
 
-1. **Three answers.** 0.6 or more with a clear lead: known. Under 0.45: a different room (measured different rooms scored 0.26 to 0.42). Between: unsure, and nothing is created. A new place also needs at least 3 looks.
+1. **Three answers.** 0.6 or more with a clear lead: known. Under 0.45: a different room (measured different rooms scored 0.26 to 0.42). Between: unsure, and nothing is created. A new place also needs at least 3 looks. A new room is also saved only after a second survey agrees with the first (0.6 or more, held in memory for a day, per robot); until then the robot is in no named room. A person naming it saves it at once.
 2. **Only the looks that can match count.** The view score is the mean of the better half of the looks.
 3. **Weight by how much a thing moves.** Fixed (door, window, bed, couch, fridge, oven, sink, toilet, cabinet, shelf, television, ceiling light or fan) 1; furniture (chair, table, desk) 0.4; movable things (keyboard, mouse, laptop, phone, cup, book, bottle) 0.1. A window counts.
 4. **One word per thing.** A fixed synonym list maps words to one label (MacBook and notebook computer to laptop, sofa to couch, monitor and television to tv), in surveys, in matching and in taught things.

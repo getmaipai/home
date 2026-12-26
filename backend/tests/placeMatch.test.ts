@@ -48,6 +48,9 @@ describe("landmark confirmation", () => {
     expect(landmarkScore([seen("dog", 0, { class: "pet" })], [thing("dog", 0, { class: "pet" })])).toBeNull();
     expect(landmarkScore([], [])).toBeNull();
   });
+  test("windows are stable counted landmarks", () => {
+    expect(landmarkScore([seen("window", 0, { class: "window" })], [thing("window", 0, { class: "window", stability: 1, distinctiveness: 1 })])).toBe(1);
+  });
 });
 
 describe("a robot set down facing another way", () => {

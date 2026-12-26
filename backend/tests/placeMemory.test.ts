@@ -4,8 +4,9 @@ import { resetDb } from "./reset-db";
 import { db } from "@/db";
 import { entities, placeLandmarks, placeViews } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { createPlace, forgetAllPlaces, forgetPlace, forgetThing, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { createPlace, forgetAllPlaces, forgetPlace, forgetThing, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, renamePlace, MAX_VIEWS_PER_PLACE, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 import { currentPlace, noteFinishedSurvey, __resetRoomsForTests } from "@/lib/placeRoom";
+import { canonicalPlaceLabel } from "@/lib/placeLabels";
 
 beforeEach(() => { resetDb(); __resetRoomsForTests(); });
 
@@ -44,6 +45,14 @@ describe("creating and finding a place", () => {
     expect(listPlaces()[0]!.things).toHaveLength(1);
     expect(listPlaces()[0]!.things[0]).toMatchObject({ label: "laptop", brand: "Apple", model: "Air" });
   });
+  test("windows are stored as counted landmarks, and notebook or computer stay distinct from laptops", () => {
+    const id = createPlace({ name: "Sunroom", views: [view([1, 0, 0])], things: [thing("window", 0, { class: "window" })], now: NOW });
+    expect(listPlaces().find((place) => place.id === id)?.things.map((one) => one.class)).toEqual(["window"]);
+    expect(matchSurvey({ views: [view([1, 0, 0])], things: [thing("window", 0, { class: "window" })] }).verdict).toBe("known");
+    expect(canonicalPlaceLabel("notebook")).toBe("notebook");
+    expect(canonicalPlaceLabel("computer")).toBe("computer");
+    expect(canonicalPlaceLabel("notebook computer")).toBe("laptop");
+  });
 
   test("with no places yet, a survey is new", () => {
     expect(matchSurvey({ views: [view([1, 0, 0])], things: [] }).verdict).toBe("new");
@@ -60,6 +69,15 @@ describe("creating and finding a place", () => {
     expect(listPlaces()[0]!.things).toHaveLength(2);
     expect(db.select().from(entities).where(eq(entities.id, older)).all()).toHaveLength(0);
     expect(currentPlace("robot-merge")).toMatchObject({ placeId: personNamed, name: "Study" });
+  });
+  test("trims the survivor's views after merging copies", () => {
+    const views = Array.from({ length: MAX_VIEWS_PER_PLACE }, (_, i) => view([1, i / 1000, 0]));
+    const older = createPlace({ name: "The room with the desk", views, things: [thing("desk", 0)], now: NOW });
+    const named = createPlace({ name: "Study", views, things: [thing("desk", 2)], now: "2026-12-17T01:00:00.000Z" });
+    renamePlace(named, "Study");
+    mergeDuplicatePlaces();
+    expect(listPlaces().find((place) => place.id === named)?.views).toBeLessThanOrEqual(MAX_VIEWS_PER_PLACE);
+    expect(db.select().from(placeViews).where(eq(placeViews.placeId, older)).all()).toHaveLength(0);
   });
   test("does not merge differently person-named places", () => {
     const a = createPlace({ name: "Office", views: [view([1, 0, 0])], things: [thing("desk", 0)], now: NOW });

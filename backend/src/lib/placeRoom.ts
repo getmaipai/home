@@ -11,7 +11,7 @@ import type { PersonRow } from "@/types";
 import { resolveLocale } from "@/lib/locale";
 import { notificationLanguage } from "@/lib/i18nServer";
 import { speakerAgeBand } from "@/lib/ageBand";
-import { nameFor } from "@/lib/placeSurvey";
+import { clearPlaceCandidate, nameFor } from "@/lib/placeSurvey";
 import { createPlace, listPlaces, recordSighting, renamePlace, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 
 /** A person's word for a room is capped here, the same cap the scene tool's own labels use. */
@@ -140,6 +140,7 @@ export function noteFinishedSurvey(input: { deviceId: string; verdict: "known" |
   sweep(now);
   const previous = current.get(input.deviceId) ?? null;
   if (input.placeId) remember(input.deviceId, input.placeId, input.placeName ?? "");
+  else if (input.verdict === "unsure") current.delete(input.deviceId);
   const repeated = input.verdict === "known" && !!previous && previous.placeId === input.placeId;
   if (input.verdict === "unsure") {
     questions.set(input.deviceId, { placeId: input.placeId, candidateName: input.placeName, views: input.survey.views, things: input.survey.things, seenAgain: input.seenAgain, added: input.added, dropped: input.dropped, expiresAt: now + PENDING_TTL_MS });
@@ -190,6 +191,7 @@ export function namePendingRoom(input: { deviceId?: string | null; actor?: Perso
   if (!name) return { text: line("need_name", {}, lang) };
   const now = input.now ?? new Date().toISOString();
   const deviceId = input.deviceId ?? "";
+  clearPlaceCandidate(deviceId);
   const pending = pendingQuestion(deviceId);
   const sameName = listPlaces().find((place) => place.name.trim().toLowerCase() === name.toLowerCase());
   if (sameName) {

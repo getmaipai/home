@@ -46,8 +46,11 @@ describe("the robot's survey routes", () => {
     await robot.postBytes("/api/devices/me/survey/s1/frame?yaw=90&pitch=0&light=bright", JPEG, "image/jpeg");
     const done = await robot.post("/api/devices/me/survey/s1/finish", {});
     expect(done.status).toBe(200);
-    expect(await done.json()).toMatchObject({ ok: true, verdict: "new", place_name: "The room with the couch", say: null });
-    expect(listPlaces().length).toBe(1);
+    expect(await done.json()).toMatchObject({ ok: true, verdict: "unsure", place_id: null, say: null });
+    expect(listPlaces()).toHaveLength(0);
+    for (const yaw of [-45, 45, 90]) await robot.postBytes(`/api/devices/me/survey/s2/frame?yaw=${yaw}&pitch=0&light=bright`, JPEG, "image/jpeg");
+    expect(await (await robot.post("/api/devices/me/survey/s2/finish", {})).json()).toMatchObject({ verdict: "new", place_name: "The room with the couch" });
+    expect(listPlaces()).toHaveLength(1);
   });
 
   test("a frame says when the room is already recognized, so the robot can stop looking", async () => {
@@ -58,7 +61,11 @@ describe("the robot's survey routes", () => {
     await look("s1", -20);
     await robot.post("/api/devices/me/survey/s1/finish", {});
     expect(await (await look("s2", 0)).json()).toEqual({ ok: true, frames: 1, recognized: false });   // one glance is not enough
-    expect(await (await look("s2", 40)).json()).toEqual({ ok: true, frames: 2, recognized: true });
+    expect(await (await look("s2", 40)).json()).toEqual({ ok: true, frames: 2, recognized: false });
+    await look("s2", -40);
+    await robot.post("/api/devices/me/survey/s2/finish", {});
+    expect(await (await look("s3", 0)).json()).toEqual({ ok: true, frames: 1, recognized: false });
+    expect(await (await look("s3", 40)).json()).toEqual({ ok: true, frames: 2, recognized: true });
   });
 
   test("a person's session, no session and a bad type are refused", async () => {
@@ -80,10 +87,10 @@ describe("the robot's survey routes", () => {
 describe("the admin's place routes", () => {
   async function withPlace() {
     const h = await household();
-    await h.robot.postBytes("/api/devices/me/survey/s1/frame?yaw=0&pitch=0&light=bright", JPEG, "image/jpeg");
-    await h.robot.postBytes("/api/devices/me/survey/s1/frame?yaw=0&pitch=0&light=bright", JPEG, "image/jpeg");
-    await h.robot.postBytes("/api/devices/me/survey/s1/frame?yaw=0&pitch=0&light=bright", JPEG, "image/jpeg");
-    await h.robot.post("/api/devices/me/survey/s1/finish", {});
+    for (const survey of ["s1", "s2"]) {
+      for (let i = 0; i < 3; i++) await h.robot.postBytes(`/api/devices/me/survey/${survey}/frame?yaw=0&pitch=0&light=bright`, JPEG, "image/jpeg");
+      await h.robot.post(`/api/devices/me/survey/${survey}/finish`, {});
+    }
     return { ...h, place: listPlaces()[0]! };
   }
 

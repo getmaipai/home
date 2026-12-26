@@ -42,7 +42,7 @@ export interface RankedPlace {
 export type Verdict = { verdict: "known" | "unsure"; id: string } | { verdict: "new"; id: null };
 
 /** Only these help tell one place from another. A screen changes, a mirror shows the room, a window shows the weather, a pet moves. */
-const COUNTED: ReadonlySet<ThingClass> = new Set(["object", "text", "framed_picture"]);
+const COUNTED: ReadonlySet<ThingClass> = new Set(["object", "text", "framed_picture", "window"]);
 export const ACCEPT_SCORE = 0.6;
 export const NEW_SCORE = 0.45;
 export const LEAD_MARGIN = 0.1;

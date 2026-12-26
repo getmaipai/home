@@ -1,6 +1,6 @@
 /** Stable vocabulary for matching room landmarks and naming newly found places. */
 const SYNONYMS: Record<string, string> = {
-  "macbook": "laptop", "notebook computer": "laptop", "notebook": "laptop", "computer": "laptop",
+  "macbook": "laptop", "notebook computer": "laptop",
   "sofa": "couch", "monitor": "tv", "television": "tv", "ceiling light": "ceiling light", "light fixture": "ceiling light",
   "ceiling fan": "ceiling fan", "fan": "ceiling fan", "refrigerator": "fridge", "couch": "couch",
 };

@@ -54,8 +54,11 @@ afterEach(() => {
 });
 
 async function survey(deviceId: string, surveyId: string, now: number) {
-  await acceptSurveyFrame({ deviceId, surveyId, jpeg: new Uint8Array([0xff, 0xd8, 0x01, 0x02]), yawDeg: 0, pitchDeg: 0, light: "bright" });
-  return finishSurvey({ deviceId, surveyId, now: at(now) });
+  for (let i = 0; i < 3; i++) await acceptSurveyFrame({ deviceId, surveyId, jpeg: new Uint8Array([0xff, 0xd8, 0x01, 0x02]), yawDeg: i * 10, pitchDeg: 0, light: "bright" });
+  await finishSurvey({ deviceId, surveyId, now: at(now) });
+  const secondId = `${surveyId}-agree`;
+  for (let i = 0; i < 3; i++) await acceptSurveyFrame({ deviceId, surveyId: secondId, jpeg: new Uint8Array([0xff, 0xd8, 0x01, 0x02]), yawDeg: i * 10, pitchDeg: 0, light: "bright" });
+  return finishSurvey({ deviceId, surveyId: secondId, now: at(now + 1000) });
 }
 
 test("a finished survey leaves the robot in that place, in this process only", async () => {
@@ -65,6 +68,15 @@ test("a finished survey leaves the robot in that place, in this process only", a
   // A second robot keeps its own place.
   const other = createDevice("robot", "Nova", sage.id).id;
   expect(currentPlace(other)).toBeNull();
+});
+
+test("a waiting new-room candidate clears the robot's current room cue", async () => {
+  const found = await survey(robotId, "candidate-seed", 0);
+  expect(found.ok && found.verdict).toBe("new");
+  expect(roomCueLine(robotId)).not.toBeNull();
+  noteFinishedSurvey({ deviceId: robotId, verdict: "unsure", placeId: null, placeName: null, seenAgain: 0, added: 0, dropped: 0, survey: { views: [viewOf(2, 0)], things: [chairThing] } });
+  expect(currentPlace(robotId)).toBeNull();
+  expect(roomCueLine(robotId)).toBeNull();
 });
 
 test("the robot's turn is told the room, never to bring it up, and that an unsure room was not asked about", async () => {

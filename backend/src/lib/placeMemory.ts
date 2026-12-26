@@ -111,7 +111,7 @@ export function createPlace(input: { name: string; views: SurveyView[]; things: 
 }
 
 function isCounted(kind: ThingClass): boolean {
-  return kind === "object" || kind === "text" || kind === "framed_picture";
+  return kind === "object" || kind === "text" || kind === "framed_picture" || kind === "window";
 }
 
 function loadThings(placeId: string): Array<PlaceThing & { detail: Detail }> {
@@ -247,6 +247,7 @@ export function mergeDuplicatePlaces(): Array<{ survivor: string; removed: strin
           keepByKey.set(key, thing.id);
         }
       }
+      trimViews(survivor.id);
       db.delete(entities).where(eq(entities.id, removed.id)).run();
       db.update(entities).set({ updatedAt: removed.updatedAt > survivor.updatedAt ? removed.updatedAt : survivor.updatedAt, hlc: nextHlc() }).where(eq(entities.id, survivor.id)).run();
     });

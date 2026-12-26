@@ -42,10 +42,14 @@ describe("a survey of a new room", () => {
     const deps = fakeStack({ vector: [1, 0, 0], objects: [{ label: "couch", x: 0.5 }, { label: "potted plant", x: 0.7 }] });
     await sweep("s1", deps);
     const done = await finishSurvey({ deviceId: "dev-1", surveyId: "s1", now: "2026-12-16T01:00:00.000Z" });
-    expect(done).toMatchObject({ ok: true, verdict: "new" });
-    expect(done.ok && done.place_name).toBe("The room with the couch and the potted plant");
+    expect(done).toMatchObject({ ok: true, verdict: "unsure", place_id: null });
+    expect(db.select().from(entities).all()).toHaveLength(0);
+    await sweep("s2", deps);
+    const confirmed = await finishSurvey({ deviceId: "dev-1", surveyId: "s2", now: "2026-12-16T02:00:00.000Z" });
+    expect(confirmed).toMatchObject({ ok: true, verdict: "new" });
+    expect(confirmed.ok && confirmed.place_name).toBe("The room with the couch and the potted plant");
     expect(db.select().from(entities).all().length).toBe(1);
-    expect(db.select().from(placeViews).all().length).toBe(3);
+    expect(db.select().from(placeViews).all().length).toBe(6);
     expect(listPlaces()[0]!.things.length).toBeGreaterThan(0);
   });
 
@@ -55,6 +59,8 @@ describe("a survey of a new room", () => {
     await sweep("s2", deps);
     expect(log.masks[0]!.length).toBe(2);
     await finishSurvey({ deviceId: "dev-1", surveyId: "s2", now: "2026-12-16T01:00:00.000Z" });
+    await sweep("s2-again", deps);
+    await finishSurvey({ deviceId: "dev-1", surveyId: "s2-again", now: "2026-12-16T02:00:00.000Z" });
     const labels = listPlaces()[0]!.things.map((one) => one.label);
     expect(labels).toEqual(["couch"]);
   });
@@ -76,23 +82,30 @@ describe("a return visit", () => {
     const deps = fakeStack({ vector: [1, 0, 0], objects: [{ label: "couch", x: 0.5 }] });
     await sweep("a", deps);
     await finishSurvey({ deviceId: "dev-1", surveyId: "a", now: "2026-12-16T01:00:00.000Z" });
-    await sweep("b", fakeStack({ vector: [0.99, 0.1, 0], objects: [{ label: "couch", x: 0.52 }, { label: "lamp", x: 0.9 }] }));
-    const again = await finishSurvey({ deviceId: "dev-1", surveyId: "b", now: "2026-12-17T01:00:00.000Z" });
-    expect(again).toMatchObject({ ok: true, verdict: "known", seen_again: 1, added: 1 });
+    await sweep("b", fakeStack({ vector: [1, 0, 0], objects: [{ label: "couch", x: 0.52 }, { label: "lamp", x: 0.9 }] }));
+    expect(await finishSurvey({ deviceId: "dev-1", surveyId: "b", now: "2026-12-16T02:00:00.000Z" })).toMatchObject({ verdict: "new" });
+    await sweep("c", fakeStack({ vector: [0.99, 0.1, 0], objects: [{ label: "couch", x: 0.52 }, { label: "lamp", x: 0.9 }] }));
+    const again = await finishSurvey({ deviceId: "dev-1", surveyId: "c", now: "2026-12-17T01:00:00.000Z" });
+    expect(again).toMatchObject({ ok: true, verdict: "known", seen_again: 2, added: 0 });
     expect(listPlaces().length).toBe(1);
   });
 
   test("a different room is a second place", async () => {
     await sweep("a", fakeStack({ vector: [1, 0, 0], objects: [{ label: "couch", x: 0.5 }] }));
-    await finishSurvey({ deviceId: "dev-1", surveyId: "a", now: "2026-12-16T01:00:00.000Z" });
+    expect(await finishSurvey({ deviceId: "dev-1", surveyId: "a", now: "2026-12-16T01:00:00.000Z" })).toMatchObject({ verdict: "unsure", place_id: null });
     await sweep("b", fakeStack({ vector: [0, 0, 1], objects: [{ label: "bed", x: 0.5 }] }));
     const other = await finishSurvey({ deviceId: "dev-1", surveyId: "b", now: "2026-12-16T02:00:00.000Z" });
-    expect(other).toMatchObject({ ok: true, verdict: "new" });
-    expect(listPlaces().length).toBe(2);
+    expect(other).toMatchObject({ ok: true, verdict: "unsure", place_id: null });
+    expect(listPlaces()).toHaveLength(0);
+    await sweep("c", fakeStack({ vector: [0, 0, 1], objects: [{ label: "bed", x: 0.5 }] }));
+    expect(await finishSurvey({ deviceId: "dev-1", surveyId: "c", now: "2026-12-16T03:00:00.000Z" })).toMatchObject({ verdict: "new" });
+    expect(listPlaces()).toHaveLength(1);
   });
   test("a partly different sweep with only movable things remains the one known room", async () => {
     await sweep("a", fakeStack({ vector: [1, 0, 0], objects: [{ label: "keyboard", x: 0.3 }, { label: "chair", x: 0.7 }] }));
-    const first = await finishSurvey({ deviceId: "dev-1", surveyId: "a", now: "2026-12-16T01:00:00.000Z" });
+    await finishSurvey({ deviceId: "dev-1", surveyId: "a", now: "2026-12-16T01:00:00.000Z" });
+    await sweep("a2", fakeStack({ vector: [1, 0, 0], objects: [{ label: "keyboard", x: 0.3 }, { label: "chair", x: 0.7 }] }));
+    const first = await finishSurvey({ deviceId: "dev-1", surveyId: "a2", now: "2026-12-16T02:00:00.000Z" });
     expect(first).toMatchObject({ ok: true, verdict: "new" });
     const vectors = [[0.9, Math.sqrt(0.19), 0], [0.1, Math.sqrt(0.99), 0], [0.55, Math.sqrt(0.6975), 0]];
     const deps: SurveyDeps = {
@@ -139,6 +152,8 @@ describe("limits and failures", () => {
   test("only counted things reach the database as rows", async () => {
     await sweep("p", fakeStack({ vector: [1, 0, 0], objects: [{ label: "dog", x: 0.5 }, { label: "laptop", x: 0.2 }, { label: "chair", x: 0.8 }] }));
     await finishSurvey({ deviceId: "dev-1", surveyId: "p", now: "2026-12-16T01:00:00.000Z" });
+    await sweep("p2", fakeStack({ vector: [1, 0, 0], objects: [{ label: "dog", x: 0.5 }, { label: "laptop", x: 0.2 }, { label: "chair", x: 0.8 }] }));
+    await finishSurvey({ deviceId: "dev-1", surveyId: "p2", now: "2026-12-16T02:00:00.000Z" });
     const classes = db.select().from(placeLandmarks).all().map((row) => row.class);
     expect(classes).toEqual(["object"]);
   });
