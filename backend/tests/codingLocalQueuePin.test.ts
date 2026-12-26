@@ -76,6 +76,9 @@ describe("a Boost or Max job holds other jobs exactly as today", () => {
     foreign.push(heldJob({ id: "held-max", personId: "p-max", category: "coding", tier: "max" }));
     const a = person(); const turn = submitTurn(a, createCodingSession(a, input()).id, "go"); await settled();
     expect(turnState(turn.turn_id)).toBe("queued");
+    // The queue writes the hold after its own async steps, so the reason shows a moment after the turn is submitted.
+    const waitFor = async (check: () => unknown) => { const end = Date.now() + 3000; while (!check() && Date.now() < end) await new Promise((r) => setTimeout(r, 10)); };
+    await waitFor(() => codingQueueProvider().find((e) => e.job.id === turn.turn_id)!.job.riseReason === "held_coding");
     expect(codingQueueProvider().find((e) => e.job.id === turn.turn_id)!.job.riseReason).toBe("held_coding");
     expect(turnQueueLine(a, turn.turn_id)).toBe("A coding job is running; this starts after it.");
     foreign.length = 0; refreshHouseholdQueue(); await settled();

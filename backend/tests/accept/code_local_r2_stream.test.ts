@@ -62,9 +62,13 @@ type Frame = { seq: number; type: string; data: { role: string; parts: Array<Rec
 async function readFrames(response: Response, done: (frames: Frame[]) => boolean, ms = 4000): Promise<Frame[]> {
   const reader = response.body!.getReader(); const decoder = new TextDecoder(); let buffer = ""; const out: Frame[] = [];
   const end = Date.now() + ms;
+  // One read stays pending across timeouts: abandoning a pending read and starting another would drop the chunk the abandoned one receives.
+  let pending: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;
   while (Date.now() < end && !done(out)) {
-    const next = await Promise.race([reader.read(), new Promise<null>((resolve) => setTimeout(() => resolve(null), 100))]);
+    pending ??= reader.read();
+    const next = await Promise.race([pending, new Promise<null>((resolve) => setTimeout(() => resolve(null), 100))]);
     if (!next) continue;
+    pending = null;
     if (next.done) break;
     buffer += decoder.decode(next.value, { stream: true });
     let at: number; while ((at = buffer.indexOf("\n")) >= 0) { const text = buffer.slice(0, at).trim(); buffer = buffer.slice(at + 1); if (text) out.push(JSON.parse(text)); }
