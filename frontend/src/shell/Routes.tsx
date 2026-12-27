@@ -163,6 +163,7 @@ const loadRepairsPage = () => import("@/shell/pages/RepairsPage");
 const RepairsPage = lazyNamed(loadRepairsPage, "RepairsPage");
 const loadActivityPage = () => import("@/shell/pages/ActivityPage");
 const ActivityPage = lazyNamed(loadActivityPage, "ActivityPage");
+const UndoHistoryPage = lazyNamed(() => import("@/apps/settings/UndoHistorySection"), "UndoHistorySection");
 const loadMadePage = () => import("@/shell/pages/MadePage");
 const MadePage = lazyNamed(loadMadePage, "MadePage");
 const loadStatusPage = () => import("@/shell/pages/StatusPage");
@@ -814,7 +815,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="settings/home/:legacySection" element={<LegacySettingsRedirect person={person} />} />
           {RETIRED_ACCOUNT_SECTIONS.map((name) => <Route key={name} path={`settings/account/${name}`} element={<LegacySettingsRedirect person={person} />} />)}
           <Route path="settings/chat/:legacySection" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/:section?/:detailId?" element={<Suspense fallback={<RouteFallback variant="settings" />}><SettingsAreaPage person={person} onPersonChange={onPersonChange} /></Suspense>} />
+          <Route path="settings/:section?/:detailId?/:subId?" element={<Suspense fallback={<RouteFallback variant="settings" />}><SettingsAreaPage person={person} onPersonChange={onPersonChange} /></Suspense>} />
           {/* ENGINES-AI-01: the Manage pages that moved into Home settings are links that land on their section. */}
           {["voices", "engines", "models", "devices"].map((path) => (
             <Route key={path} path={path} element={<Navigate to={retiredManagePageTarget(`/${path}`, { canManageHousehold: meetsMinRole(person.role, "admin") }) ?? "/settings/account/profile"} replace />} />
@@ -878,6 +879,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="household" element={<Navigate to="/reminders" replace />} />
           <Route path="household/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="reminders" element={<Suspense fallback={<RouteFallback variant="list" />}><RemindersPage /></Suspense>} />
+            <Route path="activity/undo" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><UndoHistoryPage /></Suspense>} />
             <Route path="activity/tasks/:id" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="detail" />}><ErrandTaskPage /></Suspense>} />
             <Route path="reminders/tasks/:id" element={<LegacyTaskRedirect />} />
             <Route path="scheduled" element={<Suspense fallback={<RouteFallback variant="list" />}><ScheduledPage /></Suspense>} />

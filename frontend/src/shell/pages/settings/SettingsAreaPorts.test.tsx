@@ -26,7 +26,7 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
     <MemoryRouter initialEntries={[url]}>
       {extra}
       <Routes>
-        <Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
+        <Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
       </Routes>
     </MemoryRouter>,
   );

@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { Fragment, useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { NotFoundPage } from "@/shell/pages/NotFoundPage";
@@ -37,12 +37,7 @@ import { baseViewer, packageAreaKeySet, scopeValueFor, visibleRegistry } from "@
 import { isMinor } from "@/lib/audience";
 import { useSettingsCapabilities } from "@/shell/pages/settings/useSettingsCapabilities";
 import { confirmRouteLeave } from "@/shell/routeLeaveGuard";
-import { useSetupChecklist, setupChecklistCountLine } from "@/shell/useSetupChecklist";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
-import { Badge } from "@maipai/ui/src/dashboard/components/ui/badge";
-import { Item, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
-import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 /** The kit's `lg` breakpoint: from here the column and the content sit side
  * by side; below it the shell drills in (the column alone, then a section). */
@@ -69,6 +64,9 @@ export function SettingsAreaPage({ person, onPersonChange }: { person: Roster; o
   // STACK-MENU-SYNC-01: an address that moved into Settings, Stack (the old AI and models section, the Styles tab of Media) goes to its new place.
   const movedTo = movedSettingsTarget(areaId, search.get("tab") ?? undefined, location.hash.length > 1 ? location.hash.slice(1) : undefined, search.get("device") ?? detailParam);
   if (movedTo) return <Navigate to={movedTo} replace />;
+  // SETTINGS-RD-07: the Devices page is only rows, so the old add-a-robot address and a key's `#hash` go to the page that draws them.
+  if (areaId === "devices" && !detailParam && search.has("addRobot")) return <Navigate to={`/settings/devices/robots${location.search}`} replace />;
+  if (areaId === "devices" && !detailParam && location.hash.length > 1) return <Navigate to={`/settings/devices/robot-settings${location.search}${location.hash}`} replace />;
   if (!area && !ready) return <Progress mode="spinner" label={i18n._({ id: "Loading settings", message: "Loading settings" })} />;
   if (!area) return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
   const routeViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" as const : person.role as SettingsViewer["role"] };
@@ -116,13 +114,13 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const routeParams = useParams();
   const sectionId = packageArea ? routeParams.detailId : routeParams.section;
   const routeDetailId = packageArea ? undefined : routeParams.detailId;
+  const subId = packageArea ? undefined : routeParams.subId;
   const pagePath = (id?: string, pageTab?: string) => packageArea && area.id !== "clock"
     ? `/settings/${area.id}${id ? `/${id}` : ""}`
     : settingsPath(id, pageTab);
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
-  const setupChecklist = useSetupChecklist(person);
   const desktop = useBreakpoint().atLeast(DESKTOP_MIN_WIDTH);
   const query = params.get("q") ?? "";
   const registryQuery = useQuery<SettingsKey[]>({ queryKey: ["settings-registry"], queryFn: () => api.settingsRegistry(), staleTime: Infinity });
@@ -189,11 +187,17 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     const next = new URLSearchParams(params);
     const legacyId = next.get("device");
     next.delete("device");
-    const detailTab = next.get("tab") ?? "overview";
-    next.delete("tab");
-    const detailPath = settingsPath(active.id, detailTab, undefined, legacyId ?? undefined);
-    return <Navigate to={`${detailPath}${next.size ? `&${next}` : ""}${location.hash}`} replace />;
+    const detailPath = settingsPath(active.id, undefined, undefined, legacyId ?? undefined);
+    return <Navigate to={`${detailPath}${next.size ? `?${next}` : ""}${location.hash}`} replace />;
   }
+  // A third segment names a page under a page: a robot's, or Profile's. Anything else goes back up.
+  const subPages = detailId && active?.id === "devices"
+    ? [{ id: "overview", label: i18n._({ id: "Overview", message: "Overview" }) }, { id: "behavior", label: i18n._({ id: "Behavior", message: "Behavior" }) }, { id: "access", label: i18n._({ id: "Access", message: "Access" }) }]
+    : active?.id === "account" && activePage?.id === "profile"
+      ? [{ id: "pin", label: i18n._({ id: "PIN", message: "PIN" }) }, { id: "password", label: i18n._({ id: "Password", message: "Password" }) }]
+      : [];
+  const subPage = subPages.find((page) => page.id === subId);
+  if (subId && !subPage) return <Navigate to={settingsPath(active?.id, undefined, undefined, routeDetailId)} replace />;
   // An arrow row asked for directly (`/settings/chat/voice`) goes where it points.
   if (active?.kind === "link") return <Navigate to={resolveHref(active.href ?? settingsPath("account", undefined, undefined, "profile"), viewer)} replace />;
   if (!sectionId && !desktop && !first && area.id !== "settings") return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
@@ -241,9 +245,9 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       // Coding access draws its own admin cards, and the assistant keys sit with it.
       ? area.id === "settings" && active.id === "ai-media" && activePage.id === "coding"
         ? <><CodingAdminSettings viewer={person} /><AssistantKeysSettings viewer={person} /></>
-        : <>{activePage.view ? <SettingsView view={activePage.view} person={person} onPersonChange={onPersonChange} /> : null}{activePage.cards?.length || activePage.id === "memories" ? <SettingsSectionContent section={{ ...active, cards: activePage.cards, view: undefined, lead_view: undefined, trail_view: undefined, kind: "keys" }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={activePage.id} /> : null}</>
+        : <>{activePage.view ? <SettingsView view={activePage.view} person={person} onPersonChange={onPersonChange} detailId={subPage?.id} /> : null}{activePage.cards?.length || activePage.id === "memories" ? <SettingsSectionContent section={{ ...active, cards: activePage.cards, view: undefined, lead_view: undefined, trail_view: undefined, kind: "keys" }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={activePage.id} /> : null}</>
       : detailId && active.detail
-      ? <SettingsView view={active.detail.view} person={person} onPersonChange={onPersonChange} tab={tab} detailId={detailId} />
+      ? <SettingsView view={active.detail.view} person={person} onPersonChange={onPersonChange} tab={subPage?.id === "behavior" ? "behaviour" : subPage?.id} detailId={detailId} />
       : area.id === "podcasts" && active.id === "skip"
       ? <SettingsView view="podcasts.skip" person={person} onPersonChange={onPersonChange} />
       : area.id === "podcasts" && active.id === "directory"
@@ -257,45 +261,11 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     ? robotQuery.data?.find((device) => device.id === detailId)?.name ?? active.label
     : undefined;
 
-  const checklistItems = setupChecklist.checklist.data ?? [];
-  const checklistOpenCount = checklistItems.filter((item) => !item.done).length;
-  if (area.id === "settings" && active?.id === "system" && !activePage && (tab === undefined || tab === "general") && checklistOpenCount > 0) {
-    content = <>
-      <Card>
-        <CardHeader>
-          <CardTitle>{i18n._({ id: "Finish setting up", message: "Finish setting up" })}</CardTitle>
-          <CardDescription>{setupChecklistCountLine(checklistOpenCount)}.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ItemGroup variant="card" aria-label={i18n._({ id: "Finish setting up", message: "Finish setting up" })}>
-            {checklistItems.map((item, index) => <Fragment key={item.id}>
-              {index > 0 ? <ItemSeparator variant="inset" /> : null}
-              <Item>
-                <ItemContent>
-                  <ItemTitle>{item.title}</ItemTitle>
-                  <ItemDescription clamp={false}>{item.reason}</ItemDescription>
-                </ItemContent>
-                <ItemFooter>
-                  {item.done ? <Badge variant="secondary">{i18n._({ id: "Done", message: "Done" })}</Badge> : <>
-                    <Button aria-label={`Open ${item.title}`} variant="outline" size="row" nativeButton={false} role="link" render={<Link to={item.open.href} state={item.id === "away-access" ? { from: `${location.pathname}${location.search}${location.hash}` } : undefined} />}>{item.open.label}</Button>
-                    <Button variant="ghost" size="row" disabled={setupChecklist.dismiss.isPending} onClick={() => setupChecklist.dismiss.mutate(item.id)}>{i18n._({ id: "Not now", message: "Not now" })}</Button>
-                  </>}
-                </ItemFooter>
-              </Item>
-            </Fragment>)}
-          </ItemGroup>
-          {setupChecklist.dismiss.isError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not hide this item. Try again.", message: "Could not hide this item. Try again." })} /> : null}
-        </CardContent>
-      </Card>
-      {content}
-    </>;
-  }
-
   return (
     <SettingsShell
       layout={desktop ? "docked" : "default"}
       labels={{ columnTitle: "Settings" }}
-      trail={activePage ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "") }, { label: activePage.label }] : detailId ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "", tab) }, { label: detailName ?? active?.label ?? detailId }] : undefined}
+      trail={activePage ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "") }, { label: activePage.label, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, activePage.id) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : detailId ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "", tab) }, { label: detailName ?? active?.label ?? detailId, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, detailId) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : undefined}
       contentAs="section"
       area={area}
       viewer={viewer}
@@ -311,7 +281,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       onNavigate={(to) => { if (confirmRouteLeave()) navigate(to.kind === "link" ? to.href : pagePath(to.sectionId)); }}
       searchQuery={query}
       onSearchChange={(next) => setParams((current) => { const updated = new URLSearchParams(current); if (next) updated.set("q", next); else updated.delete("q"); return updated; }, { replace: true })}
-      onBack={() => { if (confirmRouteLeave()) navigate(packageArea ? `/settings/${area.id}` : settingsPath(activePage || detailId ? active?.id : undefined)); }}
+      onBack={() => { if (confirmRouteLeave()) navigate(packageArea ? `/settings/${area.id}` : subPage ? settingsPath(active?.id, undefined, undefined, routeDetailId) : settingsPath(activePage || detailId ? active?.id : undefined)); }}
     >
       {active?.scope === "household" && !detailId ? <p className="mb-4 text-supporting text-muted-foreground">{i18n._({ id: "Applies to everyone at home", message: "Applies to everyone at home" })}</p> : null}
       {content}

@@ -42,7 +42,7 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
     <MemoryRouter initialEntries={[url]}>
       <Where />
       <Routes>
-        <Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
+        <Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -98,13 +98,13 @@ describe("the sections that had no entry draw inside Home settings", () => {
   });
 
   const cases: Array<[string, string, string, { robots?: boolean }]> = [
-    ["robot passwords", "/settings/devices/robots", "Robot password", { robots: true }],
+    ["robot passwords", "/settings/devices/robot-password", "Robot password", { robots: true }],
     ["plugin routing stats", "/settings/system/developer", "Plugin routing", {}],
   ];
   test.each(cases)("%s", async (_name, url, heading, home) => {
     const view = open(makePerson("owner"), url, home);
     await waitFor(() => expect(where(view)).toBe(url.split("?")[0]!));
-    expect(await view.findByRole("heading", { name: heading })).toBeTruthy();
+    expect(await view.findByRole("heading", { level: 2, name: heading })).toBeTruthy();
   });
 
   test("the Devices page has no inline add form and the add query opens its dialog", async () => {

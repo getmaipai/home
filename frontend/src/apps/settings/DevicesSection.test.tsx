@@ -169,7 +169,7 @@ describe("DevicesSection", () => {
     const restore = settingsFetch(false);
     try {
       const view = renderWithQueryClient(<MemoryRouter><HouseholdRobotsSection /></MemoryRouter>);
-      expect(await view.findByRole("link", { name: "Riff settings" })).toHaveAttribute("href", "/settings/devices/robot-1?tab=overview");
+      expect(await view.findByRole("link", { name: "Riff settings" })).toHaveAttribute("href", "/settings/devices/robot-1");
     } finally { restore(); }
   });
   test("the household robot list shows the listening sign on a listening robot", async () => {

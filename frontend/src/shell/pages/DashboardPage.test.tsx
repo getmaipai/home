@@ -232,7 +232,7 @@ describe("DashboardPage (Home)", () => {
       const view = renderHome(makePerson("guest"));
       await view.findByTestId("home-today-preview");
       expect(view.getByRole("textbox", { name: "Ask" })).toBeDefined();
-      expect(view.queryByText("Getting started")).toBeNull();
+      expect(view.queryByText("Finish setting up")).toBeNull();
       expect(view.queryByText("Pick up where you left off")).toBeNull();
       expect(view.queryByText("Your family")).toBeNull();
       expect(hrefOf("Updates")).toBeUndefined();
@@ -409,26 +409,24 @@ describe("DashboardPage (Home)", () => {
       await view.findByRole("button", { name: "Weather" });
       expect(hrefOf("Updates")).toBeUndefined();
       expect(hrefOf("Repairs")).toBeUndefined();
-      expect(document.body.textContent).not.toContain("Getting started");
+      expect(document.body.textContent).not.toContain("Finish setting up");
       expect(urls(fetchMock).some((url) => url.includes("/api/setup-checklist"))).toBe(false);
     } finally {
       restore();
     }
   });
 
-  test("owner: admin links and the open setup steps, three at a time with a link to the rest", async () => {
+  test("owner: admin links and every open setup step under Finish setting up", async () => {
     const { restore } = mockFetch({ checklist: ["a", "b", "c", "d", "e"].map((id) => checklistItem(id, id === "a")) });
     try {
       const view = renderHome(makePerson("owner"));
-      await view.findByText("Getting started");
+      await view.findByText("Finish setting up");
       await view.findByRole("button", { name: "Open Step b" });
-      // Each row is a list item whose buttons name their step, so three rows never read as three identical "Open" / "Skip" pairs.
-      const section = view.getByRole("region", { name: "Getting started" });
-      expect(section.querySelectorAll('[role="listitem"]')).toHaveLength(3);
-      expect(view.getAllByRole("button", { name: /^Skip Step / }).map((b) => b.textContent)).toEqual(["Skip Step b", "Skip Step c", "Skip Step d"]);
+      // Each row is a list item whose buttons name their step, so rows never read as identical "Open" / "Not now" pairs.
+      const section = view.getByRole("region", { name: "Finish setting up" });
+      expect(section.querySelectorAll('[role="listitem"]')).toHaveLength(4);
+      expect(view.getAllByRole("button", { name: /^Not now Step / }).map((b) => b.textContent)).toEqual(["Not now Step b", "Not now Step c", "Not now Step d", "Not now Step e"]);
       expect(view.queryByText("Step a")).toBeNull();
-      expect(view.queryByText("Step e")).toBeNull();
-      expect(hrefOf("Show 1 more")).toBe("/settings/system");
     } finally {
       restore();
     }
@@ -439,7 +437,7 @@ describe("DashboardPage (Home)", () => {
     try {
       const view = renderHome(makePerson("owner"));
       await view.findByRole("button", { name: "Open Step a" });
-      for (const el of [view.getByRole("button", { name: "Open Step a" }), view.getByRole("button", { name: "Skip Step a" })]) {
+      for (const el of [view.getByRole("button", { name: "Open Step a" }), view.getByRole("button", { name: "Not now Step a" })]) {
         expect(el.className, el.textContent ?? "").toContain("cn-button-size-row");
       }
       expect(view.getByRole("button", { name: "Send" }).getAttribute("data-slot")).toBe("button");
@@ -449,13 +447,13 @@ describe("DashboardPage (Home)", () => {
     }
   });
 
-  test("nothing open means no Getting started block", async () => {
+  test("nothing open means no setup block", async () => {
     const { restore } = mockFetch({ checklist: [checklistItem("family", true)] });
     try {
       const view = renderHome(makePerson("owner"));
       await waitFor(() => expect(document.body.textContent).toContain("Nova"));
       await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(view.queryByText("Getting started")).toBeNull();
+      expect(view.queryByText("Finish setting up")).toBeNull();
     } finally {
       restore();
     }

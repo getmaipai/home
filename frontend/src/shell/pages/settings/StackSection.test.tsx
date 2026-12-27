@@ -35,7 +35,7 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
   const view = renderWithQueryClient(
     <MemoryRouter initialEntries={[url]}>
       <Where />
-      <Routes><Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} /></Routes>
+      <Routes><Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} /></Routes>
     </MemoryRouter>,
   );
   return Object.assign(view, within(document.body));
@@ -160,4 +160,14 @@ describe("the old addresses", () => {
     const view = open(makePerson("owner"), from);
     await waitFor(() => expect(where(view)).toBe(to));
   });
+});
+
+test.each([["stack-connections", "/api/connections/stack/"], ["stack-notifications", "/api/stack/relay/"]])("Connections, %s draws the Stack's own screen over Home's relay for an admin only", async (page, prefix) => {
+  const admin = open(makePerson("admin"), `/settings/connections/${page}`);
+  await waitFor(() => expect(fixture!.requests.some((request) => request.includes(prefix))).toBe(true));
+  admin.unmount();
+  fixture!.restore();
+  const adult = open(makePerson("adult"), `/settings/connections/${page}`);
+  expect(await adult.findByText("An owner or admin sets this.")).toBeTruthy();
+  expect(fixture!.requests.some((request) => request.includes(prefix))).toBe(false);
 });

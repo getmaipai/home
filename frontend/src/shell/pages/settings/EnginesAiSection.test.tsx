@@ -31,7 +31,7 @@ function open(person: Roster, url: string) {
   const view = renderWithQueryClient(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
-        <Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
+        <Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
       </Routes>
     </MemoryRouter>,
   );

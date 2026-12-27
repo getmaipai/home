@@ -35,4 +35,10 @@ describe("old settings addresses", () => {
   test("the Devices page is not treated as an old alias", () => {
     expect(aliasTarget("/settings/devices", { canManageHousehold: true })).toBe("/settings/devices");
   });
+
+  test("profile and robot tab addresses resolve to tab-free detail pages", () => {
+    expect(movedSettingsTarget("account/profile", "pin")).toBe("/settings/account/profile/pin");
+    expect(movedSettingsTarget("account/profile", "password")).toBe("/settings/account/profile/password");
+    expect(movedSettingsTarget("devices", "behaviour", undefined, "robot-1")).toBe("/settings/devices/robot-1/behavior");
+  });
 });

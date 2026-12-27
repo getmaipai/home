@@ -11,7 +11,7 @@ afterEach(() => { cleanup(); fixture?.restore(); fixture = null; });
 
 function open(role: "adult" | "teen" | "child", codingOn: boolean) {
   fixture = mockHome({ codingAccess: codingOn });
-  const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/account"]}><Routes><Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={makePerson(role)} onPersonChange={() => {}} />} /></Routes></MemoryRouter>);
+  const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/account"]}><Routes><Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={makePerson(role)} onPersonChange={() => {}} />} /></Routes></MemoryRouter>);
   return { view };
 }
 const page = (view: ReturnType<typeof open>["view"], name: string) => view.queryByRole("button", { name: new RegExp(`^${name}`) });

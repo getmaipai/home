@@ -2141,6 +2141,10 @@ From [settings-redesign-2026-12-26.md](design/settings-redesign-2026-12-26.md). 
 - [ ] **SETTINGS-RD-04: value rows and detail pages in the kit** (M, `commons` spec then ui, tagged, then the Home pin).
 - [x] **SETTINGS-RD-05: the ten-page menu** (L; after RD-03 and RD-04). Section 2 and 3 of the record, old paths redirected, the Stack menu copy removed. Landed 2026-12-26 (9731346).
 - [ ] **SETTINGS-RD-06: every screen reviewed** (S, last). 1440 and 402 as owner, adult, teen and child; user doc page and settings reference.
+- [ ] **SETTINGS-RD-07: the design moves not yet built** (M). Devices becomes rows and detail pages; robot detail and Profile lose their tabs;
+  "Finish setting up" moves to the Home page; Undo history moves to Activity; the Stack's connection and notification screens appear under Connections.
+- [ ] **SETTINGS-RD-08: at most 10 rows, advanced as a detail page** (M, `commons` kit then Home). Replace the in-page "Show advanced" folds,
+  split the pages the row check still lists, and give the kit's phone back link the section's name.
 
 ## Settings information architecture (owner, 2026-10-18; queued after music, first in the queue)
 - [ ] **VOLUME-PERM-01: a volume read blocked on a macOS permission prompt is noticed, and the person is told what to click** (M). Hub and engine service.

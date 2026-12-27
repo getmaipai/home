@@ -20,9 +20,13 @@ import { isOwnerOrAdminRole } from "@/lib/api";
 import { useContext } from "react";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { useCompanionStills } from "@/apps/chat/useCompanionAvatar";
+import { getIcon } from "@maipai/ui/src/icons";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { HouseholdApprovals } from "@/shell/pages/HouseholdApprovals";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { approvalBadge } from "@/apps/chat/approvalBadge";
+
+const ChevronRight = getIcon("chevron-right");
 
 type FeedActions = { navigate: NavigateFunction; clear: (body: { keys?: string[]; all?: boolean } | null, ids?: string[]) => Promise<void>; setMuting: (item: FeedItem | null) => void; mute: (id: string) => Promise<void>; followThrough: (id: string, kind: "off" | "mute") => Promise<void>; muteThread: (id: string) => Promise<void>; setStopping: (item: FeedItem | null) => void };
 
@@ -189,6 +193,10 @@ export function ActivityPage() {
         <ActivityListSection heading={i18n._({ id: "Done", message: "Done" })} empty={i18n._({ id: "Nothing finished yet.", message: "Nothing finished yet." })} rows={doneRows} />
         </>}
       </section>
+      {/* SETTINGS-RD-07: every change Home journalled, with Undo all, on its own page so a change is never drawn twice here. */}
+      <ItemGroup variant="card">
+        <Item size="setting" render={<Link to="/activity/undo" />}><ItemContent><ItemTitle>{i18n._({ id: "Undo history", message: "Undo history" })}</ItemTitle></ItemContent><ItemActions><ChevronRight aria-hidden className="size-4" /></ItemActions></Item>
+      </ItemGroup>
       {clearFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "Activity was not cleared", message: "Activity was not cleared" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
       ) : null}

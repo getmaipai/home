@@ -50,7 +50,7 @@ function openChatCoding(person: Roster, shown: Shown) {
   fixture = { ...fixture, restore: () => { globalThis.fetch = inner; restore(); } };
   const view = renderWithQueryClient(
     <MemoryRouter initialEntries={["/settings/chat?tab=coding"]}>
-      <Routes><Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} /></Routes>
+      <Routes><Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} /></Routes>
     </MemoryRouter>,
   );
   return Object.assign(view, within(document.body));

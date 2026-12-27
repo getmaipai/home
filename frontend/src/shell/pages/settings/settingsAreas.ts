@@ -8,9 +8,31 @@ const clockArea: SettingsAreaDef = {
   sections: [{ id: "clock", label: "Clock", icon: "clock", kind: "keys", scope: "person", cards: [{ scope: "person", group: "person.clock", label: "Alarms" }] }],
 };
 
+function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsAreaDef["sections"][number] {
+  const robots = { min_role: "admin" as const, needs: ["robots.enabled"] };
+  return {
+    ...section,
+    lead_view: undefined,
+    cards: [],
+    ...(section.detail ? { detail: { ...section.detail, tabs: [] } } : {}),
+    pages: [
+      { id: "robots", label: "Robots", view: "home.devices_admin", ...robots },
+      { id: "computers", label: "Computers", view: "home.computers_admin", min_role: "admin" },
+      { id: "who-connected", label: "Who is connected", view: "home.agent_admin_status", min_role: "admin" },
+      // No `needs` here: the Robots on/off switch lives on this page, and each card keeps its own gate.
+      { id: "robot-settings", label: "Robot settings", cards: section.cards ?? [], min_role: "admin" },
+      { id: "places", label: "Places", view: "home.places_admin", ...robots },
+      { id: "connectors", label: "Connectors", view: "home.connectors_admin", ...robots },
+      { id: "robot-password", label: "Robot password", view: "home.robot_password_admin", ...robots },
+    ],
+  };
+}
+
 export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown as SettingsAreaDef[]), clockArea].map((area) => ({
   ...area,
   sections: area.sections.map((section): SettingsAreaDef["sections"][number] => {
+    // SETTINGS-RD-07: Devices is rows that open detail pages; the robot's old tabs are pages too.
+    if (area.id === "settings" && section.id === "devices") return devicesSection(section);
     const pages = [...(section.pages ?? [])];
     const addPage = (id: string, label: string, page: Record<string, unknown>) => {
       const index = pages.findIndex((candidate) => candidate.id === id);
@@ -45,17 +67,14 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
       addPage("other", "Other services", { cards: [{ label: "Other services", group: "household.service_other", scope: "household", min_role: "admin" }], min_role: "admin" });
       addPage("mail-checks", "Mail checks", { cards: [{ label: "Mail checks", group: "household.service_mail", scope: "household", min_role: "admin" }], min_role: "admin" });
       addPage("telegram", "Telegram", { cards: [{ label: "Telegram", group: "household.notifications", scope: "household", min_role: "admin" }], min_role: "admin" });
+      addPage("stack-connections", "Engine computer connections", { view: "home.stack_connections", min_role: "admin" });
+      addPage("stack-notifications", "Engine computer notifications", { view: "home.stack_notifications", min_role: "admin" });
       addPage("mail-calendar", "Mail and calendar", { cards: [{ label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", min_role: "admin" }, { label: "Your connections", group: "person.integrations", scope: "person" }] });
     }
     if (area.id === "settings" && section.id === "privacy-memory") {
       section.cards = (section.cards ?? []).map((card) => ({ ...card, links: card.links?.map((link) => link.label === "Signed-in devices" ? { ...link, href: "/settings/account/profile" } : link) }));
       addPage("memories", "Memories", { view: "account.memories" });
       addPage("advanced", "Advanced", { cards: [{ label: "Session lock", group: "person.security", scope: "person", levels: ["expert"], min_role: "admin" }, { label: "AI developer settings", group: "household.ai_developer", scope: "household", levels: ["expert"], min_role: "admin" }], min_role: "admin" });
-    }
-    if (area.id === "settings" && section.id === "devices") {
-      addPage("computers", "Computers", { view: "home.computers_admin", min_role: "admin" });
-      addPage("who-connected", "Who is connected", { view: "home.agent_admin_status", min_role: "admin" });
-      addPage("robots", "Robots", { view: "home.devices_admin", min_role: "admin" });
     }
     if (area.id === "settings" && section.id === "account") {
       // The terminal switch sits with the coding keys, as it did on the old Coding tab.

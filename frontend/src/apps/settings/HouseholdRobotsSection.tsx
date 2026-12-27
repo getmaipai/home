@@ -97,7 +97,7 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
             <CardContent>{robots.length === 0 ? <EmptyState icon="inbox" text={i18n._({ id: "No robots yet.", message: "No robots yet." })} /> : (
               <ItemGroup variant="card" aria-label={i18n._({ id: "Household robots", message: "Household robots" })}>
                 {robots.map((robot) => (
-                  <Item key={robot.id} size="setting" render={<Link to={`/settings/devices/${encodeURIComponent(robot.id)}?tab=overview`} aria-label={i18n._({ id: "{name} settings", message: "{name} settings", values: { name: robot.name } })} />}>
+                  <Item key={robot.id} size="setting" render={<Link to={`/settings/devices/${encodeURIComponent(robot.id)}`} aria-label={i18n._({ id: "{name} settings", message: "{name} settings", values: { name: robot.name } })} />}>
                     <ItemContent>
                       <ItemTitle>{robot.name}</ItemTitle>
                       <ItemDescription>{robot.area ? `${robot.area} · ` : ""}{robot.lastSeenAt ? robotOnline(robot) ? i18n._({ id: "Online", message: "Online" }) : i18n._({ id: "Offline, last seen {time}", message: "Offline, last seen {time}", values: { time: robotLastSeen(robot) } }) : i18n._({ id: "Never connected", message: "Never connected" })}</ItemDescription>
@@ -137,7 +137,7 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
   const [robotVoices, setRobotVoices] = useState<Awaited<ReturnType<typeof api.stackVoices>>["voices"]>([]);
   useEffect(() => {
     let active = true;
-    void api.stackVoices().then((result) => { if (active) setRobotVoices(result.voices); }).catch(() => { if (active) setRobotVoices([]); });
+    void api.stackVoices().then((result) => { if (active) setRobotVoices(result.voices ?? []); }).catch(() => { if (active) setRobotVoices([]); });
     return () => { active = false; };
   }, []);
   useEffect(() => {
@@ -145,7 +145,11 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
     void api.robotInstallStatus(device.id).then(() => { if (active) setHostedInstall(true); }).catch(() => { if (active) setHostedInstall(false); });
     return () => { active = false; };
   }, [device.id, device.lastSeenAt]);
-  const activeTab = tab ?? "overview";
+  const pages = [
+    { id: "overview", label: i18n._({ id: "Overview", message: "Overview" }) },
+    { id: "behaviour", slug: "behavior", label: i18n._({ id: "Behavior", message: "Behavior" }) },
+    { id: "access", label: i18n._({ id: "Access", message: "Access" }) },
+  ];
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => { top.current?.scrollIntoView?.({ block: "start" }); }, []);
   const installing = hostedInstall && device.lastSeenAt === null;
@@ -192,7 +196,10 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
     >
       <div className="flex flex-col gap-4">
         {lifecycleError ? <Alert variant="destructive"><AlertDescription>{lifecycleError}</AlertDescription></Alert> : null}
-        {activeTab === "overview" ? <>
+        {pages.some((page) => page.id === tab) ? null : <ItemGroup variant="card" aria-label={i18n._({ id: "Robot pages", message: "Robot pages" })}>
+          {pages.map((page) => <Item key={page.id} size="setting" render={<Link to={`/settings/devices/${encodeURIComponent(device.id)}/${"slug" in page ? page.slug : page.id}`} />}><ItemContent><ItemTitle>{page.label}</ItemTitle></ItemContent></Item>)}
+        </ItemGroup>}
+        {tab === "overview" ? <>
         <p className="text-base"><Badge variant="secondary">{softwareQuery.data?.checkin?.online ? i18n._({ id: "Online", message: "Online" }) : device.lastSeenAt ? i18n._({ id: "Offline", message: "Offline" }) : statusText(device)}</Badge>{softwareQuery.data?.checkin ? <>{" "}{softwareQuery.data.checkin.ip ? i18n._({ id: "Last seen {format} · IP address {ip}", message: "Last seen {format} · IP address {ip}", values: { format: formatDate(softwareQuery.data.checkin.lastSeen, { dateStyle: "medium", timeStyle: "short" }), ip: softwareQuery.data.checkin.ip } }) : i18n._({ id: "Last seen {format}", message: "Last seen {format}", values: { format: formatDate(softwareQuery.data.checkin.lastSeen, { dateStyle: "medium", timeStyle: "short" }) } })}</> : device.lastSeenAt ? <>{" "}{i18n._({ id: "Last seen {format}", message: "Last seen {format}", values: { format: formatDate(device.lastSeenAt, { dateStyle: "medium", timeStyle: "short" }) } })}</> : null}</p>
         {role && isOwnerOrAdminRole(role) && safeDashboardHref(device.dashboard_url) ? <div><Button variant="outline" asChild><a href={safeDashboardHref(device.dashboard_url)!} target="_blank" rel="noopener noreferrer">{i18n._({ id: "Open dashboard", message: "Open dashboard" })}</a></Button></div> : null}
         <RobotSelfTests device={device} />
@@ -237,11 +244,11 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
         </Section> : null}
         {role && isOwnerOrAdminRole(role) && hostedInstall && softwareQuery.data ? <RobotDevTools deviceId={device.id} name={device.name} enabled={softwareQuery.data.dev_tools} supported={softwareQuery.data.dev_tools_supported} /> : null}
         </> : null}
-        {activeTab === "behaviour" ? <>
+        {tab === "behaviour" ? <>
         <RobotCompanionChoices deviceId={device.id} />
         {cards.map((card) => <SettingsRenderer key={`${card.scope}:${card.group}`} scope="device" scopeValue={`device:${device.id}`} only={[card.group]} titleOverrides={{ [card.group]: card.label }} optionsFrom={{ "voices.tts": voiceOptions }} excludeKeyPrefixes={device.capabilities.includes(CARE_MOOD) ? undefined : MOOD_KEYS} />)}
         </> : null}
-        {activeTab === "access" ? <>
+        {tab === "access" ? <>
         <Section heading={i18n._({ id: "Access", message: "Access" })}><div className="flex flex-col gap-3"><Label htmlFor={`robot-name-${device.id}`}>{i18n._({ id: "Name", message: "Name" })}</Label><Input id={`robot-name-${device.id}`} value={name} maxLength={60} aria-invalid={saveError !== null} onChange={(event) => setName(event.target.value)} /><FieldError errors={saveError ? [{ message: saveError }] : []} /><Label htmlFor={`robot-area-${device.id}`}>{i18n._({ id: "Area", message: "Area" })}</Label><Input id={`robot-area-${device.id}`} value={area} maxLength={60} onChange={(event) => setArea(event.target.value)} /><Button disabled={saveBusy || !name.trim()} onClick={() => void saveIdentity()}>{saveBusy ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save name and area", message: "Save name and area" })}</Button></div></Section>
         {role && isOwnerOrAdminRole(role) ? <Section heading={i18n._({ id: "Robot password", message: "Robot password" })}><div className="flex flex-col gap-3"><RobotPasswordRow device={device} openWhenNotSet />{statusQuery.data?.rotated ? <div><ShowRobotPassword deviceId={device.id} /></div> : null}</div></Section> : null}
         <Section heading={i18n._({ id: "Dashboard", message: "Dashboard" })}><div className="flex flex-col gap-3"><Label htmlFor={`robot-dashboard-${device.id}`}>{i18n._({ id: "Dashboard address", message: "Dashboard address" })}</Label><Input id={`robot-dashboard-${device.id}`} type="url" inputMode="url" value={dashboard} maxLength={200} placeholder={DASHBOARD_PLACEHOLDER} aria-invalid={dashboardError !== null} onChange={(event) => setDashboard(event.target.value)} /><FieldError errors={dashboardError ? [{ message: dashboardError }] : []} /><Button disabled={dashboardBusy} onClick={() => void saveDashboard()}>{dashboardBusy ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save dashboard address", message: "Save dashboard address" })}</Button></div></Section>

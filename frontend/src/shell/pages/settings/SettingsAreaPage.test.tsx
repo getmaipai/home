@@ -10,6 +10,7 @@ import { renderWithQueryClient } from "../../../../tests/renderWithQueryClient";
 import { CustomizeRedirect, LegacySettingsRedirect, RETIRED_ACCOUNT_SECTIONS, SettingsEntryRedirect } from "@/shell/pages/settings/SettingsEntryRedirect";
 import { SettingsAreaPage } from "@/shell/pages/settings/SettingsAreaPage";
 import { activeAppHref, rememberLastAppRoute } from "@/shell/pages/settings/settingsBackLink";
+import { GettingStarted } from "@/shell/pages/dashboard/GettingStarted";
 import { makePerson, mockHome, type HomeFixture } from "@/shell/pages/settings/settingsTestKit";
 import type { Roster } from "@/lib/api";
 
@@ -59,8 +60,9 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
           <Route path="settings/home/:legacySection" element={<LegacySettingsRedirect person={person} />} />
           {RETIRED_ACCOUNT_SECTIONS.map((name) => <Route key={name} path={`settings/account/${name}`} element={<LegacySettingsRedirect person={person} />} />)}
           <Route path="settings/chat/:legacySection" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
+          <Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
           <Route path="customize" element={<CustomizeRedirect person={person} />} />
+          <Route path="home" element={<GettingStarted person={person} />} />
           <Route path="chat" element={<h1>Chat</h1>} />
           <Route path="status" element={<h1>Status</h1>} />
         </Route>
@@ -77,8 +79,41 @@ const column = (_view: ReturnType<typeof open>) => document.body.querySelector<H
 const rows = (view: ReturnType<typeof open>) => [...within(column(view)).queryAllByRole("link")].filter((link) => !link.closest('[data-slot="settings-back-link"]')).map((link) => link.textContent?.trim());
 
 describe("the settings route", () => {
-  test("Not now writes the dismissal setting and leaves pinned apps byte-identical", async () => {
-    const view = open(makePerson("owner"), "/settings/system", {
+  test("Devices is only rows that open detail pages", async () => {
+    const view = open(makePerson("owner"), "/settings/devices", { robots: true });
+    await waitFor(() => expect(pageRow(view, "Robot password")).toBeTruthy());
+    for (const name of ["Robots", "Computers", "Who is connected", "Robot settings", "Places", "Connectors"]) expect(pageRow(view, name)).toBeTruthy();
+    expect(view.queryByRole("button", { name: "Add a robot" })).toBeNull();
+    fireEvent.click(pageRow(view, "Computers")!);
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/computers"));
+  });
+
+  test("with Robots off the robot rows are hidden and the computer rows stay", async () => {
+    const view = open(makePerson("owner"), "/settings/devices");
+    await waitFor(() => expect(pageRow(view, "Computers")).toBeTruthy());
+    expect(pageRow(view, "Places")).toBeNull();
+    expect(pageRow(view, "Robot password")).toBeNull();
+  });
+
+  test("the old add-a-robot address goes to the Robots page", async () => {
+    const view = open(makePerson("owner"), "/settings/devices?addRobot=1", { robots: true });
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/robots?addRobot=1"));
+  });
+
+  test("Profile's PIN and Password are detail pages, not tabs", async () => {
+    const view = open(makePerson("child"), "/settings/account/profile?tab=password");
+    await waitFor(() => expect(where(view)).toBe("/settings/account/profile/password"));
+    expect(await view.findByText("Type it again")).toBeTruthy();
+    expect(view.queryByRole("tab")).toBeNull();
+  });
+  test("the setup checklist is not on System (it is on the Home page)", async () => {
+    const system = open(makePerson("owner"), "/settings/system", { setupChecklist: [{ id: "family", title: "Add family", reason: "Set up people.", done: false, open: { label: "Open People", href: "/settings/people-safety/people" } }] });
+    expect(await system.findByText("Applies to everyone at home")).toBeTruthy();
+    expect(system.queryByText("Finish setting up")).toBeNull();
+  });
+
+  test("on Home, Not now writes the dismissal setting and leaves pinned apps byte-identical", async () => {
+    const view = open(makePerson("owner"), "/home", {
       pinnedApps: ["existing-app"],
       setupChecklist: [
         { id: "family", title: "Add your family", reason: "Home works best when everyone has their own account.", done: false, open: { label: "Open People", href: "/settings/people-safety/people" } },
@@ -86,26 +121,11 @@ describe("the settings route", () => {
       ],
     });
     await waitFor(() => expect(view.getByText("1 thing left to finish setting up.")).toBeTruthy());
-    expect(view.getByText("Done")).toBeTruthy();
     const pinnedAppsBefore = fixture!.pinnedAppsValue();
-    fireEvent.click(view.getByRole("button", { name: "Not now" }));
-    await waitFor(() => expect(fixture!.puts).toContainEqual({
-      scope: "person:person-owner",
-      key: "setup.checklist_dismissed",
-      value: JSON.stringify(["family"]),
-    }));
+    fireEvent.click(view.getByRole("button", { name: "Not now Add your family" }));
+    await waitFor(() => expect(fixture!.puts).toContainEqual({ scope: "person:person-owner", key: "setup.checklist_dismissed", value: JSON.stringify(["family"]) }));
     expect(fixture!.puts.some((setting) => setting.key === "ui.pinned_apps")).toBe(false);
     expect(fixture!.pinnedAppsValue()).toBe(pinnedAppsBefore);
-  });
-
-  test("nothing open means the checklist card is absent", async () => {
-    const view = open(makePerson("owner"), "/settings/system", {
-      setupChecklist: [
-        { id: "family", title: "Add your family", reason: "Home works best when everyone has their own account.", done: true, open: { label: "Open People", href: "/settings/people-safety/people" } },
-      ],
-    });
-    await waitFor(() => expect(fixture!.requests.some((request) => request.includes("/api/setup-checklist"))).toBe(true));
-    expect(view.queryByText("Finish setting up")).toBeNull();
   });
 
   test("an adult asking for Home settings sees why access is refused and can open their settings", async () => {
@@ -151,17 +171,27 @@ describe("the settings route", () => {
     await waitFor(() => expect(pageRow(admin, "Who is connected")).toBeTruthy());
   });
 
-  test("robot detail uses the spec tabs and the URL selects the active shell tab", async () => {
+  test("robot detail is rows that open Overview, Behavior and Access pages", async () => {
+    const view = open(makePerson("owner"), "/settings/devices/d1", { robots: true });
+    for (const name of ["Overview", "Behavior", "Access"]) expect(await view.findByRole("link", { name })).toHaveAttribute("href", `/settings/devices/d1/${name.toLowerCase()}`);
+    expect(view.queryByRole("tab")).toBeNull();
+  });
+
+  test("an old robot tab address redirects to its page", async () => {
     const view = open(makePerson("owner"), "/settings/devices/d1?tab=behaviour", { robots: true });
-    await waitFor(() => expect(where(view)).toBe("/settings/devices/d1?tab=behaviour"));
-    expect(view.getByRole("tab", { name: "Overview" })).toBeTruthy();
-    expect(view.getByRole("tab", { name: "Behavior" }).getAttribute("aria-selected")).toBe("true");
-    expect(view.getByRole("tab", { name: "Access" })).toBeTruthy();
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/d1/behavior"));
+  });
+
+  test("a robot's Behavior page draws that page and Access draws its own", async () => {
+    const view = open(makePerson("owner"), "/settings/devices/d1/access", { robots: true });
+    expect(await view.findByRole("button", { name: "Save name and area" })).toBeTruthy();
+    expect(view.queryByRole("link", { name: "Overview" })).toBeNull();
+    expect(where(view)).toBe("/settings/devices/d1/access");
   });
 
   test("legacy device query replaces to the robot detail route", async () => {
     const view = open(makePerson("owner"), "/settings/home/robot?device=d1&tab=access&addRobot=1", { robots: true });
-    await waitFor(() => expect(where(view)).toBe("/settings/devices/d1?tab=access"));
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/d1/access"));
   });
 
   test("unknown robot detail redirects to the section page", async () => {
@@ -170,8 +200,8 @@ describe("the settings route", () => {
   });
 
   test("robot list row links to the route detail", async () => {
-    const view = open(makePerson("owner"), "/settings/devices", { robots: true });
-    expect(await view.findByRole("link", { name: "Robot settings" })).toHaveAttribute("href", "/settings/devices/d1?tab=overview");
+    const view = open(makePerson("owner"), "/settings/devices/robots", { robots: true });
+    expect(await view.findByRole("link", { name: "Robot settings" })).toHaveAttribute("href", "/settings/devices/d1");
   });
 
   test("the column has no back arrow and no link out, only the title, search and the areas (Jesse, 2026-11-16)", async () => {
@@ -245,11 +275,10 @@ describe("the settings route", () => {
   });
 
   test("away wizard opens from the checklist and from Settings, network", async () => {
-    const checklist = open(makePerson("owner"), "/settings/system", {
+    const checklist = open(makePerson("owner"), "/home", {
       setupChecklist: [{ id: "away-access", title: "Set up access away from home", reason: "Tailscale lets your family reach Home when they are away.", done: false, open: { label: "Open", href: "/setup/away" } }],
     });
-    const checklistLink = await checklist.findByRole("link", { name: "Open Set up access away from home" });
-    fireEvent.click(checklistLink);
+    fireEvent.click(await checklist.findByRole("button", { name: "Open Set up access away from home" }));
     await waitFor(() => expect(where(checklist)).toBe("/setup/away"));
     expect(checklist.getByRole("heading", { name: "Away setup wizard" })).toBeTruthy();
     cleanup();

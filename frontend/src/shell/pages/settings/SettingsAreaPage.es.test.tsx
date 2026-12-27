@@ -31,7 +31,7 @@ describe("Settings in Spanish", () => {
         <MemoryRouter initialEntries={[`/settings/${section.id}`]}>
           <Routes>
             <Route element={<FullLayout rail activeAppHref="/settings" />}>
-              <Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
+              <Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
             </Route>
           </Routes>
         </MemoryRouter>,

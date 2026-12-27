@@ -2,9 +2,9 @@ import { i18n } from "@lingui/core";
 import { isChildOrGuestRole } from "@/lib/audience";
 import { SettingsRenderer } from "@/shell/pages/settings/SettingsRenderer";
 import { Switch } from "@maipai/ui/src/dashboard/components/ui/switch";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { ItemDescription } from "@maipai/ui/src/dashboard/components/ui/item";
 import { usePinnedApps } from "@/shell/usePinnedApps";
-import { Suspense, type ComponentType } from "react";
+import { Suspense, useMemo, type ComponentType, type ReactNode } from "react";
 import { lazyNamed } from "@/shell/lazyNamed";
 import { useQueryClient } from "@tanstack/react-query";
 import { canViewFaceEnrollment } from "@/apps/people/FaceEnrollmentBody";
@@ -14,7 +14,13 @@ import { DevicesSection } from "@/apps/settings/DevicesSection";
 import { AwaySessionsSection } from "@/apps/settings/AwaySessionsSection";
 import { DraftTestCasesSection } from "@/apps/settings/DraftTestCasesSection";
 import { WithoutAsking } from "@/apps/settings/WithoutAsking";
-import { UndoHistorySection } from "@/apps/settings/UndoHistorySection";
+import { Link } from "react-router-dom";
+import { StackConnectionsPage } from "@maipai/ui/src/stack/StackConnectionsPage";
+import { StackNotificationsPage } from "@maipai/ui/src/stack/StackNotificationsPage";
+import { createHomeConnectionsClient } from "@/lib/stackConnectionsClient";
+import { createHomeRelayClient } from "@/lib/stackRelayClient";
+import { getIcon } from "@maipai/ui/src/icons";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { SignInSecretSection } from "@/apps/settings/SignInSecretSection";
 import { TwoStepSignInSection } from "@/apps/settings/TwoStepSignInSection";
 import { ChatSkillsSection } from "@/shell/pages/settings/ChatSkillsSection";
@@ -69,8 +75,17 @@ export interface SettingsViewProps {
   card?: SpecCard;
 }
 
-function AccountProfile({ person, onPersonChange }: SettingsViewProps) {
+const ChevronRight = getIcon("chevron-right");
+
+/** PIN and Password are detail pages of Profile (`/settings/account/profile/<kind>`), not tabs. */
+const secretPages = () => [
+  { id: "pin", label: i18n._({ id: "PIN", message: "PIN" }) },
+  { id: "password", label: i18n._({ id: "Password", message: "Password" }) },
+];
+
+function AccountProfile({ person, onPersonChange, detailId }: SettingsViewProps) {
   const queryClient = useQueryClient();
+  if (detailId === "pin" || detailId === "password") return <><Card><CardContent><SignInSecretSection key={detailId} kind={detailId} person={person} onPersonChange={onPersonChange} /></CardContent></Card></>;
   return (
     <>
       <Card>
@@ -89,11 +104,14 @@ function AccountProfile({ person, onPersonChange }: SettingsViewProps) {
       </Card>
       <Card>
         <CardHeader><CardTitle>{i18n._({ id: "PIN or password", message: "PIN or password" })}</CardTitle></CardHeader>
-        <CardContent><SignInSecretSection person={person} onPersonChange={onPersonChange} /></CardContent>
+        <CardContent>
+          <ItemGroup variant="card">
+            {secretPages().map((page) => <Item key={page.id} size="setting" render={<Link to={`/settings/account/profile/${page.id}`} />}><ItemContent><ItemTitle>{page.label}</ItemTitle></ItemContent><ItemActions><ChevronRight aria-hidden className="size-4" /></ItemActions></Item>)}
+          </ItemGroup>
+        </CardContent>
       </Card>
       {(person.role === "owner" || person.role === "admin") ? <Card><CardHeader><CardTitle>{i18n._({ id: "Two-step sign-in", message: "Two-step sign-in" })}</CardTitle></CardHeader><CardContent><TwoStepSignInSection person={person} /></CardContent></Card> : null}
       <AwaySessionsSection />
-      <UndoHistorySection />
       <DevicesSection />
       {canViewFaceEnrollment(person, person) ? <Card><VoiceEnrollmentBody profile={person} viewer={person} /></Card> : null}
     </>
@@ -130,12 +148,32 @@ function HomeEngineAdminSettings({ person, tab }: SettingsViewProps) {
 }
 // The user list, ready for the People section once the spec names this trail view (the report's commons order).
 function HomeUsersAdminSettings({ person }: SettingsViewProps) { return <PeopleAccess person={person} />; }
+const isHouseholdAdmin = (person: Roster) => person.role === "owner" || person.role === "admin";
+/** Robots on and an owner or admin: the one gate of every robot page under Devices. */
+function RobotsGate({ person, children }: { person: Roster; children: ReactNode }) {
+  const { capabilities } = useSettingsCapabilities(person);
+  return capabilities.includes("robots.enabled") && isHouseholdAdmin(person) ? <>{children}</> : null;
+}
 function HomeDevicesAdminSettings({ person, detailId, tab }: SettingsViewProps) {
   const { capabilities } = useSettingsCapabilities(person);
   const [params, setParams] = useSearchParams();
   const addOpen = params.get("addRobot") === "1";
   const setAddOpen = (open: boolean) => setParams((previous) => { const next = new URLSearchParams(previous); if (open) next.set("addRobot", "1"); else next.delete("addRobot"); return next; });
-  return tab === "integrations" ? null : capabilities.includes("robots.enabled") ? <>{detailId ? <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} /> : <><HouseholdRobotsSection role={person.role} />{(person.role === "owner" || person.role === "admin") ? <><PlacesSection /><McpConnectorsSection /></> : null}<Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog><RobotPasswordSection /></>}</> : null;
+  if (!capabilities.includes("robots.enabled")) return null;
+  if (detailId) return <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} />;
+  return <><HouseholdRobotsSection role={person.role} /><Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog></>;
+}
+const HomePlacesSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><PlacesSection /></RobotsGate>;
+const HomeConnectorsSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><McpConnectorsSection /></RobotsGate>;
+const HomeRobotPasswordSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><RobotPasswordSection /></RobotsGate>;
+/** The Stack's own connection and notification screens, the pinned kit pages over Home's forwarders; the routes gate every call. */
+function HomeStackConnections({ person }: SettingsViewProps) {
+  const client = useMemo(() => createHomeConnectionsClient(), []);
+  return isHouseholdAdmin(person) ? <StackConnectionsPage client={client} /> : null;
+}
+function HomeStackNotifications({ person }: SettingsViewProps) {
+  const client = useMemo(() => createHomeRelayClient(["notifications"]), []);
+  return isHouseholdAdmin(person) ? <StackNotificationsPage client={client} mode="home" /> : null;
 }
 function HomeRoutingStatsSettings() { return <><RoutingStatsSection /><DraftTestCasesSection /></>; }
 
@@ -156,6 +194,11 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "ai.always_on": AiAlwaysOnView,
   "home.users_admin": HomeUsersAdminSettings,
   "home.devices_admin": HomeDevicesAdminSettings,
+  "home.places_admin": HomePlacesSettings,
+  "home.connectors_admin": HomeConnectorsSettings,
+  "home.robot_password_admin": HomeRobotPasswordSettings,
+  "home.stack_connections": withStackDown(HomeStackConnections),
+  "home.stack_notifications": withStackDown(HomeStackNotifications),
   "home.routing_stats": HomeRoutingStatsSettings,
   "home.reference_library": ReferenceLibrarySettings,
   "home.house_admin": HouseSettings,
