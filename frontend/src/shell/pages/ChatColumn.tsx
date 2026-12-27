@@ -167,7 +167,7 @@ export const CHAT_COLUMN_DRAWER_MIN_WIDTH = 600;
 const chatColumnDrawerContent = {
   ...chatColumnSheetContent,
   side: "left" as const,
-  className: "w-80 max-w-[85vw] gap-0 p-0 sm:max-w-80 [&_[data-slot='sheet-close']]:right-3 [&_[data-slot='sheet-close']]:top-3.5 lg:hidden",
+  className: "w-[320px] max-w-[85vw] gap-0 p-0 sm:max-w-[320px] [&_[data-slot='sheet-close']]:right-3 [&_[data-slot='sheet-close']]:top-3.5 lg:hidden",
 };
 
 export function chatColumnSheetFor(width: number) {

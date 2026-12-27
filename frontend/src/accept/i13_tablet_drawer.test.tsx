@@ -17,8 +17,8 @@ test.each([600, 700, 820, 959])("at %ipx the chats list is a left drawer no wide
   const cls = classesAt(width);
   expect(chatColumnSheetFor(width).side).toBe("left");
   expect(cls).toContain("left-0");
-  expect(cls).toContain("w-80"); // 320px
-  expect(cls).toContain("sm:max-w-80");
+  expect(cls).toContain("w-[320px]");
+  expect(cls).toContain("sm:max-w-[320px]");
   expect(cls).not.toContain("inset-x-0");
   expect(document.querySelector('[data-slot="sheet-overlay"]')).toBeTruthy();
 });
