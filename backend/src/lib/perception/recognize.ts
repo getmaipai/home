@@ -41,6 +41,8 @@ export const SAME_PICTURE_MS = 30_000;
 const VEHICLES: Record<string, Result["vehicles"][number]["type"]> = { car: "car", truck: "truck", bus: "other", motorcycle: "motorcycle", bicycle: "bicycle" };
 const WHOLE: Box = [0, 0, 1, 1];
 const lookCache = new Map<string, { at: number; objects: LookObject[] }>();
+const unavailableFindRequests = new WeakSet<object>();
+export function wasFindUnavailable(result: object): boolean { return unavailableFindRequests.has(result); }
 
 /** Test hook: forget every cached look. */
 export function __clearRecognizeCacheForTests(): void { lookCache.clear(); }
@@ -133,12 +135,12 @@ export async function recognize(request: RecognitionRequest, jpeg: Uint8Array, o
       const targetHits = candidates.filter((o) => canonicalPlaceLabel(o.label).toLowerCase() === target);
       if (targetHits.length && rivals.length && open()) {
         const found = await deps.find!(jpeg, [target, ...rivals], .1, sourceId);
-        if (found.state === "unavailable") return RecognitionResult.parse(result);
-        candidates = found.objects.map((o) => ({ label: o.query, score: o.score, box: o.box }));
+        if (found.state === "unavailable") { /* the detector remains authoritative without rival evidence */ }
+        else candidates = found.objects.map((o) => ({ label: o.query, score: o.score, box: o.box }));
       }
     } else if (!classTarget && open()) {
       const found = await deps.find!(jpeg, [target, ...rivals], .1, sourceId);
-      if (found.state === "unavailable") return RecognitionResult.parse(result);
+      if (found.state === "unavailable") { const parsed = RecognitionResult.parse(result); unavailableFindRequests.add(parsed); return parsed; }
       candidates = found.objects.map((o) => ({ label: o.query, score: o.score, box: o.box }));
     }
     const overlaps = (a: Box, b: Box) => { const x1=Math.max(a[0],b[0]), y1=Math.max(a[1],b[1]), x2=Math.min(a[2],b[2]), y2=Math.min(a[3],b[3]); const i=Math.max(0,x2-x1)*Math.max(0,y2-y1); return i / Math.max(1e-9, area(a)+area(b)-i); };

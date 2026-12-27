@@ -148,6 +148,22 @@ describe("findThing planner", () => {
     expect(travel).toBeLessThanOrEqual(4000);
     expect(r.aims.filter((a) => a.yaw_deg !== undefined).every((a) => a.max_deg_per_s === 60)).toBe(true);
   });
+
+  test("retries a missing picture at the likely pitch", async () => {
+    const aims: AimRequest[] = [];
+    let calls = 0;
+    const base = room([]).deps;
+    const result = await findThing("tv", { ...base, aim: async (request) => { aims.push(request); calls++; if (calls === 2) return { none: true }; return { jpeg: new Uint8Array([1]), pose: { yaw_deg: request.yaw_deg ?? 0, pitch_deg: request.pitch_deg ?? 0, body_yaw_deg: 0, settled: true } }; } });
+    expect(result.outcome).toBe("not_found");
+    expect(aims.some((aim) => aim.yaw_deg !== undefined && aim.pitch_deg === 0)).toBe(true);
+  });
+
+  test("unavailable non-detector lookup returns an article-correct line without sweeping", async () => {
+    const r = room([]);
+    const result = await findThing("lamp", { ...r.deps, detect: async () => ({ detections: [], unavailable: true }) });
+    expect(result.line).toBe("I can't look for a lamp right now.");
+    expect(r.aims).toHaveLength(1);
+  });
 });
 
 test("phase2 priors expose the TV label prior", async () => {

@@ -36,7 +36,7 @@ import { readRobotTvDirections } from "@/lib/robotTvDirection";
 import { learnedTvSnapshot } from "@/lib/robotTvLearning";
 import { askPictureBytes } from "@/lib/chatPictures";
 import sharp from "sharp";
-import { recognize, type RecognizeDeps } from "@/lib/perception/recognize";
+import { recognize, wasFindUnavailable, type RecognizeDeps } from "@/lib/perception/recognize";
 import { randomSuffix } from "@/lib/id";
 import { robotLookToWake } from "@/lib/robotLook";
 import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
@@ -202,17 +202,18 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           // Pose is added by the one-shot route result to each AimResult, then copied into this per-call closure below.
           look: opts.look, find: opts.find,
         });
-        return result.objects.flatMap((object) => object.box.length === 4 ? [{ label: object.label, score: object.score, box: object.box as [number, number, number, number] }] : []);
+        return wasFindUnavailable(result) ? { detections: [], unavailable: true } : result.objects.flatMap((object) => object.box.length === 4 ? [{ label: object.label, score: object.score, box: object.box as [number, number, number, number] }] : []);
       },
       say,
       shouldStop,
       now: Date.now,
       remembered: () => remembered === null ? null : remembered - offset,
       hints: () => {
-        const learned = learnedTvSnapshot().candidates.filter(([device]) => device === robotDeviceId).map(([, candidate]) => candidate.direction);
         const robotRadToYaw = (rad: number) => 90 - rad * 180 / Math.PI;
+        const learned = learnedTvSnapshot().candidates.filter(([device]) => device === robotDeviceId).map(([, candidate]) => candidate.direction);
+        const calibrated = readRobotTvDirections(robotDeviceId).directions.map(robotRadToYaw);
         const prior = priorFor(target);
-        return { ...(target === "tv" && learned.length ? { heard: robotRadToYaw(learned[0]!) } : {}), near: prior.companions.flatMap((word) => { const b = current ? rememberedBearing(current.placeId, word) : null; return b === null ? [] : [b - offset]; }), away: prior.avoid.flatMap((word) => { const b = current ? rememberedBearing(current.placeId, word) : null; return b === null ? [] : [b - offset]; }) };
+        return { ...(target === "tv" && (calibrated.length || learned.length) ? { heard: calibrated[0] ?? robotRadToYaw(learned[0]!) } : {}), near: prior.companions.flatMap((word) => { const b = current ? rememberedBearing(current.placeId, word) : null; return b === null ? [] : [b - offset]; }), away: prior.avoid.flatMap((word) => { const b = current ? rememberedBearing(current.placeId, word) : null; return b === null ? [] : [b - offset]; }) };
       },
       verify: async (jpeg, box) => {
         try {

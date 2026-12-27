@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import sharp from "sharp";
-import { __clearRecognizeCacheForTests, recognize } from "@/lib/perception/recognize";
+import { __clearRecognizeCacheForTests, recognize, wasFindUnavailable } from "@/lib/perception/recognize";
 
 const jpeg = async () => new Uint8Array(await sharp({ create: { width: 32, height: 32, channels: 3, background: "#369" } }).jpeg().toBuffer());
 const request = () => ({ source_id: "source-camera-doorbell", media: { kind: "inline" }, context: { surface: "camera", learn: false }, hints: { zones: ["porch"] } }) as any;
@@ -66,4 +66,19 @@ test("phase2 rivals keep the target when its score wins", async () => {
   const input = { source_id: "source-robot-rivet", media: { kind: "inline" }, context: { surface: "robot", want: ["find"], deadline_ms: 4000, learn: false }, find: { queries: ["tv"] } } as any;
   const result = await recognize(input, image, { look: async () => [{ label: "tv", score: .9, box }], faces: async () => [], find: async () => ({ state: "ok", objects: [{ query: "tv", score: .9, box }, { query: "mirror", score: .7, box }] }) });
   expect(result.objects).toHaveLength(1);
+});
+
+test("keeps a detector hit when rival lookup is unavailable", async () => {
+  const image = await jpeg();
+  const input = { source_id: "source-robot-rivet", media: { kind: "inline" }, context: { surface: "robot", want: ["find"], deadline_ms: 4000, learn: false }, find: { queries: ["tv"] } } as any;
+  const result = await recognize(input, image, { look: async () => [{ label: "tv", score: .9, box }], faces: async () => [], find: async () => ({ state: "unavailable" }) });
+  expect(result.objects).toHaveLength(1);
+  expect(result.objects[0]?.label).toBe("tv");
+});
+
+test("reports unavailable for a non-detector target", async () => {
+  const image = await jpeg();
+  const input = { source_id: "source-robot-rivet", media: { kind: "inline" }, context: { surface: "robot", want: ["find"], deadline_ms: 4000, learn: false }, find: { queries: ["lamp"] } } as any;
+  const result = await recognize(input, image, { look: async () => [], faces: async () => [], find: async () => ({ state: "unavailable" }) });
+  expect(wasFindUnavailable(result)).toBe(true);
 });

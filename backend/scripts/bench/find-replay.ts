@@ -30,6 +30,7 @@ async function main() {
     for (const item of truth) {
       let n = 0, latest: { jpeg: Uint8Array; pose: Pose } | undefined;
       const start = Date.now();
+      let sightedBearing: number | null = null;
       const result = await findThing(item.target, {
         geometry: { hfov_deg: 70, vfov_deg: 45, yaw_min_deg: -160, yaw_max_deg: 160, pitch_min_deg: -30, pitch_max_deg: 30 },
         aim: async (request) => {
@@ -42,10 +43,11 @@ async function main() {
           return result.objects.flatMap((object) => object.box.length === 4 ? [{ label: object.label, score: object.score, box: object.box as [number,number,number,number] }] : []);
         },
         say: () => {}, shouldStop: () => false, now: Date.now, remembered: () => null,
+        sighted: (s) => { sightedBearing = s.bearing_deg; },
       });
       summary.stops += n; summary.seconds += (Date.now() - start) / 1000;
       if (item.bearing_deg === null) { summary.negatives++; if (result.outcome === "found") summary.falseFound++; }
-      else { summary.positives++; if (result.outcome === "found") summary.found++; }
+      else { summary.positives++; if (result.outcome === "found" && sightedBearing !== null && Math.abs(((sightedBearing - item.bearing_deg + 540) % 360) - 180) <= 8) summary.found++; else if (result.outcome === "found") summary.falseFound++; }
     }
   }
   console.log(JSON.stringify(Object.fromEntries([...stats].map(([split, s]) => [split, {

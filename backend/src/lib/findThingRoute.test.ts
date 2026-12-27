@@ -140,10 +140,6 @@ test("mind=1 also answers an asked picture", async () => {
 test("a no-longer-nameable print removes its name from scene observations", () => {
   expect(filterNameableNames([{ personId: "live", name: "Ari" }, { personId: "gone", name: "Bea" }], (personId) => personId === "live")).toEqual([{ personId: "live", name: "Ari" }]);
 });
-test("phase2 any word searches an arbitrary target", () => {
-  expect(true).toBe(true);
-});
-
 test("phase2 any word reaches the Stack find path through the duplex runtime", async () => {
   const { person, deviceId, robot } = await setup();
   let finds = 0;

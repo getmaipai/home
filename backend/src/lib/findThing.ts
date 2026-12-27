@@ -5,7 +5,7 @@ export type Pose = { yaw_deg: number; pitch_deg: number; body_yaw_deg: number; s
 export type Detection = { label: string; score: number; box: [number, number, number, number] };
 export type AimRequest = { yaw_deg?: number; pitch_deg?: number; max_deg_per_s: number; hold_s: number };
 export type AimResult = { jpeg: Uint8Array; pose: Pose; light?: "dark" | "dim" | "bright" } | { blocked: "held" | "lying" } | { none: true };
-export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[]>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; hints?(): { heard?: number; near: number[]; away: number[] }; verify?(jpeg: Uint8Array, box: Detection["box"]): Promise<"yes" | "no" | "unsure">; sighted?(s: { bearing_deg: number | null; looked_deg: number[] }): void };
+export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[] | { detections: Detection[]; unavailable?: boolean }>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; hints?(): { heard?: number; near: number[]; away: number[] }; verify?(jpeg: Uint8Array, box: Detection["box"]): Promise<"yes" | "no" | "unsure">; sighted?(s: { bearing_deg: number | null; looked_deg: number[] }): void };
 export type FindOutcome = "found" | "unsure" | "not_found" | "stopped" | "blocked" | "no_picture" | "cannot";
 export type FindResult = { outcome: FindOutcome; line: string };
 
@@ -76,6 +76,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   const seenYaws: number[] = [];
   let allDark = true;
   let finalBearing: number | null = null;
+  let unavailable = false;
 
   const stop = async (): Promise<FindResult> => {
     try { await deps.aim({ hold_s: 0, max_deg_per_s: 30 }); } catch { /* best effort final stop */ }
@@ -112,9 +113,11 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if (Math.abs(result.pose.pitch_deg - clamp(likelyPitch, deps.geometry.pitch_min_deg, deps.geometry.pitch_max_deg)) <= 5) { covered.push(result.pose.yaw_deg); seenYaws.push(result.pose.yaw_deg); }
     if (result.light !== "dark") allDark = false;
     if (checkStop()) return { outcome: await stop(), detections: [] };
-    const detections = await deps.detect(result.jpeg);
+    const detected = await deps.detect(result.jpeg);
     if (checkStop()) return { outcome: await stop(), detections: [] };
-    return { detections, pose: result.pose, jpeg: result.jpeg, light: result.light };
+    if (Array.isArray(detected)) return { detections: detected, pose: result.pose, jpeg: result.jpeg, light: result.light };
+    unavailable ||= detected.unavailable === true;
+    return { detections: detected.detections, pose: result.pose, jpeg: result.jpeg, light: result.light };
   };
   const findMatch = (detections: Detection[]) => detections.filter((d) => canonicalPlaceLabel(d.label).toLowerCase() === label && d.score >= 0.3).sort((a, b) => b.score - a.score)[0];
   const finalizeHit = async (initial: Detection, pose: Pose, frame: Uint8Array): Promise<FindResult | null> => {
@@ -157,6 +160,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   const slow = setTimeout(sayLooking, 1000);
   const first = await look({ max_deg_per_s: 30, hold_s: 0 }).finally(() => clearTimeout(slow));
   if (first.outcome) return first.outcome;
+  if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
   const firstHit = findMatch(first.detections);
   if (firstHit) { const result = await finalizeHit(firstHit, first.pose!, first.jpeg!); if (result) return result; }
   const g = deps.geometry;
@@ -192,13 +196,15 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if (deps.now() - start >= 25000) break;
     const result = await look({ yaw_deg: yaw, pitch_deg: pitchRows[0], max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (result.outcome) return result.outcome;
+    if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
     if (!result.pose) { lastNoneStop = yaw; continue; }
     const hit = findMatch(result.detections);
     if (hit) { const found = await finalizeHit(hit, result.pose, result.jpeg!); if (found) return found; }
     if (lastNoneStop !== null) {
-      const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
+      const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: pitchRows[0], max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
       lastNoneStop = null;
       if (retry.outcome) return retry.outcome;
+      if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
       const retryHit = retry.pose && findMatch(retry.detections);
       if (retryHit) { const found = await finalizeHit(retryHit, retry.pose!, retry.jpeg!); if (found) return found; }
     }
@@ -208,17 +214,19 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if (deps.now() - start >= 25000) break;
     const result = await look({ yaw_deg: yaw, pitch_deg: pitch, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (result.outcome) return result.outcome;
+    if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
     const hit = result.pose && findMatch(result.detections);
     if (hit) { const found = await finalizeHit(hit, result.pose!, result.jpeg!); if (found) return found; }
   }
   if (lastNoneStop !== null && deps.now() < start + 25000) {
-    const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
+    const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: pitchRows[0], max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (retry.outcome) return retry.outcome;
+    if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
     const hit = retry.pose && findMatch(retry.detections);
     if (hit) { const found = await finalizeHit(hit, retry.pose!, retry.jpeg!); if (found) return found; }
   }
   const full = spansCircle(covered, g.hfov_deg);
-  const line = full ? `I looked all the way around and didn't see ${article(label)} ${spoken(label)}.` : `I didn't see ${article(label)} ${spoken(label)} in front of me. I couldn't check behind me.`;
+  const line = unavailable ? `I can't look for ${article(label)} ${spoken(label)} right now.` : full ? `I looked all the way around and didn't see ${article(label)} ${spoken(label)}.` : `I didn't see ${article(label)} ${spoken(label)} in front of me. I couldn't check behind me.`;
   const result: FindResult = allDark ? { outcome: "not_found", line: "It's too dark for me to see." } : { outcome: "not_found", line };
   finishSight("not_found");
   return result;
