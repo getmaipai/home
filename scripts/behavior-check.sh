@@ -17,7 +17,7 @@ source "$here/lib/hostmem.sh"
 
 run_once() {
   hostmem_gate "behavior check" || return 75
-  MAIPAI_BEHAVIOR_DATA="$data" bash "$here/jobs/job.sh" run --type test --timeout 45m --session behavior-check -- \
+  MAIPAI_BEHAVIOR_DATA="$data" bash "$here/jobs/job.sh" run --type test --timeout 15m --session behavior-check -- \
     bun run --cwd "$root/backend" scripts/behavior/run.ts
 }
 
