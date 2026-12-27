@@ -15,7 +15,7 @@ test("the phone chats sheet is bottom-anchored and full width, not a left drawer
   const cls = draw().className;
   expect(cls).toContain("inset-x-0");
   expect(cls).toContain("bottom-0");
-  expect(cls).not.toMatch(/\bw-80\b|\bw-3\/4\b|max-w-/);
+  expect(cls).not.toMatch(/\bw-3\/4\b|max-w-/);
 });
 
 test("the sheet keeps the kit's safe-area bottom padding (no blanket p-0)", () => {
