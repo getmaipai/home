@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusFooter } from "@maipai/ui/src/elements/status-footer";
@@ -20,7 +20,7 @@ import { noteModeChange, useModeChangeHint } from "./modeChangeHint";
 import { workspaceFooterFacts, type WorkspaceFooterFacts } from "./chatWorkspaceFacts";
 
 /** The kit status footer with a small handle that folds it into a drawer. The fold is the person's own choice for this view. */
-export function ChatWorkspaceFooterView({ facts, activity }: { facts: WorkspaceFooterFacts; activity?: string | null | undefined }) {
+export function ChatWorkspaceFooterView({ facts, activity, leading }: { facts: WorkspaceFooterFacts; activity?: string | null | undefined; leading?: ReactNode }) {
   // The session mode is shown once (the composer's own mode pill); the strip keeps the other facts.
   const { permissionMode, ...rest } = facts;
   void permissionMode;
@@ -28,7 +28,7 @@ export function ChatWorkspaceFooterView({ facts, activity }: { facts: WorkspaceF
   const label = open ? i18n._({ id: "Hide status", message: "Hide status" }) : i18n._({ id: "Show status", message: "Show status" });
   const Chevron = getIcon(open ? "chevron-down" : "chevron-up");
   return <>
-    {open ? <StatusFooter {...rest} /> : null}
+    {open ? <StatusFooter {...rest} leading={leading} /> : null}
     {open && activity ? <span data-slot="status-activity" className="pointer-events-none absolute top-0 right-9 flex min-h-6 items-center"><ActivityFact text={activity} /></span> : null}
     <span className={open ? "absolute top-0 right-0" : "self-end"}><Button variant="ghost" size="icon-xs" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((was) => !was)}><Chevron aria-hidden="true" /></Button></span>
   </>;
@@ -68,5 +68,5 @@ export function ChatWorkspaceFooter({ activity }: { activity?: string | null | u
   const onMode = (next: PermissionMode) => confirm.pick(next as CodeSession["mode"]);
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
   if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} activity={activity} level={level} /></div> : null;
-  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}{codingOn ? <div data-slot="composer-picker-host" ref={setPickerHost} className="flex min-h-7 min-w-0 items-center px-3" /> : null}<ChatWorkspaceFooterView facts={facts} activity={activity} /></div>;
+  return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}<ChatWorkspaceFooterView facts={facts} activity={activity} leading={codingOn ? <div data-slot="composer-picker-host" ref={setPickerHost} className="flex min-w-0 items-center" /> : null} /></div>;
 }
