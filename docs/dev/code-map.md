@@ -545,7 +545,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/dashboard/ArrangeHome.tsx` | ARRANGE_KEY, HOME_SECTIONS, sectionTitle, defaultSectionLayout, displayTitle, moveCard |
 | `frontend/src/shell/pages/dashboard/AskBox.tsx` | installPlaceholder, askHref, AskBox |
 | `frontend/src/shell/pages/dashboard/Attention.tsx` | updatesWaiting, Attention |
-| `frontend/src/shell/pages/dashboard/GettingStarted.tsx` | GETTING_STARTED_ROWS, openChecklistItems, GettingStarted |
+| `frontend/src/shell/pages/dashboard/GettingStarted.tsx` | openChecklistItems, GettingStarted |
 | `frontend/src/shell/pages/dashboard/Greeting.tsx` | Greeting |
 | `frontend/src/shell/pages/dashboard/HomeHero.tsx` | chooseHomeHero, HomeHero |
 | `frontend/src/shell/pages/dashboard/HomeShelves.tsx` | tilePicture, CONTINUE_SHORTCUTS, ContinueShelf, FamilyShelf, HomeMedia |
