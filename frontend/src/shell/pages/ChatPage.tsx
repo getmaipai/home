@@ -26,6 +26,7 @@ import { SidebarProvider } from "@maipai/ui/src/dashboard/components/ui/sidebar"
 import type { ProjectSettingsValue } from "@maipai/ui/src/elements/project-settings";
 import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
 import { SessionView, leadingMessages } from "@/apps/code/SessionView";
+import { usePrefetchCodingChats } from "@/apps/code/usePrefetchCodingChats";
 import { codeApi } from "@/apps/code/codeApi";
 import { NewSession } from "@/apps/code/NewSession";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
@@ -1671,6 +1672,8 @@ export function ChatPage({ person }: { person: Roster }) {
   // One plain list (decisions 19, 23 to 25): row details, the Needs you count and the filter icon's narrowing, for people with coding on.
   const codingOn = !temporaryNext && startAccess.data?.allowed === true;
   const [rowFilter, setRowFilter] = useState<RowFilter>({});
+  // I12: the newest coding chats are fetched ahead, so a first opening is not blank.
+  usePrefetchCodingChats(codingOn ? threadListState.threadIds.flatMap((id) => (threadListState.threadItems[id]?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id ?? []) : []);
   const { rows: sidebarRows, facets: sidebarFacets } = useSidebarRows({ state: threadListState, codingOn, folders: projects?.folders ?? [] });
   const switcher = useMemo<SwitcherData>(() => ({ items: recentSwitcherItems(threadListState, sidebarRows), onSelect: (id) => { void runtime.threads.switchToThread(id); } }), [threadListState, sidebarRows, runtime]);
   const visibleIds = useMemo(() => (codingOn && (rowFilter.kind || rowFilter.project || rowFilter.state) ? visibleThreadIds(sidebarFacets, rowFilter) : null), [codingOn, rowFilter, sidebarFacets]);

@@ -24,7 +24,7 @@ import { unsettled, withPending, type PendingMessage } from "./threadWindow";
 import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
 import { getPick, pickChangeForSend } from "@/shell/composer/composerPick";
 import { waitingWords } from "./codeWords";
-import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
+import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow, TRANSCRIPT_PAGE } from "./transcriptWindow";
 import { activityLine } from "./codeActivity";
 import { freeSlotWords, stopWords, canResume, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_ENVIRONMENTS_KEY, CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
@@ -46,7 +46,6 @@ import { useSessionStream } from "./useSessionStream";
 const TerminalIcon = getIcon("terminal");
 const ChatIcon = getIcon("message-circle");
 /** W2-E: how many messages the transcript opens on; earlier pages load in chunks of the same size. */
-const TRANSCRIPT_PAGE = 50;
 
 /** A plain chat's turns (the ones before the hand-off) as transcript messages, so one thread shows the whole conversation: the person's words, then the companion's answer marked as the companion's. */
 export function leadingMessages(turns: readonly { id: string; userText: string; replyText: string; createdAt: string; code_session?: unknown }[], companionId: string): CodeMessage[] {
