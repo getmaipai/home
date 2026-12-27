@@ -49,6 +49,15 @@ describe("goal review notes", () => {
     expect(body.notes.map((n) => n.kind)).toEqual(["log", "journal", "note"]);
   });
 
+  test("rows written in the same millisecond still list newest first", async () => {
+    const id = goalOf(sage);
+    const texts = Array.from({ length: 12 }, (_, i) => `tied ${i}`);
+    texts.forEach((t, i) => note(sage, i % 2 ? "journal" : "log", t));
+    db.update(trackerRows).set({ createdAt: new Date().toISOString() }).run();
+    const body = (await (await read(owner, id)).json()) as Reply;
+    expect(body.notes.map((n) => n.text)).toEqual([...texts].reverse());
+  });
+
   test("never shows another person's rows, even an adult's, even with an id or kind param", async () => {
     const adult = await member("adult", "Marsh");
     const id = goalOf(sage);
