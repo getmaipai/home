@@ -17,7 +17,7 @@ describe("broken settings states", () => {
     const registry = spyOn(api, "settingsRegistry").mockResolvedValue(keys as never);
     const values = spyOn(api, "settingsValues").mockResolvedValue(keys.map((key, index) => ({ key: key.key, value: index === 2 ? "ask" : "do", source: "default", label: key.label, level: "basic", secret: false })) as never);
     try {
-      const view = renderWithQueryClient(<MemoryRouter><SettingsRenderer scope="household" scopeValue="household" only={["household.ai_advanced"]} plainRows /></MemoryRouter>);
+      const view = renderWithQueryClient(<MemoryRouter><SettingsRenderer scope="household" scopeValue="household" only={["household.ai_tools"]} plainRows /></MemoryRouter>);
       expect(await view.findAllByText("Do it at once")).toHaveLength(3);
       expect(view.getByText("Ask first")).toBeTruthy();
       expect(view.queryByText("do", { exact: true })).toBeNull();

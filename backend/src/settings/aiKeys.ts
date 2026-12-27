@@ -28,7 +28,7 @@ export const AI_SETTINGS_KEYS: SettingsKey[] = [
     label: "Chat context size override",
     help: "0 lets the hub pick the largest context that fits this computer's memory. A higher number can run out of memory; a lower one leaves headroom but remembers less of the conversation.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_chat",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -40,7 +40,7 @@ export const AI_SETTINGS_KEYS: SettingsKey[] = [
     label: "Flash attention override",
     help: "\"Auto\" lets the hub decide based on the model and the quantized-KV-cache setting. Flash attention speeds up longer conversations; a very old GPU may not support it.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_chat",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -52,7 +52,7 @@ export const AI_SETTINGS_KEYS: SettingsKey[] = [
     label: "KV cache precision override",
     help: "\"Auto\" quantizes the conversation cache to fit more context in the same memory, with a small quality tradeoff. \"Full\" uses full precision: more accurate, uses roughly twice the memory for the same context size.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_chat",
     honoured_by: ["home"],
   }),
   // THIN-5C (docs/design/RULES.md rule 10, SAFETY.md): the only admin choice
@@ -100,7 +100,7 @@ export const AI_SETTINGS_KEYS: SettingsKey[] = [
     help: "Home sends a tiny made-up message to the AI every few minutes so the first real reply is quick, and checks that chat, tools, search and voice still work. It uses about 1,000 words of AI output an hour, stores nothing, and never runs while someone is talking to the AI. Turn it off to stop these checks.",
     copy: { does: "Sends a tiny test message every few minutes so replies start fast." },
     level: "basic",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_chat",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -124,7 +124,7 @@ export const AI_SETTINGS_KEYS: SettingsKey[] = [
     label: "Help the chat remember to search the web",
     help: "The model decides when to search the web; this setting only chooses whether Home also counts the searches it skipped that looked needed (Shadow, the default), makes up for them (Rescue), or does neither (Off).",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_chat",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -136,7 +136,7 @@ export const AI_SETTINGS_KEYS: SettingsKey[] = [
     label: "Count unsupported specifics in replies",
     help: "After an adult reply, Home can ask the Stack whether specific names, numbers, or dates lack a basis. Shadow only counts the result; it never changes the reply.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_chat",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -148,7 +148,7 @@ export const AI_SETTINGS_KEYS: SettingsKey[] = [
     copy: { does: "Listens to the tone of a pause, so a mid-sentence \"um\" does not cut the speaker off." },
     help: "When on, Home asks the MaiPai Stack's end-of-turn model whether a pause is the end of the sentence before it answers. If the Stack cannot answer in a quarter of a second, Home answers after the usual short silence.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_voice",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({

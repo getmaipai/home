@@ -44,8 +44,16 @@ export function checkSettingsPages(file: AreasFile, registry: PageKey[]): Settin
     const matched = active.filter((key) => key.scope === card.scope && key.lives_in === group && (!card.levels || card.levels.includes(key.level as never)));
     units.set(id, [...(units.get(id) ?? []), ...matched]);
   }
+  // A view card that draws several groups shows one row per group (its job tiles), not one per key.
+  const merged = new Map<string, number>();
+  for (const { area, unit, card, group } of cards) {
+    if (!card.view || !card.groups) continue;
+    const count = active.filter((key) => key.scope === card.scope && key.lives_in === group).length;
+    merged.set(`${area.id}/${unit}`, (merged.get(`${area.id}/${unit}`) ?? 0) + Math.max(0, count - 1));
+  }
   for (const [id, keys] of units) {
-    if (keys.length > 10) breaks.push({ id: `row-cap:${id}`, rule: "row-cap", detail: `${id} has ${keys.length} setting rows` });
+    const rows = keys.length - (merged.get(id) ?? 0);
+    if (rows > 10) breaks.push({ id: `row-cap:${id}`, rule: "row-cap", detail: `${id} has ${rows} setting rows` });
     const labels = new Map<string, string>();
     for (const key of keys) {
       const normalized = key.label.trim().toLocaleLowerCase();

@@ -87,7 +87,7 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     copy: { does: "How long Home waits after your last word before it answers.", option_labels: { "800": "Quick", "1200": "Normal", "2500": "Patient", "4000": "Very patient" } },
     level: "basic", lives_in: "person.voice", honoured_by: ["home"],
   }),
-  SettingsKey.parse({ key: "voice.tone_hints", scope: "household", selector: "boolean", default: false, label: "Voice tone hints", help: "Lets Home use a brief, private guess about how a spoken line sounded to shape that reply. On for an adult's robot; on other devices an admin turns it on.", level: "advanced", lives_in: "household.ai_advanced", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "voice.tone_hints", scope: "household", selector: "boolean", default: false, label: "Voice tone hints", help: "Lets Home use a brief, private guess about how a spoken line sounded to shape that reply. On for an adult's robot; on other devices an admin turns it on.", level: "advanced", lives_in: "household.ai_advanced_voice", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: "tts.voice_id",
     scope: "person",
@@ -134,7 +134,7 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     help: "Needed to clone a voice from a recording and to download styles that ask you to accept terms. Create a read token at huggingface.co/settings/tokens and paste it here. Voice cloning also needs the terms accepted at huggingface.co/kyutai/pocket-tts.",
     level: "advanced",
     secret: true,
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_voice",
     honoured_by: ["home"],
   }),
   // STT-SMARTTURN-01: the speculative start (docs/design/speculative-start-2026-11-11.md). On since 2026-11-12 after the measured trial (0.85 s faster first sound); an admin
@@ -147,7 +147,7 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Start answering early",
     help: "While you are still finishing a sentence, Home begins working out its answer from what it has heard so far. If the words change, the early start is thrown away and nothing is kept. Adults only. Off until it is measured.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_voice",
     honoured_by: ["home"],
   }),
   // HUM-22: a commitment said aloud by a confirmed adult is remembered like a typed one (OPENLOOP-01's judge decides). An admin
@@ -160,7 +160,7 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Remember spoken plans",
     help: "When an adult whose voice Home has confirmed says what they will do, such as calling someone tomorrow, Home remembers it and may bring it up on the day. Never for children or teens.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_voice",
     honoured_by: ["home"],
   }),
   // Step 3b: full-duplex voice, so a person can talk over a reply and Home adjusts as it speaks.
@@ -172,7 +172,7 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Full-duplex voice",
     help: "Lets a person talk over a reply and have Home adjust as it speaks. Turn it off if a device hears itself.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_voice",
     honoured_by: ["home"],
   }),
   // The partner gate for full-duplex voice: while a reply is playing, an overlap goes through
@@ -187,7 +187,7 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Ignore the TV and other voices",
     help: "While Home is speaking, decides whether talk-over comes from you or from the TV and other voices in the room. When it says no, Home keeps speaking and starts no new turn. Needs full-duplex voice to be on.",
     level: "advanced",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_voice",
     honoured_by: ["home"],
   }),
   // REG-02: composer-owned spoken hesitations and nonverbal cues. One
@@ -212,7 +212,7 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     },
     help: "Lets spoken replies include a light \"hmm,\" or a laugh now and then. The written chat never shows them, and children and teens never hear them.",
     level: "basic",
-    lives_in: "household.ai_advanced",
+    lives_in: "household.ai_advanced_voice",
     honoured_by: ["home"],
   }),
   // COMP-16: the household's pronunciation fixes, edited in Settings, Voices. Applied to spoken text only (lib/speechPronunciations.ts).

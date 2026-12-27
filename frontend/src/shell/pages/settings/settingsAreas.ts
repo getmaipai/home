@@ -1,5 +1,6 @@
 import { areaText } from "../../../lib/settingCopy";
 import areasFile from "@maipai/spec/settings/areas.json";
+import { HOME_SUB_PAGES } from "@maipai/home-backend/src/lib/settingsSubPages";
 import type { SettingsAreaDef } from "@maipai/ui/src/settings/settingsAudience";
 
 const clockArea: SettingsAreaDef = {
@@ -10,6 +11,8 @@ const clockArea: SettingsAreaDef = {
 
 function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsAreaDef["sections"][number] {
   const robots = { min_role: "admin" as const, needs: ["robots.enabled"] };
+  // The robot's settings pages (and the ones that open from them) are the spec's.
+  const settingsPages = section.pages ?? [];
   return {
     ...section,
     lead_view: undefined,
@@ -20,7 +23,7 @@ function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsA
       { id: "computers", label: "Computers", view: "home.computers_admin", min_role: "admin" },
       { id: "who-connected", label: "Who is connected", view: "home.agent_admin_status", min_role: "admin" },
       // No `needs` here: the Robots on/off switch lives on this page, and each card keeps its own gate.
-      { id: "robot-settings", label: "Robot settings", cards: section.cards ?? [], min_role: "admin" },
+      ...settingsPages,
       { id: "places", label: "Places", view: "home.places_admin", ...robots },
       { id: "connectors", label: "Connectors", view: "home.connectors_admin", ...robots },
       { id: "robot-password", label: "Robot password", view: "home.robot_password_admin", ...robots },
@@ -42,10 +45,6 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
     if (area.id === "settings" && section.id === "ai-media") {
       const models = pages.find((page) => page.id === "models");
       if (models) models.cards = (models.cards ?? []).filter((card) => !["ai.glance", "ai.always_on"].includes(card.view ?? ""));
-    }
-    if (area.id === "settings" && section.id === "notifications") {
-      const telegram = pages.find((page) => page.id === "telegram");
-      if (telegram) telegram.cards = (telegram.cards ?? []).map((card) => ({ ...card, collapsed: false }));
     }
     if (area.id === "settings" && section.id === "assistant") {
       const listening = pages.find((page) => page.id === "music");
@@ -86,6 +85,7 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
     if (area.id === "settings" && section.id === "system") {
       addPage("stack-admin", "Open Stack admin", { view: "home.stack_admin_link", min_role: "admin" });
     }
+    if (area.id === "settings") for (const added of HOME_SUB_PAGES[section.id] ?? []) if (!pages.some((page) => page.id === added.id)) pages.push(added as (typeof pages)[number]);
     return ({
     ...section,
     pages,

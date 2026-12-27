@@ -108,12 +108,13 @@ describe("ported from the old settings page", () => {
     await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
   });
 
-  test("Notifications has the alert switch, muted senders and quiet hours rows", async () => {
+  test("Notifications has the alert switch and muted senders, and quiet hours on their own page", async () => {
     const view = open(makePerson("adult"), "/settings/notifications?tab=notifications");
     await waitFor(() => expect(view.getByText("Show alerts on this device")).toBeTruthy());
-    expect(view.getByText("Personal quiet hours start")).toBeTruthy();
-    expect(view.getByText("Personal quiet hours end")).toBeTruthy();
     expect(view.getByText("Don't notify me about shares from")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: /^Quiet hours/ }));
+    await waitFor(() => expect(view.getByText("Personal quiet hours start")).toBeTruthy());
+    expect(view.getByText("Personal quiet hours end")).toBeTruthy();
   });
 
   test("Telegram rows are on their own page, not the Notifications page", async () => {

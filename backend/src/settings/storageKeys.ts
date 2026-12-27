@@ -49,7 +49,7 @@ export const STORAGE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Warn when free disk space drops below (GB)",
     help: "A Repairs item is raised below this. 0 uses the built-in rule: the larger of 30 GB and 10 percent of the drive.",
     level: "advanced",
-    lives_in: "household.storage",
+    lives_in: "household.storage_advanced",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -60,7 +60,7 @@ export const STORAGE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Stop big jobs when free disk space drops below (GB)",
     help: "Downloads, backups and picture, video and music making are refused below this. 0 uses the built-in rule: the larger of 10 GB and 3 percent of the drive.",
     level: "advanced",
-    lives_in: "household.storage",
+    lives_in: "household.storage_advanced",
     honoured_by: ["home"],
   }),
   // Decision 1 (household-storage-2026-09-23.md): "the household total is

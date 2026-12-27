@@ -17,6 +17,7 @@ import { searchSettings, type ScopedValues } from "@maipai/ui/src/settings/searc
 import {
   areaAllows,
   audienceAllows,
+  pageChain,
   resolveTab,
   firstVisibleSection,
   resolveHref,
@@ -67,7 +68,7 @@ export function SettingsAreaPage({ person, onPersonChange }: { person: Roster; o
   if (movedTo) return <Navigate to={movedTo} replace />;
   // SETTINGS-RD-07: the Devices page is only rows, so the old add-a-robot address and a key's `#hash` go to the page that draws them.
   if (areaId === "devices" && !detailParam && search.has("addRobot")) return <Navigate to={`/settings/devices/robots${location.search}`} replace />;
-  if (areaId === "devices" && !detailParam && location.hash.length > 1) return <Navigate to={`/settings/devices/robot-settings${location.search}${location.hash}`} replace />;
+  if (areaId === "devices" && !detailParam && location.hash.length > 1) return <Navigate to={`/settings/devices/${/^#(safety\.alarm\.|vision\.on_request)/.test(location.hash) ? "robot-alarm" : "robot-settings"}${location.search}${location.hash}`} replace />;
   if (!area && !ready) return <Progress mode="spinner" label={i18n._({ id: "Loading settings", message: "Loading settings" })} />;
   if (!area) return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
   const routeViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" as const : person.role as SettingsViewer["role"] };
@@ -183,7 +184,10 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     return <Navigate to={desktop && first ? pagePath(first.id) : settingsPath("account", undefined, undefined, "profile")} replace />;
   }
   if (detailId && !active?.detail) return <Navigate to={settingsPath(active?.id)} replace />;
-  if (activePage && !audienceAllows(policyViewer, activePage)) return <Navigate to={settingsPath(active?.id)} replace />;
+  // A page that opens from another page is only as reachable as every step above it.
+  const chain = activePage && active ? pageChain(active, activePage.id) : [];
+  const parentPage = chain.at(-2);
+  if (activePage && !chain.every((step) => audienceAllows(policyViewer, step))) return <Navigate to={settingsPath(active?.id)} replace />;
   if (active?.detail && params.has("device") && !detailId) {
     const next = new URLSearchParams(params);
     const legacyId = next.get("device");
@@ -266,7 +270,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     <SettingsShell
       layout={desktop ? "docked" : "default"}
       labels={{ columnTitle: "Settings" }}
-      trail={activePage ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "") }, { label: activePage.label, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, activePage.id) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : detailId ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "", tab) }, { label: detailName ?? active?.label ?? detailId, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, detailId) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : undefined}
+      trail={activePage ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "") }, ...chain.slice(0, -1).map((step) => ({ label: step.label, href: settingsPath(active?.id, undefined, undefined, step.id) })), { label: activePage.label, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, activePage.id) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : detailId ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "", tab) }, { label: detailName ?? active?.label ?? detailId, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, detailId) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : undefined}
       contentAs="section"
       area={area}
       viewer={viewer}
@@ -282,7 +286,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       onNavigate={(to) => { if (confirmRouteLeave()) navigate(to.kind === "link" ? to.href : pagePath(to.sectionId)); }}
       searchQuery={query}
       onSearchChange={(next) => setParams((current) => { const updated = new URLSearchParams(current); if (next) updated.set("q", next); else updated.delete("q"); return updated; }, { replace: true })}
-      onBack={() => { if (confirmRouteLeave()) navigate(packageArea ? `/settings/${area.id}` : subPage ? settingsPath(active?.id, undefined, undefined, routeDetailId) : settingsPath(activePage || detailId ? active?.id : undefined)); }}
+      onBack={() => { if (confirmRouteLeave()) navigate(packageArea ? `/settings/${area.id}` : subPage ? settingsPath(active?.id, undefined, undefined, routeDetailId) : parentPage ? settingsPath(active?.id, undefined, undefined, parentPage.id) : settingsPath(activePage || detailId ? active?.id : undefined)); }}
     >
       {active?.scope === "household" && !detailId ? <p className="mb-4 text-supporting text-muted-foreground">{i18n._({ id: "Applies to everyone at home", message: "Applies to everyone at home" })}</p> : null}
       {content}

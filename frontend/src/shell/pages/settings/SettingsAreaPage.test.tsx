@@ -335,11 +335,11 @@ describe("the settings route", () => {
     await waitFor(() => expect(where(view)).toBe("/settings/assistant/voice"));
   });
 
-  test("kit phone detail back button remains Settings (section label is not a kit prop)", async () => {
+  test("the phone back button on a detail page is labelled with its section", async () => {
     const view = open(makePerson("adult"), "/settings/assistant/chat", {}, 390);
     await waitFor(() => expect(where(view)).toBe("/settings/assistant/chat"));
     const back = document.body.querySelector("[data-slot=\"settings-back\"]");
-    expect(back?.textContent).toContain("Settings");
+    expect(back?.textContent).toBe("Assistant");
   });
 
   test("Telegram page draws its personal Telegram rows open", async () => {

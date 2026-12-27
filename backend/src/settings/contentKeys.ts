@@ -30,13 +30,13 @@ export const CONTENT_POLICY_SETTINGS_KEYS: SettingsKey[] = [
     label: "Content rules on chat replies",
     help: "Holds a reply sentence that breaks the content rules below the X level. The safety floor stays on whatever this says.",
     copy: { does: "Checks each reply sentence against the house wording limits below X." },
-    level: "advanced", secret: false, lives_in: "household.ai_advanced", honoured_by: ["home"],
+    level: "advanced", secret: false, lives_in: "household.ai_advanced_chat", honoured_by: ["home"],
   }),
   SettingsKey.parse({
     key: CONTENT_POLICY_NEWS_KEY, scope: "household", selector: "boolean", default: true,
     label: "Content rules on News",
     help: "Holds a News sentence or headline that breaks the content rules below the X level. The safety floor stays on whatever this says.",
     copy: { does: "Checks each headline and story sentence against the wording limits below X." },
-    level: "advanced", secret: false, lives_in: "household.ai_advanced", honoured_by: ["home"],
+    level: "advanced", secret: false, lives_in: "household.ai_advanced_chat", honoured_by: ["home"],
   }),
 ];

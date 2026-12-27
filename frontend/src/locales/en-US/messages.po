@@ -310,7 +310,7 @@ msgid "{count, plural, one {# file other people can still see will stay, kept by
 msgstr "{count, plural, one {# file other people can still see will stay, kept by the household.} other {# files other people can still see will stay, kept by the household.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:89
+#: src/shell/pages/StoragePage.tsx:98
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# file} other {# files}}"
 
@@ -836,7 +836,7 @@ msgid "{kind, select, band {That band was not saved. Try again.} album {That alb
 msgstr "{kind, select, band {That band was not saved. Try again.} album {That album was not saved. Try again.} other {That style was not saved. Try again.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:75
+#: src/shell/pages/StoragePage.tsx:84
 msgid "{kind} ({size})"
 msgstr "{kind} ({size})"
 
@@ -1613,7 +1613,7 @@ msgid "{size} drive"
 msgstr "{size} drive"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:167
+#: src/shell/pages/StoragePage.tsx:176
 msgid "{size} used, no cap set"
 msgstr "{size} used, no cap set"
 
@@ -2819,6 +2819,11 @@ msgid "Access"
 msgstr "Access"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2666
+msgid "area.Access and engine"
+msgstr "Access and engine"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:33
 msgid "Access changed"
 msgstr "Access changed"
@@ -2839,7 +2844,7 @@ msgid "Access to a computer"
 msgstr "Access to a computer"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2666
+#: src/lib/settingCopy.generated.ts:2667
 msgid "area.Account"
 msgstr "Account"
 
@@ -2912,7 +2917,7 @@ msgid "Activity"
 msgstr "Activity"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2667
+#: src/lib/settingCopy.generated.ts:2668
 msgid "area.Activity"
 msgstr "Activity"
 
@@ -3530,7 +3535,7 @@ msgid "setting.tools.mail.roles.option_label.adults"
 msgstr "Adults"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2668
+#: src/lib/settingCopy.generated.ts:2669
 msgid "area.Adults"
 msgstr "Adults"
 
@@ -3636,7 +3641,7 @@ msgid "Advanced"
 msgstr "Advanced"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2669
+#: src/lib/settingCopy.generated.ts:2670
 msgid "area.Advanced"
 msgstr "Advanced"
 
@@ -3686,12 +3691,12 @@ msgid "Agent"
 msgstr "Agent"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2670
+#: src/lib/settingCopy.generated.ts:2671
 msgid "area.Agent accounts"
 msgstr "Agent accounts"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2671
+#: src/lib/settingCopy.generated.ts:2672
 msgid "area.Agent usage"
 msgstr "Agent usage"
 
@@ -3787,6 +3792,11 @@ msgid "Alarm"
 msgstr "Alarm"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2673
+msgid "area.Alarm and camera"
+msgstr "Alarm and camera"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:53
 msgid "setting.alarms.sound.label"
 msgstr "Alarm sound"
@@ -3809,7 +3819,7 @@ msgid "Alarms"
 msgstr "Alarms"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2672
+#: src/lib/settingCopy.generated.ts:2674
 msgid "area.Alarms"
 msgstr "Alarms"
 
@@ -3839,13 +3849,13 @@ msgid "setting.mail.reply_delivery.does"
 msgstr "Alert as replies arrive, or keep them until 8 in the morning."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:188
-#: src/shell/pages/settings/SettingsSectionContent.tsx:188
+#: src/shell/pages/settings/SettingsSectionContent.tsx:187
+#: src/shell/pages/settings/SettingsSectionContent.tsx:187
 msgid "Alert me when MaiPai is closed"
 msgstr "Alert me when MaiPai is closed"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2673
+#: src/lib/settingCopy.generated.ts:2675
 msgid "area.Alerts"
 msgstr "Alerts"
 
@@ -4329,8 +4339,8 @@ msgid "An owner or admin can download it in Settings, Search, Offline books (pic
 msgstr "An owner or admin can download it in Settings, Search, Offline books (pick Minimum, Moderate or Full, or switch single books on). It downloads once and then works without the internet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:82
-#: src/shell/pages/settings/SettingsAreaPage.tsx:95
+#: src/shell/pages/settings/SettingsAreaPage.tsx:83
+#: src/shell/pages/settings/SettingsAreaPage.tsx:96
 msgid "An owner or admin sets this."
 msgstr "An owner or admin sets this."
 
@@ -4604,7 +4614,7 @@ msgid "setting.ui.appearance.label"
 msgstr "Appearance"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2674
+#: src/lib/settingCopy.generated.ts:2676
 msgid "area.Appearance"
 msgstr "Appearance"
 
@@ -4634,7 +4644,7 @@ msgid "Applies from the next step"
 msgstr "Applies from the next step"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:287
+#: src/shell/pages/settings/SettingsAreaPage.tsx:291
 msgid "Applies to everyone at home"
 msgstr "Applies to everyone at home"
 
@@ -4820,7 +4830,7 @@ msgid "Archived chats"
 msgstr "Archived chats"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2675
+#: src/lib/settingCopy.generated.ts:2677
 msgid "area.Are the fans and temperatures fine?"
 msgstr "Are the fans and temperatures fine?"
 
@@ -4918,7 +4928,7 @@ msgid "setting.ui.home_layout.option_label.ask"
 msgstr "Ask first"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2676
+#: src/lib/settingCopy.generated.ts:2678
 msgid "area.Ask in plain words. Nothing changes until you approve."
 msgstr "Ask in plain words. Nothing changes until you approve."
 
@@ -5027,7 +5037,7 @@ msgid "Assigned"
 msgstr "Assigned"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2677
+#: src/lib/settingCopy.generated.ts:2679
 msgid "area.Assistant"
 msgstr "Assistant"
 
@@ -5423,7 +5433,7 @@ msgid "Backups"
 msgstr "Backups"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2678
+#: src/lib/settingCopy.generated.ts:2680
 msgid "area.Backups"
 msgstr "Backups"
 
@@ -5495,6 +5505,16 @@ msgstr "Bark encryption key"
 #: src/apps/settings/BarkSettings.tsx:35
 msgid "Bark encryption key"
 msgstr "Bark encryption key"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2681
+msgid "area.Bark on iPhone"
+msgstr "Bark on iPhone"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2682
+msgid "area.Bark server"
+msgstr "Bark server"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1414
@@ -5718,7 +5738,7 @@ msgid "Blocked"
 msgstr "Blocked"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2679
+#: src/lib/settingCopy.generated.ts:2683
 msgid "area.Blocked sites"
 msgstr "Blocked sites"
 
@@ -6000,6 +6020,11 @@ msgid "Break bumper"
 msgstr "Break bumper"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2684
+msgid "area.Brief and follow-ups"
+msgstr "Brief and follow-ups"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:765
 msgid "setting.ease.motion.option.standard"
 msgstr "Bright hues and gentle movement."
@@ -6162,6 +6187,11 @@ msgid "By {name}"
 msgstr "By {name}"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2685
+msgid "area.By age group"
+msgstr "By age group"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:107
 msgid "setting.calendar.clash_alerts.label"
 msgstr "Calendar clash alerts"
@@ -6243,7 +6273,7 @@ msgid "setting.robot.vision.option_label.none"
 msgstr "Camera off"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2680
+#: src/lib/settingCopy.generated.ts:2686
 msgid "area.Cameras (Frigate)"
 msgstr "Cameras (Frigate)"
 
@@ -6347,11 +6377,11 @@ msgstr "Can use it now"
 #: src/shell/pages/settings/RuntimeSkills.tsx:88
 #: src/shell/pages/settings/SettingField.tsx:172
 #: src/shell/pages/settings/SettingField.tsx:312
-#: src/shell/pages/settings/SettingsRenderer.tsx:186
+#: src/shell/pages/settings/SettingsRenderer.tsx:184
 #: src/shell/pages/status/StatusBoard.tsx:72
 #: src/shell/pages/status/StatusComponents.tsx:161
 #: src/shell/pages/StorageMove.tsx:134
-#: src/shell/pages/StoragePage.tsx:241
+#: src/shell/pages/StoragePage.tsx:250
 #: src/shell/pages/TrashPage.tsx:67
 #: src/shell/pages/UpdatesPage.tsx:334
 msgid "Cancel"
@@ -6436,7 +6466,7 @@ msgid "Cannot use it now"
 msgstr "Cannot use it now"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:194
+#: src/shell/pages/StoragePage.tsx:203
 msgid "Cap"
 msgstr "Cap"
 
@@ -6525,6 +6555,11 @@ msgstr "Caption tracks"
 #: src/shell/pages/MusicVoiceCreate.tsx:17
 msgid "Captions unavailable"
 msgstr "Captions unavailable"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2687
+msgid "area.Care notices"
+msgstr "Care notices"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:113
@@ -6857,7 +6892,7 @@ msgid "setting.access.tier.max.option_label.chat"
 msgstr "Chat"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2681
+#: src/lib/settingCopy.generated.ts:2688
 msgid "area.Chat"
 msgstr "Chat"
 
@@ -7016,7 +7051,7 @@ msgstr "Chat needs a reboot. Ask a grown-up."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiModelsPage.tsx:37
-#: src/lib/settingCopy.generated.ts:2682
+#: src/lib/settingCopy.generated.ts:2689
 msgid "area.Chat pause"
 msgstr "Chat pause"
 
@@ -7050,6 +7085,11 @@ msgstr "Chat settings"
 #: src/shell/Routes.tsx:325
 msgid "Chat showcase"
 msgstr "Chat showcase"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2690
+msgid "area.Chat tuning"
+msgstr "Chat tuning"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:10
@@ -7091,6 +7131,11 @@ msgstr "Chatty"
 #: src/shell/pages/StorageMove.tsx:89
 msgid "Check"
 msgstr "Check"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2691
+msgid "area.Check addresses"
+msgstr "Check addresses"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:288
@@ -7155,7 +7200,7 @@ msgid "Check that Home is running and online, then switch a book off and on agai
 msgstr "Check that Home is running and online, then switch a book off and on again to retry."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:203
+#: src/shell/pages/StoragePage.tsx:212
 msgid "Check that Home is running, then reload this page."
 msgstr "Check that Home is running, then reload this page."
 
@@ -7347,7 +7392,7 @@ msgid "Checkpoint saved."
 msgstr "Checkpoint saved."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2683
+#: src/lib/settingCopy.generated.ts:2692
 msgid "area.Checks"
 msgstr "Checks"
 
@@ -7429,7 +7474,7 @@ msgid "Children"
 msgstr "Children"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2684
+#: src/lib/settingCopy.generated.ts:2693
 msgid "area.Children and teens"
 msgstr "Children and teens"
 
@@ -8237,7 +8282,7 @@ msgid "Cleans every recording above before the voice is made. When you edit a vo
 msgstr "Cleans every recording above before the voice is made. If the echo remover is not installed, a lighter fix is used. A recording made in a quiet, soft room still works best."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:203
+#: src/shell/pages/StoragePage.tsx:212
 msgid "Cleanup list did not load"
 msgstr "Cleanup list did not load"
 
@@ -8259,7 +8304,7 @@ msgid "Clear {count} locks"
 msgstr "Clear {count} locks"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:230
+#: src/shell/pages/StoragePage.tsx:239
 msgid "Clear {name}"
 msgstr "Clear {name}"
 
@@ -8268,8 +8313,8 @@ msgstr "Clear {name}"
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
 #: src/shell/pages/ActivityPage.tsx:182
 #: src/shell/pages/ActivityPage.tsx:277
-#: src/shell/pages/StoragePage.tsx:232
-#: src/shell/pages/StoragePage.tsx:242
+#: src/shell/pages/StoragePage.tsx:241
+#: src/shell/pages/StoragePage.tsx:251
 msgid "Clear all"
 msgstr "Clear all"
 
@@ -8284,7 +8329,7 @@ msgid "Clear all finished activity?"
 msgstr "Clear all finished activity?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:237
+#: src/shell/pages/StoragePage.tsx:246
 msgid "Clear all saved online data?"
 msgstr "Clear all saved online data?"
 
@@ -8319,13 +8364,13 @@ msgid "Clear lyrics"
 msgstr "Clear lyrics"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:215
-#: src/shell/pages/StoragePage.tsx:216
+#: src/shell/pages/StoragePage.tsx:224
+#: src/shell/pages/StoragePage.tsx:225
 msgid "Clear selected"
 msgstr "Clear selected"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:216
+#: src/shell/pages/StoragePage.tsx:225
 msgid "Clear selected items?"
 msgstr "Clear selected items?"
 
@@ -8345,13 +8390,13 @@ msgid "Clear this"
 msgstr "Clear this"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:134
+#: src/shell/pages/StoragePage.tsx:143
 msgid "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}."
 msgstr "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/AdminPages.es.test.tsx:119
-#: src/shell/pages/StoragePage.tsx:134
+#: src/shell/pages/StoragePage.tsx:143
 msgid "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources."
 msgstr "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources."
 
@@ -8382,7 +8427,7 @@ msgid "Clock"
 msgstr "Clock"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2685
+#: src/lib/settingCopy.generated.ts:2694
 msgid "area.Clock"
 msgstr "Clock"
 
@@ -8541,7 +8586,7 @@ msgid "setting.coding.enabled.label"
 msgstr "Coding"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2686
+#: src/lib/settingCopy.generated.ts:2695
 msgid "area.Coding"
 msgstr "Coding"
 
@@ -8644,7 +8689,7 @@ msgid "failure.coding.not_installed"
 msgstr "Coding isn't installed yet. Ask an admin."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2687
+#: src/lib/settingCopy.generated.ts:2696
 msgid "area.Coding keys"
 msgstr "Coding keys"
 
@@ -8772,7 +8817,7 @@ msgid "Commands"
 msgstr "Commands"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2688
+#: src/lib/settingCopy.generated.ts:2697
 msgid "area.Commands"
 msgstr "Commands"
 
@@ -8887,7 +8932,7 @@ msgid "Companion tasks"
 msgstr "Companion tasks"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2689
+#: src/lib/settingCopy.generated.ts:2698
 msgid "area.Companion tone"
 msgstr "Companion tone"
 
@@ -8944,12 +8989,12 @@ msgid "Computer hardware"
 msgstr "Computer hardware"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2690
+#: src/lib/settingCopy.generated.ts:2699
 msgid "area.Computer updates"
 msgstr "Computer updates"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2691
+#: src/lib/settingCopy.generated.ts:2700
 msgid "area.Computers"
 msgstr "Computers"
 
@@ -8974,7 +9019,7 @@ msgstr "Computers, phones, the internet, software, artificial intelligence, gadg
 #: src/shell/components/DataTableRowActions.tsx:57
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
 #: src/shell/pages/settings/HouseSettings.tsx:52
-#: src/shell/pages/settings/SettingsRenderer.tsx:196
+#: src/shell/pages/settings/SettingsRenderer.tsx:194
 #: src/shell/pages/UpdatesPage.tsx:338
 msgid "Confirm"
 msgstr "Confirm"
@@ -9046,7 +9091,7 @@ msgid "Connected · {rooms, plural, one {# room} other {# rooms}} · {devices, p
 msgstr "Connected · {rooms, plural, one {# room} other {# rooms}} · {devices, plural, one {# device} other {# devices}}"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2692
+#: src/lib/settingCopy.generated.ts:2701
 msgid "area.Connected accounts"
 msgstr "Connected accounts"
 
@@ -9098,7 +9143,7 @@ msgid "Connection"
 msgstr "Connection"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2693
+#: src/lib/settingCopy.generated.ts:2702
 msgid "area.Connections"
 msgstr "Connections"
 
@@ -9114,7 +9159,7 @@ msgid "Connector preset"
 msgstr "Connector preset"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2694
+#: src/lib/settingCopy.generated.ts:2703
 msgid "area.Connectors"
 msgstr "Connectors"
 
@@ -10057,7 +10102,7 @@ msgid "Could not load routing stats."
 msgstr "Could not load routing stats."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:208
+#: src/shell/pages/settings/SettingsRenderer.tsx:206
 msgid "Could not load settings."
 msgstr "Could not load settings."
 
@@ -10072,7 +10117,7 @@ msgid "Could not load skills."
 msgstr "Could not load skills."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:148
+#: src/shell/pages/StoragePage.tsx:157
 msgid "Could not load storage."
 msgstr "Could not load storage."
 
@@ -10751,8 +10796,8 @@ msgid "Could not save that cell."
 msgstr "Could not save that cell."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:134
-#: src/shell/pages/settings/SettingsRenderer.tsx:194
+#: src/shell/pages/settings/SettingsRenderer.tsx:132
+#: src/shell/pages/settings/SettingsRenderer.tsx:192
 msgid "Could not save that change."
 msgstr "Could not save that change."
 
@@ -11293,7 +11338,7 @@ msgid "Create a Coding key"
 msgstr "Create a Coding key"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2695
+#: src/lib/settingCopy.generated.ts:2704
 msgid "area.Create a command"
 msgstr "Create a command"
 
@@ -12345,7 +12390,7 @@ msgid "Detected breaks"
 msgstr "Detected breaks"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2696
+#: src/lib/settingCopy.generated.ts:2705
 msgid "area.Developer"
 msgstr "Developer"
 
@@ -12371,7 +12416,7 @@ msgid "Device schedules"
 msgstr "Device schedules"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2697
+#: src/lib/settingCopy.generated.ts:2706
 msgid "area.Devices"
 msgstr "Devices"
 
@@ -12564,6 +12609,7 @@ msgstr "Discover"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:193
+#: src/shell/pages/StoragePage.tsx:66
 msgid "Disk space"
 msgstr "Disk space"
 
@@ -12622,7 +12668,7 @@ msgid "setting.storage.library.documents.threshold_percent.label"
 msgstr "Documents storage warning (%)"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2698
+#: src/lib/settingCopy.generated.ts:2707
 msgid "area.Does anything need fixing?"
 msgstr "Does anything need fixing?"
 
@@ -12653,7 +12699,7 @@ msgid "setting.generation.people_prompts.does"
 msgstr "Does nothing now and is kept only so a stored value still reads."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2699
+#: src/lib/settingCopy.generated.ts:2708
 msgid "area.Does the operating system need updates?"
 msgstr "Does the operating system need updates?"
 
@@ -12890,7 +12936,7 @@ msgid "Downloading this voice, one moment."
 msgstr "Downloading this voice, one moment."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2700
+#: src/lib/settingCopy.generated.ts:2709
 msgid "area.Downloads"
 msgstr "Downloads"
 
@@ -12991,7 +13037,7 @@ msgid "Drives"
 msgstr "Drives"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2701
+#: src/lib/settingCopy.generated.ts:2710
 msgid "area.Drives"
 msgstr "Drives"
 
@@ -13113,7 +13159,7 @@ msgid "setting.robot.mood.neglect_below_plain.label"
 msgstr "Early sad face"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2702
+#: src/lib/settingCopy.generated.ts:2711
 msgid "area.Ease of use"
 msgstr "Ease of use"
 
@@ -13392,7 +13438,7 @@ msgid "Engine computer"
 msgstr "Engine computer"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2703
+#: src/lib/settingCopy.generated.ts:2712
 msgid "area.Engine computer connections"
 msgstr "Engine computer connections"
 
@@ -13417,7 +13463,7 @@ msgid "Engine computer name or address"
 msgstr "Engine computer name or address"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2704
+#: src/lib/settingCopy.generated.ts:2713
 msgid "area.Engine computer notifications"
 msgstr "Engine computer notifications"
 
@@ -13458,7 +13504,7 @@ msgid "Engines"
 msgstr "Engines"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2705
+#: src/lib/settingCopy.generated.ts:2714
 msgid "area.Engines"
 msgstr "Engines"
 
@@ -13961,6 +14007,11 @@ msgid "Examples"
 msgstr "Examples"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2715
+msgid "area.Experiments"
+msgstr "Experiments"
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/TaskGrants.tsx:65
 msgid "Expired"
 msgstr "Expired"
@@ -14082,7 +14133,7 @@ msgid "Face"
 msgstr "Face"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2706
+#: src/lib/settingCopy.generated.ts:2716
 msgid "area.Face and voice"
 msgstr "Face and voice"
 
@@ -14092,7 +14143,7 @@ msgid "setting.robot.face.color.label"
 msgstr "Face color"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2707
+#: src/lib/settingCopy.generated.ts:2717
 msgid "area.Face enrollment"
 msgstr "Face enrollment"
 
@@ -14164,7 +14215,7 @@ msgid "Family"
 msgstr "Family"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2708
+#: src/lib/settingCopy.generated.ts:2718
 msgid "area.Family"
 msgstr "Family"
 
@@ -14502,7 +14553,7 @@ msgid "Fine"
 msgstr "Fine"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2709
+#: src/lib/settingCopy.generated.ts:2719
 msgid "area.Fine tuning. The defaults are fine for most people."
 msgstr "Fine tuning. The defaults are fine for most people."
 
@@ -15149,7 +15200,7 @@ msgid "Free up memory"
 msgstr "Free up memory"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:201
+#: src/shell/pages/StoragePage.tsx:210
 msgid "Free up space"
 msgstr "Free up space"
 
@@ -15164,7 +15215,7 @@ msgid "Freeing"
 msgstr "Freeing"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:207
+#: src/shell/pages/StoragePage.tsx:216
 msgid "Frees"
 msgstr "Frees"
 
@@ -16080,7 +16131,7 @@ msgid "setting.robot.scenario.option_label.buddy"
 msgstr "Hang out, be a buddy"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2710
+#: src/lib/settingCopy.generated.ts:2720
 msgid "area.Hardware"
 msgstr "Hardware"
 
@@ -16125,7 +16176,7 @@ msgid "setting.news.default_topics.teen.option_label.health"
 msgstr "Health"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2711
+#: src/lib/settingCopy.generated.ts:2721
 msgid "area.Health"
 msgstr "Health"
 
@@ -16214,7 +16265,7 @@ msgid "setting.chat.search_assist.label"
 msgstr "Help the chat remember to search the web"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2712
+#: src/lib/settingCopy.generated.ts:2722
 msgid "area.Helper"
 msgstr "Helper"
 
@@ -16530,7 +16581,7 @@ msgid "Home"
 msgstr "Home"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2713
+#: src/lib/settingCopy.generated.ts:2723
 msgid "area.Home"
 msgstr "Home"
 
@@ -16555,12 +16606,17 @@ msgid "Home and AI both run on this computer."
 msgstr "Home and AI both run on this computer."
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2726
+msgid "area.Home and files"
+msgstr "Home and files"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:948
 msgid "setting.engines.stack.where.option.this_computer"
 msgstr "Home and the engine share one computer."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2714
+#: src/lib/settingCopy.generated.ts:2724
 msgid "area.Home Assistant"
 msgstr "Home Assistant"
 
@@ -16608,6 +16664,11 @@ msgstr "Home Assistant refresh token"
 #: src/lib/settingCopy.generated.ts:2094
 msgid "setting.safety.alarm.sensors.help"
 msgstr "Home Assistant sensors whose alarm events the robot announces. No sensors are selected by default."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2725
+msgid "area.Home Assistant sign-in"
+msgstr "Home Assistant sign-in"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:122
@@ -16817,7 +16878,7 @@ msgid "Home could not check the sign-in. Press Connect Microsoft to try again."
 msgstr "Home could not check the sign-in. Press Connect Microsoft to try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:138
+#: src/shell/pages/StoragePage.tsx:147
 msgid "Home could not clear the saved copies. Check that Home is running and try again."
 msgstr "Home could not clear the saved copies. Check that Home is running and try again."
 
@@ -17485,7 +17546,7 @@ msgid "Host"
 msgstr "Host"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2715
+#: src/lib/settingCopy.generated.ts:2727
 msgid "area.Hosted browser"
 msgstr "Hosted browser"
 
@@ -17503,7 +17564,7 @@ msgid "House"
 msgstr "House"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2716
+#: src/lib/settingCopy.generated.ts:2728
 msgid "area.House"
 msgstr "House"
 
@@ -17518,7 +17579,7 @@ msgid "setting.person.locale.option_label.household"
 msgstr "Household"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2717
+#: src/lib/settingCopy.generated.ts:2729
 msgid "area.Household"
 msgstr "Household"
 
@@ -17574,7 +17635,7 @@ msgid "Household robots"
 msgstr "Household robots"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2718
+#: src/lib/settingCopy.generated.ts:2730
 msgid "area.Household sounds"
 msgstr "Household sounds"
 
@@ -17589,8 +17650,8 @@ msgid "setting.storage.household.cap_bytes.label"
 msgstr "Household storage cap (bytes)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:88
-#: src/shell/pages/StoragePage.tsx:158
+#: src/shell/pages/StoragePage.tsx:97
+#: src/shell/pages/StoragePage.tsx:167
 msgid "Household total"
 msgstr "Household total"
 
@@ -17629,12 +17690,12 @@ msgid "How different from the original"
 msgstr "How different from the original"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2719
+#: src/lib/settingCopy.generated.ts:2731
 msgid "area.How do you change the admin password?"
 msgstr "How do you change the admin password?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2720
+#: src/lib/settingCopy.generated.ts:2732
 msgid "area.How does this Stack tell you when something needs you, and which events does it tell you about?"
 msgstr "How does this Stack tell you when something needs you, and which events does it tell you about?"
 
@@ -18615,7 +18676,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:187
+#: src/shell/pages/settings/SettingsSectionContent.tsx:186
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr "Incognito is on, so places cannot be added or renamed until you turn it off."
 
@@ -18886,7 +18947,7 @@ msgid "setting.news.default_topics.teen.option.world"
 msgstr "International news: events, governments and conflicts outside the reader's own region."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2721
+#: src/lib/settingCopy.generated.ts:2733
 msgid "area.Internet check"
 msgstr "Internet check"
 
@@ -18942,22 +19003,22 @@ msgid "IP address {ip}"
 msgstr "IP address {ip}"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2722
+#: src/lib/settingCopy.generated.ts:2734
 msgid "area.Is anything out of date?"
 msgstr "Is anything out of date?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2723
+#: src/lib/settingCopy.generated.ts:2735
 msgid "area.Is everything working?"
 msgstr "Is everything working?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2724
+#: src/lib/settingCopy.generated.ts:2736
 msgid "area.Is the Stack itself up to date?"
 msgstr "Is the Stack itself up to date?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2725
+#: src/lib/settingCopy.generated.ts:2737
 msgid "area.Is there enough memory?"
 msgstr "Is there enough memory?"
 
@@ -19079,12 +19140,12 @@ msgstr "Italian"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/HouseSettings.tsx:50
-#: src/shell/pages/StoragePage.tsx:206
+#: src/shell/pages/StoragePage.tsx:215
 msgid "Item"
 msgstr "Item"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:210
+#: src/shell/pages/StoragePage.tsx:219
 msgid "Items that can free space"
 msgstr "Items that can free space"
 
@@ -19393,7 +19454,7 @@ msgstr "Keep the voice"
 #: src/apps/settings/PlacesSection.tsx:160
 #: src/apps/settings/UsersSection.tsx:242
 #: src/shell/library/LibraryTrash.tsx:28
-#: src/shell/pages/StoragePage.tsx:216
+#: src/shell/pages/StoragePage.tsx:225
 msgid "Keep them"
 msgstr "Keep them"
 
@@ -19589,7 +19650,7 @@ msgid "Kept until {date}"
 msgstr "Kept until {date}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:206
+#: src/shell/pages/StoragePage.tsx:215
 msgid "Kept: {reason}"
 msgstr "Kept: {reason}"
 
@@ -19624,7 +19685,7 @@ msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2726
+#: src/lib/settingCopy.generated.ts:2738
 msgid "area.Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
 
@@ -19639,7 +19700,7 @@ msgid "setting.news.default_topics.child.option_label.kids"
 msgstr "Kids"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2727
+#: src/lib/settingCopy.generated.ts:2739
 msgid "area.Kids"
 msgstr "Kids"
 
@@ -19960,6 +20021,11 @@ msgstr "Learn from chats"
 #: src/lib/settingCopy.generated.ts:1473
 msgid "setting.people.learn_at_home.label"
 msgstr "Learn the names of people met at home"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2740
+msgid "area.Learning about people"
+msgstr "Learning about people"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1560
@@ -20571,6 +20637,16 @@ msgid "Library size"
 msgstr "Library size"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StoragePage.tsx:68
+msgid "Library warnings"
+msgstr "Library warnings"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2741
+msgid "area.Library warnings"
+msgstr "Library warnings"
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:161
 msgid "Licence"
 msgstr "Licence"
@@ -20581,7 +20657,7 @@ msgid "License"
 msgstr "License"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2728
+#: src/lib/settingCopy.generated.ts:2742
 msgid "area.Licenses"
 msgstr "Licenses"
 
@@ -20700,7 +20776,7 @@ msgid "Limits"
 msgstr "Limits"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2729
+#: src/lib/settingCopy.generated.ts:2743
 msgid "area.Limits"
 msgstr "Limits"
 
@@ -20836,7 +20912,7 @@ msgid "Listening"
 msgstr "Listening"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2730
+#: src/lib/settingCopy.generated.ts:2744
 msgid "area.Listening and playback"
 msgstr "Listening and playback"
 
@@ -21092,7 +21168,7 @@ msgid "Loading blocked sites"
 msgstr "Loading blocked sites"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:212
+#: src/shell/pages/StoragePage.tsx:221
 msgid "Loading cleanup items…"
 msgstr "Loading cleanup items…"
 
@@ -21296,7 +21372,7 @@ msgid "Loading routing stats"
 msgstr "Loading routing stats"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:229
+#: src/shell/pages/StoragePage.tsx:238
 msgid "Loading saved data…"
 msgstr "Loading saved data…"
 
@@ -21306,9 +21382,9 @@ msgid "Loading sessions"
 msgstr "Loading sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:71
-#: src/shell/pages/settings/SettingsAreaPage.tsx:175
-#: src/shell/pages/settings/SettingsRenderer.tsx:209
+#: src/shell/pages/settings/SettingsAreaPage.tsx:72
+#: src/shell/pages/settings/SettingsAreaPage.tsx:176
+#: src/shell/pages/settings/SettingsRenderer.tsx:207
 msgid "Loading settings"
 msgstr "Loading settings"
 
@@ -21328,7 +21404,7 @@ msgid "Loading skills"
 msgstr "Loading skills"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:149
+#: src/shell/pages/StoragePage.tsx:158
 msgid "Loading storage"
 msgstr "Loading storage"
 
@@ -21582,7 +21658,7 @@ msgid "setting.ui.look.label"
 msgstr "Look"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2731
+#: src/lib/settingCopy.generated.ts:2745
 msgid "area.Look and ease"
 msgstr "Look and ease"
 
@@ -21679,7 +21755,7 @@ msgid "Looking for the mouth and eyes..."
 msgstr "Looking for the mouth and eyes..."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2732
+#: src/lib/settingCopy.generated.ts:2746
 msgid "area.Looking up songs online"
 msgstr "Looking up songs online"
 
@@ -21714,7 +21790,7 @@ msgid "setting.search.web.teen_mode.option.on"
 msgstr "Looks things up online, with the safeguards described above."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2733
+#: src/lib/settingCopy.generated.ts:2747
 msgid "area.Looks you add to pictures and video, and where their files live."
 msgstr "Looks you add to pictures and video, and where their files live."
 
@@ -22028,17 +22104,22 @@ msgid "setting.talent.life.enabled.does_teen"
 msgstr "Made-up characters can grow over time."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2734
+#: src/lib/settingCopy.generated.ts:2748
 msgid "area.Mail and calendar"
 msgstr "Mail and calendar"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2735
+#: src/lib/settingCopy.generated.ts:2749
+msgid "area.Mail and calendar alerts"
+msgstr "Mail and calendar alerts"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2750
 msgid "area.Mail and calendar sign-in"
 msgstr "Mail and calendar sign-in"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2736
+#: src/lib/settingCopy.generated.ts:2751
 msgid "area.Mail checks"
 msgstr "Mail checks"
 
@@ -22745,7 +22826,7 @@ msgid "Man"
 msgstr "Man"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2737
+#: src/lib/settingCopy.generated.ts:2752
 msgid "area.Manage"
 msgstr "Manage"
 
@@ -23067,7 +23148,7 @@ msgid "Media"
 msgstr "Media"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2738
+#: src/lib/settingCopy.generated.ts:2753
 msgid "area.Media minutes"
 msgstr "Media minutes"
 
@@ -23184,7 +23265,7 @@ msgid "Memories"
 msgstr "Memories"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2739
+#: src/lib/settingCopy.generated.ts:2754
 msgid "area.Memories"
 msgstr "Memories"
 
@@ -23195,7 +23276,7 @@ msgstr "Memories for {name}"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatMemoryUsed.ts:38
-#: src/shell/pages/settings/SettingsSectionContent.tsx:191
+#: src/shell/pages/settings/SettingsSectionContent.tsx:190
 #: src/shell/pages/status/StatusComponents.tsx:29
 #: src/shell/pages/status/StatusComponents.tsx:146
 msgid "Memory"
@@ -23534,7 +23615,7 @@ msgid "Model not named"
 msgstr "Model not named"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2740
+#: src/lib/settingCopy.generated.ts:2755
 msgid "area.Model per job"
 msgstr "Model per job"
 
@@ -23549,7 +23630,7 @@ msgid "setting.search.safe_search.option_label.moderate"
 msgstr "Moderate"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2741
+#: src/lib/settingCopy.generated.ts:2756
 msgid "area.Modes"
 msgstr "Modes"
 
@@ -23900,7 +23981,7 @@ msgid "setting.access.tier.max.option_label.music"
 msgstr "Music"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2742
+#: src/lib/settingCopy.generated.ts:2757
 msgid "area.Music"
 msgstr "Music"
 
@@ -24368,12 +24449,12 @@ msgid "Needs your choice"
 msgstr "Needs your choice"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2743
+#: src/lib/settingCopy.generated.ts:2758
 msgid "area.Network"
 msgstr "Network"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2744
+#: src/lib/settingCopy.generated.ts:2759
 msgid "area.Network and access"
 msgstr "Network and access"
 
@@ -24661,6 +24742,16 @@ msgid "News"
 msgstr "News"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2760
+msgid "area.News"
+msgstr "News"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2761
+msgid "area.News advanced"
+msgstr "News advanced"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1357
 msgid "setting.news.digest.label"
 msgstr "News digest"
@@ -24726,7 +24817,7 @@ msgid "setting.news.shelf.enabled.label"
 msgstr "News shelf"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2745
+#: src/lib/settingCopy.generated.ts:2762
 msgid "area.News shelf"
 msgstr "News shelf"
 
@@ -24967,7 +25058,7 @@ msgid "No camera found"
 msgstr "No camera found"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:65
+#: src/shell/pages/StoragePage.tsx:74
 msgid "No cap set"
 msgstr "No cap set"
 
@@ -25116,7 +25207,7 @@ msgid "No family members yet."
 msgstr "No family members yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:194
+#: src/shell/pages/StoragePage.tsx:203
 msgid "No files yet."
 msgstr "No files yet."
 
@@ -25465,7 +25556,7 @@ msgid "No saved networks reported."
 msgstr "No saved networks reported."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:229
+#: src/shell/pages/StoragePage.tsx:238
 msgid "No saved online data."
 msgstr "No saved online data."
 
@@ -25485,12 +25576,12 @@ msgid "No sessions yet. Start one."
 msgstr "No sessions yet. Start one."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:221
+#: src/shell/pages/settings/SettingsAreaPage.tsx:225
 msgid "No settings match that search."
 msgstr "No settings match that search."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:225
+#: src/shell/pages/settings/SettingsRenderer.tsx:223
 msgid "No settings yet."
 msgstr "No settings yet."
 
@@ -25804,7 +25895,7 @@ msgid "none yet"
 msgstr "none yet"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:75
+#: src/shell/pages/StoragePage.tsx:84
 msgid "None yet"
 msgstr "None yet"
 
@@ -25819,7 +25910,7 @@ msgid "setting.voice.wait_ms.option_label.1200"
 msgstr "Normal"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2746
+#: src/lib/settingCopy.generated.ts:2763
 msgid "area.Normal or Max coding, and which features are on."
 msgstr "Normal or Max coding, and which features are on."
 
@@ -26123,7 +26214,7 @@ msgid "Nothing came back to review. Nothing was saved. Add the times and days an
 msgstr "Nothing came back to review. Nothing was saved. Add the times and days and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:212
+#: src/shell/pages/StoragePage.tsx:221
 msgid "Nothing can be cleared right now."
 msgstr "Nothing can be cleared right now."
 
@@ -26368,7 +26459,7 @@ msgid "Notifications"
 msgstr "Notifications"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2747
+#: src/lib/settingCopy.generated.ts:2764
 msgid "area.Notifications"
 msgstr "Notifications"
 
@@ -26786,7 +26877,7 @@ msgid "setting.search.source_mode.wikimedia.option_label.offline"
 msgstr "Offline"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2748
+#: src/lib/settingCopy.generated.ts:2765
 msgid "area.Offline books"
 msgstr "Offline books"
 
@@ -27221,7 +27312,7 @@ msgid "Online"
 msgstr "Online"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2749
+#: src/lib/settingCopy.generated.ts:2766
 msgid "area.Online radio and podcasts"
 msgstr "Online radio and podcasts"
 
@@ -27628,7 +27719,7 @@ msgid "Open source conversation"
 msgstr "Open source conversation"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2750
+#: src/lib/settingCopy.generated.ts:2767
 msgid "area.Open Stack admin"
 msgstr "Open Stack admin"
 
@@ -27718,8 +27809,8 @@ msgid "Open your coding chats"
 msgstr "Open your coding chats"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:84
-#: src/shell/pages/settings/SettingsAreaPage.tsx:96
+#: src/shell/pages/settings/SettingsAreaPage.tsx:85
+#: src/shell/pages/settings/SettingsAreaPage.tsx:97
 msgid "Open your settings"
 msgstr "Open your settings"
 
@@ -27899,7 +27990,7 @@ msgid "Other running timers"
 msgstr "Other running timers"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2751
+#: src/lib/settingCopy.generated.ts:2768
 msgid "area.Other services"
 msgstr "Other services"
 
@@ -27982,7 +28073,7 @@ msgid "Overview"
 msgstr "Overview"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2752
+#: src/lib/settingCopy.generated.ts:2769
 msgid "area.Overview"
 msgstr "Overview"
 
@@ -28150,7 +28241,7 @@ msgstr "Passed"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:216
-#: src/shell/pages/settings/SettingsAreaPage.tsx:198
+#: src/shell/pages/settings/SettingsAreaPage.tsx:202
 #: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/pages/SignInPage.tsx:111
 msgid "Password"
@@ -28277,12 +28368,12 @@ msgid "People"
 msgstr "People"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2753
+#: src/lib/settingCopy.generated.ts:2770
 msgid "area.People"
 msgstr "People"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2754
+#: src/lib/settingCopy.generated.ts:2771
 msgid "area.People and safety"
 msgstr "People and safety"
 
@@ -28369,7 +28460,7 @@ msgid "Performance"
 msgstr "Performance"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2755
+#: src/lib/settingCopy.generated.ts:2772
 msgid "area.Performance"
 msgstr "Performance"
 
@@ -28383,7 +28474,7 @@ msgstr "Permissions"
 #: src/apps/settings/ComputersAdmin.tsx:105
 #: src/apps/settings/SiteBlocksSection.tsx:51
 #: src/apps/trackers/TrackerList.tsx:18
-#: src/shell/pages/StoragePage.tsx:194
+#: src/shell/pages/StoragePage.tsx:203
 msgid "Person"
 msgstr "Person"
 
@@ -28436,7 +28527,7 @@ msgid "setting.persona.active_id.label"
 msgstr "Personality"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2756
+#: src/lib/settingCopy.generated.ts:2773
 msgid "area.Personality"
 msgstr "Personality"
 
@@ -28934,7 +29025,7 @@ msgid "setting.access.tier.max.option_label.pictures"
 msgstr "Pictures"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2757
+#: src/lib/settingCopy.generated.ts:2774
 msgid "area.Pictures"
 msgstr "Pictures"
 
@@ -28944,7 +29035,7 @@ msgid "setting.resources.strict.image.label"
 msgstr "Pictures always go first"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2758
+#: src/lib/settingCopy.generated.ts:2775
 msgid "area.Pictures and styles"
 msgstr "Pictures and styles"
 
@@ -29015,7 +29106,7 @@ msgid "Pin"
 msgstr "Pin"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:198
+#: src/shell/pages/settings/SettingsAreaPage.tsx:202
 #: src/shell/pages/settings/settingsViews.tsx:82
 msgid "PIN"
 msgstr "PIN"
@@ -29107,7 +29198,7 @@ msgid "setting.household.places.enabled.label"
 msgstr "Place search on OpenStreetMap"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2759
+#: src/lib/settingCopy.generated.ts:2776
 msgid "area.Places"
 msgstr "Places"
 
@@ -29327,7 +29418,7 @@ msgid "setting.household.plex.url.label"
 msgstr "Plex address"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2760
+#: src/lib/settingCopy.generated.ts:2777
 msgid "area.Plex and Overseerr"
 msgstr "Plex and Overseerr"
 
@@ -29389,6 +29480,11 @@ msgid "setting.podcasts.skip.explainer.dismissed.label"
 msgstr "Podcast skip explainer seen"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2778
+msgid "area.Podcast skipping"
+msgstr "Podcast skipping"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:87
 msgid "setting.audio.speed.podcast.label"
 msgstr "Podcast speed"
@@ -29404,7 +29500,7 @@ msgid "setting.topics.teen.risk.option_label.redirect"
 msgstr "Point to a trusted adult or doctor"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2761
+#: src/lib/settingCopy.generated.ts:2779
 msgid "area.Port"
 msgstr "Port"
 
@@ -29685,7 +29781,7 @@ msgid "Privacy"
 msgstr "Privacy"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2762
+#: src/lib/settingCopy.generated.ts:2780
 msgid "area.Privacy and memory"
 msgstr "Privacy and memory"
 
@@ -29711,7 +29807,7 @@ msgid "Profile"
 msgstr "Profile"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2763
+#: src/lib/settingCopy.generated.ts:2781
 msgid "area.Profile"
 msgstr "Profile"
 
@@ -30032,6 +30128,11 @@ msgid "setting.unprompted.dial.option_label.quiet"
 msgstr "Quiet"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2782
+msgid "area.Quiet hours"
+msgstr "Quiet hours"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1175
 msgid "setting.household.quiet_hours.from.help"
 msgstr "Quiet hours begin at 9:00 pm by default. Safety alarms always override quiet hours."
@@ -30338,6 +30439,11 @@ msgid "Reading changed"
 msgstr "Reading changed"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2783
+msgid "area.Reading help"
+msgstr "Reading help"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:790
 msgid "setting.ease.reading_level.label"
 msgstr "Reading level"
@@ -30613,7 +30719,7 @@ msgid "setting.reference.download.when.label"
 msgstr "Reference download time"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2764
+#: src/lib/settingCopy.generated.ts:2784
 msgid "area.Reference library"
 msgstr "Reference library"
 
@@ -30831,7 +30937,7 @@ msgid "Remove {name} from favorites"
 msgstr "Remove {name} from favorites"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:213
+#: src/shell/pages/StoragePage.tsx:222
 msgid "Remove {name} from selection"
 msgstr "Remove {name} from selection"
 
@@ -31120,7 +31226,7 @@ msgid "Repairs"
 msgstr "Repairs"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2765
+#: src/lib/settingCopy.generated.ts:2785
 msgid "area.Repairs"
 msgstr "Repairs"
 
@@ -31357,7 +31463,7 @@ msgid "Resolved {date}"
 msgstr "Resolved {date}"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2766
+#: src/lib/settingCopy.generated.ts:2786
 msgid "area.Resources"
 msgstr "Resources"
 
@@ -31411,7 +31517,7 @@ msgid "setting.host.guard.mode.label"
 msgstr "Restart the Mac when it stops responding"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2767
+#: src/lib/settingCopy.generated.ts:2787
 msgid "area.Restart, check, and repair."
 msgstr "Restart, check, and repair."
 
@@ -31858,7 +31964,7 @@ msgid "Robot"
 msgstr "Robot"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2768
+#: src/lib/settingCopy.generated.ts:2788
 msgid "area.Robot"
 msgstr "Robot"
 
@@ -31958,7 +32064,7 @@ msgid "Robot pages"
 msgstr "Robot pages"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2769
+#: src/lib/settingCopy.generated.ts:2789
 msgid "area.Robot password"
 msgstr "Robot password"
 
@@ -31981,7 +32087,7 @@ msgid "Robot settings"
 msgstr "Robot settings"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2770
+#: src/lib/settingCopy.generated.ts:2790
 msgid "area.Robot settings"
 msgstr "Robot settings"
 
@@ -32056,7 +32162,7 @@ msgid "setting.home.robots.enabled.label"
 msgstr "Robots"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2771
+#: src/lib/settingCopy.generated.ts:2791
 msgid "area.Robots"
 msgstr "Robots"
 
@@ -32090,7 +32196,7 @@ msgstr "Rock"
 #: src/apps/people/NewPersonForm.tsx:109
 #: src/apps/settings/PersonAccessEditor.tsx:61
 #: src/shell/pages/EnginesPage.tsx:38
-#: src/shell/pages/StoragePage.tsx:194
+#: src/shell/pages/StoragePage.tsx:203
 msgid "Role"
 msgstr "Role"
 
@@ -32171,7 +32277,7 @@ msgid "Routines"
 msgstr "Routines"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2772
+#: src/lib/settingCopy.generated.ts:2792
 msgid "area.Routines"
 msgstr "Routines"
 
@@ -32650,7 +32756,7 @@ msgid "Saved copies"
 msgstr "Saved copies"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:223
+#: src/shell/pages/StoragePage.tsx:232
 msgid "Saved copies of weather, news and other things Home looked up online. Your own chats, memories and the news shelf stay. Home will fetch cleared data again the next time someone asks."
 msgstr "Saved copies of weather, news and other things Home looked up online. Your own chats, memories and the news shelf stay. Home will fetch cleared data again the next time someone asks."
 
@@ -32660,7 +32766,7 @@ msgid "Saved copies of weather, news and other things Home looked up online. You
 msgstr "Saved copies of weather, news and other things Home looked up online. Your own chats, memories and the news shelf stay. Home will fetch it again the next time someone asks."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:227
+#: src/shell/pages/StoragePage.tsx:236
 msgid "Saved data by source"
 msgstr "Saved data by source"
 
@@ -32705,7 +32811,7 @@ msgid "Saved on this device. It plays here without a connection."
 msgstr "Saved on this device. It plays here without a connection."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:221
+#: src/shell/pages/StoragePage.tsx:230
 msgid "Saved online data"
 msgstr "Saved online data"
 
@@ -33072,7 +33178,7 @@ msgid "Search"
 msgstr "Search"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2773
+#: src/lib/settingCopy.generated.ts:2793
 msgid "area.Search"
 msgstr "Search"
 
@@ -33081,6 +33187,11 @@ msgstr "Search"
 #: src/shell/pages/PackageAppPage.tsx:326
 msgid "Search {name}"
 msgstr "Search {name}"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2794
+msgid "area.Search advanced"
+msgstr "Search advanced"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:211
@@ -33093,12 +33204,12 @@ msgid "setting.engines.embed.choice.label"
 msgstr "Search and memory"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2774
+#: src/lib/settingCopy.generated.ts:2795
 msgid "area.Search and memory"
 msgstr "Search and memory"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2775
+#: src/lib/settingCopy.generated.ts:2796
 msgid "area.Search and web"
 msgstr "Search and web"
 
@@ -33465,7 +33576,7 @@ msgid "Select"
 msgstr "Select"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:213
+#: src/shell/pages/StoragePage.tsx:222
 msgid "Select {name}"
 msgstr "Select {name}"
 
@@ -33653,7 +33764,7 @@ msgid "Sending…"
 msgstr "Sending…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:188
+#: src/shell/pages/settings/SettingsSectionContent.tsx:187
 msgid "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 msgstr "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text."
 
@@ -33678,7 +33789,7 @@ msgid "setting.health.keep_warm.does"
 msgstr "Sends a tiny test message every few minutes so replies start fast."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2776
+#: src/lib/settingCopy.generated.ts:2797
 msgid "area.Sensitive subjects with teen controls"
 msgstr "Sensitive subjects with teen controls"
 
@@ -33719,7 +33830,12 @@ msgid "setting.coding.session_idle_minutes.label"
 msgstr "Session idle cap (minutes)"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2777
+#: src/lib/settingCopy.generated.ts:2798
+msgid "area.Session limits"
+msgstr "Session limits"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2799
 msgid "area.Session lock"
 msgstr "Session lock"
 
@@ -34191,7 +34307,7 @@ msgid "Settings"
 msgstr "Settings"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2778
+#: src/lib/settingCopy.generated.ts:2800
 msgid "area.Settings"
 msgstr "Settings"
 
@@ -34285,7 +34401,7 @@ msgid "Shared"
 msgstr "Shared"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:85
+#: src/shell/pages/StoragePage.tsx:94
 msgid "Shared by people no longer here"
 msgstr "Shared by people no longer here"
 
@@ -34299,11 +34415,6 @@ msgstr "shared with {count, plural, one {# person} other {# people}}"
 #: src/apps/settings/WithoutAsking.tsx:71
 msgid "sharing companions"
 msgstr "sharing companions"
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2779
-msgid "area.Sharing the computer"
-msgstr "Sharing the computer"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:30
@@ -34366,11 +34477,6 @@ msgid "Show {count} up-to-date items"
 msgstr "Show {count} up-to-date items"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:255
-msgid "Show {length} advanced settings"
-msgstr "Show {length} advanced settings"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsHomePage.tsx:85
 msgid "Show {n} more"
 msgstr "Show {n} more"
@@ -34419,6 +34525,11 @@ msgstr "Show all folders"
 #: src/apps/code/SessionList.tsx:73
 msgid "Show archived ({count})"
 msgstr "Show archived ({count})"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2801
+msgid "area.Show by show"
+msgstr "Show by show"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:2069
@@ -34835,7 +34946,7 @@ msgid "Signed in. The list is up to date."
 msgstr "Signed in. The list is up to date."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2780
+#: src/lib/settingCopy.generated.ts:2802
 msgid "area.Signed-in devices"
 msgstr "Signed-in devices"
 
@@ -34968,7 +35079,7 @@ msgid "Skill saved."
 msgstr "Skill saved."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2781
+#: src/lib/settingCopy.generated.ts:2803
 msgid "area.Skills"
 msgstr "Skills"
 
@@ -36013,7 +36124,7 @@ msgid "Stack is offline. Retry to reload this show summary."
 msgstr "Stack is offline. Retry to reload this show summary."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2782
+#: src/lib/settingCopy.generated.ts:2804
 msgid "area.Stack version"
 msgstr "Stack version"
 
@@ -36405,7 +36516,7 @@ msgid "Status"
 msgstr "Status"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2783
+#: src/lib/settingCopy.generated.ts:2805
 msgid "area.Status"
 msgstr "Status"
 
@@ -36768,7 +36879,8 @@ msgstr "Stopwatch running"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:27
 #: src/shell/pageHeaderTitle.tsx:101
-#: src/shell/pages/StoragePage.tsx:121
+#: src/shell/pages/StoragePage.tsx:65
+#: src/shell/pages/StoragePage.tsx:130
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
@@ -36777,7 +36889,7 @@ msgid "Storage"
 msgstr "Storage"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2784
+#: src/lib/settingCopy.generated.ts:2806
 msgid "area.Storage"
 msgstr "Storage"
 
@@ -36792,7 +36904,7 @@ msgid "setting.household.storage.url.label"
 msgstr "Storage address"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2785
+#: src/lib/settingCopy.generated.ts:2807
 msgid "area.Storage and backups"
 msgstr "Storage and backups"
 
@@ -36802,7 +36914,7 @@ msgid "Storage and backups"
 msgstr "Storage and backups"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2786
+#: src/lib/settingCopy.generated.ts:2808
 msgid "area.Storage and files"
 msgstr "Storage and files"
 
@@ -36817,12 +36929,17 @@ msgid "Storage did not load. Check your connection, then try again."
 msgstr "Storage did not load. Check your connection, then try again."
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2809
+msgid "area.Storage limits"
+msgstr "Storage limits"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1178
 msgid "setting.household.storage.login.label"
 msgstr "Storage sign-in"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:198
+#: src/shell/pages/StoragePage.tsx:207
 msgid "Storage usage by person"
 msgstr "Storage usage by person"
 
@@ -37007,7 +37124,7 @@ msgid "Styles"
 msgstr "Styles"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2787
+#: src/lib/settingCopy.generated.ts:2810
 msgid "area.Styles"
 msgstr "Styles"
 
@@ -37116,7 +37233,7 @@ msgid "Synth actions"
 msgstr "Synth actions"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2788
+#: src/lib/settingCopy.generated.ts:2811
 msgid "area.Synth controls"
 msgstr "Synth controls"
 
@@ -37139,7 +37256,7 @@ msgid "Synths"
 msgstr "Synths"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2789
+#: src/lib/settingCopy.generated.ts:2812
 msgid "area.Synths"
 msgstr "Synths"
 
@@ -37164,7 +37281,7 @@ msgid "setting.ui.appearance.option_label.system"
 msgstr "System"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2790
+#: src/lib/settingCopy.generated.ts:2813
 msgid "area.System"
 msgstr "System"
 
@@ -37377,7 +37494,7 @@ msgid "Teen protections are on."
 msgstr "Teen protections are on."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2791
+#: src/lib/settingCopy.generated.ts:2814
 msgid "area.Teens"
 msgstr "Teens"
 
@@ -37393,7 +37510,7 @@ msgid "Teens and children"
 msgstr "Teens and children"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2792
+#: src/lib/settingCopy.generated.ts:2815
 msgid "area.Telegram"
 msgstr "Telegram"
 
@@ -37616,7 +37733,7 @@ msgid "setting.coding.person.terminal.label"
 msgstr "Terminal"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2793
+#: src/lib/settingCopy.generated.ts:2816
 msgid "area.Terminal"
 msgstr "Terminal"
 
@@ -37970,8 +38087,8 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/status/StatusComponents.tsx:125
 #: src/shell/pages/StatusPage.tsx:101
 #: src/shell/pages/StorageMove.tsx:92
-#: src/shell/pages/StoragePage.tsx:202
-#: src/shell/pages/StoragePage.tsx:222
+#: src/shell/pages/StoragePage.tsx:211
+#: src/shell/pages/StoragePage.tsx:231
 #: src/shell/pages/UpdatesPage.tsx:270
 #: src/shell/pages/UpdatesPage.tsx:303
 #: src/shell/pages/UpdatesPage.tsx:306
@@ -40304,7 +40421,7 @@ msgid "This conversation"
 msgstr "This conversation"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2794
+#: src/lib/settingCopy.generated.ts:2817
 msgid "area.This device"
 msgstr "This device"
 
@@ -40344,7 +40461,7 @@ msgid "failure.ask_form.stale"
 msgstr "This form has expired or was already sent. Ask me again to get a new form."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:216
+#: src/shell/pages/StoragePage.tsx:225
 msgid "This frees {size}. Models can be installed again, and caches rebuild when needed."
 msgstr "This frees {size}. Models can be installed again, and caches rebuild when needed."
 
@@ -41020,6 +41137,11 @@ msgid "Took back the allowance for {target}"
 msgstr "Took back the allowance for {target}"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2818
+msgid "area.Tool limits"
+msgstr "Tool limits"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:83
 #: src/shell/pages/MusicWorkspacePage.tsx:157
 #: src/shell/pages/MusicWorkspacePage.tsx:157
@@ -41027,7 +41149,7 @@ msgid "Tools"
 msgstr "Tools"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2795
+#: src/lib/settingCopy.generated.ts:2819
 msgid "area.Tools"
 msgstr "Tools"
 
@@ -41048,7 +41170,7 @@ msgid "Tools using it will no longer connect to Home."
 msgstr "Tools using it will no longer connect to Home."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:194
+#: src/shell/pages/StoragePage.tsx:203
 msgid "Top kind"
 msgstr "Top kind"
 
@@ -41224,7 +41346,7 @@ msgid "Translating to {language}"
 msgstr "Translating to {language}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:169
+#: src/shell/pages/StoragePage.tsx:178
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:33
 msgid "Trash"
@@ -41561,7 +41683,7 @@ msgid "Turn these off"
 msgstr "Turn these off"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsRenderer.tsx:182
+#: src/shell/pages/settings/SettingsRenderer.tsx:180
 msgid "Turn this feature off?"
 msgstr "Turn this feature off?"
 
@@ -42258,12 +42380,12 @@ msgid "Updates"
 msgstr "Updates"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2796
+#: src/lib/settingCopy.generated.ts:2820
 msgid "area.Updates"
 msgstr "Updates"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2797
+#: src/lib/settingCopy.generated.ts:2821
 msgid "area.Updates and repairs"
 msgstr "Updates and repairs"
 
@@ -42360,6 +42482,11 @@ msgstr "Urgent"
 #: src/apps/settings/RobotActions.tsx:53
 msgid "Urgent"
 msgstr "Urgent"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2822
+msgid "area.Usage and sharing"
+msgstr "Usage and sharing"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceLibraryBrowser.tsx:106
@@ -42617,7 +42744,7 @@ msgid "Use your emergency kit key and a backup file."
 msgstr "Use your emergency kit key and a backup file."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StoragePage.tsx:194
+#: src/shell/pages/StoragePage.tsx:203
 msgid "Used"
 msgstr "Used"
 
@@ -42655,7 +42782,7 @@ msgid "Users"
 msgstr "Users"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2798
+#: src/lib/settingCopy.generated.ts:2823
 msgid "area.Users"
 msgstr "Users"
 
@@ -42889,7 +43016,7 @@ msgid "setting.access.tier.max.option_label.video"
 msgstr "Videos"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2799
+#: src/lib/settingCopy.generated.ts:2824
 msgid "area.Videos"
 msgstr "Videos"
 
@@ -43020,7 +43147,7 @@ msgid "setting.robot.voice.id.label"
 msgstr "Voice"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2800
+#: src/lib/settingCopy.generated.ts:2825
 msgid "area.Voice"
 msgstr "Voice"
 
@@ -43050,7 +43177,7 @@ msgid "Voice cloning will no longer be able to use this token."
 msgstr "Voice cloning will no longer be able to use this token."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2801
+#: src/lib/settingCopy.generated.ts:2826
 msgid "area.Voice commands"
 msgstr "Voice commands"
 
@@ -43106,7 +43233,7 @@ msgid "setting.person.voice_print.enrollment.title"
 msgstr "Voice print enrollment"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2802
+#: src/lib/settingCopy.generated.ts:2827
 msgid "area.Voice print enrollment"
 msgstr "Voice print enrollment"
 
@@ -43136,6 +43263,11 @@ msgid "setting.voice.tone_hints.label"
 msgstr "Voice tone hints"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2828
+msgid "area.Voice tuning"
+msgstr "Voice tuning"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:20
 #: src/shell/pages/MusicVoiceCreate.tsx:96
 msgid "Voiceover"
@@ -43151,7 +43283,7 @@ msgid "Voices"
 msgstr "Voices"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2803
+#: src/lib/settingCopy.generated.ts:2829
 msgid "area.Voices"
 msgstr "Voices"
 
@@ -43358,7 +43490,7 @@ msgid "setting.engines.wakeword.choice.label"
 msgstr "Wake word"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2804
+#: src/lib/settingCopy.generated.ts:2830
 msgid "area.Wake word"
 msgstr "Wake word"
 
@@ -43480,12 +43612,12 @@ msgid "Web search"
 msgstr "Web search"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2805
+#: src/lib/settingCopy.generated.ts:2831
 msgid "area.Web search"
 msgstr "Web search"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2806
+#: src/lib/settingCopy.generated.ts:2832
 msgid "area.Web search and memory settings"
 msgstr "Web search and memory settings"
 
@@ -43669,7 +43801,7 @@ msgid "What column {number} holds"
 msgstr "What column {number} holds"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2808
+#: src/lib/settingCopy.generated.ts:2834
 msgid "area.What connects to the internet"
 msgstr "What connects to the internet"
 
@@ -43684,12 +43816,22 @@ msgid "What does the robot have?"
 msgstr "What does the robot have?"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StoragePage.tsx:67
+msgid "What each library keeps"
+msgstr "What each library keeps"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2835
+msgid "area.What each library keeps"
+msgstr "What each library keeps"
+
+#. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:135
 msgid "What gets installed"
 msgstr "What gets installed"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2807
+#: src/lib/settingCopy.generated.ts:2833
 msgid "area.What Home may notice"
 msgstr "What Home may notice"
 
@@ -43704,7 +43846,7 @@ msgid "What is being made, what finished and what needs a look."
 msgstr "What is being made, what finished and what needs a look."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2809
+#: src/lib/settingCopy.generated.ts:2836
 msgid "area.What is doing the work behind the scenes?"
 msgstr "What is doing the work behind the scenes?"
 
@@ -43714,12 +43856,12 @@ msgid "What is done so far is lost."
 msgstr "What is done so far is lost."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2810
+#: src/lib/settingCopy.generated.ts:2837
 msgid "area.What is downloading, and can I pause or stop it?"
 msgstr "What is downloading, and can I pause or stop it?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2811
+#: src/lib/settingCopy.generated.ts:2838
 msgid "area.What is it doing right now?"
 msgstr "What is it doing right now?"
 
@@ -43734,12 +43876,12 @@ msgid "What is on stage"
 msgstr "What is on stage"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2812
+#: src/lib/settingCopy.generated.ts:2839
 msgid "area.What is the hosted browser doing, and do you want to take over?"
 msgstr "What is the hosted browser doing, and do you want to take over?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2813
+#: src/lib/settingCopy.generated.ts:2840
 msgid "area.What is using my disks?"
 msgstr "What is using my disks?"
 
@@ -43754,7 +43896,7 @@ msgid "What it did without asking"
 msgstr "What it did without asking"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2814
+#: src/lib/settingCopy.generated.ts:2841
 msgid "area.What it may do without asking"
 msgstr "What it may do without asking"
 
@@ -44210,7 +44352,7 @@ msgid "Where the engine runs"
 msgstr "Where the engine runs"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2815
+#: src/lib/settingCopy.generated.ts:2842
 msgid "area.Where the Stack keeps its files, and how full each drive is."
 msgstr "Where the Stack keeps its files, and how full each drive is."
 
@@ -44300,12 +44442,12 @@ msgid "setting.person.quiet_hours.days.does"
 msgstr "Which days your own quiet hours start."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2817
+#: src/lib/settingCopy.generated.ts:2844
 msgid "area.Which features are on, and which model does each one use?"
 msgstr "Which features are on, and which model does each one use?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2816
+#: src/lib/settingCopy.generated.ts:2843
 msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 msgstr "Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 
@@ -44350,7 +44492,7 @@ msgid "setting.generation.picture_quick_model.help"
 msgstr "Which model makes Quick pictures. ERNIE follows your words closely. FLUX.2 Klein also changes pictures and is the backup. If the one you pick is not on this computer, Quick uses the other."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2818
+#: src/lib/settingCopy.generated.ts:2845
 msgid "area.Which model terms have been accepted?"
 msgstr "Which model terms have been accepted?"
 
@@ -44441,7 +44583,7 @@ msgid "Who answers: {name}"
 msgstr "Who answers: {name}"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2819
+#: src/lib/settingCopy.generated.ts:2846
 msgid "area.Who can code"
 msgstr "Who can code"
 
@@ -44545,7 +44687,7 @@ msgid "Who is {name} for?"
 msgstr "Who is {name} for?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2820
+#: src/lib/settingCopy.generated.ts:2847
 msgid "area.Who is connected"
 msgstr "Who is connected"
 
@@ -45183,7 +45325,7 @@ msgid "you"
 msgstr "you"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2821
+#: src/lib/settingCopy.generated.ts:2848
 msgid "area.You"
 msgstr "You"
 
@@ -45633,7 +45775,7 @@ msgid "Your computers"
 msgstr "Your computers"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2822
+#: src/lib/settingCopy.generated.ts:2849
 msgid "area.Your connections"
 msgstr "Your connections"
 
@@ -45688,7 +45830,7 @@ msgid "Your current text stays in history."
 msgstr "Your current text stays in history."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2823
+#: src/lib/settingCopy.generated.ts:2850
 msgid "area.Your data"
 msgstr "Your data"
 
@@ -45779,6 +45921,11 @@ msgstr "Your key is ready"
 #: src/apps/setup/SetupWizard.tsx:488
 msgid "Your key. Save it now; Home will show it only once."
 msgstr "Your key. Save it now; Home will show it only once."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2851
+msgid "area.Your keys"
+msgstr "Your keys"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53

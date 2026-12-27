@@ -17,6 +17,7 @@ import { listActivePeople } from "./access";
 import { listDevicesByKind } from "./devices";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { areWakewordAssetsInstalled } from "./wakewordAssets";
+import { HOME_SUB_PAGES } from "./settingsSubPages";
 import type { PersonRow } from "@/types";
 
 const ROLE_LADDER: readonly Role[] = ["owner", "admin", "adult", "teen", "child", "guest"];
@@ -33,7 +34,7 @@ export function getSettingsAreas(): AreasFile {
     const appsSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "connections");
     const page = (id: string) => appsSection?.pages?.find((candidate) => candidate.id === id);
     for (const card of [
-      { label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", tab: "integrations", collapsed: true },
+      { label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", tab: "integrations" },
       { label: "Your connections", group: "person.integrations", scope: "person", tab: "integrations" },
     ]) {
       if (page("mail-calendar") && !page("mail-calendar")!.cards?.some((existing) => existing.group === card.group)) {
@@ -90,6 +91,10 @@ export function getSettingsAreas(): AreasFile {
     addPageCard("assistant", "personality", "Companion tone", "household.chat", "household");
     addPageCard("privacy-memory", "memories", "Memory", "person.memory", "person", "guest");
     addPageCard("connections", "mail-calendar", "Your connections", "person.integrations", "person", "guest");
+    for (const [sectionId, extra] of Object.entries(HOME_SUB_PAGES)) {
+      const target = section(sectionId);
+      if (target) target.pages = [...(target.pages ?? []), ...structuredClone(extra.filter((added) => !target.pages?.some((existing) => existing.id === added.id)))];
+    }
     // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
     if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
       id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],
