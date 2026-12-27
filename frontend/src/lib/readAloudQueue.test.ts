@@ -200,15 +200,74 @@ describe("createReadAloudQueue", () => {
     expect(ends).toEqual(["cancelled", "finished"]);
   });
 
-  test("a rejected done that was not aborted reports error", async () => {
-    const { player, playbacks } = makeFakePlayer();
+  test("a failed sentence is retried once, then skipped, and the read goes on", async () => {
+    const { player, spoken, playbacks } = makeFakePlayer();
     const queue = createReadAloudQueue(player);
     const ends: string[] = [];
     queue.start("Boom. Next.", (reason) => ends.push(reason));
     at(playbacks, 0).reject(new Error("voice failed"));
     await tick();
+    expect(spoken).toEqual(["Boom.", "Boom."]);
+    at(playbacks, 1).reject(new Error("voice failed"));
+    await tick();
+    expect(spoken).toEqual(["Boom.", "Boom.", "Next."]);
+    at(playbacks, 2).resolve();
+    await tick();
+    expect(ends).toEqual(["finished"]);
+  });
+
+  test("when no sentence plays at all the read ends with error", async () => {
+    const { player, playbacks } = makeFakePlayer();
+    const queue = createReadAloudQueue(player);
+    const ends: string[] = [];
+    queue.start("Boom.", (reason) => ends.push(reason));
+    at(playbacks, 0).reject(new Error("voice failed"));
+    await tick();
+    at(playbacks, 1).reject(new Error("voice failed"));
+    await tick();
     expect(ends).toEqual(["error"]);
     expect(queue.getSnapshot()).toBeNull();
+  });
+
+  test("a retry keeps a paused read paused", async () => {
+    const { player, playbacks } = makeFakePlayer();
+    const queue = createReadAloudQueue(player);
+    queue.start("Boom. Next.");
+    queue.pause();
+    at(playbacks, 0).reject(new Error("voice failed"));
+    await tick();
+    expect(at(playbacks, 1).pauseCalls).toBe(1);
+    expect(queue.getSnapshot()?.phase).toBe("paused");
+  });
+
+  test("fetches two sentences ahead, reuses them, and fetches again for a retry", async () => {
+    const { player, playbacks } = makeFakePlayer();
+    const loads: string[] = [];
+    const clips: Array<Promise<Blob> | undefined> = [];
+    const signals: AbortSignal[] = [];
+    const play = player.play;
+    const queue = createReadAloudQueue({
+      load(sentence, signal) {
+        loads.push(sentence);
+        signals.push(signal);
+        return Promise.resolve(new Blob([sentence]));
+      },
+      play(sentence, signal, voice, clip) {
+        clips.push(clip);
+        return play(sentence, signal, voice);
+      },
+    });
+    queue.start("One. Two. Three. Four. Five.");
+    expect(loads).toEqual(["One.", "Two.", "Three."]);
+    at(playbacks, 0).resolve();
+    await tick();
+    expect(loads).toEqual(["One.", "Two.", "Three.", "Four."]);
+    expect(await (await clips[1])?.text()).toBe("Two.");
+    at(playbacks, 1).reject(new Error("bad clip"));
+    await tick();
+    expect(loads).toEqual(["One.", "Two.", "Three.", "Four.", "Two."]);
+    queue.stop();
+    expect(signals.slice(2).every((s) => s.aborted)).toBe(true);
   });
 
   test("subscribe notifies listeners and unsubscribes", () => {
