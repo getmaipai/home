@@ -118,7 +118,7 @@ import { useTabItem } from "@/shell/tabIdentity";
 import { useChatVoiceTurnState } from "@/apps/chat/useChatVoiceTurnState";
 import { ChatColumnControlContext } from "@/apps/chat/chatColumnControl";
 import { useDrawerSections } from "@/shell/drawerSections";
-import { CHAT_COLUMN_ID, CHAT_SETTINGS_PATH, chatColumnSheetContent, chatDrawerGroups, chatColumnShortcutLabel, searchableThreadsFor, useChatColumn, useChatThreadListState } from "@/shell/pages/ChatColumn";
+import { CHAT_COLUMN_ID, CHAT_SETTINGS_PATH, chatColumnSheetFor, chatDrawerGroups, chatColumnShortcutLabel, searchableThreadsFor, useChatColumn, useChatThreadListState } from "@/shell/pages/ChatColumn";
 import { INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
 import { useNotificationsQuery } from "@/shell/NotificationBell";
 import { companionPaneLayout } from "@/shell/companionPaneLayout";
@@ -2197,7 +2197,7 @@ export function ChatPage({ person }: { person: Roster }) {
           </div>
         </div>
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <SheetContent {...chatColumnSheetContent}>
+          <SheetContent {...chatColumnSheetFor(chatColumnBreakpoint.width)}>
             {/* eslint-disable-next-line shadcn/no-restyle -- sr-only hides the header visually while keeping it accessible */}
             <SheetHeader className="sr-only">
               <SheetTitle>{i18n._({ id: "Conversations", message: "Conversations" })}</SheetTitle>

@@ -21,7 +21,7 @@ import { useCodeFilteredList } from "./codeFilteredList";
 import { SessionView } from "./SessionView";
 import { useCodeAttention } from "./useCodeAttention";
 import { codeErrorLine } from "./codeShared";
-import { chatColumnSheetContent, useChatColumn } from "@/shell/pages/ChatColumn";
+import { chatColumnSheetFor, useChatColumn } from "@/shell/pages/ChatColumn";
 import { registerSidebarToggleShortcut } from "@/shell/pages/chatShortcuts";
 import { useCodeRedirectSetting } from "@/shell/codeRedirect";
 import { useAppsQuery } from "@/shell/useAppCatalog";
@@ -107,7 +107,7 @@ export function CodePage() {
       {body}
     </div>
     {phone && !filteredOn ? <Sheet open={column.sheetOpen} onOpenChange={column.setSheetOpen}>
-      <SheetContent {...chatColumnSheetContent}>
+      <SheetContent {...chatColumnSheetFor(breakpoint.width)}>
         <SheetHeader className="sr-only">
           <SheetTitle>{i18n._({ id: "Sessions", message: "Sessions" })}</SheetTitle>
           <SheetDescription>{i18n._({ id: "Your coding sessions", message: "Your coding sessions" })}</SheetDescription>
