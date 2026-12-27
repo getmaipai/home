@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { areaText } from "@/lib/settingCopy";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
@@ -192,7 +193,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   }
   // A third segment names a page under a page: a robot's, or Profile's. Anything else goes back up.
   const subPages = detailId && active?.id === "devices"
-    ? [{ id: "overview", label: i18n._({ id: "Overview", message: "Overview" }) }, { id: "behavior", label: i18n._({ id: "Behavior", message: "Behavior" }) }, { id: "access", label: i18n._({ id: "Access", message: "Access" }) }]
+    ? [{ id: "overview", label: areaText("Overview") }, { id: "behavior", label: areaText("Behavior") }, { id: "access", label: areaText("Access") }]
     : active?.id === "account" && activePage?.id === "profile"
       ? [{ id: "pin", label: i18n._({ id: "PIN", message: "PIN" }) }, { id: "password", label: i18n._({ id: "Password", message: "Password" }) }]
       : [];

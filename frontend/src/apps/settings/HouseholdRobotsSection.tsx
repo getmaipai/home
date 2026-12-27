@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { areaText } from "@/lib/settingCopy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -146,9 +147,9 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
     return () => { active = false; };
   }, [device.id, device.lastSeenAt]);
   const pages = [
-    { id: "overview", label: i18n._({ id: "Overview", message: "Overview" }) },
-    { id: "behaviour", slug: "behavior", label: i18n._({ id: "Behavior", message: "Behavior" }) },
-    { id: "access", label: i18n._({ id: "Access", message: "Access" }) },
+    { id: "overview", label: areaText("Overview") },
+    { id: "behaviour", slug: "behavior", label: areaText("Behavior") },
+    { id: "access", label: areaText("Access") },
   ];
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => { top.current?.scrollIntoView?.({ block: "start" }); }, []);
