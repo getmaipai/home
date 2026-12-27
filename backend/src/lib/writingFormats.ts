@@ -163,6 +163,13 @@ export function fetchedSkill(outcomes: readonly ToolExecutionOutcome[]): { id: s
   return null;
 }
 
+/** HOME-10: the text a routine's chosen skill adds to its run, or null when there is none or the person can no longer use it (the same
+ * check chat makes), so the routine still runs without it. */
+export function routineSkillText(skillId: string, actor: PersonRow): string | null {
+  const entry = runtimeEntriesFor(actor).find((item) => item.id === skillId);
+  return entry ? runtimeSkillText(entry, actor) : null;
+}
+
 export function runWritingFormatTool(input: { args: Record<string, unknown>; callId: string; actor?: PersonRow; trySkill?: TrySkill; canCorrect?: boolean }): ToolExecutionOutcome {
   const base = { callId: input.callId, packageId: WRITING_FORMAT_TOOL_ID, via: "tool_call" as const, args: input.args };
   try {

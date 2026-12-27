@@ -34771,8 +34771,10 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/library/appPresentation.ts:10
+#: src/apps/reminders/TaskSchedulesView.tsx:35
+#: src/apps/reminders/TaskSchedulesView.tsx:124
 msgid "Skill"
-msgstr ""
+msgstr "Habilidade"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:51
@@ -46109,3 +46111,33 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:291
 msgid "You asked for something else: {words}"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:20
+msgid "Could not change the skill."
+msgstr "Não foi possível mudar a habilidade."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:33
+msgid "No skill"
+msgstr "Sem habilidade"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:126
+msgid "Skill for task: {what}"
+msgstr "Habilidade para a tarefa: {what}"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:103
+msgid "Skill for this task"
+msgstr "Habilidade para esta tarefa"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:35
+msgid "Skill not available"
+msgstr "Habilidade indisponível"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:101
+msgid "Use a skill"
+msgstr "Usar uma habilidade"

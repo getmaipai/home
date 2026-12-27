@@ -8,7 +8,7 @@ import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/ui/alert-dialog";
-import { api, type TurnSchedule, type TurnSchedules } from "@/lib/api";
+import { api, type RuntimeSkillRow, type TurnSchedule, type TurnSchedules } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { formatDate } from "@/lib/format";
 import { TASK_PRESETS, presetLabel } from "./taskPresets";
@@ -24,6 +24,18 @@ function whenLabel(task: TurnSchedule): string {
   return `${days} · ${task.time ?? ""}`;
 }
 
+const NO_SKILL = "none";
+
+/** HOME-10: the choices in a skill picker: none, each saved skill, and the task's own when the list no longer has it. */
+function skillChoices(value: string, skills: RuntimeSkillRow[], loaded: boolean) {
+  const gone = value !== NO_SKILL && !skills.some((skill) => skill.id === value);
+  return [
+    <SelectItem key={NO_SKILL} value={NO_SKILL}>{i18n._({ id: "No skill", message: "No skill" })}</SelectItem>,
+    ...skills.map((skill) => <SelectItem key={skill.id} value={skill.id}>{skill.name}</SelectItem>),
+    ...(gone ? [<SelectItem key={value} value={value}>{loaded ? i18n._({ id: "Skill not available", message: "Skill not available" }) : i18n._({ id: "Skill", message: "Skill" })}</SelectItem>] : []),
+  ];
+}
+
 /** SCHED-02: a message a person writes for the assistant to run at a time, on its own. */
 export function TaskSchedulesView({ data, onChanged, presets = false }: { data: TurnSchedules | undefined; onChanged: () => void; presets?: boolean }) {
   const [text, setText] = useState("");
@@ -36,12 +48,16 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
   const [grantPick, setGrantPick] = useState<GrantPick>(NO_GRANTS);
   const folders = useQuery({ queryKey: ["chat-folders", "mine"], queryFn: () => api.chatFolders(undefined, { scope: "mine" }), retry: false });
   const projects = Array.isArray(folders.data) ? folders.data : [];
+  const saved = useQuery({ queryKey: ["runtime-skills"], queryFn: api.runtimeSkills, retry: false });
+  const skills = Array.isArray(saved.data?.skills) ? saved.data.skills : [];
+  const [skillId, setSkillId] = useState(NO_SKILL);
   const create = useHubMutation({
     verb: "save the task",
-    mutationFn: () => api.createTurnSchedule({ ...(date ? { text: text.trim(), once_at: new Date(`${date}T${time}`).toISOString() } : { text: text.trim(), time, days }), ...(folderId !== "none" ? { folder_id: folderId } : {}), ...(grantsBody(grantPick) ? { grants: grantsBody(grantPick) } : {}) }),
-    onSuccess: () => { setText(""); setDate(""); setDays([]); setFolderId("none"); setGrantPick(NO_GRANTS); onChanged(); },
+    mutationFn: () => api.createTurnSchedule({ ...(date ? { text: text.trim(), once_at: new Date(`${date}T${time}`).toISOString() } : { text: text.trim(), time, days }), ...(folderId !== "none" ? { folder_id: folderId } : {}), ...(skillId !== NO_SKILL ? { skill_id: skillId } : {}), ...(grantsBody(grantPick) ? { grants: grantsBody(grantPick) } : {}) }),
+    onSuccess: () => { setText(""); setDate(""); setDays([]); setFolderId("none"); setSkillId(NO_SKILL); setGrantPick(NO_GRANTS); onChanged(); },
   });
   const cancel = useHubMutation({ verb: "cancel the task", mutationFn: (id: string) => api.cancelTurnSchedule(id), onSuccess: () => { setPending(null); onChanged(); } });
+  const changeSkill = useHubMutation({ verb: "change the skill", mutationFn: (change: { id: string; skill: string }) => api.setTurnScheduleSkill(change.id, change.skill === NO_SKILL ? null : change.skill), onSuccess: onChanged });
   const rows = data?.tasks ?? [];
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
     <header className="border-b px-4 py-4">
@@ -81,6 +97,13 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
           </SelectContent>
         </Select>
       </div> : null}
+      {skills.length > 0 ? <div className="grid gap-1">
+        <span>{i18n._({ id: "Use a skill", message: "Use a skill" })}</span>
+        <Select value={skillId} onValueChange={setSkillId}>
+          <SelectTrigger aria-label={i18n._({ id: "Skill for this task", message: "Skill for this task" })}><SelectValue /></SelectTrigger>
+          <SelectContent>{skillChoices(skillId, skills, saved.isSuccess)}</SelectContent>
+        </Select>
+      </div> : null}
       <GrantChecklist pick={grantPick} onChange={setGrantPick} />
       <div><Button type="submit" disabled={create.busy || !text.trim()}>{i18n._({ id: "Save task", message: "Save task" })}</Button></div>
     </form>
@@ -97,6 +120,13 @@ export function TaskSchedulesView({ data, onChanged, presets = false }: { data: 
           <Button variant="outline" disabled={cancel.busy} aria-label={i18n._({ id: "Delete task: {what}", message: "Delete task: {what}", values: { what: task.text } })} onClick={() => setPending(task)}>{i18n._({ id: "Delete task", message: "Delete task" })}</Button>
         </div>
         </div>
+        {task.state !== "done" && (skills.length > 0 || task.skill_id) ? <div className="flex flex-wrap items-center gap-2">
+          <span className="text-supporting text-muted-foreground">{i18n._({ id: "Skill", message: "Skill" })}</span>
+          <Select value={task.skill_id ?? NO_SKILL} onValueChange={(skill) => void changeSkill.run({ id: task.id, skill })}>
+            <SelectTrigger aria-label={i18n._({ id: "Skill for task: {what}", message: "Skill for task: {what}", values: { what: task.text } })}><SelectValue /></SelectTrigger>
+            <SelectContent>{skillChoices(task.skill_id ?? NO_SKILL, skills, saved.isSuccess)}</SelectContent>
+          </Select>
+        </div> : null}
         {task.state === "active" ? <TaskGrantsList taskId={task.id} /> : null}
       </li>)}
     </ul>

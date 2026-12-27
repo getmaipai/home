@@ -1987,9 +1987,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/schedules/reconcile.ts` | reconcileSchedules, registerScheduleReconcile, hasActiveAutomationTasks, reconcileAllInstances, registerScheduleRecheck, __resetReconcileForTests |
 | `backend/src/lib/schedules/routineDraft.ts` | ROUTINE_DAYS, ROUTINE_MAX_ENTRIES, ROUTINE_TEXT_MAX, RoutineEntry, parseRoutineDraft, __setRoutineCompleterForTests |
 | `backend/src/lib/schedules/routinePhoto.ts` | ambiguousDate, parsePhotoFacts, resolvePhotoDates, __setRoutinePhotoReaderForTests, draftRoutineFromPhoto |
+| `backend/src/lib/schedules/routineSkill.ts` | routineSkillContextItem |
 | `backend/src/lib/schedules/routineSteps.ts` | ROUTINE_STEP_MAX, zonedInstant, planRoutine, routineCard, createRoutine |
 | `backend/src/lib/schedules/store.ts` | pendingAutomationIds, automationDeps, defaultZone, recordOf, wallClock, automationSpecOf |
-| `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, updateTurnSchedule, setTurnSchedulePaused, runTurnScheduleNow, findOwnTurnSchedule |
+| `backend/src/lib/schedules/turnSchedules.ts` | TURN_TEXT_MAX, createTurnSchedule, setTurnScheduleSkill, updateTurnSchedule, setTurnSchedulePaused, runTurnScheduleNow |
 | `backend/src/lib/schedules/unchangedGate.ts` | SIMILARITY_MIN, RESULT_TEXT_MAX, normalizeResult, resultHash, tokenOverlap, isMateriallyUnchanged |
 | `backend/src/lib/scoreJobs.ts` | scoreNotesOf, startScoreJob, resumeScoreJob |
 | `backend/src/lib/search/providers.ts` | SEARCH_PROVIDERS, runProviders, matchScore, rankGroups |

@@ -103,6 +103,7 @@ import { homeAssistantEventsHealth, readHomeAssistantEntityState, subscribeHomeA
 import type { Surface, SpeakerEvidence } from "@/lib/turnShared";
 import { speakerLine } from "@/lib/speakerLine";
 import { guidedStepContextItem } from "@/lib/guidedSessionTool";
+import { routineSkillContextItem } from "@/lib/schedules/routineSkill";
 import { SCENE_OPTIONAL_LINES, hasWeatherAlertLine, removeFirstWeatherAlertLine, findPeopleHereLine, isHomeAssistantEntityId, replaceSpeakerLine, findRobotMotionLine, countSceneWords, countWeatherSceneWords } from "@/lib/scenePromptParsing";
 
 /** MEMORY-FLOOR-01: the floor on recall()'s own composite `score`
@@ -378,6 +379,9 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // HOME-07: a running guided session in this chat tells the model which step the person is on (the tool moves it, never the words).
   const guidedItem = state.bare || state.temporary ? null : guidedStepContextItem(state.actor.id, state.conversationId);
   if (guidedItem) items.push(guidedItem);
+  // HOME-10: a scheduled run (a routine) applies the saved skill it names, if its person can still use it.
+  const skillItem = state.background?.taskId ? routineSkillContextItem(state.actor, state.background.taskId) : null;
+  if (skillItem) items.push(skillItem);
   if (state.surface === "chat" && state.deviceId) {
     const device = getDeviceById(state.deviceId);
     if (device?.kind === "robot") {
@@ -984,7 +988,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // tools block drop first. Only when the core itself cannot fit does a
     // written chat offer a new chat carrying the summary; a spoken turn
     // never hears it and answers from the message alone.
-    const core = items.filter((item) => item.source === "utterance" || item.source === "attachment" || item.source === "profile" || item.source === "roster");
+    const core = items.filter((item) => item.source === "utterance" || item.source === "attachment" || item.source === "profile" || item.source === "roster" || item.source === "skill");
   const countCore = (withSummary: boolean) => countTokens(contextToMessages([...core, ...(withSummary ? summaryItem : [])], input.utterance, state.persona, state.plan, state.signal, surfaceClass, pictureParts, false, state.topicBlock, state.robotName, state.languageLine, undefined, state.actor, !state.background, state.turnShape, state.prefixOptions));
     const withSummary = await timedCount(() => countCore(true));
     const alone = withSummary !== null && withSummary + reply <= context ? withSummary : await timedCount(() => countCore(false));

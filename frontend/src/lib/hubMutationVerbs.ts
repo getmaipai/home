@@ -17,6 +17,7 @@ const COULD_NOT: Record<string, () => string> = {
   "cancel the task": () => i18n._({ id: "Could not cancel the task.", message: "Could not cancel the task." }),
   "download this session": () => i18n._({ id: "Could not download this session.", message: "Could not download this session." }),
   "save the task": () => i18n._({ id: "Could not save the task.", message: "Could not save the task." }),
+  "change the skill": () => i18n._({ id: "Could not change the skill.", message: "Could not change the skill." }),
   "cancel the schedule": () => i18n._({ id: "Could not cancel the schedule.", message: "Could not cancel the schedule." }),
   "change the timer": () => i18n._({ id: "Could not change the timer.", message: "Could not change the timer." }),
   "change this chat's companion": () => i18n._({ id: "Could not change this chat's companion.", message: "Could not change this chat's companion." }),

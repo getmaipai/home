@@ -46111,3 +46111,33 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:291
 msgid "You asked for something else: {words}"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:20
+msgid "Could not change the skill."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:33
+msgid "No skill"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:126
+msgid "Skill for task: {what}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:103
+msgid "Skill for this task"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:35
+msgid "Skill not available"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:101
+msgid "Use a skill"
+msgstr ""

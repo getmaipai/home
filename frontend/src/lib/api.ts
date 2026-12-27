@@ -59,7 +59,7 @@ export type HouseScheduleItem = { id: string; what: string; when: string; state:
 export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[]; has_token: boolean; preset: string | null; installed: boolean | null };
 /** One row of GET /api/settings/connectors/presets: a ready-made connector shape the hub knows how to launch. */
 export type McpConnectorPreset = { key: string; name: string; launch: "supervised_stdio" | "http"; read_only: boolean; advanced: boolean; admin_only: boolean; installed: boolean; tool_allowlist: string[] };
-export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null; companion_id?: string | null };
+export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null; companion_id?: string | null; skill_id?: string | null };
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
 export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; plan: string[] | null; plan_progress: number | null; result: string | null; question: string | null; choices: { title: string; detail?: string; url: string }[]; sources: { title: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string; companion_id?: string | null; household?: "private" | "adults" | "family"; mine?: boolean; can_control?: boolean; step_times?: (string | null)[]; questions?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; step_actions?: { step: number; line: string; read_back: string }[]; house_grants?: ErrandHouseGrant[]; page_reads?: { step: number; at: string; where: string; refused: string | null }[]; updated_at?: string };
 export type ErrandHouseGrant = { id: string; kind: "house_actions"; label: string; scope: string[]; uses_left: number; uses_max: number; expires_at: string; state: "live" | "used_up" | "expired" | "revoked" };
@@ -73,7 +73,7 @@ export type TaskGrantKinds = { kinds: { kind: string; label: string; undoable: b
 export type TaskGrant = { id: string; kind: string; label: string; uses_left: number; uses_max: number; expires_at: string; scope_note: string; state: "live" | "used_up" | "expired" | "revoked" };
 export type TaskGrantUse = { id: string; grant_id: string; kind: string; summary: string; at: string; undo_id: string | null };
 export type TaskGrants = { grants: TaskGrant[]; uses: TaskGrantUse[] };
-export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[]; folder_id?: string; grants?: TaskGrantInput[] };
+export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[]; folder_id?: string; skill_id?: string; grants?: TaskGrantInput[] };
 export type HouseSchedules = { schedules: HouseScheduleItem[]; others: number | null };
 export type ComingUpItem = { id: string; kind: "alarm" | "reminder" | "timer"; text: string; at: string; total_seconds?: number };
 export type QuickTimerView = { id: string; name: string; minutes: number; position: number };
@@ -1446,6 +1446,7 @@ export const api = {
   turnSchedules: () => request<TurnSchedules>("/api/turn-schedules"),
   createTurnSchedule: (body: TurnScheduleCreate) => request<TurnSchedule>("/api/turn-schedules", { method: "POST", body: JSON.stringify(body) }),
   cancelTurnSchedule: (id: string) => request<{ ok: true }>(`/api/turn-schedules/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  setTurnScheduleSkill: (id: string, skillId: string | null) => request<TurnSchedule>(`/api/turn-schedules/${encodeURIComponent(id)}/skill`, { method: "PUT", body: JSON.stringify({ skill_id: skillId }) }),
   pauseTurnSchedule: (id: string, paused: boolean) => request<{ ok: true }>(`/api/turn-schedules/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   /** TASK-05: what a task may do without asking: the closed list, one task's grants and history, and revoking one. */
   taskGrantKinds: () => request<TaskGrantKinds>("/api/turn-schedules/grant-kinds"),

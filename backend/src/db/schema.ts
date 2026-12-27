@@ -3420,6 +3420,8 @@ export const scheduledTasks = sqliteTable("scheduled_tasks", {
   // PROJECT-DELIVERY-01: the person's own project a turn task's chat joins when it runs; Home-internal, not on the spec record.
   folderId: text("folder_id"),
   companionId: text("companion_id"),
+  // HOME-10: the saved runtime skill (`rs-...`) this turn task applies when it runs; Home-internal, not on the spec record.
+  skillId: text("skill_id"),
   // AUTO-04: what a repeating scheduled turn last delivered (a short hash and the text), whether to skip the quiet check, and its last run for the history.
   alwaysNotify: integer("always_notify", { mode: "boolean" }).notNull().default(false),
   lastResultHash: text("last_result_hash"),
