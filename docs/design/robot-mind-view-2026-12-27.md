@@ -17,3 +17,7 @@ words, and the place memory rule that no route returns labels. It supersedes not
 
 **Not covered.** Lines Home judged not meant for the robot are not sent. Age, gender, race and expression guesses,
 screen text, and why Home answered or stayed quiet stay hidden.
+
+## Supersedes
+
+Nothing. It adds one narrow exception to rules 6a, R1, I1, I2 and place memory.
