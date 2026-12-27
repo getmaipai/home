@@ -25,6 +25,11 @@ test("row padding and nested project rows have more room", () => {
   expect(railTokenPx("--aui-thread-list-project-show-more-height")).toBeGreaterThanOrEqual(40);
 });
 
+test("nested helper rows and the second line have room", () => {
+  expect(railTokenPx("--aui-thread-list-children-indent")).toBeGreaterThanOrEqual(24);
+  expect(railTokenPx("--aui-thread-list-line-height")).toBeGreaterThanOrEqual(20);
+});
+
 test("the chat column is 320px wide at desktop width", () => {
   const m = /@media\s*\(min-width:\s*1280px\)\s*\{\s*\[data-slot="section-sidebar"\]:has\(\[data-slot="chat-rail"\]\)\s*\{\s*--settings-column-width:\s*(\d+)px/.exec(css);
   expect(m).toBeTruthy();
