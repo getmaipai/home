@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, statSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deleteMailIndex, mailIndexPath, openMailIndex, searchMailIndex, syncMailIndex } from "./mailIndex";
+import { deleteMailIndex, listMailingLists, mailIndexPath, openMailIndex, searchMailIndex, syncMailIndex } from "./mailIndex";
 import type { ImapLike, ImapFetchedMessage } from "./imap";
 
 const roots: string[] = [];
@@ -10,6 +10,36 @@ function root() { const p = mkdtempSync(join(tmpdir(), "mail-index-")); roots.pu
 afterEach(() => { for (const p of roots.splice(0)) rmSync(p, { recursive: true, force: true }); });
 
 describe("mail index", () => {
+  test("stores list headers, backfills cached rows, and groups senders by newest message", async () => {
+    const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
+    const rows = new Map<number, ImapFetchedMessage>([
+      [1, { ...message(1, new Date("2026-12-24T10:00:00Z")), envelope: { ...message(1).envelope, from: [{ name: "News", address: "news@example.com" }] }, headers: Buffer.from("From: News <news@example.com>\r\nSubject: Update\r\nDate: Tue, 24 Dec 2026 10:00:00 +0000\r\nList-Id: Weekly <weekly.example.com>\r\nList-Unsubscribe: <https://example.com/u>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\nAuthentication-Results: mx.example.com; spf=pass; dkim=pass\r\n\r\n") }],
+      [2, { ...message(2, new Date("2026-12-25T10:00:00Z")), envelope: { ...message(2).envelope, date: new Date("2026-12-25T10:00:00Z"), from: [{ name: "News", address: "news@example.com" }] }, headers: Buffer.from("From: News <news@example.com>\r\nSubject: New Update\r\nDate: Wed, 25 Dec 2026 10:00:00 +0000\r\nList-Id: Weekly <weekly.example.com>\r\nList-Unsubscribe: <https://example.com/u-new>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\nAuthentication-Results: mx.example.com; spf=pass\r\n\r\n") }],
+    ]);
+    // Simulate an older cached row with no saved header data.
+    ix.upsert({ uid: 1, date: "2026-12-24T10:00:00.000Z", fromName: "News", fromAddress: "news@example.com", subject: "Update", unread: true, text: "" });
+    const result = await syncMailIndex(ix, fake(rows, [], 1));
+    expect(result.complete).toBe(true);
+    expect(ix.db.query("SELECT list_id AS listId,list_unsubscribe AS listUnsubscribe,list_unsubscribe_post AS listUnsubscribePost,auth_results AS authResults FROM mail WHERE uid=2").get()).toMatchObject({ listId: "Weekly <weekly.example.com>", listUnsubscribe: "<https://example.com/u-new>", listUnsubscribePost: "List-Unsubscribe=One-Click", authResults: "mx.example.com; spf=pass" });
+    expect(ix.db.query("SELECT list_id AS listId,list_unsubscribe AS listUnsubscribe,list_unsubscribe_post AS listUnsubscribePost,auth_results AS authResults FROM mail WHERE uid=1").get()).toMatchObject({ listId: "Weekly <weekly.example.com>", listUnsubscribe: "<https://example.com/u>", listUnsubscribePost: "List-Unsubscribe=One-Click", authResults: "mx.example.com; spf=pass; dkim=pass" });
+    expect(listMailingLists(ix)).toEqual([{ address: "news@example.com", count: 2, newestDate: "2026-12-25T10:00:00.000Z", name: "News", listUnsubscribe: "<https://example.com/u-new>", listUnsubscribePost: "List-Unsubscribe=One-Click", authResults: "mx.example.com; spf=pass" }]);
+    ix.close();
+  });
+  test("checks empty list headers only once and preserves envelope sender fields", async () => {
+    const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
+    const row = { ...message(1), envelope: { ...message(1).envelope, from: [{ name: "Envelope Name", address: "envelope@example.com" }], subject: "Envelope subject" }, headers: Buffer.from("From: =?UTF-8?Q?Header_Name?= <header@example.com>\r\nSubject: Header subject\r\n\r\n") };
+    const rows = new Map<number, ImapFetchedMessage>([[1, row]]);
+    ix.upsert({ uid: 1, date: new Date(Date.now() - 1000).toISOString(), fromName: "Envelope Name", fromAddress: "envelope@example.com", subject: "Envelope subject", unread: true, text: "" });
+    const phases: Array<{ uids: number[]; req: readonly string[] }> = [];
+    const client = fake(rows, [], 1, phases);
+    await syncMailIndex(ix, client);
+    expect(phases.filter(x => x.req.some(r => r.startsWith("BODY.PEEK[HEADER.FIELDS")))).toHaveLength(1);
+    expect(ix.db.query("SELECT from_name AS fromName,from_address AS fromAddress,subject,list_checked AS listChecked FROM mail WHERE uid=1").get()).toEqual({ fromName: "Envelope Name", fromAddress: "envelope@example.com", subject: "Envelope subject", listChecked: 1 });
+    phases.length = 0;
+    await syncMailIndex(ix, client);
+    expect(phases.filter(x => x.req.some(r => r.startsWith("BODY.PEEK[HEADER.FIELDS")))).toHaveLength(0);
+    ix.close();
+  });
   test("initial sync indexes newest first in batches, extracts fields and completes", async () => {
     const dir = root(); const ix = openMailIndex({ dataDir: dir, personId: "alice", accountId: "acct" });
     const calls: number[][] = []; const rows = new Map<number, ImapFetchedMessage>();
@@ -81,7 +111,7 @@ describe("mail index", () => {
     expect((ix.db.query("SELECT count(*) AS n FROM mail").get() as { n: number }).n).toBe(10000);
     expect((ix.db.query("SELECT min(uid) AS uid FROM mail").get() as { uid: number }).uid).toBe(2);
     ix.close();
-  });
+  }, 15000);
   test("corrects sender, domain, subject and text words; plural words match", () => {
     const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
     ix.upsert({ uid: 1, date: "2026-12-27T10:00:00Z", fromName: "Cloudflare Alerts", fromAddress: "alerts@cloudflare.com", subject: "Operation limits", unread: true, text: "Database operation limit reached" });

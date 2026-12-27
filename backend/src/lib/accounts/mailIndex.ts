@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
 import type { ImapLike, ImapFetchedMessage } from "./imap";
 import { pickTextPart } from "./imap";
+import { HEADER_FIELDS, parseHeaderBlock } from "./mailHeaders";
 
 export interface MailIndexKey { dataDir: string; personId: string; accountId: string }
-export interface IndexedMail { uid: number; date: string; fromName: string; fromAddress: string; subject: string; unread: boolean; text: string; messageId?: string }
+export interface IndexedMail { uid: number; date: string; fromName: string; fromAddress: string; subject: string; unread: boolean; text: string; messageId?: string; listId?: string; listUnsubscribe?: string; listUnsubscribePost?: string; authResults?: string }
 export interface IndexedSearch { from?: string; subject?: string; text?: string; since?: string; before?: string; unread?: boolean }
 export interface MailIndex { db: Database; close(): void; upsert(mail: IndexedMail): void; setUidValidity(value: number): void; }
 export interface IndexedMailResult extends IndexedMail { corrections?: string[]; partialMatch?: boolean }
@@ -20,19 +21,30 @@ export function mailIndexPath(key: MailIndexKey): string { return join(key.dataD
 export function openMailIndex(key: MailIndexKey): MailIndex {
   const path = mailIndexPath(key); mkdirSync(join(key.dataDir, "mail-index"), { recursive: true, mode: 0o700 });
   const db = new Database(path); chmodSync(path, 0o600);
-  db.exec("PRAGMA journal_mode=DELETE; CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS mail (uid INTEGER PRIMARY KEY, date TEXT NOT NULL, from_name TEXT NOT NULL, from_address TEXT NOT NULL, subject TEXT NOT NULL, unread INTEGER NOT NULL, text TEXT NOT NULL, message_id TEXT NOT NULL DEFAULT '', body_part TEXT NOT NULL DEFAULT '', body_subtype TEXT NOT NULL DEFAULT ''); CREATE VIRTUAL TABLE IF NOT EXISTS mail_fts USING fts5(from_name, from_address, subject, text, content='mail', content_rowid='uid', tokenize='unicode61 remove_diacritics 2'); CREATE VIRTUAL TABLE IF NOT EXISTS mail_fts_vocab USING fts5vocab(mail_fts,'row'); CREATE TRIGGER IF NOT EXISTS mail_ai AFTER INSERT ON mail BEGIN INSERT INTO mail_fts(rowid,from_name,from_address,subject,text) VALUES(new.uid,new.from_name,new.from_address,new.subject,new.text); END; CREATE TRIGGER IF NOT EXISTS mail_ad AFTER DELETE ON mail BEGIN INSERT INTO mail_fts(mail_fts,rowid,from_name,from_address,subject,text) VALUES('delete',old.uid,old.from_name,old.from_address,old.subject,old.text); END; CREATE TRIGGER IF NOT EXISTS mail_au AFTER UPDATE ON mail BEGIN INSERT INTO mail_fts(mail_fts,rowid,from_name,from_address,subject,text) VALUES('delete',old.uid,old.from_name,old.from_address,old.subject,old.text); INSERT INTO mail_fts(rowid,from_name,from_address,subject,text) VALUES(new.uid,new.from_name,new.from_address,new.subject,new.text); END;");
+  db.exec("PRAGMA journal_mode=DELETE; CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS mail (uid INTEGER PRIMARY KEY, date TEXT NOT NULL, from_name TEXT NOT NULL, from_address TEXT NOT NULL, subject TEXT NOT NULL, unread INTEGER NOT NULL, text TEXT NOT NULL, message_id TEXT NOT NULL DEFAULT '', body_part TEXT NOT NULL DEFAULT '', body_subtype TEXT NOT NULL DEFAULT '', list_id TEXT NOT NULL DEFAULT '', list_unsubscribe TEXT NOT NULL DEFAULT '', list_unsubscribe_post TEXT NOT NULL DEFAULT '', auth_results TEXT NOT NULL DEFAULT '', list_checked INTEGER NOT NULL DEFAULT 0); CREATE VIRTUAL TABLE IF NOT EXISTS mail_fts USING fts5(from_name, from_address, subject, text, content='mail', content_rowid='uid', tokenize='unicode61 remove_diacritics 2'); CREATE VIRTUAL TABLE IF NOT EXISTS mail_fts_vocab USING fts5vocab(mail_fts,'row'); CREATE TRIGGER IF NOT EXISTS mail_ai AFTER INSERT ON mail BEGIN INSERT INTO mail_fts(rowid,from_name,from_address,subject,text) VALUES(new.uid,new.from_name,new.from_address,new.subject,new.text); END; CREATE TRIGGER IF NOT EXISTS mail_ad AFTER DELETE ON mail BEGIN INSERT INTO mail_fts(mail_fts,rowid,from_name,from_address,subject,text) VALUES('delete',old.uid,old.from_name,old.from_address,old.subject,old.text); END; CREATE TRIGGER IF NOT EXISTS mail_au AFTER UPDATE ON mail BEGIN INSERT INTO mail_fts(mail_fts,rowid,from_name,from_address,subject,text) VALUES('delete',old.uid,old.from_name,old.from_address,old.subject,old.text); INSERT INTO mail_fts(rowid,from_name,from_address,subject,text) VALUES(new.uid,new.from_name,new.from_address,new.subject,new.text); END;");
   const columns = (db.query("PRAGMA table_info(mail)").all() as Array<{ name: string }>).map(c => c.name);
   if (!columns.includes("message_id")) db.exec("ALTER TABLE mail ADD COLUMN message_id TEXT NOT NULL DEFAULT ''");
   if (!columns.includes("body_part")) db.exec("ALTER TABLE mail ADD COLUMN body_part TEXT NOT NULL DEFAULT ''");
   if (!columns.includes("body_subtype")) db.exec("ALTER TABLE mail ADD COLUMN body_subtype TEXT NOT NULL DEFAULT ''");
+  for (const name of ["list_id", "list_unsubscribe", "list_unsubscribe_post", "auth_results"] as const) if (!columns.includes(name)) db.exec(`ALTER TABLE mail ADD COLUMN ${name} TEXT NOT NULL DEFAULT ''`);
+  if (!columns.includes("list_checked")) db.exec("ALTER TABLE mail ADD COLUMN list_checked INTEGER NOT NULL DEFAULT 0");
   if (!(db.query("PRAGMA table_info(mail)").all() as Array<{ name: string }>).some(c => c.name === "message_id")) db.exec("ALTER TABLE mail ADD COLUMN message_id TEXT NOT NULL DEFAULT ''");
   db.query("DELETE FROM mail WHERE date < ?").run(new Date(Date.now() - WINDOW_MS).toISOString());
   db.query("DELETE FROM mail WHERE uid NOT IN (SELECT uid FROM mail ORDER BY date DESC,uid DESC LIMIT ?)").run(MAX_INDEX_ROWS);
   let rowCount = (db.query("SELECT count(*) AS n FROM mail").get() as { n: number }).n;
-  return { db, close: () => db.close(), upsert(mail) { const exists = db.query("SELECT 1 AS present FROM mail WHERE uid=?").get(mail.uid); if (!exists && rowCount >= MAX_INDEX_ROWS) { db.query("DELETE FROM mail WHERE uid=(SELECT uid FROM mail ORDER BY date ASC,uid ASC LIMIT 1)").run(); rowCount--; } db.query("INSERT INTO mail(uid,date,from_name,from_address,subject,unread,text,message_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET date=excluded.date,from_name=excluded.from_name,from_address=excluded.from_address,subject=excluded.subject,unread=excluded.unread,text=CASE WHEN excluded.text='' THEN mail.text ELSE excluded.text END,message_id=excluded.message_id").run(mail.uid, mail.date, mail.fromName, mail.fromAddress, mail.subject, mail.unread ? 1 : 0, mail.text.slice(0, 4000), mail.messageId ?? ""); if (!exists) rowCount++; }, setUidValidity(value) { const prev = db.query("SELECT value FROM state WHERE key='uidvalidity'").get() as { value: string } | null; if (prev && prev.value !== String(value)) { db.exec("DELETE FROM mail;"); rowCount = 0; } db.query("INSERT INTO state(key,value) VALUES('uidvalidity',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(value)); } };
+  return { db, close: () => db.close(), upsert(mail) { const exists = db.query("SELECT 1 AS present FROM mail WHERE uid=?").get(mail.uid); if (!exists && rowCount >= MAX_INDEX_ROWS) { db.query("DELETE FROM mail WHERE uid=(SELECT uid FROM mail ORDER BY date ASC,uid ASC LIMIT 1)").run(); rowCount--; } db.query("INSERT INTO mail(uid,date,from_name,from_address,subject,unread,text,message_id,list_id,list_unsubscribe,list_unsubscribe_post,auth_results) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET date=excluded.date,from_name=excluded.from_name,from_address=excluded.from_address,subject=excluded.subject,unread=excluded.unread,text=CASE WHEN excluded.text='' THEN mail.text ELSE excluded.text END,message_id=excluded.message_id,list_id=excluded.list_id,list_unsubscribe=excluded.list_unsubscribe,list_unsubscribe_post=excluded.list_unsubscribe_post,auth_results=excluded.auth_results").run(mail.uid, mail.date, mail.fromName, mail.fromAddress, mail.subject, mail.unread ? 1 : 0, mail.text.slice(0, 4000), mail.messageId ?? "", mail.listId ?? "", mail.listUnsubscribe ?? "", mail.listUnsubscribePost ?? "", mail.authResults ?? ""); if (!exists) rowCount++; }, setUidValidity(value) { const prev = db.query("SELECT value FROM state WHERE key='uidvalidity'").get() as { value: string } | null; if (prev && prev.value !== String(value)) { db.exec("DELETE FROM mail;"); rowCount = 0; } db.query("INSERT INTO state(key,value) VALUES('uidvalidity',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(value)); } };
 }
 export function mailIndexComplete(index: MailIndex): boolean { return (index.db.query("SELECT value FROM state WHERE key='headers_complete'").get() as { value: string } | null)?.value === "1"; }
 export function mailIndexTextComplete(index: MailIndex): boolean { return (index.db.query("SELECT value FROM state WHERE key='complete'").get() as { value: string } | null)?.value === "1"; }
+export interface MailingListRow { address: string; name: string; count: number; newestDate: string; listUnsubscribe: string; listUnsubscribePost: string; authResults: string }
+export function listMailingLists(index: MailIndex): MailingListRow[] {
+  const senders = index.db.query("SELECT lower(from_address) AS address,count(*) AS count,max(date) AS newestDate FROM mail WHERE list_unsubscribe<>'' AND from_address<>'' GROUP BY lower(from_address)").all() as Array<{ address: string; count: number; newestDate: string }>;
+  const rows = senders.flatMap(sender => {
+    const newest = index.db.query("SELECT from_name AS name,list_unsubscribe AS listUnsubscribe,list_unsubscribe_post AS listUnsubscribePost,auth_results AS authResults FROM mail WHERE lower(from_address)=? AND list_unsubscribe<>'' ORDER BY date DESC,uid DESC LIMIT 1").get(sender.address) as Omit<MailingListRow, "address" | "count" | "newestDate"> | null;
+    return newest ? [{ ...sender, ...newest }] : [];
+  });
+  return rows.sort((a, b) => b.count - a.count || a.address.localeCompare(b.address));
+}
 export interface MailIndexSyncResult { complete: boolean; indexed: number }
 const BATCH_SIZE = 500;
 const stripHtml = (s: string) => s.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, " ").trim();
@@ -56,7 +68,6 @@ export async function syncMailIndex(index: MailIndex, client: ImapLike, options:
     const uidValidity = Number((client as unknown as { mailbox?: { uidValidity?: number } }).mailbox?.uidValidity ?? 0);
     if (uidValidity) index.setUidValidity(uidValidity);
     index.db.query("DELETE FROM mail WHERE date < ?").run(cutoff.toISOString());
-    const headersComplete = state("headers_complete")?.value === "1";
     const all = [...new Set(await client.search("INBOX", { since: cutoff }, { all: true }))].sort((a, b) => b - a).slice(0, MAX_INDEX_ROWS);
     const existing = new Set((index.db.query("SELECT uid FROM mail").all() as Array<{ uid: number }>).map(r => r.uid));
     const current = new Set(all);
@@ -65,23 +76,31 @@ export async function syncMailIndex(index: MailIndex, client: ImapLike, options:
     todo.sort((a, b) => b - a);
     let indexed = 0;
     if (todo.length) index.db.query("INSERT INTO state(key,value) VALUES('complete','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
-    if (headersComplete) {
-      const cached = [...existing].filter(uid => current.has(uid));
+    {
+    const cached = [...existing].filter(uid => current.has(uid) && Boolean(index.db.query("SELECT 1 AS present FROM mail WHERE uid=? AND list_checked=0").get(uid)));
       for (let i = 0; i < cached.length; i += BATCH_SIZE) {
         if (Date.now() - started >= budget) return { complete: false, indexed };
-        const fetched = await client.fetch("INBOX", cached.slice(i, i + BATCH_SIZE), ["FLAGS"], { uid: true });
-        for (const [uid, msg] of fetched) index.db.query("UPDATE mail SET unread=? WHERE uid=?").run(msg.flags?.some(f => f.toUpperCase().includes("SEEN")) ? 0 : 1, uid);
+        const batch = cached.slice(i, i + BATCH_SIZE);
+        const fetched = await client.fetch("INBOX", batch, ["FLAGS", `BODY.PEEK[HEADER.FIELDS (${HEADER_FIELDS.join(" ")})]`], { uid: true });
+        for (const [uid, msg] of fetched) {
+          const raw = msg.headers?.toString() ?? "";
+          const rec = await parseHeaderBlock(raw, String(uid), "");
+          index.db.query("UPDATE mail SET unread=?,list_id=?,list_unsubscribe=?,list_unsubscribe_post=?,auth_results=?,list_checked=1 WHERE uid=?").run(msg.flags?.some(f => f.toUpperCase().includes("SEEN")) ? 0 : 1, rec.headers.listId ?? "", rec.headers.listUnsubscribe ?? "", rec.headers.listUnsubscribePost ?? "", rec.headers.authResults ?? "", uid);
+        }
       }
     }
     for (let i = 0; i < todo.length; i += BATCH_SIZE) {
       if (Date.now() - started >= budget) return { complete: false, indexed };
       const batch = todo.slice(i, i + BATCH_SIZE);
-      const fetched = await client.fetch("INBOX", batch, ["ENVELOPE", "FLAGS"], { uid: true });
+      const fetched = await client.fetch("INBOX", batch, ["ENVELOPE", "FLAGS", `BODY.PEEK[HEADER.FIELDS (${HEADER_FIELDS.join(" ")})]`], { uid: true });
       for (const uid of batch) {
         const msg = fetched.get(uid); if (!msg) continue;
         const date = dateOf(msg.envelope?.date); if (!Number.isFinite(date.getTime()) || date < cutoff) continue;
         const sender = senderOf(msg);
-        index.upsert({ uid, date: date.toISOString(), fromName: sender.name, fromAddress: sender.address, subject: typeof msg.envelope?.subject === "string" ? msg.envelope.subject : "", unread: !msg.flags?.some(f => f.toUpperCase().includes("SEEN")), text: "", messageId: typeof msg.envelope?.messageId === "string" ? msg.envelope.messageId : undefined }); indexed++;
+        const raw = msg.headers?.toString() ?? "";
+        const rec = await parseHeaderBlock(raw, String(uid), "");
+        index.upsert({ uid, date: date.toISOString(), fromName: sender.name, fromAddress: sender.address, subject: typeof msg.envelope?.subject === "string" ? msg.envelope.subject : "", unread: !msg.flags?.some(f => f.toUpperCase().includes("SEEN")), text: "", messageId: typeof msg.envelope?.messageId === "string" ? msg.envelope.messageId : undefined, listId: rec.headers.listId, listUnsubscribe: rec.headers.listUnsubscribe, listUnsubscribePost: rec.headers.listUnsubscribePost, authResults: rec.headers.authResults });
+        index.db.query("UPDATE mail SET list_checked=1 WHERE uid=?").run(uid); indexed++;
       }
     }
     index.db.query("INSERT INTO state(key,value) VALUES('headers_complete','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
