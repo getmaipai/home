@@ -948,6 +948,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   async function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null, kept: KeptClip | null = null) {
     if (targetSearchActive && /^(?:stop|don't|dont|do not|never)\b/u.test(text.toLowerCase().trim())) {
       targetSearchStopped = true;
+      send({ type: "command", name: "hold_still", command_id: "hold_still", seconds: 120 });
+      targetSearchActive = false;
+      startReply(lastFinalText ?? text, false, "Okay, stopping.");
       return;
     }
     // A kept clip brings its own direction, evidence and audio, and leaves the live utterance's untouched.
@@ -977,7 +980,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (live && !gated && text.trim() === "") { dropped("empty"); return; }
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
-        if (closed) return;
+        if (closed || targetSearchStopped) return;
         const applied = applyGate(result, text);
         if (heardTrace) tellRobot(heardTrace, overheard && applied.drop ? false : undefined); // a dropped clip never asks the robot to keep its words
         if (applied.drop) {
@@ -1099,10 +1102,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       lastSeekAt = deps.now();
       targetSearchActive = true;
       targetSearchStopped = false;
-      let found = false;
-      try { found = await deps.searchTarget(text, send, () => targetSearchStopped || closed); }
-      finally { targetSearchActive = false; }
-      startReply(lastFinalText, false, targetSearchStopped ? "Okay, stopping." : found ? "I found it." : "I looked around, but I didn't see it.");
+      void (async () => {
+        let found = false;
+        try { found = await deps.searchTarget!(text, send, () => targetSearchStopped || closed); }
+        catch { found = false; }
+        if (closed) return;
+        targetSearchActive = false;
+        startReply(lastFinalText, false, targetSearchStopped ? "Okay, stopping." : found ? "I found it." : "I looked around, but I didn't see it.");
+      })();
       return;
     }
     if (deps.turnOnRequest === true && (isVisualSeekRequest(text) || isLookRequest(text) || addressesRobot(text, deps.sleepNames?.()))) {

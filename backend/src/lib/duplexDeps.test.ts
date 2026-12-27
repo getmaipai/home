@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { makeDuplexDeps, splitSentences } from "@/lib/duplexDeps";
+import { makeDuplexDeps, runTargetSearch, splitSentences } from "@/lib/duplexDeps";
 import { StreamSafetyRefusal } from "@/lib/turnShared";
 import { VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 
@@ -16,6 +16,36 @@ async function collect(iterable: AsyncIterable<string>): Promise<string[]> {
 type Call = { surface: string; text: string; opts: Record<string, unknown> };
 
 describe("makeDuplexDeps", () => {
+  test("target search uses relative positions, waits for each move, and holds at a structured hit", async () => {
+    let head = 0;
+    let body = 0;
+    let held = false;
+    const commands: Array<{ name: string }> = [];
+    const views: number[] = [];
+    const found = await runTargetSearch("look at the tv", (message) => {
+      if (message instanceof Uint8Array || message.type !== "command") return;
+      commands.push({ name: message.name });
+      if (message.name === "look_direction") head = Math.max(-45, Math.min(45, head + message.yaw_deg));
+      if (message.name === "turn") body += message.yaw_deg;
+      if (message.name === "hold_still") held = true;
+    }, () => false, "test-robot", async () => {
+      views.push(body + head);
+      // The camera sees the requested object only from the right position.
+      return { text: "A television is visible.", waitedMs: 1 };
+    }, () => ({ look: { objects: views.at(-1) === 45 ? [{ label: "tv" }] : [] } }));
+    expect(found).toBe(true);
+    expect(views).toEqual([-45, 0, 45]);
+    expect(commands.at(-1)?.name).toBe("hold_still");
+    expect(held).toBe(true);
+    expect(commands.some((command) => command.name === "seek")).toBe(false);
+  }, 8_000);
+
+  test("caption negation and a missing picture do not count as a target", async () => {
+    let index = 0;
+    const found = await runTargetSearch("look at the tv", () => {}, () => false, "test-robot", async () => ({ text: index++ === 0 ? "No, I don't see a tv." : "I have no picture of the room right now, so I am still looking.", waitedMs: 1 }), () => ({ look: { objects: [] } }));
+    expect(found).toBe(false);
+  }, 15_000);
+
   test("visual seek wait covers the robot's ten-second search window", () => {
     expect(VISUAL_SEEK_WAIT_MS).toBe(12_000);
   });
