@@ -1,9 +1,3 @@
----
-title: "Pick a provider like picking a model"
-type: design
-audience: developer
----
-
 # Pick a provider like picking a model
 
 Status: proposed, 2026-12-26. Ledger: `provider-pick-2026-12-26` (P1 to P5).
