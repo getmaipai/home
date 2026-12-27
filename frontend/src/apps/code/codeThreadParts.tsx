@@ -57,10 +57,11 @@ export function ActivityFact({ text }: { text?: string | null | undefined }) {
   return text ? <span data-slot="code-activity" data-fact="activity" className="whitespace-nowrap tabular-nums text-supporting text-muted-foreground">{text}</span> : null;
 }
 
-/** The mark above a turn: the companion's face and name for the companion's, the agent's name for the agent's. */
+/** The mark above a turn: the companion's face and name for the companion's, the agent's name for the agent's.
+ * It shares the reply's left edge (the kit's px-2 message inset) and sits 8px above it (the 24px turn gap less 16px). */
 export function AuthorMark({ author, companionName, agentName, avatar }: { author: string; companionName: string; agentName: string; avatar?: ReactNode }) {
   const companion = author.startsWith("companion:");
-  return <div data-slot="code-author" data-author={companion ? "companion" : "agent"} className="mb-1 flex items-center gap-2 text-supporting text-muted-foreground">
+  return <div data-slot="code-author" data-author={companion ? "companion" : "agent"} className="-mb-4 flex items-center gap-2 px-2 text-supporting text-muted-foreground">
     {companion ? (avatar ?? <span aria-hidden className="grid size-6 place-items-center rounded-full bg-muted text-supporting">{companionName.slice(0, 1)}</span>) : null}
     <span>{companion ? companionName : agentName}</span>
   </div>;
