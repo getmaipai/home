@@ -6,7 +6,7 @@ import { chooseVideoQuality, QUICK_BASE } from "@/lib/videos/quality";
 import { videoEngineStatus, __setVideoStatusForTests, __setVideoStatusReaderForTests } from "@/lib/videos/ready";
 import type { StackVideoStatus } from "@/lib/videos/stack";
 
-export const COMPANION_STILL_MODEL_MISSING_LINE = "The chosen picture model is not installed or available. An admin can install it in Settings, AI and models.";
+export const COMPANION_STILL_MODEL_MISSING_LINE = "The chosen picture model is not installed or available. An admin can install it in Settings, AI and media, AI and models.";
 export const COMPANION_CLIP_MODEL_MISSING_LINE = "The chosen video model is not installed or available. An admin can add it in Settings, AI and media, AI and models.";
 export const COMPANION_MODEL_MISMATCH_LINE = "The picture came out different from the one chosen. Try again.";
 

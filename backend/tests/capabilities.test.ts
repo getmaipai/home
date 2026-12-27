@@ -36,7 +36,7 @@ describe("capabilities follow the allocation", () => {
     setHouseholdSettingValue("engines.image.choice", "off");
     const line = installRefusal("draw", { requires: ["image"] });
     expect(line).toContain("Pictures is off");
-    expect(line).toContain("Engines and AI");
+    expect(line).toContain("AI and media, AI and models");
     expect(installRefusal("weather", { requires: [] })).toBeNull();
   });
 });

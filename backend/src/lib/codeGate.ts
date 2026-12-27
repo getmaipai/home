@@ -71,12 +71,12 @@ export function transportRefusal(c: Context): GateRefusal | null {
     return { status: 403, code: "behind_proxy", message: "Coding is not available through the proxy on this computer. Connect to the home address directly from your own device." };
   }
   if (new URL(c.req.url).protocol !== "https:" && !loopback && !fromSandboxNetwork(origin.address, host)) {
-    return { status: 403, code: "https_only", message: "Coding needs a secure address. Use the https address from Settings, Coding, not http." };
+    return { status: 403, code: "https_only", message: "Coding needs a secure address. Use the https address from Settings, AI and media, Coding, not http." };
   }
   // The tailnet ranges come first: an IPv6 tailnet address (fd7a:115c:a1e0::/48) also looks like a private household range.
   if (isTailnetAddress(origin.address)) {
     return getHouseholdSettingValue("coding.api.away") === true ? null
-      : { status: 403, code: "away_off", message: "Coding works only on your home network right now. An admin can allow Tailscale in Settings, Coding." };
+      : { status: 403, code: "away_off", message: "Coding works only on your home network right now. An admin can allow Tailscale in Settings, AI and media, Coding." };
   }
   if (origin.place === "home_network") return null;
   return { status: 403, code: "network", message: "Coding works only on your home network, or over Tailscale if an admin allowed it." };
@@ -97,7 +97,7 @@ export function requestsPerMinute(keyLimit: number | null): number {
 export function rateRefusal(keyId: string, keyLimit: number | null): GateRefusal | null {
   const rpm = requestsPerMinute(keyLimit);
   if (tryConsume(`code:key:${keyId}`, { capacity: rpm, refillPerSecond: rpm / 60 })) return null;
-  return { status: 429, code: "rate_limited", retryAfter: Math.max(1, Math.ceil(60 / rpm)), message: `This key is sending requests faster than ${rpm} a minute. Slow your tool down, or ask an admin to raise the limit in Settings, Coding.` };
+  return { status: 429, code: "rate_limited", retryAfter: Math.max(1, Math.ceil(60 / rpm)), message: `This key is sending requests faster than ${rpm} a minute. Slow your tool down, or ask an admin to raise the limit in Settings, AI and media, Coding.` };
 }
 
 /** Streams one person may have in flight (running or waiting). A minor gets the grant's own number, one when none is set; the household number clamps everyone. */
@@ -140,7 +140,7 @@ export const tokenLedger = createTokenLedger();
 export function dailyTokenRefusal(person: PersonRow): GateRefusal | null {
   const cap = dailyTokenCap(person);
   if (cap === 0 || tokenLedger.used(person.id) < cap) return null;
-  return { status: 429, code: "daily_limit", retryAfter: tokenLedger.secondsToMidnight(), message: "You have used today's coding allowance. It starts again at midnight, or an admin can raise it in Settings, Coding." };
+  return { status: 429, code: "daily_limit", retryAfter: tokenLedger.secondsToMidnight(), message: "You have used today's coding allowance. It starts again at midnight, or an admin can raise it in Settings, AI and media, Coding." };
 }
 
 // ---- 3. In-flight streams per person, and the fair queue in front of the engine -----------------------------------------------------

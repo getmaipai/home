@@ -28,7 +28,7 @@ function LibraryStorageContent({ me }: { me: Roster }) {
       <p className="text-base font-medium">{capacity ? `${formatBytes(row.usageBytes)} of ${formatBytes(capacity)} used` : `${formatBytes(row.usageBytes)} used`}</p>
       <StorageBar segments={segments} capacityBytes={capacity} />
       <p className="text-base text-muted-foreground">{i18n._({ id: "Identical files count once.", message: "Identical files count once." })}</p>
-      {full ? <p className="text-base">{child ? i18n._({ id: "Your storage is almost full. Ask a grown-up if you need more room.", message: "Your storage is almost full. Ask a grown-up if you need more room." }) : i18n._({ id: "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage.", message: "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage." })}</p> : null}
+      {full ? <p className="text-base">{child ? i18n._({ id: "Your storage is almost full. Ask a grown-up if you need more room.", message: "Your storage is almost full. Ask a grown-up if you need more room." }) : i18n._({ id: "Your storage is almost full. Delete some files, or raise the limit in Settings, System, Storage and backups.", message: "Your storage is almost full. Delete some files, or raise the limit in Settings, System, Storage and backups." })}</p> : null}
     </section>
   );
 }

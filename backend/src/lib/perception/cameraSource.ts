@@ -63,10 +63,10 @@ export function homeConnection(): { ok: true; baseUrl: string; accessToken: stri
   const baseUrl = getHouseholdSettingValue("home.base_url");
   const accessToken = getHouseholdSettingValue("home.access_token");
   if (typeof baseUrl !== "string" || baseUrl.trim().length === 0) {
-    return { ok: false, error: "Home Assistant has no URL saved, so its camera cannot be reached. Open Settings, then Integrations, and save the Home Assistant URL." };
+    return { ok: false, error: "Home Assistant has no URL saved, so its camera cannot be reached. Open Settings, Connections, and save the Home Assistant URL." };
   }
   if (typeof accessToken !== "string" || accessToken.trim().length === 0) {
-    return { ok: false, error: "Home Assistant has no access token saved, so its camera cannot be reached. Open Settings, then Integrations, and save the Home Assistant access token." };
+    return { ok: false, error: "Home Assistant has no access token saved, so its camera cannot be reached. Open Settings, Connections, and save the Home Assistant access token." };
   }
   return { ok: true, baseUrl: baseUrl.trim().replace(/\/+$/, ""), accessToken: accessToken.trim() };
 }

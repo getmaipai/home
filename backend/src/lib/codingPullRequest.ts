@@ -34,7 +34,7 @@ export async function createCodingPullRequest(person: PersonRow, sessionId: stri
   const row = getSessionRow(person.id, sessionId)!;
   const repo = row.repo as { kind: "github" | "gitea"; connection_id: string; full_name: string; base_branch: string; work_branch: string };
   const credential = gitCredentialFor(person.id, repo.connection_id);
-  if (!credential) throw new CodingSessionError("bad_input", "The git connection for this session is not available. Reconnect it in Settings, Coding, then try again.");
+  if (!credential) throw new CodingSessionError("bad_input", "The git connection for this session is not available. Reconnect it in Settings, AI and media, Coding, then try again.");
   const [owner, name] = repo.full_name.split("/");
   const title = redactCredentials((input.title ?? row.title).trim().slice(0, 200) || "Code session changes").text;
   const draft = input.draft ?? true; // conservative: a draft until the person marks it ready on the host
@@ -48,10 +48,10 @@ export async function createCodingPullRequest(person: PersonRow, sessionId: stri
     const init = { method: "POST", redirect: "manual" as const, headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(TIMEOUTS.codingPullRequestMs) };
     res = testDeps.fetch ? await testDeps.fetch(url, init) : await guardedFetch(url, { ...init, maxRedirects: 0 }, testDeps.dnsLookup);
   } catch (e) {
-    if (e instanceof SsrfBlockedError) throw new CodingSessionError("bad_input", "That address is not a public https host Home can reach. Check the connection's host in Settings, Coding.");
+    if (e instanceof SsrfBlockedError) throw new CodingSessionError("bad_input", "That address is not a public https host Home can reach. Check the connection's host in Settings, AI and media, Coding.");
     throw new CodingSessionError("bad_input", "Home could not reach the git host to open the pull request. Check your connection and try again; the branch is already pushed.");
   }
-  if (res.status === 401 || res.status === 403) { await res.body?.cancel().catch(() => undefined); markGitConnectionFailing(person.id, credential.id); throw new CodingSessionError("bad_input", "The host refused to open the pull request. The token may have expired or may not allow pull requests: replace the connection in Settings, Coding, then try again."); }
+  if (res.status === 401 || res.status === 403) { await res.body?.cancel().catch(() => undefined); markGitConnectionFailing(person.id, credential.id); throw new CodingSessionError("bad_input", "The host refused to open the pull request. The token may have expired or may not allow pull requests: replace the connection in Settings, AI and media, Coding, then try again."); }
   if (res.status === 404) { await res.body?.cancel().catch(() => undefined); throw new CodingSessionError("bad_input", "The host does not have that repository, or the token cannot see it. Check the repository and your token, then try again."); }
   if (res.status === 409 || res.status === 422) { await res.body?.cancel().catch(() => undefined); throw new CodingSessionError("bad_input", "The host did not open a pull request. One may already exist for this branch, or the branch has no new changes. Check the repository on the host."); }
   if (res.status !== 201) { await res.body?.cancel().catch(() => undefined); throw new CodingSessionError("bad_input", "The host did not accept the pull request. Try again in a moment; the branch is already pushed."); }

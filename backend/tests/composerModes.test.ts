@@ -121,7 +121,7 @@ describe("composer modes readiness", () => {
     const { row } = await owner();
     const picture = (await composerModesFor(row as PersonRow)).modes.find((m) => m.id === "picture")!;
     expect(picture.availability).toBe("unavailable");
-    expect(picture.disabledReason).toBe("Picture making isn't set up on this computer yet. An owner can add it in Settings, Pictures and videos.");
+    expect(picture.disabledReason).toBe("Picture making isn't set up on this computer yet. An owner can add it in Settings, AI and media, AI and models.");
   });
 
   test("music and voices readiness are roleHealth reasons with their own lines", async () => {
@@ -133,7 +133,7 @@ describe("composer modes readiness", () => {
     expect(await roleHealth("music")).toMatchObject({ availability: "unavailable", cause: "not_installed" });
     const { collectHealth } = await import("@/lib/healthSnapshot");
     const health = await collectHealth();
-    expect(health.engines.music?.notice?.adult).toBe("Song making isn't set up on this computer yet. An owner can add it in Settings, Pictures and videos.");
+    expect(health.engines.music?.notice?.adult).toBe("Song making isn't set up on this computer yet. An owner can add it in Settings, AI and media, AI and models.");
     expect(health.engines.voices?.notice?.child).toBe("Voices aren't ready yet. Ask a grown-up.");
   });
 });

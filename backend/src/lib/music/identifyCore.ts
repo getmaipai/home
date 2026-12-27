@@ -191,10 +191,10 @@ export function identifyReadinessFor(input: { hasKey: boolean; hasFpcalc: boolea
       return { state: "nothing_to_match", line: "Song naming is off and your library has no fingerprints yet, so there is nothing to match. Turn on online naming in Settings." };
     }
     if (!input.hasFpcalc) {
-      return { state: "fpcalc_missing", line: "The song naming tool is not installed. Install it under Settings, AI and models." };
+      return { state: "fpcalc_missing", line: "The song naming tool is not installed. Install it under Settings, AI and media, AI and models." };
     }
   }
   return { state: "ready", line: input.setting !== "off" && input.hasShazamHelper === false
-    ? "Song naming is ready. The song signature tool is not installed. Install it under Settings, AI and models."
+    ? "Song naming is ready. The song signature tool is not installed. Install it under Settings, AI and media, AI and models."
     : "Song naming is ready." };
 }

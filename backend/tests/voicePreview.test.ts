@@ -63,7 +63,7 @@ describe("POST /api/voice/voices/:id/preview", () => {
     const ownerResult = await owner.post("/api/voice/voices/preset-1/preview");
     const adultResult = await adult.post("/api/voice/voices/preset-1/preview");
     expect(ownerResult.status).toBe(503);
-    expect(((await ownerResult.json()) as { error: string }).error).toContain("Open Settings, then Engines");
+    expect(((await ownerResult.json()) as { error: string }).error).toContain("Open Settings, System");
     expect(adultResult.status).toBe(503);
     const adultBody = (await adultResult.json()) as { error: string };
     expect(adultBody.error).toContain("Ask the person who manages Home");
@@ -76,7 +76,7 @@ describe("POST /api/voice/voices/:id/preview", () => {
     const response = await owner.post("/api/voice/voices/preset-1/preview");
     expect(response.status).toBe(409);
     const body = (await response.json()) as { error: string };
-    expect(body.error).toContain("Open Settings, then Engines");
+    expect(body.error).toContain("Open Settings, System");
     expect(body.error).not.toContain("raw token");
     expect(body.error).not.toContain("outside host");
   });

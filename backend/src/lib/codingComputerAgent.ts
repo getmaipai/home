@@ -104,7 +104,7 @@ export function createComputerCodingAgent(sessionKey: (input: { personId: string
     /** The same Pi loop as in the sandbox, with this computer's grant deciding every ask: read again for each one, written to the audit, a yes counted only while the person may still work here. */
     runTurn: (input) => agent.runTurn({ ...input, host: { ...input.host, permit: (request) => decide(input.sessionId, input.signal, request, input.host) } }),
     ready: (sessionId) => {
-      if (getHouseholdSettingValue("coding.api.enabled") === false) return "A paired computer needs the coding API, which is turned off. Ask an admin to turn it on in Settings, Coding.";
+      if (getHouseholdSettingValue("coding.api.enabled") === false) return "A paired computer needs the coding API, which is turned off. Ask an admin to turn it on in Settings, AI and media, Coding.";
       const at = sessionId ? reach(sessionId) : null;
       if (at?.computer && !at.computer.revokedAt && !at.access) return "You no longer have access to that computer. Ask an admin to give it to you, then send again.";
       if (!at?.channel) return "That computer is not connected. Wake it, check its MaiPai helper is running, then send again.";

@@ -76,7 +76,7 @@ houseRoutes.openapi(houseTestRoute, async (c) => {
   const connection = deps().connection();
   if (!connection.ok) {
     const kind: "bad_address" | "no_token" | "not_configured" = connection.reason === "bad_address" ? "bad_address" : connection.reason === "no_token" ? "no_token" : "not_configured";
-    const nextStep = kind === "bad_address" ? "Use a numeric address like http://192.0.2.10:8123." : kind === "no_token" ? "Add a long-lived token from your Home Assistant profile." : "Set the Home Assistant address and token in Settings, House.";
+    const nextStep = kind === "bad_address" ? "Use a numeric address like http://192.0.2.10:8123." : kind === "no_token" ? "Add a long-lived token from your Home Assistant profile." : "Set the Home Assistant address and token in Settings, Connections.";
     return c.json({ ok: false as const, kind, nextStep }, 200);
   }
   const result = await fetchHouseRegistry({ lanFetch: connection.lanFetch, token: connection.token });

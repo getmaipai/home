@@ -108,7 +108,7 @@ describe("the choice (quality.ts)", () => {
     __setVideoStatusForTests(readyVideoStatusForTests());
     const { owner, teen } = await household();
     const adultStatus = await (await owner.get("/api/videos/status")).json() as { can_make: boolean; reason: string | null; tiers: { standard: { model: string | null } } };
-    expect(adultStatus).toMatchObject({ can_make: false, reason: "Videos with sound need the newer video model. An admin can install it in Settings, AI and models.", tiers: { standard: { model: null } } });
+    expect(adultStatus).toMatchObject({ can_make: false, reason: "Videos with sound need the newer video model. An admin can install it in Settings, AI and media, AI and models.", tiers: { standard: { model: null } } });
     const teenClient = new TestClient();
     await teenClient.post("/api/auth/verify-secret", { personId: teen.id, secret: "0000" });
     const teenStatus = await (await teenClient.get("/api/videos/status")).json() as { can_make: boolean; tiers: { standard: { model: string | null } } };
@@ -171,7 +171,7 @@ describe("the request on the wire", () => {
     fake.ltx25 = "missing"; __setVideoStatusForTests(NOT_READY());
     const response = await refused({ prompt: BOAT, tier: "standard", seconds: 10 });
     expect(response.status).toBe(503);
-    expect((await response.json() as { error: string }).error).toBe("Videos with sound need the newer video model. An admin can install it in Settings, AI and models.");
+    expect((await response.json() as { error: string }).error).toBe("Videos with sound need the newer video model. An admin can install it in Settings, AI and media, AI and models.");
   });
 
   test("ltx25 not ready: Boost refuses with the adult install line", async () => {

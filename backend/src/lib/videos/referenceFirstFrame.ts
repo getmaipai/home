@@ -18,7 +18,7 @@ export const FIRST_FRAME_STEP_NAMES = ["Creating the first picture", "Creating t
 /** The plain sentence for each sub-step of step 1. */
 export const FIRST_FRAME_LINES = { read: "Reading the pictures", cut: "Cutting people out", place: "Placing everyone in the scene", check: "Checking that the faces are yours", join: "Keeping the first picture" } as const;
 /** What a person with people in their pictures is told when the face models are missing (what went wrong, then what to do). */
-export const FACE_MODELS_LINE = "To make a video with people in it, an admin must install \"Telling people apart\" in Settings, AI and models. Ask an admin, then ask me again.";
+export const FACE_MODELS_LINE = "To make a video with people in it, an admin must install \"Telling people apart\" in Settings, AI and media, AI and models. Ask an admin, then ask me again.";
 /** Added to the finished video's notice when the faces in the clip do not match the photos. */
 export const LOOK_ALIKE_LINE = "The person in the later part of the video may not look like the photo.";
 /** The first picture's size (the Max clip's size; the Stack fits it to any other). */

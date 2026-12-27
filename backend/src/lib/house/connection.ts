@@ -31,7 +31,7 @@ export function houseLanFetch(deps: HouseLanFetchDeps = {}): HouseLanFetchResult
 /** One Home Assistant instance by slug. An unknown or disabled slug reads as not set. */
 export function houseInstanceLanFetch(slug: string, deps: HouseLanFetchDeps = {}): HouseLanFetchResult {
   const instance = resolveInstance("home_assistant", slug, deps);
-  if (!instance) return { ok: false, reason: "not_set", message: "Set the Home Assistant address in Settings, House before connecting." };
+  if (!instance) return { ok: false, reason: "not_set", message: "Set the Home Assistant address in Settings, Connections before connecting." };
   return instanceLanFetch(instance, deps);
 }
 

@@ -166,7 +166,7 @@ function assertMinorMayNotSwitchOnMail(personId: string, key: string, value: unk
   if (!isChildBand(band) && !isTeenBand(band)) return { ok: true, value: true };
   if (key === "mail.reply_alerts" && getSettingValueForPerson(personId, "access.reply_alerts") === true) return { ok: true, value: true };
   const what = key === "mail.reply_alerts" ? "Reply alerts" : "The morning note";
-  return { ok: false, status: 403, error: `${what} read mail and are only for adults. A grown-up in the household can allow it in Settings, People, if the household allows it.` };
+  return { ok: false, status: 403, error: `${what} read mail and are only for adults. A grown-up in the household can allow it in Settings, People and safety, if the household allows it.` };
 }
 
 /** HOME-04: the teen brief is for teens only. Switching it on for a child, an adult or a guest is refused, whoever asks; off is always allowed.
@@ -218,7 +218,7 @@ function assertCanSetChildTopic(actor: PersonRow, targetId: string): SettingsOpR
   const targetRole = getPersonRole(targetId);
   if (!targetRole) return { ok: false, status: 403, error: "cannot access another person's settings" };
   if (targetRole === "teen") {
-    return { ok: false, status: 403, error: "Sensitive-subject levels are set for a child only. A teen's levels are the household teen controls in Settings, Privacy." };
+    return { ok: false, status: 403, error: "Sensitive-subject levels are set for a child only. A teen's levels are the household teen controls in Settings, People and safety, Children and teens." };
   }
   if (targetRole !== "child") {
     return { ok: false, status: 403, error: "Sensitive-subject levels apply to a child only. To change them, open a child's page, Topics." };
@@ -823,10 +823,10 @@ function assertCanSetSafeSearch(actor: PersonRow, targetPersonId: string, newVal
     // MINOR-SEARCH-01c, the 2026-09-30 teen-private ruling: an admin reaches a
     // child's own settings and never a teen's.
     if (targetRole === "teen") {
-      return { ok: false, status: 403, error: "A teen's safe search level is private to the teen, so an admin can't change it. The household-wide switch for teens is Settings, Search, Web search with teen controls." };
+      return { ok: false, status: 403, error: "A teen's safe search level is private to the teen, so an admin can't change it. The household-wide switch for teens is Settings, AI and media, Search and web with teen controls." };
     }
     if (targetRole !== "child") {
-      return { ok: false, status: 403, error: "An adult's safe search level is their own to change. Ask them to open Settings, Search on their own account." };
+      return { ok: false, status: 403, error: "An adult's safe search level is their own to change. Ask them to open Settings, AI and media, Search and web on their own account." };
     }
     // A child's level is always strict: an admin may keep it at "default" or
     // set "strict", never looser.

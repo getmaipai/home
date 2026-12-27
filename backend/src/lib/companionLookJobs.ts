@@ -29,7 +29,7 @@ export const LOOK_JOB_BUSY_LINE = "A picture is already being made for this comp
 export const LOOK_PICTURE_UNREAD_LINE = "Home could not read this picture to describe it. Write a look prompt that says what the character looks like, then try again.";
 export const LOOK_PROMPT_REQUIRED_LINE = "Write a look prompt first: say what the character looks like.";
 export const LOOK_EDIT_PROMPT_LINE = "Say what to change, then send it.";
-export const LOOK_ENGINE_NOT_READY_LINE = "Picture creation isn't set up yet. An admin can add a picture model in Settings, Pictures and videos.";
+export const LOOK_ENGINE_NOT_READY_LINE = "Picture creation isn't set up yet. An admin can add a picture model in Settings, AI and media, AI and models.";
 
 export function busyLineFor(companionId: string): string {
   return companionHasFinishingJob(companionId) || companionHasTakeRun(companionId) ? TAKE_RUN_BUSY_LINE : LOOK_JOB_BUSY_LINE;

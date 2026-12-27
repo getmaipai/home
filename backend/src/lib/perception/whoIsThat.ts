@@ -115,7 +115,7 @@ export async function runWhoIsThat(
   const pictureId = input.camera ? null : latestPictureId(input.actor, input.conversationId, input.temporary);
   const camera = input.camera || (!pictureId && cameras.length === 1 ? cameras[0]! : "");
   if (camera) {
-    if (!cameras.includes(camera)) return `There is no camera called ${camera}. An owner or admin can add one in Settings, then Integrations.`;
+    if (!cameras.includes(camera)) return `There is no camera called ${camera}. An owner or admin can add one in Settings, Connections.`;
     const taken = await pictureFrom(input.actor, camera);
     if (!taken.ok) return taken.error;
     return look({ actor: input.actor, band: input.band, title: input.title, picture: taken.value.bytes, keep: true });

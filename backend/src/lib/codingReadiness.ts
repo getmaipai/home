@@ -23,7 +23,7 @@ export interface CodingReadiness {
   plain: string | null;
 }
 
-const PLAIN = "Code is not ready. Ask an admin to check it in Settings, Coding.";
+const PLAIN = "Code is not ready. Ask an admin to check it in Settings, AI and media, Coding.";
 const allOk = (): CodingCheck[] => (Object.keys(GROUPS) as CodingCheckId[]).map((id) => ({ id, ok: true, say: null }));
 const READY: CodingReadiness = { checks: allOk(), ready: true, reason: "ready", sentence: null, plain: null };
 

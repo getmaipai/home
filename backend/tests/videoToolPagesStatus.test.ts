@@ -50,7 +50,7 @@ describe("video edit tool engine status", () => {
       const paused = await client.get(`/api/plugins/video/pages/${pageId}`);
       const pausedPage = await paused.json() as any;
       const pausedBar = deepBar(pausedPage.body);
-      expect(pausedBar.status).toEqual({ state: "blocked", text: makingNotice("video", "unavailable", "mode_change")!.adult, remedy_label: "Settings > Models", remedy_action: { navigate: { to: "/settings/ai-media/models" } } });
+      expect(pausedBar.status).toEqual({ state: "blocked", text: makingNotice("video", "unavailable", "mode_change")!.adult, remedy_label: "Settings, AI and media, AI and models", remedy_action: { navigate: { to: "/settings/ai-media/models" } } });
       expect(pausedBar.status.remedy_action.navigate.to).toBe("/settings/ai-media/models");
       __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready" }));
     }

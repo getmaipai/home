@@ -1758,7 +1758,7 @@ describe("live voice session", () => {
     expect(unmute.getAttribute("aria-pressed")).toBe("true");
   });
 
-  test("the extra Settings link points to Settings > Voice", async () => {
+  test("the extra Settings link points to Settings, Assistant, Voice", async () => {
     const fixture: SttFixtureStep[] = [{ delayMs: 0, message: { t: "ready" } }];
     const view = render(<Harness open={true} onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={fixture} sentTexts={[]} />);
     await waitFor(() => expect(view.getByText("Listening")).toBeTruthy());

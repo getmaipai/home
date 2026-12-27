@@ -777,7 +777,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   const text = caption ?? kept?.text ?? "";
   madeAt = carried ? kept.at : now;
   if (text) lastDescription.set(input.deviceId, { text, at: madeAt, signature: carried ? kept.signature : signature, people: carried ? kept.people : input.people });
-  if (look === null && !text) return { ok: false, status: 503, code: "no_vision", error: "Home's vision model is not describing pictures right now. Check Settings, then Engines, and try again." };
+  if (look === null && !text) return { ok: false, status: 503, code: "no_vision", error: "Home's vision model is not describing pictures right now. Check Settings, System, and try again." };
   const brightness: Brightness = input.brightness !== "unknown" ? input.brightness : look ? look.scene.light : "unknown";
   const result: RobotScene = {
     caption: text,

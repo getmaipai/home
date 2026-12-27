@@ -4,7 +4,7 @@ import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 
 export const TASK_DEVICE_REFUSAL = "A task can only turn a light or a switch on or off. Locks, doors, alarms, cameras and everything else stay with you.";
 export const TASK_DEVICE_DOWN = "I could not reach your home just now, so I cannot check that device. Try again in a minute.";
-export const TASK_DEVICE_NOT_SET = "Home is not connected to your devices yet, so no device can be allowed. Connect Home Assistant in Settings, House.";
+export const TASK_DEVICE_NOT_SET = "Home is not connected to your devices yet, so no device can be allowed. Connect Home Assistant in Settings, Connections.";
 export type TaskDevice = { name: string; room: string };
 
 const key = (name: string): string => name.trim().toLocaleLowerCase();

@@ -17,7 +17,7 @@ export const MUSIC_DENIAL_LINE: Record<MusicDenial, string> = {
   minor: "Making songs isn't available here. Try something else.",
   spoken: "Songs can only be made in a written chat on your own screen.",
   shared_screen: "Songs can only be made on your own screen, not a shared one.",
-  household_off: "Making songs is switched off for adults in this home. An admin can switch it on in Settings, Pictures, videos and music.",
+  household_off: "Making songs is switched off for adults in this home. An admin can switch it on in Settings, AI and media, Music.",
 };
 export const MUSIC_NOT_HERE_LINE = "I can't make a song here right now. It takes an adult on their own screen and a music model on this computer.";
 export const MUSIC_LENGTH_KEY = "generation.music.length";

@@ -92,7 +92,7 @@ describe("the list", () => {
   test("Splash wanted but not installed: it is the engine piece, installable, and coding is not missing the model", async () => {
     const { client } = await owner();
     world.engines = [engine({ installed: false }), engine({ id: "llama-1", name: "llama-server", installed: true, currentTag: "b10797" })];
-    world.roles = [codingRole({ engine: "llama-server", engine_reason: "Splash is not installed. Install it in Settings, Coding." })];
+    world.roles = [codingRole({ engine: "llama-server", engine_reason: "Splash is not installed. Install it in Settings, AI and media, Coding." })];
     world.models = [{ id: MODEL, state: "installed", sizeBytes: 1 }, { id: DRAFT, state: "notInstalled", sizeBytes: null }];
     const body = await list(client);
     expect(body.pieces[0]).toMatchObject({ id: "engine", name: "splash", state: "notInstalled", can_install: true });
@@ -115,7 +115,7 @@ describe("the list", () => {
   test("the missing sentence names the model first, and a download in progress says so", async () => {
     const { client } = await owner();
     world.components = [component({ state: "notInstalled", can_install: true, install_block: null, can_uninstall: false, uninstall_block: "It is not installed." })];
-    expect((await list(client)).missing).toBe("The coding model is not installed. An admin can install it in Settings, Coding.");
+    expect((await list(client)).missing).toBe("The coding model is not installed. An admin can install it in Settings, AI and media, Coding.");
     world.components = [component({ state: "installing", percent: 30, can_install: false })];
     const body = await list(client);
     expect(body.missing).toBe("The coding model is still downloading. Wait for it to finish, then try again.");
@@ -204,7 +204,7 @@ describe("the key store's view", () => {
     expect(missingCodingPiece()).toBeNull();
     setHouseholdSettingValue("coding.enabled", true);
     await ensureCodingPiecesFresh(0);
-    expect(missingCodingPiece()).toBe("The coding model is not installed. An admin can install it in Settings, Coding.");
+    expect(missingCodingPiece()).toBe("The coding model is not installed. An admin can install it in Settings, AI and media, Coding.");
     world.components = [component({})];
     await ensureCodingPiecesFresh(60_000);
     expect(missingCodingPiece()).not.toBeNull();

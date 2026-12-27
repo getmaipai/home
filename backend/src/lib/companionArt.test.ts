@@ -35,7 +35,7 @@ describe("companion art model resolution", () => {
     // A catalog that cannot be read leaves the part to the Stack.
     expect(resolveCompanionStillFromCatalog(null)).toEqual({ model: null, quality: "quick" });
     try { resolveCompanionStillFromCatalog({ available: false, part: null }); throw new Error("expected refusal"); }
-    catch (error) { expect((error as Error).message).toContain("Settings, AI and models"); expect((error as { status?: number }).status).toBe(503); }
+    catch (error) { expect((error as Error).message).toContain("Settings, AI and media, AI and models"); expect((error as { status?: number }).status).toBe(503); }
   });
 
   test("the video request value is the Stack's own, never a status id", () => {

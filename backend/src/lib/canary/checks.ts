@@ -18,7 +18,7 @@ const pass = (probe?: ChatProbe): Outcome => ({ kind: "pass", firstTokenMs: prob
 const fail = (cause: string, fix: string, life?: "dead" | "hung"): Outcome => ({ kind: "fail", cause, fix, ...(life ? { life } : {}) });
 export const GPU_CAUSE = "Pictures, video and chat are paused because this Mac's graphics compiler is not responding.";
 export const GPU_FIX = "Restart the Mac when nobody is using it.";
-const CHECK_AGAIN = "Open Status, then choose Run checks now. If it fails again, restart the AI from Settings, AI.";
+const CHECK_AGAIN = "Open Status, then choose Run checks now. If it fails again, restart the AI from Settings, AI and media, AI and models.";
 
 function transport(probe: ChatProbe, what: string): Outcome | null {
   if (probe.error === "timeout") return fail(`${what} did not answer within the time allowed.`, `${CHECK_AGAIN} A busy or low-memory computer is the usual reason.`, probe.firstTokenMs === null ? "hung" : undefined);
@@ -39,7 +39,7 @@ export const CHECKS: CanaryCheck[] = [
     id: "chat_hello", name: "Chat answers", group: "chat", timeoutMs: 125_000, title: "Chat is not answering",
     async run(deps) {
       const role = await deps.chatRole();
-      if (role.availability === "unavailable") return fail("Chat is not running.", "Open Repairs for the problem, or restart the AI from Settings, AI.", "dead");
+      if (role.availability === "unavailable") return fail("Chat is not running.", "Open Repairs for the problem, or restart the AI from Settings, AI and media, AI and models.", "dead");
       const probe = await deps.chat({ text: "hi", timeoutMs: 120_000 });
       const bad = transport(probe, "Chat");
       if (bad) return bad;
@@ -90,8 +90,8 @@ export const CHECKS: CanaryCheck[] = [
     id: "stt_tts_loopback", name: "Voice in and out", group: "voice", timeoutMs: 120_000, title: "Voice is not working",
     async run(deps) {
       const result = await deps.loopback(LOOPBACK_PHRASE);
-      if (!result.ok) return fail(result.stage === "stt" ? "Voice could not turn the test audio back into words." : "Voice could not say the test phrase.", "Check Settings, Voice, then run the checks again.");
-      if (!wordMatch(LOOPBACK_PHRASE, result.heard)) return fail("Voice in and out disagree: voice said a test phrase and listening heard something different.", "Check Settings, Voice, then run the checks again.");
+      if (!result.ok) return fail(result.stage === "stt" ? "Voice could not turn the test audio back into words." : "Voice could not say the test phrase.", "Check Settings, Assistant, Voice, then run the checks again.");
+      if (!wordMatch(LOOPBACK_PHRASE, result.heard)) return fail("Voice in and out disagree: voice said a test phrase and listening heard something different.", "Check Settings, Assistant, Voice, then run the checks again.");
       return pass();
     },
   },
@@ -111,12 +111,12 @@ export const CHECKS: CanaryCheck[] = [
     id: "chat_search_trigger", name: "Chat searches the web", group: "search", timeoutMs: 120_000, title: "Chat did not search the web when asked",
     async run(deps, ctx) {
       if (ctx.chatDown) return { kind: "skip", reason: "Chat is not running." };
-      if (!deps.searchConfigured()) return { kind: "skip", reason: "Web search is not set up. Add its address in Settings, Web search." };
+      if (!deps.searchConfigured()) return { kind: "skip", reason: "Web search is not set up. Add its address in Settings, AI and media, Search and web." };
       const probe = await deps.chat({ text: ctx.searchPhrase, timeoutMs: 120_000 });
       const bad = transport(probe, "Chat");
       if (bad) return bad;
-      if (!probe.toolCalls.includes("websearch")) return fail("Chat is up but did not search the web when asked: it answered from memory.", "Check Settings, Web search, then run the checks again.");
-      if (probe.toolErrors.includes("websearch")) return fail("Chat tried to search the web, but the search failed.", "Check Settings, Web search and run its Test, then run the checks again.");
+      if (!probe.toolCalls.includes("websearch")) return fail("Chat is up but did not search the web when asked: it answered from memory.", "Check Settings, AI and media, Search and web, then run the checks again.");
+      if (probe.toolErrors.includes("websearch")) return fail("Chat tried to search the web, but the search failed.", "Check Settings, AI and media, Search and web and run its Test, then run the checks again.");
       if (!probe.text.trim()) return fail("Chat searched the web but did not answer afterwards.", CHECK_AGAIN);
       return pass(probe);
     },
@@ -125,7 +125,7 @@ export const CHECKS: CanaryCheck[] = [
     id: "image_tiny", name: "Pictures", group: "pictures", timeoutMs: 240_000, title: "Picture making is not working",
     async run(deps) {
       const result = await deps.image();
-      return result.ok ? pass() : fail("Pictures did not make a small test picture.", "Open Settings, Pictures and videos, check the picture model, then run the checks again.");
+      return result.ok ? pass() : fail("Pictures did not make a small test picture.", "Open Settings, AI and media, AI and models, check the picture model, then run the checks again.");
     },
   },
 ];

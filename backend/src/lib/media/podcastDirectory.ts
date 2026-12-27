@@ -56,7 +56,7 @@ export function podcastDirectoryStatus(person: { band: "adult" | "teen" | "child
   const allowed = directoryAllowed(person, switches);
   if (allowed) return { allowed };
   if (isChildBand(person.band)) return { allowed };
-  return { allowed, note: "Online podcast search is off. An admin can turn it on in Settings → Podcasts → Find podcasts online." };
+  return { allowed, note: "Online podcast search is off. An admin can turn it on in Settings, AI and media, Music, Find podcasts online." };
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");

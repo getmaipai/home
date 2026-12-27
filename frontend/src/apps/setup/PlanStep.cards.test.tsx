@@ -35,7 +35,7 @@ describe("the plan step's job cards", () => {
   });
   test("the face finder is listed ticked and sent as a row; the video-from-pictures adapter is listed, off, and says where to add it", async () => {
     const plan = plans.p128!;
-    const jobs = jobsFor(plan, { hub: { faces: { installed: false, bytes: 38_926_091, label: "Face finder", description: "Finds faces." }, ingredients: { installed: false, bytes: 1_308_787_472, blockedReason: "Add it after setup in Settings, AI and models: it needs a token.", label: "Adapter", description: "Makes video from pictures." } } });
+    const jobs = jobsFor(plan, { hub: { faces: { installed: false, bytes: 38_926_091, label: "Face finder", description: "Finds faces." }, ingredients: { installed: false, bytes: 1_308_787_472, blockedReason: "Add it after setup in Settings, AI and media, AI and models: it needs a token.", label: "Adapter", description: "Makes video from pictures." } } });
     const start = mock(async () => ({}));
     const view = render(<PlanStep readPlan={async () => read("p128", 800 * GIB, {}, { jobs })} start={start} onInstalled={() => {}} />);
     await view.findByRole("group", { name: "What gets installed" });
@@ -43,7 +43,7 @@ describe("the plan step's job cards", () => {
     const adapter = sw(view, "Job ingredients") as HTMLButtonElement;
     expect(adapter.getAttribute("aria-checked")).toBe("false");
     expect(adapter.disabled).toBe(true);
-    expect(within(view.getByTestId("plan-job-ingredients")).getByText(/Settings, AI and models/)).toBeTruthy();
+    expect(within(view.getByTestId("plan-job-ingredients")).getByText(/Settings, AI and media, AI and models/)).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Install and continue" }));
     await waitFor(() => expect(start).toHaveBeenCalled());
     const rows = (start.mock.calls[0] as unknown[])[1] as string[];

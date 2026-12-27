@@ -390,7 +390,7 @@ function projectionFromState(state: StoredState): UpdateProjection {
     progress: null,
     needs: [],
     // Installation is an owner-run action from this computer.
-    blockedBy: needsUpdate ? "Updates are installed by the household owner from this computer. Open Settings, Updates for the current release and the one-line install command." : null,
+    blockedBy: needsUpdate ? "Updates are installed by the household owner from this computer. Open Settings, System, Updates and repairs for the current release and the one-line install command." : null,
     checkedAt: state.checkedAt,
     error: state.error,
   };

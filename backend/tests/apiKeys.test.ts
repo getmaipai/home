@@ -250,7 +250,7 @@ test("a coding key is suspended while a coding piece is missing and active again
   const { secret: turn } = createApiKey(p, { name: "Voice", scopes: ["turn"] });
   try {
     expect(resolveApiKey(secret, "code")?.id).toBe(p.id);
-    __setMissingCodingPieceForTests("The coding model is not installed. An admin can install it in Settings, Coding.");
+    __setMissingCodingPieceForTests("The coding model is not installed. An admin can install it in Settings, AI and media, Coding.");
     expect(resolveApiKey(secret, "code")).toBeNull();
     expect(listApiKeys(p).find(k => k.scopes.includes("code"))!.status).toBe("suspended");
     expect(resolveApiKey(turn, "turn")?.id).toBe(p.id);

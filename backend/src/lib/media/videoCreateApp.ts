@@ -52,11 +52,11 @@ import { EDIT_TOOL_ROWS } from "./editToolTiles";
 import { madeFiles, registerMadeFileView, registerMediaAppData } from "./appHost";
 
 /** Why Boost sits disabled when this person's pass or lane does not allow it (the make action refuses it the same way). */
-const BOOST_NOT_ALLOWED_REASON = "Boost needs the optional video engine. Ask an admin to enable it in Settings > Models.";
+const BOOST_NOT_ALLOWED_REASON = "Boost needs the optional video engine. Ask an admin to enable it in Settings, AI and media, AI and models.";
 /** Why Max sits disabled for an adult whose pass lacks Max (an admin turns the grant on). */
-const MAX_NOT_FOR_THIS_ACCOUNT_REASON = "Max needs an admin's OK for your account. Ask an admin to turn it on in Settings > Models.";
+const MAX_NOT_FOR_THIS_ACCOUNT_REASON = "Max needs an admin's OK for your account. Ask an admin to turn it on in Settings, AI and media, AI and models.";
 /** Why Max sits disabled when this computer's video maker has no Max engine at all. */
-const MAX_ENGINE_MISSING_REASON = "Max needs the optional Max video engine. Ask an admin to enable it in Settings > Models.";
+const MAX_ENGINE_MISSING_REASON = "Max needs the optional Max video engine. Ask an admin to enable it in Settings, AI and media, AI and models.";
 
 /** VIDEO-TIERS-02: the Max entry of the level segment. The level is always listed; what changes is whether it can be picked. It is enabled only when the Stack reports the Max model ready AND this person holds Max (an adult, by grant or role).
  * A person who holds Max, on a Stack that has the Max engine but not its pack ready, gets the one status line (`videoMaxNotReadyReason`; the pack installs from Settings, AI and media, AI and models, which carries the size and the licence prompt).
@@ -86,7 +86,7 @@ export function videoTierSegment(person: PersonRow): Record<string, unknown> {
   const tiers = [
     { id: "standard", label: "Standard", hint: ltx25 ? `Fast · sound · up to ${maxSecondsFor("quick", "ltx25", engine)} seconds` : engine === null ? "Fast · sound · up to 10 seconds when available" : `Silent · up to ${QUICK_MAX_SECONDS} seconds · fastest` },
     ...(boostOffered
-      ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: "Boost's sharper picture and sound require an optional video engine. Ask an admin to enable it in Settings > Models." } : {}) }]
+      ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: "Boost's sharper picture and sound require an optional video engine. Ask an admin to enable it in Settings, AI and media, AI and models." } : {}) }]
       : [{ id: "boost", label: "Boost", disabled_reason: BOOST_NOT_ALLOWED_REASON }]),
     maxTierEntry(person, engine),
   ];
@@ -180,7 +180,7 @@ function fillVideoStatus(bar: Record<string, any>, person: PersonRow): void {
   const cause = makingStateOf(engine?.code);
   if (cause === "mode_change") {
     const notice = makingNotice("video", "unavailable", cause)!;
-    bar.status = { state: "blocked", text: notice[audienceBand(person)], remedy_label: "Settings > Models", remedy_action: { navigate: { to: "/settings/ai-media/models" } } };
+    bar.status = { state: "blocked", text: notice[audienceBand(person)], remedy_label: "Settings, AI and media, AI and models", remedy_action: { navigate: { to: "/settings/ai-media/models" } } };
     return;
   }
   if (engine?.state === "building") {
@@ -189,7 +189,7 @@ function fillVideoStatus(bar: Record<string, any>, person: PersonRow): void {
   }
   if (videoStatusReady(engine, audienceBand(person) === "adult")) { delete bar.status; return; }
   const notice = makingNotice("video", "unavailable", cause);
-  bar.status = { state: "blocked", text: notice?.[audienceBand(person)] ?? "Video making is not set up on this computer yet.", remedy_label: "Settings > Models", remedy_action: { navigate: { to: "/settings/ai-media/models" } } };
+  bar.status = { state: "blocked", text: notice?.[audienceBand(person)] ?? "Video making is not set up on this computer yet.", remedy_label: "Settings, AI and media, AI and models", remedy_action: { navigate: { to: "/settings/ai-media/models" } } };
 }
 
 /** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the shot cards give way first (Grade, then Film stock, then the two Details chips, then Light, then any other card). The quiet "Advanced" placeholder chips are kept: only if the rest still does not fit does the tail of the non-Advanced chips get dropped. */

@@ -296,7 +296,7 @@ const COPY = {
   envSource: /*i18n*/ { id: "dataMove.envSource", message: "{title} is fixed to {from} by how MaiPai was started (the MAIPAI_DATA_DIR setting), so it cannot be moved from here. Start MaiPai without that setting, then try again." },
   noRecord: /*i18n*/ { id: "dataMove.noRecord", message: "MaiPai has not saved where {title} is kept yet. Restart MaiPai once, then try the move again." },
   missingSource: /*i18n*/ { id: "dataMove.missingSource", message: "There is no folder for {title} at {from}. Reconnect the drive that holds it, then move again." },
-  unknownClass: /*i18n*/ { id: "dataMove.unknownClass", message: "{classId} is not a data class MaiPai knows. Pick a class from Settings > Storage." },
+  unknownClass: /*i18n*/ { id: "dataMove.unknownClass", message: "{classId} is not a data class MaiPai knows. Pick a class from Settings, System, Storage and backups." },
   alreadyMoving: /*i18n*/ { id: "dataMove.alreadyMoving", message: "An earlier move of {title} to {to} is not finished or not yet proven by a restart. Restart MaiPai so it finishes that move, then move again." },
   twice: /*i18n*/ { id: "dataMove.twice", message: "{title} is listed twice in this move. Pick each class once." },
   targetHolds: /*i18n*/ { id: "dataMove.targetHolds", message: "The folder for {title} at {to} already holds {names}. Choose an empty folder, or clear it first." },
@@ -926,7 +926,7 @@ function deleteProblem(locations: BootLocations, classId: string, from: string, 
     if (otherId !== classId && (resolve(from) === path || isInside(from, path))) return `The folder at ${from} holds the live folder for ${titleOf(otherId)} (${path}). Nothing was deleted.`;
   }
   if (readdirSync(from).some((name) => name !== MARKER_FILE && holdsMarker(join(from, name)))) {
-    return `The folder at ${from} holds another MaiPai data folder. Look at what it holds in Settings > Storage first. Nothing was deleted.`;
+    return `The folder at ${from} holds another MaiPai data folder. Look at what it holds in Settings, System, Storage and backups first. Nothing was deleted.`;
   }
   return null;
 }

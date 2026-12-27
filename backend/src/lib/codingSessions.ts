@@ -97,7 +97,7 @@ export const CreateCodingSessionInput = z.object({
 export function codingSessionRefusal(person: PersonRow): string | null {
   const admission = codeAdmission(person);
   if (admission === "not_allowed") return "Coding is not allowed for you. Ask an admin to check your Coding access in Settings.";
-  if (admission === "coding_off") return "Coding is turned off for this household. Ask an admin to turn it on in Settings, Coding.";
+  if (admission === "coding_off") return "Coding is turned off for this household. Ask an admin to turn it on in Settings, AI and media, Coding.";
   if (admission === "coding_paused") return "Coding is paused for this household. Try again when an admin resumes it.";
   if (admission === "piece_missing") return missingCodingPiece() ?? "A Coding piece is not installed yet. Ask an admin to finish the Coding setup in Settings.";
   return null;
@@ -284,7 +284,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
     // The connection must be the person's own and still working; the token itself is never read here (lib/gitConnections.ts keeps that one reader).
     const connection = listGitConnections(person).find((c) => c.id === body.repo.connection_id);
     if (!connection || connection.status !== "active" || connection.kind !== body.repo.kind) {
-      throw new CodingSessionError("bad_input", "That git connection is not available. Reconnect it in Settings, Coding, then start the session again.");
+      throw new CodingSessionError("bad_input", "That git connection is not available. Reconnect it in Settings, AI and media, Coding, then start the session again.");
     }
   }
   const environmentId = body.environment_id.startsWith("computer:") ? `cenv-${body.environment_id.slice("computer:".length)}` : body.environment_id;
@@ -529,7 +529,7 @@ export function settleSessionsAtStartup(): number {
   return failed.length + busy.length;
 }
 
-export const TIER_NOT_OFFERED_LINE = "This level of coding is not offered on this computer. Ask an admin to turn it on in Settings, AI and models.";
+export const TIER_NOT_OFFERED_LINE = "This level of coding is not offered on this computer. Ask an admin to turn it on in Settings, AI and media, AI and models.";
 /**
  * CODE-KEYS (slice four): the tier a per-session key's requests run at. It is the session's stored tier clamped again now (and the stored value corrected), so a key cannot
  * raise it: nothing the tool sends (a header, a model name) is read. A level whose slot is off is refused with the not-offered line. A session that is gone or

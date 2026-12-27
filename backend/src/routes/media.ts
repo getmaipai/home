@@ -117,7 +117,7 @@ const addRootRoute = createRoute({
           schema: z.object({
             label: z.string().min(1).max(80),
             path: z.string().min(1).describe("The full path of the folder, starting with /."),
-            mount_id: z.string().nullable().optional().describe("A network share set up under Settings, Storage, when the folder is on one."),
+            mount_id: z.string().nullable().optional().describe("A network share set up under Settings, System, Storage and backups, when the folder is on one."),
             kinds: z.array(z.enum(ROOT_KINDS)).min(1).describe("What the folder holds."),
             visible_to: z.union([z.literal("household"), z.array(PersonId)]).optional(),
             poll_minutes: z.number().int().min(5).max(1440).optional(),

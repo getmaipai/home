@@ -102,7 +102,7 @@ export function readyStatusForTests(overrides: Partial<StackImageStatus> = {}): 
   };
 }
 
-const NO_PICTURE_MODEL = "No picture model is installed on this computer yet. An admin can add one in Settings, Pictures and videos.";
+const NO_PICTURE_MODEL = "No picture model is installed on this computer yet. An admin can add one in Settings, AI and media, AI and models.";
 const PICTURE_ENGINE_UNREACHABLE = "Pictures are not ready yet. Try again in a few minutes.";
 
 /** Why a picture cannot be made now, in the person's terms: the engine's own reason, else "cannot reach it" when the Stack

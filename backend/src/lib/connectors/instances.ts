@@ -92,9 +92,9 @@ export function instanceLanFetch(instance: ConnectorInstance, deps: InstanceDeps
   const name = NAME[instance.type];
   const baseUrl = instance.address;
   if (typeof baseUrl !== "string" || baseUrl.trim() === "") {
-    return { ok: false, reason: "not_set", message: `Set the ${name} address in Settings, House before connecting.` };
+    return { ok: false, reason: "not_set", message: `Set the ${name} address in Settings, Connections before connecting.` };
   }
-  const badAddress: InstanceLanFetchFailure = { ok: false, reason: "bad_address", message: `The ${name} address must be the numeric address of your ${name} on your home network, for example http://192.168.1.20:${DEFAULT_PORT[instance.type]}. Open Settings, House and fix it.` };
+  const badAddress: InstanceLanFetchFailure = { ok: false, reason: "bad_address", message: `The ${name} address must be the numeric address of your ${name} on your home network, for example http://192.168.1.20:${DEFAULT_PORT[instance.type]}. Open Settings, Connections and fix it.` };
 
   let url: URL;
   try { url = new URL(baseUrl); } catch { return badAddress; }
@@ -104,12 +104,12 @@ export function instanceLanFetch(instance: ConnectorInstance, deps: InstanceDeps
   const pin = typeof pinValue === "string" ? pinValue.trim() : "";
   if ((url.protocol !== "http:" && !https) || !isIpv4Literal(url.hostname) || !isHomeLanLiteral(url.hostname) || url.username !== "" || url.password !== "" ||
       (url.pathname !== "" && url.pathname !== "/") || url.search !== "" || url.hash !== "") return badAddress;
-  if (https && pin === "") return { ok: false, reason: "tls_unpinned", message: `Confirm the ${name} certificate in Settings, House before connecting.` };
+  if (https && pin === "") return { ok: false, reason: "tls_unpinned", message: `Confirm the ${name} certificate in Settings, Connections before connecting.` };
 
   const needsToken = !NO_CREDENTIAL.has(instance.type);
   const tokenValue = needsToken ? read(instance.credentialRef) : "";
   const token = typeof tokenValue === "string" ? tokenValue : "";
-  if (needsToken && token.trim() === "") return { ok: false, reason: "no_token", message: `A ${name} access token is needed. Open Settings, House and add it.` };
+  if (needsToken && token.trim() === "") return { ok: false, reason: "no_token", message: `A ${name} access token is needed. Open Settings, Connections and add it.` };
 
   // The URL parser drops an explicit :80 (the http default), so check the text before falling back to the type's port.
   const explicit80 = url.port === "" && /^[a-z]+:\/\/[^/]+:80\/?$/i.test(baseUrl.trim());

@@ -29,7 +29,7 @@ export const GENERATE_IMAGE_TOOL_ID = "generate_image";
 
 const NOT_FOUND_LINE = "I can't find that picture any more. Attach it again and ask once more.";
 const NOTHING_TO_CHANGE_LINE = "There is no picture to change yet. Attach one, or ask me to make one first.";
-const EDIT_NOT_SET_UP_LINE = "Changing a picture needs the picture model to be installed and running on this computer. An admin can check Settings, Pictures and videos.";
+const EDIT_NOT_SET_UP_LINE = "Changing a picture needs the picture model to be installed and running on this computer. An admin can check Settings, AI and media, AI and models.";
 const REFERENCES_MISSING_LINE = "Using a second picture needs an update first. Ask an admin to update Home. I can still change the one picture on its own.";
 
 export interface RunEditInput {

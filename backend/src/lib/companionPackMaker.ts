@@ -73,14 +73,14 @@ export const STYLISED_LETTER_SHAPE: Record<(typeof STYLISED_LETTERS)[number], st
   H: "lips pressed together and slightly pushed out, as saying M or B",
 };
 export const stylisedLetterInstruction = (letter: (typeof STYLISED_LETTERS)[number]): string => `Change only the mouth: ${STYLISED_LETTER_SHAPE[letter]}. ${TALK_KEEP} Keep the flat chroma key background exactly as it is.`;
-export const PACK_NO_VIDEO_LINE = "Making a pack needs the video model. An admin can check Settings, Pictures and videos.";
+export const PACK_NO_VIDEO_LINE = "Making a pack needs the video model. An admin can check Settings, AI and media, AI and models.";
 /** The Talking pictures engine can serve a job when the Stack supports it and every weights file is present; its own environment is built by the first job (state `needs-setup` is normal until then). */
 export function faceToolsReady(status: { state: string; models?: Record<string, boolean>; modelsVerified?: boolean } | null | undefined): boolean {
   if (!status || status.state === "unsupported") return false;
   const models = Object.values(status.models ?? {});
   return status.modelsVerified === true || (models.length > 0 && models.every(Boolean));
 }
-export const PACK_NO_TALK_FRAMES_LINE = "Making a talking pack needs the face tools, which are not ready on this computer yet. An admin can check Settings, Pictures and videos.";
+export const PACK_NO_TALK_FRAMES_LINE = "Making a talking pack needs the face tools, which are not ready on this computer yet. An admin can check Settings, AI and media, AI and models.";
 export const PACK_CHECK_CLOSED_LINE = "The safety check could not look at a picture, so the pack was stopped and nothing was kept. Try again when the picture check is ready.";
 /** The quick preview asks again after 3 s, 6 s, 12 s, then every 15 s (a look the Stack did not answer is usually a model busy for a moment), until the same ten minutes as every other Stack wait. */
 const INSTANT_CHECK_BACKOFF_S = [3, 6, 12, 15] as const;

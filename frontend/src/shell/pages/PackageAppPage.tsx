@@ -377,7 +377,7 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
             }} onAddLocation={() => { if (weatherSearch.trim()) void weatherSearchQuery.refetch().then(({ data }) => setWeatherResults(data ?? [])); }} onRemoveLocation={(id) => {
               const location = weatherLocations.find((place) => place.id === id);
               if (id === weatherHomeId || (weatherPlaces.data?.rows ?? []).find((place) => place.id === id)?.label.endsWith(" (home)")) {
-                setWeatherMessage(i18n._({ id: "{place} is your home place. Change it in Settings, Weather.", message: "{place} is your home place. Change it in Settings, Weather.", values: { place: location?.city ?? i18n._({ id: "This place", message: "This place" }) } })); return;
+                setWeatherMessage(i18n._({ id: "{place} is your home place. Change it in Settings, System.", message: "{place} is your home place. Change it in Settings, System.", values: { place: location?.city ?? i18n._({ id: "This place", message: "This place" }) } })); return;
               }
               setWeatherMessage("");
               setWeatherProblem("");

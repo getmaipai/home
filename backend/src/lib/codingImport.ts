@@ -84,7 +84,7 @@ const kb = (bytes: number): string => (bytes >= 1024 * 1024 ? `${Math.round((byt
 /** The one refusal text for the per-person storage cap, shared by the folder copy and a single upload. Null when `held + needs` fits under the cap. */
 export function capRefusalText(held: number, needs: number, noun: "copy" | "file"): string | null {
   if (held + needs <= storageCap()) return null;
-  return `Your coding sessions already hold ${kb(held)} and this ${noun} needs ${kb(needs)}, which is over your storage cap of ${kb(storageCap())}. Delete a session you no longer need, or raise the cap under Settings, Storage, then try again.`;
+  return `Your coding sessions already hold ${kb(held)} and this ${noun} needs ${kb(needs)}, which is over your storage cap of ${kb(storageCap())}. Delete a session you no longer need, or raise the cap under Settings, System, Storage and backups, then try again.`;
 }
 
 // Rule 11: the names never copied. Whole names and extensions only, never substrings, so tokenizer.py survives while .env and cert.pem do not.
@@ -150,7 +150,7 @@ export async function copyFolder(source: string, destination: string, limits: Im
   const started = Date.now();
   try {
     await walk(source, "", 1, rootStat.dev);
-    if (counts.bytes > cap) throw new ImportRefusal("storage_cap", `The copy needs ${kb(counts.bytes)} and your storage cap is ${kb(cap)}. Delete something you no longer need, or raise the cap under Settings, Storage, then try again.`);
+    if (counts.bytes > cap) throw new ImportRefusal("storage_cap", `The copy needs ${kb(counts.bytes)} and your storage cap is ${kb(cap)}. Delete something you no longer need, or raise the cap under Settings, System, Storage and backups, then try again.`);
     return counts;
   } catch (e) {
     await fs.rm(destination, { recursive: true, force: true });

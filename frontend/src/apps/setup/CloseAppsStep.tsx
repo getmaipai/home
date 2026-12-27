@@ -25,7 +25,7 @@ export function useCloseAppsQuestion(enabled: boolean): boolean {
   return enabled && shown;
 }
 
-const refused = () => i18n._({ id: "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, then AI and models, then Performance.", message: "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, then AI and models, then Performance." });
+const refused = () => i18n._({ id: "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, AI and media, AI and models, then Performance.", message: "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, AI and media, AI and models, then Performance." });
 
 export function CloseAppsStep({ onDone }: { onDone: () => void }) {
   const { write } = usePerformanceSettings();

@@ -104,8 +104,8 @@ const stackVoicesRoute = createRoute({
 
 voiceRoutes.openapi(stackVoicesRoute, async (c) => {
   const outageHelp = isOwnerOrAdmin(c.get("person"))
-    ? "Open Settings, then Engines, and start it."
-    : "Ask the person who manages Home to start it in Settings, then Engines.";
+    ? "Open Settings, System, and start it."
+    : "Ask the person who manages Home to start it in Settings, System.";
   if (!isStackConfigured()) return c.json({ error: `The Stack that speaks for Home is not running. ${outageHelp}` }, 503);
   try {
     const stackVoices: StackVoice[] = await getStackClient().voices();
@@ -138,7 +138,7 @@ voiceRoutes.openapi(voicePreviewRoute, async (c) => {
   const actor = c.get("person");
   const { id } = c.req.valid("param");
   const help = isOwnerOrAdmin(actor)
-    ? "Open Settings, then Engines, and check the voice setup."
+    ? "Open Settings, System, and check the voice setup."
     : "Ask the person who manages Home to check the voice setup in Settings.";
   if (!isStackConfigured()) return c.json({ error: `Home could not prepare this voice preview. ${help}` }, 503);
   if (householdVoiceSpeech(id)) {
@@ -170,11 +170,11 @@ voiceRoutes.openapi(voicePreviewRoute, async (c) => {
     const failure = stackFailureResult(err, "tts");
     const reason = err instanceof StackError ? err.reason : undefined;
     if (reason === "voice-cloning-unavailable") {
-      const step = isOwnerOrAdmin(actor) ? "Open Settings, then Engines, turn on voice cloning, and restart the voice service." : "Ask the person who manages Home to check voice cloning in Settings.";
+      const step = isOwnerOrAdmin(actor) ? "Open Settings, System, turn on voice cloning, and restart the voice service." : "Ask the person who manages Home to check voice cloning in Settings.";
       return c.json({ error: `Home cannot preview this voice yet. ${step}` }, 409);
     }
     if (reason === "voice-not-pinnable") {
-      const step = isOwnerOrAdmin(actor) ? "Open Settings, then Voices, and choose a voice Home can safely add." : "Ask the person who manages Home to choose a voice Home can safely add.";
+      const step = isOwnerOrAdmin(actor) ? "Open Settings, AI and media, Voices, and choose a voice Home can safely add." : "Ask the person who manages Home to choose a voice Home can safely add.";
       return c.json({ error: `Home cannot safely add this voice. ${step}` }, 400);
     }
     return c.json({ error: `Home could not prepare this voice preview. ${help}` }, failure.status);

@@ -6,8 +6,8 @@ import { i18n } from "@lingui/core";
  */
 export function musicErrorLine(code: string | null | undefined, fallback: string | null | undefined): string | undefined {
   switch (code) {
-    case "storage_full": return i18n._({ id: "I couldn't make that song. Your storage is full. Delete some files in Settings, Storage, then try again.", message: "I couldn't make that song. Your storage is full. Delete some files in Settings, Storage, then try again." });
-    case "not_installed": return i18n._({ id: "I couldn't make that song. No music model is installed. An admin can add one in Settings, Pictures, videos and music.", message: "I couldn't make that song. No music model is installed. An admin can add one in Settings, Pictures, videos and music." });
+    case "storage_full": return i18n._({ id: "I couldn't make that song. Your storage is full. Delete some files in Settings, System, Storage and backups, then try again.", message: "I couldn't make that song. Your storage is full. Delete some files in Settings, System, Storage and backups, then try again." });
+    case "not_installed": return i18n._({ id: "I couldn't make that song. No music model is installed. An admin can add one in Settings, AI and media, AI and models.", message: "I couldn't make that song. No music model is installed. An admin can add one in Settings, AI and media, AI and models." });
     case "not_available_on_this_computer": return i18n._({ id: "I couldn't make that song. This computer can't run the music model. Try on a computer that can.", message: "I couldn't make that song. This computer can't run the music model. Try on a computer that can." });
     case "source_not_made_here": return i18n._({ id: "I can only edit a song made here in this chat. Ask me to make one first.", message: "I can only edit a song made here in this chat. Ask me to make one first." });
     case "bad_range": return i18n._({ id: "I couldn't make that song. That part is outside the song. Give the start and end in seconds.", message: "I couldn't make that song. That part is outside the song. Give the start and end in seconds." });

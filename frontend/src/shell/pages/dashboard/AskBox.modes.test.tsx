@@ -116,13 +116,13 @@ describe("the Home ask box reads its modes from the hub", () => {
       brain: "x", voice: "stack", ok: true, uptimeSeconds: 1, sidecars: [],
       engines: {
         chat: { kind: "none", pid: null, alive: true, availability: "ready", reason: null }, embed: { kind: "none", pid: null, alive: true }, background: { kind: "none", pid: null, alive: true }, voice: { kind: "none", pid: null, alive: true },
-        image: { kind: "failed", pid: null, alive: false, availability: "unavailable", reason: "not_installed", cause: "not_installed", notice: { adult: "Picture making isn't set up on this computer yet. An owner can add it in Settings, Pictures and videos.", teen: "t", child: "c", repairs_link: null } },
+        image: { kind: "failed", pid: null, alive: false, availability: "unavailable", reason: "not_installed", cause: "not_installed", notice: { adult: "Picture making isn't set up on this computer yet. An owner can add it in Settings, AI and media, AI and models.", teen: "t", child: "c", repairs_link: null } },
       },
     });
     fireEvent.click(await pill(view));
     fireEvent.click(await view.findByText("Picture"));
     fireEvent.change(view.getByLabelText("Ask"), { target: { value: "a red fox" } });
-    await waitFor(() => expect(view.getByText("Picture making isn't set up on this computer yet. An owner can add it in Settings, Pictures and videos.")).toBeTruthy());
+    await waitFor(() => expect(view.getByText("Picture making isn't set up on this computer yet. An owner can add it in Settings, AI and media, AI and models.")).toBeTruthy());
     fireEvent.click(view.getByLabelText("Make picture"));
     expect(view.getByTestId("where").textContent).toBe("/");
   });

@@ -18,7 +18,7 @@ export function PerformanceStep() {
   // Saved as soon as it is picked, so Continue only moves on; a failed save says so and keeps the page.
   const pick = (id: PresetId) => {
     setChoice(id); setError(null);
-    write({ ...PRESET_VALUES[id], "resources.preset": id }).catch(() => setError(i18n._({ id: "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, then AI and models, then Performance.", message: "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, then AI and models, then Performance." })));
+    write({ ...PRESET_VALUES[id], "resources.preset": id }).catch(() => setError(i18n._({ id: "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, AI and media, AI and models, then Performance.", message: "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, AI and media, AI and models, then Performance." })));
   };
   return (
     <div className="flex flex-col gap-4" data-testid="performance-step">

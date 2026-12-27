@@ -165,7 +165,7 @@ export async function cloneIntoWorkspace(input: CloneInput): Promise<{ baseBranc
 export function failure(personId: string, credential: GitCredential, stderr: string, what: "clone" | "push"): GitHostError {
   if (/authentication failed|invalid credentials|401|403|denied|permission|could not read username|not authorized/i.test(stderr)) {
     markGitConnectionFailing(personId, credential.id);
-    return new GitHostError(`The host refused the ${what}. The token may have expired or may not cover this repository: replace the connection in Settings, Coding, then try again.`);
+    return new GitHostError(`The host refused the ${what}. The token may have expired or may not cover this repository: replace the connection in Settings, AI and media, Coding, then try again.`);
   }
   if (/non-fast-forward|\[rejected\]|fetch first|stale info/i.test(stderr)) return new GitHostError("The host already has newer changes on that branch, so Home did not overwrite them. Pull the branch, resolve the difference and try again.");
   if (/not found|does not exist|repository .* not found/i.test(stderr)) return new GitHostError("The host does not have that repository. Check the name and that your token covers it, then try again.");

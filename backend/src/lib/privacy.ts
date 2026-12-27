@@ -161,7 +161,7 @@ export function platformConnections(): PrivacyConnection[] {
     }),
     // Off by default (2026-11-28): the row exists only once an admin switched Civitai on.
     row("platform:civitai-styles", getHouseholdSettingValue("generation.styles.civitai") === true ? "civitai.com" : null, {
-      when: "when an admin searches Civitai for a style or installs one, and only while Civitai is switched on in Settings, Pictures, videos and music, Styles",
+      when: "when an admin searches Civitai for a style or installs one, and only while Civitai is switched on in Settings, AI and media, Pictures and styles",
       what: "the search an admin typed or the style requested, and your home's internet address. Nothing anyone in the house said, asked, or saved.",
     }),
     row("platform:coding-model-download", codingVisible ? "Hugging Face or the mirror chosen in Stack settings" : null, {
@@ -233,7 +233,7 @@ export function platformConnections(): PrivacyConnection[] {
     // set, search stays on the household's own SearXNG and nothing is listed.
     // SEARCH-DDGS-01: only while the ddgs sidecar is set up on this computer and DuckDuckGo is picked.
     row("platform:ddgs-search", ddgsConfigured() && ddgsPicked() ? DDGS_DESTINATION_HOST : null, {
-      when: "when an adult asks something that needs a web search, and only while DuckDuckGo is picked under Settings, Search, Web search sources. Never for a child, teen or guest.",
+      when: "when an adult asks something that needs a web search, and only while DuckDuckGo is picked under Settings, AI and media, Search and web sources. Never for a child, teen or guest.",
       what: "the words searched, and your home's internet address, sent by a small search service running on this computer. Nothing else anyone in the house said or saved.",
     }),
     webSourcesPicked().length > 0 ? {
@@ -251,7 +251,7 @@ export function platformConnections(): PrivacyConnection[] {
     // under Settings, News shelf. Listed only while the shelf is on and at least
     // one such feed exists.
     row("platform:news-shelf-feeds", shelfAdminHosts().join(", ") || null, {
-      when: "automatically, about every 30 minutes at most, only while nobody is using MaiPai, and only for the news feed addresses an adult added under Settings, News shelf. Turn the shelf off there to stop it.",
+      when: "automatically, about every 30 minutes at most, only while nobody is using MaiPai, and only for the news feed addresses an adult added under Settings, AI and media, News. Turn the shelf off there to stop it.",
       what: "a request for each feed file, plus your home's internet address. No name, device ID or cookie goes with it. Home reads only the feed file and never opens the articles. Nothing anyone in the house said, asked, or saved.",
     }),
     // MEDIA-PODCASTS-01 (media design section 14): the shows an admin follows in Podcasts. Each feed host gets a conditional request from
@@ -651,11 +651,11 @@ export function privacyConnections(manifests = loadedManifests()): PrivacyConnec
   // CANARY-01: the health check that asks the chat to look something up. Traffic nobody asked for, so it is listed, limited and switchable.
   const healthSearchRows: PrivacyConnection[] = getHouseholdSettingValue("health.keep_warm") !== false ? [{
     id: "platform:health-search-check", source: "MaiPai Home", sourceKind: "platform",
-    destination: "Your web search service, the one set in Settings, Web search",
+    destination: "Your web search service, the one set in Settings, AI and media, Search and web",
     when: "At most 3 times a day, never while someone is talking to the AI, and never again for a day after the search service refuses it",
     what: "One fixed, general question about whether a public website is down. It carries no name, no account and nothing from your household, and nothing is saved.",
     who: "The search service you chose, as any search would", optIn: true,
-    retention: "Nothing is kept by Home. Turn off Keep the AI warm (Settings, AI) to stop it.", direction: "outbound",
+    retention: "Nothing is kept by Home. Turn off Keep the AI warm (Settings, AI and media, AI and models) to stop it.", direction: "outbound",
   }] : [];
   return [...platformConnections(), ...inboundConnections(), ...remoteRows, ...homeTailnetRows, ...healthSearchRows, ...pluginConnections(manifests)];
 }

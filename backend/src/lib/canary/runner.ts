@@ -28,7 +28,7 @@ async function runOne(check: CanaryCheck, deps: CanaryDeps, ctx: { searchPhrase:
     const out = await withTimeout(check.run(deps, ctx), check.timeoutMs + 5_000);
     outcome = out === "timeout" ? { kind: "fail", cause: `${check.name} did not finish in time.`, fix: "Run the checks again. A busy or low-memory computer is the usual reason." } : out;
   } catch {
-    outcome = { kind: "fail", cause: `${check.name} stopped unexpectedly.`, fix: "Run the checks again; if it repeats, restart the AI from Settings, AI." };
+    outcome = { kind: "fail", cause: `${check.name} stopped unexpectedly.`, fix: "Run the checks again; if it repeats, restart the AI from Settings, AI and media, AI and models." };
   }
   const result: CheckResult = {
     id: check.id,

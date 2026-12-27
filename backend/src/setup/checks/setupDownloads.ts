@@ -74,7 +74,7 @@ export async function startSetupDownloads(client: SetupDownloadClient = getStack
   if (client.engineAction) {
     for (const name of engines) {
       try { await client.engineAction(name, "install"); }
-      catch (error) { console.error(`Could not install the ${name} engine build. Chat stays paused until it is installed: press Try again in Settings, Engines. ${error instanceof Error ? error.message : String(error)}`); }
+      catch (error) { console.error(`Could not install the ${name} engine build. Chat stays paused until it is installed: press Try again in Settings, System. ${error instanceof Error ? error.message : String(error)}`); }
     }
   }
   let cursor = 0;

@@ -307,7 +307,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
 export function takesStoppedLine(stopped: { code: string; took: number }, isSound: boolean): string {
   const n = stopped.took + 1;
   const why = stopped.code === "already_making" ? "You already had a song being made. Wait for it to finish, then ask again."
-    : stopped.code === "storage_full" ? "Your storage is full. Delete some files in Settings, Storage, then try again."
+    : stopped.code === "storage_full" ? "Your storage is full. Delete some files in Settings, System, Storage and backups, then try again."
     : stopped.code === "no_memory" ? "The computer was low on memory."
     : "Something went wrong. Ask again in a minute.";
   const line = `Take ${n} was not made. ${why}`;

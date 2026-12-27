@@ -74,7 +74,7 @@ function defaultBusy(): string[] {
   }
   const downloads = db.select({ id: modelDownloadJobs.modelId }).from(modelDownloadJobs).where(notInArray(modelDownloadJobs.status, ["ready", "failed"])).all();
   if (downloads.length > 0) reasons.push("A model download is running. Wait until it finishes, then move.");
-  if (pendingRestore(dataDir)) reasons.push("A restore is waiting for the next restart. Finish or cancel it in Settings > Backups, then move.");
+  if (pendingRestore(dataDir)) reasons.push("A restore is waiting for the next restart. Finish or cancel it in Settings, System, Storage and backups, then move.");
   if (backupRunning) reasons.push("A backup is running. Wait until it finishes, then move.");
   return reasons;
 }
@@ -291,14 +291,14 @@ export function deleteBlocker(d: Pick<MoveControlDeps, "backupHolding">, classId
   if (cls.durability !== "irreplaceable") return null;
   const title = cls.title.toLowerCase();
   if (cls.backup === "kit") {
-    return `MaiPai never puts ${title} in a backup, so the old copy is the only other copy of them and MaiPai keeps it. Save your backup key in Settings > Backups. Remove the old copy yourself only after MaiPai has started from the new folder.`;
+    return `MaiPai never puts ${title} in a backup, so the old copy is the only other copy of them and MaiPai keeps it. Save your backup key in Settings, System, Storage and backups. Remove the old copy yourself only after MaiPai has started from the new folder.`;
   }
   const never = neverBackedUpReason(classId);
   if (never !== null) {
     return `MaiPai does not back up ${title} yet: ${never} The old copy is the only other copy of them, so MaiPai keeps it. Remove the old copy yourself only after MaiPai has started from the new folder and you no longer need it.`;
   }
   if (d.backupHolding(classId, retiredAt, newFolder)) return null;
-  return `Back up first: the old copy of ${title} is the only other copy until a backup of the new folder holds it. Run a backup in Settings > Backups, then delete it.`;
+  return `Back up first: the old copy of ${title} is the only other copy until a backup of the new folder holds it. Run a backup in Settings, System, Storage and backups, then delete it.`;
 }
 
 export type DeleteOldResult = { ok: true; deleted: string[]; removedFolder: boolean } | { ok: false; status: 400 | 409; reason: string };
@@ -453,7 +453,7 @@ export async function reportMoveOutcome(recordPath: string = deps().locations.re
     key: "move",
     severity: "error",
     title: plan.state === "rolled-back" ? "Your data went back to its old folders" : "Your data move did not finish",
-    detail: plan.message ?? "The move did not finish, so nothing changed. Try it again from Settings > Storage.",
+    detail: plan.message ?? "The move did not finish, so nothing changed. Try it again from Settings, System, Storage and backups.",
   });
   updateMovePlan(recordPath, plan.moveId, { reported: true });
 }

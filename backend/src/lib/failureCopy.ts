@@ -86,16 +86,16 @@ export function isSpatialFailureCode(code: unknown): code is SpatialFailureCode 
 }
 
 export const RESTYLE_FAILURE_COPY = {
-  ic_lora_refused: "The colorize style could not be used with this clip. Try another clip or ask an admin to check Settings, Styles.",
+  ic_lora_refused: "The colorize style could not be used with this clip. Try another clip or ask an admin to check Settings, AI and media, Pictures and styles.",
   no_memory: "There is not enough free memory for colorize right now. Wait for other work to finish, then try again.",
   not_installed: "The Max video model is not installed. An admin can install it in Settings, AI and media, AI and models.",
-  lora_missing: "The colorize style is not installed. An admin can add it in Settings, Styles, then try again.",
+  lora_missing: "The colorize style is not installed. An admin can add it in Settings, AI and media, Pictures and styles, then try again.",
 } as const;
 
 /** REFVIDEO-01: the plain line for each code the Stack's `POST /v1/videos/ingredients` answers with. */
 export const INGREDIENTS_FAILURE_COPY = {
-  ic_lora_missing: "The adapter that makes videos from reference sheets is not installed. An admin can add the Video-from-pictures adapter in Settings, AI and models, then try again.",
-  ic_lora_refused: "The reference sheet could not be used for a video. Try different pictures, or ask an admin to check Settings, AI and models.",
+  ic_lora_missing: "The adapter that makes videos from reference sheets is not installed. An admin can add the Video-from-pictures adapter in Settings, AI and media, AI and models, then try again.",
+  ic_lora_refused: "The reference sheet could not be used for a video. Try different pictures, or ask an admin to check Settings, AI and media, AI and models.",
   no_memory: "There is not enough free memory to make a video from pictures right now. Wait for other work to finish, then try again.",
   not_installed: "The Max video model is not installed. An admin can install it in Settings, AI and media, AI and models.",
 } as const;
@@ -309,7 +309,7 @@ function makingNoticeFor(kind: MakingKind, cause: MakingCause | "starting" | "un
       repairs_link: null,
     };
     case "not_installed": return {
-      adult: `${Thing} making isn't set up on this computer yet. An owner can add it in Settings, Pictures and videos.`,
+      adult: `${Thing} making isn't set up on this computer yet. An owner can add it in Settings, AI and media, AI and models.`,
       teen: `${Thing} making isn't set up on this computer yet. Ask an owner to add it.`,
       child: `${things} aren't ready yet. Ask a grown-up.`,
       repairs_link: null,
@@ -575,7 +575,7 @@ export const WEB_TAB_NOT_ANSWERING = "Web search is not answering right now. Try
 export const WEB_TAB_NOT_ALLOWED = "Web search isn't available here. Try asking in chat instead.";
 // The chat's own refusal lines (refuseWeb) are written for the model and say "only the offline library was searched", which the
 // palette did not do, so the Web tab words its own.
-export const WEB_TAB_OFF_ADULT = "Web search is turned off in this household. An admin can turn it on in Settings, Search.";
+export const WEB_TAB_OFF_ADULT = "Web search is turned off in this household. An admin can turn it on in Settings, AI and media, Search and web.";
 export const WEB_TAB_OFF_MINOR = "Web search isn't available here. Try asking in chat instead.";
 export const WEB_TAB_GETTING_READY = "Web search is getting ready. Try again in a minute.";
 

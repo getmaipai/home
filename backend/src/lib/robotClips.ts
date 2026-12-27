@@ -259,7 +259,7 @@ async function raiseClipIssue(deviceId: string, clip: RobotClip, reason: string,
     source: "robot-clips", key: issueKey(deviceId, clip.id), severity,
     title: alarm ? "A safety alarm line was not made" : "A robot clip was not made",
     detail: alarm
-      ? `The alarm line for this sensor was not made because ${reason}. Rename its area in Settings, Alarms, then retry the bundle.`
+      ? `The alarm line for this sensor was not made because ${reason}. Rename its area in Settings, Devices, then retry the bundle.`
       : `The ${clip.class} clip was not made because ${reason}. Retry the bundle from Repairs.`,
     fix: { label: "Retry robot clip bundle", action: `retry_robot_clips:${deviceId}` },
   });

@@ -18,7 +18,7 @@ export interface CleanOptions { noise?: boolean; echo?: boolean; isolate?: boole
  * Echo (fallback only): a low cut plus a gate that closes between words, which shortens the room's tail but does not remove it; the real
  * removal is the Stack's speech enhancer (removeEcho), used first when it is installed. */
 export const __enhanceForTests: { run: ((wav: Uint8Array) => Promise<Uint8Array | null>) | null } = { run: null };
-export const ECHO_FALLBACK_NOTICE = "The echo remover is not installed, so a lighter echo fix was used. Install it in Settings, AI and models (Voice: echo and noise remover) for a drier voice.";
+export const ECHO_FALLBACK_NOTICE = "The echo remover is not installed, so a lighter echo fix was used. Install it in Settings, AI and media, AI and models (Voice: echo and noise remover) for a drier voice.";
 /** Real echo removal: the Stack's speech enhancer. Null when it is not installed or fails; the caller falls back to the ffmpeg gate and says so. */
 export async function removeEcho(wav: Uint8Array): Promise<Uint8Array | null> {
   return __enhanceForTests.run ? __enhanceForTests.run(wav) : enhanceSpeech(wav);

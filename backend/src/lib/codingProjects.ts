@@ -117,7 +117,7 @@ function cloneSource(person: PersonRow, url: string, connectionId?: string): { u
   if (u.protocol !== "https:" || u.username || u.password) throw new CodingSessionError("bad_input", "Home clones over https from a host you connected. Paste the repository's https address without a user name or password, then try again.");
   const hit = listGitConnections(person).find((c) => c.status === "active" && (connectionId ? c.id === connectionId : c.host.toLowerCase() === u.hostname.toLowerCase()));
   const credential = hit ? gitCredentialFor(person.id, hit.id) : null;
-  if (!credential || credential.host.toLowerCase() !== u.hostname.toLowerCase()) throw new CodingSessionError("bad_input", `Connect ${u.hostname} in Settings, Coding, then clone again. Home only clones from hosts you connected.`);
+  if (!credential || credential.host.toLowerCase() !== u.hostname.toLowerCase()) throw new CodingSessionError("bad_input", `Connect ${u.hostname} in Settings, AI and media, Coding, then clone again. Home only clones from hosts you connected.`);
   return { url: u.href, credential };
 }
 
@@ -134,7 +134,7 @@ export async function cloneProject(person: PersonRow, input: { url: string; name
     { ...(source.credential ? { token: source.credential.token, credentialUser: userFor(source.credential), credentialHost: source.credential.host } : {}), allowFile: gitAllowsFileRemotes() && !source.credential, timeoutMs: NETWORK_MS });
   if (cloned.code !== 0) {
     await fs.rm(dest, { recursive: true, force: true });
-    if (source.credential && /authentication failed|invalid credentials|401|403|denied|could not read username/i.test(cloned.stderr)) { markGitConnectionFailing(person.id, source.credential.id); throw new CodingSessionError("bad_input", "The host refused the clone. The token may have expired or may not cover this repository: replace the connection in Settings, Coding, then try again."); }
+    if (source.credential && /authentication failed|invalid credentials|401|403|denied|could not read username/i.test(cloned.stderr)) { markGitConnectionFailing(person.id, source.credential.id); throw new CodingSessionError("bad_input", "The host refused the clone. The token may have expired or may not cover this repository: replace the connection in Settings, AI and media, Coding, then try again."); }
     throw new CodingSessionError("bad_input", "The clone did not finish. Check the address and your connection, then try again.");
   }
   try { return await register(person, dest, name, { name }); } catch (e) { await fs.rm(dest, { recursive: true, force: true }); throw e; }
@@ -291,7 +291,7 @@ export async function commitWorktree(person: PersonRow, projectId: string, id: s
 async function pushFailure(personId: string, credential: GitCredential | null, stderr: string): Promise<CodingSessionError> {
   if (credential && /authentication failed|invalid credentials|401|403|denied|permission|could not read username|not authorized/i.test(stderr)) {
     markGitConnectionFailing(personId, credential.id);
-    return new CodingSessionError("bad_input", "The host refused the push. The token may have expired or may not cover this repository: replace the connection in Settings, Coding, then try again.");
+    return new CodingSessionError("bad_input", "The host refused the push. The token may have expired or may not cover this repository: replace the connection in Settings, AI and media, Coding, then try again.");
   }
   if (/non-fast-forward|\[rejected\]|fetch first|stale info/i.test(stderr)) return new CodingSessionError("busy", "The remote already has a different version of that branch, so Home did not overwrite it. Pull or rename the branch, then push again.");
   if (/not found|does not exist|repository .* not found/i.test(stderr)) return new CodingSessionError("bad_input", "The host does not have that repository. Check the remote and that your token covers it, then try again.");
@@ -314,7 +314,7 @@ async function resolveRemote(person: PersonRow, repoDir: string, doing: "push" |
     u.username = ""; u.password = ""; url = u.href;
     const hit = listGitConnections(person).find((c) => c.status === "active" && c.host.toLowerCase() === u.hostname.toLowerCase());
     credential = hit ? gitCredentialFor(person.id, hit.id) : null;
-    if (!credential) throw new CodingSessionError("bad_input", `Connect ${u.hostname} in Settings, Coding, then ${doing} again. Home only ${doing === "push" ? "pushes" : "fetches"} to hosts you connected.`.replace("fetches to", "fetches from"));
+    if (!credential) throw new CodingSessionError("bad_input", `Connect ${u.hostname} in Settings, AI and media, Coding, then ${doing} again. Home only ${doing === "push" ? "pushes" : "fetches"} to hosts you connected.`.replace("fetches to", "fetches from"));
   }
   return { url, credential, allowFile };
 }
@@ -429,7 +429,7 @@ export async function fetchWorktreeBase(person: PersonRow, projectId: string, id
   if (got.code !== 0) {
     if (credential && /authentication failed|invalid credentials|401|403|denied|permission|could not read username|not authorized/i.test(`${got.stderr}\n${got.stdout}`)) {
       markGitConnectionFailing(person.id, credential.id);
-      throw new CodingSessionError("bad_input", "The host refused the fetch. The token may have expired or may not cover this repository: replace the connection in Settings, Coding, then try again.");
+      throw new CodingSessionError("bad_input", "The host refused the fetch. The token may have expired or may not cover this repository: replace the connection in Settings, AI and media, Coding, then try again.");
     }
     if (/couldn't find remote ref|not found|does not exist/i.test(got.stderr)) throw new CodingSessionError("bad_input", `The remote has no branch called ${wt.baseBranch}. Push it from the project's folder or pick another base, then fetch again.`);
     throw new CodingSessionError("bad_input", "The fetch did not finish. Check your connection to the host and try again.");

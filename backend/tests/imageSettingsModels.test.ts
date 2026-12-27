@@ -11,7 +11,7 @@ import { resetDb } from "./reset-db";
 beforeEach(() => resetDb());
 afterEach(() => { __setPictureStatusForTests(undefined); __resetPackageCachesForTests(); });
 
-test("Image Settings > Models lists the makers the Stack reports, with whether each is on this home computer", async () => {
+test("Image Settings, AI and media, AI and models lists the makers the Stack reports, with whether each is on this home computer", async () => {
   const { row } = await owner();
   expect(appRouteAllowed(row, "image", "data", "settings-models")).toBe(true);
   __setPictureStatusForTests({ state: "idle", phase: null, available: true, reason: null, default_model: "m1", models: [{ id: "m1", label: "Maker One", installed: true, default: true }, { id: "m2", installed: false }], loras_supported: false, edit: { generative: false, masked: false }, limits: {} } as never);

@@ -78,13 +78,13 @@ export function __setPreviewByteCapForTests(bytes: number | null): void { previe
 export const EDIT_WAIT_MS = 2500;
 
 export const PICTURES_OFF_REASON = "Picture editing isn't available here. Try something else.";
-export const COMMENT_NOT_SET_UP = "Picture creation isn't set up yet. Describing a change needs a picture-making model that is installed and running on this computer. An admin can check Settings, Pictures and videos.";
+export const COMMENT_NOT_SET_UP = "Picture creation isn't set up yet. Describing a change needs a picture-making model that is installed and running on this computer. An admin can check Settings, AI and media, AI and models.";
 
 // ---------------------------------------------------------------- tools status
 
 /** MAKE-CLEARER-01: the three levels of Make clearer. Quick is local pixel work, Better the AI upscaler, Best the AI restore. */
 export type ClearerLevel = "quick" | "better" | "best";
-export const BEST_NEEDS_DOWNLOAD = "Best can be added in Settings, AI & models.";
+export const BEST_NEEDS_DOWNLOAD = "Best can be added in Settings, AI and media, AI and models.";
 export interface EditToolState { enabled: boolean; reason?: string }
 export type EditToolKey = "markup" | "comment" | "clearer" | "remove_background" | "depth" | "erase" | "resize" | "crop" | "adjust" | "blur_background" | "rotate" | "flip" | "find_people" | "find_subjects";
 export interface EditToolsStatus {
@@ -175,7 +175,7 @@ export async function editToolsStatus(actor: PersonRow): Promise<EditToolsStatus
   };
   const depth = status.models.depth === true && status.operations?.includes("depth")
     ? { enabled: true }
-    : preparing ? { enabled: false, reason: prepareReason } : { enabled: false, reason: "The depth map model is not added yet. An admin can add it in Settings, AI and models." };
+    : preparing ? { enabled: false, reason: prepareReason } : { enabled: false, reason: "The depth map model is not added yet. An admin can add it in Settings, AI and media, AI and models." };
   const tools: Record<EditToolKey, EditToolState> = {
     markup: { enabled: true },
     comment,

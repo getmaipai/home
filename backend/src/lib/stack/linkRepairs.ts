@@ -136,7 +136,7 @@ export class StackLinkRepairs {
       : reason === "link_needs_update"
         ? { title: "The engine computer needs an update.", detail: "Run maipai-engine update on the engine computer to reconnect." }
         : reason === "link_outside_home"
-          ? { title: "You're away from home, so chat is paused.", detail: "To use the engine computer from here, turn on Reach it when away from home in Settings, Engines." }
+          ? { title: "You're away from home, so chat is paused.", detail: "To use the engine computer from here, turn on Reach it when away from home in Settings, System." }
           : { title: DOWN_COPY, detail: DOWN_COPY };
     await this.deps.raise({
       source: STACK_LINK_ISSUE_SOURCE,

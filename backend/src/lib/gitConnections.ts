@@ -50,7 +50,7 @@ export class GitConnectionError extends Error {}
 export function gitConnectionRefusal(person: PersonRow): string | null {
   const admission = codeAdmission(person);
   if (admission === "not_allowed") return "Coding is not allowed for you. Ask an admin to check your Coding access in Settings.";
-  if (admission === "coding_off") return "Coding is turned off for this household. Ask an admin to turn it on in Settings, Coding.";
+  if (admission === "coding_off") return "Coding is turned off for this household. Ask an admin to turn it on in Settings, AI and media, Coding.";
   if (admission === "coding_paused") return "Coding is paused for this household. Try again when an admin resumes it.";
   // TODO(CODE-GIT-01, design 3.7): a child or teen connects a git host only when their grant allows git hosts; that grant is not built yet, so for now they cannot.
   if (isMinorBand(audienceBand(person))) return "Git hosts cannot be connected from this profile yet. Ask an admin about Coding access.";

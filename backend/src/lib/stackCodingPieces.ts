@@ -185,7 +185,7 @@ async function readPieces(): Promise<{ engine: "splash" | "llama-server"; pieces
 export function missingFrom(pieces: readonly CodingPiece[]): string | null {
   const engine = pieces.find((piece) => piece.id === "engine");
   const model = pieces.find((piece) => piece.id === "model");
-  if (model && model.state !== "installed" && model.state !== "installing") return "The coding model is not installed. An admin can install it in Settings, Coding.";
+  if (model && model.state !== "installed" && model.state !== "installing") return "The coding model is not installed. An admin can install it in Settings, AI and media, Coding.";
   if (model && model.state === "installing") return "The coding model is still downloading. Wait for it to finish, then try again.";
   if (engine && engine.name === LLAMA && engine.state !== "installed") return "The coding engine is not installed. An admin can finish the AI setup in Settings.";
   return null;
@@ -211,7 +211,7 @@ async function syncEngineIssue(piece: CodingPiece | undefined): Promise<void> {
 
 export async function listCodingPieces(): Promise<CodingPieces> {
   const enabled = codingEnabled();
-  if (!isStackConfigured() && stack === realStack) return { stack: "unreachable", message: "The engine isn't set up on this computer yet. Ask an admin to check Settings, Engine.", coding_enabled: enabled, engine: null, missing: null, pieces: [] };
+  if (!isStackConfigured() && stack === realStack) return { stack: "unreachable", message: "The engine isn't set up on this computer yet. Ask an admin to check Settings, System.", coding_enabled: enabled, engine: null, missing: null, pieces: [] };
   try {
     const { engine, pieces } = await readPieces();
     remember(pieces);
@@ -235,7 +235,7 @@ async function pieceNamed(id: string): Promise<CodingPiece> {
   try { read = await readPieces(); } catch (error) { return asPieceError(error); }
   remember(read.pieces);
   const piece = read.pieces.find((candidate) => candidate.id === id);
-  if (!piece) throw new CodingPieceError(404, "no_such_piece", "There is no such coding piece on this computer. Open Settings, Coding to see the pieces it has.");
+  if (!piece) throw new CodingPieceError(404, "no_such_piece", "There is no such coding piece on this computer. Open Settings, AI and media, Coding to see the pieces it has.");
   return piece;
 }
 

@@ -11,8 +11,8 @@ import { h3VideoReady, ltx25MaxReady, ltx25VideoReady, quickVideoReady } from ".
 // The two video part ids Home still names until HOME-PARTS-03 draws the cards from the Stack's parts list and VIDEO-WAN-REMOVE-01 deletes Wan.
 export const WAN_VIDEO_PART_ID = "fastwan2-2-ti2v-5b-mlx-bf16";
 export const LTX_VIDEO_PART_ID = "ltx-2-5-q8-distilled-mlx";
-export const ADULT_VIDEO_LICENCE_LINE = "Videos with sound need the newer video model. An admin can accept its licence and install it in Settings, AI and models.";
-export const ADULT_VIDEO_INSTALL_LINE = "Videos with sound need the newer video model. An admin can install it in Settings, AI and models.";
+export const ADULT_VIDEO_LICENCE_LINE = "Videos with sound need the newer video model. An admin can accept its licence and install it in Settings, AI and media, AI and models.";
+export const ADULT_VIDEO_INSTALL_LINE = "Videos with sound need the newer video model. An admin can install it in Settings, AI and media, AI and models.";
 
 let cached: { at: number; status: StackVideoStatus | null } | null = null;
 let forTests: StackVideoStatus | null | undefined;
@@ -97,7 +97,7 @@ export function videoMaxNotReadyReason(engine: StackVideoStatus | null): string 
 
 /** VF-WORDS-01: the video model here works from words but cannot start from a picture. */
 export const NO_PICTURE_START_LINE = "The video model on this computer can't start from a picture yet. Describe the video in words and I'll make it from that.";
-const NO_VIDEO_MODEL = "No video model is installed on this computer yet. An admin can add one in Settings, Pictures, videos and music.";
+const NO_VIDEO_MODEL = "No video model is installed on this computer yet. An admin can add one in Settings, AI and media, AI and models.";
 const VIDEO_ENGINE_UNREACHABLE = "Videos are not ready yet. Try again in a few minutes.";
 
 /** Why a video cannot be made now, in the person's terms (see pictureNotReadyReason). */

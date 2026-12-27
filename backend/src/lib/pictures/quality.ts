@@ -38,7 +38,7 @@ export function chooseQuality(input: { requested?: PictureQuality | undefined; s
 
 /** The line the model relays for a quality note (plain words, no model names). */
 export const QUALITY_NOTE_LINE: Record<Exclude<QualityNote, null>, string> = {
-  detailed_off: "Detailed pictures are turned off, so this one was made Quick. If they want Detailed, tell them an admin can turn it on in Settings, AI and models.",
+  detailed_off: "Detailed pictures are turned off, so this one was made Quick. If they want Detailed, tell them an admin can turn it on in Settings, AI and media, AI and models.",
   style_needs_detailed: "That style only works with Detailed pictures, so this one is Detailed and takes a little longer. Say so in one short sentence.",
   style_needs_quick: "That style only works with Quick pictures, so this one was made Quick.",
 };

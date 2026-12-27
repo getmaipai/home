@@ -1528,8 +1528,8 @@ msgstr "{place} is already in your list."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PackageAppPage.tsx:380
-msgid "{place} is your home place. Change it in Settings, Weather."
-msgstr "{place} is your home place. Change it in Settings, Weather."
+msgid "{place} is your home place. Change it in Settings, System."
+msgstr "{place} is your home place. Change it in Settings, System."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PackageAppPage.tsx:387
@@ -3218,8 +3218,8 @@ msgstr "Add rule"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:192
-msgid "Add Score transcription under Settings, AI and models"
-msgstr "Add Score transcription under Settings, AI and models"
+msgid "Add Score transcription under Settings, AI and media, AI and models"
+msgstr "Add Score transcription under Settings, AI and media, AI and models"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:171
@@ -4444,8 +4444,8 @@ msgstr "Another Computer"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:207
-msgid "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, Coding, then send your message again."
-msgstr "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, Coding, then send your message again."
+msgid "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, AI and media, Coding, then send your message again."
+msgstr "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, AI and media, Coding, then send your message again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:179
@@ -16915,7 +16915,7 @@ msgstr "Home could not change this download. Check the Home connection, then try
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:41
 msgid "notification.proactive.check_failed"
-msgstr "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again."
+msgstr "Home could not check {mailbox}. Open Settings, Account, Connected accounts, and sign in to it again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:192
@@ -16939,8 +16939,8 @@ msgstr "Home could not clear the saved copies. Check that Home is running and tr
 
 #. js-lingui-explicit-id
 #: src/apps/setup/CloseAppsStep.tsx:28
-msgid "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, then AI and models, then Performance."
-msgstr "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, then AI and models, then Performance."
+msgid "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, AI and media, AI and models, then Performance."
+msgstr "Home could not close a test app, so Close apps stays Off. You can try again later under Settings, AI and media, AI and models, then Performance."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:253
@@ -17090,8 +17090,8 @@ msgstr "Home could not save that change. Check your connection and try again."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/PerformanceStep.tsx:21
-msgid "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, then AI and models, then Performance."
-msgstr "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, then AI and models, then Performance."
+msgid "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, AI and media, AI and models, then Performance."
+msgstr "Home could not save that choice. Check your connection and try again; you can also change it later under Settings, AI and media, AI and models, then Performance."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:67
@@ -18391,8 +18391,8 @@ msgstr "I couldn't make that song. It took longer than expected. Try again, or a
 
 #. js-lingui-explicit-id
 #: src/lib/musicErrors.ts:10
-msgid "I couldn't make that song. No music model is installed. An admin can add one in Settings, Pictures, videos and music."
-msgstr "I couldn't make that song. No music model is installed. An admin can add one in Settings, Pictures, videos and music."
+msgid "I couldn't make that song. No music model is installed. An admin can add one in Settings, AI and media, AI and models."
+msgstr "I couldn't make that song. No music model is installed. An admin can add one in Settings, AI and media, AI and models."
 
 #. js-lingui-explicit-id
 #: src/lib/musicErrors.ts:13
@@ -18411,8 +18411,8 @@ msgstr "I couldn't make that song. This computer can't run the music model. Try 
 
 #. js-lingui-explicit-id
 #: src/lib/musicErrors.ts:9
-msgid "I couldn't make that song. Your storage is full. Delete some files in Settings, Storage, then try again."
-msgstr "I couldn't make that song. Your storage is full. Delete some files in Settings, Storage, then try again."
+msgid "I couldn't make that song. Your storage is full. Delete some files in Settings, System, Storage and backups, then try again."
+msgstr "I couldn't make that song. Your storage is full. Delete some files in Settings, System, Storage and backups, then try again."
 
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:18
@@ -25586,8 +25586,8 @@ msgstr "No robots yet."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotCards.tsx:26
-msgid "No robots yet. An admin adds one in Settings, Home, Devices."
-msgstr "No robots yet. An admin adds one in Settings, Home, Devices."
+msgid "No robots yet. An admin adds one in Settings, Devices."
+msgstr "No robots yet. An admin adds one in Settings, Devices."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerTable.tsx:22
@@ -38575,8 +38575,8 @@ msgstr "The agent stopped"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:214
-msgid "The agent stopped because of a problem on this computer. Send your message again, or ask an admin to check Settings, Coding."
-msgstr "The agent stopped because of a problem on this computer. Send your message again, or ask an admin to check Settings, Coding."
+msgid "The agent stopped because of a problem on this computer. Send your message again, or ask an admin to check Settings, AI and media, Coding."
+msgstr "The agent stopped because of a problem on this computer. Send your message again, or ask an admin to check Settings, AI and media, Coding."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:121
@@ -39818,8 +39818,8 @@ msgstr "The same seed with the same words makes a very similar song."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:208
-msgid "The sandbox could not reach the coding gateway. Ask an admin to check Settings, Coding, then send your message again."
-msgstr "The sandbox could not reach the coding gateway. Ask an admin to check Settings, Coding, then send your message again."
+msgid "The sandbox could not reach the coding gateway. Ask an admin to check Settings, AI and media, Coding, then send your message again."
+msgstr "The sandbox could not reach the coding gateway. Ask an admin to check Settings, AI and media, Coding, then send your message again."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:206
@@ -39828,8 +39828,8 @@ msgstr "The sandbox is not ready yet. Wait a minute, then send your message agai
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:95
-msgid "The score could not start. Add Score transcription under Settings, AI and models, then try again."
-msgstr "The score could not start. Add Score transcription under Settings, AI and models, then try again."
+msgid "The score could not start. Add Score transcription under Settings, AI and media, AI and models, then try again."
+msgstr "The score could not start. Add Score transcription under Settings, AI and media, AI and models, then try again."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:110
@@ -41130,8 +41130,8 @@ msgstr "To install"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/WebSearchStep.tsx:76
-msgid "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, Web search."
-msgstr "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, Web search."
+msgid "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, AI and media, Search and web."
+msgstr "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, AI and media, Search and web."
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:50
@@ -46321,8 +46321,8 @@ msgstr "Your storage is almost full. Ask a grown-up if you need more room."
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryStorage.tsx:31
-msgid "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage."
-msgstr "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage."
+msgid "Your storage is almost full. Delete some files, or raise the limit in Settings, System, Storage and backups."
+msgstr "Your storage is almost full. Delete some files, or raise the limit in Settings, System, Storage and backups."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/TryItChat.tsx:35

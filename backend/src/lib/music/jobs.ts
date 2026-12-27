@@ -147,9 +147,9 @@ export function plainMusicFailure(code: string): string {
     case "held_words": return MUSIC_HELD_WORDS_LINE;
     case "coding_mode": return "Pictures, videos and songs will be back in a little while. Please try again later.";
     case "already_making": return "You already have a song being made. Wait for it to finish, or stop it first.";
-    case "storage_full": return `${prefix} Your storage is full. Delete some files in Settings, Storage, then try again.`;
+    case "storage_full": return `${prefix} Your storage is full. Delete some files in Settings, System, Storage and backups, then try again.`;
     case "no_memory": return `${prefix} ${jobQueueCopy("failed_memory", "low_memory_failure", null, null, "adult")}`;
-    case "not_installed": return `${prefix} No music model is installed. An admin can add one in Settings, Pictures, videos and music.`;
+    case "not_installed": return `${prefix} No music model is installed. An admin can add one in Settings, AI and media, AI and models.`;
     case "not_available_on_this_computer": return `${prefix} This computer can't run the music model. Try on a computer that can.`;
     case "source_not_made_here": return "I can only edit a song made here in this chat. Ask me to make one first.";
     case "bad_range": return `${prefix} That part is outside the song. Give the start and end in seconds.`;
@@ -287,8 +287,8 @@ export const soundWording = (line: string): string => line.replace(/\bsongs?\b/g
 export function plainSoundFailure(code: string): string {
   const prefix = "I couldn't make that sound.";
   switch (code) {
-    case "not_installed": return `${prefix} The sound effects model is not installed. An admin can add it in Settings, AI and models.`;
-    case "licence_required": return `${prefix} An admin needs to accept the sound effects model's licence in Settings, AI and models first.`;
+    case "not_installed": return `${prefix} The sound effects model is not installed. An admin can add it in Settings, AI and media, AI and models.`;
+    case "licence_required": return `${prefix} An admin needs to accept the sound effects model's licence in Settings, AI and media, AI and models first.`;
     case "silent": return `${prefix} The model made silence. Try describing the sound differently.`;
     case "bad_range": case "too_long": return `${prefix} Ask for a length from 1 to 47 seconds and a shorter description.`;
     case "queue_full": return `${prefix} Other sounds are waiting. Try again when one finishes.`;

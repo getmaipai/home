@@ -42,5 +42,5 @@ export function installRefusal(id: string, manifest: Declares): string | null {
   const missing = missingRequired(manifest);
   if (missing.length === 0) return null;
   const first = missing[0]!;
-  return `${id} needs ${capabilityWords(first)}, and ${capabilityWords(first)} is off on this home. Turn it on under Settings, Engines and AI, then install ${id} again.`;
+  return `${id} needs ${capabilityWords(first)}, and ${capabilityWords(first)} is off on this home. Turn it on under Settings, AI and media, AI and models, then install ${id} again.`;
 }

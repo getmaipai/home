@@ -134,7 +134,7 @@ async function run(now: number) {
     if (previous?.lastDay === day) continue;
     const title = `Household storage is above ${t.effectiveThreshold}% for ${t.type}.`;
     const noun = t.type === "generated" ? "items Home made" : `${t.type} Home made`;
-    const detail = `${title} From ${new Date((state?.warnedAt ?? now) + DAY).toISOString().slice(0, 10)}, the next nightly run may remove the oldest unpinned ${noun} first. Set ${t.type} retention to Keep until deleted in Settings, Storage to keep these items. Pinned items always stay. Delete files or raise the household storage cap to make room.`;
+    const detail = `${title} From ${new Date((state?.warnedAt ?? now) + DAY).toISOString().slice(0, 10)}, the next nightly run may remove the oldest unpinned ${noun} first. Set ${t.type} retention to Keep until deleted in Settings, System, Storage and backups to keep these items. Pinned items always stay. Delete files or raise the household storage cap to make room.`;
     await raiseIssue({ source: SOURCE, key: t.type, severity: "warning", title, detail, suppressNotification: true });
     // Existing admin notification, including the full actionable warning.
     await trigger("repairs.new", { title: detail });

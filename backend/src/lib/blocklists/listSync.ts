@@ -207,7 +207,7 @@ export async function runListSync(opts: ListSyncOptions = {}): Promise<ListSyncO
       key: ISSUE_KEY,
       severity: "warning",
       title: "Some blocked-site lists are not published yet",
-      detail: `The catalog has no copy of ${missing.join(", ")} yet, so web search for the ages that use ${missing.length === 1 ? "it" : "them"} stays off. MaiPai checks again within the hour. If this lasts, update MaiPai or turn that list off in Settings, Search.`,
+      detail: `The catalog has no copy of ${missing.join(", ")} yet, so web search for the ages that use ${missing.length === 1 ? "it" : "them"} stays off. MaiPai checks again within the hour. If this lasts, update MaiPai or turn that list off in Settings, AI and media, Search and web.`,
     });
   return { status: "ok", updated, ignored: verified.ignored };
 }

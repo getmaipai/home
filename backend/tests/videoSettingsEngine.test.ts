@@ -7,7 +7,7 @@ import { resetDb } from "./reset-db";
 beforeEach(() => resetDb());
 afterEach(() => __resetPackageCachesForTests());
 
-test("Video Settings > Engine lists the video maker's state and the levels it offers, from real data", async () => {
+test("Video Settings, System lists the video maker's state and the levels it offers, from real data", async () => {
   const { client } = await owner();
   const res = await client.post("/api/plugins/video/data/recipes", { scope: "settings-engine" });
   expect(res.status).toBe(200);

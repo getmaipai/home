@@ -59,7 +59,7 @@ export function createRootSource(actor: PersonRow, input: RootInput): SourceResu
   let mountId: string | null = null;
   if (input.mountId) {
     const mount = db.select().from(nasMounts).where(eq(nasMounts.id, input.mountId)).get();
-    if (!mount) return { ok: false, status: 404, error: "That network share is not set up. Add it under Settings, Storage first." };
+    if (!mount) return { ok: false, status: 404, error: "That network share is not set up. Add it under Settings, System, Storage and backups first." };
     let mountReal: string;
     try { mountReal = realpathSync(mount.path); } catch { return { ok: false, status: 400, error: `The share ${mount.label} is not mounted right now. Mount it, then try again.` }; }
     if (!withSep(real).startsWith(withSep(mountReal))) return { ok: false, status: 400, error: `${requested} is not inside the share ${mount.label}.` };

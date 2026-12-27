@@ -23,7 +23,7 @@ import { activeLookJob } from "@/lib/companionLookJobs";
 import type { CompanionTake } from "@/lib/companionStates";
 
 export const TAKE_RUN_BUSY_LINE = "A clip is already being made for this companion. Wait for it or stop it.";
-export const TAKE_QUICK_NOT_READY_LINE = "Making a character's clips needs the standard video model. An admin can install it in Settings, Pictures and videos.";
+export const TAKE_QUICK_NOT_READY_LINE = "Making a character's clips needs the standard video model. An admin can install it in Settings, AI and media, AI and models.";
 export const TAKE_RUN_TIMEOUT_LINE = "This is taking too long and was stopped. Try again.";
 export const TAKE_UNREADABLE_LINE = "The video was made but could not be read back. Try again.";
 /** One take gets this long on the engine; past it the take fails, frees the engine and stops the run, so one stuck clip never holds the single video lane for minutes. */

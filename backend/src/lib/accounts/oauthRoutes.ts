@@ -111,7 +111,7 @@ export function microsoftScopes(verbs: LinkedAccountVerb[]): string[] {
 /** Plain words per kind. Provider text never crosses the seam, so every message here is ours. */
 export function oauthMessage(kind: OAuthFailureKind, provider: OAuthProvider): string {
   const name = provider === "google" ? "Google" : "Microsoft";
-  if (kind === "not_configured") return `Sign-in with ${name} is not set up for this household yet. Ask an admin to add the client ID and secret in Settings, Integrations.`;
+  if (kind === "not_configured") return `Sign-in with ${name} is not set up for this household yet. Ask an admin to add the client ID and secret in Settings, Connections.`;
   if (kind === "state_mismatch") return BELONGS_OR_EXPIRED;
   if (kind === "denied") return "The sign-in was cancelled. Nothing was linked.";
   if (kind === "expired") return `That sign-in link expired. Start linking with ${name} again from Settings, Account, Connected accounts.`;

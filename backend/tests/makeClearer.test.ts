@@ -101,7 +101,7 @@ describe("Make clearer in the operations table", () => {
     expect(off.enabled).toBe(true);
     expect(off.levels!.map((level) => [level.id, level.enabled])).toEqual([["quick", true], ["better", true], ["best", false]]);
     expect(off.levels![2]!.reason).toBe(BEST_NEEDS_DOWNLOAD);
-    expect(BEST_NEEDS_DOWNLOAD).toBe("Best can be added in Settings, AI & models.");
+    expect(BEST_NEEDS_DOWNLOAD).toBe("Best can be added in Settings, AI and media, AI and models & models.");
     __setImageToolsForTests({ ...READY, operations: [...READY.operations, "restore"] }, true);
     expect((await listMediaOps(sageActor, { input: "picture" })).find((op) => op.id === "picture.make_clearer")!.levels!.map((level) => level.enabled)).toEqual([true, true, true]);
     // The picture Studio's rows carry the levels, so the page draws Best off with its line rather than leaving it out.

@@ -44,6 +44,6 @@ test("the shipped disk plan includes the optional default fpcalc row", () => {
 });
 
 test("missing fpcalc readiness names the Settings page", () => {
-  expect(identifyReadinessFor({ hasKey: false, hasFpcalc: false, hasLocalFingerprints: true, setting: "off" }).line).toBe("The song naming tool is not installed. Install it under Settings, AI and models.");
-  expect(identifyReadinessFor({ hasKey: false, hasFpcalc: true, hasShazamHelper: false, hasLocalFingerprints: false, setting: "on" }).line).toContain("The song signature tool is not installed. Install it under Settings, AI and models.");
+  expect(identifyReadinessFor({ hasKey: false, hasFpcalc: false, hasLocalFingerprints: true, setting: "off" }).line).toBe("The song naming tool is not installed. Install it under Settings, AI and media, AI and models.");
+  expect(identifyReadinessFor({ hasKey: false, hasFpcalc: true, hasShazamHelper: false, hasLocalFingerprints: false, setting: "on" }).line).toContain("The song signature tool is not installed. Install it under Settings, AI and media, AI and models.");
 });

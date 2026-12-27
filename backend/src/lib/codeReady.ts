@@ -129,9 +129,9 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
   const add = (id: CodeReadyId, ok: boolean, say: string, who: CodeReadyItem["who"] = "an admin") => items.push({ id, ok, say, who: ok ? "nobody" : who });
 
   const on = deps.setting("coding.enabled") === true;
-  add("coding_on", on, on ? "Coding is on." : "Coding is off. Turn it on in Settings, then Coding.");
+  add("coding_on", on, on ? "Coding is on." : "Coding is off. Turn it on in Settings, AI and media, Coding.");
   const paused = deps.paused();
-  add("not_paused", !paused, paused ? "Coding is paused. Press Resume coding in Settings, then Coding." : "Coding is not paused.");
+  add("not_paused", !paused, paused ? "Coding is paused. Press Resume coding in Settings, AI and media, Coding." : "Coding is not paused.");
 
   const pieces = await deps.pieces();
   if (pieces.stack === "unreachable") {

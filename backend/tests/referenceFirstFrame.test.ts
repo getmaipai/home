@@ -193,7 +193,7 @@ describe("the route is decided in code before any work", () => {
     const route = await decideReferenceRoute(await pictures(PERSON_A), readPictureRoles, { ...firstFrameToolsForRoute(), installed: async () => false });
     expect(route).toEqual({ route: "refuse", line: FACE_MODELS_LINE });
     expect(FACE_MODELS_LINE).toContain("Telling people apart");
-    expect(FACE_MODELS_LINE).toContain("Settings, AI and models");
+    expect(FACE_MODELS_LINE).toContain("Settings, AI and media, AI and models");
     answersFor(READ_OBJECT, READ_PLACE);
     expect((await decideReferenceRoute(await pictures(OBJECT, PLACE), readPictureRoles, { ...firstFrameToolsForRoute(), installed: async () => false })).route).toBe("sheet");
   });

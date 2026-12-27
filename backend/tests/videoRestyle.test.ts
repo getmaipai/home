@@ -222,14 +222,14 @@ describe("edit_video restyle", () => {
     expect(row.provenance).toContain("adult-only");
   });
 
-  test("a missing colorizer LoRA gives a plain line that points an admin to Settings, Styles", async () => {
+  test("a missing colorizer LoRA gives a plain line that points an admin to Settings, AI and media, Pictures and styles", async () => {
     fake.loras = fake.loras.filter((lora) => lora.id !== COLORIZER_ID);
     const owner = person("owner");
     const { job, state } = await makeClip(owner);
     const out = await edit(state, { clip: job.id, change: "restyle", restyle: "colorize" });
     expect(out.result?.data).toHaveProperty("refused");
     expect(out.result?.reply?.text).toContain(RESTYLE_LORA_MISSING_LINE);
-    expect(RESTYLE_LORA_MISSING_LINE).toContain("Settings, Styles");
+    expect(RESTYLE_LORA_MISSING_LINE).toContain("Settings, AI and media, Pictures and styles");
     expect(restyles).toHaveLength(0);
   });
 

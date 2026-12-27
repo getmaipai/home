@@ -83,7 +83,7 @@ describe("GET /api/voice/voices", () => {
     const owner = await ownerClient();
     const ownerRes = await requestWithFixture(owner);
     expect(ownerRes.status).toBe(503);
-    expect((await ownerRes.json() as { error: string }).error).toContain("Open Settings, then Engines, and start it");
+    expect((await ownerRes.json() as { error: string }).error).toContain("Open Settings, System, and start it");
     const childRes = await owner.post("/api/people", { displayName: "Pip", role: "child", secret: "1234" });
     const child = await childRes.json() as { id: string };
     const childClient = new TestClient();

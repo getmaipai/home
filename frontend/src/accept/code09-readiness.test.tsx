@@ -29,7 +29,7 @@ const PLAIN = { id: "plain-chat", surface: "chat", title: "Plain chat", created_
 // CODE-09 readiness: when a coding session cannot start, the chat list says so in plain words: whether the engine and model, the workspace folder and the sandbox are each
 // ready, what to do, and who to ask. A minor, or anyone Coding refuses, sees nothing new.
 type Mode = "ok" | "workspace" | "all" | "adult_workspace" | "forbidden" | "error";
-const checks = (bad: string[], detail: boolean) => [["engine_model", "Install the coding model in Settings, then AI and models."], ["workspace", "Make the Code work folder writable by Home, then try again."], ["sandbox", "Start the sandbox system on this computer."]].map(([id, line]) => ({ id, ok: !bad.includes(id!), line: !bad.includes(id!) || !detail ? null : line }));
+const checks = (bad: string[], detail: boolean) => [["engine_model", "Install the coding model in Settings, AI and media, AI and models."], ["workspace", "Make the Code work folder writable by Home, then try again."], ["sandbox", "Start the sandbox system on this computer."]].map(([id, line]) => ({ id, ok: !bad.includes(id!), line: !bad.includes(id!) || !detail ? null : line }));
 function renderChat(mode: Mode, withCodeChat = true) {
   api.conversationListPage = mock(async (options: Record<string, unknown> = {}) => ({ next_cursor: null, items: !withCodeChat ? [PLAIN] : options.kind === "workspace" ? [row("c-old", "Fix the porch light")] : [row("c-old", "Fix the porch light"), PLAIN], needs_you_total: 0, archived_total: 0 })) as never;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -44,7 +44,7 @@ function renderChat(mode: Mode, withCodeChat = true) {
       if (mode === "ok") return Promise.resolve(Response.json({ ready: true, reason: "ready", line: null, can_fix: true, checks: checks([], true) }));
       const admin = mode !== "adult_workspace";
       const bad = mode === "all" ? ["engine_model", "workspace", "sandbox"] : ["workspace"];
-      return Promise.resolve(Response.json({ ready: false, reason: "folder", line: admin ? "Code is not ready. Make the Code work folder writable by Home, then try again." : "Code is not ready. Ask an admin to check it in Settings, Coding.", can_fix: admin, checks: checks(bad, admin) }));
+      return Promise.resolve(Response.json({ ready: false, reason: "folder", line: admin ? "Code is not ready. Make the Code work folder writable by Home, then try again." : "Code is not ready. Ask an admin to check it in Settings, AI and media, Coding.", can_fix: admin, checks: checks(bad, admin) }));
     }
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;

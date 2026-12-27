@@ -1601,7 +1601,7 @@ async function searxngSearchUncached(args: unknown, opts: SearchOptions & { safe
     } else {
       await recordSearchHealth({
         kind: "down",
-        detail: `${err instanceof Error ? err.message : String(err)} Check the SearXNG address in Settings, Search, Web search.`,
+        detail: `${err instanceof Error ? err.message : String(err)} Check the SearXNG address in Settings, AI and media, Search and web.`,
       });
       void recordServiceOutcome("searxng", { ok: false, error: err });
     }

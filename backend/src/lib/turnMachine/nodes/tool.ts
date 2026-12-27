@@ -572,7 +572,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       let failed = false;
       try {
         if (!lookCameraAllowed(state.actor, band)) text = "Only an adult can look through a camera. Have an adult ask instead.";
-        else if (!chosen) text = cameras.length > 1 ? `Name which camera to look through. This home has these: ${cameras.join(", ")}.` : "No camera has been added yet. An owner or admin can add one in Settings, then Integrations.";
+        else if (!chosen) text = cameras.length > 1 ? `Name which camera to look through. This home has these: ${cameras.join(", ")}.` : "No camera has been added yet. An owner or admin can add one in Settings, Connections.";
         else {
           // PERCEPT-44: an asked move happens first, so a camera that cannot turn says why and no picture is wasted on it.
           const move = typeof args.move === "string" ? args.move.trim() : "";

@@ -10,7 +10,7 @@ import { resetDb } from "./reset-db";
 beforeEach(() => resetDb());
 afterEach(() => __resetPackageCachesForTests());
 
-test("Image Settings > Engine lists the picture maker's state and each level with its usual time, from real data", async () => {
+test("Image Settings, System lists the picture maker's state and each level with its usual time, from real data", async () => {
   const { row } = await owner();
   expect(appRouteAllowed(row, "image", "data", "settings-engine")).toBe(true);
   const rows = imageAppData(row, "settings-engine", {}) as Array<{ id: string; title: string; subtitle: string }>;

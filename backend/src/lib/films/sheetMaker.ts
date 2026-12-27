@@ -240,7 +240,7 @@ export async function makeSheetFromPictures(pictures: ReadonlyArray<SheetPicture
   if (fallbacks.length) notes.push(`The background could not be removed from ${[...new Set(fallbacks)].join(", ")}, so ${fallbacks.length === 1 ? "it is" : "they are"} on the sheet as ${fallbacks.length === 1 ? "it was" : "they were"} sent. Try again in a minute.`);
   notes.push(...cleanupNotes);
   if (pictures.some((picture) => picture.role === "actor") && !subjects.some((panel) => panel.role === "actor" && panel.single) && !(await faceModelsInstalled())) {
-    notes.push("The face models are not installed, so photos of several people could not be split into one panel each and no views were drawn of people. An admin can install them in Settings, AI and models.");
+    notes.push("The face models are not installed, so photos of several people could not be split into one panel each and no views were drawn of people. An admin can install them in Settings, AI and media, AI and models.");
   }
   // Measured 2026-11-12 (8 clips of two real adults, face match 0.02 to 0.22 against about 0.36 for the same person): the Ingredients model follows a sheet for objects, places and
   // invented characters but not a real face; hair, glasses and clothes carry over, the face does not. The person is told before they expect a likeness.

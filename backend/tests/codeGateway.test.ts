@@ -894,7 +894,7 @@ describe("review 10: reasoning never reaches a minor on any wire", () => {
 
 test("a missing coding piece answers 503 with the Stack's sentence, then the next request after it returns is served", async () => {
   const { secret } = adultWithKey();
-  __setMissingCodingPieceForTests("The coding model is not installed. An admin can install it in Settings, Coding.");
+  __setMissingCodingPieceForTests("The coding model is not installed. An admin can install it in Settings, AI and media, Coding.");
   const res = await call("/code/v1/chat/completions", { secret, body: wiresBody["/code/v1/chat/completions"] });
   expect(res.status).toBe(503);
   expect(JSON.stringify(await res.json())).toContain("coding model is not installed");

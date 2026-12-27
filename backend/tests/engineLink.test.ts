@@ -88,7 +88,7 @@ describe("engine link routes", () => {
     const message = ((await refused.json()) as { error: string }).error;
     expect(message).toBe(ENGINE_ADDRESS_MISSING_MESSAGE);
     expect(message).toContain("Enter its name or home network address");
-    expect(message).toContain("Engines and AI");
+    expect(message).toContain("Settings, System");
   });
   test("an address outside the home network says to use the computer's name or home address", async () => {
     const client = await owner();

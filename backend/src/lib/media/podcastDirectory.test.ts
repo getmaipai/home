@@ -30,7 +30,7 @@ describe("who may use the directory", () => {
   });
   test("a child never, whatever the switches say", () => expect(directoryAllowed(person("child"), { enabled: true, teens: true })).toBe(false));
   test("an adult gets an actionable off message; a child does not learn the switch", () => {
-    expect(podcastDirectoryStatus(person("adult"), { enabled: false, teens: false }).note).toContain("Settings → Podcasts");
+    expect(podcastDirectoryStatus(person("adult"), { enabled: false, teens: false }).note).toContain("Settings, AI and media, Music");
     expect(podcastDirectoryStatus(person("child"), { enabled: false, teens: false })).toEqual({ allowed: false });
   });
 });

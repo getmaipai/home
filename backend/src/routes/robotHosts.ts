@@ -89,7 +89,7 @@ const createRouteDef = createRoute({
   method: "post", path: "/hosts", tags: ["Robots"], summary: "Start a robot app on Home",
   middleware: [requireRole("owner", "admin")] as const,
   request: { body: { content: { "application/json": { schema: z.object({ label: z.string().min(1).max(60), serve: z.enum(["gateway", "translating"]).default("translating"), capabilities: z.array(z.string()).optional() }) } } } },
-  responses: { 200: { content: { "application/json": { schema: z.object({ device_id: z.string(), ports: z.record(z.string(), z.number()), enrollment: z.object({ address: z.string(), control_port: z.number(), code: z.string() }).optional() }) } }, description: "Hosted robot created; a gateway enrollment code is returned once." }, ...errorResponses({ 400: "A capability is not supported", 403: "Robots are turned off or admin access is required", 409: "Add the hub tailnet address in Settings > Network", 500: "Robot host could not start" }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ device_id: z.string(), ports: z.record(z.string(), z.number()), enrollment: z.object({ address: z.string(), control_port: z.number(), code: z.string() }).optional() }) } }, description: "Hosted robot created; a gateway enrollment code is returned once." }, ...errorResponses({ 400: "A capability is not supported", 403: "Robots are turned off or admin access is required", 409: "Add the hub tailnet address in Settings, System, Network and access", 500: "Robot host could not start" }) },
 });
 robotHostRoutes.openapi(createRouteDef, async (c) => {
   if (!robotsEnabled()) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
@@ -101,7 +101,7 @@ robotHostRoutes.openapi(createRouteDef, async (c) => {
     const result = await createRobotHost({ label: input.label, personId: c.get("person").id, serve: input.serve, capabilities });
     if (input.serve === "gateway") {
       const address = (await listHubEndpoints()).find((endpoint) => endpoint.kind === "overlay" && endpoint.enabled)?.url;
-      if (!address) { await forgetRobotHost(result.deviceId); deleteDevice(result.deviceId, c.get("person").id); return c.json({ error: "Home has no tailnet address. Add the hub's Tailscale address in Settings > Network, then try again." }, 409); }
+      if (!address) { await forgetRobotHost(result.deviceId); deleteDevice(result.deviceId, c.get("person").id); return c.json({ error: "Home has no tailnet address. Add the hub's Tailscale address in Settings, System, Network and access, then try again." }, 409); }
       const parsed = new URL(address);
       return c.json({ device_id: result.deviceId, ports: result.ports, enrollment: { address: parsed.hostname, control_port: result.ports.control!, code: result.enrollmentCode! } }, 200);
     }

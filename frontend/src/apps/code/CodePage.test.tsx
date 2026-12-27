@@ -43,7 +43,7 @@ afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 const open = (at: string) => renderWithQueryClient(<WakeWordPersonContext.Provider value={{ id: "person-a" } as never}><MemoryRouter initialEntries={[at]}><CodePage /></MemoryRouter></WakeWordPersonContext.Provider>);
 
 describe("the Code readiness notice (CODE-FIX-02)", () => {
-  const notReady = (can_fix: boolean) => ({ ready: false, reason: "exec", line: can_fix ? "Code is not ready. The engine cannot run commands in a sandbox yet. Update the engine." : "Code is not ready. Ask an admin to check it in Settings, Coding.", can_fix });
+  const notReady = (can_fix: boolean) => ({ ready: false, reason: "exec", line: can_fix ? "Code is not ready. The engine cannot run commands in a sandbox yet. Update the engine." : "Code is not ready. Ask an admin to check it in Settings, AI and media, Coding.", can_fix });
   test("ready: no notice line on the New session page", async () => {
     open("/apps/code");
     await within(document.body).findByText("What should we build?");

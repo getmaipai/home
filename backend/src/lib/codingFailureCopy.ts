@@ -8,13 +8,13 @@ export const CODING_FAILURE_COPY = {
   feature_missing: "The coding engine is too old for this. Ask an admin to update it in Settings, then tap Retry.",
   lock_not_ready: "The sandbox is not ready yet. Wait a minute, then tap Retry.",
   unavailable: "Home could not reach the AI engine. Check that it is running, then tap Retry.",
-  gateway_unreachable: "The coding gateway is not ready. Wait a minute, then tap Retry. If it keeps happening, ask an admin to check Settings, Coding.",
-  gateway_port_in_use: "Another program is using the port the coding gateway needs. Ask an admin to close it or change the gateway port in Settings, Coding, then tap Retry.",
+  gateway_unreachable: "The coding gateway is not ready. Wait a minute, then tap Retry. If it keeps happening, ask an admin to check Settings, AI and media, Coding.",
+  gateway_port_in_use: "Another program is using the port the coding gateway needs. Ask an admin to close it or change the gateway port in Settings, AI and media, Coding, then tap Retry.",
   agent_exit: "The coding agent quit unexpectedly. Tap Retry.",
   model_refused: "The AI engine refused Home's request. Ask an admin to check the AI engine's connection in Settings, then tap Retry.",
   model_failed: "The AI engine failed while answering. Check that it is running, then tap Retry.",
-  bad_request: "The sandbox refused that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
-  failed: "The sandbox could not finish that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
+  bad_request: "The sandbox refused that step. Tap Retry, and if it fails again ask an admin to check Settings, AI and media, Coding.",
+  failed: "The sandbox could not finish that step. Tap Retry, and if it fails again ask an admin to check Settings, AI and media, Coding.",
   restarted: "Home restarted while this was stopped. Nothing is running. Tap Resume to carry on from where it stopped.",
   computer_offline: "Your computer lost its connection to Home. Wake it, check its MaiPai helper is running, then tap Retry.",
   folder_not_allowed: "The computer does not allow that folder. Add it in the helper's window there, then tap Retry.",
@@ -38,7 +38,7 @@ export const CODING_FAILURE_COPY = {
 
 export type CodingFailureCode = keyof typeof CODING_FAILURE_COPY;
 
-const GENERIC = "The agent stopped because of a problem on this computer. Tap Retry, or ask an admin to check Settings, Coding.";
+const GENERIC = "The agent stopped because of a problem on this computer. Tap Retry, or ask an admin to check Settings, AI and media, Coding.";
 
 /** The plain sentence, with its next step, for a stored reason code. Any other code reads as the generic line. */
 export function codingFailureLine(code: string | undefined | null): string {

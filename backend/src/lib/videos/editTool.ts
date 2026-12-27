@@ -183,7 +183,7 @@ export const MAX_EDIT_NOT_READY_LINE = "This computer cannot extend or retake vi
 export const RESTYLE_MAX_SECONDS = 10;
 export const RESTYLE_NOTE = "Colour added from your clip. This uses the Max model and takes a few minutes.";
 export const RESTYLE_SOURCE_TOO_LONG_LINE = `Colour works on clips up to ${RESTYLE_MAX_SECONDS} seconds. Trim the clip first, then try again.`;
-export const RESTYLE_LORA_MISSING_LINE = "The colorize style is not installed on this computer. An admin can add it in Settings, Styles, then try again.";
+export const RESTYLE_LORA_MISSING_LINE = "The colorize style is not installed on this computer. An admin can add it in Settings, AI and media, Pictures and styles, then try again.";
 export const MAX_EDIT_RANGE_LINE = "That time is outside the range this computer can use. Pick a time in range, then try again.";
 
 export interface RunEditVideoInput { state: GenerateVideoState; args: Record<string, unknown>; callId: string; spoken: boolean; /** Called once with the new clip's file id when an edit started here has been saved (the Trim page's Split starts its second part from it). */ onSaved?: (fileId: string) => void }

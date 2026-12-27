@@ -20,11 +20,11 @@ export const INGREDIENTS_LICENCE = "LTX-2.x Community License";
 export const INGREDIENTS_LICENCE_ID = "ltx-2.x-community-license";
 export const INGREDIENTS_BASE = "ltx-2.5";
 
-export const INGREDIENTS_NO_TOKEN_LINE = "Needs your Hugging Face token. Accept the terms on the adapter's Hugging Face page, then save your token in Settings, AI, Advanced, and press Install again.";
+export const INGREDIENTS_NO_TOKEN_LINE = "Needs your Hugging Face token. Accept the terms on the adapter's Hugging Face page, then save your token in Settings, AI and media, Advanced, and press Install again.";
 export const INGREDIENTS_NO_LICENCE_LINE = "Needs the Stack's licence accepted first. Ask an admin to accept licences on the AI and models page, then press Install again.";
-export const INGREDIENTS_AFTER_SETUP_LINE = "Add it after setup in Settings, AI and models: it needs your Hugging Face token and the Stack's licence accepted first.";
+export const INGREDIENTS_AFTER_SETUP_LINE = "Add it after setup in Settings, AI and media, AI and models: it needs your Hugging Face token and the Stack's licence accepted first.";
 export const INGREDIENTS_STACK_DOWN_LINE = "The AI engine is not answering, so Home cannot read or install the adapter. Check that the engine is running, then try again.";
-export const INGREDIENTS_FAILED_LINE = "The adapter did not download. Check that this computer is online and the Hugging Face token is saved in Settings, AI, Advanced, then press Install again.";
+export const INGREDIENTS_FAILED_LINE = "The adapter did not download. Check that this computer is online and the Hugging Face token is saved in Settings, AI and media, Advanced, then press Install again.";
 
 export function ingredientsDescription(): string {
   return `Needed to make a video from pictures: it teaches the Max video model to use a reference sheet. 1.3 GB. Licence: ${INGREDIENTS_LICENCE}. Comes from huggingface.co (Lightricks). It asks you to accept its terms on Hugging Face and needs your Hugging Face token to download.`;

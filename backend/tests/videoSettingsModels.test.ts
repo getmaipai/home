@@ -8,7 +8,7 @@ import { resetDb } from "./reset-db";
 beforeEach(() => resetDb());
 afterEach(() => { __setVideoStatusForTests(undefined); __resetPackageCachesForTests(); });
 
-test("Video Settings > Models lists the maker the Stack reports and whether it is on this home computer", async () => {
+test("Video Settings, AI and media, AI and models lists the maker the Stack reports and whether it is on this home computer", async () => {
   const { client } = await owner();
   __setVideoStatusForTests({ ...readyVideoStatusForTests(), model: { id: "maker-x", installed: true } } as never);
   const res = await client.post("/api/plugins/video/data/recipes", { scope: "settings-models" });

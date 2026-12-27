@@ -73,7 +73,7 @@ export function WebSearchStep({ candidate = null, onFinished, continueRef, test 
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="secondary" size="lg" disabled={empty || busy !== null} onClick={() => void runTest()}>{result && !changedAfterTest ? (result.canUse ? i18n._({ id: "Test again", message: "Test again" }) : i18n._({ id: "Try again", message: "Try again" })) : i18n._({ id: "Test", message: "Test" })}</Button>
       </div>
-      <p className="text-base text-muted-foreground md:text-lg">{i18n._({ id: "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, Web search.", message: "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, Web search." })}</p>
+      <p className="text-base text-muted-foreground md:text-lg">{i18n._({ id: "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, AI and media, Search and web.", message: "To skip SearXNG, leave the address empty and press Continue. That turns on DuckDuckGo search for adults. Until SearXNG is set up, teens and children use the Library only. You can allow DuckDuckGo for them in Settings, AI and media, Search and web." })}</p>
     </div>
   );
 }

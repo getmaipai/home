@@ -62,8 +62,8 @@ const door: ApiKeyDoor = {
       case "invalid": return refuse(c, 401, API_KEY_REFUSAL, "invalid_api_key");
       case "not_allowed": return refuse(c, 403, "Coding is not turned on for you. Ask an admin.", "coding_not_allowed");
       case "keys_off": return refuse(c, 403, "Your coding access does not include keys. Ask an admin to allow keys in your Coding access.", "keys_not_allowed");
-      case "coding_off": return refuse(c, 503, "Coding is turned off in this home. Ask an admin to turn it on in Settings, Coding.", "coding_off", PAUSED_RETRY_SECONDS);
-      case "piece_missing": return refuse(c, 503, missingCodingPiece() ?? "Coding is not fully installed. Ask an admin to install it in Settings, Coding.", "coding_piece_missing", PAUSED_RETRY_SECONDS);
+      case "coding_off": return refuse(c, 503, "Coding is turned off in this home. Ask an admin to turn it on in Settings, AI and media, Coding.", "coding_off", PAUSED_RETRY_SECONDS);
+      case "piece_missing": return refuse(c, 503, missingCodingPiece() ?? "Coding is not fully installed. Ask an admin to install it in Settings, AI and media, Coding.", "coding_piece_missing", PAUSED_RETRY_SECONDS);
       case "coding_paused": return refuse(c, 503, "Coding is paused by an admin. Try again later.", "coding_paused", PAUSED_RETRY_SECONDS);
     }
   },
@@ -81,7 +81,7 @@ const tooLarge = (c: Context) => refuse(c, 413, "This request is too large for t
 
 function apiDoorOff(c: Context): Response | null {
   return getHouseholdSettingValue("coding.api.enabled") === false
-    ? refuse(c, 503, "The coding API is turned off in this home. Ask an admin to turn it on in Settings, Coding.", "api_off", PAUSED_RETRY_SECONDS) : null;
+    ? refuse(c, 503, "The coding API is turned off in this home. Ask an admin to turn it on in Settings, AI and media, Coding.", "api_off", PAUSED_RETRY_SECONDS) : null;
 }
 
 const UNEXPECTED = "Coding hit an unexpected problem. Try again; if it keeps happening, ask an admin to check the Status page.";

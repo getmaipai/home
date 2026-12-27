@@ -26,7 +26,7 @@ export const PAIRING_NEEDS_HTTPS_MESSAGE =
 
 // ENGINES-AI-01: the two refusals the pairing wizard shows inline. Each says what is wrong and what to do.
 export const ENGINE_ADDRESS_MISSING_MESSAGE =
-  "Home does not have the engine computer's address and port yet. Enter its name or home network address and its secure connection port (usually 22) in Settings, Home settings, Engines and AI, then try again.";
+  "Home does not have the engine computer's address and port yet. Enter its name or home network address and its secure connection port (usually 22) in Settings, System, then try again.";
 export const ENGINE_SCAN_FAILED_MESSAGE =
   "Home could not read the engine computer's security key. Check that the engine computer is on, that it is on your home network, and that its secure connection port is right (usually 22), then try again.";
 

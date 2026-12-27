@@ -49,7 +49,7 @@ describe("code-09 readiness checks", () => {
     expect(r.checks.every((c) => c.line === null)).toBe(true);
   });
   test("a missing coding model marks only engine and model, with the fix for an owner", async () => {
-    const r = await readWith({ pieces: async () => ({ stack: "ok", missing: "The coding model is not installed. Install it in Settings, then AI and models." }) });
+    const r = await readWith({ pieces: async () => ({ stack: "ok", missing: "The coding model is not installed. Install it in Settings, AI and media, AI and models." }) });
     expect(okById(r.checks)).toEqual({ engine_model: false, workspace: true, sandbox: true });
     expect(r.checks[0]!.line).toContain("Install it in Settings");
   });

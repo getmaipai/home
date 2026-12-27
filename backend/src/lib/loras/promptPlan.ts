@@ -17,10 +17,10 @@ export const MAX_ADDED_CHARS = 400;
 
 export const TWO_AT_A_TIME_LINE = "Two styles at a time is the most. Pick one or two, then try again.";
 export const TWO_CHARACTERS_LINE = "Only one character style can be used in a clip. Keep one character and choose styles for the rest.";
-export const TOO_MUCH_ADDED_LINE = "These styles add too much to your words together. Pick one, or shorten their added phrases in Settings, Styles.";
-export const NO_BASE_LINE = "A style has no video type set yet. Ask an admin to set what it is for in Settings, Styles.";
+export const TOO_MUCH_ADDED_LINE = "These styles add too much to your words together. Pick one, or shorten their added phrases in Settings, AI and media, Pictures and styles.";
+export const NO_BASE_LINE = "A style has no video type set yet. Ask an admin to set what it is for in Settings, AI and media, Pictures and styles.";
 export function noBaseLine(media: "video" | "picture"): string {
-  return media === "picture" ? "A style has no picture type set yet. Ask an admin to set what it is for in Settings, Styles." : NO_BASE_LINE;
+  return media === "picture" ? "A style has no picture type set yet. Ask an admin to set what it is for in Settings, AI and media, Pictures and styles." : NO_BASE_LINE;
 }
 
 export type StyleForPlan = Pick<Lora, "id" | "name" | "kind" | "trigger_words" | "trigger_position" | "positive_addins" | "negative_addins" | "avoid_as_positive" | "strength">;

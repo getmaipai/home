@@ -8,7 +8,7 @@ export async function syncCodingHealthIssue(concern: CodingConcern): Promise<voi
   try {
     if (getHouseholdSettingValue("coding.enabled") === true && concern.cause === "offline") {
       await raiseIssue({ source: "coding", key: "engine_offline", severity: "warning", title: "The coding engine is not answering",
-        detail: "Coding sessions wait until it is back. It restarts on its own; if it stays down, restart the engine from Settings, Engine." });
+        detail: "Coding sessions wait until it is back. It restarts on its own; if it stays down, restart the engine from Settings, System." });
     } else resolveIssue("coding", "engine_offline");
   } catch { /* Repairs is a courtesy here; Status still answers. */ }
 }

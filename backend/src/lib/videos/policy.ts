@@ -30,7 +30,7 @@ export const VIDEO_DENIAL_LINE: Record<VideoDenial, string> = {
   minor: "Making videos isn't available here. Try something else.",
   spoken: "Videos can only be made in a written chat on your own screen.",
   shared_screen: "Videos can only be made on your own screen, not a shared one.",
-  household_off: "Making videos is switched off for adults in this home. An admin can switch it on in Settings, Pictures, videos and music.",
+  household_off: "Making videos is switched off for adults in this home. An admin can switch it on in Settings, AI and media, Videos.",
 };
 
 /** The reply when a model proposes a video on a turn that was never offered the tool (no video model, a turn that cannot make one). */

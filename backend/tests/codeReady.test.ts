@@ -79,7 +79,7 @@ describe("codeReady", () => {
     expect(r.items.filter((item) => !item.ok).map((item) => item.id)).toEqual(["engine", "model"]);
   });
   test("a missing coding model passes the engine's own sentence through; a model that cannot fit says why", async () => {
-    expect((await codeReady(with_({ pieces: async () => ({ stack: "ok", missing: "The coding model is not installed. Install it from Settings, Coding." }) }))).first_missing?.say).toBe("The coding model is not installed. Install it from Settings, Coding.");
+    expect((await codeReady(with_({ pieces: async () => ({ stack: "ok", missing: "The coding model is not installed. Install it from Settings, AI and media, Coding." }) }))).first_missing?.say).toBe("The coding model is not installed. Install it from Settings, AI and media, Coding.");
     expect((await codeReady(with_({ cannotFit: async () => "Not enough free memory." }))).first_missing).toMatchObject({ id: "model", say: "Not enough free memory." });
   });
   test("a work folder the engine will not open, and one Home cannot write, are named", async () => {

@@ -31,7 +31,7 @@ export class LorasStackError extends Error {
 
 const stack = createStackHttp({
   makeError: (status, code, message) => new LorasStackError(status, code, message),
-  noStackMessage: "The engine isn't set up on this computer yet. Ask an admin to check Settings, Engine.",
+  noStackMessage: "The engine isn't set up on this computer yet. Ask an admin to check Settings, System.",
   unreachableMessage: "The engine isn't answering, so styles can't be shown. Check that the engine is running, then try again.",
   timeoutMs: 20_000,
 });

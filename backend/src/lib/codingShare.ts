@@ -88,7 +88,7 @@ export async function pushCodingSession(person: PersonRow, sessionId: string, co
     throw new CodingSessionError("bad_input", "This session has no git repository to push to. Start a session from a GitHub or Gitea repository.");
   }
   const credential = gitCredentialFor(person.id, repo.connection_id);
-  if (!credential) throw new CodingSessionError("bad_input", "The git connection for this session is not available. Reconnect it in Settings, Coding, then push again.");
+  if (!credential) throw new CodingSessionError("bad_input", "The git connection for this session is not available. Reconnect it in Settings, AI and media, Coding, then push again.");
   const [owner, name] = repo.full_name.split("/");
   if (!owner || !name) throw new CodingSessionError("bad_input", "This session's repository name is not valid. Start a new session from the repository.");
   try {
