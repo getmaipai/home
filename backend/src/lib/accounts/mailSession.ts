@@ -36,6 +36,8 @@ export interface MailRow {
   subject: string;
   date: string;
   unread: boolean;
+  /** True when this row was included by the recent sender/subject header fallback. */
+  headerMatch?: boolean;
   /** Short, plain-text body preview from a bounded provider fetch. Untrusted mail text. */
   preview?: string;
   /** Set by an adapter when a local fuzzy sender match found this row. */

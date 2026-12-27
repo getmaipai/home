@@ -9,6 +9,7 @@ const CREDS = { user: "sage@example.com", secret: "secret-xyz" };
 interface FakeOptions {
   connectError?: Error;
   uids?: number[];
+  searchUids?: (criteria: unknown) => number[];
   bodyStructure?: ImapBodyNode[];
   body?: string;
   message?: (uid: number) => ImapFetchedMessage;
@@ -41,7 +42,7 @@ function makeFake(opts: FakeOptions = {}): { fake: ImapLike; state: FakeState } 
     },
     async search(_name, criteria, _opts) {
       state.searchCriteria.push(criteria);
-      return opts.uids ?? [];
+      return opts.searchUids?.(criteria) ?? opts.uids ?? [];
     },
     async fetch(_name, uids, req, _opts) {
       state.fetchRequests.push({ uids: [...uids], req });
@@ -65,6 +66,37 @@ function makeFake(opts: FakeOptions = {}): { fake: ImapLike; state: FakeState } 
 }
 
 describe("imap adapter", () => {
+  test("text search merges recent typo-tolerant header matches with old server body matches, sorted by date", async () => {
+    const now = Date.now();
+    const oldDate = new Date(now - 120 * 86400000);
+    const recentDate = new Date(now - 2 * 86400000);
+    const { fake } = makeFake({
+      searchUids: (criteria) => {
+        const c = criteria as { body?: string; since?: Date; from?: string; seen?: boolean };
+        if (c.body) return [1];
+        expect(c.from).toBe("alerts@acme.example");
+        expect(c.seen).toBe(false);
+        expect(c.since?.getTime()).toBeGreaterThanOrEqual(now - 90 * 86400000 - 86400000);
+        return [2, 3];
+      },
+      message: (uid) => ({
+        uid,
+        envelope: {
+          from: [{ name: "Acme Alerts", address: "alerts@acme.example" }],
+          subject: uid === 2 ? "Quasar database limit exceeded" : "Quasar only",
+          date: uid === 1 ? oldDate : recentDate,
+        },
+        flags: [],
+      }),
+    });
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    const rows = await session.search({ text: "quasar databse limit", from: "alerts@acme.example", unread: true });
+    expect(rows.map((row) => row.subject)).toEqual(["Quasar database limit exceeded", "Quasar only"]);
+    expect(rows[0]?.headerMatch).toBe(true);
+    expect(rows[1]?.headerMatch).toBeUndefined();
+    await session.close();
+  });
+
   test("fields map to criteria", () => {
     const criteria = searchCriteria({
       from: "marlow@example.com",
@@ -177,7 +209,7 @@ describe("imap adapter", () => {
     expect(await session.search({ from: "Novaa", subject: "invoice" })).toEqual([]);
     expect(calls).toBe(1);
     expect(await session.search({ from: "Novaa", text: "invoice" })).toEqual([]);
-    expect(calls).toBe(3);
+    expect(calls).toBe(4);
     await session.close();
   });
 
@@ -207,8 +239,8 @@ describe("imap adapter", () => {
     const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
     const rows = await session.search({ text: "budegt" });
     expect(rows.map((row) => row.id)).toContain("u2");
-    expect(rows.find((row) => row.searchNote)?.searchNote).toContain("budegt as budget");
-    expect(calls).toBe(3);
+    expect(rows.find((row) => row.id === "u2")?.headerMatch).toBe(true);
+    expect(calls).toBe(2);
     expect(state.downloads).toHaveLength(0);
     await session.close();
   });

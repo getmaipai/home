@@ -394,7 +394,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const locale = typeof localeValue === "string" && localeValue ? localeValue : "en-US";
         const displayDate = (value: string) => mailDate(value, zone, locale);
         const relativeDays = cleanRows.map((row) => relativeMailDay(row.date, zone));
-        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, displayDate(row.date)), relativeDays[index]!, row.from, row.subject, row.unread ? "unread" : "read", row.preview, ...(row.matchedName ? [`Fuzzy sender-name match: ${cell(redactor, row.matchedName)}.`] : []), ...(row.matchedSubject ? [`Fuzzy subject match: ${cell(redactor, row.matchedSubject)}.`] : []), ...(row.searchNote ? [cell(redactor, row.searchNote)] : [])].join(" | "));
+        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, displayDate(row.date)), relativeDays[index]!, row.from, row.subject, row.unread ? "unread" : "read", row.headerMatch ? "header match" : "", row.preview, ...(row.matchedName ? [`Fuzzy sender-name match: ${cell(redactor, row.matchedName)}.`] : []), ...(row.matchedSubject ? [`Fuzzy subject match: ${cell(redactor, row.matchedSubject)}.`] : []), ...(row.searchNote ? [cell(redactor, row.searchNote)] : [])].join(" | "));
         let newestBody = "";
         if (input.from !== undefined && found.length > 0) {
           try {

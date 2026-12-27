@@ -267,6 +267,8 @@ function decodeImapRowId(id: string): number | undefined {
 }
 
 const MAX_ROW_COUNT = 50;
+const HEADER_SEARCH_DAYS = 90;
+const FETCH_BATCH_SIZE = 250;
 const LOCAL_SENDER_SCAN_MAX = 3000;
 const LOCAL_SENDER_SCAN_BATCH = 500;
 const LOCAL_SENDER_SCAN_DAYS = 90;
@@ -311,6 +313,47 @@ function attachmentEntries(nodes: ImapBodyNode[] | undefined): { node: ImapBodyN
   }));
 }
 const DEFAULT_DRAFTS_FOLDER = "Drafts";
+
+function queryWords(text: string): string[] {
+  return [...new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
+}
+
+/** One Damerau-Levenshtein edit, used only for words long enough to avoid noisy short-word hits. */
+function oneTypoApart(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length === b.length && a[i] === b[j + 1] && a[i + 1] === b[j]) { i += 2; j += 2; }
+    else if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  if (i < a.length || j < b.length) edits++;
+  return edits <= 1;
+}
+
+function headerMatches(text: string, from: string, subject: string): boolean {
+  const words = queryWords(text);
+  if (!words.length) return false;
+  const headerWords = queryWords(`${from} ${subject}`);
+  const matched = words.filter((word) => headerWords.some((candidate) => oneTypoApart(word, candidate))).length;
+  const needed = words.length === 1 ? 1 : Math.max(2, Math.ceil(words.length / 2));
+  return matched >= needed;
+}
+
+async function fetchInBatches(client: ImapLike, uids: number[], fields: readonly string[]): Promise<Map<number, ImapFetchedMessage>> {
+  const all = new Map<number, ImapFetchedMessage>();
+  for (let i = 0; i < uids.length; i += FETCH_BATCH_SIZE) {
+    const fetched = await client.fetch("INBOX", uids.slice(i, i + FETCH_BATCH_SIZE), fields, { uid: true });
+    for (const [uid, message] of fetched) all.set(uid, message);
+  }
+  return all;
+}
 
 interface ValidatedMail {
   from: string;
@@ -464,7 +507,36 @@ export function openImapSession(
             preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q),
             { all: true },
           );
-          let newestFirst = [...uids].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
+          const bodyUidSet = new Set(uids);
+          const headerMatchesByUid = new Set<number>();
+          let candidates = [...bodyUidSet];
+          if (q.text) {
+            const headerCriteria = searchCriteria(q);
+            delete headerCriteria.body;
+            const cutoff = new Date(Date.now() - HEADER_SEARCH_DAYS * 86400000);
+            if (!headerCriteria.since || headerCriteria.since < cutoff) headerCriteria.since = cutoff;
+            const recentUids = await client.search("INBOX", headerCriteria, { all: true });
+            const recent = await fetchInBatches(client, [...new Set(recentUids)], ["ENVELOPE"]);
+            for (const [uid, msg] of recent) {
+              const env = msg.envelope ?? {};
+              if (headerMatches(q.text, envelopeFrom(env.from), envelopeSubject(env.subject))) headerMatchesByUid.add(uid);
+            }
+            candidates = [...new Set([...candidates, ...headerMatchesByUid])];
+          }
+          let newestFirst: number[];
+          if (q.text) {
+            const metadata = await fetchInBatches(client, candidates, ["ENVELOPE"]);
+            newestFirst = candidates
+              .filter((uid) => metadata.has(uid))
+              .sort((a, b) => {
+                const dateA = new Date(envelopeDate(metadata.get(a)?.envelope?.date)).getTime() || 0;
+                const dateB = new Date(envelopeDate(metadata.get(b)?.envelope?.date)).getTime() || 0;
+                return dateB - dateA || b - a;
+              })
+              .slice(0, MAX_ROW_COUNT);
+          } else {
+            newestFirst = candidates.sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
+          }
           const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
           const rowByUid = new Map<number, MailRow>();
           for (const uid of newestFirst) {
@@ -477,6 +549,7 @@ export function openImapSession(
               subject: envelopeSubject(env.subject),
               date: envelopeDate(env.date),
               unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")),
+              ...(headerMatchesByUid.has(uid) ? { headerMatch: true } : {}),
             };
             const firstFrom = Array.isArray(env.from) ? env.from[0] : undefined;
             const rawAddress =
