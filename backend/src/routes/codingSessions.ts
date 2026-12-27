@@ -28,6 +28,9 @@ import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowanc
 import { readCodingMessagePageFromParts, readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { codingChangeGeneration, waitForCodingChange } from "@/lib/codingStream";
 import { newStreamState, streamDelta } from "@/lib/codingStreamDelta";
+import { pageCodingMessages } from "@/lib/codingTranscript";
+import { speakerAgeBand } from "@/lib/ageBand";
+import { generateNextCodeMessage } from "@/lib/followUpSuggestions";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
@@ -415,6 +418,25 @@ const contextR = createRoute({
 });
 codingSessionsRoutes.openapi(contextR, async (c) => {
   try { return c.json(await sessionContext(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const nextR = createRoute({
+  method: "post", path: "/{id}/next-suggestion", tags: ["Code"], summary: "The message the person is likely to send next, from the last exchange (adults only; null when there is nothing to offer)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ suggestion: z.string().nullable() }) } }, description: "The suggestion, or null." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(nextR, async (c) => {
+  const person = c.get("person");
+  const id = c.req.valid("param").id;
+  if (!getSessionRow(person.id, id)) return c.json({ error: "There is no session like that." }, 404);
+  if (speakerAgeBand(person, new Date()) !== "adult" || activeTurnOf(id)) return c.json({ suggestion: null }, 200);
+  const recent = pageCodingMessages(person.id, id, undefined, 20).messages;
+  const said = (role: "user" | "agent") => {
+    const message = recent.findLast((m) => m.role === role && m.parts.some((p) => p.type === "text" && !("author" in p && p.author)));
+    return message ? message.parts.flatMap((p) => (p.type === "text" && !("author" in p && p.author) ? [String(p.text)] : [])).join("\n") : "";
+  };
+  const user = said("user"), agent = said("agent");
+  return c.json({ suggestion: user && agent ? await generateNextCodeMessage(user, agent) : null }, 200);
 });
 
 const compactR = createRoute({

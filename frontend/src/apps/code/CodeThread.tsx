@@ -403,7 +403,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, assistantListen: THREAD_SLOTS.assistantListen, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, assistantListen: THREAD_SLOTS.assistantListen, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: true, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
@@ -496,7 +496,12 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     hasEarlier: windowed.hidden > 0 || (earlier?.hasEarlier ?? false), loading: earlier?.loading ?? false,
     onLoad: () => { if (windowed.hidden > 0) setRowBudget((n) => n + THREAD_ROW_BUDGET); else earlier?.onLoad(); },
   } : undefined, [earlier, windowed.hidden]);
+  // The greyed next message: asked once per finished reply, and never while the agent is working.
+  const lastRow = shownRows.at(-1);
+  const next = useQuery({ queryKey: ["code-next-suggestion", sessionId, lastRow?.id], queryFn: () => codeApi.nextSuggestion(sessionId).catch(() => ({ suggestion: null })), enabled: !running && lastRow?.role === "assistant" && Boolean(lastRow.id), retry: false, staleTime: Infinity });
+  const suggestion = running ? null : next.data?.suggestion;
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
+    suggestions: suggestion ? [{ prompt: suggestion }] : [],
     messages: shownRows,
     isRunning: running,
     convertMessage: (m) => m,

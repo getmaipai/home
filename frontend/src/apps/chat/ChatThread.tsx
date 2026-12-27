@@ -412,6 +412,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
           scrollToBottomOffset={JUMP_BAND_OFFSET}
           components={{
             ...THREAD_SLOTS,
+            composerSuggestion: true,
             ToolFallback: BoundToolFallbackGuard,
             composerNoticeLayout: "wrap",
             // CHAT-COMPOSER-SLOT-01: the notice line is always there, empty or not.

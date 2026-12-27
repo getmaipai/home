@@ -185,6 +185,7 @@ export const codeApi = {
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
   context: (id: string) => request<CodeContext>(`${base}/${id}/context`),
+  nextSuggestion: (id: string) => request<{ suggestion: string | null }>(`${base}/${id}/next-suggestion`, { method: "POST" }),
   storage: () => request<CodeStorage>("/api/code/storage"),
   compact: (id: string, keepLast?: number) => request<{ message: string }>(`${base}/${id}/compact`, { method: "POST", body: JSON.stringify(keepLast === undefined ? {} : { keep_last: keepLast }) }),
   upload: (id: string, file: File) => { const form = new FormData(); form.append("file", file); return request<{ path: string; bytes: number }>(`${base}/${id}/upload`, { method: "POST", body: form }); },
