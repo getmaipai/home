@@ -13,7 +13,7 @@
 // request's shape (a batch of plain strings) have nothing in common, so
 // forcing embed through validate()'s chat-shaped checks would be the
 // wrong kind of code reuse, not real sharing.
-import { ChatTemplateTokenFilter, stripChatTemplateTokens } from "@/lib/chatTemplateTokens";
+import { ChatTemplateTokenFilter, neutralizeControlMarkers, stripChatTemplateTokens } from "@/lib/chatTemplateTokens";
 import { foldLateSystemMessages } from "@/lib/systemFold";
 import { getChatClient, reportChatBackendUnreachable } from "@/lib/llmSupervisor";
 import { structuredAllowed } from "@/lib/engineStructuredState";
@@ -471,12 +471,15 @@ function chatSamplingFor(opts: { temperature?: number; response_format?: unknown
  * actually asks for. */
 /** VISION-02c: a message's pictures as OpenAI-style content parts, one
  * text part naming each file ahead of its image_url part, then the
- * message's own text. A message without pictures is sent unchanged. */
+ * message's own text. Every message but the model's own has control markers
+ * neutralized here, the one way onto the wire; the caller's message is not changed. */
 export function toWireMessage(message: LlmMessage): Omit<LlmMessage, "images" | "content"> & { content: LlmMessage["content"] | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }> } {
-  const { images, ...rest } = message;
+  const { images, ...given } = message;
+  const clean = message.role === "assistant" ? (text: string) => text : neutralizeControlMarkers;
+  const rest = { ...given, content: clean(given.content) };
   if (!images || images.length === 0) return rest;
-  const parts = images.flatMap((image) => [{ type: "text" as const, text: `Picture: ${image.name}` }, { type: "image_url" as const, image_url: { url: image.url } }]);
-  return { ...rest, content: [...parts, { type: "text" as const, text: message.content }] };
+  const parts = images.flatMap((image) => [{ type: "text" as const, text: `Picture: ${clean(image.name)}` }, { type: "image_url" as const, image_url: { url: image.url } }]);
+  return { ...rest, content: [...parts, { type: "text" as const, text: rest.content }] };
 }
 
 function chatRequestBody(messages: LlmMessage[], opts: LlmCompleteOptions) {
