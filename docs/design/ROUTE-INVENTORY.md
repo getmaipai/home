@@ -160,6 +160,13 @@ User-facing routes registered by the Home shell and package page JSON files. Dyn
 | `/settings/apps` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: Apps and devices. |
 | `/settings/backups` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: Backups, storage and updates. |
 | `/settings/advanced` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: Advanced. |
+| `/settings/ai-media/models` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: AI & media, Models. |
+| `/settings/system/storage` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: System, Storage and backups. |
+| `/settings/account/connected-accounts` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: Account, Connected accounts. |
+| `/settings/account/profile` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: Account, Profile. |
+| `/settings/devices/robots` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: Devices, Robots. |
+| `/settings/people-safety/people` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: People & safety, People. |
+| `/settings/privacy-memory/memories` | SettingsAreaPage | Settings | SettingsShell, SettingsRenderer | Settings page: Privacy & memory, Memories. |
 
 Route manifest used by the scripted capture. `auth: none` means the signed-out screen; all other routes are captured as Sage.
 
@@ -848,6 +855,41 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
   {
     "slug": "settings-privacy",
     "path": "/settings/privacy",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-ai-media-models",
+    "path": "/settings/ai-media/models",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-system-storage",
+    "path": "/settings/system/storage",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-account-connected-accounts",
+    "path": "/settings/account/connected-accounts",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-account-profile",
+    "path": "/settings/account/profile",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-devices-robots",
+    "path": "/settings/devices/robots",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-people-safety-people",
+    "path": "/settings/people-safety/people",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-privacy-memory-memories",
+    "path": "/settings/privacy-memory/memories",
     "auth": "sage"
   },
   {
