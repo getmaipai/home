@@ -7,6 +7,7 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({ key: "perception.camera_rooms", scope: "household", selector: "text", default: "{}", label: "Camera room names", help: "A JSON map from added camera entity ids to room names. Room names are shared only in answers to where-is questions.", level: "advanced", lives_in: "household.notice", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: "perception.cameras",
     scope: "household",

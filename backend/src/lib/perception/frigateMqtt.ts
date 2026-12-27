@@ -18,6 +18,7 @@ import { people } from "@/db/schema";
 import { inArray } from "drizzle-orm";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { createFrigateSession, type FrigateSessionDeps } from "@/lib/perception/frigateSession";
+import { __recordWhereSighting } from "@/lib/whereIs";
 
 // In-memory cooldown is intentionally reset on restart; losing it is acceptable.
 const alertCooldowns = new Map<string, AlertState>();
@@ -77,7 +78,7 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
     const known = s.plate ? lookupPlate(s.plate)?.label ?? null : null;
     const request = { source_id: sourceId, media: { kind: "frigate_event", event_id: id }, context: { surface: "camera", learn: false, deadline_ms: 2500 }, hints: { ...(s.label ? { label: s.label } : {}), zones: [...s.zones], sub_label: s.subLabel, score: s.topScore, ...(s.plate ? { plate: { text: s.plate, score: s.plateScore, known } } : {}) } } as unknown as RecognitionRequest;
     let jpeg: Uint8Array = new Uint8Array(); if (picture) { try { jpeg = await getPicture(s.camera) ?? new Uint8Array(); } catch { jpeg = new Uint8Array(); } }
-    try { const result = await recognize(request, jpeg); const seen = { ...result, source_id: result.source_id ?? sourceId, zones: [...s.zones] } as RecognitionResult; ring.push(seen); if (ring.length > 50) ring.shift(); deps.onResult?.(seen, id); } catch { warn("recognize_failed"); } finally { jpeg = new Uint8Array(); }
+    try { const result = await recognize(request, jpeg); const seen = { ...result, source_id: result.source_id ?? sourceId, zones: [...s.zones] } as RecognitionResult; ring.push(seen); if (ring.length > 50) ring.shift(); for (const object of seen.objects ?? []) __recordWhereSighting(object.label, s.camera, now()); deps.onResult?.(seen, id); } catch { warn("recognize_failed"); } finally { jpeg = new Uint8Array(); }
   };
   const trigger = (id: string, s: EventState, picture: boolean) => {
     if (s.pending || s.ended) return;

@@ -5,6 +5,8 @@ description: Add a StackChan and connect it to Home.
 
 # Add a StackChan
 
+Ask an adult's robot "Where is the TV?" to hear where a supported thing was seen recently, where Home remembers it in a room, or to let the robot look through its camera. An adult can also ask Home to check cameras an admin added. Home keeps no camera pictures; an admin can name each camera's room in Settings.
+
 An owner or admin can add a StackChan from **Settings**, then **Apps and devices**, then the **Devices** tab.
 
 First, turn on **Robots**. Then choose **Add a robot** and **Add a StackChan**. Use Chrome or Edge on a computer, and open Home at its secure `https` address. Phones and tablets cannot install the robot.

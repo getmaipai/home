@@ -168,7 +168,8 @@ export function isVisualSeekRequest(text: string): boolean {
 export function isNamedLookRequest(text: string): boolean {
   const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
   return !/\b(stop|never)\b/u.test(line) && !/^(?:please )?(?:don't|dont|do not)\b/u.test(line)
-    && (/\b(turn|look)\s+(to|toward|towards|at|for)\s+(the|a|an|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line)
+    && (/\b(where\s+is|where's)\s+(the|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line)
+      || /\b(turn|look)\s+(to|toward|towards|at|for)\s+(the|a|an|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line)
       || /\bface\s+(the|a|an|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line));
 }
 

@@ -34,6 +34,7 @@ const movedGroups: Record<string, string> = {
   "household.places.enabled": "household.service_other",
   "household.paddy.url": "household.service_other",
   "perception.cameras": "household.notice",
+  "perception.camera_rooms": "household.notice",
   "perception.thing_memory": "household.notice",
   "care.enabled": "household.notice_care",
   "care.door_sensors": "household.notice_care",
@@ -65,7 +66,7 @@ describe("SETTINGS-RD-02 service groups", () => {
     const child = db.select().from(people).where(eq(people.displayName, "Nova")).get()!;
     const registry = getRegistry();
 
-    expect(Object.keys(movedGroups)).toHaveLength(40);
+    expect(Object.keys(movedGroups)).toHaveLength(41);
     for (const [key, group] of Object.entries(movedGroups)) {
       const definition = registry.find((entry) => entry.key === key);
       expect(definition, key).toBeDefined();

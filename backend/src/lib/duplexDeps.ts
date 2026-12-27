@@ -84,6 +84,7 @@ import { parseNaming } from "@/lib/perception/naming";
 import { noteHeardFact, saysSomethingLasting } from "@/lib/perception/heardFact";
 import { heardDuringTask, startTask } from "@/lib/perception/taskSession";
 import { parseWatchRequest } from "@/lib/perception/watchTask";
+import { parseWhereTarget, whereIs } from "@/lib/whereIs";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -179,15 +180,23 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
   let geometry: Geometry | undefined;
   const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null => {
-    const target = parseFindTarget(request);
-    if (!geometry || robotVisionMode(robotDeviceId) === "none" || !target) return null;
+    const whereTarget = parseWhereTarget(request);
+    const requestedTarget = whereTarget ? `look for the ${whereTarget}` : request;
+    const target = parseFindTarget(requestedTarget);
+    if (robotVisionMode(robotDeviceId) === "none" || !target) return null;
+    if (!geometry) return whereTarget ? whereIs(actor, whereTarget).then((answer) => answer ?? "I can't say where that is.") : null;
     const current = currentPlace(robotDeviceId);
     const offset = robotBearingOffset(robotDeviceId);
     const remembered = current ? rememberedBearing(current.placeId, target) : null;
     let pose: import("@/lib/findThing").Pose | undefined;
     const sourceId = `source-robot-${robotDeviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
     requestUnknownPrior(target);
-    return findThing(target, {
+    return (async () => {
+      if (whereTarget) {
+        const answer = await whereIs(actor, whereTarget);
+        if (answer) return answer;
+      }
+      const result = await findThing(target, {
       geometry,
       aim: async (aim) => {
         const aimId = `aim-${randomSuffix(12)}`;
@@ -233,7 +242,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         if (!current) return;
         recordSighting(current.placeId, { views: [], things: bearing_deg === null ? [] : [{ label: target, class: "object", bearing_deg, elevation_deg, source_id: sourceId, box: null }] }, new Date().toISOString(), { offsetDeg: offset, looked: looked_deg, onlyLabels: [target] });
       },
-    }).then((result) => result.line);
+      });
+      return result.line;
+    })();
   } : undefined;
   const speech = makeTranscriber();
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
