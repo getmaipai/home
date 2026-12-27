@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { directionOf, findThing, parseFindTarget, type AimRequest, type Detection, type FindDeps, type Geometry, type Pose } from "@/lib/findThing";
+import { DETECTABLE, directionOf, findThing, parseFindTarget, type AimRequest, type Detection, type FindDeps, type Geometry, type Pose } from "@/lib/findThing";
 
 const geometry: Geometry = { hfov_deg: 87.6, vfov_deg: 58, yaw_min_deg: -170, yaw_max_deg: 170, pitch_min_deg: -30, pitch_max_deg: 25 };
 type Thing = { label: string; bearing: number; elevation: number; score?: number };
@@ -114,5 +114,28 @@ describe("findThing planner", () => {
     const d = directionOf([0.4, 0.4, 0.6, 0.6], { yaw_deg: 20, pitch_deg: 0, body_yaw_deg: 0, settled: true }, geometry);
     expect(directionOf([0.6, 0.6, 0.8, 0.8], { yaw_deg: 20, pitch_deg: 0, body_yaw_deg: 0, settled: true }, geometry).bearing_deg).toBeLessThan(20);
     expect(directionOf([0.4, 0.6, 0.6, 0.8], { yaw_deg: 20, pitch_deg: 0, body_yaw_deg: 0, settled: true }, geometry).elevation_deg).toBeGreaterThan(0);
+  });
+
+  test("never claims all the way around when the time ran out", async () => {
+    const r = room([]);
+    let time = 0;
+    const deps: FindDeps = { ...r.deps, now: () => time, aim: async (a) => { time += 9000; return r.deps.aim(a); } };
+    const result = await findThing("tv", deps);
+    expect(result.line).toBe("I didn't see a TV in front of me. I couldn't check behind me.");
+  });
+
+  test("an instant find says nothing before the result", async () => {
+    const r = room([{ label: "tv", bearing: 0 }]);
+    expect((await findThing("tv", r.deps)).line).toBe("Found it.");
+    expect(r.lines).toEqual([]);
+  });
+
+  test("parses a request with a name or politeness, and multi-word classes are detectable", () => {
+    expect(parseFindTarget("Hey Reachy, can you turn to the TV please?")).toBe("tv");
+    expect(parseFindTarget("could you look for the potted plant")).toBe("potted plant");
+    expect(parseFindTarget("what is the weather")).toBeNull();
+    for (const label of ["potted plant", "dining table", "cell phone", "teddy bear"]) expect(DETECTABLE.has(label)).toBe(true);
+    expect(DETECTABLE.has("potted")).toBe(false);
+    expect(DETECTABLE.size).toBe(80);
   });
 });

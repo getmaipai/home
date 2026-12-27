@@ -9,17 +9,26 @@ export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResu
 export type FindOutcome = "found" | "unsure" | "not_found" | "stopped" | "blocked" | "no_picture" | "cannot";
 export type FindResult = { outcome: FindOutcome; line: string };
 
-export const DETECTABLE = new Set("person bicycle car motorcycle airplane bus train truck boat traffic light fire hydrant stop sign parking meter bench bird cat dog horse sheep cow elephant bear zebra giraffe backpack umbrella handbag tie suitcase frisbee skis snowboard sports ball kite baseball bat baseball glove skateboard surfboard tennis racket bottle wine glass cup fork knife spoon bowl banana apple sandwich orange broccoli carrot hot dog pizza donut cake chair couch potted plant bed dining table toilet tv laptop mouse remote keyboard cell phone microwave oven toaster sink refrigerator book clock vase scissors teddy bear hair drier toothbrush".split(" "));
+/** The detector's classes (the Stack's Look, COCO). Anything else cannot be searched for in this phase. */
+export const DETECTABLE = new Set([
+  "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat", "traffic light", "fire hydrant", "stop sign",
+  "parking meter", "bench", "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe", "backpack", "umbrella",
+  "handbag", "tie", "suitcase", "frisbee", "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove", "skateboard",
+  "surfboard", "tennis racket", "bottle", "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange",
+  "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch", "potted plant", "bed", "dining table", "toilet", "tv",
+  "laptop", "mouse", "remote", "keyboard", "cell phone", "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase",
+  "scissors", "teddy bear", "hair drier", "toothbrush",
+]);
 
-const NOUNS = /^(?:turn|look|face)\s+(?:to\s+|at\s+)?(?:the\s+)?(.+?)[.!?]*$/i;
-const REJECT = new Set(["me", "us", "you", "here", "this way", "around", "left", "right", "up", "down", "front"]);
+const NAMED = /\b(?:(?:turn|look)\s+(?:to|toward|towards|at|for)\s+(?:the|a|an|my|our)|face\s+(?:the|a|an|my|our))\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*){0,2})/u;
+const TRAILING = new Set(["please", "now", "again", "for", "me"]);
 export function parseFindTarget(text: string): string | null {
-  const match = text.trim().match(NOUNS);
-  if (!match?.[1]) return null;
-  let label = canonicalPlaceLabel(match[1].trim().toLowerCase().replace(/[.!?]+$/, ""));
-  if (label === "television") label = "tv";
-  if (label === "sofa") label = "couch";
-  return !label || REJECT.has(label) ? null : label;
+  const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
+  const words = line.match(NAMED)?.[1]?.split(" ") ?? [];
+  while (words.length > 1 && TRAILING.has(words.at(-1)!)) words.pop();
+  if (!words.length) return null;
+  const label = canonicalPlaceLabel(words.join(" "));
+  return label === "television" ? "tv" : label === "sofa" ? "couch" : label || null;
 }
 
 export function directionOf(box: Detection["box"], pose: Pose, geometry: Geometry): { bearing_deg: number; elevation_deg: number } {
@@ -72,11 +81,15 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   const finishSight = (outcome: FindOutcome): void => {
     if (["found", "unsure", "not_found"].includes(outcome) && !["person", "dog", "cat"].includes(label)) deps.sighted?.({ bearing_deg: finalBearing, looked_deg: [...covered] });
   };
+  const sayLooking = (): void => {
+    if (!lookingSaid) { deps.say(`Looking for the ${spoken(label)}.`); lookingSaid = true; }
+  };
   const waitForPicture = async (request: AimRequest): Promise<{ jpeg: Uint8Array; pose: Pose; light?: "dark" | "dim" | "bright" } | { blocked: "held" | "lying" } | { none: true } | null> => {
     if (checkStop()) return null;
-    if (deps.now() - start >= 25000) return { none: true };
-    if (!lookingSaid && (request.yaw_deg !== undefined || request.pitch_deg !== undefined)) { deps.say(`Looking for the ${spoken(label)}.`); lookingSaid = true; }
-    if (!stillSaid && deps.now() - start >= 6000) { deps.say("Still looking."); stillSaid = true; }
+    const holding = request.hold_s === 1800;
+    if (!holding && deps.now() - start >= 25000) return { none: true };
+    if (!holding && (request.yaw_deg !== undefined || request.pitch_deg !== undefined)) sayLooking();
+    if (!holding && !stillSaid && deps.now() - start >= 6000) { deps.say("Still looking."); stillSaid = true; }
     const result = await deps.aim(request);
     if (checkStop()) return null;
     if ("jpeg" in result) current = result.pose;
@@ -128,7 +141,9 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     return { outcome, line: hit.score >= 0.5 ? "Found it." : "I think that's it." };
   };
 
-  const first = await look({ max_deg_per_s: 30, hold_s: 0 });
+  // A slow first look must not leave the person in silence.
+  const slow = setTimeout(sayLooking, 1000);
+  const first = await look({ max_deg_per_s: 30, hold_s: 0 }).finally(() => clearTimeout(slow));
   if (first.outcome) return first.outcome;
   const firstHit = findMatch(first.detections);
   if (firstHit) return finalizeHit(firstHit, first.pose!);
@@ -163,7 +178,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     const hit = retry.pose && findMatch(retry.detections);
     if (hit) return finalizeHit(hit, retry.pose!);
   }
-  const full = spansCircle(covered, g.hfov_deg) || (Math.abs(g.yaw_min_deg + 170) < 1e-6 && Math.abs(g.yaw_max_deg - 170) < 1e-6 && covered.length > 0);
+  const full = spansCircle(covered, g.hfov_deg);
   const line = full ? `I looked all the way around and didn't see ${article(label)} ${spoken(label)}.` : `I didn't see ${article(label)} ${spoken(label)} in front of me. I couldn't check behind me.`;
   const result: FindResult = allDark ? { outcome: "not_found", line: "It's too dark for me to see." } : { outcome: "not_found", line };
   finishSight("not_found");
