@@ -841,11 +841,12 @@ const visionFrameRoute = createRoute({
       purpose: z.enum(["scene", "ask", "speaking", "shared_look", "find"]).default("scene"),
       aim_id: z.string().optional(),
       blocked: z.enum(["held", "lying"]).optional(),
-      clamped: z.enum(["true", "false"]).optional(),
+      // The robot sends flags as 1 or 0 (bot-host Pose.query); true and false are accepted too.
+      clamped: z.enum(["1", "0", "true", "false"]).optional(),
       yaw: z.coerce.number().optional(),
       pitch: z.coerce.number().optional(),
       body_yaw: z.coerce.number().optional(),
-      settled: z.enum(["true", "false"]).optional(),
+      settled: z.enum(["1", "0", "true", "false"]).optional(),
       bearing_deg: z.coerce.number().optional(),
       people: z.coerce.number().int().min(0).max(20).optional(),
       light: z.enum(["dark", "dim", "bright"]).optional(),
@@ -874,7 +875,7 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
     }
     if (!isJpeg(bytes)) return c.json({ error: "A camera picture must be a JPEG.", code: "not_jpeg" }, 415);
     if (query.yaw === undefined || query.pitch === undefined || query.body_yaw === undefined || query.settled === undefined) return c.json({ error: "A find picture needs the reached yaw, pitch, body_yaw and settled pose." }, 400);
-    deliver(deviceId, query.aim_id, { jpeg: bytes, pose: { yaw_deg: query.yaw, pitch_deg: query.pitch, body_yaw_deg: query.body_yaw, settled: query.settled === "true" }, ...(query.light ? { light: query.light } : {}) });
+    deliver(deviceId, query.aim_id, { jpeg: bytes, pose: { yaw_deg: query.yaw, pitch_deg: query.pitch, body_yaw_deg: query.body_yaw, settled: query.settled === "1" || query.settled === "true" }, ...(query.light ? { light: query.light } : {}) });
     return c.json({ ok: true as const, expires_in_s: 0, person: false }, 200);
   }
   // HUM-85: with the camera off nothing about what was looked at is kept, so it goes at once.

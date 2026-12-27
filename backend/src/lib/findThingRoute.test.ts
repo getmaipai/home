@@ -46,7 +46,7 @@ test("the real find path aims, receives only its answer, and reports a centered 
   const found = deps.searchTarget?.("turn to the TV", async (message) => {
     if (message instanceof Uint8Array || message.type !== "command" || message.name !== "aim") return;
     yaw = message.yaw_deg ?? yaw;
-    const response = await robot.postBytes(`/api/devices/me/vision?purpose=find&aim_id=${message.aim_id}&yaw=${yaw}&pitch=${message.pitch_deg ?? 0}&body_yaw=0&settled=true`, jpeg, "image/jpeg");
+    const response = await robot.postBytes(`/api/devices/me/vision?purpose=find&aim_id=${message.aim_id}&yaw=${yaw}&pitch=${message.pitch_deg ?? 0}&body_yaw=0.0&settled=1&clamped=1`, jpeg, "image/jpeg");
     expect(response.status).toBe(200);
   }, () => false, (line) => lines.push(line));
   expect(found).toBeInstanceOf(Promise);
