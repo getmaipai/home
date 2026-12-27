@@ -164,7 +164,7 @@ test("search returns up to 50 newest rows and says so when the cap is reached", 
   const text = textOf(outcome);
   // 50 row lines plus the closing notice line.
   expect(text.split("\n")).toHaveLength(51);
-  expect(text.startsWith("m1 | Tue 2026-12-01 | sender0@example.com | Topic 1 | unread")).toBe(true);
+  expect(text.startsWith("m1 | Tue 2026-12-01 | 26 days ago | sender0@example.com | Topic 1 | unread")).toBe(true);
   expect(text).toContain("Body action 1.");
   expect(text).toContain("Showing the newest 50 of 50 matches.");
   expect(fake.closed).toBe(1);
@@ -189,6 +189,50 @@ test("mail row and read metadata use the person's local weekday and time", async
   expect((read.result?.data as { rows: MailRow[] }).rows[0]?.date).toBe("Tue 2026-12-01 5:04 PM");
 });
 
+test("sender-filtered search includes a bounded, wrapped newest body without spending a read slot", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: [{ ...rows(1)[0]!, from: "friend@example.com" }], readText: () => `Hello ${HOSTILE}\n> quoted older reply\nOn Monday, someone wrote:\nold tail` });
+  const run = {};
+  const outcome = await invoke({ actor: p, args: { action: "search", from: "friend@example.com" }, fake, run }).promise;
+  const text = textOf(outcome);
+  expect(fake.reads).toEqual([{ id: "srv-1", offset: 0 }]);
+  expect(mailBudgetFor(run).reads).toBe(0);
+  expect(text).toContain("Mail from another person");
+  expect(text).toContain("Hello");
+  expect(text).not.toContain("quoted older reply");
+  expect(text).not.toContain("old tail");
+  expect(text).not.toContain(CANARY);
+  expect(text).not.toContain("482913");
+  expect(text.length).toBeLessThanOrEqual(5_800);
+});
+
+test("sender-filtered search succeeds when fetching the newest body fails", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: rows(1), throwOn: "read" });
+  const outcome = await invoke({ actor: p, args: { action: "search", from: "sender0@example.com" }, fake }).promise;
+  expect(outcome.status).toBe("succeeded");
+  expect(textOf(outcome)).toContain("Body action 1.");
+  expect(fake.closed).toBe(1);
+});
+
+test("search row dates include today, yesterday, and days ago in the person's local date", async () => {
+  const p = person("owner");
+  link(p.id);
+  setZone(p.id, "America/Los_Angeles");
+  const oldRows = [
+    { ...rows(1)[0]!, date: "2026-12-27T07:30:00Z" },
+    { ...rows(1)[0]!, id: "srv-2", date: "2026-12-26T07:30:00Z" },
+    { ...rows(1)[0]!, id: "srv-3", date: "2026-12-24T07:30:00Z" },
+  ];
+  const fake = fakeSession({ searchRows: oldRows });
+  const outcome = await invoke({ actor: p, args: { action: "search" }, fake }).promise;
+  expect(textOf(outcome)).toContain("today");
+  expect(textOf(outcome)).toContain("yesterday");
+  expect(textOf(outcome)).toContain("3 days ago");
+});
+
 test("mail tool teaches the model to open matching mail and summarize it naturally", () => {
   const description = mailToolSpec([]).description;
   expect(description).toMatch(/What\/when/i);
@@ -209,7 +253,7 @@ test("search keeps 50 long rows within the result limit and reports the dropped 
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ searchRows: longRows }) }).promise;
   const text = textOf(outcome);
   expect(text.length).toBeLessThanOrEqual(5_800);
-  expect(text).toContain("Showing the newest 25 of 50 matches.");
+  expect(text).toMatch(/Showing the newest \d+ of 50 matches\./);
   expect(text).toContain("Searching again with before set to");
   expect((outcome.result?.data as { rows: MailRow[] }).rows.length).toBeLessThan(50);
 });

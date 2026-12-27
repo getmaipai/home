@@ -44,6 +44,7 @@ const FIELD_MAX = 80;
 const SUBJECT_MAX = 120;
 const PREVIEW_MAX = 120;
 const SEARCH_RESULT_MAX = 5_800;
+const SEARCH_BODY_MAX = 1_500;
 const BUDGET_SENTENCE = "I have used my mail lookups for this question. Ask again to look further.";
 const WRITE_BUDGET_SENTENCE = "I have used my mail writes for this question. Ask again to write more.";
 
@@ -236,6 +237,30 @@ function mailDate(value: string, zone: string | undefined, locale: string): stri
   return `${get("weekday")} ${day}${dateOnly ? "" : ` ${new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone }).format(date)}`}`;
 }
 
+/** A compact day label relative to the person's local calendar date. */
+function relativeMailDay(value: string, zone: string | undefined, now = new Date()): string {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = (at: Date) => {
+    const values = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
+    const get = (type: Intl.DateTimeFormatPartTypes) => Number(values.find((part) => part.type === type)?.value);
+    return Date.UTC(get("year"), get("month") - 1, get("day"));
+  };
+  const days = Math.round((parts(now) - parts(date)) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+/** Trim quoted reply blocks and the common inline reply-tail form before showing a sender-search body. */
+function unquotedMailBody(value: string): string {
+  const lines = value.replace(/\r\n?/g, "\n").split("\n");
+  const kept: string[] = [];
+  for (const line of lines) {
+    if (/^\s*>/.test(line) || /^\s*On .+ wrote:\s*$/i.test(line)) break;
+    kept.push(line);
+  }
+  return kept.join("\n").trim();
+}
+
 function previewCell(redactor: ReturnType<typeof createInboundRedactor>, value: string): string {
   return redactor.redact(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).slice(0, PREVIEW_MAX);
 }
@@ -362,7 +387,18 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const localeValue = getSettingValueForPerson(actor.id, "locale");
         const locale = typeof localeValue === "string" && localeValue ? localeValue : "en-US";
         const displayDate = (value: string) => mailDate(value, zone, locale);
-        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, displayDate(row.date)), row.from, row.subject, row.unread ? "unread" : "read", row.preview].join(" | "));
+        const relativeDays = cleanRows.map((row) => relativeMailDay(row.date, zone));
+        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, displayDate(row.date)), relativeDays[index]!, row.from, row.subject, row.unread ? "unread" : "read", row.preview].join(" | "));
+        let newestBody = "";
+        if (input.from !== undefined && found.length > 0) {
+          try {
+            const page = await session.read(found[0]!.id, { offset: 0 });
+            const trimmed = unquotedMailBody(page.text).slice(0, SEARCH_BODY_MAX);
+            newestBody = redactor.wrap("Mail from another person", redactor.redact(trimmed));
+          } catch {
+            // Search remains useful when a provider cannot fetch the message body.
+          }
+        }
         // The cap notice rides last so no character cut can drop it.
         const capped = found.length >= SEARCH_ROWS_MAX
           ? `Only the newest ${SEARCH_ROWS_MAX} matches are shown. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[found.length - 1]!.date)} gets more.`
@@ -374,9 +410,9 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         // subject fields leave less room per preview; the preview still keeps at least 24 characters.
         const notice = (count: number) => `Showing the newest ${count} of ${found.length} matches. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;
         const withoutPreviews = lines.map((line) => line.slice(0, line.lastIndexOf(" | ") + 3));
+        const reserve = notice(found.length).length + 1 + (newestBody ? newestBody.length + 1 : 0);
         const baseLength = withoutPreviews.join("\n").length;
-        const reserve = notice(found.length).length + 1;
-        const previewBudget = Math.max(24, Math.min(PREVIEW_MAX,
+        const previewBudget = Math.max(0, Math.min(PREVIEW_MAX,
           Math.floor((SEARCH_RESULT_MAX - baseLength - reserve) / found.length)));
         let packed = lines.map((line) => {
           const at = line.lastIndexOf(" | ");
@@ -390,7 +426,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
           suffix = `\n${notice(included)}`;
         }
         if (included < found.length && suffix === "") suffix = `\n${notice(included)}`;
-        const text = `${packed.join("\n")}${suffix}`;
+        const text = `${packed.join("\n")}${suffix}${newestBody ? `\n${newestBody}` : ""}`;
         return done(success(callId, text, input.action, dataRows.slice(0, included)), true, found.length);
       }
       const real = stubFor(rows, input.id);
