@@ -99,6 +99,34 @@ describe("imap adapter", () => {
     } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
 
+  test("indexed search tool results cap at 50 short ids and numbering continues across searches", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-index-short-ids-"));
+    try {
+      const uids = Array.from({ length: 53 }, (_, i) => i + 1);
+      const { fake } = makeFake({ uids, message: uid => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: "shared subject", date: new Date(Date.now() - (53 - uid) * 1000) }, flags: [], bodyStructure: [{ part: "1", type: "text", subtype: "plain" }] }) });
+      const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake, mailIndex: { dataDir, personId: "sage", accountId: "mail" } });
+      const first = await session.search({}); const second = await session.search({});
+      expect(first).toHaveLength(50);
+      expect(first.map(row => row.id)).toEqual(uids.slice().sort((a, b) => b - a).slice(0, 50).map(uid => `u${uid.toString(36)}`));
+      expect(second.map(row => row.id)).toEqual(first.map(row => row.id));
+      await session.close();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
+  });
+
+  test("from search reads the newest match body from the completed local index", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-index-from-body-"));
+    try {
+      const uids = [51, 52, 53];
+      const { fake, state } = makeFake({ uids, bodyStructure: [{ part: "1", type: "text", subtype: "plain" }], body: "Newest indexed message body", message: uid => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: "same subject", date: new Date(Date.now() - (53 - uid) * 1000) }, flags: [], bodyStructure: [{ part: "1", type: "text", subtype: "plain" }] }) });
+      const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake, mailIndex: { dataDir, personId: "sage", accountId: "mail" } });
+      const rows = await session.search({ from: "Marlow" });
+      expect(rows.map(row => row.id)).toEqual(["u1h", "u1g", "u1f"]);
+      expect((await session.read(rows[0]!.id)).text).toBe("Newest indexed message body");
+      expect(state.downloads).toHaveLength(4);
+      await session.close();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
+  });
+
   test("uses the completed local index for typo-corrected body search and keeps server-readable ids", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "imap-index-"));
     try {
