@@ -203,6 +203,37 @@ export function recordSighting(placeId: string, survey: Survey, now: string): Si
   return { seen_again: seenAgain, added: result.added.length, dropped: result.dropped.length };
 }
 
+/** Read a remembered object bearing for a robot's targeted look. The label stays encrypted at rest. */
+export function rememberedThingBearing(placeId: string, label: string): number | null {
+  const wanted = canonicalPlaceLabel(label);
+  const row = db.select().from(placeLandmarks).where(eq(placeLandmarks.placeId, placeId)).all().find((candidate) => {
+    if (candidate.source !== "robot_target") return false;
+    const detail = decode<Detail>(candidate.detailEncrypted);
+    return candidate.class === "object" && !!detail && canonicalPlaceLabel(detail.label) === wanted;
+  });
+  return row?.bearingDeg ?? null;
+}
+
+/** Update the existing place landmark after a fresh targeted picture confirms the object. */
+export function recordTargetSighting(placeId: string, label: string, bearingDeg: number, now: string): boolean {
+  if (!Number.isFinite(bearingDeg)) return false;
+  const wanted = canonicalPlaceLabel(label);
+  const known = db.select().from(placeLandmarks).where(eq(placeLandmarks.placeId, placeId)).all().find((candidate) => {
+    if (candidate.source !== "robot_target") return false;
+    const detail = decode<Detail>(candidate.detailEncrypted);
+    return candidate.class === "object" && !!detail && canonicalPlaceLabel(detail.label) === wanted;
+  });
+  if (!known) {
+    db.insert(placeLandmarks).values({ id: newPlaceLandmarkId(), placeId, thingId: null, class: "object", bearingDeg, stability: NEW_THING_DEFAULTS.stability, distinctiveness: NEW_THING_DEFAULTS.distinctiveness, timesSeen: 1, timesMissed: 0, firstSeenAt: now, lastSeenAt: now, detailEncrypted: encode({ label: wanted, brand: null, model: null, color: null, text: null, guesses: [] } satisfies Detail), source: "robot_target", createdAt: now, updatedAt: now, hlc: nextHlc() }).run();
+    return true;
+  }
+  db.update(placeLandmarks)
+    .set({ bearingDeg, timesSeen: known.timesSeen + 1, lastSeenAt: now, updatedAt: now, hlc: nextHlc() })
+    .where(eq(placeLandmarks.id, known.id))
+    .run();
+  return true;
+}
+
 function thingKey(detail: Detail, kind: ThingClass): string {
   return `${kind}|${canonicalPlaceLabel(detail.label)}`;
 }

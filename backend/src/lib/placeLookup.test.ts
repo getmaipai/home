@@ -9,10 +9,21 @@ import { setValue } from "@/lib/settings";
 import { resetDb } from "../../tests/reset-db";
 import { acceptSurveyFrame, finishSurvey, __resetSurveysForTests, __setSurveyDepsForTests, type SeenBox } from "@/lib/placeSurvey";
 import { buildQuery, guessFromRows, maskBoxes, mergeReadIntoThings, parseReadAnswer, queueLookups, sanitizeField, webSearchAllowed, __setPlaceLookupDepsForTests } from "@/lib/placeLookup";
-import { listPlaces, recordSighting, type SurveyThing } from "@/lib/placeMemory";
+import { createPlace, listPlaces, recordSighting, rememberedThingBearing, recordTargetSighting, type SurveyThing } from "@/lib/placeMemory";
 import { acquireTurnLease, __resetTurnActivityForTests } from "@/lib/turnActivity";
 
 const START = Date.parse("2026-12-15T10:00:00.000Z");
+
+test("target sightings reuse encrypted place landmarks and advance their clock stamp", () => {
+  const now = new Date(START).toISOString();
+  const placeId = createPlace({ name: "Study", views: [], things: [], now });
+  expect(recordTargetSighting(placeId, "TV", 42, now)).toBe(true);
+  expect(rememberedThingBearing(placeId, "tv")).toBe(42);
+  const later = new Date(START + 60_000).toISOString();
+  expect(recordTargetSighting(placeId, "tv", -30, later)).toBe(true);
+  expect(rememberedThingBearing(placeId, "TV")).toBe(-30);
+  expect(listPlaces().find((place) => place.id === placeId)?.things[0]).toMatchObject({ label: "tv", times_seen: 2, last_seen_at: later });
+});
 
 let personId = "";
 

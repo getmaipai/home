@@ -27,6 +27,8 @@ import { evaluateReply } from "@/lib/safety";
 import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
+import { currentPlace } from "@/lib/placeRoom";
+import { rememberedThingBearing, recordTargetSighting } from "@/lib/placeMemory";
 import { robotLookToWake } from "@/lib/robotLook";
 import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, sceneFor, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
@@ -164,18 +166,34 @@ export function partnerNameFor(actor: PersonRow): string {
 
 type TargetVision = { look?: { objects: Array<{ label: string }> } } | null;
 /** The actual target sweep, with only the robot command and vision boundary injected for deterministic tests. */
-export async function runTargetSearch(request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, deviceId: string, vision: (id: string, waitMs: number) => Promise<{ text: string; waitedMs: number }>, scene: (id: string) => TargetVision): Promise<boolean> {
+export async function runTargetSearch(request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, deviceId: string, vision: (id: string, waitMs: number) => Promise<{ text: string; waitedMs: number }>, scene: (id: string) => TargetVision, memory?: { bearing: () => number | null; found: (bearing: number) => void; pose: { heading: number; origin: number } }): Promise<boolean> {
   const normalized = request.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
   const target = normalized.match(/\b(?:turn|look|face)\s+(?:to|toward|towards|at|for)\s+(?:the|a|an|my|our)\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*){0,2})/u)?.[1]?.trim();
   if (!target) return false;
   const targetTerms = target === "tv" || target === "television" ? ["tv", "television"] : target === "couch" ? ["couch", "sofa"] : [target];
-  const positions: Array<{ head: number; body: number }> = [{ head: -45, body: 0 }, { head: 45, body: 0 }, { head: 45, body: 0 }, { head: 0, body: 180 }];
+  const positions: number[] = [];
+  const remembered = memory?.bearing() ?? null;
+  if (remembered !== null) positions.push(remembered);
+  const origin = memory?.pose.origin ?? 0;
+  for (const offset of [-45, 0, 45, 180]) {
+    const position = origin + offset;
+    if (!positions.some((one) => Math.abs(one - position) < 1)) positions.push(position);
+  }
   const deadline = Date.now() + 15_000;
-  for (const position of positions) {
+  let heading = memory?.pose.heading ?? 0;
+  for (let index = 0; index < positions.length; index += 1) {
+    const desired = positions[index]!;
     if (Date.now() >= deadline || shouldStop()) break;
-    if (position.body !== 0) move({ type: "command", name: "turn", command_id: "turn_around", yaw_deg: position.body, max_deg_per_s: MAX_TURN_DEG_PER_S });
-    if (position.head !== 0) move({ type: "command", name: "look_direction", command_id: position.head < 0 ? "look_left" : "look_right", direction: position.head < 0 ? "left" : "right", yaw_deg: position.head, pitch_deg: 0, max_deg_per_s: MAX_TURN_DEG_PER_S });
-    const moveUntil = Math.min(deadline, Date.now() + (Math.abs(position.head) + Math.abs(position.body)) / MAX_TURN_DEG_PER_S * 1000 + 250);
+    let delta = desired - heading;
+    while (delta > 180) delta -= 360;
+    while (delta < -180) delta += 360;
+    const body = Math.abs(delta) > 60 ? Math.sign(delta) * (Math.abs(delta) - 45) : 0;
+    const head = delta - body;
+    if (body !== 0) move({ type: "command", name: "turn", command_id: "turn_around", yaw_deg: body, max_deg_per_s: MAX_TURN_DEG_PER_S });
+    if (head !== 0) move({ type: "command", name: "look_direction", command_id: head < 0 ? "look_left" : "look_right", direction: head < 0 ? "left" : "right", yaw_deg: head, pitch_deg: 0, max_deg_per_s: MAX_TURN_DEG_PER_S });
+    heading = desired;
+    if (memory) memory.pose.heading = desired;
+    const moveUntil = Math.min(deadline, Date.now() + (Math.abs(head) + Math.abs(body)) / MAX_TURN_DEG_PER_S * 1000 + 250);
     while (Date.now() < moveUntil && !shouldStop()) await new Promise((resolve) => setTimeout(resolve, Math.min(50, moveUntil - Date.now())));
     if (shouldStop()) return false;
     askForPicture(deviceId);
@@ -185,6 +203,7 @@ export async function runTargetSearch(request: string, move: (message: import("@
     const objects = scene(deviceId)?.look?.objects ?? [];
     if (view.text !== "I have no picture of the room right now, so I am still looking." && objects.some((object) => targetTerms.includes(object.label.toLowerCase()))) {
       move({ type: "command", name: "hold_still", command_id: "hold_still", seconds: 120 });
+      memory?.found(desired);
       return true;
     }
   }
@@ -194,7 +213,12 @@ export async function runTargetSearch(request: string, move: (message: import("@
 export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
-  const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean) => runTargetSearch(request, move, shouldStop, robotDeviceId, runLookNow, sceneFor) : undefined;
+  const targetPose = { heading: 0, origin: 0 };
+  const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean) => {
+    const placeId = currentPlace(robotDeviceId)?.placeId;
+    const target = request.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim().match(/\b(?:turn|look|face)\s+(?:to|toward|towards|at|for)\s+(?:the|a|an|my|our)\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*){0,2})/u)?.[1]?.trim();
+    return runTargetSearch(request, move, shouldStop, robotDeviceId, runLookNow, sceneFor, placeId && target ? { pose: targetPose, bearing: () => rememberedThingBearing(placeId, target), found: (bearing) => { recordTargetSighting(placeId, target, bearing, new Date().toISOString()); } } : undefined);
+  } : undefined;
   const speech = makeTranscriber();
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;

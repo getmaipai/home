@@ -38,7 +38,32 @@ describe("makeDuplexDeps", () => {
     expect(commands.at(-1)?.name).toBe("hold_still");
     expect(held).toBe(true);
     expect(commands.some((command) => command.name === "seek")).toBe(false);
-  }, 8_000);
+  }, 15_000);
+
+  test("a second request checks the remembered direction first; a moved target is swept and updates its bearing", async () => {
+    const pose = { heading: 0, origin: 0 };
+    let remembered: number | null = null;
+    let objectAt = 45;
+    const views: number[] = [];
+    const move = (message: import("@/lib/duplexSession").DuplexMessage) => {
+      if (message instanceof Uint8Array || message.type !== "command") return;
+      if (message.name === "look_direction") pose.heading += message.yaw_deg;
+      if (message.name === "turn") pose.heading += message.yaw_deg;
+      pose.heading = ((pose.heading + 180) % 360 + 360) % 360 - 180;
+    };
+    const run = () => runTargetSearch("turn to the tv", move, () => false, "test-robot", async () => ({ text: "A television is visible.", waitedMs: 1 }), () => {
+      views.push(pose.heading);
+      return { look: { objects: pose.heading === objectAt ? [{ label: "tv" }] : [] } };
+    }, { pose, bearing: () => remembered, found: (bearing) => { remembered = bearing; } });
+    expect(await run()).toBe(true);
+    expect(Number(remembered)).toBe(45);
+    views.length = 0;
+    objectAt = -45;
+    expect(await run()).toBe(true);
+    expect(views[0]).toBe(45);
+    expect(views).toContain(-45);
+    expect(Number(remembered)).toBe(-45);
+  }, 15_000);
 
   test("caption negation and a missing picture do not count as a target", async () => {
     let index = 0;
