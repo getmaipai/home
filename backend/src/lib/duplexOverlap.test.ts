@@ -277,7 +277,8 @@ describe("duplex overlap talk-over fixes", () => {
       session.audio(micFrame());
       session.tick();
       await settle();
-      expect(audioGenerations(fakes.sent)).toEqual([1]);
+      // The robot threw away what it had not played when it was flushed, so the rest goes out again under a new audio number.
+      expect(audioGenerations(fakes.sent)).toEqual([1, 2]);
 
       // The reply continues: audio flows again after the ignored filler.
       for (let i = 0; i < 10; i += 1) {

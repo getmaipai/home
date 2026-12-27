@@ -45,6 +45,8 @@ export interface Rig {
   records: TurnRecord[];
   close(): void;
   advance(seconds: number): void;
+  /** The robot reports how much of an audio generation it has played. */
+  played(generation: number, ms: number): void;
   /** The robot reports a line it said by itself (an announce), as routes/voiceDuplex.ts hands it to the deps. */
   robotSaid(text: string): void;
 }
@@ -78,6 +80,7 @@ export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?:
       if (liveRigs === 0) { restoreStack?.(); restoreStack = null; setHouseholdSettingValue("voice.duplex", priorDuplex as never); }
     },
     advance: (s) => { clock += s; },
+    played: (generation, ms) => session.played(generation, ms),
     robotSaid: (text) => { made.robotSaid?.(text); },
     async say(line, o = {}) {
       clock += o.gapS ?? 4;

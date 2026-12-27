@@ -75,7 +75,7 @@ describe("running a command", () => {
     return { writes, ctx: { currentVolume: () => current, setVolume: (n: number) => { writes.push(n); return true; } } };
   };
   test("ids are the spec'd list", () => {
-    expect(ROBOT_COMMAND_IDS).toEqual(["volume_up", "volume_down", "volume_set", "turn_around", "look_at_me", "look_left", "look_right", "look_up", "look_down", "hold_still", "face_front", "be_quiet"]);
+    expect(ROBOT_COMMAND_IDS).toEqual(["volume_up", "volume_down", "volume_set", "turn_around", "look_at_me", "look_left", "look_right", "look_up", "look_down", "hold_still", "face_front", "be_quiet", "say_again"]);
   });
   test("volume goes down 10 points through the setting and the robot is told the level", () => {
     const v = vol(70);
@@ -130,5 +130,13 @@ describe("running a command", () => {
     const out = runRobotCommand({ id: "be_quiet" }, vol(70).ctx);
     expect(out.messages).toEqual([]);
     expect(out.say).toBe("Okay.");
+  });
+  test("say again exact phrases repeat without a volume change", () => {
+    for (const line of ["what did you say", "what did you just say", "what were you saying", "say that again", "repeat that"]) {
+      expect(parseRobotCommand(line)?.id).toBe("say_again");
+      expect(parseRobotCommand(`${line} about the weather`)).toBeNull();
+    }
+    const out = runRobotCommand({ id: "say_again", repeat: true }, vol(70).ctx);
+    expect(out).toEqual({ say: "Okay.", messages: [], repeatLast: true });
   });
 });

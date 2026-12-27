@@ -7,7 +7,8 @@ import type { Action, Evidence, State } from "@/lib/duplexPolicy";
 import type { SpeechFrames } from "@/lib/duplexSpeech";
 import { ROBOT_STAGES } from "@/lib/robotTraceStages";
 import type { StageExtra, TraceStage } from "@/lib/robotTurnTrace";
-import { nameVariants } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, nameVariants } from "@/lib/robotAddressed";
+import { heardInterruptedReply, noteInterruptedReply } from "@/lib/interruptedReply";
 import { robotCue, robotMoodCue, type RobotCueMessage, type RobotMoodCueMessage } from "@/lib/robotAddressedCue";
 import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
 import type { Geometry } from "@/lib/findThing";
@@ -37,6 +38,16 @@ const SHORT_SLEEP_MS = 250;
 const MERGE_GAP_MS = 3000;
 /** Audio budget a starting reply may have used before a later final stands alone. */
 const MERGE_AUDIO_MS = 500;
+// DUPLEX-06: a trail only pauses a reply until the heard line is judged. Generation and synthesis run on into the buffer while it waits,
+// and the pause itself bounds that buffer: past PAUSE_MAX_S the reply is over.
+/** A paused reply lives this long before it closes and its unheard part goes to the next turn. */
+const PAUSE_MAX_S = 20;
+/** A voice that ended with no final at all gets this long before a paused reply picks itself back up. */
+const NO_FINAL_RESUME_S = 3;
+/** After a hard cut the model keeps handing text over with no synthesis for this long, so the whole reply stays in memory. */
+const DRAIN_MAX_S = 15;
+/** The most of that drained text kept for "say that again". */
+const DRAIN_MAX_CHARS = 1200;
 /** Longest an overlap gate may take before the session decides on its own. */
 export const GATE_BUDGET_MS = 400;
 /** Longest utterance kept for a gate, in seconds. Older audio drops off the front. */
@@ -322,6 +333,10 @@ export type DuplexDeps = {
   wantEvidence?(): boolean;
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
   askForPicture?(): boolean;
+  /** DUPLEX-06: whose turns these are, so a reply cut in on can hand its unheard part to the next turn of the same person. */
+  speaker?(): { id: string } | null;
+  /** DUPLEX-06: the conversation these turns belong to, so the unheard part of a cut reply waits where the next turn of it looks. */
+  conversation?(): { id: string; personId: string } | null;
   /** Bounded visual search hooks. The target stays in the live turn only. */
   setGeometry?(geometry: Geometry): void;
   searchTarget?(text: string, move: (message: DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null;
@@ -357,6 +372,23 @@ export type DuplexSession = {
 };
 
 type SentenceSpan = { text: string; startMs: number; endMs: number };
+
+/** Absolute difference between two bearings, the short way round the circle. */
+function bearingDelta(a: number, b: number): number {
+  return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+}
+
+let pockets = 0;
+
+/** Splits a piece that holds several sentences, so a cut can be placed between them. Nothing is held back for the next piece: that would
+ * delay the first word by a whole sentence. */
+async function* sentencePieces(source: AsyncIterator<string>): AsyncGenerator<string> {
+  for (;;) {
+    const step = await nextStep(source);
+    if (step.done) break;
+    for (const piece of step.value.split(/(?<=[.!?])\s+(?=\S)/u)) yield piece;
+  }
+}
 
 /** Reads one step from an async iterator so callers can tell done from value. */
 async function nextStep<T>(iterator: AsyncIterator<T>): Promise<IteratorResult<T>> {
@@ -436,12 +468,18 @@ function sentMsOf(bytes: number): number {
 
 export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage) => void): DuplexSession {
   let closed = false;
+  /** DUPLEX-06: where the unheard part of a cut reply waits between turns, when the deps do not name a conversation. */
+  const unheardPocket = `duplex-pocket-${(pockets += 1)}`;
   let traceT = deps.now();
   /** Audio clock: advances by the length of each mic frame, whatever the wall clock does. */
   let audioT = traceT;
   let policy: State = { ...initialState(), t: traceT };
   let history: { role: "user" | "assistant"; text: string }[] = [];
   let generation = 0;
+  /** The number the client knows the audio by: a resumed reply is the same reply under a new one. */
+  let wire = 0;
+  /** Where in the reply the current wire number starts, in audio milliseconds. */
+  let wireBaseMs = 0;
   let voiced = false;
   let lastWords: string[] | undefined;
   /** Mic audio of the current utterance, oldest first, capped at CLIP_MAX_S. */
@@ -484,6 +522,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let lastSpokenSentence = "";
   let playedOutTold = false;
   let paused = false;
+  /** Wall clock second the running reply trailed off at, or null while it plays. */
+  let pausedAt: number | null = null;
+  /** Where the voice stood when the running reply opened, so a repeat goes back to the mouth it was said for. */
+  let replyAudienceRad: number | undefined;
   let streamingDone = false;
   let replyEnded = false;
   let replyIterator: AsyncIterator<string> | null = null;
@@ -532,7 +574,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (sentMsOf(sentBytes) > MERGE_AUDIO_MS) return null;
     note(replyTrace, "cut", { reason: "merged_with_next" });
     endReply();
-    send({ type: "flush", generation, fade_ms: 120 });
+    send({ type: "flush", generation: wire, fade_ms: 120 });
     return `${previous} ${text}`;
   }
 
@@ -684,13 +726,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       sleepGeneration = null;
       lastCutAt = deps.now();
       if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
-      send({ type: "flush", generation, fade_ms: 120 });
+      send({ type: "flush", generation: wire, fade_ms: 120 });
       commitCut();
       stream = new Uint8Array(0);
       streamMs = 0;
       sentBytes = 0;
       anchor = null;
       paused = false;
+      rememberUnheard();
       endReply();
     }
     const say = typeof line === "string" ? line.trim().slice(0, HANDLED_LINE_MAX) : "";
@@ -709,6 +752,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE, reason?: string) {
     const sayLog: string[] | null = modelTurn ? [] : null;
     generation += 1;
+    wire += 1;
+    wireBaseMs = 0;
+    // DUPLEX-06: a reply replaced mid flight leaves words the person never heard. They wait for the turn that follows.
+    if (generation > 1) rememberUnheard();
     // TURN-LINE-01: a reply that never reached the robot's speaker before this one replaces it is a turn that ended without a voice.
     if (replyStamps && replyStamps.sent === undefined) finishTurn(replyStamps, "dropped-other", "replaced");
     replyStamps = hearStamps ?? { heardAt: deps.now() };
@@ -742,10 +789,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // fresh policy without a zero-length tick.
     policy = { ...initialState(), t: traceT - TRACE_EPSILON };
     replyFinalAt = deps.now();
+    replyAudienceRad = lastDirectionRad;
     sleepGeneration = null;
     firstPieceAt = null;
     firstFrameSentAt = null;
-    send({ type: "audio", generation });
+    send({ type: "audio", generation: wire });
     setState("thinking");
     const gen = generation;
     replyTask = (async () => {
@@ -792,14 +840,25 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             ...(lastDirectionRad === undefined ? {} : { directionRad: lastDirectionRad }),
           })[Symbol.asyncIterator]();
           replyIterator = iterator;
+          const spokenPieces = sentencePieces(iterator)[Symbol.asyncIterator]();
+          let drained = "";
+          let drainingFrom: number | null = null;
           for (;;) {
-            const step = await nextStep(iterator);
+            const step = await nextStep(spokenPieces);
             if (step.done) break;
-            if (closed || generation !== gen || replyEnded) break;
             if (firstPieceAt === null) { firstPieceAt = deps.now(); note(replyTrace, "model_first_text"); }
             if (stampsOfReply.firstText === undefined) stampsOfReply.firstText = deps.now();
+            if (closed || generation !== gen || replyEnded) {
+              // The voice moved on mid reply: the rest of the already gated text is kept in memory only, never synthesized, so the whole
+              // reply is there for "say that again" and for the unheard part the next turn reads.
+              if (drainingFrom === null) drainingFrom = deps.now();
+              drained += step.value;
+              if (drained.length >= DRAIN_MAX_CHARS || deps.now() - drainingFrom >= DRAIN_MAX_S) break;
+              continue;
+            }
             await speak(step.value);
           }
+          if (drained.trim() !== "") lastModelSaid = `${lastModelSaid} ${drained}`.trim().slice(0, DRAIN_MAX_CHARS);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -807,7 +866,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         if (generation === gen) { note(replyTrace, "reply_failed"); finishTurn(stampsOfReply, "error", "reply_failed"); }
         if (!closed && generation === gen) {
           if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
-          send({ type: "flush", generation: gen, fade_ms: 120 });
+          send({ type: "flush", generation: wire, fade_ms: 120 });
           setState("listening");
         }
       } finally {
@@ -847,6 +906,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (replyEnded) return;
     replyEnded = true;
     streamingDone = true;
+    // DUPLEX-06: a reply carried through to the last sentence clears the unheard part of an earlier one; the moment has moved on.
+    const all = openSpan === null ? spans : [...spans, openSpan];
+    if (all.length > 0 && all.every((span) => span.endMs <= playedMs + 0.001)) {
+      const named = deps.conversation?.() ?? null;
+      heardInterruptedReply(named?.id ?? unheardPocket);
+    }
     void closeIterator(speechIterator).then(() => undefined);
     speechIterator = null;
     if (speechCancel) void speechCancel().catch(() => undefined);
@@ -874,25 +939,32 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       case "trail":
         sleepGeneration = null;
         paused = true;
+        pausedAt = deps.now();
         if (replyPlayingOrGenerating()) note(replyTrace, "cut", { reason: "talked_over" });
         // Only a flush of a live reply opens the two second hold window.
         if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
-        send({ type: "flush", generation, fade_ms: 200 });
-        endReply();
+        send({ type: "flush", generation: wire, fade_ms: 200 });
         break;
       case "hold":
         // Stay in whatever playback state we already have.
         break;
       case "resume":
-        paused = false;
-        anchor = deps.now() - sentMsOf(sentBytes) / 1000;
+        resumeReply();
         break;
       case "drop":
+        // A judgement landed on the heard line and the answer is to stay put: nothing more is sent until something resumes the reply.
+        sleepGeneration = null;
+        if (!paused) {
+          send({ type: "flush", generation: wire, fade_ms: 200 });
+          paused = true;
+          pausedAt = deps.now();
+        }
+        break;
       case "stop":
         sleepGeneration = null;
         paused = false;
         if (replyPlayingOrGenerating()) { lastFlushAt = deps.now(); note(replyTrace, "cut", { reason: "stopped" }); }
-        send({ type: "flush", generation, fade_ms: 120 });
+        send({ type: "flush", generation: wire, fade_ms: 120 });
         commitCut();
         stream = new Uint8Array(0);
         streamMs = 0;
@@ -901,6 +973,37 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         endReply();
         break;
     }
+  }
+
+  /** Hands the unheard part of a reply that ended early to the next turn of the same person, as memory only. */
+  function rememberUnheard(): void {
+    const all = openSpan === null ? spans : [...spans, openSpan];
+    if (all.length === 0) return;
+    const kept = all.map((span) => span.text.trim()).filter((text) => text !== "");
+    if (kept.length === 0) return;
+    const heard = all.filter((span) => span.endMs <= playedMs + 0.001).map((span) => span.text.trim()).filter((text) => text !== "").join(" ");
+    const named = deps.conversation?.() ?? null;
+    noteInterruptedReply(named?.id ?? unheardPocket, named?.personId ?? deps.speaker?.()?.id ?? "household", kept.join(" "), heard);
+  }
+
+  /** Re-open a reply that trailed off. The client threw away what it had not played, so the audio is sent again from the start of the
+   * sentence that was cut, under a new wire number. Generation and synthesis never stopped. */
+  function resumeReply() {
+    if (!paused) return;
+    paused = false;
+    pausedAt = null;
+    const all = openSpan === null ? spans : [...spans, openSpan];
+    const next = all.find((span) => span.endMs > playedMs + 0.001);
+    const fromMs = next ? next.startMs : streamMs;
+    if (streamMs > 0) {
+      wire += 1;
+      wireBaseMs = fromMs;
+      playedMs = fromMs;
+      sentBytes = Math.min(stream.length, Math.round((fromMs * BYTES_PER_MS) / 2) * 2);
+      send({ type: "audio", generation: wire });
+      setState(sentBytes < stream.length || !streamingDone ? "speaking" : "listening");
+    }
+    anchor = deps.now() - sentMsOf(sentBytes) / 1000;
   }
 
   function stepPolicy(evidence: Evidence) {
@@ -989,7 +1092,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           dropped("gate", applied.reason);
           if (overheard?.woke && !applied.cued) send(robotCue("relax"));
           if (!overheard) send({ type: "transcript", role: "user", text, final: true }); // a dropped clip leaves nothing on the robot's screen
-          if (!overheard) { lastFinalAt = null; lastFinalText = null; paused = false; setState("listening"); } // a dropped clip leaves the live line's state alone
+          if (!overheard) { lastFinalAt = null; lastFinalText = null; resumeReply(); if (!replyActive()) setState("listening"); } // a dropped clip leaves the live line's state alone
         } else { if (stamps) stamps.gated = deps.now(); handleFinal(applied.text, ignored, true, overheard, kept); }
       }).catch(() => {
         if (closed) return;
@@ -1009,8 +1112,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       if (!overheard) {
         lastFinalAt = null;
         lastFinalText = null;
-        if (paused) paused = false;
-        setState("listening");
+        resumeReply();
+        if (!replyActive()) setState("listening");
       }
       return;
     }
@@ -1025,8 +1128,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       sleepGeneration = null;
       send({ type: "transcript", role: "user", text, final: true });
       if (paused) {
-        paused = false;
-        anchor = deps.now() - sentMsOf(sentBytes) / 1000;
+        resumeReply();
       }
       return;
     }
@@ -1039,13 +1141,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       send({ type: "transcript", role: "user", text, final: true });
       lastCutAt = deps.now();
       if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
-      send({ type: "flush", generation, fade_ms: 120 });
+      send({ type: "flush", generation: wire, fade_ms: 120 });
       commitCut();
       stream = new Uint8Array(0);
       streamMs = 0;
       sentBytes = 0;
       anchor = null;
       paused = false;
+      rememberUnheard();
       endReply();
       // The stop word itself never joins a later turn.
       lastFinalAt = deps.now();
@@ -1075,8 +1178,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
       send({ type: "transcript", role: "user", text, final: true });
       if (paused) {
-        paused = false;
-        anchor = deps.now() - sentMsOf(sentBytes) / 1000;
+        resumeReply();
       }
       return;
     }
@@ -1095,7 +1197,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (spoken) {
       for (const message of spoken.messages) send(message);
       // "I can't hear you": the volume went up a step, so say the last thing again at the new level.
-      startReply(lastFinalText, false, spoken.repeatLast && lastModelSaid !== "" ? lastModelSaid : spoken.say);
+      if (spoken.repeatLast && lastModelSaid !== "") {
+        // A repeat goes back to the mouth it was said for. A voice from another place in the room gets a fresh turn instead, so an adult's
+        // reply is never replayed to a child standing elsewhere.
+        const sameMouth = lastDirectionRad === undefined || replyAudienceRad === undefined || bearingDelta(lastDirectionRad, replyAudienceRad) <= SAME_DIRECTION_RAD;
+        startReply(lastFinalText, !sameMouth, lastModelSaid);
+      } else startReply(lastFinalText, false, spoken.say);
       return;
     }
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
@@ -1264,6 +1371,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           hearTrace = null;
           finishTurn(hearStamps, "dropped-empty", "not_heard");
           hearStamps = null;
+          if (paused) { resumeReply(); break; } // noise that was never heard picks the cut reply back up
           if (replyActive() || deps.now() - lastEngagedAt > UNHEARD_ENGAGED_S) break;
           if (deps.ambient) unheardSince = deps.now();
           else sayUnheard();
@@ -1334,14 +1442,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
 
   function played(gen: number, ms: number) {
-    if (closed || gen !== generation) return;
-    playedMs = Math.max(playedMs, Math.min(streamMs, Math.max(0, ms)));
+    if (closed || gen !== wire) return;
+    playedMs = Math.max(playedMs, Math.min(streamMs, wireBaseMs + Math.max(0, ms)));
     if (playedMs > 0) note(replyTrace, "robot_play_started");
     if (streamingDone && sentBytes >= stream.length && streamMs > 0 && playedMs >= streamMs - 1) {
       note(replyTrace, "robot_play_finished");
       if (!playedOutTold) { playedOutTold = true; try { deps.replyPlayed?.(); } catch { /* the window keeps its guessed start */ } }
     }
-    if (sleepGeneration === gen && streamingDone && sentBytes >= stream.length && playedMs >= streamMs && streamMs > 0) {
+    if (sleepGeneration === generation && streamingDone && sentBytes >= stream.length && playedMs >= streamMs && streamMs > 0) {
       sleepGeneration = null;
       send({ type: "command", name: "sleep" });
     }
@@ -1357,7 +1465,19 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function tick() {
     if (closed) return;
     if (replyStamps && replyStamps.sent === undefined && replyStamps.replyStart !== undefined && deps.now() - replyStamps.replyStart > REPLY_TIMEOUT_S) finishTurn(replyStamps, "timeout", "no_audio_30s");
-    if (paused) return;
+    if (paused) {
+      // DUPLEX-06: a pause waits for a judgement. A voice that ended with no final at all never brings one, so after three quiet seconds
+      // the reply picks itself back up; past the buffer limit the reply is over and its unheard part goes to the next turn.
+      if (speechEndedAt !== null && (lastFinalAt ?? Number.NEGATIVE_INFINITY) < speechEndedAt && deps.now() - speechEndedAt >= NO_FINAL_RESUME_S) { resumeReply(); return; }
+      if (pausedAt !== null && deps.now() - pausedAt >= PAUSE_MAX_S) {
+        rememberUnheard();
+        endReply();
+        paused = false;
+        pausedAt = null;
+        setState("listening");
+      }
+      return;
+    }
     const now = deps.now();
     if (anchor === null) {
       if (streamMs <= 0) return;

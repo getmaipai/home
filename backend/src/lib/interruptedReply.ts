@@ -1,19 +1,23 @@
 import { setBounded } from "@/lib/boundedMap";
 // DUPLEX-06 (docs/design/full-duplex-voice-2026-10-24.md): when a spoken reply is cut in on, the part Home had released but the person
-// did not hear is kept for the NEXT turn of that conversation only, so Home can answer what was said and then pick the story back up.
+// did not hear is kept for the turns that follow, so Home can answer what was said and then pick the story back up. It stays until the next
+// reply is reported heard to its end, or until two turns have read it and the moment has passed.
 // Memory only, never stored and never logged (rule 6a: the stored reply stays the heard prefix, owner's rule 2026-10-14). The text
 // already passed the output gate when it was released, and it reaches the model as labelled background, like robot vision's look.
 
 const MAX_REMAINDER_CHARS = 1200;
 const MIN_REMAINDER_CHARS = 20;
 const EXPIRES_MS = 10 * 60_000;
+/** How many turns in a row may read the unheard part before it is done with. */
+const TURNS_CARRIED = 2;
 
 interface Interrupted {
   personId: string;
   remainder: string;
   at: number;
-  /** The turn that read it: the turn machine builds its context more than once per turn, so the same turn reads it again; any other turn does not. */
-  readBy?: string;
+  /** The turn that last read it, and how many turns have. */
+  lastTurnId: string | null;
+  turns: number;
 }
 
 const pending = new Map<string, Interrupted>();
@@ -52,11 +56,10 @@ export function noteInterruptedReply(conversationId: string, personId: string, r
     pending.delete(conversationId);
     return;
   }
-  pending.set(conversationId, { personId, remainder: remainder.slice(0, MAX_REMAINDER_CHARS), at: now });
+  pending.set(conversationId, { personId, remainder: remainder.slice(0, MAX_REMAINDER_CHARS), at: now, lastTurnId: null, turns: 0 });
 }
 
-/** The unheard part of the last interrupted reply, for ONE turn: the first turn to ask owns it and may ask again (its context is built
- * more than once); a later turn gets nothing. Null when none, another person's, or too old. */
+/** The unheard part of the last interrupted reply. Every turn of this person may read it, twice over, until the next reply is heard out. */
 export function takeInterruptedReply(conversationId: string, personId: string, turnId: string, now = Date.now()): string | null {
   const entry = pending.get(conversationId);
   if (!entry) return null;
@@ -64,13 +67,20 @@ export function takeInterruptedReply(conversationId: string, personId: string, t
     pending.delete(conversationId);
     return null;
   }
-  if (entry.readBy === undefined) entry.readBy = turnId;
-  if (entry.readBy !== turnId) {
-    pending.delete(conversationId);
-    return null;
-  }
+  // One turn reads it as often as it likes; the turn after that is the last one, and past it the moment has gone.
+  if (entry.lastTurnId !== null && entry.lastTurnId !== turnId) {
+    entry.turns += 1;
+    entry.lastTurnId = turnId;
+    if (entry.turns >= TURNS_CARRIED) {
+      pending.delete(conversationId);
+      return null;
+    }
+  } else if (entry.lastTurnId === null) entry.lastTurnId = turnId;
   return entry.remainder;
 }
+
+/** Clear the carry only after the next spoken reply was reported heard to its end. */
+export function heardInterruptedReply(conversationId: string): void { pending.delete(conversationId); }
 
 /** Whether a turn may carry the unheard part at all. Spoken turns only: it brings length guidance ("one short sentence"), which a written
  * turn must never get (rule 5). Never on a crisis, safety or repair turn: a person who has just said something hard must not be offered
