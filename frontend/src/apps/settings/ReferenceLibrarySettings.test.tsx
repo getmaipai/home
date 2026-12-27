@@ -102,7 +102,8 @@ describe("Offline data settings", () => {
   test("a download in flight shows progress and pause, resume and cancel", async () => {
     const view = mount({ jobs: [job] });
     expect(await view.findByRole("progressbar", { name: "Wikipedia: short introductions only progress" })).toBeTruthy();
-    expect(view.getByText(/2\.5 GB/)).toBeTruthy();
+    // The kit card counts file sizes in 1024s (commons 3c153ead8), so 2,500,000,000 bytes reads as 2.3 GB.
+    expect(view.getByText(/2\.3 GB of 4\.7 GB/)).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(view.calls).toContain("pause"));
     fireEvent.click(view.getByRole("button", { name: "Cancel the Wikipedia download" }));
