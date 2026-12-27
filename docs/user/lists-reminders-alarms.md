@@ -17,6 +17,7 @@ Say one of these.
 
 - Say "Add milk to the shopping list."
 - Say "Put milk on the shopping list."
+- Say "Remove milk from the shopping list."
 - Say "What's on my shopping list?"
 - Say "What do I need to buy?"
 

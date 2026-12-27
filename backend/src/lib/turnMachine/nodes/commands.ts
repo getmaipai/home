@@ -30,7 +30,7 @@ import { classifyTurnSignal } from "@/lib/turnSignal";
 import { COMPUTED_WILDCARD_RESOLVERS, NEVER_FIRES_WILDCARDS } from "@/lib/manifestLint";
 import type { Node, NodeOutcome } from "../contract";
 import { blockEventsFor } from "../blockEvents";
-import { getPersonSettingValue } from "@/lib/settings";
+import { getPersonSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 
 export interface CommandsInput {
@@ -83,8 +83,9 @@ function alarmPatternWords(action: string, pattern: string): string {
   return "alarms";
 }
 
-/** `add_items` or `show_list` for one of remind's shopping-list patterns, else null (a plain reminder). */
-function remindListAction(pattern: string): "add_items" | "show_list" | null {
+/** `add_items`, `remove_items` or `show_list` for one of remind's shopping-list patterns, else null (a plain reminder). */
+function remindListAction(pattern: string): "add_items" | "remove_items" | "show_list" | null {
+  if (pattern.startsWith("remove ") && pattern.endsWith(" shopping list")) return "remove_items";
   if ((pattern.startsWith("add ") || pattern.startsWith("put ")) && pattern.endsWith(" shopping list")) return "add_items";
   if (pattern.startsWith("what's on ") || pattern.startsWith("what do i need to buy")) return "show_list";
   return null;
@@ -244,7 +245,10 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
       }
       // ASSIST-LISTS-01: the shopping-list phrases belong to `remind`; the builder maps them to a structured list action.
       const listAction = id === "remind" ? remindListAction(pattern) : null;
-      const listArgs = listAction === "add_items"
+      // A removal is destructive, so the phrase acts only for a known speaker whose household lets list changes happen at
+      // once. Otherwise it is not a match: the model and the policy brake handle it.
+      if (listAction === "remove_items" && (speakerIsAnonymous(state) || getHouseholdSettingValue("tools.lists.mode") !== "do")) continue;
+      const listArgs = listAction === "add_items" || listAction === "remove_items"
         ? { action: listAction, list: "shopping", items: [captured.trim()], expression: captured.trim() }
         : { action: listAction, list: "shopping", expression: "shopping list" };
       const alarmAction = listAction ? null : alarmPatternAction(id, pattern);
