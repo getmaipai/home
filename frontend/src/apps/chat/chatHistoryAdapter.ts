@@ -1,3 +1,4 @@
+import { noteHistoryLoaded } from "@/apps/chat/chatQueueStore";
 import { ExportedMessageRepository, type CompleteAttachment, type ThreadHistoryAdapter, type ThreadMessageLike } from "@assistant-ui/react";
 import { codeSessionParts } from "@/apps/chat/chatCodeParts";
 import { api, type ConversationTurnWithMemoryIds } from "@/lib/api";
@@ -335,6 +336,7 @@ export function createChatHistoryAdapter(
       const turns = id ? rowsToBranchableMessages(rows, selfName, id, feedbackByTurn) : [];
       const items = threadItems(turns);
       const headId = id ? chosenBranchHeadId(rows) : undefined;
+      if (id) noteHistoryLoaded(id);
       return ExportedMessageRepository.fromBranchableArray(items, { headId });
     },
     async append() {},
