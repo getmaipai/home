@@ -71,6 +71,7 @@ import { CodeMovedNotice, CodeRoute } from "@/shell/CodeRoute";
 import { CodeAlias } from "@/shell/codeAlias";
 import { IncomingCall } from "@/shell/IncomingCall";
 import { BrowserAlerts } from "@/shell/BrowserAlerts";
+import { useAppBadge } from "@/shell/useAppBadge";
 import { AlarmRinger } from "@/shell/AlarmRinger";
 import { useWakeWordListening } from "@/apps/chat/useWakeWordListening";
 import { LauncherBubble } from "@maipai/ui/src/elements/launcher-bubble";
@@ -497,6 +498,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     paneControlRef.current?.startCall();
   }, [ambient, navigate, paneState]);
   const shellWake = useWakeWordListening({ person, onWake: openChatWithCall, active: !onChatPage, voiceOpen: sideChat.callActive });
+  useAppBadge(true);
   const shellListeningLine = shellWake.indicator?.listening;
   const shellTurnOff = shellWake.indicator?.onTurnOff;
   useEffect(() => {
