@@ -2143,7 +2143,7 @@ From [settings-redesign-2026-12-26.md](design/settings-redesign-2026-12-26.md). 
 - [ ] **SETTINGS-RD-06: every screen reviewed** (S, last). 1440 and 402 as owner, adult, teen and child; user doc page and settings reference.
 - [x] **SETTINGS-RD-07: the design moves not yet built** (M). Devices becomes rows and detail pages; robot detail and Profile lose their tabs; Landed 2026-12-27 (2e425ce).
   "Finish setting up" moves to the Home page; Undo history moves to Activity; the Stack's connection and notification screens appear under Connections.
-- [ ] **SETTINGS-RD-08: at most 10 rows, advanced as a detail page** (M, `commons` kit then Home). Replace the in-page "Show advanced" folds,
+- [x] **SETTINGS-RD-08: at most 10 rows, advanced as a detail page** (M, `commons` kit then Home). Replace the in-page "Show advanced" folds, Landed 2026-12-27 (a0bc1ab).
   split the pages the row check still lists, and give the kit's phone back link the section's name.
 
 ## Settings information architecture (owner, 2026-10-18; queued after music, first in the queue)
