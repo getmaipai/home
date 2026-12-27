@@ -575,7 +575,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         <ReadAloudBar />
 
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body" ref={bodyRef}>
-        {plan?.type === "plan" && plan.items.length > 0 ? <InThreadTop box={bodyRef}><section aria-label={i18n._({ id: "Task list", message: "Task list" })} data-slot="code-plan-strip" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-0 py-1">
+        {plan?.type === "plan" && plan.items.length > 0 ? <InThreadTop box={bodyRef}><section aria-label={i18n._({ id: "Task list", message: "Task list" })} data-slot="code-plan-strip" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-2 py-1">
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section></InThreadTop> : null}
