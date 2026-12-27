@@ -10,6 +10,9 @@ export function mergeMessages(held: readonly CodeMessage[], fetched: readonly Co
   return [...byId.values()].sort((a, b) => a.seq - b.seq);
 }
 
+/** How many messages the transcript opens on. */
+export const TRANSCRIPT_PAGE = 50;
+
 /** A refetch of the newest page keeps the earlier pages already loaded. If rows are missing between the two, the held ones are dropped rather than shown with a hole. */
 export function refreshWindow(old: TranscriptWindow | undefined, newest: TranscriptWindow): TranscriptWindow {
   const last = old?.messages.at(-1)?.seq;
