@@ -224,6 +224,7 @@ function NumberedQuestion({ requestId, question, options, suggested, answered, f
   return <>
     <QuestionFlow
       ref={nodeRef}
+      {...(answered === undefined ? { tone: "attention" as const } : {})}
       steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
       numbered
       {...(fill ? { width: "fill" as const, ...(phone ? {} : { layout: "inline" as const }) } : {})}
@@ -250,7 +251,7 @@ function ReviewRequest({ requestId, summary, done }: { requestId: string; summar
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", s.session.id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", s.session.id] }), queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY })]); };
   const send = async (reply?: string) => { await codeApi.answerReview(s.session.id, requestId, reply); await refresh(); };
   return <>
-    <ApprovalCard state={done ? "done" : "request"} icon={<ShieldIcon aria-hidden />} title={i18n._({ id: "A look, when you can", message: "A look, when you can" })} subtitle={summary}
+    <ApprovalCard state={done ? "done" : "request"} {...(done ? {} : { tone: "attention" as const })} icon={<ShieldIcon aria-hidden />} title={i18n._({ id: "A look, when you can", message: "A look, when you can" })} subtitle={summary}
       statusLabels={{ done: i18n._({ id: "You reviewed it", message: "You reviewed it" }) }} />
     {done ? null : <div data-slot="code-review-actions">
       {replying ? <form onSubmit={(event) => { event.preventDefault(); const text = draft.trim(); if (!text) return; setDraft(""); setReplying(false); void send(text); }}>
@@ -287,7 +288,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       // W2-G: the hub says when "for this session" would actually hold (a command or file write, nothing from outside the house); otherwise it is not offered.
       const scopes: readonly ("once" | "session")[] = args.sessionScope === true ? ["once", "session"] : ["once"];
       const where = args.where as { computer: string; level: string; folder: string } | undefined;
-      const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
+      const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} {...(status === "pending" ? { tone: "attention" as const } : {})} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
         {...(detail ? { detail } : {})} numbered
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope) } : {})} />;
