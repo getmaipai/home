@@ -1747,3 +1747,15 @@ describe("live voice session", () => {
     expect(gear.getAttribute("href")).toBe("/settings/ai-media/voices");
   });
 });
+
+describe("useLiveVoiceSession keeps the phone usable during a call", () => {
+  afterEach(() => { delete (navigator as unknown as { wakeLock?: unknown }).wakeLock; });
+  test("holds the screen awake while the call is open and releases it after", async () => {
+    let held = 0;
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: async () => { held++; return { release: async () => { held--; } }; } } });
+    const view = render(<Harness open onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={[]} sentTexts={[]} />);
+    await waitFor(() => expect(held).toBe(1));
+    view.rerender(<Harness open={false} onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={[]} sentTexts={[]} />);
+    await waitFor(() => expect(held).toBe(0));
+  });
+});

@@ -25,6 +25,8 @@
 // useChatRuntime, not here) and bumps the generation once a reply
 // finishes speaking - the whole state machine is a value the mount
 // effect reacts to, never a manually chained callback tree.
+import { useScreenWakeLock } from "@/shell/useScreenWakeLock";
+import { useCallMediaControls } from "@/shell/useCallMediaControls";
 import { speakOneLine } from "@/lib/voice/speakOneLine";
 import { useEffect, useRef, useState } from "react";
 import { markVoiceInterrupted } from "@/apps/chat/voiceInterrupted";
@@ -880,12 +882,17 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
     };
   }, [open, liveVoiceActiveRef, turnSchedulerRef]);
 
+  const toggleMute = () => setMuted((value) => !value);
+  const end = () => onOpenChange(false);
+  useScreenWakeLock(open);
+  useCallMediaControls(open, muted, toggleMute, end);
+
   return {
     mode,
     amplitude,
     muted,
-    onToggleMute: () => setMuted((value) => !value),
-    onEnd: () => onOpenChange(false),
+    onToggleMute: toggleMute,
+    onEnd: end,
     onInterrupt: () => interrupt("tap"),
   };
 }
