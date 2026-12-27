@@ -401,6 +401,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/RouteFallback.tsx` | RouteFallback |
 | `frontend/src/shell/RouteScrollReset.tsx` | RouteScrollReset |
 | `frontend/src/shell/Routes.tsx` | musicHostedPaneProps, workspacePaneHeader, Routes |
+| `frontend/src/shell/ShareIntake.tsx` | ShareIntake |
 | `frontend/src/shell/ShellA11y.tsx` | MAIN_LANDMARK_ID, SkipToMainLink, MainLandmarkFocus |
 | `frontend/src/shell/ShellSkeleton.tsx` | ShellSkeleton |
 | `frontend/src/shell/StatusIndicator.tsx` | useStatusSummary, StatusIndicator |
