@@ -2,6 +2,7 @@
 // the hub's transcript. The kit draws the composer, the + files menu, drag and drop, attachment chips and the Quality chip (the level control); this file only
 // passes data and fills the kit's own slots: ComposerQueue (held request cards, the waiting line, failures), ComposerNotice (the status line), ComposerFooterEnd
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
+import { useDictationProblemCard } from "@/apps/chat/useDictationProblemCard";
 import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
@@ -383,12 +384,14 @@ function CodeInput() {
   const state = useContext(StateContext);
   const waiting = useContext(WaitingContext);
   const phone = useIsPhoneLayout();
+  const dictationProblem = useDictationProblemCard();
   const long = waiting.some((w) => w.name === "question") ? i18n._({ id: "Or type your own answer", message: "Or type your own answer" }) : state?.speaker ? messageWords(state.speaker.name) : i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   const { ref, placeholder } = useFittingPlaceholder(codeFieldCandidates(long, phone));
   const report = useContext(FitLineContext);
   useEffect(() => report(placeholder), [report, placeholder]);
   const folder = state ? whereWords(state.session.repo) : "";
   return <ComposerPrimitive.Unstable_TriggerPopoverRoot>
+    {dictationProblem ? <StatusCard {...dictationProblem} /> : null}
     <ComposerInputField ref={ref} placeholder={placeholder} />
     {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} fallbackIcon={FileIcon} width="fill" heading={folder ? i18n._({ id: "Files in {folder}", message: "Files in {folder}", values: { folder } }) : i18n._({ id: "Files", message: "Files" })} /> : null}
   </ComposerPrimitive.Unstable_TriggerPopoverRoot>;

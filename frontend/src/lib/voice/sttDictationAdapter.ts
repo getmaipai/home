@@ -1,6 +1,6 @@
 import type { DictationAdapter } from "@assistant-ui/react";
 import { i18n } from "@lingui/core";
-import { notify } from "@/lib/notify";
+import { setDictationProblem } from "@/lib/voice/dictationProblem";
 import { MicCaptureError, primeMicAudio, startMicCapture, type MicCaptureErrorKind, type MicCaptureHandle } from "@/lib/voice/mic-capture";
 import type { SttSocket, SttSocketHandlers } from "@/lib/voice/sttSocket";
 import type { SttServerMessage } from "@/lib/voice/sttContract";
@@ -78,7 +78,7 @@ export interface SttDictationDeps {
    * VOICE-LIVE-02) rather than a broken dependency or hand-rolled FFT
    * drawing. */
   onLevelMeter?: (meter: LevelMeter | null) => void;
-  /** Shows the person what went wrong and what to do about it. Defaults to a toast. */
+  /** Shows the person what went wrong and what to do about it. Defaults to the card beside the composer. */
   onProblem?: (line: string) => void;
   /** How long stop() keeps the mic open for the end of the last word. */
   stopTailMs?: number;
@@ -122,6 +122,8 @@ export function createSttDictationAdapter(deps: SttDictationDeps): DictationAdap
       const speechStart = createCallbackSet<void>();
       const speechEnd = createCallbackSet<SpeechResult>();
       const speech = createCallbackSet<SpeechResult>();
+      // A new try replaces whatever the last one said.
+      setDictationProblem("");
       let micHandle: MicCaptureHandle | null = null;
       let socket: SttSocket | null = null;
       let levelMeter: LevelMeter | null = null;
@@ -161,7 +163,7 @@ export function createSttDictationAdapter(deps: SttDictationDeps): DictationAdap
         return session;
       }
 
-      const report = deps.onProblem ?? ((text: string) => void notify.problem(text, { id: "dictation-problem" }));
+      const report = deps.onProblem ?? setDictationProblem;
 
       function finish(reason: "stopped" | "cancelled" | "error", result?: SpeechResult): void {
         if (ended) return;

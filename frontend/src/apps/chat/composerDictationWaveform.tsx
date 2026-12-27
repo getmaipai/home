@@ -1,5 +1,7 @@
 "use client";
 
+import { useDictationProblemCard } from "@/apps/chat/useDictationProblemCard";
+import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { i18n } from "@lingui/core";
 import { i18n as kitI18n } from "@maipai/ui/src/i18n";
 // VOICE-LIVE-04: while dictation records, the composer's own text field
@@ -61,6 +63,7 @@ export function ComposerDictationWaveform() {
   const dictating = useAuiState((s) => s.composer.dictation != null);
   const projectPage = useContext(PageContext);
   const meter = useContext(DictationLevelMeterContext);
+  const dictationProblem = useDictationProblemCard();
   const held = useContext(ChatAvailabilityContext) !== "ready";
   const draftRestore = useComposerDraftRestore();
   // CHAT-08: Return adds a line on a touch device and sends on a computer unless the person's "Enter key sends" setting says otherwise.
@@ -117,6 +120,7 @@ export function ComposerDictationWaveform() {
   ) : <ComposerVoiceLevels levels={levels} recording={dictating} seconds={seconds} role="status" aria-label={i18n._({ id: "Listening", message: "Listening" })} />;
   return (
     <>
+      {dictationProblem ? <StatusCard {...dictationProblem} /> : null}
       {draftRestore ? <DraftRestore {...draftRestore} /> : null}
       {input}
     </>
