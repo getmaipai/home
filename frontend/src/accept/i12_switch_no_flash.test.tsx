@@ -1,7 +1,7 @@
 // I12 (owner, 2026-12-26): the screen flashed when switching chats. With both chats already loaded once, going between a plain chat and a
 // coding chat never draws a skeleton, never blanks the thread, and keeps the same header node.
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
@@ -81,4 +81,25 @@ test("i12: switching between a loaded plain chat and a loaded coding chat draws 
   watcher.disconnect();
   expect([...new Set(seen)]).toEqual([]);
   expect(view.getByTestId("header").firstElementChild).toBe(header);
+}, 60000);
+
+test("i12: a coding chat not opened yet is fetched after first paint, so its first opening draws no blank", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><IncognitoProvider><AmbientRingProvider><TooltipProvider><ChatHeaderDataProvider><MemoryRouter initialEntries={[`/chat?conversation=${plain.id}`]}><ChatPage person={person} /></MemoryRouter></ChatHeaderDataProvider></TooltipProvider></AmbientRingProvider></IncognitoProvider></QueryClientProvider>);
+  await view.findByText("Visit the park.", {}, { timeout: 8000 });
+  await waitFor(() => {
+    expect(client.getQueryData(["code-session", session.id])).toBeTruthy();
+    expect(client.getQueryData(["code-messages", session.id])).toBeTruthy();
+  }, { timeout: 8000 });
+  const seen: string[] = [];
+  const watcher = new MutationObserver(() => {
+    const text = view.container.textContent ?? "";
+    if (document.querySelector('[data-slot="skeleton"], [data-slot="aui_thread-history-skeleton"]')) seen.push("skeleton");
+    if (!text.includes("Visit the park.") && !text.includes("The porch light flickers.")) seen.push("blank");
+  });
+  watcher.observe(document.body, { childList: true, subtree: true, attributes: true });
+  fireEvent.click(within(view.container.querySelector('[data-slot="chat-rail"]') as HTMLElement).getByText(work.title));
+  await view.findByText("The porch light flickers.", {}, { timeout: 8000 });
+  watcher.disconnect();
+  expect([...new Set(seen)]).toEqual([]);
 }, 60000);
