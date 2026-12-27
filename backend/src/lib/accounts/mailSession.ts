@@ -40,6 +40,8 @@ export interface MailRow {
   preview?: string;
   /** Set by an adapter when a local fuzzy sender match found this row. */
   matchedName?: string;
+  /** Typed subject words locally matched to header words, stated for transparency. */
+  matchedSubject?: string;
   /** Search coverage note, present when a sender search returned no rows. */
   searchNote?: string;
 }

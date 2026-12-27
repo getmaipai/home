@@ -630,7 +630,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsMatch.ts` | normalizePhone, normalizeEmail, emailDomain, normalizeName, normalizeAddress, findDuplicateGroups |
 | `backend/src/lib/accounts/contactsPlan.ts` | cardView, diffPatch, updateItem, noteItem, mergeItem, deleteItem |
 | `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients, allKnownContacts |
-| `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
+| `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName, matchesNameTypo |
 | `backend/src/lib/accounts/contactsSnapshot.ts` | CONTACTS_BOOK_RESTORE, exportAddressBook, vcardExportText, journaledContactsWrite, contactsBookRestoreRunner, restoreContactsBook |
 | `backend/src/lib/accounts/contactsTool.ts` | CONTACTS_WRITE_ACTIONS, contactsEffect, contactsWriteAllowed, decideContactsWrite, emailCandidates, candidateItems |
 | `backend/src/lib/accounts/contactsVcard.ts` | parseContactCard, buildVcard, applyPatch, buildGroupVcard |
@@ -1121,6 +1121,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/followUpSuggestions.ts` | canGenerateFollowUpSuggestions, generateFollowUpSuggestions |
 | `backend/src/lib/forgetCommand.ts` | FORGET_COMMAND_ID, parseForgetCommand, forgetFromConversation |
 | `backend/src/lib/fpcalcPath.ts` | findFpcalc |
+| `backend/src/lib/fuzzyMatch.ts` | foldFuzzyText, damerauLevenshtein, typoAllowance, fuzzyWordMatch, fuzzyWords |
 | `backend/src/lib/gate/decide.ts` | approverFor, assertGated, registeredCapabilities, decide |
 | `backend/src/lib/gate/pendingAskMigration.ts` | decidePendingAsk, migratePendingAsksThroughGate |
 | `backend/src/lib/gate/retention.ts` | mayRetain, RETENTION_POINTS, RETENTION_TABLES |

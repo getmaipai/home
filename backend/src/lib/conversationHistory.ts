@@ -1,4 +1,5 @@
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
+import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { sentUserMessageFor } from "./sentUserMessages";
@@ -2075,7 +2076,7 @@ export function listConversationPage(
     // `\` as the escape character makes every character in it literal.
     const escapedQuery = normalizedQuery.replace(/[\\%_]/g, "\\$&");
     const pattern = `%${escapedQuery}%`;
-    const matchingTitleIds = db
+    const exactTitleIds = db
       .select({ id: conversations.id })
       .from(conversations)
       .where(
@@ -2089,6 +2090,11 @@ export function listConversationPage(
       )
       .all()
       .map((conversation) => conversation.id);
+    const fuzzyTitleIds = fuzzyWords(normalizedQuery).length ? db.select({ id: conversations.id, title: conversations.title }).from(conversations)
+      .where(and(eq(conversations.personId, target), ...(placementMode === "all" ? [] : [eq(conversations.placement, placementMode)]), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
+      .all().filter((conversation) => conversation.title && fuzzyWords(normalizedQuery).every((word) => fuzzyWords(conversation.title!).some((candidate) => fuzzyWordMatch(word, candidate))))
+      .map((conversation) => conversation.id) : [];
+    const matchingTitleIds = [...new Set([...exactTitleIds, ...fuzzyTitleIds])];
     // SHELL-SEARCH-03: message bodies through conversation_turns_fts
     // (migrations/0063), never LIKE's own unindexed full-table scan -
     // the title half above stays LIKE (a title's short enough that an

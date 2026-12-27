@@ -39,6 +39,13 @@ beforeEach(() => { resetDb(); tick = 0; });
 afterEach(() => resetDb());
 
 describe("CHAT-19: GET /api/conversations/search/chats", () => {
+  test("fuzzy title match names the word correction while exact titles stay exact-first", async () => {
+    const token = addPerson("person-ownerone", "adult");
+    chat("person-ownerone", "c-typo", "Quarterly budget");
+    const { body } = await search(token, "q=budegt");
+    expect(body.chats).toEqual([expect.objectContaining({ id: "c-typo", title: "Quarterly budget [read budegt → budget]" })]);
+  });
+
   test("finds the person's own messages with a highlighted snippet, and a chat by its title", async () => {
     const token = addPerson("person-ownerone", "adult");
     chat("person-ownerone", "c-trip", "Lisbon trip");

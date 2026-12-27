@@ -319,7 +319,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     if (input.action === "who") {
       const hasContacts = deps.hasContacts ?? ((personId: string) => contactsAccountFor(personId) !== null);
       if (!hasContacts(actor.id)) return done(fail(callId, CONTACTS_SENTENCES.none_linked, "found_nothing", "rejected", safeAction), false, 0);
-      const found = await findContacts(actor, input.text ?? "", { openContacts: deps.openContacts, accounts: deps.accounts });
+      const found = await findContacts(actor, input.text ?? "", { openContacts: deps.openContacts, accounts: deps.accounts }, { allowTypoMatch: true });
       if (!found.ok) {
         const line = found.reason === "no_contacts" ? CONTACTS_SENTENCES.none_linked : CONTACTS_SENTENCES.unreachable;
         return done(fail(callId, line, found.reason === "no_contacts" ? "found_nothing" : "unavailable", found.reason === "no_contacts" ? "rejected" : "failed", safeAction), false, 0);
@@ -371,7 +371,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const query: MailSearch = { from: input.from, subject: input.subject?.slice(0, FIELD_MAX), text: input.text, since: input.since, before: input.before, unread: input.unread };
         const found = (await session.search(query)).slice(0, SEARCH_ROWS_MAX);
         const searchNote = found.find((row) => row.searchNote)?.searchNote;
-        if (searchNote) return done(success(callId, searchNote, input.action, []), true, 0);
+        if (searchNote && found.every((row) => row.id === "")) return done(success(callId, searchNote, input.action, []), true, 0);
         rows ??= new Map<string, MailRow>();
         // IDs belong to the conversation map, not an individual search. Keep older IDs valid and bound
         // both their lifetime storage and the schema's eight-character model-facing id size.
@@ -394,7 +394,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const locale = typeof localeValue === "string" && localeValue ? localeValue : "en-US";
         const displayDate = (value: string) => mailDate(value, zone, locale);
         const relativeDays = cleanRows.map((row) => relativeMailDay(row.date, zone));
-        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, displayDate(row.date)), relativeDays[index]!, row.from, row.subject, row.unread ? "unread" : "read", row.preview, ...(row.matchedName ? [`Fuzzy sender-name match: ${cell(redactor, row.matchedName)}.`] : [])].join(" | "));
+        const lines = cleanRows.map((row, index) => [assigned[index]!, cell(redactor, displayDate(row.date)), relativeDays[index]!, row.from, row.subject, row.unread ? "unread" : "read", row.preview, ...(row.matchedName ? [`Fuzzy sender-name match: ${cell(redactor, row.matchedName)}.`] : []), ...(row.matchedSubject ? [`Fuzzy subject match: ${cell(redactor, row.matchedSubject)}.`] : []), ...(row.searchNote ? [cell(redactor, row.searchNote)] : [])].join(" | "));
         let newestBody = "";
         if (input.from !== undefined && found.length > 0) {
           try {

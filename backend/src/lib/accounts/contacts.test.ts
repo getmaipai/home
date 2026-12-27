@@ -332,6 +332,20 @@ describe("contacts", () => {
       expect(matchesName(query, name)).toBe(expected);
     }
   });
+
+  test("contact lookup does not typo-match unless explicitly requested", async () => {
+    const rows = [{ id: "", name: "Marlow", emails: ["marlow@example.com"] }];
+    const result = await findContacts({ id: "person-1" }, "Marlo", {
+      accounts: () => [{ id: "acct", person_id: "person-1", provider: "icloud", account: "x", auth: "password", verbs: ["contacts_read"], granted_scopes: [], status: "active", expires_at: null, last_checked_at: null, secret_encrypted: "", created_at: "", provenance: "test", hlc: "", updated_at: "" }],
+      openContacts: async () => ({ async find(query) { return query === "" ? rows : []; }, async close() {} }),
+    });
+    expect(result).toEqual({ ok: true, rows: [] });
+    const whoResult = await findContacts({ id: "person-1" }, "Marlo", {
+      accounts: () => [{ id: "acct", person_id: "person-1", provider: "icloud", account: "x", auth: "password", verbs: ["contacts_read"], granted_scopes: [], status: "active", expires_at: null, last_checked_at: null, secret_encrypted: "", created_at: "", provenance: "test", hlc: "", updated_at: "" }],
+      openContacts: async () => ({ async find(query) { return query === "" ? rows : []; }, async close() {} }),
+    }, { allowTypoMatch: true });
+    expect(whoResult.ok && whoResult.rows[0]?.org).toContain("marlo → marlow");
+  });
 });
 
 describe("contacts session factory", () => {

@@ -62,6 +62,7 @@
 // "keep both" safely is never wrong enough to burn a turn's whole budget
 // over.
 import { quoteIsInMessage } from "./memoryEvidence";
+import { damerauLevenshtein } from "@/lib/fuzzyMatch";
 import { maybeRememberCommitment, spokenSpeakerConfirmed } from "@/lib/openLoops";
 import { getSettingValueForPerson } from "@/lib/settings";
 import { audienceBand } from "@/lib/audience";
@@ -1419,22 +1420,8 @@ export function isNameCorrection(oldText: string, newText: string): boolean {
   const oldOnly = [...oldNames].filter((n) => !newNames.has(n));
   const newOnly = [...newNames].filter((n) => !oldNames.has(n));
   // One name replaced by a near spelling of itself (Bisket, Biscuit); a different place or person is a new fact, not a fix.
-  if (oldOnly.length !== 1 || newOnly.length !== 1 || oldOnly[0]![0] !== newOnly[0]![0] || editDistance(oldOnly[0]!, newOnly[0]!) > 3) return false;
+  if (oldOnly.length !== 1 || newOnly.length !== 1 || oldOnly[0]![0] !== newOnly[0]![0] || damerauLevenshtein(oldOnly[0]!, newOnly[0]!) > 3) return false;
   return rest(oldText, bothNames) !== "" && rest(oldText, bothNames) === rest(newText, bothNames);
-}
-
-function editDistance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = row[0]!;
-    row[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const cur = row[j]!;
-      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = cur;
-    }
-  }
-  return row[b.length]!;
 }
 
 /** memory-r5: the person's words add to what they said before ("I also got a cat"), so nothing they said earlier is gone. */

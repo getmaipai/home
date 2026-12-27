@@ -177,7 +177,39 @@ describe("imap adapter", () => {
     expect(await session.search({ from: "Novaa", subject: "invoice" })).toEqual([]);
     expect(calls).toBe(1);
     expect(await session.search({ from: "Novaa", text: "invoice" })).toEqual([]);
+    expect(calls).toBe(3);
+    await session.close();
+  });
+
+  test("subject typo scan merges server hits and names the corrected word", async () => {
+    const now = Date.now();
+    const { fake, state } = makeFake({ message: (uid) => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: uid === 2 ? "Quarterly budget" : "Other", date: new Date(now - 86400000) }, flags: [] }) });
+    let calls = 0;
+    fake.search = async () => ++calls === 1 ? [1] : [1, 2, 3];
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    const rows = await session.search({ subject: "budegt" });
+    expect(rows.map((row) => row.id)).toContain("u2");
+    expect(rows.find((row) => row.id === "u2")?.matchedSubject).toBe("budegt → budget");
     expect(calls).toBe(2);
+    expect(state.downloads).toHaveLength(0);
+    await session.close();
+  });
+
+  test("text typo retry corrects unmatched words from recent headers and reports corrections", async () => {
+    const now = Date.now();
+    const { fake, state } = makeFake({ message: (uid) => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: uid === 2 ? "Quarterly budget" : "Other", date: new Date(now - 86400000) }, flags: [] }) });
+    let calls = 0;
+    fake.search = async (_name, criteria) => {
+      state.searchCriteria.push(criteria);
+      calls++;
+      return calls === 1 ? [] : calls === 2 ? [1, 2, 3] : [2];
+    };
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    const rows = await session.search({ text: "budegt" });
+    expect(rows.map((row) => row.id)).toContain("u2");
+    expect(rows.find((row) => row.searchNote)?.searchNote).toContain("budegt as budget");
+    expect(calls).toBe(3);
+    expect(state.downloads).toHaveLength(0);
     await session.close();
   });
 
