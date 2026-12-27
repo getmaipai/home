@@ -211,6 +211,10 @@
             "type": "string",
             "minLength": 1
           },
+          "skill_id": {
+            "type": "string",
+            "minLength": 1
+          },
           "always_notify": {
             "type": "boolean"
           },
@@ -72017,6 +72021,10 @@
                           "last_outcome": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "skill_id": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -72032,7 +72040,8 @@
                           "companion_id",
                           "always_notify",
                           "last_run_at",
-                          "last_outcome"
+                          "last_outcome",
+                          "skill_id"
                         ]
                       }
                     },
@@ -72143,6 +72152,10 @@
                     "last_outcome": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "skill_id": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -72158,7 +72171,8 @@
                     "companion_id",
                     "always_notify",
                     "last_run_at",
-                    "last_outcome"
+                    "last_outcome",
+                    "skill_id"
                   ]
                 }
               }
@@ -72321,6 +72335,170 @@
                   "required": [
                     "ok"
                   ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to change a task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such task of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/turn-schedules/{id}/skill": {
+      "put": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "Choose the saved skill my scheduled task uses",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skill_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "skill_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "once_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "time": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "days": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "zone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "next_run": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "folder_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "companion_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "always_notify": {
+                      "type": "boolean"
+                    },
+                    "last_run_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "last_outcome": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "skill_id": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "once_at",
+                    "time",
+                    "days",
+                    "zone",
+                    "state",
+                    "next_run",
+                    "folder_id",
+                    "companion_id",
+                    "always_notify",
+                    "last_run_at",
+                    "last_outcome",
+                    "skill_id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "That skill cannot be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
