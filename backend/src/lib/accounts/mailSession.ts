@@ -48,6 +48,10 @@ export interface MailRow {
   searchNote?: string;
   /** Local index typo corrections, stated alongside the result. */
   corrections?: string[];
+  /** The text query included this row by meeting its minimum word threshold. */
+  partialMatch?: boolean;
+  /** Newest indexed message date for the sender, across the complete sender result set. */
+  newestSenderDate?: string;
 }
 
 /** Search result envelope keeps coverage metadata even when there are no rows. */

@@ -484,7 +484,7 @@ export function openImapSession(
             if (textBuilding) startBackgroundSync();
             if (mailIndexComplete(mailIndex) && !textBuilding) {
               const found = searchMailIndex(mailIndex, q);
-              const indexedRows = found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
+              const indexedRows = found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(row.partialMatch ? { searchNote: "Partial text match." } : {}), ...(found.newestSenderDate ? { newestSenderDate: found.newestSenderDate } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
               return Object.assign(indexedRows, { searchNote: found.corrections.length ? `Corrected ${found.corrections.join(", ")}.` : undefined });
             }
           }

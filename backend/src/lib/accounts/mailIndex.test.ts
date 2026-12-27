@@ -75,6 +75,36 @@ describe("mail index", () => {
     expect(searchMailIndex(ix, { text: "needle" }).rows.map(row => row.uid)).toEqual([53]);
     ix.close();
   });
+  test("corrects sender, domain, subject and text words; plural words match", () => {
+    const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
+    ix.upsert({ uid: 1, date: "2026-12-27T10:00:00Z", fromName: "Cloudflare Alerts", fromAddress: "alerts@cloudflare.com", subject: "Operation limits", unread: true, text: "Database operation limit reached" });
+    const sender = searchMailIndex(ix, { from: "cloudflair" });
+    expect(sender.rows.map(x => x.uid)).toEqual([1]);
+    expect(sender.corrections).toContain("cloudflair → cloudflare");
+    expect(searchMailIndex(ix, { from: "alerts@cloudflair.com" }).rows.map(x => x.uid)).toEqual([1]);
+    expect(searchMailIndex(ix, { subject: "operaton" }).rows.map(x => x.uid)).toEqual([1]);
+    expect(searchMailIndex(ix, { text: "limits" }).rows.map(x => x.uid)).toEqual([1]);
+    ix.close();
+  });
+  test("admits half of text words, tags partial matches, and keeps strict header filters", () => {
+    const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
+    ix.upsert({ uid: 1, date: "2026-12-27T10:00:00Z", fromName: "Cloudflare", fromAddress: "alerts@cloudflare.com", subject: "Operation limit", unread: true, text: "Database operation limit reached" });
+    ix.upsert({ uid: 2, date: "2026-12-27T11:00:00Z", fromName: "Other", fromAddress: "other@example.com", subject: "Other notice", unread: true, text: "Database stable" });
+    const partial = searchMailIndex(ix, { text: "database stable operation nonsense" });
+    expect(partial.rows.map(x => x.uid)).toEqual([2, 1]);
+    expect(partial.rows[1]).toMatchObject({ partialMatch: true });
+    expect(searchMailIndex(ix, { text: "database bogus", from: "Cloudflare" }).rows.map(x => x.uid)).toEqual([1]);
+    expect(searchMailIndex(ix, { text: "database", from: "Cloudflair" }).rows.map(x => x.uid)).toEqual([1]);
+    expect(searchMailIndex(ix, { text: "database", subject: "operaton" }).rows.map(x => x.uid)).toEqual([1]);
+    ix.close();
+  });
+  test("returns newest indexed date for the sender across the index", () => {
+    const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
+    ix.upsert({ uid: 1, date: "2026-12-25T10:00:00Z", fromName: "Cloudflare", fromAddress: "alerts@cloudflare.com", subject: "Older alert", unread: true, text: "alert" });
+    ix.upsert({ uid: 2, date: "2026-12-27T10:00:00Z", fromName: "Cloudflare", fromAddress: "alerts@cloudflare.com", subject: "Newer alert", unread: true, text: "alert" });
+    expect(searchMailIndex(ix, { from: "Cloudflare", subject: "Older" }).newestSenderDate).toBe("2026-12-27T10:00:00Z");
+    ix.close();
+  });
   test("resets on UIDVALIDITY and removes an account index", () => {
     const dir = root(); const opts = { dataDir: dir, personId: "alice", accountId: "acct" };
     const ix = openMailIndex(opts); ix.setUidValidity(1); ix.upsert({ uid: 1, date: new Date().toISOString(), fromName: "", fromAddress: "", subject: "old", unread: false, text: "old" }); ix.close();

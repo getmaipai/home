@@ -10,7 +10,7 @@ export interface MailIndexKey { dataDir: string; personId: string; accountId: st
 export interface IndexedMail { uid: number; date: string; fromName: string; fromAddress: string; subject: string; unread: boolean; text: string; messageId?: string }
 export interface IndexedSearch { from?: string; subject?: string; text?: string; since?: string; before?: string; unread?: boolean }
 export interface MailIndex { db: Database; close(): void; upsert(mail: IndexedMail): void; setUidValidity(value: number): void; }
-export interface IndexedMailResult extends IndexedMail { corrections?: string[] }
+export interface IndexedMailResult extends IndexedMail { corrections?: string[]; partialMatch?: boolean }
 const WINDOW_MS = 90 * 86400000;
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80) || "x";
 export function mailIndexPath(key: MailIndexKey): string { return join(key.dataDir, "mail-index", `${safe(key.personId)}-${safe(key.accountId)}.sqlite`); }
@@ -115,17 +115,41 @@ export function deletePersonMailIndexes(dataDir: string, personId: string): void
   if (!existsSync(dir)) return;
   for (const name of readdirSync(dir)) if (name.startsWith(prefix) && name.endsWith(".sqlite")) deleteMailIndex({ dataDir, personId, accountId: name.slice(prefix.length, -".sqlite".length) });
 }
-export function searchMailIndex(index: MailIndex, query: IndexedSearch): { rows: IndexedMailResult[]; corrections: string[] } {
-  const corrections = new Map<string,string>(); const words = fuzzyWords(query.text ?? "");
+export function searchMailIndex(index: MailIndex, query: IndexedSearch): { rows: IndexedMailResult[]; corrections: string[]; newestSenderDate?: string } {
+  const corrections = new Map<string,string>(); const words = [...fuzzyWords(query.from ?? ""), ...fuzzyWords(query.subject ?? ""), ...fuzzyWords(query.text ?? "")];
   const vocab = index.db.query("SELECT term FROM mail_fts_vocab").all() as { term: string }[];
   const terms = new Set(vocab.map(x => x.term));
-  const corrected = words.map(word => { if (terms.has(word)) return word; const candidate = vocab.find(x => fuzzyWordMatch(word,x.term))?.term; if (candidate) { corrections.set(word,candidate); return candidate; } return word; });
-  const expr = corrected.length ? corrected.map(w => `"${w.replaceAll('"','')}"`).join(" AND ") : "";
+  const corrected = words.map(word => {
+    if (terms.has(word)) return word;
+    const candidate = vocab.find(x => fuzzyWordMatch(word, x.term))?.term;
+    if (candidate) { corrections.set(word, candidate); return candidate; }
+    return word;
+  });
+  const fromWords = fuzzyWords(query.from ?? "").map((_, i) => corrected[i]!);
+  const subjectStart = fromWords.length;
+  const subjectWords = fuzzyWords(query.subject ?? "").map((_, i) => corrected[subjectStart + i]!);
+  const textStart = subjectStart + subjectWords.length;
+  const textWords = fuzzyWords(query.text ?? "").map((word, i) => corrected[textStart + i] !== word ? corrected[textStart + i]! : terms.has(word) ? word : "");
   const clauses = ["1=1"]; const args: SQLQueryBindings[] = [];
-  if (query.from) { clauses.push("(lower(from_name) LIKE ? OR lower(from_address) LIKE ?)"); const v=`%${query.from.toLowerCase()}%`; args.push(v,v); }
-  if (query.subject) { clauses.push("lower(subject) LIKE ?"); args.push(`%${query.subject.toLowerCase()}%`); }
+  if (query.from) { for (const word of fromWords) { clauses.push("(lower(from_name) LIKE ? OR lower(from_address) LIKE ?)"); const v = `%${word.toLowerCase()}%`; args.push(v, v); } }
+  if (query.subject) { for (const word of subjectWords) { clauses.push("lower(subject) LIKE ?"); args.push(`%${word.toLowerCase()}%`); } }
   if (query.since) { clauses.push("date >= ?"); args.push(query.since); } if (query.before) { clauses.push("date < ?"); args.push(query.before); }
-  if (query.unread) clauses.push("unread=1"); if (expr) { clauses.push("uid IN (SELECT rowid FROM mail_fts WHERE mail_fts MATCH ?)"); args.push(expr); }
-  const rows = index.db.query(`SELECT uid,date,from_name AS fromName,from_address AS fromAddress,subject,unread,text FROM mail WHERE ${clauses.join(" AND ")} ORDER BY date DESC,uid DESC LIMIT 50`).all(...args) as Array<Omit<IndexedMail,"unread"> & { unread: number }>;
-  return { rows: rows.map(r => ({ ...r, unread: !!r.unread, ...(corrections.size ? { corrections: [...corrections].map(([a,b])=>`${a} → ${b}`) } : {}) })), corrections: [...corrections].map(([a,b])=>`${a} → ${b}`) };
+  if (query.unread) clauses.push("unread=1");
+  const activeTextWords = textWords.filter(Boolean);
+  const minTextMatches = activeTextWords.length ? (query.from || query.subject ? Math.max(1, Math.ceil(activeTextWords.length / 2)) : (activeTextWords.length === 1 ? 1 : 2)) : 0;
+  const matchExpr = (ws: string[]) => ws.filter(Boolean).map(w => `\"${w.replaceAll('"','')}\"`).join(" OR ");
+  if (textWords.some(Boolean)) { clauses.push("uid IN (SELECT rowid FROM mail_fts WHERE mail_fts MATCH ?)"); args.push(matchExpr(textWords)); }
+  const pool = index.db.query(`SELECT uid,date,from_name AS fromName,from_address AS fromAddress,subject,unread,text FROM mail WHERE ${clauses.join(" AND ")} ORDER BY date DESC,uid DESC`).all(...args) as Array<Omit<IndexedMail,"unread"> & { unread: number }>;
+  const matched = activeTextWords.length ? pool.filter(r => activeTextWords.filter(word => index.db.query("SELECT 1 AS ok FROM mail_fts WHERE rowid=? AND mail_fts MATCH ?").get(r.uid, `\"${word.replaceAll('"','')}\"`)).length >= minTextMatches) : pool;
+  const rows = matched.slice(0, 50).map(r => {
+    const foundWords = activeTextWords.filter(word => index.db.query("SELECT 1 AS ok FROM mail_fts WHERE rowid=? AND mail_fts MATCH ?").get(r.uid, `\"${word.replaceAll('"','')}\"`));
+    return { ...r, unread: !!r.unread, ...(foundWords.length < activeTextWords.length ? { partialMatch: true } : {}), ...(corrections.size ? { corrections: [...corrections].map(([a,b])=>`${a} → ${b}`) } : {}) };
+  });
+  let newestSenderDate: string | undefined;
+  if (query.from) {
+    const senderClauses = fromWords.map(() => "uid IN (SELECT rowid FROM mail_fts WHERE mail_fts MATCH ?)");
+    const senderDate = index.db.query(`SELECT max(date) AS date FROM mail WHERE 1=1 ${senderClauses.map(c => `AND ${c}`).join(" ")}`).get(...fromWords.map(w => `\"${w.replaceAll('"','')}\"`)) as { date?: string } | null;
+    newestSenderDate = senderDate?.date;
+  }
+  return { rows, corrections: [...corrections].map(([a,b])=>`${a} → ${b}`), ...(newestSenderDate ? { newestSenderDate } : {}) };
 }
