@@ -46,6 +46,8 @@ export interface MailRow {
   matchedSubject?: string;
   /** Search coverage note, present when a sender search returned no rows. */
   searchNote?: string;
+  /** Local index typo corrections, stated alongside the result. */
+  corrections?: string[];
 }
 
 export interface MailCreds {

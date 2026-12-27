@@ -3,6 +3,9 @@ import { describe, expect, test } from "bun:test";
 
 import { ICLOUD_PRESET, ImapBodyNode, ImapLike, openImapSession, searchCriteria, type ImapFetchedMessage } from "./imap";
 import { MailError } from "./mailSession";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const CREDS = { user: "sage@example.com", secret: "secret-xyz" };
 
@@ -66,183 +69,59 @@ function makeFake(opts: FakeOptions = {}): { fake: ImapLike; state: FakeState } 
 }
 
 describe("imap adapter", () => {
-  test("text search merges recent typo-tolerant header matches with old server body matches, sorted by date", async () => {
-    const now = Date.now();
-    const oldDate = new Date(now - 120 * 86400000);
-    const recentDate = new Date(now - 2 * 86400000);
-    const { fake } = makeFake({
-      searchUids: (criteria) => {
-        const c = criteria as { body?: string; since?: Date; from?: string; seen?: boolean };
-        if (c.body) return [1];
-        expect(c.from).toBe("alerts@acme.example");
-        expect(c.seen).toBe(false);
-        expect(c.since?.getTime()).toBeGreaterThanOrEqual(now - 90 * 86400000 - 86400000);
-        return [2, 3];
-      },
-      message: (uid) => ({
-        uid,
-        envelope: {
-          from: [{ name: "Acme Alerts", address: "alerts@acme.example" }],
-          subject: uid === 2 ? "Quasar database limit exceeded" : "Quasar only",
-          date: uid === 1 ? oldDate : recentDate,
-        },
-        flags: [],
-      }),
-    });
-    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
-    const rows = await session.search({ text: "quasar databse limit", from: "alerts@acme.example", unread: true });
-    expect(rows.map((row) => row.subject)).toEqual(["Quasar database limit exceeded", "Quasar only"]);
-    expect(rows[0]?.headerMatch).toBe(true);
-    expect(rows[1]?.headerMatch).toBeUndefined();
-    await session.close();
-  });
-
   test("fields map to criteria", () => {
-    const criteria = searchCriteria({
-      from: "marlow@example.com",
-      subject: "hello",
-      text: "body word",
-      since: "2024-01-02T00:00:00.000Z",
-      before: "2024-02-02T00:00:00.000Z",
-      unread: true,
-    });
-    expect(criteria).toEqual({
-      from: "marlow@example.com",
-      subject: "hello",
-      body: "body word",
-      since: new Date("2024-01-02T00:00:00.000Z"),
-      before: new Date("2024-02-02T00:00:00.000Z"),
-      seen: false,
-    });
+    const criteria = searchCriteria({ from: "marlow@example.com", subject: "hello", text: "body word", since: "2024-01-02T00:00:00.000Z", before: "2024-02-02T00:00:00.000Z", unread: true });
+    expect(criteria).toEqual({ from: "marlow@example.com", subject: "hello", body: "body word", since: new Date("2024-01-02T00:00:00.000Z"), before: new Date("2024-02-02T00:00:00.000Z"), seen: false });
   });
 
-  test("search returns up to 50 rows with short ids m1..m50", async () => {
+  test("search returns up to 50 newest rows with short ids", async () => {
     const uids = Array.from({ length: 53 }, (_, i) => 101 + i);
     const { fake } = makeFake({ uids });
     const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
     const rows = await session.search({});
     expect(rows).toHaveLength(50);
-    expect(rows.map((r) => r.id)).toEqual(uids.slice().sort((a, b) => b - a).slice(0, 50).map((uid) => `u${uid.toString(36)}`));
-    // newest first: m1 is the highest uid, m50 the 50th newest
-    const newest = rows[0]!;
-    const fiftieth = rows[49]!;
-    expect(newest.subject).toBe("message 153");
-    expect(fiftieth.subject).toBe("message 104");
-    expect(newest.unread).toBe(true);
-    expect(newest.from).toContain("@example.com");
+    expect(rows.map(r => r.id)).toEqual(uids.slice().sort((a,b) => b-a).slice(0,50).map(uid => `u${uid.toString(36)}`));
+    expect(rows[0]?.subject).toBe("message 153");
+    expect(rows[49]?.subject).toBe("message 104");
     await session.close();
   });
 
-  test("iCloud sender scan finds accent-insensitive one-typo names from recent headers only", async () => {
-    const now = new Date();
-    const { fake, state } = makeFake({
-      uids: [9],
-      message: (uid) => ({ uid, envelope: { from: [{ name: uid === 9 ? "Old Sender" : "Nová Vale", address: uid === 9 ? "old@example.com" : "nova.vale@example.com" }], subject: `message ${uid}`, date: new Date(now.getTime() - (uid === 9 ? 120 : 2) * 86400000) } }),
-    });
-    // The first server result is outside the local window; scan candidates use recent UIDs 10+.
-    const originalSearch = fake.search.bind(fake);
-    let calls = 0;
-    fake.search = async (...args) => ++calls === 1 ? [9] : Array.from({ length: 301 }, (_, i) => i + 1);
-    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
-    const rows = await session.search({ from: "Novaa" });
-    expect(rows[0]?.from).toContain("Nová Vale");
-    expect(rows[0]?.matchedName).toBe("novaa");
-    expect(state.fetchRequests.some((request) => request.req.includes("BODYSTRUCTURE") === false && request.uids.length === 301)).toBe(true);
-    expect(state.downloads).toHaveLength(0);
-    void originalSearch;
-    await session.close();
+  test("completed indexed searches keep the 50-row cap, stable uids, and newest body match", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-index-limit-"));
+    try {
+      const uids = Array.from({ length: 53 }, (_, i) => i + 1);
+      const { fake } = makeFake({ uids, bodyStructure: [{ part: "1", type: "text", subtype: "plain" }], body: "newest body marker", message: uid => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: "same subject", date: new Date(Date.now() - (53 - uid) * 1000) }, flags: [], bodyStructure: [{ part: "1", type: "text", subtype: "plain" }] }) });
+      const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake, mailIndex: { dataDir, personId: "sage", accountId: "mail" } });
+      const rows = await session.search({}); const again = await session.search({});
+      expect(rows).toHaveLength(50); expect(rows.map(x => x.id)).toEqual(again.map(x => x.id));
+      expect(rows[0]?.id).toBe("u1h"); expect(rows[0]?.preview).toContain("newest body marker");
+      await session.close();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
 
-  test("sender scan searches 90 days in 500-header batches and keeps fuzzy names beside server hits", async () => {
-    const now = new Date();
-    const { fake, state } = makeFake({
-      message: (uid) => ({ uid, envelope: { from: [{ name: uid === 301 ? "Nová Vale" : "Other Sender", address: uid === 1 ? "wanted@example.com" : `other-${uid}@example.com` }], subject: `message ${uid}`, date: new Date(now.getTime() - 86400000) } }),
-    });
-    let calls = 0;
-    fake.search = async (_name, criteria) => {
-      state.searchCriteria.push(criteria);
-      return ++calls === 1 ? [1] : Array.from({ length: 1200 }, (_, i) => i + 1);
-    };
-    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
-    const rows = await session.search({ from: "Novaa" });
-    expect(rows.some((row) => row.id === "u8d" && row.matchedName === "novaa")).toBe(true);
-    const localCriteria = state.searchCriteria.find((criteria) => (criteria as { since?: unknown }).since !== undefined) as { since: Date };
-    expect(localCriteria.since).toBeInstanceOf(Date);
-    const cutoff = localCriteria.since;
-    expect(Date.now() - cutoff.getTime()).toBeGreaterThanOrEqual(90 * 86400000 - 1000);
-    expect(state.fetchRequests.filter((request) => request.req.length === 2)).toHaveLength(3);
-    expect(state.fetchRequests.filter((request) => request.req.length === 2).map((request) => request.uids.length)).toEqual([500, 500, 200]);
-    await session.close();
+  test("uses the completed local index for typo-corrected body search and keeps server-readable ids", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-index-"));
+    try {
+      const today = new Date();
+      const { fake } = makeFake({ uids: [42], bodyStructure: [{ part: "1", type: "text", subtype: "plain" }], body: "The hummingbird arrived." , message: (uid) => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: "Garden note", date: today }, flags: [], bodyStructure: [{ part: "1", type: "text", subtype: "plain" }] }) });
+      const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake, mailIndex: { dataDir, personId: "sage", accountId: "mail" } });
+      const rows = await session.search({ text: "hummingbrd" });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ id: "u16", subject: "Garden note", corrections: ["hummingbrd → hummingbird"] });
+      expect((await session.read(rows[0]!.id)).text).toBe("The hummingbird arrived.");
+      await session.close();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
-
-  test("local sender matches retain since, before, and unread filters", async () => {
-    const now = Date.now();
-    const { fake } = makeFake({
-      message: (uid) => ({
-        uid,
-        envelope: {
-          from: [{ name: "Nová Vale", address: "nova.vale@example.com" }],
-          subject: `message ${uid}`,
-          date: new Date(now - (uid === 2 ? 10 : 1) * 86400000),
-        },
-        flags: uid === 3 ? ["\\Seen"] : [],
-      }),
-    });
-    let calls = 0;
-    fake.search = async () => ++calls === 1 ? [] : [1, 2, 3];
-    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
-    const rows = await session.search({
-      from: "Novaa",
-      since: new Date(now - 5 * 86400000).toISOString(),
-      before: new Date(now).toISOString(),
-      unread: true,
-    });
-    expect(rows.map((row) => row.id)).toEqual(["u1"]);
-    await session.close();
-  });
-
-  test("local sender merge is skipped when subject or text is set", async () => {
-    const { fake } = makeFake({ uids: [] });
-    let calls = 0;
-    fake.search = async () => { calls++; return []; };
-    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
-    expect(await session.search({ from: "Novaa", subject: "invoice" })).toEqual([]);
-    expect(calls).toBe(1);
-    expect(await session.search({ from: "Novaa", text: "invoice" })).toEqual([]);
-    expect(calls).toBe(4);
-    await session.close();
-  });
-
-  test("subject typo scan merges server hits and names the corrected word", async () => {
-    const now = Date.now();
-    const { fake, state } = makeFake({ message: (uid) => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: uid === 2 ? "Quarterly budget" : "Other", date: new Date(now - 86400000) }, flags: [] }) });
-    let calls = 0;
-    fake.search = async () => ++calls === 1 ? [1] : [1, 2, 3];
-    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
-    const rows = await session.search({ subject: "budegt" });
-    expect(rows.map((row) => row.id)).toContain("u2");
-    expect(rows.find((row) => row.id === "u2")?.matchedSubject).toBe("budegt → budget");
-    expect(calls).toBe(2);
-    expect(state.downloads).toHaveLength(0);
-    await session.close();
-  });
-
-  test("text typo retry corrects unmatched words from recent headers and reports corrections", async () => {
-    const now = Date.now();
-    const { fake, state } = makeFake({ message: (uid) => ({ uid, envelope: { from: [{ name: "Marlow", address: "marlow@example.com" }], subject: uid === 2 ? "Quarterly budget" : "Other", date: new Date(now - 86400000) }, flags: [] }) });
-    let calls = 0;
-    fake.search = async (_name, criteria) => {
-      state.searchCriteria.push(criteria);
-      calls++;
-      return calls === 1 ? [] : calls === 2 ? [1, 2, 3] : [2];
-    };
-    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
-    const rows = await session.search({ text: "budegt" });
-    expect(rows.map((row) => row.id)).toContain("u2");
-    expect(rows.find((row) => row.id === "u2")?.headerMatch).toBe(true);
-    expect(calls).toBe(2);
-    expect(state.downloads).toHaveLength(0);
-    await session.close();
+  test("uses the server for ranges older than the local 90-day window", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-old-"));
+    const { fake, state } = makeFake({ uids: [7] });
+    try {
+      const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake, mailIndex: { dataDir, personId: "sage", accountId: "mail" } });
+      const rows = await session.search({ since: new Date(Date.now() - 120 * 86400000).toISOString() });
+      expect(rows.map((row) => row.id)).toEqual(["u7"]);
+      expect(state.searchCriteria).toHaveLength(1);
+      await session.close();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
 
   test("a row id carries its UID across sessions for read and attachments", async () => {

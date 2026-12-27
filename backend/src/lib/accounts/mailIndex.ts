@@ -1,6 +1,6 @@
 /** Private, disposable FTS cache for one person's one IMAP account. */
 import { Database, type SQLQueryBindings } from "bun:sqlite";
-import { chmodSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
 import type { ImapLike, ImapFetchedMessage } from "./imap";
@@ -21,6 +21,7 @@ export function openMailIndex(key: MailIndexKey): MailIndex {
   db.query("DELETE FROM mail WHERE date < ?").run(new Date(Date.now() - WINDOW_MS).toISOString());
   return { db, close: () => db.close(), upsert(mail) { db.query("INSERT INTO mail(uid,date,from_name,from_address,subject,unread,text) VALUES(?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET date=excluded.date,from_name=excluded.from_name,from_address=excluded.from_address,subject=excluded.subject,unread=excluded.unread,text=excluded.text").run(mail.uid, mail.date, mail.fromName, mail.fromAddress, mail.subject, mail.unread ? 1 : 0, mail.text.slice(0, 4000)); }, setUidValidity(value) { const prev = db.query("SELECT value FROM state WHERE key='uidvalidity'").get() as { value: string } | null; if (prev && prev.value !== String(value)) db.exec("DELETE FROM mail;"); db.query("INSERT INTO state(key,value) VALUES('uidvalidity',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(value)); } };
 }
+export function mailIndexComplete(index: MailIndex): boolean { return (index.db.query("SELECT value FROM state WHERE key='complete'").get() as { value: string } | null)?.value === "1"; }
 export interface MailIndexSyncResult { complete: boolean; indexed: number }
 const BATCH_SIZE = 200;
 const stripHtml = (s: string) => s.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, " ").trim();
@@ -78,6 +79,13 @@ export async function syncMailIndex(index: MailIndex, client: ImapLike, options:
   } finally { (lock as { release?: () => void } | undefined)?.release?.(); }
 }
 export function deleteMailIndex(key: MailIndexKey): void { const path = mailIndexPath(key); for (const suffix of ["", "-journal", "-wal", "-shm"]) if (existsSync(path + suffix)) unlinkSync(path + suffix); }
+/** Removes every account's disposable copy belonging to a person. */
+export function deletePersonMailIndexes(dataDir: string, personId: string): void {
+  const dir = join(dataDir, "mail-index");
+  const prefix = `${safe(personId)}-`;
+  if (!existsSync(dir)) return;
+  for (const name of readdirSync(dir)) if (name.startsWith(prefix) && name.endsWith(".sqlite")) deleteMailIndex({ dataDir, personId, accountId: name.slice(prefix.length, -".sqlite".length) });
+}
 export function searchMailIndex(index: MailIndex, query: IndexedSearch): { rows: IndexedMailResult[]; corrections: string[] } {
   const corrections = new Map<string,string>(); const words = fuzzyWords(query.text ?? "");
   const vocab = index.db.query("SELECT term FROM mail_fts_vocab").all() as { term: string }[];

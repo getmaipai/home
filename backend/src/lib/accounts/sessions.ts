@@ -23,6 +23,7 @@ import { ContactsError, type ContactsSession } from "./contactsSession";
 import { openGraphContactsSession } from "./graphContacts";
 import { openGmailSession, openGoogleCalendarSession } from "./googleRest";
 import { MailError, type MailCreds, type MailSession, type SendIntentStore } from "./mailSession";
+import { dataDir } from "@/lib/paths";
 import { defaultStore, resolvePreset, type PresetKind, type PresetStore, type ResolvedPreset } from "./presets";
 import { secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 import type { OAuthDeps } from "./oauth";
@@ -112,7 +113,7 @@ export async function openMailSessionFor(
           intents: opts?.write === true ? opts.intents : undefined,
         });
       }
-      return await (deps.openImap ?? openImapSession)(creds, preset.imap, { tokenSource }, smtpConfig(preset, opts));
+      return await (deps.openImap ?? openImapSession)(creds, preset.imap, { tokenSource, mailIndex: { dataDir, personId: actor.id, accountId: account.id } }, smtpConfig(preset, opts));
     }
     // Password auth: the preset named by the provider, or the iCloud preset for a provider Home does not know.
     const kind: PresetKind = account.provider === "fastmail" || account.provider === "other" ? account.provider : "icloud";
@@ -120,7 +121,7 @@ export async function openMailSessionFor(
     if (preset === null) throw new MailError("not_connected");
     const secret = secretFor(actor, account.id, verb);
     if (secret === null) throw new MailError("not_connected");
-    return await (deps.openImap ?? openImapSession)({ user: account.account, secret }, preset.imap, undefined, smtpConfig(preset, opts));
+    return await (deps.openImap ?? openImapSession)({ user: account.account, secret }, preset.imap, { mailIndex: { dataDir, personId: actor.id, accountId: account.id } }, smtpConfig(preset, opts));
   } catch (err) {
     // A token failure maps through the mail kinds; anything else that is not already a MailError becomes failed.
     if (err instanceof MailError) throw err;

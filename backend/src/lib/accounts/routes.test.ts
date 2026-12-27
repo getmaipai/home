@@ -12,6 +12,9 @@ import { listAccounts, secretFor } from "./store";
 import { accountsRoutes, reportAccountFailure, setAccountVerifierForTests, type AccountVerifier } from "./routes";
 import { resetDb } from "../../../tests/reset-db";
 import type { PersonRow } from "@/types";
+import { existsSync } from "node:fs";
+import { dataDir } from "@/lib/paths";
+import { mailIndexPath, openMailIndex } from "./mailIndex";
 
 const SECRET = "blue-harvest-77"; // gitleaks:allow
 const app = new OpenAPIHono();
@@ -174,11 +177,21 @@ test("patch refuses an empty list, a repeated verb, a revoked row and a non-pass
 test("disconnect deletes the ciphertext: the column is empty and the row is revoked", async () => {
   const p = person();
   const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const ix = openMailIndex({ dataDir, personId: p.id, accountId: id }); ix.close();
   const gone = await del(`/${id}`, p);
   expect(gone.status).toBe(200);
   expect(await gone.json()).toEqual({ success: true });
   expect(stored(id).secretEncrypted).toBe("");
   expect(stored(id).status).toBe("revoked");
+  expect(existsSync(mailIndexPath({ dataDir, personId: p.id, accountId: id }))).toBe(false);
+});
+
+test("turning off Read mail deletes its local search copy", async () => {
+  const p = person(); const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const ix = openMailIndex({ dataDir, personId: p.id, accountId: id }); ix.close();
+  const res = await patch(`/${id}`, p, { verbs: ["mail_send"] });
+  expect(res.status).toBe(200);
+  expect(existsSync(mailIndexPath({ dataDir, personId: p.id, accountId: id }))).toBe(false);
 });
 
 test("reportAccountFailure turns the row failing once and notifies the owner once", async () => {

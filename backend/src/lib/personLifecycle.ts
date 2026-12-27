@@ -35,6 +35,8 @@ import { and, eq, isNull, ne, lt } from "drizzle-orm";
 import { existsSync, unlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { db, sqlite } from "@/db";
+import { dataDir } from "@/lib/paths";
+import { deletePersonMailIndexes } from "@/lib/accounts/mailIndex";
 import {
   people,
   personCredentials,
@@ -631,6 +633,7 @@ export function deletePerson(actor: PersonRow, personId: string): PersonOpResult
   const sandboxSessionsAfterCommit: string[] = [];
   const result = commitDeletePerson(actor, personId, blobsAfterCommit, projectDirsAfterCommit, sandboxSessionsAfterCommit);
   if (result.ok) {
+    deletePersonMailIndexes(dataDir, personId);
     emitScheduleRecheck(); // SCHED-02
     removeFileBlobs(blobsAfterCommit);
     for (const sessionId of sandboxSessionsAfterCommit) void destroySandboxForPurge(sessionId); // a failure is logged there

@@ -26,7 +26,7 @@ import {
 } from "./mailSession";
 import { gmailRawQuery } from "./google";
 import { imapFlowClient } from "./imapFlowClient";
-import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
+import { mailIndexComplete, openMailIndex, searchMailIndex, syncMailIndex, type MailIndexKey } from "./mailIndex";
 
 export interface ImapPreset {
   host: string;
@@ -234,21 +234,6 @@ function envelopeDate(date: unknown): string {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
 
-function senderMatch(query: string, display: string, address: string): { matched: boolean; fuzzyName?: string } {
-  const wanted = fuzzyWords(query);
-  const available = [...fuzzyWords(display), ...fuzzyWords(address.split("@")[0] ?? "")];
-  if (!wanted.length) return { matched: false };
-  let fuzzyName: string | undefined;
-  for (const word of wanted) {
-    const exact = available.includes(word);
-    const candidate = !exact ? available.find((value) => fuzzyWordMatch(word, value)) : undefined;
-    const fuzzy = candidate !== undefined;
-    if (!exact && !fuzzy) return { matched: false };
-    if (fuzzy) fuzzyName ??= word;
-  }
-  return { matched: true, ...(fuzzyName === undefined ? {} : { fuzzyName }) };
-}
-
 function contentToString(content: Buffer): string {
   return content.toString("utf8");
 }
@@ -267,11 +252,6 @@ function decodeImapRowId(id: string): number | undefined {
 }
 
 const MAX_ROW_COUNT = 50;
-const HEADER_SEARCH_DAYS = 90;
-const FETCH_BATCH_SIZE = 250;
-const LOCAL_SENDER_SCAN_MAX = 3000;
-const LOCAL_SENDER_SCAN_BATCH = 500;
-const LOCAL_SENDER_SCAN_DAYS = 90;
 const MAX_RECIPIENTS = 10;
 const MAX_ATTACHMENT_NAME = 120;
 const DEFAULT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024 + 1;
@@ -313,47 +293,6 @@ function attachmentEntries(nodes: ImapBodyNode[] | undefined): { node: ImapBodyN
   }));
 }
 const DEFAULT_DRAFTS_FOLDER = "Drafts";
-
-function queryWords(text: string): string[] {
-  return [...new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
-}
-
-/** One Damerau-Levenshtein edit, used only for words long enough to avoid noisy short-word hits. */
-function oneTypoApart(a: string, b: string): boolean {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
-  let i = 0;
-  let j = 0;
-  let edits = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { i++; j++; continue; }
-    if (++edits > 1) return false;
-    if (a.length === b.length && a[i] === b[j + 1] && a[i + 1] === b[j]) { i += 2; j += 2; }
-    else if (a.length > b.length) i++;
-    else if (b.length > a.length) j++;
-    else { i++; j++; }
-  }
-  if (i < a.length || j < b.length) edits++;
-  return edits <= 1;
-}
-
-function headerMatches(text: string, from: string, subject: string): boolean {
-  const words = queryWords(text);
-  if (!words.length) return false;
-  const headerWords = queryWords(`${from} ${subject}`);
-  const matched = words.filter((word) => headerWords.some((candidate) => oneTypoApart(word, candidate))).length;
-  const needed = words.length === 1 ? 1 : Math.max(2, Math.ceil(words.length / 2));
-  return matched >= needed;
-}
-
-async function fetchInBatches(client: ImapLike, uids: number[], fields: readonly string[]): Promise<Map<number, ImapFetchedMessage>> {
-  const all = new Map<number, ImapFetchedMessage>();
-  for (let i = 0; i < uids.length; i += FETCH_BATCH_SIZE) {
-    const fetched = await client.fetch("INBOX", uids.slice(i, i + FETCH_BATCH_SIZE), fields, { uid: true });
-    for (const [uid, message] of fetched) all.set(uid, message);
-  }
-  return all;
-}
 
 interface ValidatedMail {
   from: string;
@@ -442,6 +381,7 @@ export function openImapSession(
     createClient?: (opts: { host: string; port: number; secure: boolean; auth: ImapConnectAuth }) => ImapLike;
     /** Called before connect and before every send; failures map to MailError kinds. */
     tokenSource?: TokenSource;
+    mailIndex?: MailIndexKey;
   },
   smtp?: SmtpSessionConfig,
 ): Promise<MailSession> {
@@ -496,185 +436,42 @@ export function openImapSession(
 
     const draftsFolder = preset.draftsFolder ?? DEFAULT_DRAFTS_FOLDER;
     let closed = false;
+    const mailIndex = deps?.mailIndex ? openMailIndex(deps.mailIndex) : undefined;
+    let backgroundSync: Promise<unknown> | undefined;
     const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
 
     const session: MailSession = {
       async search(q: MailSearch): Promise<MailRow[]> {
         if (closed) throw new MailError("not_connected");
         try {
-          const uids = await client.search(
-            "INBOX",
-            preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q),
-            { all: true },
-          );
-          const bodyUidSet = new Set(uids);
-          const headerMatchesByUid = new Set<number>();
-          let candidates = [...bodyUidSet];
-          if (q.text) {
-            const headerCriteria = searchCriteria(q);
-            delete headerCriteria.body;
-            const cutoff = new Date(Date.now() - HEADER_SEARCH_DAYS * 86400000);
-            if (!headerCriteria.since || headerCriteria.since < cutoff) headerCriteria.since = cutoff;
-            const recentUids = await client.search("INBOX", headerCriteria, { all: true });
-            const recent = await fetchInBatches(client, [...new Set(recentUids)], ["ENVELOPE"]);
-            for (const [uid, msg] of recent) {
-              const env = msg.envelope ?? {};
-              if (headerMatches(q.text, envelopeFrom(env.from), envelopeSubject(env.subject))) headerMatchesByUid.add(uid);
+          const cutoff = Date.now() - 90 * 86400000;
+          const oldRange = (q.since !== undefined && Date.parse(q.since) < cutoff) || (q.before !== undefined && Date.parse(q.before) < cutoff);
+          let copyBuilding = false;
+          if (mailIndex && !oldRange) {
+            if (!backgroundSync) {
+              const initial = await syncMailIndex(mailIndex, client, { timeBudgetMs: 500 });
+              if (!initial.complete) backgroundSync = syncMailIndex(mailIndex, client).catch(() => undefined).finally(() => { backgroundSync = undefined; });
             }
-            candidates = [...new Set([...candidates, ...headerMatchesByUid])];
+            copyBuilding = backgroundSync !== undefined || !mailIndexComplete(mailIndex);
+            if (mailIndexComplete(mailIndex)) {
+              const found = searchMailIndex(mailIndex, q);
+              return found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
+            }
           }
-          let newestFirst: number[];
-          if (q.text) {
-            const metadata = await fetchInBatches(client, candidates, ["ENVELOPE"]);
-            newestFirst = candidates
-              .filter((uid) => metadata.has(uid))
-              .sort((a, b) => {
-                const dateA = new Date(envelopeDate(metadata.get(a)?.envelope?.date)).getTime() || 0;
-                const dateB = new Date(envelopeDate(metadata.get(b)?.envelope?.date)).getTime() || 0;
-                return dateB - dateA || b - a;
-              })
-              .slice(0, MAX_ROW_COUNT);
-          } else {
-            newestFirst = candidates.sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
-          }
+          const uids = await client.search("INBOX", preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q), { all: true });
+          const newestFirst = [...new Set(uids)].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
           const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
-          const rowByUid = new Map<number, MailRow>();
+          const rows: MailRow[] = [];
           for (const uid of newestFirst) {
-            const id = encodeImapRowId(uid);
-            const msg = fetched.get(uid);
-            const env = msg?.envelope ?? {};
-            const row: MailRow = {
-              id,
-              from: envelopeFrom(env.from),
-              subject: envelopeSubject(env.subject),
-              date: envelopeDate(env.date),
-              unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")),
-              ...(headerMatchesByUid.has(uid) ? { headerMatch: true } : {}),
-            };
-            const firstFrom = Array.isArray(env.from) ? env.from[0] : undefined;
-            const rawAddress =
-              firstFrom && typeof firstFrom === "object"
-                ? (firstFrom as { address?: unknown }).address
-                : undefined;
-            if (typeof rawAddress === "string") {
-              try {
-                row.address = checkAddress(rawAddress);
-              } catch {
-                // a bad address leaves row.address unset entirely
-              }
-            }
-            try {
-              const part = pickTextPart(msg?.bodyStructure);
-              if (part !== undefined) {
-                const downloaded = await client.download("INBOX", uid, part.part, { maxBytes: 2048 });
-                const preview = part.subtype === "html" ? stripTags(contentToString(downloaded.content)) : contentToString(downloaded.content);
-                row.preview = preview.replace(/\s+/g, " ").trim().slice(0, 120);
-              }
-            } catch { /* a preview is optional; the message remains searchable */ }
-            rowByUid.set(uid, row);
+            const msg = fetched.get(uid); const env = msg?.envelope ?? {}; const first = Array.isArray(env.from) ? env.from[0] : env.from;
+            const rawAddress = first && typeof first === "object" ? (first as { address?: unknown }).address : undefined;
+            const row: MailRow = { id: encodeImapRowId(uid), from: envelopeFrom(env.from), subject: envelopeSubject(env.subject), date: envelopeDate(env.date), unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")) };
+            if (typeof rawAddress === "string") { try { row.address = checkAddress(rawAddress); } catch { /* omit invalid address */ } }
+            try { const part = pickTextPart(msg?.bodyStructure); if (part) { const body = await client.download("INBOX", uid, part.part, { maxBytes: 2048 }); row.preview = (part.subtype === "html" ? stripTags(contentToString(body.content)) : contentToString(body.content)).replace(/\s+/g, " ").trim().slice(0, 120); } } catch { /* optional preview */ }
+            if (copyBuilding) row.searchNote = "The local mail copy is still building; this search used the server.";
+            rows.push(row);
           }
-          const scanNeeded = !preset.searchDialect && ((!!q.from && !q.subject && !q.text) || (!!q.subject && !q.from && !q.text));
-          let scanned: Array<{ uid: number; msg: ImapFetchedMessage }> = [];
-          if (scanNeeded) {
-            const cutoff = Date.now() - LOCAL_SENDER_SCAN_DAYS * 24 * 60 * 60 * 1000;
-            const allUids = await client.search("INBOX", { since: new Date(cutoff) }, { all: true });
-            const scanUids = [...allUids].sort((a, b) => b - a).slice(0, LOCAL_SENDER_SCAN_MAX);
-            const scan = new Map<number, ImapFetchedMessage>();
-            for (let offset = 0; offset < scanUids.length; offset += LOCAL_SENDER_SCAN_BATCH) {
-              const batch = scanUids.slice(offset, offset + LOCAL_SENDER_SCAN_BATCH);
-              const fetchedBatch = await client.fetch("INBOX", batch, ["ENVELOPE", "FLAGS"], { uid: true });
-              for (const [uid, message] of fetchedBatch) scan.set(uid, message);
-            }
-            scanned = scanUids.flatMap((uid) => { const msg = scan.get(uid); return msg ? [{ uid, msg }] : []; });
-          }
-          if (q.subject && !q.from && !q.text) {
-            const cutoff = Date.now() - LOCAL_SENDER_SCAN_DAYS * 24 * 60 * 60 * 1000;
-            const wanted = fuzzyWords(q.subject);
-            for (const { uid, msg } of scanned) {
-              const env = msg.envelope ?? {};
-              const date = envelopeDate(env.date);
-              const timestamp = Date.parse(date);
-              if (!date || timestamp < cutoff || (q.since && timestamp < Date.parse(q.since)) || (q.before && timestamp >= Date.parse(q.before)) || (q.unread && msg.flags?.some((f) => f.toUpperCase().includes("SEEN")))) continue;
-              const subject = envelopeSubject(env.subject);
-              const words = fuzzyWords(subject);
-              const corrections: string[] = [];
-              let matched = true;
-              for (const word of wanted) {
-                if (words.includes(word)) continue;
-                const candidate = words.find((value) => fuzzyWordMatch(word, value));
-                if (!candidate) { matched = false; break; }
-                corrections.push(`${word} → ${candidate}`);
-              }
-              if (!matched) continue;
-              rowByUid.set(uid, { id: encodeImapRowId(uid), from: envelopeFrom(env.from), subject, date, unread: !msg.flags?.some((f) => f.toUpperCase().includes("SEEN")), ...(corrections.length ? { matchedSubject: corrections.join(", ") } : {}) });
-            }
-          }
-          if (q.from && !q.subject && !q.text) {
-            const cutoff = Date.now() - LOCAL_SENDER_SCAN_DAYS * 24 * 60 * 60 * 1000;
-            const scan = new Map(scanned.map(({ uid, msg }) => [uid, msg]));
-            const scanUids = scanned.map(({ uid }) => uid);
-            for (const uid of scanUids) {
-              const msg = scan.get(uid);
-              const env = msg?.envelope ?? {};
-              const date = envelopeDate(env.date);
-              if (!date) continue;
-              const timestamp = new Date(date).getTime();
-              if (timestamp < cutoff) continue;
-              if (q.since && timestamp < new Date(q.since).getTime()) continue;
-              if (q.before && timestamp >= new Date(q.before).getTime()) continue;
-              if (q.unread && msg?.flags?.some((f) => f.toUpperCase().includes("SEEN"))) continue;
-              const first = Array.isArray(env.from) ? env.from[0] : env.from;
-              const fromObj = first && typeof first === "object" ? first as { name?: unknown; address?: unknown } : {};
-              const address = typeof fromObj.address === "string" ? fromObj.address : "";
-              const match = senderMatch(q.from, typeof fromObj.name === "string" ? fromObj.name : "", address);
-              if (!match.matched) continue;
-              const row: MailRow = {
-                id: encodeImapRowId(uid), from: envelopeFrom(env.from), subject: envelopeSubject(env.subject), date,
-                unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")),
-                ...(match.fuzzyName === undefined ? {} : { matchedName: match.fuzzyName }),
-              };
-              if (address) { try { row.address = checkAddress(address); } catch { /* invalid address omitted */ } }
-              rowByUid.set(uid, row);
-            }
-            if (rowByUid.size === 0) return [{ id: "", from: "", subject: "", date: "", unread: false, searchNote: `Looked through up to ${LOCAL_SENDER_SCAN_MAX} newest message headers from the last ${LOCAL_SENDER_SCAN_DAYS} days. Tried exact sender search and fuzzy sender-name matching; this does not establish that the mail is absent.` }];
-          }
-          if (q.text && rowByUid.size === 0 && !preset.searchDialect) {
-            const cutoff = Date.now() - LOCAL_SENDER_SCAN_DAYS * 24 * 60 * 60 * 1000;
-            const allUids = await client.search("INBOX", { since: new Date(cutoff) }, { all: true });
-            const scanUids = [...allUids].sort((a, b) => b - a).slice(0, LOCAL_SENDER_SCAN_MAX);
-            const scan = new Map<number, ImapFetchedMessage>();
-            for (let offset = 0; offset < scanUids.length; offset += LOCAL_SENDER_SCAN_BATCH) {
-              const batch = scanUids.slice(offset, offset + LOCAL_SENDER_SCAN_BATCH);
-              const fetchedBatch = await client.fetch("INBOX", batch, ["ENVELOPE", "FLAGS"], { uid: true });
-              for (const [uid, message] of fetchedBatch) scan.set(uid, message);
-            }
-            const vocabulary = [...new Set([...scan.values()].flatMap((msg) => {
-              const env = msg.envelope ?? {}; const first = Array.isArray(env.from) ? env.from[0] : env.from;
-              const from = first && typeof first === "object" ? first as { name?: unknown; address?: unknown } : {};
-              return [...fuzzyWords(envelopeSubject(env.subject)), ...fuzzyWords(typeof from.name === "string" ? from.name : ""), ...fuzzyWords(typeof from.address === "string" ? from.address.split("@")[0]! : "")];
-            }))];
-            const corrections = new Map<string, string>();
-            const corrected = fuzzyWords(q.text).map((word) => {
-              if (vocabulary.includes(word)) return word;
-              const candidate = vocabulary.find((value) => fuzzyWordMatch(word, value));
-              if (candidate) corrections.set(word, candidate);
-              return candidate ?? word;
-            });
-            if (corrections.size) {
-              const retryText = corrected.join(" ");
-              const retryUids = await client.search("INBOX", searchCriteria({ ...q, text: retryText }), { all: true });
-              const retryNewest = [...retryUids].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
-              const retryFetched = await client.fetch("INBOX", retryNewest, ["ENVELOPE", "FLAGS"], { uid: true });
-              const note = `Read ${[...corrections].map(([from, to]) => `${from} as ${to}`).join(", ")} in the server text search.`;
-              for (const uid of retryNewest) {
-                const msg = retryFetched.get(uid); const env = msg?.envelope ?? {}; const date = envelopeDate(env.date); const timestamp = Date.parse(date);
-                if (!date || (q.since && timestamp < Date.parse(q.since)) || (q.before && timestamp >= Date.parse(q.before)) || (q.unread && msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")))) continue;
-                rowByUid.set(uid, { id: encodeImapRowId(uid), from: envelopeFrom(env.from), subject: envelopeSubject(env.subject), date, unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")), searchNote: note });
-              }
-            }
-            if (rowByUid.size === 0 && corrections.size) return [{ id: "", from: "", subject: "", date: "", unread: false, searchNote: `Looked through up to ${LOCAL_SENDER_SCAN_MAX} newest message headers from the last ${LOCAL_SENDER_SCAN_DAYS} days. Tried the server text search and recent subject/sender vocabulary (${[...corrections].map(([from, to]) => `${from} → ${to}`).join(", ")}). This does not establish that the mail is absent.` }];
-          }
-          return [...rowByUid.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, MAX_ROW_COUNT);
+          return rows.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, MAX_ROW_COUNT);
         } catch (err) {
           if (err instanceof MailError) throw err;
           throw toMailError(err);
@@ -835,6 +632,7 @@ export function openImapSession(
       async close(): Promise<void> {
         if (closed) return;
         closed = true;
+        mailIndex?.close();
         try {
           await client.logout();
         } catch (err) {

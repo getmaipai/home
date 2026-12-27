@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deleteMailIndex, mailIndexPath, openMailIndex, searchMailIndex, syncMailIndex } from "./mailIndex";
@@ -49,11 +49,29 @@ describe("mail index", () => {
     expect(statSync(mailIndexPath({ dataDir: dir, personId: "alice", accountId: "acct" })).mode & 0o777).toBe(0o600);
     a.close();
   });
+  test("keeps the newest 50 matches and stable m1..m50 ids across indexed searches", () => {
+    const dir = root(); const key = { dataDir: dir, personId: "alice", accountId: "acct" }; const ix = openMailIndex(key);
+    for (let uid = 1; uid <= 53; uid++) ix.upsert({ uid, date: new Date(1700000000000 + uid * 1000).toISOString(), fromName: "", fromAddress: "", subject: "shared subject", unread: true, text: uid === 53 ? "newest body needle" : "ordinary body" });
+    const first = searchMailIndex(ix, {}), again = searchMailIndex(ix, {});
+    expect(first.rows).toHaveLength(50);
+    expect(first.rows.map((row, i) => `m${i + 1}`)).toEqual(again.rows.map((row, i) => `m${i + 1}`));
+    expect(first.rows[0]?.uid).toBe(53); expect(first.rows[49]?.uid).toBe(4);
+    expect(searchMailIndex(ix, { text: "needle" }).rows.map(row => row.uid)).toEqual([53]);
+    ix.close();
+  });
   test("resets on UIDVALIDITY and removes an account index", () => {
     const dir = root(); const opts = { dataDir: dir, personId: "alice", accountId: "acct" };
     const ix = openMailIndex(opts); ix.setUidValidity(1); ix.upsert({ uid: 1, date: new Date().toISOString(), fromName: "", fromAddress: "", subject: "old", unread: false, text: "old" }); ix.close();
     const next = openMailIndex(opts); next.setUidValidity(2); expect(searchMailIndex(next, { text: "old" }).rows).toEqual([]); next.close();
     deleteMailIndex(opts); expect(() => statSync(mailIndexPath(opts))).toThrow();
+  });
+  test("backup and export class file collection skips mail-index files", async () => {
+    const dir = root(); const { backupClassFiles } = await import("@/lib/backupClasses");
+    // The mail-index folder is at the data root, outside every declared backup class.
+    mkdirSync(join(dir, "mail-index"), { recursive: true }); writeFileSync(join(dir, "mail-index", "private.sqlite"), "private mail");
+    const entries = await backupClassFiles(join(dir, "backups"), null);
+    expect(entries.flatMap(entry => entry.files ?? []).some(file => file.p.includes("mail-index"))).toBe(false);
+    expect(readdirSync(join(dir, "mail-index"))).toEqual(["private.sqlite"]);
   });
 });
 

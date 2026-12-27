@@ -11,6 +11,8 @@ import { trigger } from "@/lib/notifications";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { mailRoleOverride, calendarRoleOverride } from "@/lib/turnMachine/toolGates";
 import { INTEGRATION_ORDER, readinessRows, type ReadyInput } from "./integrationReady";
+import { dataDir } from "@/lib/paths";
+import { deleteMailIndex } from "./mailIndex";
 
 /** Whether a provider accepts these credentials, checked before anything is stored. The result is yes/no only: no server text
  * rides back, so a provider's own error string can never reach a person unreviewed. */
@@ -163,6 +165,7 @@ accountsRoutes.openapi(createRoute({
   try {
     const updated = setVerbs(actorId, id, verbs as LinkedAccountVerb[]);
     if (!updated) return c.json({ error: "No such account. Reload the list and try again." }, 404);
+    if (!updated.verbs.includes("mail_read")) deleteMailIndex({ dataDir, personId: actorId, accountId: id });
     return c.json({ account: updated }, 200);
   } catch (e) {
     return c.json({ error: e instanceof AccountStoreError ? e.message : "The permissions could not be saved. Check the list and try again." }, 400);
@@ -184,6 +187,7 @@ accountsRoutes.openapi(createRoute({
   const verb = row && row.auth === "oauth" ? row.verbs[0] : undefined;
   const outcome = verb ? await revokeAtProvider({ id: actorId }, id, verb, oauthDepsInUse()) : undefined;
   if (!revokeAccount(actorId, id)) return c.json({ error: "No such account. Reload the list and try again." }, 404);
+  deleteMailIndex({ dataDir, personId: actorId, accountId: id });
   return c.json({ success: true as const, ...(outcome ? { note: revokeNote(outcome) } : {}) }, 200);
 });
 
