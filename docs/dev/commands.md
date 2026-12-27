@@ -29,6 +29,7 @@ The whole delivery path (preview, land, watcher, ship, recovery) is documented i
 
 ## Benches
 
+- Behavior check (OPS-11): `bash scripts/behavior-check.sh run-now` runs one real turn per write kind on a private Home with demo data, against the Stack's pinned chat model, and checks that the write happened and the reply tells the truth about it. It reports what passed last time and fails now; results are in `data-scratch/behavior/`. `status` shows the last result; `install-service --load` schedules it at 05:00.
 - Write-claim check against a throwaway hub: `cd backend && bun run scripts/bench/writeClaimBench.ts --base http://127.0.0.1:<throwaway-hub-port>`
 - Real coding-agent run (on demand, outside the gate): `cd backend && bun run scripts/code-real-run.ts --base http://localhost:<port> --token-file <path>`. It makes a failing TypeScript project inside the signed-in person's admitted coding projects folder, drives a Code session, and records its report under `data-scratch/runs/`. The project folder is deleted at the end; pass `--keep` to retain it.
 
