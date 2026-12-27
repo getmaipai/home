@@ -1,5 +1,5 @@
 import { isMateriallyUnchanged } from "@/lib/schedules/unchangedGate";
-import { isAdultBand } from "@/lib/audience";
+import { isAdultBand, isGuestRole } from "@/lib/audience";
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { quietHours } from "@/lib/notifications";
 import { cueMayFire, turnCueFor } from "@/lib/companionCue";
@@ -84,6 +84,7 @@ import { isWrittenAdultTurn, surfaceClassOf } from "@/lib/surfaceClass";
 import { getTranslationMode } from "@/lib/translationMode";
 import { languageLineFor, replyLanguageLineFor, translationLineFor } from "@/lib/turnMachine/languageLine";
 import { learningLine } from "@/lib/learning/fastLoop";
+import { mentionLookupPrompt, runningMentionLookupLine, scheduleMentionLookup } from "@/lib/learning/mentionLookup";
 import { liveSelfKnowledgeLine } from "@/lib/selfKnowledgeLive";
 import { whisperLineFor } from "@/lib/turnMachine/whisperLine";
 import { AFFIRMATIVE_RE } from "@/lib/consentVocab";
@@ -447,6 +448,7 @@ function logResult(state: TurnState, actor: PersonRow, surface: Surface, text: s
   // judge-eligible row, however its words classify: nothing was said back, so nothing is learned from it.
   const nothingDelivered = value.reply.text.trim() === "";
   logTurn(actor, surface, text, value, { ...opts, answeredBy: value.answered_by ?? null, judgeStatus: state.bare || state.inbound || minorPictureTurn || nothingDelivered ? "skipped" : judgeStatusAtInsert(value, state.signal, text) });
+  if (!state.bare && !state.ephemeral && !state.inbound) scheduleMentionLookup({ actor, text, turnId: state.turnId, conversationId: value.conversation_id, temporary: state.temporary, crisis: crisisSignal, spoken: surfaceClassOf(surface, state.spoken) === "spoken", band: speakerBand, conversationOnly: isGuestRole(actor.role) || speakerIsAnonymous(state) });
   // THIN-7E (ASK-01): the question the reply ended with stands as the conversation's pending ask only
   // now that the delivered text is known to carry it (a refusal that lost it commits nothing).
   state.askCommit?.(value.reply.text);
@@ -1009,7 +1011,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     persona,
     answerVia,
     topicBlock: topicBlockForTurn(actor, band),
-    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), band === "adult" && !bare && !opts.background ? learningLine(actor.id, Date.now(), String(getHouseholdSettingValue("household.locale") ?? "en").split("-")[0]) : "", await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
+    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), band === "adult" && !bare && !opts.background ? learningLine(actor.id, Date.now(), String(getHouseholdSettingValue("household.locale") ?? "en").split("-")[0]) : "", getHouseholdSettingValue("chat.mention_lookup") === false || temporary || bare || opts.background ? "" : runningMentionLookupLine(), mentionLookupPrompt(actor, temporary, conversation.id), await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
     plan,
     planBasis,
     safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() },

@@ -300,7 +300,10 @@ describe("the hub's own connections", () => {
 
   test("none of them carries anything the family said or saved", () => {
     for (const row of platformConnections()) {
-      expect(row.what.toLowerCase()).toMatch(/nothing anyone in the house said|no recording/);
+      if (["platform:searxng-search", "platform:ddgs-search", "platform:typed-search-sources", "platform:hosted-search"].includes(row.id)) {
+        expect(row.what.toLowerCase()).toContain("title or product name");
+        expect(row.what.toLowerCase()).toMatch(/never the sentence|no sentence/);
+      } else expect(row.what.toLowerCase()).toMatch(/nothing anyone in the house said|no recording/);
     }
   });
 

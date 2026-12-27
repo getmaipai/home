@@ -222,8 +222,8 @@ export function platformConnections(): PrivacyConnection[] {
     webSourcesPicked().includes("searxng") ? {
       id: "platform:searxng-search", source: "MaiPai Home", sourceKind: "platform" as const,
       destination: "The public search engines your SearXNG is set to use",
-      when: "when someone in the house asks something that needs a web search. A child's or teen's search is checked first and uses safe search.",
-      what: "the words searched. SearXNG sends them on to the public search engines it is set to use, from its own internet address, with no name, cookie or device ID. Nothing anyone in the house said or saved goes with it.",
+      when: "when someone in the house asks something that needs a web search, or while Look up things people mention is on and the small model identifies a published work or product in chat. A child's or teen's search is checked first and uses safe search.",
+      what: "the words searched. For a background mention lookup, only the title or product name and its kind are sent, never the sentence. SearXNG sends words on to the public search engines it is set to use, from its own internet address, with no name, cookie or device ID.",
       who: "the search engines your SearXNG is set to use",
       optIn: true,
       retention: "Home keeps nothing from the search but the answer. The engines follow their own policies.",
@@ -233,8 +233,8 @@ export function platformConnections(): PrivacyConnection[] {
     // set, search stays on the household's own SearXNG and nothing is listed.
     // SEARCH-DDGS-01: only while the ddgs sidecar is set up on this computer and DuckDuckGo is picked.
     row("platform:ddgs-search", ddgsConfigured() && ddgsPicked() ? DDGS_DESTINATION_HOST : null, {
-      when: "when an adult asks something that needs a web search, and only while DuckDuckGo is picked under Settings, Search, Web search sources. Never for a child, teen or guest.",
-      what: "the words searched, and your home's internet address, sent by a small search service running on this computer. Nothing else anyone in the house said or saved.",
+      when: "when an allowed person asks something that needs a web search, or while Look up things people mention is on and the small model identifies a published work or product in chat, and only while DuckDuckGo is picked under Settings, Search, Web search sources.",
+      what: "the words searched, and your home's internet address, sent by a small search service running on this computer. For a background mention lookup, only the title or product name and its kind are sent, never the sentence.",
     }),
     webSourcesPicked().length > 0 ? {
       id: "platform:talent-research", source: "MaiPai Home", sourceKind: "platform" as const,
@@ -249,11 +249,11 @@ export function platformConnections(): PrivacyConnection[] {
     {
       id: "platform:typed-search-sources", source: "MaiPai Home", sourceKind: "platform" as const,
       destination: "Wikidata, Wikipedia, MusicBrainz and the Library of Congress",
-      when: "when an adult asks Home to look up a screen title, music or a book, while the matching live source is available in Search sources",
-      what: "the words being looked up and your home's internet address. Nothing anyone in the house said or saved goes beyond those words, and no name, account or cookie.",
+      when: "when an allowed person asks Home to look up a screen title, music or a book, or while Look up things people mention is on and the small model identifies a published work or product in chat, while the matching live source is available in Search sources",
+      what: "the title or product name and kind for a background mention lookup, or the words being looked up for a direct search, plus your home's internet address. No sentence, household name, account or cookie.",
       who: "Wikidata, Wikipedia, MusicBrainz or the Library of Congress, depending on the kind of search",
       optIn: true,
-      retention: "Home keeps the result only for the current answer. Each service follows its own policy.",
+      retention: "A background mention lookup is kept with its sources, encrypted for the person who mentioned it. A direct search result stays in the current answer. Each service follows its own policy.",
       direction: "outbound" as const,
     },
     // KS-05: the news shelf. Bundled feed lists get their own rows from their
@@ -316,8 +316,8 @@ export function platformConnections(): PrivacyConnection[] {
       what: "a small sound signature and the clip length, never audio, plus your home's internet address. Nothing anyone in the house said or saved is sent: no name, device ID, cookie or listening history.",
     }),
     row("platform:hosted-search", hostedSearchKey() ? HOSTED_SEARCH_HOST : null, {
-      when: "when an adult asks something that needs a web search, and only while a Brave Search key is saved under Household, Integrations. Never for a child or teen.",
-      what: "the words searched, and your home's internet address. Nothing else anyone in the house said or saved.",
+      when: "when an adult asks something that needs a web search, or while Look up things people mention is on and the small model identifies a published work or product in chat, and only while a Brave Search key is saved under Household, Integrations. Never for a child or teen.",
+      what: "the words searched, and your home's internet address. For a background mention lookup, only the title or product name and its kind are sent, never the sentence.",
     }),
     {
       id: "platform:answer-images",

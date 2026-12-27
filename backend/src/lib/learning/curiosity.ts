@@ -86,10 +86,17 @@ export function setCuriosityDeps(d: Partial<CuriosityDeps> | null): void { deps 
 export const curiosityDeps = (): CuriosityDeps => deps;
 
 // ---- budgets kept on disk ----
-interface Store { lookups: Array<{ at: string; day: string; query: string }>; asked: Array<{ person: string; day: string; fact: string }>; askedFacts: string[] }
+interface Store { lookups: Array<{ at: string; day: string }>; asked: Array<{ person: string; day: string; fact: string }>; askedFacts: string[] }
 const storeFile = () => join(dataDir, "learning-curiosity.json");
 function load(): Store {
-  try { if (existsSync(storeFile())) return { lookups: [], asked: [], askedFacts: [], ...JSON.parse(readFileSync(storeFile(), "utf8")) }; } catch { /* a damaged file starts empty: the budget is a limit, not a record */ }
+  try {
+    if (existsSync(storeFile())) {
+      const raw = { lookups: [], asked: [], askedFacts: [], ...JSON.parse(readFileSync(storeFile(), "utf8")) } as Store;
+      const clean = { ...raw, lookups: raw.lookups.map(({ at, day }) => ({ at, day })) };
+      if (JSON.stringify(clean) !== JSON.stringify(raw)) writeFileSync(storeFile(), JSON.stringify(clean));
+      return clean;
+    }
+  } catch { /* a damaged file starts empty: the budget is a limit, not a record */ }
   return { lookups: [], asked: [], askedFacts: [] };
 }
 const save = (s: Store) => writeFileSync(storeFile(), JSON.stringify(s));
@@ -97,8 +104,8 @@ export function __resetCuriosityForTests(): void { try { writeFileSync(storeFile
 const dayOf = (iso: string) => iso.slice(0, 10);
 
 export const lookupsToday = (nowIso: string): number => load().lookups.filter((l) => l.day === dayOf(nowIso)).length;
-/** The words that left (or would have left) the home today, for the admin's page. Words only, never a name. */
-export const lookupLog = (): Array<{ at: string; query: string }> => load().lookups.map(({ at, query }) => ({ at, query }));
+/** Lookup timestamps only, for the admin's count. The query is never retained. */
+export const lookupLog = (): Array<{ at: string }> => load().lookups.map(({ at }) => ({ at }));
 
 export function isAdultPerson(personId: string): boolean {
   const p = db.select().from(people).where(and(isNull(people.deletedAt))).all().find((x) => x.id === personId);
@@ -189,7 +196,7 @@ export async function findOut(input: { personId: string; title: string; screen: 
   if (carriesPersonName(query)) return { done: false, reason: "name" };
   const store = load();
   if (store.lookups.filter((l) => l.day === dayOf(input.now)).length >= LOOKUPS_PER_DAY) return { done: false, reason: "budget" };
-  store.lookups.push({ at: input.now, day: dayOf(input.now), query });
+  store.lookups.push({ at: input.now, day: dayOf(input.now) });
   save(store);
   const rows = await Promise.race([
     deps.search(query).then((r) => r.rows).catch(() => [] as SearchRow[]),

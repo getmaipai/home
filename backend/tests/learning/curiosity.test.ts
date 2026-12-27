@@ -16,6 +16,9 @@ import { __resetCuriosityForTests, findOut, intrusionOf, LOOKUPS_PER_DAY, lookup
 import { listFacts, markWrong, notThisPerson } from "@/lib/learning/toldFacts";
 import { listThings } from "@/lib/perception/thingMemory";
 import type { PersonRow } from "@/types";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { dataDir } from "@/lib/paths";
 
 let client: TestClient;
 let oliver: PersonRow;
@@ -128,7 +131,10 @@ describe("T7: Oliver and the controller, Dec 24", () => {
     expect(glance2.did.some((d) => d.startsWith("lookup:"))).toBe(true);
     expect(queries).toEqual(["Star Harbor video game"]);
     expect(queries[0]!.toLowerCase()).not.toContain("oliver");
-    expect(lookupLog().map((l) => l.query)).toEqual(["Star Harbor video game"]);
+    expect(lookupLog()).toHaveLength(1);
+    expect(lookupLog()[0]).toHaveProperty("at");
+    expect(JSON.stringify(lookupLog())).not.toContain("Star Harbor");
+    expect(readFileSync(join(dataDir, "learning-curiosity.json"), "utf8")).not.toContain("Star Harbor");
     // Local knowledge was asked first and counted unknown (0.3 is under 0.7).
     expect(localCalls).toBe(1);
     // The thing record: kind game, title, genre, two page addresses, with its date, and the evidence cites it.
