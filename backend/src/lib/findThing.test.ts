@@ -199,3 +199,27 @@ test("phase3 elevation starts a remembered thing at its saved pitch", async () =
   expect(result.outcome).toBe("found");
   expect(r.aims.some((aim) => aim.yaw_deg === 40 && aim.pitch_deg === 18)).toBe(true);
 });
+
+const sweepAims = async (target: string, extra: Partial<FindDeps> = {}) => {
+  const r = room([]);
+  await findThing(target, { ...r.deps, ...extra });
+  return r.aims.filter((aim) => aim.yaw_deg !== undefined);
+};
+
+test("phase2 rows: a dog is searched down first and a ceiling fan up first", async () => {
+  expect((await sweepAims("dog"))[0]!.pitch_deg).toBe(20);
+  expect((await sweepAims("ceiling fan"))[0]!.pitch_deg).toBe(-25);
+});
+
+test("phase2 priors: heard, companion and avoided directions reorder stops and remove none", async () => {
+  const row = async (hints?: { heard?: number; near: number[]; away: number[] }) =>
+    (await sweepAims("tv", hints ? { hints: () => hints } : {})).filter((aim) => aim.pitch_deg === 0).map((aim) => Math.round(aim.yaw_deg!));
+  const plain = await row();
+  const heard = await row({ heard: 170, near: [], away: [] });
+  const near = await row({ near: [-100], away: [] });
+  const away = await row({ near: [], away: [plain[0]!] });
+  expect(Math.abs(heard[0]! - 170)).toBeLessThan(40);
+  expect(Math.abs(near[0]! + 100)).toBeLessThan(40);
+  expect(away[0]).not.toBe(plain[0]);
+  for (const reordered of [heard, near, away]) expect([...reordered].sort((a, b) => a - b)).toEqual([...plain].sort((a, b) => a - b));
+});
