@@ -236,6 +236,7 @@ export const codeApi = {
   sendNow: (id: string, messageId: string) => request<{ ok: true }>(`${base}/${id}/queue/${messageId}/now`, { method: "POST" }),
   push: (id: string) => request<{ ok: true }>(`${base}/${id}/push`, json({ confirm: true })),
   pullRequest: (id: string) => request<{ url: string; number: number; draft: boolean }>(`${base}/${id}/pull-request`, json({ confirm: true })),
+  undoPreview: (id: string, checkpointId: string) => request<{ available: boolean; files: string[]; count: number }>(`${base}/${id}/undo/preview?checkpoint_id=${encodeURIComponent(checkpointId)}`),
   undo: (id: string, checkpointId: string) => request<{ ok: true }>(`${base}/${id}/undo`, json({ checkpoint_id: checkpointId })),
   /** H3: what writing this session's copy into the person's folder would change. */
   applyPlan: (id: string) => request<ApplyPlan>(`${base}/${id}/apply`),

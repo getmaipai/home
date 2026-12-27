@@ -46787,3 +46787,48 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:381
 msgid "Update to {tag}? Home is unavailable for a few minutes. Your data is copied first, and if the new version does not start, Home puts this one back."
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:18
+msgid "{count, plural, one {# file would change} other {# files would change}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:21
+msgid "{count, plural, one {# later commit would be undone.} other {# later commits would be undone.}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:20
+msgid "And {count} more."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useCodingPanel.tsx:38
+msgid "Could not read what would change. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useCodingPanel.tsx:37
+msgid "Go back to this point?"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:14
+msgid "Looking at what would change…"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:18
+msgid "No files would change."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:15
+msgid "The engine cannot list the files. Going back replaces the files in this session's folder."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:24
+msgid "What is there now is saved first, as \"Before going back\"."
+msgstr ""

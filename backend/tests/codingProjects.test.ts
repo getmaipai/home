@@ -13,7 +13,8 @@ import { __allowFileRemotesForTests } from "@/lib/gitHost";
 import { setSecretScanner } from "@/lib/codingShare";
 import { erasePersonData } from "@/lib/personLifecycle";
 import { TestClient } from "./client";
-import { startRig } from "./codingRig";
+import { submitTurn, turnFinished } from "@/lib/codingTurns";
+import { settled, startRig } from "./codingRig";
 
 setDefaultTimeout(60_000); // each test runs many real git children
 const CLEAN = { PATH: process.env.PATH ?? "", HOME: tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null", GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "t@example.com" };
@@ -195,7 +196,7 @@ describe("changes, checkpoints, commit (P2-T7-05, P2-T7-06, P2-T7-07)", () => {
     expect(existsSync(join(dir, "scratch.txt"))).toBe(false);
     expect(git(dir, "log", "--format=%s")).toBe("first"); // the later commit was undone with it
     const listed = await json<{ checkpoints: { id: string }[] }>(await client.get(wtUrl(project.id, wt.id, "/checkpoints")));
-    expect(listed.checkpoints.map((x) => x.id)).toEqual([cp.id]);
+    expect(listed.checkpoints.map((x) => x.id)[0]).toBe(cp.id); // then the state before the undo
     expect((await client.post(wtUrl(project.id, wt.id, "/undo"), { checkpoint_id: "cp-nothere0000" })).status).toBe(404);
   });
   test("checkpoint_leaves_the_branch_and_index_alone", async () => {
@@ -496,5 +497,52 @@ describe("pull, sync and merge conflicts for a worktree (P2-T7-12)", () => {
     const nf = await client.post(sync(added.id, w2.id, "/fetch"), { confirm: true });
     expect(nf.status).toBe(409);
     expect((await json(nf)).error).toContain("remote");
+  });
+});
+
+describe("safe undo of a project worktree", () => {
+  async function checkpointed() {
+    const { project } = await addRepoProject();
+    const session = (await json(await client.post("/api/code/sessions", { title: "Undo me", repo: { kind: "none", base_branch: "main", work_branch: "code/undo" }, environment_id: "cenv-abcdef12" }))) as { id: string };
+    const wt = await newWorktree(project.id, { session_id: session.id });
+    const dir = join(root, "..", "worktrees", project.id, wt.id);
+    writeFileSync(join(dir, "a.txt"), "edited\n");
+    const cp = await json(await client.post(wtUrl(project.id, wt.id, "/checkpoints"), { label: "good" }));
+    writeFileSync(join(dir, "a.txt"), "worse\n"); writeFileSync(join(dir, "later.txt"), "l\n");
+    return { project, wt, dir, cp, session };
+  }
+  test("the preview names the files and commits, and changes nothing", async () => {
+    const { project, wt, dir, cp } = await checkpointed();
+    const res = await client.get(wtUrl(project.id, wt.id, `/undo/preview?checkpoint_id=${cp.id}`));
+    expect(res.status).toBe(200);
+    expect(await json<unknown>(res)).toEqual({ files: ["a.txt", "later.txt"], count: 2, commits: 0 });
+    expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("worse\n");
+  });
+  test("undo saves the current state first, so it can be undone", async () => {
+    const { project, wt, dir, cp } = await checkpointed();
+    expect((await client.post(wtUrl(project.id, wt.id, "/undo"), { checkpoint_id: cp.id })).status).toBe(200);
+    const listed = await json<{ checkpoints: { id: string; label: string }[] }>(await client.get(wtUrl(project.id, wt.id, "/checkpoints")));
+    const before = listed.checkpoints.find((c) => c.label === "Before going back")!;
+    expect(before).toBeDefined();
+    expect((await client.post(wtUrl(project.id, wt.id, "/undo"), { checkpoint_id: before.id })).status).toBe(200);
+    expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("worse\n");
+    expect(readFileSync(join(dir, "later.txt"), "utf8")).toBe("l\n");
+  });
+  test("undo is refused while the session's turn is running", async () => {
+    const { project, wt, dir, cp, session } = await checkpointed();
+    const turn = submitTurn(db.select().from(people).where(eq(people.id, sage.id)).get()! as never, session.id, "go");
+    await settled();
+    const res = await client.post(wtUrl(project.id, wt.id, "/undo"), { checkpoint_id: cp.id });
+    expect(res.status).toBe(409);
+    expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("worse\n");
+    rig.agent.finishAll();
+    await turnFinished(turn.turn_id);
+  });
+  test("undo is refused when the worktree was switched to another branch, so no other branch moves", async () => {
+    const { project, wt, dir, cp } = await checkpointed();
+    git(dir, "stash", "-u"); git(dir, "switch", "-q", "-c", "someone-elses-work");
+    const res = await client.post(wtUrl(project.id, wt.id, "/undo"), { checkpoint_id: cp.id });
+    expect(res.status).toBe(409);
+    expect((await json<{ error: string }>(res)).error).toContain(wt.branch);
   });
 });

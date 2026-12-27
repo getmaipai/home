@@ -4,7 +4,6 @@
 // The agent and the sandbox are interfaces: the real Pi bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
@@ -32,9 +31,9 @@ import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
-import { bindCheckpointSeam, isGitCheckpoint, isRestoring, RESTORE_RUNNING_LINE, recordTurnCheckpoint, restoreCheckpoint } from "@/lib/codingCheckpoints";
+import { bindCheckpointSeam, holdForRestore, isGitCheckpoint, isRestoring, previewRestore, RESTORE_RUNNING_LINE, recordTurnCheckpoint, restoreCheckpoint } from "@/lib/codingCheckpoints";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
-import { testCommandFor, summarizeTestOutput } from "@/lib/codingTestStamp";
+import { runProjectTests, type TestRun } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { appendCodingMessage, hasUnansweredQuestion, replaceCodingMessageParts } from "@/lib/codingTranscript";
@@ -54,7 +53,7 @@ import { queueLocalCompaction } from "@/lib/codingLocalCompact";
 import { assertLeftoverEnded, destroyOrOwe, owesEnd } from "@/lib/codingLocalOrphan";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
-export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number } }
+export interface CodingTurnResult { modelId?: string; finalMessage?: string; usage?: { input_tokens: number; output_tokens: number }; /** The project tests, when the agent already ran them after its last edit. */ tests?: TestRun }
 /** The agent bridge (CODE-AGENT-01, later: Pi events to message parts). It runs at the tier it is given; Home maps no tier to a model. */
 export interface CodingAgent {
   /** A plain sentence when the agent cannot run now (no gateway key, no driver), else null. Checked before a turn is queued, so nothing starts that cannot finish. */
@@ -72,6 +71,10 @@ export interface CodingSandbox {
   restoreCheckpoint?(input: { sessionId: string; checkpointId: string }): Promise<void>;
   /** CODE-AGENT-01: a snapshot of the workspace, taken before each turn so Undo has something to go back to. */
   snapshot?(input: { sessionId: string; label: string }): Promise<{ id: string; files: number }>;
+  /** The files going back to a snapshot would change; null when this engine cannot say. Nothing is touched. */
+  previewCheckpoint?(input: { sessionId: string; checkpointId: string }): Promise<{ files: string[]; count: number } | null>;
+  /** Removes every snapshot the engine holds for a session that is being erased for good. */
+  deleteSnapshots?(sessionId: string): Promise<void>;
 }
 /** The sandbox's door to the coding gateway (lib/codingSandboxListener.ts): `ensure` binds it and says whether it is up; `release` lets it go when no turn runs. */
 export interface CodingGatewayDoor { ensure(): Promise<boolean>; release(): void }
@@ -351,26 +354,13 @@ async function recordChanges(rt: CodingRuntime, sessionId: string, personId: str
   appendCodingMessage({ sessionId, personId, role: "agent", parts: [{ type: "changes", files: next, total: counts.files }] });
 }
 
-async function recordTests(rt: CodingRuntime, sessionId: string, personId: string, wroteFile: boolean): Promise<void> {
+async function recordTests(rt: CodingRuntime, sessionId: string, personId: string, wroteFile: boolean, known?: TestRun): Promise<void> {
   if (!wroteFile) return;
   const exec = (rt.sandbox as { exec?: (input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }) => AsyncIterable<ExecChunk> }).exec?.bind(rt.sandbox);
   if (!exec) return;
-  try {
-    let raw = "";
-    try { raw = readFileSync(join(codingWorkspace(personId, sessionId), "package.json"), "utf8"); } catch { raw = ""; }
-    const argv = testCommandFor({ "package.json": raw });
-    if (!argv) return;
-    let output = ""; let exit = -1;
-    for await (const chunk of exec({ sessionId, argv, cwd: "/workspace", signal: new AbortController().signal })) {
-      if ("exit" in chunk) exit = chunk.exit; else output += chunk.text;
-    }
-    // Keep every count line (passes and fails together) so the stamp shows the full result, not just the last line.
-    const countLines = output.split("\n").map((line) => line.trim()).filter((line) => /\d+\s*(pass|passed|fail|failed)/i.test(line));
-    const summary = countLines.length > 0 ? summarizeTestOutput(countLines.join(" | ")) : summarizeTestOutput(output);
-    updateSession(sessionId, { tests: { exit, summary, command: argv.join(" ") } });
-  } catch (error) {
-    updateSession(sessionId, { tests: { exit: -1, summary: error instanceof Error ? error.message : String(error), command: "bun run test" } });
-  }
+  // The hub agent already ran them to feed failures back; running them again would say the same thing.
+  const run = known ?? await runProjectTests(exec, { sessionId, workspace: codingWorkspace(personId, sessionId) });
+  if (run) updateSession(sessionId, { tests: { exit: run.exit, summary: run.summary, command: run.command } });
 }
 
 async function unattendedGitOut(rt: CodingRuntime, sessionId: string, argv: string[]): Promise<{ exit: number; out: string }> {
@@ -577,7 +567,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     if (result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "system", parts: [{ type: "usage", input: result.usage.input_tokens, output: result.usage.output_tokens }] });
     if (!computerOfEnvironment(environmentId)) {
       await recordChanges(rt, turn.sessionId, turn.personId);
-      await recordTests(rt, turn.sessionId, turn.personId, wroteFile);
+      await recordTests(rt, turn.sessionId, turn.personId, wroteFile, result.tests);
       await checkpointWithin(turn.sessionId, turn.personId, turn.id); // P2 rewind: one restore point per turn that changed files
       const afterTests = getSessionRow(turn.personId, turn.sessionId);
       if (afterTests?.mode === "unattended" && wroteFile && afterTests.tests) {
@@ -941,16 +931,39 @@ export function watchCodingKillSwitch(): void {
 /** Tests only: a test file that wired the kill switch takes it off again so the next file's settings writes are plain writes. */
 export function __unwatchCodingKillSwitchForTests(): void { unwatch?.(); unwatch = null; }
 
-/** Undo on a receipt: restores the checkpoint through the sandbox and records it in the person's trail. The person's own click; the brake lets undo through always. */
-export async function undoToCheckpoint(person: PersonRow, sessionId: string, checkpointId: string): Promise<void> {
+/** The person's own session and a checkpoint it really has, or a plain refusal. */
+function requireCheckpoint(person: PersonRow, sessionId: string, checkpointId: string): void {
   requireCodingAccess(person);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
-  if (isGitCheckpoint(sessionId, checkpointId)) { await restoreCheckpoint(sessionId, checkpointId, { confirm: true }); await recordChanges(runtime!, sessionId, person.id); return; }
-  if (!runtime?.sandbox.restoreCheckpoint) throw new CodingSessionError("not_allowed", "Undo is not available for this session yet.");
+  if (isGitCheckpoint(sessionId, checkpointId)) return;
   const known = (getSessionRow(person.id, sessionId)?.checkpoints ?? []).some((c) => c.id === checkpointId);
   if (!/^[A-Za-z0-9_.-]{1,80}$/.test(checkpointId) || !known) throw new CodingSessionError("bad_input", "That checkpoint is not valid. Pick one from the session's history.");
-  await runtime.sandbox.restoreCheckpoint({ sessionId, checkpointId });
-  await recordChanges(runtime, sessionId, person.id); // the files changed under the count
+}
+
+/** What Undo would change, before it is done. `available` is false when the engine cannot list its own snapshot's files. */
+export async function previewUndo(person: PersonRow, sessionId: string, checkpointId: string): Promise<{ available: boolean; files: string[]; count: number }> {
+  requireCheckpoint(person, sessionId, checkpointId);
+  if (isGitCheckpoint(sessionId, checkpointId)) return { available: true, ...(await previewRestore(sessionId, checkpointId)) };
+  const found = await runtime?.sandbox.previewCheckpoint?.({ sessionId, checkpointId });
+  return found ? { available: true, ...found } : { available: false, files: [], count: 0 };
+}
+
+/** Undo on a receipt: restores the checkpoint through the sandbox and records it in the person's trail. The person's own click; the brake lets undo through always.
+ * Refused while a turn runs, and the current state is saved as its own restore point first. Only the sandbox's copy is touched. */
+export async function undoToCheckpoint(person: PersonRow, sessionId: string, checkpointId: string): Promise<void> {
+  requireCheckpoint(person, sessionId, checkpointId);
+  if (isGitCheckpoint(sessionId, checkpointId)) { await restoreCheckpoint(sessionId, checkpointId, { confirm: true }); await recordChanges(runtime!, sessionId, person.id); return; }
+  const sandbox = runtime?.sandbox;
+  if (!sandbox?.restoreCheckpoint || !sandbox.snapshot) throw new CodingSessionError("not_allowed", "Undo is not available for this session yet.");
+  const release = holdForRestore(sessionId);
+  try {
+    let saved: { id: string; files: number };
+    try { saved = await sandbox.snapshot({ sessionId, label: "Before going back" }); }
+    catch { throw new CodingSessionError("busy", "Home could not save the current state first, so it did not go back. Try again."); }
+    addCheckpoint(sessionId, { id: saved.id, label: "Before going back", files: saved.files });
+    await sandbox.restoreCheckpoint({ sessionId, checkpointId });
+  } finally { release(); }
+  await recordChanges(runtime!, sessionId, person.id); // the files changed under the count
   recordCodingEvent({ sessionId, personId: person.id, kind: "checkpoint_restored", detail: { checkpoint_id: checkpointId } });
   appendLogLine(`coding checkpoint_restored session=${sessionId} person=${person.id}`);
 }
@@ -980,6 +993,9 @@ export function trashCodingSessionNow(person: Pick<PersonRow, "id">, sessionId: 
  * The purge does not wait for it, but a sandbox that will not end is written to the log (the reaper removes what is left) and the promise says `false`. */
 export function destroySandboxForPurge(sessionId: string): Promise<boolean> {
   return (async () => {
+    // The engine's snapshots are whole copies of the workspace kept outside it, so removing the machine and the folder leaves them behind.
+    try { await runtime?.sandbox.deleteSnapshots?.(sessionId); }
+    catch (error) { appendLogLine(`coding snapshots_not_deleted session=${sessionId} error=${error instanceof Error ? error.name : "unknown"}`); }
     try { await destroyOrOwe(runtime?.sandbox, sessionId); return true; } catch (error) {
       appendLogLine(`coding sandbox_purge_destroy_failed session=${sessionId} error=${error instanceof Error ? error.message : "unknown"}`);
       return false;

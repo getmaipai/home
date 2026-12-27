@@ -21,6 +21,7 @@ export const projectsApi = {
   worktrees: (projectId: string) => request<{ worktrees: WorktreeWire[] }>(`${base}/${enc(projectId)}/worktrees`).then((r) => r.worktrees),
   changes: (projectId: string, id: string) => request<ChangesWire>(`${tree(projectId, id)}/changes`),
   checkpoint: (projectId: string, id: string, label?: string) => post<CheckpointWire>(`${tree(projectId, id)}/checkpoints`, label ? { label } : {}),
+  undoPreview: (projectId: string, id: string, checkpointId: string) => request<{ files: string[]; count: number; commits: number }>(`${tree(projectId, id)}/undo/preview?checkpoint_id=${encodeURIComponent(checkpointId)}`),
   undo: (projectId: string, id: string, checkpointId: string) => post<unknown>(`${tree(projectId, id)}/undo`, { checkpoint_id: checkpointId }),
   commit: (projectId: string, id: string, message: string) => post<{ sha: string }>(`${tree(projectId, id)}/commit`, { message }),
   push: (projectId: string, id: string) => post<unknown>(`${tree(projectId, id)}/push`, { confirm: true }),
