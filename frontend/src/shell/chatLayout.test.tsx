@@ -52,7 +52,7 @@ const railLabels = ["Home", "Chat", "Media", "Library", "Family"];
 // moved from the rail's foot into the profile menu at its bottom.
 describe("chat shell layout", () => {
   test("the shipped Thread Element uses the approved 832px message-column token", () => {
-    expect(tokens).toMatch(/\.aui-root\.aui-thread-root\s*\{\s*--thread-max-width:\s*52rem\s*!important;/);
+    expect(tokens).toMatch(/\.aui-root\.aui-thread-root\s*\{\s*--thread-max-width:\s*47rem\s*!important;/);
   });
 
   test("the app rail renders at 1440px with every destination's accessible name", async () => {

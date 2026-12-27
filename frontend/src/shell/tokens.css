@@ -155,12 +155,25 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
   --composer-bg: var(--shell-composer-bg) !important;
 }
 
-/* CHAT-LAYOUT-01: the shipped Thread Element's own max-width token is
- * 44rem (704px). The approved ChatGPT-shaped chat column is about 850px;
- * widen that one Element through its token, without changing the kit's
- * message or composer markup. */
+/* CHAT-LAYOUT-01 / I14: the shipped Thread Element's own max-width token is
+ * 44rem (704px); Home sets it through the token to about 750px, without
+ * changing the kit's message or composer markup. */
 .aui-root.aui-thread-root {
-  --thread-max-width: 52rem !important;
+  --thread-max-width: 47rem !important;
+}
+
+/* I14 thread type system: body 15px at 1.5, the action bar sits inside the 24px turn gap,
+ * and the status strip is 13px in the UI face. */
+.aui-root.aui-thread-root {
+  --aui-message-font-size: 0.9375rem;
+  --aui-message-line-height: 1.5;
+  --aui-message-action-bar-overlap: 1.875rem;
+  /* Meta text in a thread (speaker, notes, tool lines) is 13px. */
+  --text-supporting: 0.8125rem;
+}
+[data-slot="status-footer"] {
+  --status-footer-font-size: 0.8125rem;
+  --status-footer-font-family: var(--font-sans);
 }
 
 /* CHAT-COMPOSER-01: ChatThread's shipped wrapper is flex-1, so make its
@@ -367,13 +380,9 @@ html:not(.light) body {
 }
 /* COLUMN-02 hover peek: the kit panel overlays the conversation without
  * moving it; the outer wrapper is positioned by ChatPage. */
-/* RAIL-01 conversation: assistant text sits on the surface at 15/24;
- * markdown headings at 22, 19 and 17; user messages are compact filled
+/* RAIL-01 conversation: text size comes from the I14 thread type tokens above;
+ * markdown headings at 20, 17 and 15; user messages are compact filled
  * bubbles at most 70% of the column. */
-[data-slot="chat-pane"] [data-slot="aui_assistant-message-content"] {
-  font-size: 0.875rem;
-  line-height: 1.375rem;
-}
 [data-slot="chat-pane"] [data-slot="aui_assistant-message-content"] h1 {
   font-size: 1.25rem;
   line-height: 1.75rem;
@@ -390,8 +399,6 @@ html:not(.light) body {
   max-width: min(560px, 100%);
   padding: 8px 14px;
   border-radius: 18px;
-  font-size: 0.875rem;
-  line-height: 1.375rem;
   background: var(--shell-user-bubble);
 }
 

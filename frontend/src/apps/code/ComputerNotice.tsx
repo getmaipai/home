@@ -12,7 +12,7 @@ export function ComputerNotice({ level, quiet = false }: { level?: "look" | "fol
   const [dismissed, setDismissed] = useState(quiet && wasDismissed());
   if (dismissed) return null;
   // `quiet`: inside a coding chat the notice is one small muted line at the start of the thread, never a centered paragraph.
-  return <div data-slot="code-computer-notice" className={quiet ? "flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1 text-supporting text-muted-foreground" : "mx-auto flex max-w-(--thread-max-width,44rem) flex-col gap-1 px-4 py-1 text-center text-supporting text-muted-foreground"}>
+  return <div data-slot="code-computer-notice" className={quiet ? "flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 py-1 text-supporting text-muted-foreground" : "mx-auto flex max-w-(--thread-max-width,44rem) flex-col gap-1 px-4 py-1 text-center text-supporting text-muted-foreground"}>
     <div className={quiet ? "flex min-w-0 flex-1 basis-60 flex-col gap-1" : "contents"}>
     {level === "machine" ? <p>{i18n._({ id: "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own.", message: "Whole machine: no sandbox. The agent can read, change and delete anything this account can, and reach the internet. Each command asks first. Stop ends what the agent started, not programs it set to run on their own." })}</p> : null}
     <p>{i18n._({ id: "Admins can see who ran which commands on this computer, command text included.", message: "Admins can see who ran which commands on this computer, command text included." })}</p>
