@@ -5,6 +5,7 @@
     "shell/useSideChat.tsx": 1,
     "lib/fitAsk.ts": 1,
     "lib/useHubMutation.ts": 1,
+    "lib/voice/sttDictationAdapter.ts": 1,
     "dev/i18n-codemod.fixture.tsx": 1,
     "apps/chat/chatActionBar.tsx": 2,
     "apps/chat/composerAddMenu.tsx": 1,
