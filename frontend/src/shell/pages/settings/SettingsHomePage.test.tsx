@@ -105,3 +105,18 @@ test("an empty {} attention reply renders the calm empty state", async () => {
   const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings"]}><Routes><Route path="settings" element={<SettingsHomePage person={makePerson("owner")} />} /></Routes></MemoryRouter>);
   expect(await view.findByText("Everything is fine.")).toBeTruthy();
 });
+
+test("the Settings home search finds a setting that lives inside a page", async () => {
+  const view = open("owner");
+  fireEvent.change(await view.findByRole("searchbox", { name: "Find a setting" }), { target: { value: "backup key saved" } });
+  expect(await view.findByText("Backup key saved")).toBeTruthy();
+  expect(view.queryByText("No settings match that search.")).toBeNull();
+  expect(view.queryByRole("heading", { name: /Needs attention/ })).toBeNull();
+});
+
+test("the Settings home search never shows a child a household setting", async () => {
+  const view = open("child");
+  fireEvent.change(await view.findByRole("searchbox", { name: "Find a setting" }), { target: { value: "backup key saved" } });
+  expect(await view.findByText("No settings match that search.")).toBeTruthy();
+  expect(view.queryByText("Backup key saved")).toBeNull();
+});

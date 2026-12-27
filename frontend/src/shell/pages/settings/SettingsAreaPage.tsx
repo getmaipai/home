@@ -6,14 +6,13 @@ import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { NotFoundPage } from "@/shell/pages/NotFoundPage";
 import { movedSettingsTarget } from "@/shell/pages/settings/settingsRedirects";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 import { Empty, EmptyDescription, EmptyHeader } from "@maipai/ui/src/dashboard/components/ui/empty";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { Progress } from "@maipai/ui/src/primitives/Progress";
 import { SettingsShell } from "@maipai/ui/src/settings/SettingsShell";
 import { SettingsRenderer } from "@maipai/ui/src/settings/SettingsRenderer";
-import { searchSettings, type ScopedValues } from "@maipai/ui/src/settings/searchSettings";
 import {
   areaAllows,
   audienceAllows,
@@ -23,7 +22,6 @@ import {
   resolveHref,
   visibleGroups,
   visibleTabs,
-  type Scope,
   type SettingsAreaDef,
   type SettingsViewer,
 } from "@maipai/ui/src/settings/settingsAudience";
@@ -31,11 +29,12 @@ import { api, type DeviceInfo, type Roster } from "@/lib/api";
 import "@/shell/pages/settings/settingsTokens.css";
 import { settingsArea, settingsPath } from "@/shell/pages/settings/settingsAreas";
 import { usePackageAreas } from "@/shell/pages/settings/packageAreas";
-import { SettingsSectionContent, beforeSettingChange } from "@/shell/pages/settings/SettingsSectionContent";
+import { SettingsSearchResults } from "@/shell/pages/settings/SettingsSearchResults";
+import { SettingsSectionContent } from "@/shell/pages/settings/SettingsSectionContent";
 import { SettingsView } from "@/shell/pages/settings/settingsViews";
 import { CodingAdminSettings } from "@/apps/settings/CodingSettings";
 import { AssistantKeysSettings } from "@/apps/settings/AssistantKeysSettings";
-import { baseViewer, packageAreaKeySet, scopeValueFor, visibleRegistry } from "@/shell/pages/settings/settingsViewer";
+import { baseViewer, packageAreaKeySet, visibleRegistry } from "@/shell/pages/settings/settingsViewer";
 import { isMinor } from "@/lib/audience";
 import { useSettingsCapabilities } from "@/shell/pages/settings/useSettingsCapabilities";
 import { confirmRouteLeave } from "@/shell/routeLeaveGuard";
@@ -101,17 +100,6 @@ export function SettingsAreaPage({ person, onPersonChange }: { person: Roster; o
   return <SettingsAreaBody key={area.id} area={area} packageAreas={packageAreas} person={person} onPersonChange={onPersonChange} packageArea={area.id !== "settings" && area.id !== "clock"} />;
 }
 
-function scopesOf(area: SettingsAreaDef, viewer: SettingsViewer): Scope[] {
-  const scopes = new Set<Scope>();
-  for (const section of area.sections) {
-    for (const card of section.cards ?? []) if (card.scope) scopes.add(card.scope);
-    for (const page of section.pages ?? []) for (const card of page.cards ?? []) if (card.scope) scopes.add(card.scope);
-  }
-  // An adult may only load the household scope from an admin-visible page.
-  if (viewer.role !== "owner" && viewer.role !== "admin") scopes.delete("household");
-  return [...scopes];
-}
-
 function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageArea }: { area: SettingsAreaDef; packageAreas: readonly SettingsAreaDef[]; person: Roster; onPersonChange: () => void | Promise<void>; packageArea: boolean }) {
   const routeParams = useParams();
   const sectionId = packageArea ? routeParams.detailId : routeParams.section;
@@ -134,15 +122,6 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const registry = registryQuery.data
     ? visibleRegistry(registryQuery.data, viewer.band, expertPage ? registryQuery.data.filter((key) => key.level === "expert").filter((key) => sectionId === "privacy-memory" ? ["person.security", "household.ai_developer"].includes(key.lives_in) : ["household.network_port", "household.ai_developer", "media.budget"].includes(key.lives_in)).map((key) => key.key) : [], packageKeys)
     : undefined;
-
-  const scopes = scopesOf(area, viewer);
-  const valueQueries = useQueries({
-    queries: scopes.map((scope) => ({
-      queryKey: ["settings-values", scopeValueFor(scope, person.id)],
-      queryFn: () => api.settingsValues(scopeValueFor(scope, person.id)),
-      enabled: query.trim().length > 0,
-    })),
-  });
 
   const policyViewer: SettingsViewer = useMemo(() => ({ ...viewer, role: person.role === "owner" ? "admin" : viewer.role, capabilities: ready ? capabilities : [] }), [viewer, person.role, ready, capabilities]);
   const groups = registry ? visibleGroups(area, policyViewer, registry, "home") : [];
@@ -208,43 +187,10 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   if (!sectionId && !desktop && !first && area.id !== "settings") return <Navigate to={settingsPath("account", undefined, undefined, "profile")} replace />;
 
   const focusKey = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : undefined;
-  const values: ScopedValues = {};
-  scopes.forEach((scope, index) => { const data = valueQueries[index]?.data; if (data) values[scope] = data; });
-
   let content: ReactNode = null;
   if (query.trim()) {
-    // The kit searches a section's own cards, so the cards of each page this viewer may open are searched with them.
-    const searchable: SettingsAreaDef = { ...area, sections: area.sections.map((section) => ({ ...section, cards: [...(section.cards ?? []), ...(section.pages ?? []).filter((page) => audienceAllows(policyViewer, page)).flatMap((page) => page.cards ?? [])] })) };
-    const results = searchSettings(searchable, registry, values, viewer, query, { honouredBy: "home" });
-    const byCrumb = new Map<string, typeof results>();
-    for (const result of results) byCrumb.set(result.breadcrumb, [...(byCrumb.get(result.breadcrumb) ?? []), result]);
-    content = results.length === 0
-      ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyDescription>{i18n._({ id: "No settings match that search.", message: "No settings match that search." })}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )
-      : (
-        <div className="flex min-w-0 flex-col gap-14">
-          {[...byCrumb.entries()].map(([crumb, rows]) => {
-            const def = rows[0]!.setting.def;
-            return (
-              <SettingsRenderer
-                key={`${crumb}:${def.scope}:${def.lives_in}`}
-                scope={def.scope}
-                scopeValue={scopeValueFor(def.scope, person.id)}
-                honouredBy="home"
-                only={[def.lives_in]}
-                includeKeys={rows.map((row) => row.setting.def.key)}
-                titleOverrides={{ [def.lives_in]: crumb }}
-                beforeChange={beforeSettingChange}
-              />
-            );
-          })}
-        </div>
-      );
+    content = <SettingsSearchResults area={area} person={person} registry={registry} viewer={viewer} policyViewer={policyViewer} query={query}
+      noMatch={<Empty><EmptyHeader><EmptyDescription>{i18n._({ id: "No settings match that search.", message: "No settings match that search." })}</EmptyDescription></EmptyHeader></Empty>} />;
   } else if (active) {
     content = activePage
       // Coding access draws its own admin cards, and the assistant keys sit with it.

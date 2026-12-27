@@ -11,7 +11,12 @@ import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
 import { settingsPath } from "@/shell/pages/settings/settingsAreas";
-import { baseViewer } from "@/shell/pages/settings/settingsViewer";
+import { baseViewer, packageAreaKeySet, visibleRegistry } from "@/shell/pages/settings/settingsViewer";
+import { usePackageAreas } from "@/shell/pages/settings/packageAreas";
+import { useSettingsCapabilities } from "@/shell/pages/settings/useSettingsCapabilities";
+import { SettingsSearchResults } from "@/shell/pages/settings/SettingsSearchResults";
+import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
+import { Empty, EmptyDescription, EmptyHeader } from "@maipai/ui/src/dashboard/components/ui/empty";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { settingsArea } from "@/shell/pages/settings/settingsAreas";
 import { Fragment, useState } from "react";
@@ -38,6 +43,14 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: meetsMinRole(person.role, "adult") });
   const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role, capabilities: codingAccess.data?.allowed === true ? ["coding.allowed_for_me"] : [] };
   const area = settingsArea("settings") ?? emptyArea;
+  // The search looks inside the pages too, so it needs what the area pages load; nothing is asked for until someone types.
+  const searching = query.trim().length > 0;
+  const registryQuery = useQuery<SettingsKey[]>({ queryKey: ["settings-registry"], queryFn: () => api.settingsRegistry(), staleTime: Infinity, enabled: searching });
+  const { areas: packageAreas } = usePackageAreas();
+  const { capabilities, ready } = useSettingsCapabilities(person, meetsMinRole(person.role, "adult"));
+  const searchViewer: SettingsViewer = { ...baseViewer(person), capabilities };
+  const policyViewer: SettingsViewer = { ...searchViewer, role: person.role === "owner" ? "admin" : searchViewer.role, capabilities: ready ? capabilities : [] };
+  const registry = searching && registryQuery.data ? visibleRegistry(registryQuery.data, searchViewer.band, [], packageAreaKeySet(packageAreas, registryQuery.data)) : undefined;
   const visibleSections = area.sections.filter((section) => sectionVisible(section, viewer));
   const shownGroups: Array<[string, typeof visibleSections]> = area.groups.map((group) => [
     group.label,
@@ -60,8 +73,8 @@ export function SettingsHomePage({ person }: { person: Roster }) {
     onNavigate={(to) => navigate(to.href)}
   >
     <div className="flex flex-col gap-6">
-      <header><p className="text-supporting text-muted-foreground">{isOwnerOrAdminRole(person.role) ? i18n._({ id: "{name}, {role} · checked just now", message: "{name}, {role} · checked just now", values: { name: person.display_name, role: person.role } }) : i18n._({ id: "{name} · checked just now", message: "{name} · checked just now", values: { name: person.display_name } })}</p></header>
-      <section aria-labelledby="settings-attention" className="flex flex-col gap-2">
+      {searching ? null : <header><p className="text-supporting text-muted-foreground">{isOwnerOrAdminRole(person.role) ? i18n._({ id: "{name}, {role} · checked just now", message: "{name}, {role} · checked just now", values: { name: person.display_name, role: person.role } }) : i18n._({ id: "{name} · checked just now", message: "{name} · checked just now", values: { name: person.display_name } })}</p></header>}
+      {searching ? null : <section aria-labelledby="settings-attention" className="flex flex-col gap-2">
         <PageHeading level={2}>{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: attentionItems.length } })}</PageHeading>
         <ItemGroup variant="card">
           {attention.isLoading ? null : attentionItems.length === 0
@@ -83,7 +96,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
         {hiddenAttentionCount > 0 || showAllAttention ? <Button variant="link" size="row" onClick={() => setShowAllAttention((shown) => !shown)}>{showAllAttention
           ? i18n._({ id: "Show fewer", message: "Show fewer" })
           : i18n._({ id: "Show {n} more", message: "Show {n} more", values: { n: hiddenAttentionCount } })}</Button> : null}
-      </section>
+      </section>}
       {shownGroups.map(([title, sections]) => sections.length ? <section key={title} className="flex flex-col gap-2"><PageHeading level={2}>{title}</PageHeading><ItemGroup variant="card" role="list" aria-label={title}>
         {sections.map((section, index) => {
           const states = [section.id, ...(ATTENTION_ROWS[section.id] ?? [])].flatMap((id) => rows[id] ?? []);
@@ -96,6 +109,8 @@ export function SettingsHomePage({ person }: { person: Roster }) {
           </Item>{index < sections.length - 1 ? <ItemSeparator variant="inset" /> : null}</Fragment>;
         })}
       </ItemGroup></section> : null)}
+      {registry && ready ? <SettingsSearchResults area={area} person={person} registry={registry} viewer={searchViewer} policyViewer={policyViewer} query={query}
+        noMatch={shownGroups.length ? null : <Empty><EmptyHeader><EmptyDescription>{i18n._({ id: "No settings match that search.", message: "No settings match that search." })}</EmptyDescription></EmptyHeader></Empty>} /> : null}
     </div>
   </SettingsShell>;
 }

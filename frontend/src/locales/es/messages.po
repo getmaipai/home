@@ -1214,7 +1214,7 @@ msgid "{n}M tokens"
 msgstr "{n} M de tokens"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:63
+#: src/shell/pages/settings/SettingsHomePage.tsx:76
 msgid "{name} · checked just now"
 msgstr ""
 
@@ -1544,7 +1544,7 @@ msgid "{name}, {role}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:63
+#: src/shell/pages/settings/SettingsHomePage.tsx:76
 msgid "{name}, {role} · checked just now"
 msgstr ""
 
@@ -4772,8 +4772,8 @@ msgid "An owner or admin can download it in Settings, AI and media, Offline book
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:83
-#: src/shell/pages/settings/SettingsAreaPage.tsx:96
+#: src/shell/pages/settings/SettingsAreaPage.tsx:82
+#: src/shell/pages/settings/SettingsAreaPage.tsx:95
 msgid "An owner or admin sets this."
 msgstr ""
 
@@ -5106,7 +5106,7 @@ msgid "Applies from the next step"
 msgstr "Se aplica en el siguiente paso"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:294
+#: src/shell/pages/settings/SettingsAreaPage.tsx:240
 msgid "Applies to everyone at home"
 msgstr ""
 
@@ -8018,7 +8018,7 @@ msgid "Checked {when}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:68
+#: src/shell/pages/settings/SettingsHomePage.tsx:81
 msgid "Checked just now."
 msgstr ""
 
@@ -15265,7 +15265,7 @@ msgid "Everything else"
 msgstr "Todo lo demás"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:68
+#: src/shell/pages/settings/SettingsHomePage.tsx:81
 msgid "Everything is fine."
 msgstr ""
 
@@ -15889,7 +15889,7 @@ msgid "Find"
 msgstr "Buscar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:55
+#: src/shell/pages/settings/SettingsHomePage.tsx:68
 msgid "Find a setting"
 msgstr ""
 
@@ -17966,7 +17966,7 @@ msgid "Hide done"
 msgstr "Ocultar hechos"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:77
+#: src/shell/pages/settings/SettingsHomePage.tsx:90
 msgid "Hide for a day"
 msgstr ""
 
@@ -23515,8 +23515,8 @@ msgid "Loading sessions"
 msgstr "Cargando sesiones"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:72
-#: src/shell/pages/settings/SettingsAreaPage.tsx:176
+#: src/shell/pages/settings/SettingsAreaPage.tsx:71
+#: src/shell/pages/settings/SettingsAreaPage.tsx:155
 #: src/shell/pages/settings/SettingsRenderer.tsx:207
 #, needs-review
 msgid "Loading settings"
@@ -26772,7 +26772,7 @@ msgid "Needs attention"
 msgstr "Requiere atención"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:65
+#: src/shell/pages/settings/SettingsHomePage.tsx:78
 msgid "Needs attention · {count}"
 msgstr ""
 
@@ -28059,7 +28059,8 @@ msgid "No sessions yet. Start one."
 msgstr "Aún no hay sesiones. Inicia una."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:225
+#: src/shell/pages/settings/SettingsAreaPage.tsx:193
+#: src/shell/pages/settings/SettingsHomePage.tsx:113
 #, needs-review
 msgid "No settings match that search."
 msgstr "Ningún ajuste coincide con esa búsqueda."
@@ -30487,8 +30488,8 @@ msgid "Open your coding chats"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:85
-#: src/shell/pages/settings/SettingsAreaPage.tsx:97
+#: src/shell/pages/settings/SettingsAreaPage.tsx:84
+#: src/shell/pages/settings/SettingsAreaPage.tsx:96
 #, needs-review
 msgid "Open your settings"
 msgstr "Abre tus ajustes"
@@ -30775,7 +30776,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:118
-#: src/shell/pages/settings/SettingsHomePage.tsx:53
+#: src/shell/pages/settings/SettingsHomePage.tsx:66
 #, needs-review
 msgid "Overview"
 msgstr "Resumen"
@@ -30969,7 +30970,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:216
-#: src/shell/pages/settings/SettingsAreaPage.tsx:202
+#: src/shell/pages/settings/SettingsAreaPage.tsx:181
 #: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/pages/SignInPage.tsx:111
 #, needs-review
@@ -31897,7 +31898,7 @@ msgid "Pin"
 msgstr "Fijar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:202
+#: src/shell/pages/settings/SettingsAreaPage.tsx:181
 #: src/shell/pages/settings/settingsViews.tsx:82
 #, needs-review
 msgid "PIN"
@@ -37559,7 +37560,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pageHeaderTitle.tsx:100
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
-#: src/shell/pages/settings/SettingsHomePage.tsx:55
+#: src/shell/pages/settings/SettingsHomePage.tsx:68
 #: src/shell/Routes.tsx:798
 #, needs-review
 msgid "Settings"
@@ -37757,7 +37758,7 @@ msgid "Show {count} up-to-date items"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:85
+#: src/shell/pages/settings/SettingsHomePage.tsx:98
 msgid "Show {n} more"
 msgstr ""
 
@@ -37854,7 +37855,7 @@ msgid "setting.music.artist_wikimedia.label"
 msgstr "Mostrar datos y fotos de Wikimedia"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:84
+#: src/shell/pages/settings/SettingsHomePage.tsx:97
 msgid "Show fewer"
 msgstr ""
 
@@ -38272,7 +38273,7 @@ msgid "Signed in. The list is up to date."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:202
+#: src/shell/pages/settings/SettingsAreaPage.tsx:181
 #: src/shell/pages/settings/settingsViews.tsx:85
 msgid "Signed-in devices"
 msgstr ""
@@ -38314,7 +38315,7 @@ msgid "Since"
 msgstr "Desde"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:74
+#: src/shell/pages/settings/SettingsHomePage.tsx:87
 msgid "Since {date}"
 msgstr ""
 
