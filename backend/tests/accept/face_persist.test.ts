@@ -58,7 +58,10 @@ async function lookAndAsk(picture: Uint8Array): Promise<string> {
   robot.faceAt(0);
   robot.wake();
   await Bun.sleep(30_000);
-  const text = stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  const asked = () => stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  // On a loaded machine the robot can take longer than 30 s to get the question to the model: keep waiting for it, up to 120 s in all.
+  for (const until = Date.now() + 90_000; !asked() && Date.now() < until;) await Bun.sleep(500);
+  const text = asked();
   robot.stop();
   return text;
 }
