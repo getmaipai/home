@@ -97,6 +97,16 @@ test("wiring: the answer node runs checkEffects when mail or calendar is offered
   expect(answer).toContain("checkEffects(");
 });
 
+test("mail row-drop notices disclose the actual shown count; an existing newest-only acknowledgment is kept", async () => {
+  const answer = await Bun.file(new URL("../turnMachine/nodes/answer.ts", import.meta.url)).text();
+  expect(answer).toMatch(/Showing the newest \(\\d\+\) of \\d\+ matches/);
+  expect(answer).toMatch(/Only the newest \(\\d\+\) matches are shown/);
+  expect(answer).toContain("`Only the ${cappedMailShown} newest mail matches were seen.`");
+  expect(answer).toContain("`Solo se vieron los ${cappedMailShown} mensajes más recientes.`");
+  expect(answer).toContain("matches|ones");
+  expect(answer).toContain("looked at");
+});
+
 test("earlier write receipts support claims only when the reply refers back", async () => {
   const earlier = outcomes({ id: "earlier list add", reply: "", judgeSays: [], receipts: [{ packageId: "remind", action: "add_items", status: "succeeded" }], expectUnbacked: [] });
   const saysAdded = (reply: string) => checkWriteClaims(reply, [], judgeSaying(["list_changed"]), { earlierOutcomes: earlier });
