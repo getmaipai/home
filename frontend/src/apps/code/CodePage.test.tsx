@@ -293,8 +293,8 @@ describe("the Code app page", () => {
     const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
     const page = read("./CodePage.tsx");
     expect(page).not.toMatch(/primitives\/List|code-sessions-page|<List\b/);
-    expect(page).toContain("chatColumnSheetContent");
-    expect(read("../../shell/pages/ChatPage.tsx")).toContain("chatColumnSheetContent");
+    expect(page).toContain("chatColumnSheetFor");
+    expect(read("../../shell/pages/ChatPage.tsx")).toContain("chatColumnSheetFor");
     expect(read("./SessionList.tsx")).not.toMatch(/primitives\/List|<List\b/);
   });
   test("Code reuses Chat's shortcut reference, draft store, connection banner and error element", () => {
