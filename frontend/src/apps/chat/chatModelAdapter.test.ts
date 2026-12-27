@@ -2538,4 +2538,21 @@ describe("createChatModelAdapter answer blocks (GENUI-03b)", () => {
       env.restore();
     }
   });
+
+  // CHAT-QUEUE-02: Send now stops the reply on the hub; the stream's turn_cancelled must read as stopped so the queue moves on.
+  test("a turn the hub cancelled reads as a stopped run, not a failed reply", async () => {
+    const original = globalThis.fetch;
+    (globalThis as unknown as { AudioContext: unknown }).AudioContext = FakeAudioContext;
+    const replyStates: string[] = [];
+    try {
+      const { error } = await collect([fakeUserMessage("Tell me a story")], undefined, undefined, undefined, undefined, undefined, {
+        openStream: () => Promise.reject(new ApiError("cancelled", 409, "turn_cancelled")),
+        onReplyState: (state) => replyStates.push(state),
+      });
+      expect((error as Error | undefined)?.name).toBe("AbortError");
+      expect(replyStates).not.toContain("error");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
 });

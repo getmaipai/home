@@ -43,6 +43,7 @@ import { suggestionsFor } from "@/shell/composer/modeSuggestions";
 import { GenerationLoader } from "@maipai/ui/src/elements/loading-state";
 import { MessageTiming, type TimingStat } from "@maipai/ui/src/elements/message-timing";
 import { QueuedChips } from "@/shell/QueuedChips";
+import { historyLoaded, noteQueueExtras, stopRunningReply, syncStoredQueue, takeReloadedQueue } from "@/apps/chat/chatQueueStore";
 import { StoppedRun } from "@maipai/ui/src/elements/stopped-run";
 import { ContextDisplay } from "@maipai/ui/src/elements/context-display";
 import { TaskCard } from "@maipai/ui/src/elements/task-card";
@@ -194,10 +195,12 @@ export function ChatComposerNotice() {
 /** The one queued-message chips component, at the ComposerQueue footer slot.
  * Removing a queued message places its text back into the kit composer,
  * where the person can edit and resend it. Queue state lives in the
- * assistant-ui runtime and is never written by this slot. */
+ * assistant-ui runtime; CHAT-QUEUE-02 keeps its words for a reload (chatQueueStore). */
 function ChatQueueRow() {
   const aui = useAui();
   const queue = useAuiState((s) => s.composer.queue);
+  const isRunning = useAuiState((s) => s.thread.isRunning);
+  const conversationId = useQueuePersistence();
   if (queue.length === 0) return null;
   const takeBack = (id: string) => {
     const item = queue.find((candidate) => candidate.id === id);
@@ -205,7 +208,37 @@ function ChatQueueRow() {
     aui.composer.queueItem({ id }).remove();
     aui.composer.setText(item.prompt);
   };
-  return <QueuedChips queued={queue.map((item) => ({ id: item.id, text: item.prompt }))} onCancel={takeBack} onEdit={(item) => takeBack(item.id)} />;
+  // Send now: the chosen message goes to the front, then the hub stops the running reply (what arrived stays in the thread).
+  const sendNow = (id: string) => {
+    const front = queue[0];
+    if (front && front.id !== id) aui.composer.queueItem({ id }).move({ insertBefore: front.id });
+    stopRunningReply(conversationId!);
+  };
+  return <QueuedChips queued={queue.map((item) => ({ id: item.id, text: item.prompt }))} onCancel={takeBack} onSendNow={isRunning && conversationId ? sendNow : undefined} onEdit={(item) => takeBack(item.id)} />;
+}
+
+/** Keeps this chat's waiting messages across a reload and sends the ones a reload left, once the history is on screen. */
+function useQueuePersistence(): string | undefined {
+  const aui = useAui();
+  const person = useContext(WakeWordPersonContext)?.id;
+  const temporary = useContext(TemporaryChatContext).on;
+  const conversationId = useAuiState((s) => s.threadListItem.remoteId);
+  const queue = useAuiState((s) => s.composer.queue);
+  const ready = useAuiState((s) => !s.thread.isLoading && s.thread.capabilities.queue && s.thread.voice === undefined);
+  const attached = useAuiState((s) => s.composer.attachments.length > 0 || s.composer.quote !== undefined);
+  const lastMessageId = useAuiState((s) => s.thread.messages.at(-1)?.id);
+  const skipped = useRef(new Set<string>());
+  useEffect(() => { if (attached) noteQueueExtras(); }, [attached]);
+  useEffect(() => {
+    if (!person || temporary || !conversationId || !ready || !historyLoaded(conversationId)) return;
+    for (const text of takeReloadedQueue(conversationId, person)) aui.thread().append({ role: "user", content: [{ type: "text", text }] });
+  }, [aui, person, temporary, conversationId, ready, lastMessageId]);
+  useEffect(() => {
+    if (person && !temporary && conversationId) syncStoredQueue(conversationId, person, queue, skipped.current);
+  }, [person, temporary, conversationId, queue]);
+  // A message that went straight out consumed the file or quote itself, so the next queued one is plain again.
+  useEffect(() => { noteQueueExtras(false); }, [lastMessageId]);
+  return conversationId;
 }
 
 /** The ComposerQueue footer slot holds activity Elements and queued messages. */

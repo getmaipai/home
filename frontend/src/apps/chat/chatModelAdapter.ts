@@ -12,6 +12,7 @@ import { splitReadyChunks } from "@/lib/sentenceChunker";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import { TurnStreamEvent as ToolTurnStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 import { messageText } from "@/apps/chat/chatMessageText";
+import { forgetDispatched, noteRunningTurn, noteTurnEnded } from "@/apps/chat/chatQueueStore";
 import { stagedDocumentPayload, stagedAudioFile, clearStagedAudioFile, stagedVideoFile, clearStagedVideoFile, clearStagedImageAttachment } from "@/apps/chat/localImageAttachmentAdapter";
 import { textWithAnswerParts } from "@/apps/chat/chatAnswerBlocks";
 import { toolCallPart } from "@/apps/chat/chatToolCallPart";
@@ -453,12 +454,17 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
         if ((abortSignal.reason as { detach?: unknown } | undefined)?.detach === false && resumeTurnId) void api.cancelTurn(resumeTurnId).catch(() => undefined);
       }, { once: true });
       deps.onReplyState?.("waiting");
+      let queueConversationId: string | undefined;
       try {
         let conversationId = await deps.getConversationId?.();
         // STT-SMARTTURN-01: a confirmed speculative run is resumed from its first event with `confirm`; the server releases the held turn.
         const speculation = spokenTurn ? deps.consumeSpeculation?.() : undefined;
         if (speculation) { resumeToken = speculation.resumeToken; resumeTurnId = speculation.turnId; conversationId = speculation.conversationId; }
-        if (conversationId) await deps.resumeConversationIfClosed?.(conversationId);
+        if (conversationId) {
+          queueConversationId = conversationId;
+          if (lastMessage?.role === "user") forgetDispatched(conversationId, messageText(lastMessage));
+          await deps.resumeConversationIfClosed?.(conversationId);
+        }
         const temporary = deps.consumeTemporary?.();
         const imageParts: { id: string; name: string; width: number; height: number; media_type: string }[] = [];
         const audioParts: { id: string; name: string; media_type: string; duration_ms?: number }[] = [];
@@ -627,6 +633,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
             conversationId = event.conversation_id;
             resumeToken = event.resume_token;
             resumeTurnId = event.turn_id;
+            noteRunningTurn(queueConversationId ?? event.conversation_id, event.turn_id);
             deps.onTurnId?.(event.turn_id);
             answeredBy = event.answered_by;
             if (deps.activeTurnRef) deps.activeTurnRef.current = { turnId: event.turn_id, heardVisibleEnd: () => scheduler.heardVisibleEndFine() };
@@ -1014,6 +1021,13 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           deps.onSpeakingChange?.(false); // stop() never fires onEnded itself
           throw new DOMException("The run was stopped.", "AbortError");
         }
+        if (e instanceof ApiError && e.code === "turn_cancelled") {
+          if (deps.activeTurnRef && deps.activeTurnRef.current?.turnId === resumeTurnId) deps.activeTurnRef.current = null;
+          deps.onReplyState?.("idle");
+          scheduler.stop();
+          deps.onSpeakingChange?.(false);
+          throw new DOMException("The run was stopped.", "AbortError");
+        }
         if (deps.activeTurnRef && deps.activeTurnRef.current?.turnId === resumeTurnId) deps.activeTurnRef.current = null;
         // FORM-CHAT-WEB-01 (S6): a refused form Submit (409 ask_stale, 400 invalid_input, a route
         // failure) is shown by the form's own destructive error, never by the chat's error line.
@@ -1069,6 +1083,8 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
               : i18n._({ id: "That did not send. Try again.", message: "That did not send. Try again." });
         const code = e instanceof ChatTurnError && e.code === REPLY_CUT_OFF_CODE ? REPLY_CUT_OFF_CODE : hubDown ? "hub_unreachable" : e instanceof ApiError ? e.code ?? "unavailable" : "client_unreachable";
         throw new ChatTurnError(message, code, resumeTurnId, code === "safety_refused" ? crisisSupport : undefined);
+      } finally {
+        if (queueConversationId) noteTurnEnded(queueConversationId, resumeTurnId ?? "");
       }
     },
   };
