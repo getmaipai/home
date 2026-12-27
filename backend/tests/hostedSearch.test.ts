@@ -10,7 +10,7 @@ import { resetDb } from "./reset-db";
 import { TestClient } from "./client";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
-import { createHost, __resetSearchCacheForTests, __resetSearchRotationForTests, __resetSearxngEnginesCacheForTests } from "@/lib/packageHost";
+import { createHost, householdSearch, __resetSearchCacheForTests, __resetSearchRotationForTests, __resetSearxngEnginesCacheForTests } from "@/lib/packageHost";
 import { HOSTED_SEARCH_KEY_SETTING, __setHostedSearchEndpointForTests } from "@/lib/hostedSearch";
 import { setHouseholdSettingValue, setValue, resetValue } from "@/lib/settings";
 import { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
@@ -191,5 +191,20 @@ describe("hosted search on the privacy list (THIN-4H)", () => {
     const found = platformConnections().find((c) => c.id === "platform:hosted-search");
     expect(found?.destination ?? JSON.stringify(found)).toContain("api.search.brave.com");
     expect(JSON.stringify(found)).not.toContain(SECRET);
+  });
+});
+
+describe("householdSearch is the websearch tool's own search", () => {
+  test("an adult and a child get the same answer and the same gates through both doors", async () => {
+    const adult = await owner();
+    setHouseholdSettingValue(HOSTED_SEARCH_KEY_SETTING, SECRET);
+    for (const actor of [adult, member("Sprout", "child")]) {
+      __resetSearchCacheForTests();
+      const viaTool = (await search(actor)) as { rows: { title: string }[] };
+      __resetSearchCacheForTests();
+      const direct = (await householdSearch({ actor, args: { query: "node.js runtime" } })) as { rows: { title: string }[] };
+      expect(direct.rows.map((row) => row.title)).toEqual(viaTool.rows.map((row) => row.title));
+    }
+    expect(providerHits).toHaveLength(2); // the adult twice; the child never reaches the hosted provider by either door
   });
 });
