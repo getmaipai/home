@@ -15,14 +15,14 @@ interface FakeOptions {
 }
 
 interface FakeState {
-  searchCriteria: unknown;
+  searchCriteria: unknown[];
   downloads: { part: string; maxBytes?: number }[];
   fetchRequests: { uids: number[]; req: readonly string[] }[];
   loggedOut: boolean;
 }
 
 function makeFake(opts: FakeOptions = {}): { fake: ImapLike; state: FakeState } {
-  const state: FakeState = { searchCriteria: undefined, downloads: [], fetchRequests: [], loggedOut: false };
+  const state: FakeState = { searchCriteria: [], downloads: [], fetchRequests: [], loggedOut: false };
   const defaultMessage = (uid: number): ImapFetchedMessage => ({
     uid,
     envelope: {
@@ -40,7 +40,7 @@ function makeFake(opts: FakeOptions = {}): { fake: ImapLike; state: FakeState } 
       return {};
     },
     async search(_name, criteria, _opts) {
-      state.searchCriteria = criteria;
+      state.searchCriteria.push(criteria);
       return opts.uids ?? [];
     },
     async fetch(_name, uids, req, _opts) {
@@ -115,9 +115,31 @@ describe("imap adapter", () => {
     const rows = await session.search({ from: "Novaa" });
     expect(rows[0]?.from).toContain("Nová Vale");
     expect(rows[0]?.matchedName).toBe("novaa");
-    expect(state.fetchRequests.some((request) => request.req.includes("BODYSTRUCTURE") === false && request.uids.length === 300)).toBe(true);
+    expect(state.fetchRequests.some((request) => request.req.includes("BODYSTRUCTURE") === false && request.uids.length === 301)).toBe(true);
     expect(state.downloads).toHaveLength(0);
     void originalSearch;
+    await session.close();
+  });
+
+  test("sender scan searches 90 days in 500-header batches and keeps fuzzy names beside server hits", async () => {
+    const now = new Date();
+    const { fake, state } = makeFake({
+      message: (uid) => ({ uid, envelope: { from: [{ name: uid === 301 ? "Nová Vale" : "Other Sender", address: uid === 1 ? "wanted@example.com" : `other-${uid}@example.com` }], subject: `message ${uid}`, date: new Date(now.getTime() - 86400000) } }),
+    });
+    let calls = 0;
+    fake.search = async (_name, criteria) => {
+      state.searchCriteria.push(criteria);
+      return ++calls === 1 ? [1] : Array.from({ length: 1200 }, (_, i) => i + 1);
+    };
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    const rows = await session.search({ from: "Novaa" });
+    expect(rows.some((row) => row.id === "u8d" && row.matchedName === "novaa")).toBe(true);
+    const localCriteria = state.searchCriteria.find((criteria) => (criteria as { since?: unknown }).since !== undefined) as { since: Date };
+    expect(localCriteria.since).toBeInstanceOf(Date);
+    const cutoff = localCriteria.since;
+    expect(Date.now() - cutoff.getTime()).toBeGreaterThanOrEqual(90 * 86400000 - 1000);
+    expect(state.fetchRequests.filter((request) => request.req.length === 2)).toHaveLength(3);
+    expect(state.fetchRequests.filter((request) => request.req.length === 2).map((request) => request.uids.length)).toEqual([500, 500, 200]);
     await session.close();
   });
 

@@ -288,7 +288,8 @@ function decodeImapRowId(id: string): number | undefined {
 }
 
 const MAX_ROW_COUNT = 50;
-const LOCAL_SENDER_SCAN_MAX = 300;
+const LOCAL_SENDER_SCAN_MAX = 3000;
+const LOCAL_SENDER_SCAN_BATCH = 500;
 const LOCAL_SENDER_SCAN_DAYS = 90;
 const MAX_RECIPIENTS = 10;
 const MAX_ATTACHMENT_NAME = 120;
@@ -521,10 +522,15 @@ export function openImapSession(
             rowByUid.set(uid, row);
           }
           if (q.from && !q.subject && !q.text && !preset.searchDialect) {
-            const allUids = await client.search("INBOX", {}, { all: true });
-            const scanUids = [...allUids].sort((a, b) => b - a).slice(0, LOCAL_SENDER_SCAN_MAX);
-            const scan = scanUids.length ? await client.fetch("INBOX", scanUids, ["ENVELOPE", "FLAGS"], { uid: true }) : new Map<number, ImapFetchedMessage>();
             const cutoff = Date.now() - LOCAL_SENDER_SCAN_DAYS * 24 * 60 * 60 * 1000;
+            const allUids = await client.search("INBOX", { since: new Date(cutoff) }, { all: true });
+            const scanUids = [...allUids].sort((a, b) => b - a).slice(0, LOCAL_SENDER_SCAN_MAX);
+            const scan = new Map<number, ImapFetchedMessage>();
+            for (let offset = 0; offset < scanUids.length; offset += LOCAL_SENDER_SCAN_BATCH) {
+              const batch = scanUids.slice(offset, offset + LOCAL_SENDER_SCAN_BATCH);
+              const fetchedBatch = await client.fetch("INBOX", batch, ["ENVELOPE", "FLAGS"], { uid: true });
+              for (const [uid, message] of fetchedBatch) scan.set(uid, message);
+            }
             for (const uid of scanUids) {
               const msg = scan.get(uid);
               const env = msg?.envelope ?? {};
