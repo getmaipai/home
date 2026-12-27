@@ -11,6 +11,19 @@ import { flowErrorText } from "@/shell/pages/companionFlow/errors";
 /** HOME-10: the earlier saves of this skill (all of them), a read-only look at one, and Restore, which saves the old text as a new version so nothing is lost. */
 const historyKey = (id: string) => ["runtime-skills", id, "versions"] as const;
 
+/** Undo for a correction said in chat: restores the text from just before the latest save. */
+export function useUndoCorrection(skillId: string | null, corrected: boolean, onRestored: (skill: RuntimeSkillDetail) => void, onError: (message: string) => void) {
+  const client = useQueryClient();
+  const list = useQuery({ queryKey: historyKey(skillId ?? ""), queryFn: () => api.runtimeSkillVersions(skillId!), enabled: skillId !== null && corrected, retry: false });
+  const previous = Array.isArray(list.data?.versions) ? list.data.versions[0] : undefined;
+  const undo = useMutation({
+    mutationFn: () => api.restoreRuntimeSkillVersion(skillId!, previous!.id),
+    onSuccess: async (skill) => { onError(""); onRestored(skill); await client.invalidateQueries({ queryKey: ["runtime-skills"] }); },
+    onError: (e) => onError(flowErrorText(e)),
+  });
+  return { ready: previous !== undefined && !undo.isPending, run: () => undo.mutate() };
+}
+
 export function RuntimeSkillHistory({ skillId, onRestored }: { skillId: string; onRestored: (skill: RuntimeSkillDetail) => void }) {
   const client = useQueryClient();
   const list = useQuery({ queryKey: historyKey(skillId), queryFn: () => api.runtimeSkillVersions(skillId), retry: false });

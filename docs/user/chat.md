@@ -47,6 +47,8 @@ Open **Settings**, **Chat and AI**, then the **Skills** tab to see the skills Ma
 
 A skill you write can use another one: put `@` and its name in the instructions, with dashes for spaces, such as `@calm-tone`. MaiPai then reads both. It only reads skills the person asking may use. If there is no skill by that name, saving tells you so.
 
+You can also correct MaiPai in the chat. If a reply used a skill you wrote and you say something like "next time keep it shorter", MaiPai can add that line to your skill. The skill then shows **Changed from a correction in chat**, with **Undo this change**. Only the person who wrote a skill can change it this way. Nothing is added from a temporary chat, or from a chat where MaiPai has read web pages or your accounts. On a home where many tools are turned on, saved skills may not be offered in an adult's chat.
+
 ## Save a draft
 
 If you type in a saved chat and leave before sending, Chat keeps your draft on this device. Open that chat again and choose **Restore** to put the text back, or **Discard** to remove it. Sending the message clears the draft. Drafts are not saved in Incognito.

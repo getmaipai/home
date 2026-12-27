@@ -152223,6 +152223,10 @@
                           },
                           "updated_by": {
                             "type": "string"
+                          },
+                          "correction": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -152233,7 +152237,8 @@
                           "child_allowed",
                           "can_edit",
                           "updated_at",
-                          "updated_by"
+                          "updated_by",
+                          "correction"
                         ]
                       }
                     },
@@ -152402,6 +152407,10 @@
                     "updated_by": {
                       "type": "string"
                     },
+                    "correction": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "instructions": {
                       "type": "string"
                     }
@@ -152415,6 +152424,7 @@
                     "can_edit",
                     "updated_at",
                     "updated_by",
+                    "correction",
                     "instructions"
                   ]
                 }
@@ -152672,6 +152682,10 @@
                     "updated_by": {
                       "type": "string"
                     },
+                    "correction": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "instructions": {
                       "type": "string"
                     }
@@ -152685,6 +152699,7 @@
                     "can_edit",
                     "updated_at",
                     "updated_by",
+                    "correction",
                     "instructions"
                   ]
                 }
@@ -152832,6 +152847,10 @@
                     "updated_by": {
                       "type": "string"
                     },
+                    "correction": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "instructions": {
                       "type": "string"
                     }
@@ -152845,6 +152864,7 @@
                     "can_edit",
                     "updated_at",
                     "updated_by",
+                    "correction",
                     "instructions"
                   ]
                 }
@@ -153313,6 +153333,10 @@
                     "updated_by": {
                       "type": "string"
                     },
+                    "correction": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "instructions": {
                       "type": "string"
                     }
@@ -153326,6 +153350,7 @@
                     "can_edit",
                     "updated_at",
                     "updated_by",
+                    "correction",
                     "instructions"
                   ]
                 }

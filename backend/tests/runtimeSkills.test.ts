@@ -87,7 +87,7 @@ describe("create, list and roles", () => {
     expect(res.status).toBe(200);
     const { id } = (await res.json()) as { id: string };
     const stored = getRuntimeSkill(id)!;
-    expect(Object.keys(stored).sort()).toEqual(["child_allowed", "created_at", "id", "instructions", "name", "owner_id", "scope", "updated_at", "updated_by", "when_to_use"]);
+    expect(Object.keys(stored).sort()).toEqual(["child_allowed", "correction", "created_at", "id", "instructions", "name", "owner_id", "scope", "updated_at", "updated_by", "when_to_use"]);
   });
 });
 

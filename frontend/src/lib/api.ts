@@ -830,7 +830,7 @@ export interface TourProgressRecord {
 }
 
 // HOME-10: a skill a person wrote in Settings > Skills (backend/src/routes/runtimeSkills.ts). Instructions only.
-export interface RuntimeSkillRow { id: string; name: string; when_to_use: string; scope: "personal" | "household"; child_allowed: boolean; can_edit: boolean; updated_at: string; updated_by: string }
+export interface RuntimeSkillRow { id: string; name: string; when_to_use: string; scope: "personal" | "household"; child_allowed: boolean; can_edit: boolean; updated_at: string; updated_by: string; correction: string | null }
 export interface RuntimeSkillDetail extends RuntimeSkillRow { instructions: string }
 export interface RuntimeSkillInput { name: string; when_to_use: string; instructions: string; scope: "personal" | "household"; child_allowed: boolean }
 export interface RuntimeSkillLimits { name_max: number; when_max: number; instructions_max: number }

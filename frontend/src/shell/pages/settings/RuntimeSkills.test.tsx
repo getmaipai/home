@@ -11,7 +11,7 @@ const screen = new Proxy({}, { get: (_target, key) => (...args: unknown[]) => (w
 afterEach(() => { cleanup(); Object.assign(api, originals); });
 
 const person = (role: string) => ({ id: "person-1", display_name: "Nova", role } as unknown as Roster);
-const row = (over: Record<string, unknown> = {}) => ({ id: "rs-aaaa1111", name: "Bedtime story", when_to_use: "When asked for a bedtime story", scope: "personal" as "personal" | "household", child_allowed: false, can_edit: true, updated_at: "2026-12-01T10:00:00Z", updated_by: "Nova", ...over });
+const row = (over: Record<string, unknown> = {}) => ({ id: "rs-aaaa1111", name: "Bedtime story", when_to_use: "When asked for a bedtime story", scope: "personal" as "personal" | "household", child_allowed: false, can_edit: true, updated_at: "2026-12-01T10:00:00Z", updated_by: "Nova", correction: null as string | null, ...over });
 const detail = (over: Record<string, unknown> = {}) => ({ ...row(), instructions: "Keep it calm.", ...over });
 const rowAs = (over: Record<string, unknown>) => row(over) as ReturnType<typeof row>;
 const press = async (name: string | RegExp) => { await act(async () => { fireEvent.click(screen.getByRole("button", { name })); }); };
@@ -143,6 +143,19 @@ describe("RuntimeSkillsSection", () => {
     expect(content.querySelector(":scope > [data-slot=dialog-body]")).toBeTruthy();
     const box = screen.getByLabelText("Instructions") as HTMLTextAreaElement;
     expect(box.style.getPropertyValue("--textarea-min-rows")).toBe("8");
+  });
+  test("a correction from chat shows on the list and the skill, and Undo restores the text before it", async () => {
+    const restored: string[] = [];
+    api.runtimeSkills = async () => ({ skills: [rowAs({ correction: "Keep it shorter." })], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });
+    api.runtimeSkill = async () => detail({ correction: "Keep it shorter." }) as never;
+    api.runtimeSkillVersions = async () => ({ versions: [{ id: "sv-1", saved_at: "2026-11-30T09:00:00Z", by_name: "Nova", name: "Bedtime story" }], kept: 20 });
+    api.restoreRuntimeSkillVersion = async (_id, versionId) => { restored.push(versionId); return detail() as never; };
+    const view = renderWithQueryClient(<RuntimeSkillsSection person={person("adult")} />);
+    await view.findByText("Changed from chat");
+    await press("Edit Bedtime story");
+    expect(await screen.findByText("Keep it shorter.")).toBeTruthy();
+    await press("Undo this change");
+    await waitFor(() => expect(restored).toEqual(["sv-1"]));
   });
   test("a household skill someone else wrote has no Edit button", async () => {
     api.runtimeSkills = async () => ({ skills: [rowAs({ scope: "household", can_edit: false })], limits: { name_max: 60, when_max: 200, instructions_max: 4000 } });

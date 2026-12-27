@@ -50789,3 +50789,18 @@ msgstr "Zinc"
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 msgid "Zones (comma separated)"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:66
+msgid "Changed from a correction in chat"
+msgstr "Cambiada por una corrección en el chat"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:137
+msgid "Changed from chat"
+msgstr "Cambiada desde el chat"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/RuntimeSkills.tsx:68
+msgid "Undo this change"
+msgstr "Deshacer este cambio"
