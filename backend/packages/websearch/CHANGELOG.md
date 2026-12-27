@@ -2,6 +2,12 @@
 
 All notable changes to the Web Search package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.5]
+
+### Added
+
+- The search can be told what is being looked up (a film or show, music, a book, a product), so the matching source is asked first.
+
 ## [0.3.4] - 2026-12-09
 
 ### Changed
