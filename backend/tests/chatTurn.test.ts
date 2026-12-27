@@ -291,6 +291,8 @@ describe("runTurnNextStream()", () => {
   });
 
   test("CHAT-PARITY-04 continues from the last stable answer as one new sibling model call", async () => {
+    // This test counts the reply's own model calls; the background mention check is a separate one.
+    setHouseholdSettingValue("chat.mention_lookup", false);
     const { actor } = await owner();
     __resetLlmSupervisorForTests();
     const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");

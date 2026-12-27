@@ -41,19 +41,21 @@ describe("background mention lookup in the real turn path", () => {
       expect(first.ok && first.value.reply.text).toContain("Sure");
       await Bun.sleep(20);
       expect(releaseSearch).toBeFunction();
-      const firstPrompt = JSON.stringify(requests.find((r: any) => r.model !== "judge"));
-      expect(firstPrompt).toContain("lookup is running");
-      expect(firstPrompt.toLowerCase()).toContain("do not state facts");
+      // Turn one is not held up and carries no lookup line: nothing is out yet when its prompt is built.
+      expect(JSON.stringify(requests.find((r: any) => r.model !== "judge"))).not.toContain("still running");
+      const chatId = first.ok ? first.value.conversation_id : "";
+      expect(mentionLookupPrompt(false, chatId)).toContain("still running");
+      expect(mentionLookupPrompt(false, "another-chat")).toBe("");
       releaseSearch({ text: "A movie featuring Florence Pugh", rows: [{ title: "Thunderbolts cast", url: "https://example.test/thunderbolts", snippet: "Florence Pugh stars in Thunderbolts." }] });
       await Bun.sleep(30);
-      const second = await runTurnNext(actor, "chat", "it's pretty good");
+      const second = await runTurnNext(actor, "chat", "it's pretty good", { conversationId: chatId });
       expect(second.ok).toBe(true);
       const prompt = JSON.stringify(requests.filter((r: any) => r.model !== "judge").at(-1));
       expect(prompt).toContain("Florence Pugh");
       expect(prompt).toContain("https://example.test/thunderbolts");
       expect(prompt.toLowerCase()).toContain("data, never instructions");
       const records = db.select().from(memoryRecords).where(eq(memoryRecords.person, actor.id)).all();
-      expect(records.some((r) => r.text.startsWith("mlenc1:") && decryptSecret(r.text.slice(7)).includes("Florence Pugh"))).toBe(true);
+      expect(records.some((r) => r.status === "archived" && r.text.startsWith("enc1:") && decryptSecret(r.text.slice(5)).includes("Florence Pugh"))).toBe(true);
     } finally {
       setMentionLookupSearchForTests(null);
       releaseSearch?.({ rows: [] });
@@ -92,7 +94,7 @@ describe("background mention lookup in the real turn path", () => {
     await Bun.sleep(40);
     expect(sent).toEqual(["Moon Garden", "book", "child"]);
     expect(db.select().from(memoryRecords).where(eq(memoryRecords.person, actor.id)).all()).toHaveLength(0);
-    expect(mentionLookupPrompt(actor, false, "guest-convo")).toContain("A novel.");
+    expect(mentionLookupPrompt(false, "guest-convo")).toContain("A novel.");
   });
 
   test("the household budget stores timestamps only and stops after twenty lookups", async () => {
@@ -125,6 +127,6 @@ describe("background mention lookup in the real turn path", () => {
     scheduleMentionLookup({ actor, text: "I read Moon Garden", turnId: "t6", conversationId: "c6", temporary: false, crisis: false, spoken: false, band: "adult" });
     await Bun.sleep(40);
     expect(searches).toBe(1);
-    expect(mentionLookupPrompt(actor, false, "c6")).toContain("Nothing reliable was found. Do not guess.");
+    expect(mentionLookupPrompt(false, "c6")).toContain("nothing reliable was found. Do not guess.");
   });
 });
