@@ -21,6 +21,7 @@ test("the composer shows the suggestion greyed, Right Arrow accepts it and typin
   const view = renderWithQueryClient(<MemoryRouter><CodeThread state={state} messages={messages as never} tiers={["standard"] as CodeTier[]} onTier={() => {}} onSend={async () => {}} onStop={() => {}} tree={[] as TreeEntry[]} /></MemoryRouter>);
   const field = () => view.getByRole("textbox", { name: "Message input" }) as HTMLTextAreaElement;
   await waitFor(() => expect(field().placeholder).toBe("Run the tests"), { timeout: 10_000 });
+  expect(view.queryByRole("button", { name: "Run the tests" })).toBeNull();
   fireEvent.keyDown(field(), { key: "ArrowRight" });
   await waitFor(() => expect(field().value).toBe("Run the tests"));
   fireEvent.change(field(), { target: { value: "" } });
