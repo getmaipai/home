@@ -23,6 +23,8 @@ function fetchQuery(tokens: readonly string[]): Record<string, unknown> {
         query.bodyStructure = true;
         break;
       default: {
+        const body = /^BODY:([^:]+):(\d+)$/.exec(token);
+        if (body) { const bodyParts = (query.bodyParts ??= []) as Array<{ key: string; maxLength: number }>; bodyParts.push({ key: body[1]!, maxLength: Number(body[2]) }); break; }
         const fields = /^BODY\.PEEK\[HEADER\.FIELDS \(([^)]*)\)\]$/.exec(token)?.[1];
         // An unknown token would come back empty and read as "no such header": fail instead.
         if (!fields) throw new Error(`unsupported fetch item ${token}`);
@@ -57,6 +59,7 @@ function toMessage(msg: FetchMessageObject): ImapFetchedMessage {
   if (msg.envelope !== undefined) out.envelope = msg.envelope;
   if (msg.flags !== undefined) out.flags = [...msg.flags];
   if (msg.bodyStructure !== undefined) out.bodyStructure = [toBodyNode(msg.bodyStructure)];
+  if (msg.bodyParts !== undefined) out.bodyParts = new Map([...msg.bodyParts].map(([key, value]) => [key, Buffer.from(value)]));
   if (msg.headers !== undefined) out.headers = msg.headers;
   return out;
 }

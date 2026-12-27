@@ -27,7 +27,7 @@ import {
 } from "./mailSession";
 import { gmailRawQuery } from "./google";
 import { imapFlowClient } from "./imapFlowClient";
-import { mailIndexComplete, mailIndexPath, openMailIndex, searchMailIndex, syncMailIndex, type MailIndexKey } from "./mailIndex";
+import { mailIndexComplete, mailIndexPath, mailIndexTextComplete, openMailIndex, searchMailIndex, syncMailIndex, type MailIndexKey } from "./mailIndex";
 import { existsSync } from "node:fs";
 
 const activeMailIndexSyncs = new Map<string, Promise<void>>();
@@ -129,6 +129,7 @@ export interface ImapEnvelope {
   from?: unknown;
   subject?: unknown;
   date?: unknown;
+  messageId?: unknown;
 }
 
 export interface ImapFetchedMessage {
@@ -136,6 +137,7 @@ export interface ImapFetchedMessage {
   envelope?: ImapEnvelope;
   flags?: readonly string[];
   bodyStructure?: ImapBodyNode[];
+  bodyParts?: Map<string, Buffer>;
   /** Raw bytes of a BODY.PEEK[HEADER.FIELDS (...)] fetch; absent unless headers were fetched. */
   headers?: Buffer | string;
 }
@@ -474,10 +476,13 @@ export function openImapSession(
           const cutoff = Date.now() - 90 * 86400000;
           const oldRange = (q.since !== undefined && Date.parse(q.since) < cutoff) || (q.before !== undefined && Date.parse(q.before) < cutoff);
           let copyBuilding = false;
+          let textBuilding = false;
           if (mailIndex && !oldRange) {
             copyBuilding = !mailIndexComplete(mailIndex);
             if (copyBuilding) startBackgroundSync();
-            if (mailIndexComplete(mailIndex)) {
+            textBuilding = !!q.text && mailIndexComplete(mailIndex) && !mailIndexTextComplete(mailIndex);
+            if (textBuilding) startBackgroundSync();
+            if (mailIndexComplete(mailIndex) && !textBuilding) {
               const found = searchMailIndex(mailIndex, q);
               const indexedRows = found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
               return Object.assign(indexedRows, { searchNote: found.corrections.length ? `Corrected ${found.corrections.join(", ")}.` : undefined });
@@ -487,7 +492,7 @@ export function openImapSession(
           const newestFirst = [...new Set(uids)].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
           const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
           const rows: MailSearchRows = [] as unknown as MailSearchRows;
-          if (copyBuilding) rows.searchNote = "The local mail copy is still building; this search used the server.";
+          if (copyBuilding || textBuilding) rows.searchNote = textBuilding ? "The local mail copy is still adding message text; this search used the server." : "The local mail copy is still building; this search used the server.";
           for (const uid of newestFirst) {
             const msg = fetched.get(uid); const env = msg?.envelope ?? {}; const first = Array.isArray(env.from) ? env.from[0] : env.from;
             const rawAddress = first && typeof first === "object" ? (first as { address?: unknown }).address : undefined;
