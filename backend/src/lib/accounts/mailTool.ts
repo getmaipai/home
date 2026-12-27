@@ -363,6 +363,10 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     if (rows === undefined) { rows = new Map<string, MailRow>(); stubs.set(key, rows); }
     try {
       if (input.action === "search") {
+        console.debug(`[mail] search fields=${["from", "subject", "text", "since", "before"].filter((field) => {
+          const value = input[field as keyof typeof input];
+          return typeof value === "string" ? value.trim().length > 0 : value !== undefined && value !== null;
+        }).join(",")}`);
         // The schema allows a longer subject now that drafts carry one; the search criterion stays cut at 80.
         const query: MailSearch = { from: input.from, subject: input.subject?.slice(0, FIELD_MAX), text: input.text, since: input.since, before: input.before, unread: input.unread };
         const found = (await session.search(query)).slice(0, SEARCH_ROWS_MAX);

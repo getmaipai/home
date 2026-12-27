@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { accountReadOnlyTools, hasSuccessfulAccountRead, isAllowedAccountReadCall } from "./accountReadFollowup";
+import { accountReadFollowupMustEnd, accountReadOnlyTools, hasSuccessfulAccountRead, isAllowedAccountReadCall, mailSearchFields } from "./accountReadFollowup";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 
 const outcome = (packageId: string, action: string, status: ToolExecutionOutcome["status"] = "succeeded"): ToolExecutionOutcome => ({
@@ -25,5 +25,17 @@ describe("read-only account follow-up", () => {
   test("retry rounds after an account read keep only account read tools", () => {
     const tools = [{ id: "mail" }, { id: "calendar" }, { id: "websearch" }, { id: "remind" }, { id: "assistant" }];
     expect(accountReadOnlyTools(tools).map((tool) => tool.id)).toEqual(["mail", "calendar"]);
+  });
+
+  test("a refused repeat or budget call ends account searching", () => {
+    for (const errorCode of ["loop_refused", "loop_ended", "search_budget"]) {
+      expect(accountReadFollowupMustEnd([outcome("mail", "search"), { ...outcome("mail", "search", "failed"), errorCode }])).toBe(true);
+    }
+    expect(accountReadFollowupMustEnd([outcome("mail", "search", "failed")])).toBe(false);
+  });
+
+  test("three mail searches end the follow-up and diagnostics expose field names only", () => {
+    expect(accountReadFollowupMustEnd([outcome("mail", "search"), outcome("mail", "search"), outcome("mail", "search")])).toBe(true);
+    expect(mailSearchFields({ from: "a@b.test", subject: "private subject", text: "secret", since: "2026-01-01", before: "2026-02-01" })).toEqual(["from", "subject", "text", "since", "before"]);
   });
 });

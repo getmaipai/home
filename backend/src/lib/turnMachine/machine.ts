@@ -29,7 +29,7 @@ import { outputGateNode, type OutputGateOutput } from "./nodes/outputGate";
 import { planFor } from "@/lib/register";
 import { outcomeText } from "@/lib/turnContext";
 import { webSearchToolDeadlineMs } from "@/lib/webSearchBudget";
-import { hasSuccessfulAccountRead } from "./accountReadFollowup";
+import { accountReadFollowupMustEnd, hasSuccessfulAccountRead } from "./accountReadFollowup";
 
 const IMPL_VERSION = "1";
 
@@ -174,7 +174,7 @@ export const turnMachine = setup({
         deadlineFor(input, modelNodeDeadlineMs(input.turnState)),
         input.turnState,
         input.abortSignal,
-        { utterance: input.turnState.utterance, toolsAllowed: input.turnState.budget.model_transitions && input.roundsUsed < input.turnState.budget.rounds && !researchNoNewRound(input.turnState), roundsUsed: input.roundsUsed, retry: retryRound(input), notAvailable: input.notAvailableDropped === true },
+        { utterance: input.turnState.utterance, toolsAllowed: input.turnState.budget.model_transitions && input.roundsUsed < input.turnState.budget.rounds && !researchNoNewRound(input.turnState) && !accountReadFollowupMustEnd(input.turnState.outcomes), roundsUsed: input.roundsUsed, retry: retryRound(input), notAvailable: input.notAvailableDropped === true },
         modelNode,
       ),
     ),
