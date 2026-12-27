@@ -1011,10 +1011,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/diskPlan.ts` | shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting, freeBytesAt |
 | `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, tikaCommand |
 | `backend/src/lib/documentMediaTypes.ts` | DOCUMENT_MEDIA_TYPES, isDocumentMediaType |
-| `backend/src/lib/duplexDeps.ts` | splitSentences, partnerNameFor, makeDuplexDeps |
+| `backend/src/lib/duplexDeps.ts` | splitSentences, partnerNameFor, runTargetSearch, makeDuplexDeps |
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
-| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isVisualSeekRequest, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
+| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isVisualSeekRequest, isNamedLookRequest, isLookRequest, isSleepRequest, yawFromBearing |
 | `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence, framesOf |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
 | `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, reportTurn |
@@ -1740,7 +1740,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels |
 | `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, NEW_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset |
-| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, mergeDuplicatePlaces |
+| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, rememberedThingBearing |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
 | `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, __resetRoomsForTests, redirectCurrentPlace, currentPlace, pendingQuestion, noteFinishedSurvey |
 | `backend/src/lib/placeSurvey.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256, __resetSurveysForTests, clearPlaceCandidate, __setSurveyDepsForTests, acceptSurveyFrame |
