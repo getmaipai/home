@@ -16,6 +16,7 @@ import { TestClient } from "../../tests/client";
 import { resetDb } from "../../tests/reset-db";
 import type { PersonRow } from "@/types";
 import { __setCameraFetchForTests } from "@/lib/perception/cameraSource";
+import { __recordWhereSighting, __resetWhereIsForTests } from "@/lib/whereIs";
 
 const geometry = { hfov_deg: 60, vfov_deg: 45, yaw_min_deg: -160, yaw_max_deg: 160, pitch_min_deg: -30, pitch_max_deg: 30 };
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
@@ -145,6 +146,7 @@ test("phase2 any word reaches the Stack find path through the duplex runtime", a
   const { person, deviceId, robot } = await setup();
   let finds = 0;
   const deps = makeDuplexDeps(person, undefined, deviceId, undefined, {
+    look: async () => [{ label: "dog", score: .95, box: [.48, .48, .52, .52] }],
     find: async (_jpeg, queries) => { finds++; expect(queries).toContain("lamp"); return { state: "ok", objects: [{ query: "lamp", score: .9, box: [.48, .48, .52, .52] }] }; },
   });
   deps.setGeometry?.({ ...geometry, yaw_min_deg: 0, yaw_max_deg: 0 });
@@ -158,19 +160,26 @@ test("phase2 any word reaches the Stack find path through the duplex runtime", a
   expect(finds).toBeGreaterThan(0);
 });
 
-test("phase4 robot voice tries where-is then the real duplex find path", async () => {
+test("phase4 robot voice answers recent dog sightings without moving, then aims when unknown", async () => {
   const { person, deviceId, robot } = await setup();
-  __setCameraFetchForTests(async () => new Response(jpeg, { headers: { "content-type": "image/jpeg" } }));
+  let cameraFetches = 0;
+  __setCameraFetchForTests(async () => { cameraFetches++; return new Response(jpeg, { headers: { "content-type": "image/jpeg" } }); });
   const deps = makeDuplexDeps(person, undefined, deviceId, undefined, {
-    look: async () => [{ label: "tv", score: .95, box: [.48, .48, .52, .52] }],
-    find: async (_jpeg, queries) => { expect(queries).toContain("tv"); return { state: "ok", objects: [{ query: "tv", score: .95, box: [.48, .48, .52, .52] }] }; },
+    look: async () => [{ label: "dog", score: .95, box: [.48, .48, .52, .52] }],
+    find: async (_jpeg, queries) => ({ state: "ok", objects: [{ query: queries[0]!, score: .95, box: [.48, .48, .52, .52] }] }),
   });
   deps.setGeometry?.({ ...geometry, yaw_min_deg: 0, yaw_max_deg: 0 });
-  const result = deps.searchTarget?.("where is the TV?", async (message) => {
+  const aim = async (message: any) => {
     if (!(message instanceof Uint8Array) && message.type === "command" && message.name === "aim") {
       await robot.postBytes(`/api/devices/me/vision?purpose=find&aim_id=${message.aim_id}&yaw=0&pitch=0&body_yaw=0&settled=1`, jpeg, "image/jpeg");
     }
-  }, () => false, () => {});
-  expect(await result).toBe("Found it.");
-  __setCameraFetchForTests(null);
+  };
+  __recordWhereSighting("dog", "camera.den");
+  let aims = 0;
+  expect(await deps.searchTarget?.("where's the dog", async (message) => { if (!(message instanceof Uint8Array) && message.type === "command" && message.name === "aim") aims++; await aim(message); }, () => false, () => {})).toBe("I see the dog in the camera now.");
+  expect(aims).toBe(0); expect(cameraFetches).toBe(0);
+  __resetWhereIsForTests();
+  expect(await deps.searchTarget?.("where's the dog", async (message) => { if (!(message instanceof Uint8Array) && message.type === "command" && message.name === "aim") aims++; await aim(message); }, () => false, () => {})).toBe("Found it.");
+  expect(aims).toBeGreaterThan(0);
+  __setCameraFetchForTests(null); __resetWhereIsForTests();
 });
