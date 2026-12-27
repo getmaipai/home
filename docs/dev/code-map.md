@@ -291,7 +291,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
 | `frontend/src/apps/settings/CodingComputers.tsx` | CodingComputers |
 | `frontend/src/apps/settings/CodingNetworkLine.tsx` | CodingNetworkLine |
-| `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingKeysSettings |
+| `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingSetup, CodingKeysSettings |
 | `frontend/src/apps/settings/CommandsSection.tsx` | CommandsSection |
 | `frontend/src/apps/settings/ComputersAdmin.tsx` | ComputersAdmin |
 | `frontend/src/apps/settings/ConnectedAccounts.tsx` | ConnectedAccountsSettings |
@@ -1969,7 +1969,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/settingsMediaMigration.ts` | OLD_PICTURE_ADULT_KEY, OLD_VIDEO_ADULT_KEY, NEW_ADULT_STYLES_KEY, OLD_PICTURE_QUALITY_KEY, OLD_VIDEO_QUALITY_KEY, mappedMediaSettings |
 | `backend/src/lib/settingsMinorSnapshot.ts` | EASE_SETTING_KEYS, ALARM_SETTING_KEYS, CHILD_VISIBLE_SETTING_KEYS, TEEN_VISIBLE_SETTING_KEYS, minorVisibleSettingKeys |
 | `backend/src/lib/settingsRegistry.ts` | PLACE_SETTINGS_KEYS, getRegistry, registerStoredHouseholdReader, isRetiredKey, getRegistryKey, __reloadRegistryForTests |
-| `backend/src/lib/settingsSubPages.ts` | HOME_SUB_PAGES |
+| `backend/src/lib/settingsSubPages.ts` | HOME_SUB_PAGES, applyHomeAreaLayout |
 | `backend/src/lib/setupChecklist.ts` | SETUP_CHECKLIST_ITEMS, checklistFromFacts, getSetupChecklist |
 | `backend/src/lib/setupJobsState.ts` | householdHasMinors, withFeatures, setupJobsFor |
 | `backend/src/lib/setupSearchAddress.ts` | SEARCH_ADDRESS_NOT_LOCAL, SEARCH_ADDRESS_NOT_AN_ADDRESS, parseSearchAddress |
