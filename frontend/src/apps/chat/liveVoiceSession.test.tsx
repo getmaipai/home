@@ -21,6 +21,7 @@ import type { MicCaptureHandle, MicCaptureOptions } from "@/lib/voice/mic-captur
 import type { SentenceSpeechScheduler } from "@/lib/sentenceSpeechScheduler";
 import { api } from "@/lib/api";
 import { resetVoiceInterruptedTurns, wasVoiceInterrupted } from "@/apps/chat/voiceInterrupted";
+import * as sessionMachine from "@/apps/chat/voiceSessionMachine";
 
 afterEach(() => { cleanup(); resetVoiceInterruptedTurns(); });
 
@@ -185,6 +186,16 @@ describe("live voice session", () => {
     expect(socketConnections).toEqual([0, 1]);
     expect(onProblem).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  test("the call's mode, reconnect and idle close are stepped by the session machine", async () => {
+    const step = spyOn(sessionMachine, "nextSessionState");
+    const onOpenChange = mock();
+    render(<Harness open onOpenChange={onOpenChange} isSpeaking={false} speakingEndedAt={0} fixture={(connection) => connection === 1 ? [{ delayMs: 0, message: { t: "ready" } }] : []} sentTexts={[]} dropConnections={[0]} retryDelays={[0, 5]} idleCloseMs={30} />);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    const seen = step.mock.calls.map((call) => call[1].t);
+    for (const event of ["connection_error", "ready", "idle_elapsed"] as const) expect(seen).toContain(event);
+    step.mockRestore();
   });
 
   test("a drop while Home speaks reconnects without cutting the reply", async () => {
