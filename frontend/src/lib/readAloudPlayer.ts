@@ -88,7 +88,8 @@ function playSentence(sentence: string, signal: AbortSignal, voice?: string, cli
     { once: true },
   );
 
-  return { done, pause, resume };
+  const progress = () => (audio && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.currentTime / audio.duration : undefined);
+  return { done, pause, resume, progress };
 }
 
 export const sentencePlayer: SentencePlayer = { load: loadSentence, play: playSentence };

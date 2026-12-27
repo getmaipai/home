@@ -5097,7 +5097,7 @@ msgid "Applied."
 msgstr "Aplicado."
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:66
+#: src/shell/ChatWorkspaceFooter.tsx:67
 msgid "Applies from the next step"
 msgstr "Se aplica en el siguiente paso"
 
@@ -9747,7 +9747,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:528
+#: src/apps/code/CodeThread.tsx:533
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversación."
 
@@ -17977,7 +17977,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:27
+#: src/shell/ChatWorkspaceFooter.tsx:28
 msgid "Hide status"
 msgstr "Ocultar estado"
 
@@ -27100,7 +27100,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:409
 #: src/apps/chat/chatHeaderBar.tsx:488
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:569
+#: src/apps/code/CodeThread.tsx:574
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -32050,8 +32050,8 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
-#: src/apps/chat/ChatThread.tsx:424
-#: src/apps/code/CodeThread.tsx:576
+#: src/apps/chat/ChatThread.tsx:426
+#: src/apps/code/CodeThread.tsx:581
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -32060,7 +32060,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:575
+#: src/apps/code/CodeThread.tsx:580
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} de {total}"
 
@@ -37964,7 +37964,7 @@ msgid "Show sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:27
+#: src/shell/ChatWorkspaceFooter.tsx:28
 msgid "Show status"
 msgstr "Mostrar estado"
 
@@ -40953,9 +40953,9 @@ msgid "Task"
 msgstr "Tarea"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:422
-#: src/apps/chat/ChatThread.tsx:423
-#: src/apps/code/CodeThread.tsx:574
+#: src/apps/chat/ChatThread.tsx:424
+#: src/apps/chat/ChatThread.tsx:425
+#: src/apps/code/CodeThread.tsx:579
 msgid "Task list"
 msgstr ""
 
@@ -44565,7 +44565,7 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:60
+#: src/shell/composer/ComposerPicker.tsx:61
 msgid "This session stays with {name}"
 msgstr "Esta sesión se queda con {name}"
 
@@ -45616,6 +45616,12 @@ msgstr ""
 #, needs-review
 msgid "Turn trace"
 msgstr "Trazado de turnos"
+
+#. js-lingui-explicit-id
+#: src/apps/chat/ChatThread.tsx:416
+#: src/apps/code/CodeThread.tsx:583
+msgid "Turned into text on your home's own computer."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/QuietSavingOffNotice.tsx:11
@@ -48750,13 +48756,13 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:57
+#: src/shell/composer/ComposerPicker.tsx:58
 #: src/shell/composer/PhoneMetaRow.tsx:23
 msgid "Who answers"
 msgstr "Quién responde"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:55
+#: src/shell/composer/ComposerPicker.tsx:56
 msgid "Who answers: {name}"
 msgstr "Responde: {name}"
 

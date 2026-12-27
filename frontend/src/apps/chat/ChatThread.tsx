@@ -413,6 +413,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
           components={{
             ...THREAD_SLOTS,
             composerSuggestion: true,
+            dictationNote: i18n._({ id: "Turned into text on your home's own computer.", message: "Turned into text on your home's own computer." }),
             ToolFallback: BoundToolFallbackGuard,
             composerNoticeLayout: "wrap",
             // CHAT-COMPOSER-SLOT-01: the notice line is always there, empty or not.

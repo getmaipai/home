@@ -4662,7 +4662,7 @@ msgid "Applied."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:66
+#: src/shell/ChatWorkspaceFooter.tsx:67
 msgid "Applies from the next step"
 msgstr "Vale a partir do próximo passo"
 
@@ -8936,7 +8936,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversa"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:528
+#: src/apps/code/CodeThread.tsx:533
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversa."
 
@@ -16514,7 +16514,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:27
+#: src/shell/ChatWorkspaceFooter.tsx:28
 msgid "Hide status"
 msgstr "Ocultar status"
 
@@ -24864,7 +24864,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:409
 #: src/apps/chat/chatHeaderBar.tsx:488
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:569
+#: src/apps/code/CodeThread.tsx:574
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -29451,8 +29451,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
-#: src/apps/chat/ChatThread.tsx:424
-#: src/apps/code/CodeThread.tsx:576
+#: src/apps/chat/ChatThread.tsx:426
+#: src/apps/code/CodeThread.tsx:581
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -29461,7 +29461,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:575
+#: src/apps/code/CodeThread.tsx:580
 msgid "Plan {done} of {total}"
 msgstr "Plano {done} de {total}"
 
@@ -34901,7 +34901,7 @@ msgid "Show sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:27
+#: src/shell/ChatWorkspaceFooter.tsx:28
 msgid "Show status"
 msgstr "Mostrar status"
 
@@ -37668,9 +37668,9 @@ msgid "Task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:422
-#: src/apps/chat/ChatThread.tsx:423
-#: src/apps/code/CodeThread.tsx:574
+#: src/apps/chat/ChatThread.tsx:424
+#: src/apps/chat/ChatThread.tsx:425
+#: src/apps/code/CodeThread.tsx:579
 msgid "Task list"
 msgstr ""
 
@@ -41007,7 +41007,7 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:60
+#: src/shell/composer/ComposerPicker.tsx:61
 msgid "This session stays with {name}"
 msgstr "Esta sessão fica com {name}"
 
@@ -41969,6 +41969,12 @@ msgstr ""
 #: src/apps/chat/chatThreadSlots.tsx:422
 #: src/shell/Routes.tsx:369
 msgid "Turn trace"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/ChatThread.tsx:416
+#: src/apps/code/CodeThread.tsx:583
+msgid "Turned into text on your home's own computer."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -44854,13 +44860,13 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:57
+#: src/shell/composer/ComposerPicker.tsx:58
 #: src/shell/composer/PhoneMetaRow.tsx:23
 msgid "Who answers"
 msgstr "Quem responde"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:55
+#: src/shell/composer/ComposerPicker.tsx:56
 msgid "Who answers: {name}"
 msgstr "Quem responde: {name}"
 
