@@ -103,6 +103,8 @@ test("mail row-drop notices disclose the actual shown count; an existing newest-
   expect(answer).toMatch(/Only the newest \(\\d\+\) matches are shown/);
   expect(answer).toContain("`Only the ${cappedMailShown} newest mail matches were seen.`");
   expect(answer).toContain("`Solo se vieron los ${cappedMailShown} mensajes más recientes.`");
+  expect(answer).toContain("const addition = `\\n\\n${capLine}`");
+  expect(answer).toMatch(/streamGate\?\.push\(addition\);[\s\S]*replyText = `\$\{replyText\.trim\(\)\}\$\{addition\}`/);
   expect(answer).toContain("matches|ones");
   expect(answer).toContain("looked at");
 });

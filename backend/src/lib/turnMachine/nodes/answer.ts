@@ -341,7 +341,7 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       }).find((count): count is number => typeof count === "number");
       if (cappedMailShown !== undefined) {
         const capLine = notificationLanguage(resolveLocale(state.actor)) === "es" ? `Solo se vieron los ${cappedMailShown} mensajes más recientes.` : `Only the ${cappedMailShown} newest mail matches were seen.`;
-        const addition = ` ${capLine}`;
+        const addition = `\n\n${capLine}`;
         state.streamGate?.push(addition);
         replyText = `${replyText.trim()}${addition}`;
         state.effectCheckedText = replyText;
