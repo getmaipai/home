@@ -12,6 +12,10 @@ import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings, type ReadThin
 import type { ThingClass } from "@/lib/placeMatch";
 import { canonicalPlaceLabel, fixedFirstLabels } from "@/lib/placeLabels";
 import { setRobotBearingOffset } from "@/lib/findAim";
+import { recognize } from "@/lib/perception/recognize";
+import type { Geometry } from "@/lib/findThing";
+import { directionOf } from "@/lib/findThing";
+import { geometryOf } from "@/lib/robotGeometry";
 
 /** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
 export const PLACE_MODEL_ID = "image-tool-dinov2-base";
@@ -21,7 +25,6 @@ const MAX_FRAMES = 12;
 const SURVEY_TTL_MS = 10 * 60_000;
 const MAX_OPEN_SURVEYS = 8;
 /** The camera's horizontal field of view, used to turn where a thing sits in the picture into a bearing. */
-const HFOV_DEG = 70;
 const SAME_THING_DEG = 25;
 const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "cell phone"]);
 /** PLACE-06a: the classes a read may name. Each one gets its own box masked before the fingerprint. */
@@ -38,6 +41,8 @@ export interface SeenBox {
 export interface SurveyDeps {
   look(jpeg: Uint8Array): Promise<{ objects: SeenBox[] } | null>;
   fingerprint(jpeg: Uint8Array, options: { masks: number[][] }): Promise<{ vector: number[]; model_id: string; model_sha256: string } | null>;
+  geometry?(sourceId: string): Geometry | null;
+  recognize?(sourceId: string, jpeg: Uint8Array, yawDeg: number, pitchDeg: number): Promise<SeenBox[]>;
 }
 
 interface Pending {
@@ -106,8 +111,9 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   const existing = open.get(key);
   if (!existing && open.size >= MAX_OPEN_SURVEYS) return { ok: false, code: "too_many_surveys", error: "Too many surveys are open at once. Finish or wait for one to expire, then start again." };
   if (existing && existing.views.length >= MAX_FRAMES) return { ok: false, code: "too_many_frames", error: `A survey takes at most ${MAX_FRAMES} pictures. Finish this one and start another.` };
-  const look = await deps.look(input.jpeg);
-  const found = look?.objects ?? [];
+  const sourceId = `source-robot-${input.deviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
+  const geometry = geometryOf(input.deviceId) ?? deps.geometry?.(sourceId) ?? null;
+  const found = deps.recognize ? await deps.recognize(sourceId, input.jpeg, input.yawDeg, input.pitchDeg) : (await deps.look(input.jpeg))?.objects ?? [];
   // P3: people and screens are masked before the fingerprint, so neither shapes the place's vector.
   const masks = found.filter((one) => one.label === "person" || classOf(one.label) === "screen").map((one) => one.box);
   // PLACE-05 step 1: black out every person and screen box before the picture goes to the vision role. A picture that cannot be
@@ -125,14 +131,14 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   for (const one of read ?? []) if (one.class && READ_MASK_CLASSES.has(one.class) && one.box) masks.push(one.box);
   const print = await deps.fingerprint(input.jpeg, { masks });
   if (!print) return { ok: false, code: "stack_unavailable", error: "The Stack could not fingerprint this picture. Check that the Look part is installed, then survey again." };
-  const things: SurveyThing[] = found
+  const things: SurveyThing[] = geometry ? found
     .filter((one) => one.label !== "person")
-    .map((one) => ({ label: canonicalPlaceLabel(one.label), class: classForCanonicalLabel(one.label), bearing_deg: input.yawDeg + ((one.box[0]! + one.box[2]!) / 2 - 0.5) * HFOV_DEG, score: one.score, box: one.box }));
+    .map((one) => ({ label: canonicalPlaceLabel(one.label), class: classForCanonicalLabel(one.label), ...directionOf(one.box as [number, number, number, number], { yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, body_yaw_deg: 0, settled: true }, geometry), source_id: sourceId, score: one.score, box: one.box })) : [];
   const entry: Pending = existing ?? { deviceId: input.deviceId, views: [], things: [], expiresAt: now + SURVEY_TTL_MS };
   entry.views.push({ yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, light: input.light, model_id: print.model_id, model_sha256: print.model_sha256, vector: print.vector });
   for (const thing of things) {
     const same = entry.things.find((one) => one.label === thing.label && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG);
-    if (!same) entry.things.push({ label: thing.label, class: thing.class, bearing_deg: thing.bearing_deg });
+    if (!same) entry.things.push(thing);
   }
   if (read?.length) entry.things.splice(0, entry.things.length, ...mergeReadIntoThings(entry.things, read, boxesOf(things)));
   open.set(key, entry);
@@ -200,7 +206,8 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   for (const thing of survey.things) {
     if (!combined.things.some((one) => one.class === thing.class && canonicalPlaceLabel(one.label) === canonicalPlaceLabel(thing.label) && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG)) combined.things.push(thing);
   }
-  const id = createPlace({ name: nameFor(combined.things), views: combined.views, things: combined.things, now: input.now });
+  const id = createPlace({ name: nameFor(combined.things), views: [], things: [], now: input.now });
+  recordSighting(id, combined, input.now);
   if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
   // PLACE-05 step 2: a new place gets its lookups queued too, once its records exist.
   queueLookups(id, combined.things);
@@ -217,6 +224,17 @@ const asNumbers = (value: unknown): number[] | null => (Array.isArray(value) && 
 
 /** The real Stack: Look for the things and boxes, the place route for the fingerprint. A refusal or failure is a plain null. */
 export const stackDeps: SurveyDeps = {
+  geometry(sourceId) {
+    const deviceId = sourceId.replace(/^source-robot-/, "");
+    return geometryOf(deviceId);
+  },
+  async recognize(sourceId, jpeg, yawDeg, pitchDeg) {
+    const geometry = geometryOf(sourceId.replace(/^source-robot-/, "")) ?? this.geometry?.(sourceId) ?? null;
+    const result = await recognize({ source_id: sourceId, media: { kind: "inline" }, context: { surface: "robot", asker_id: null, want: ["objects"], deadline_ms: 5000, learn: false } }, jpeg, {
+      ...(geometry ? { geometry, pose: { yaw_deg: yawDeg, pitch_deg: pitchDeg, body_yaw_deg: 0, settled: true } } : {}),
+    });
+    return result.objects.filter((one) => one.box).map((one) => ({ label: one.label, score: one.score, box: one.box! }));
+  },
   async look(jpeg) {
     try {
       const form = new FormData();

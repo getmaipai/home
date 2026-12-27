@@ -28,9 +28,10 @@ import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
 import { currentPlace } from "@/lib/placeRoom";
-import { rememberedBearing, recordSighting } from "@/lib/placeMemory";
+import { rememberedBearing, rememberedElevation, recordSighting } from "@/lib/placeMemory";
 import { waitForFindPicture, robotBearingOffset } from "@/lib/findAim";
 import { findThing, parseFindTarget, type Geometry } from "@/lib/findThing";
+import { rememberGeometry } from "@/lib/robotGeometry";
 import { priorFor, requestUnknownPrior } from "@/lib/placeLabels";
 import { readRobotTvDirections } from "@/lib/robotTvDirection";
 import { learnedTvSnapshot } from "@/lib/robotTvLearning";
@@ -208,6 +209,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       shouldStop,
       now: Date.now,
       remembered: () => remembered === null ? null : remembered - offset,
+      rememberedPitch: () => current ? rememberedElevation(current.placeId, target) : null,
       hints: () => {
         const robotRadToYaw = (rad: number) => 90 - rad * 180 / Math.PI;
         const learned = learnedTvSnapshot().candidates.filter(([device]) => device === robotDeviceId).map(([, candidate]) => candidate.direction);
@@ -227,9 +229,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           return word === target ? "yes" as const : word === "none" || priorFor(target).rivals.includes(word ?? "") ? "no" as const : "unsure" as const;
         } catch { return "unsure" as const; }
       },
-      sighted: ({ bearing_deg, looked_deg }) => {
+      sighted: ({ bearing_deg, elevation_deg, looked_deg }) => {
         if (!current) return;
-        recordSighting(current.placeId, { views: [], things: bearing_deg === null ? [] : [{ label: target, class: "object", bearing_deg, box: null }] }, new Date().toISOString(), { offsetDeg: offset, looked: looked_deg, onlyLabels: [target] });
+        recordSighting(current.placeId, { views: [], things: bearing_deg === null ? [] : [{ label: target, class: "object", bearing_deg, elevation_deg, source_id: sourceId, box: null }] }, new Date().toISOString(), { offsetDeg: offset, looked: looked_deg, onlyLabels: [target] });
       },
     }).then((result) => result.line);
   } : undefined;
@@ -808,7 +810,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
-    ...(searchTarget ? { searchTarget, setGeometry: (value: Geometry) => { geometry = value; } } : {}),
+    ...(searchTarget ? { searchTarget, setGeometry: (value: Geometry) => { geometry = value; if (robotDeviceId) rememberGeometry(robotDeviceId, value); } } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }

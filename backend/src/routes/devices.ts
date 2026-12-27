@@ -23,6 +23,7 @@ import { acceptFrame, acceptSpeakingFrame, isJpeg, MAX_FRAME_BYTES, robotVisionM
 import { currentPlace } from "@/lib/placeRoom";
 import { deliver } from "@/lib/findAim";
 import { captureFindFrame, findCaptureArmed } from "@/lib/findCapture";
+import { noteOrdinaryPicture } from "@/lib/placeSighting";
 import { getStackClient } from "@/lib/stackEngine";
 import { clearSharedLook, noteSharedLook, sharedLookLine } from "@/lib/perception/sharedLook";
 import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
@@ -918,6 +919,9 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   if (!outcome.ok) {
     if (query.purpose === "shared_look") console.info(`[robot-vision] shared look: refused (${outcome.code}); the direction is kept, the thing looked at is not named`);
     return c.json({ error: outcome.error, code: outcome.code }, outcome.status);
+  }
+  if (query.yaw !== undefined && query.pitch !== undefined) {
+    void noteOrdinaryPicture(deviceId, bytes, { yaw_deg: query.yaw, pitch_deg: query.pitch, body_yaw_deg: query.body_yaw ?? 0, settled: query.settled === "1" || query.settled === "true" });
   }
   // HUM-86: a count and a direction only, never a label, a description or the picture.
   if (query.purpose === "shared_look") console.info(`[robot-vision] shared look: learned what was looked at (direction kept${sharedLookLine(deviceId) ? "" : ", nothing to say"}, picture dropped)`);

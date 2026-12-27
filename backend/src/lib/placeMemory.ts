@@ -38,6 +38,8 @@ export interface SurveyThing {
   label: string;
   class: ThingClass;
   bearing_deg: number;
+  elevation_deg?: number;
+  source_id?: string;
   brand?: string | null;
   model?: string | null;
   color?: string | null;
@@ -59,6 +61,8 @@ interface Detail {
   color: string | null;
   text: string | null;
   guesses: Guess[];
+  elevation_deg?: number;
+  source_id?: string;
 }
 
 const SOURCE = "survey";
@@ -75,7 +79,7 @@ function decode<T>(value: string): T | null {
 }
 
 function detailOf(thing: SurveyThing): Detail {
-  return { label: canonicalPlaceLabel(thing.label), brand: thing.brand ?? null, model: thing.model ?? null, color: thing.color ?? null, text: thing.text ?? null, guesses: thing.guesses ?? [] };
+  return { label: canonicalPlaceLabel(thing.label), brand: thing.brand ?? null, model: thing.model ?? null, color: thing.color ?? null, text: thing.text ?? null, guesses: thing.guesses ?? [], ...(thing.elevation_deg === undefined ? {} : { elevation_deg: thing.elevation_deg }), ...(thing.source_id === undefined ? {} : { source_id: thing.source_id }) };
 }
 
 function insertView(placeId: string, view: SurveyView, now: string): void {
@@ -196,6 +200,8 @@ export function recordSighting(placeId: string, survey: Survey, now: string, opt
         color: source?.color ?? previous.detail.color,
         text: source?.text ?? previous.detail.text,
         guesses: [...previous.detail.guesses, ...(source?.guesses ?? []).filter((guess) => !previous.detail.guesses.some((old) => old.statement === guess.statement))],
+        ...(source?.elevation_deg === undefined ? {} : { elevation_deg: source.elevation_deg }),
+        ...(source?.source_id === undefined ? {} : { source_id: source.source_id }),
       };
       db.update(placeLandmarks)
         .set({ stability: thing.stability, timesSeen: thing.times_seen, timesMissed: thing.times_missed, bearingDeg: thing.bearing_deg, ...(again ? { lastSeenAt: now } : {}), detailEncrypted: encode(detail), updatedAt: now, hlc: nextHlc() })
@@ -223,6 +229,17 @@ export function rememberedBearing(placeId: string, label: string): number | null
     return candidate.class === "object" && !!detail && canonicalPlaceLabel(detail.label) === wanted ? [{ at: candidate.lastSeenAt, bearing: candidate.bearingDeg }] : [];
   }).sort((a, b) => b.at.localeCompare(a.at));
   return matches[0]?.bearing ?? null;
+}
+
+/** Most recently observed pitch of an object, kept with its encrypted landmark detail. */
+export function rememberedElevation(placeId: string, label: string): number | null {
+  const wanted = canonicalPlaceLabel(label);
+  const rows = db.select().from(placeLandmarks).where(eq(placeLandmarks.placeId, placeId)).all();
+  const matches = rows.flatMap((candidate) => {
+    const detail = decode<Detail>(candidate.detailEncrypted);
+    return candidate.class === "object" && !!detail && canonicalPlaceLabel(detail.label) === wanted && detail.elevation_deg !== undefined ? [{ at: candidate.lastSeenAt, elevation: detail.elevation_deg }] : [];
+  }).sort((a, b) => b.at.localeCompare(a.at));
+  return matches[0]?.elevation ?? null;
 }
 
 function thingKey(detail: Detail, kind: ThingClass): string {

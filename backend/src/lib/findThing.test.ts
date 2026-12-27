@@ -192,3 +192,10 @@ test("phase2 verifier keeps searching after rejecting a weak candidate", async (
   expect(result.outcome).toBe("not_found");
   expect(verified).toBeGreaterThan(1);
 });
+
+test("phase3 elevation starts a remembered thing at its saved pitch", async () => {
+  const r = room([{ label: "tv", bearing: 40, elevation: 18 }], { remembered: 40, pitch: 0 });
+  const result = await findThing("tv", { ...r.deps, remembered: () => 40, rememberedPitch: () => 18 } as FindDeps);
+  expect(result.outcome).toBe("found");
+  expect(r.aims.some((aim) => aim.yaw_deg === 40 && aim.pitch_deg === 18)).toBe(true);
+});

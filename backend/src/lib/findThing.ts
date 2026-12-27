@@ -5,7 +5,7 @@ export type Pose = { yaw_deg: number; pitch_deg: number; body_yaw_deg: number; s
 export type Detection = { label: string; score: number; box: [number, number, number, number] };
 export type AimRequest = { yaw_deg?: number; pitch_deg?: number; max_deg_per_s: number; hold_s: number };
 export type AimResult = { jpeg: Uint8Array; pose: Pose; light?: "dark" | "dim" | "bright" } | { blocked: "held" | "lying" } | { none: true };
-export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[] | { detections: Detection[]; unavailable?: boolean }>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; hints?(): { heard?: number; near: number[]; away: number[] }; verify?(jpeg: Uint8Array, box: Detection["box"]): Promise<"yes" | "no" | "unsure">; sighted?(s: { bearing_deg: number | null; looked_deg: number[] }): void };
+export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[] | { detections: Detection[]; unavailable?: boolean }>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; rememberedPitch?(): number | null; hints?(): { heard?: number; near: number[]; away: number[] }; verify?(jpeg: Uint8Array, box: Detection["box"]): Promise<"yes" | "no" | "unsure">; sighted?(s: { bearing_deg: number | null; elevation_deg?: number; looked_deg: number[] }): void };
 export type FindOutcome = "found" | "unsure" | "not_found" | "stopped" | "blocked" | "no_picture" | "cannot";
 export type FindResult = { outcome: FindOutcome; line: string };
 
@@ -66,7 +66,7 @@ function spansCircle(centers: number[], hfov: number): boolean {
 export async function findThing(target: string, deps: FindDeps): Promise<FindResult> {
   const label = canonicalPlaceLabel(target).toLowerCase();
   const prior = priorFor(label);
-  const likelyPitch = prior.height === "floor" || prior.height === "low" ? 20 : prior.height === "high" ? -25 : 0;
+  let likelyPitch = prior.height === "floor" || prior.height === "low" ? 20 : prior.height === "high" ? -25 : 0;
   const start = deps.now();
   let current: Pose = { yaw_deg: 0, pitch_deg: 0, body_yaw_deg: 0, settled: true };
   let lookingSaid = false;
@@ -76,6 +76,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   const seenYaws: number[] = [];
   let allDark = true;
   let finalBearing: number | null = null;
+  let finalElevation: number | undefined;
   let unavailable = false;
 
   const stop = async (): Promise<FindResult> => {
@@ -84,7 +85,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   };
   const checkStop = (): boolean => deps.shouldStop();
   const finishSight = (outcome: FindOutcome): void => {
-    if (["found", "unsure", "not_found"].includes(outcome) && !["person", "dog", "cat"].includes(label)) deps.sighted?.({ bearing_deg: finalBearing, looked_deg: [...covered] });
+    if (["found", "unsure", "not_found"].includes(outcome) && !["person", "dog", "cat"].includes(label)) deps.sighted?.({ bearing_deg: finalBearing, ...(finalElevation === undefined ? {} : { elevation_deg: finalElevation }), looked_deg: [...covered] });
   };
   const sayLooking = (): void => {
     if (!lookingSaid) { deps.say(`Looking for the ${spoken(label)}.`); lookingSaid = true; }
@@ -127,6 +128,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     for (let attempt = 0; attempt < 2; attempt++) {
       const dir = directionOf(hit.box, hitPose, deps.geometry);
       finalBearing = dir.bearing_deg;
+      finalElevation = dir.elevation_deg;
       if (angleDistance(dir.bearing_deg, hitPose.yaw_deg) <= 5 && Math.abs(dir.elevation_deg - hitPose.pitch_deg) <= 5) break;
       const yaw = clamp(dir.bearing_deg, deps.geometry.yaw_min_deg, deps.geometry.yaw_max_deg);
       const pitch = clamp(dir.elevation_deg, deps.geometry.pitch_min_deg, deps.geometry.pitch_max_deg);
@@ -140,6 +142,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     }
     const dir = directionOf(hit.box, hitPose, deps.geometry);
     finalBearing = dir.bearing_deg;
+    finalElevation = dir.elevation_deg;
     const held = await waitForPicture({ yaw_deg: clamp(dir.bearing_deg, deps.geometry.yaw_min_deg, deps.geometry.yaw_max_deg), pitch_deg: clamp(dir.elevation_deg, deps.geometry.pitch_min_deg, deps.geometry.pitch_max_deg), max_deg_per_s: 30, hold_s: 1800 });
     if (held === null) return stop();
     if ("blocked" in held) return { outcome: "blocked", line: "Put me down and I'll look." };
@@ -168,8 +171,10 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   const count = Math.max(1, Math.ceil((g.yaw_max_deg - g.yaw_min_deg) / step));
   const stops = Array.from({ length: count + 1 }, (_, i) => g.yaw_min_deg + (g.yaw_max_deg - g.yaw_min_deg) * i / count);
   const remembered = deps.remembered();
+  const rememberedPitch = deps.rememberedPitch?.();
+  if (remembered !== null && rememberedPitch !== null && rememberedPitch !== undefined) likelyPitch = rememberedPitch;
   const hints = deps.hints?.() ?? { near: [], away: [] };
-  const pitches = prior.height === "floor" ? [20, 0, -25] : prior.height === "low" ? [20, 0, -25] : prior.height === "high" ? [-25, 0, 20] : [0, -25, 20];
+  const pitches = remembered !== null && rememberedPitch !== null && rememberedPitch !== undefined ? [rememberedPitch, prior.height === "floor" || prior.height === "low" ? 20 : -25, 0] : prior.height === "floor" ? [20, 0, -25] : prior.height === "low" ? [20, 0, -25] : prior.height === "high" ? [-25, 0, 20] : [0, -25, 20];
   const pitchRows = pitches.map((p) => clamp(p, g.pitch_min_deg, g.pitch_max_deg));
   const ordered: number[] = [];
   if (remembered !== null) ordered.push(clamp(remembered, g.yaw_min_deg, g.yaw_max_deg));

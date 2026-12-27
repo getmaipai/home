@@ -20,6 +20,7 @@ function fakeStack(room: { vector: number[]; objects: Array<{ label: string; x: 
     async look() {
       return { objects: room.objects.map((one) => ({ label: one.label, score: 0.9, box: [one.x - 0.05, 0.4, one.x + 0.05, 0.6] })) };
     },
+    geometry() { return { hfov_deg: 70, vfov_deg: 45, yaw_min_deg: -160, yaw_max_deg: 160, pitch_min_deg: -30, pitch_max_deg: 30 }; },
     async fingerprint(_jpeg, options) {
       log.masks.push(options.masks);
       return { vector: room.vector, model_id: "image-tool-dinov2-base", model_sha256: SHA };
