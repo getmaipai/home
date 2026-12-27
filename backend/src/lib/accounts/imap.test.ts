@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ICLOUD_PRESET, ImapBodyNode, ImapLike, openImapSession, searchCriteria, type ImapFetchedMessage } from "./imap";
 import { MailError } from "./mailSession";
+import { openMailIndex } from "./mailIndex";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -99,6 +100,29 @@ describe("imap adapter", () => {
     } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
 
+  test("search uses the server immediately while a slow background index sync is running", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-index-slow-"));
+    try {
+      const { fake: live } = makeFake({ uids: [9] });
+      let releaseFetch!: () => void;
+      const gate = new Promise<void>(resolve => { releaseFetch = resolve; });
+      let clients = 0;
+      const session = await openImapSession(CREDS, ICLOUD_PRESET, { mailIndex: { dataDir, personId: "sage", accountId: "mail" }, createClient: () => {
+        clients++;
+        if (clients === 1) return live;
+        const { fake } = makeFake({ uids: [9] });
+        return { ...fake, async fetch(...args: Parameters<ImapLike["fetch"]>) { await gate; return fake.fetch(...args); } } as ImapLike;
+      } });
+      const started = Date.now();
+      const rows = await session.search({});
+      expect(Date.now() - started).toBeLessThan(250);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.searchNote).toContain("still building");
+      releaseFetch();
+      await session.close();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
+  });
+
   test("indexed search tool results cap at 50 short ids and numbering continues across searches", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "imap-index-short-ids-"));
     try {
@@ -122,7 +146,7 @@ describe("imap adapter", () => {
       const rows = await session.search({ from: "Marlow" });
       expect(rows.map(row => row.id)).toEqual(["u1h", "u1g", "u1f"]);
       expect((await session.read(rows[0]!.id)).text).toBe("Newest indexed message body");
-      expect(state.downloads).toHaveLength(4);
+      expect(rows[0]?.searchNote).toContain("still building");
       await session.close();
     } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
@@ -135,7 +159,7 @@ describe("imap adapter", () => {
       const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake, mailIndex: { dataDir, personId: "sage", accountId: "mail" } });
       const rows = await session.search({ text: "hummingbrd" });
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ id: "u16", subject: "Garden note", corrections: ["hummingbrd → hummingbird"] });
+      expect(rows[0]).toMatchObject({ id: "u16", subject: "Garden note", searchNote: "The local mail copy is still building; this search used the server." });
       expect((await session.read(rows[0]!.id)).text).toBe("The hummingbird arrived.");
       await session.close();
     } finally { rmSync(dataDir, { recursive: true, force: true }); }

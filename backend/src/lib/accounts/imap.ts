@@ -26,7 +26,8 @@ import {
 } from "./mailSession";
 import { gmailRawQuery } from "./google";
 import { imapFlowClient } from "./imapFlowClient";
-import { mailIndexComplete, openMailIndex, searchMailIndex, syncMailIndex, type MailIndexKey } from "./mailIndex";
+import { mailIndexComplete, mailIndexPath, openMailIndex, searchMailIndex, syncMailIndex, type MailIndexKey } from "./mailIndex";
+import { existsSync } from "node:fs";
 
 export interface ImapPreset {
   host: string;
@@ -438,6 +439,18 @@ export function openImapSession(
     let closed = false;
     const mailIndex = deps?.mailIndex ? openMailIndex(deps.mailIndex) : undefined;
     let backgroundSync: Promise<unknown> | undefined;
+    const startBackgroundSync = (): void => {
+      if (!mailIndex || backgroundSync) return;
+      const syncClient = deps?.createClient?.(connectOpts) ?? imapFlowClient(new ImapFlow({ ...connectOpts, logger: false }));
+      backgroundSync = (async () => {
+        try {
+          await syncClient.connect();
+          if (!existsSync(mailIndexPath(deps!.mailIndex!))) return;
+          await syncMailIndex(mailIndex, syncClient);
+        } catch { /* the server search remains available */ }
+        finally { try { await syncClient.logout(); } catch { /* disconnected */ } backgroundSync = undefined; }
+      })();
+    };
     const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
 
     const session: MailSession = {
@@ -448,11 +461,8 @@ export function openImapSession(
           const oldRange = (q.since !== undefined && Date.parse(q.since) < cutoff) || (q.before !== undefined && Date.parse(q.before) < cutoff);
           let copyBuilding = false;
           if (mailIndex && !oldRange) {
-            if (!backgroundSync) {
-              const initial = await syncMailIndex(mailIndex, client, { timeBudgetMs: 500 });
-              if (!initial.complete) backgroundSync = syncMailIndex(mailIndex, client).catch(() => undefined).finally(() => { backgroundSync = undefined; });
-            }
-            copyBuilding = backgroundSync !== undefined || !mailIndexComplete(mailIndex);
+            copyBuilding = !mailIndexComplete(mailIndex);
+            if (copyBuilding) startBackgroundSync();
             if (mailIndexComplete(mailIndex)) {
               const found = searchMailIndex(mailIndex, q);
               return found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
