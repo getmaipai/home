@@ -2,13 +2,42 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deleteMailIndex, mailIndexPath, openMailIndex, searchMailIndex } from "./mailIndex";
+import { deleteMailIndex, mailIndexPath, openMailIndex, searchMailIndex, syncMailIndex } from "./mailIndex";
+import type { ImapLike, ImapFetchedMessage } from "./imap";
 
 const roots: string[] = [];
 function root() { const p = mkdtempSync(join(tmpdir(), "mail-index-")); roots.push(p); return p; }
 afterEach(() => { for (const p of roots.splice(0)) rmSync(p, { recursive: true, force: true }); });
 
 describe("mail index", () => {
+  test("initial sync indexes newest first in batches, extracts fields and completes", async () => {
+    const dir = root(); const ix = openMailIndex({ dataDir: dir, personId: "alice", accountId: "acct" });
+    const calls: number[][] = []; const rows = new Map<number, ImapFetchedMessage>();
+    for (let uid = 1; uid <= 401; uid++) rows.set(uid, { uid, envelope: { date: new Date(Date.now() - uid * 1000), from: [{ name: `Sender ${uid}`, address: `s${uid}@example.com` }], subject: `Subject ${uid}` }, flags: uid % 2 ? [] : ["\\Seen"], bodyStructure: [{ part: "1", type: "text", subtype: "html" }] });
+    const client = fake(rows, calls, 7);
+    const result = await syncMailIndex(ix, client);
+    expect(calls.map(x => x.length)).toEqual([200, 200, 1]);
+    expect(calls[0]?.[0]).toBe(401);
+    expect(result.complete).toBe(true);
+    const found = searchMailIndex(ix, { subject: "Subject 401" }).rows[0];
+    expect(found).toMatchObject({ uid: 401, fromName: "Sender 401", fromAddress: "s401@example.com", unread: true, text: "hello world" });
+    ix.close();
+  });
+  test("resumes first sync at batch boundary, then refreshes flags, additions and removals", async () => {
+    const dir = root(); const ix = openMailIndex({ dataDir: dir, personId: "alice", accountId: "acct" });
+    const rows = new Map<number, ImapFetchedMessage>();
+    for (let uid = 1; uid <= 401; uid++) rows.set(uid, message(uid));
+    const first = await syncMailIndex(ix, fake(rows, [], 2), { timeBudgetMs: 100 });
+    expect(first.complete).toBe(false);
+    expect(searchMailIndex(ix, {}).rows.map(x => x.uid)).toContain(401);
+    expect(searchMailIndex(ix, {}).rows).toHaveLength(50);
+    const done = await syncMailIndex(ix, fake(rows, [], 2)); expect(done.complete).toBe(true);
+    rows.delete(1); rows.set(402, message(402, new Date()));
+    await syncMailIndex(ix, fake(rows, [], 2));
+    expect((ix.db.query("SELECT uid FROM mail WHERE uid=1").get() as unknown)).toBeNull();
+    expect(searchMailIndex(ix, { subject: "Subject 402" }).rows).toHaveLength(1);
+    ix.close();
+  });
   test("isolates people, finds misspelled body words, and stores only a private disposable copy", () => {
     const dir = root();
     const a = openMailIndex({ dataDir: dir, personId: "alice", accountId: "acct" });
@@ -27,3 +56,12 @@ describe("mail index", () => {
     deleteMailIndex(opts); expect(() => statSync(mailIndexPath(opts))).toThrow();
   });
 });
+
+function message(uid: number, date = new Date()): ImapFetchedMessage {
+  return { uid, envelope: { date, from: [{ name: `Sender ${uid}`, address: `s${uid}@example.com` }], subject: `Subject ${uid}` }, flags: [], bodyStructure: [{ part: "1", type: "text", subtype: "plain" }] };
+}
+function fake(rows: Map<number, ImapFetchedMessage>, calls: number[][], validity: number): ImapLike {
+  return { connect: async () => {}, getMailboxLock: async (_name: string) => ({ release() {} }), search: async (_f: string, c: { since?: Date }) => {
+    const since = c.since?.getTime() ?? 0; return [...rows.keys()].filter(uid => (rows.get(uid)?.envelope?.date as Date).getTime() >= since);
+  }, fetch: async (_f: string, uids: number[], _r: readonly string[]) => { calls.push([...uids]); return new Map(uids.flatMap(uid => { const row = rows.get(uid); return row ? [[uid, row] as const] : []; })); }, fetchOne: async () => ({}), download: async () => ({ content: Buffer.from("<p>hello <b>world</b></p>") }), logout: async () => {}, mailbox: { uidValidity: validity } } as unknown as ImapLike;
+}
