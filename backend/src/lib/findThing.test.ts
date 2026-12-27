@@ -138,4 +138,14 @@ describe("findThing planner", () => {
     expect(DETECTABLE.has("potted")).toBe(false);
     expect(DETECTABLE.size).toBe(80);
   });
+
+  test("sweeps every reachable stop without zigzagging", async () => {
+    const r = room([]);
+    await findThing("tv", r.deps);
+    let travel = 0;
+    let last = 0;
+    for (const yaw of r.visited) { travel += Math.abs(yaw - last); last = yaw; }
+    expect(travel).toBeLessThanOrEqual(520);
+    expect(r.aims.filter((a) => a.yaw_deg !== undefined).every((a) => a.max_deg_per_s === 60)).toBe(true);
+  });
 });

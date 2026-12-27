@@ -31,6 +31,9 @@ export function parseFindTarget(text: string): string | null {
   return label === "television" ? "tv" : label === "sofa" ? "couch" : label || null;
 }
 
+/** A search moves faster than a spoken "look left" so a full sweep fits its budget; the robot caps it again. */
+const SWEEP_DEG_PER_S = 60;
+
 export function directionOf(box: Detection["box"], pose: Pose, geometry: Geometry): { bearing_deg: number; elevation_deg: number } {
   const cx = (box[0] + box[2]) / 2;
   const cy = (box[1] + box[3]) / 2;
@@ -154,18 +157,26 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   const remembered = deps.remembered();
   const ordered: number[] = [];
   if (remembered !== null) ordered.push(clamp(remembered, g.yaw_min_deg, g.yaw_max_deg));
-  ordered.push(...stops.filter((s) => !ordered.some((x) => Math.abs(x - s) < 1e-6)).sort((a, b) => Math.abs(a - current.yaw_deg) - Math.abs(b - current.yaw_deg)));
+  // Each next stop is the nearest to the last one, so the head sweeps across once instead of swinging from side to side.
+  const rest = stops.filter((stopYaw) => !ordered.some((x) => Math.abs(x - stopYaw) < 1e-6));
+  let from = ordered.at(-1) ?? current.yaw_deg;
+  while (rest.length) {
+    const next = rest.reduce((best, stopYaw) => (Math.abs(stopYaw - from) < Math.abs(best - from) ? stopYaw : best));
+    rest.splice(rest.indexOf(next), 1);
+    ordered.push(next);
+    from = next;
+  }
   let lastNoneStop: number | null = null;
   for (const yaw of ordered) {
     if (checkStop()) return stop();
     if (deps.now() - start >= 25000) break;
-    const result = await look({ yaw_deg: yaw, pitch_deg: 0, max_deg_per_s: 30, hold_s: 30 });
+    const result = await look({ yaw_deg: yaw, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (result.outcome) return result.outcome;
     if (!result.pose) { lastNoneStop = yaw; continue; }
     const hit = findMatch(result.detections);
     if (hit) return finalizeHit(hit, result.pose);
     if (lastNoneStop !== null) {
-      const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: 30, hold_s: 30 });
+      const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
       lastNoneStop = null;
       if (retry.outcome) return retry.outcome;
       const retryHit = retry.pose && findMatch(retry.detections);
@@ -173,7 +184,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     }
   }
   if (lastNoneStop !== null && deps.now() < start + 25000) {
-    const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: 30, hold_s: 30 });
+    const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (retry.outcome) return retry.outcome;
     const hit = retry.pose && findMatch(retry.detections);
     if (hit) return finalizeHit(hit, retry.pose!);
