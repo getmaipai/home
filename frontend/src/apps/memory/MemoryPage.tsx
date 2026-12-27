@@ -14,8 +14,10 @@ export function MemoryPage({ person }: { person: Roster }) {
   const learnedIds = new Set(learned.facts.map((f) => f.id));
   return (
     <Page title={i18n._({ id: "Memories", message: "Memories" })}>
-      {!ids ? <LearnedFacts personId={person.id} /> : null}
-      <OwnMemories filterIds={ids ? new Set(ids.split(",")) : null} actorIsAdult={person.role === "adult"} excludeIds={ids ? undefined : learnedIds} />
+      <div className="flex flex-col gap-8 pt-4">
+        {!ids ? <LearnedFacts personId={person.id} /> : null}
+        <OwnMemories filterIds={ids ? new Set(ids.split(",")) : null} actorIsAdult={person.role === "adult"} excludeIds={ids ? undefined : learnedIds} />
+      </div>
     </Page>
   );
 }

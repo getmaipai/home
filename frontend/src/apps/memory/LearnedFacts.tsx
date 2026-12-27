@@ -61,7 +61,7 @@ export function LearnedFacts({ personId }: { personId: string }) {
           />
         ) : null}
         {facts.map((fact) => (
-          <div key={fact.id} className="flex flex-wrap items-center justify-between gap-2">
+          <div key={fact.id} className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             {editing?.id === fact.id ? (
               <form className="flex w-full flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (editing.draft.trim()) void save(fact.id, editing.draft.trim()); }}>
                 <div className="min-w-0 flex-1">
@@ -76,7 +76,7 @@ export function LearnedFacts({ personId }: { personId: string }) {
                   <span>{fact.text}</span>
                   <span className="text-supporting text-muted-foreground">{fact.guess ? i18n._({ id: "A guess · {source}", message: "A guess · {source}", values: { source: fact.source } }) : fact.source}</span>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   {fact.status !== "confirmed" ? (
                     <Button size="row" variant="secondary" disabled={busy} aria-label={i18n._({ id: "Accept \"{text}\"", message: "Accept \"{text}\"", values: { text: fact.text } })} onClick={() => void change(() => api.confirmLearnedFact(fact.id), i18n._({ id: "Could not accept that. Check that learning is on in Settings, then try again.", message: "Could not accept that. Check that learning is on in Settings, then try again." }))}>
                       {i18n._({ id: "Accept", message: "Accept" })}
