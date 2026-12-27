@@ -54308,6 +54308,18 @@
           },
           {
             "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "mind",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -54417,7 +54429,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The picture was accepted and dropped. A find picture is delivered only to its matching waiter.",
+            "description": "The picture was accepted and dropped. A find picture is delivered only to its matching waiter. When mind=1 and a scene is accepted, the reply also contains live Mind-page observations.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54434,6 +54446,61 @@
                     },
                     "person": {
                       "type": "boolean"
+                    },
+                    "seen": {
+                      "type": "object",
+                      "properties": {
+                        "objects": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "number"
+                              },
+                              "uncertain": {
+                                "type": "boolean"
+                              },
+                              "box": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "count",
+                              "uncertain"
+                            ]
+                          },
+                          "maxItems": 30
+                        },
+                        "names": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "unknown": {
+                          "type": "number"
+                        },
+                        "room": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "objects",
+                        "names",
+                        "unknown",
+                        "room"
+                      ]
                     }
                   },
                   "required": [

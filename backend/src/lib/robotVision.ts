@@ -127,6 +127,8 @@ export function setFaceHooks(hooks: FaceHooks): void {
 export interface SeenObject {
   label: string;
   count: number;
+  /** Stack-provided normalized xywh box, when present. */
+  box?: [number, number, number, number];
   colour?: string;
   kind?: string;
   make?: string;
@@ -276,6 +278,8 @@ export function readStackLook(raw: unknown): LookResult | null {
       count: typeof entry.count === "number" && entry.count >= 1 ? Math.floor(entry.count) : 1,
       score: typeof entry.score === "number" ? Math.min(1, Math.max(0, entry.score)) : 0,
       uncertain: entry.uncertain === true,
+      ...(Array.isArray(entry.box) && entry.box.length === 4 && entry.box.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1)
+        ? { box: entry.box as [number, number, number, number] } : {}),
       ...(Object.keys(attributes).length ? { attributes } : {}),
     });
   }
@@ -324,6 +328,8 @@ export function mergeLook(previous: SceneLook | undefined, result: LookResult, n
     kept.set(found.label, {
       label: found.label,
       count: found.count,
+      ...(Array.isArray(found.box) && found.box.length === 4 && found.box.every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
+        ? { box: found.box as [number, number, number, number] } : {}),
       ...(details.colour ?? before?.colour ? { colour: details.colour ?? before?.colour } : {}),
       ...(details.kind ?? before?.kind ? { kind: details.kind ?? before?.kind } : {}),
       ...(details.make ?? before?.make ? { make: details.make ?? before?.make } : {}),
@@ -551,7 +557,7 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   const cameraWatch = getDeviceSettingValue(deviceId, "robot.camera.watch_level");
   if (cameraWatch !== "off" && scene.faces && (scene.faces.names.length || scene.faces.unknown > 0)) {
     // Anyone whose print is gone, who is deleted or who is now off drops out of the cached names before the line is built.
-    const current = faceHooks ? scene.faces.names.filter((entry) => faceHooks!.stillNameable(entry.personId)) : [];
+    const current = nameableFaces(scene);
     const recognized = current.length ? current.map((entry) => entry.name).join(", ") : "none";
     // PM-R3: what the asker themselves stated about these people rides with their names, and only on their own turn.
     const relations = asker ? relationPhrases(asker, current.map((entry) => entry.personId)) : [];
@@ -570,6 +576,16 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   lines.push(BRIEF_SEEN_LINE);
   if (scope === "confirm") lines.push(MORE_VISIBLE_LINE);
   return lines.join("\n");
+}
+
+/** The recognized people still allowed to be named: the same live-print check for the scene context line and the Mind view. */
+export function nameableFaces(scene: RobotScene): SceneFaces["names"] {
+  return faceHooks ? filterNameableNames(scene.faces?.names ?? [], (personId) => faceHooks!.stillNameable(personId)) : [];
+}
+
+/** Apply the live nameability check before exposing names from a cached scene. */
+export function filterNameableNames(names: SceneFaces["names"], stillNameable: (personId: string) => boolean): SceneFaces["names"] {
+  return names.filter((entry) => stillNameable(entry.personId));
 }
 
 /** "a person", "3 chairs", "a blue Tesla Model 3 (a guess)". Plain words; a person is only ever counted. */

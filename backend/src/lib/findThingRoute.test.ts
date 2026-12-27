@@ -8,6 +8,10 @@ import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { addDeviceCapability } from "@/lib/devices";
 import { storeRobotCredential } from "@/lib/robotCredentials";
+import { __setCaptionForTests, __setLookForTests, filterNameableNames, setFaceHooks } from "@/lib/robotVision";
+import { describesFaces, enrolledFaces, recognizeFaces, remembersUnnamed, speakingFrame, stillNameable } from "@/lib/robotFaces";
+import { __setPicturedForTests } from "@/lib/picturedRegions";
+import { noteFinishedSurvey } from "@/lib/placeRoom";
 import { TestClient } from "../../tests/client";
 import { resetDb } from "../../tests/reset-db";
 import type { PersonRow } from "@/types";
@@ -76,4 +80,56 @@ test("find is unavailable when robot vision is none", async () => {
   const deps = makeDuplexDeps(person, undefined, deviceId);
   deps.setGeometry?.(geometry);
   expect(deps.searchTarget?.("turn to the TV", () => {}, () => false, () => {})).toBeNull();
+});
+
+
+test("vision returns Mind observations only when mind=1 on an accepted scene", async () => {
+  const { deviceId, robot } = await setup();
+  noteFinishedSurvey({ deviceId, verdict: "known", placeId: "place-mind-test", placeName: "Kitchen", seenAgain: 1, added: 0, dropped: 0, survey: { views: [], things: [] } });
+  __setLookForTests(async () => ({ objects: [{ label: "mug", count: 2, score: .9, uncertain: false, box: [.1, .2, .3, .4] }], scene: { light: "bright", tags: [], colours: [] }, cost: { ms: 1, tier: "fast" } }));
+  __setCaptionForTests(async () => "A mug.");
+  __setPicturedForTests(async (bytes) => bytes);
+  let liveNameable = true;
+  setFaceHooks({
+    enrolled: () => [{ personId: "person-mind", name: "Ari", watch: "identify", embedding: new Float32Array([1]) }],
+    remembers: () => false,
+    describes: () => false,
+    recognize: async () => ({ names: [{ personId: "person-mind", name: "Ari" }], unknown: 2 }),
+    stillNameable: () => liveNameable,
+    speaking: async () => {},
+  });
+  const on = await robot.postBytes("/api/devices/me/vision?purpose=scene&mind=1", jpeg, "image/jpeg");
+  expect(on.status).toBe(200);
+  expect(await on.json()).toMatchObject({ seen: { objects: [{ label: "mug", count: 2, uncertain: false, box: [.1, .2, .3, .4] }], names: ["Ari"], unknown: 2, room: "Kitchen" } });
+  liveNameable = false;
+  setFaceHooks({ enrolled: enrolledFaces, remembers: remembersUnnamed, describes: describesFaces, recognize: recognizeFaces, stillNameable, speaking: speakingFrame });
+  __setPicturedForTests(null);
+  __setLookForTests(null);
+  __setCaptionForTests(null);
+});
+
+test("mind=0 does not add observations", async () => {
+  const { robot } = await setup();
+  const response = await robot.postBytes("/api/devices/me/vision?purpose=scene&mind=0", jpeg, "image/jpeg");
+  expect(response.status).toBe(200);
+  expect(await response.json()).not.toHaveProperty("seen");
+});
+
+test("a normal session cannot post a robot vision frame", async () => {
+  const response = await new TestClient().postBytes("/api/devices/me/vision?mind=1", jpeg, "image/jpeg");
+  expect(response.status).toBe(401);
+});
+
+test("mind=1 also answers an asked picture", async () => {
+  const { robot } = await setup();
+  __setLookForTests(async () => ({ objects: [], scene: { light: "bright", tags: [], colours: [] }, cost: { ms: 1, tier: "fast" } }));
+  __setCaptionForTests(async () => "A room.");
+  const response = await robot.postBytes("/api/devices/me/vision?purpose=ask&mind=1", jpeg, "image/jpeg");
+  expect(await response.json()).toHaveProperty("seen.objects");
+  __setLookForTests(null);
+  __setCaptionForTests(null);
+});
+
+test("a no-longer-nameable print removes its name from scene observations", () => {
+  expect(filterNameableNames([{ personId: "live", name: "Ari" }, { personId: "gone", name: "Bea" }], (personId) => personId === "live")).toEqual([{ personId: "live", name: "Ari" }]);
 });

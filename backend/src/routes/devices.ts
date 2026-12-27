@@ -19,7 +19,8 @@ import { getClientIp, throttleCheck } from "@/lib/secretThrottle";
 import { tryConsume } from "@/lib/rateLimiter";
 import { randomSuffix } from "@/lib/id";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
-import { acceptFrame, acceptSpeakingFrame, isJpeg, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
+import { acceptFrame, acceptSpeakingFrame, isJpeg, MAX_FRAME_BYTES, nameableFaces, robotVisionMode } from "@/lib/robotVision";
+import { currentPlace } from "@/lib/placeRoom";
 import { deliver } from "@/lib/findAim";
 import { clearSharedLook, noteSharedLook, sharedLookLine } from "@/lib/perception/sharedLook";
 import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
@@ -839,6 +840,7 @@ const visionFrameRoute = createRoute({
   request: {
     query: z.object({
       purpose: z.enum(["scene", "ask", "speaking", "shared_look", "find"]).default("scene"),
+      mind: z.enum(["1", "0"]).optional(),
       aim_id: z.string().optional(),
       blocked: z.enum(["held", "lying"]).optional(),
       // The robot sends flags as 1 or 0 (bot-host Pose.query); true and false are accepted too.
@@ -853,7 +855,7 @@ const visionFrameRoute = createRoute({
     }),
   },
   responses: {
-    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), expires_in_s: z.number(), person: z.boolean() }) } }, description: "The picture was accepted and dropped. A find picture is delivered only to its matching waiter." },
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), expires_in_s: z.number(), person: z.boolean(), seen: z.object({ objects: z.array(z.object({ label: z.string(), count: z.number(), uncertain: z.boolean(), box: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional() })).max(30), names: z.array(z.string()), unknown: z.number(), room: z.string().nullable() }).optional() }) } }, description: "The picture was accepted and dropped. A find picture is delivered only to its matching waiter. When mind=1 and a scene is accepted, the reply also contains live Mind-page observations." },
     ...errorResponses({ 400: "Not a picture", 401: "Not signed in", 403: "Robot vision is off for this robot", 413: "Too large", 415: "Not a JPEG", 429: "Too fast", 503: "The chat model is not reading pictures" }),
   },
 });
@@ -910,7 +912,16 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   if (query.purpose === "shared_look") console.info(`[robot-vision] shared look: learned what was looked at (direction kept${sharedLookLine(deviceId) ? "" : ", nothing to say"}, picture dropped)`);
   // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.
   const person = (outcome.scene.look?.objects.some((object) => object.label === "person") ?? false) || (outcome.scene.people ?? 0) > 0;
-  return c.json({ ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000), person }, 200);
+  const base = { ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000), person };
+  if (query.mind !== "1") return c.json(base, 200);
+  const place = currentPlace(deviceId);
+  const seen = {
+    objects: (outcome.scene.look?.objects ?? []).slice(0, 30).map(({ label, count, uncertain, box }) => ({ label, count, uncertain, ...(box ? { box } : {}) })),
+    names: nameableFaces(outcome.scene).map((entry) => entry.name),
+    unknown: outcome.scene.faces?.unknown ?? 0,
+    room: place?.name ?? null,
+  };
+  return c.json({ ...base, seen }, 200);
 });
 
 // The Stack's reply, and nothing else it may add.
