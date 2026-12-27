@@ -16,6 +16,7 @@ import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlie
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { InThreadTop } from "./InThreadTop";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
+import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { Input } from "@maipai/ui/src/ui/input";
