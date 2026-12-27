@@ -43,6 +43,12 @@ export function getRobotCredentialForHostKey(sshHostKey: string): RobotCredentia
   return { sshUsername: row.sshUsername, password: decryptSecret(row.passwordEncrypted), rotatedAt: row.rotatedAt, sshHostKey: row.sshHostKey };
 }
 
+/** Returns all surviving credentials for one verified robot, newest first. */
+export function getRobotCredentialsForHostKey(sshHostKey: string): RobotCredential[] {
+  const rows = db.select().from(robotCredentials).where(eq(robotCredentials.sshHostKey, sshHostKey)).orderBy(desc(robotCredentials.rotatedAt)).all();
+  return rows.map((row) => ({ sshUsername: row.sshUsername, password: decryptSecret(row.passwordEncrypted), rotatedAt: row.rotatedAt, sshHostKey: row.sshHostKey }));
+}
+
 export function hasRotatedRobotCredential(deviceId: string): boolean {
   return db.select({ deviceId: robotCredentials.deviceId }).from(robotCredentials).where(eq(robotCredentials.deviceId, deviceId)).get() != null;
 }
