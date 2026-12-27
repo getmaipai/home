@@ -7,7 +7,7 @@ import type { ToolSpec } from "@/lib/llm";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import { loadAllSkills, loadSkill, type LoadedSkill } from "@/lib/skills";
 import { mayUse } from "@/lib/filter/pass";
-import { TRY_SKILL_ID, getRuntimeSkill, isRuntimeSkillId, loadWithReferences, skillsAvailableTo, type TrySkill } from "@/lib/runtimeSkills";
+import { CORRECTION_MAX, TRY_SKILL_ID, correctRuntimeSkill, getRuntimeSkill, isRuntimeSkillId, loadWithReferences, mayEditSkill, skillsAvailableTo, type TrySkill } from "@/lib/runtimeSkills";
 import type { PersonRow } from "@/types";
 
 export const WRITING_FORMAT_TOOL_ID = "writing_format";
@@ -15,6 +15,10 @@ export const WRITING_FORMAT_TOOL_ID = "writing_format";
 /** The description is capped at 600 tokens (design note); a rough 4 characters per token keeps the listing under it
  * without an async count, and tests assert the real countTokens number. */
 const DESCRIPTION_MAX_CHARS = 1800;
+
+/** Added only when the person owns a skill; it takes its room out of the entry list, not on top of the cap. */
+const CORRECTION_DESCRIPTION =
+  " If the person corrects a reply that followed one of their own skills and means it for next time too, call with that skill and `correction`.";
 
 const BASE_DESCRIPTION =
   "Fetch instructions before you act on a request: how to write a kind of piece (such as an email or a birthday card), or how to handle a kind of task, not only writing (such as sorting mail). Call it when the request fits an entry below, then do what the person asked by following the result. Entries:";
@@ -56,29 +60,53 @@ export function writingFormatsAvailable(person: PersonRow, trySkill?: boolean): 
 export function writingFormatToolSpec(opts: { actor?: PersonRow; trySkill?: TrySkill } = {}): ToolSpec {
   const formats = installedWritingFormats();
   const runtime = runtimeEntriesFor(opts.actor, opts.trySkill);
+  const corrects = opts.actor !== undefined && !opts.trySkill && ownsASkill(opts.actor);
+  const maxChars = DESCRIPTION_MAX_CHARS - (corrects ? CORRECTION_DESCRIPTION.length : 0);
   let description = BASE_DESCRIPTION;
   for (const skill of formats) {
     const line = ` "${skill.manifest.id}": ${skill.manifest.description}`;
-    if (description.length + line.length > DESCRIPTION_MAX_CHARS) break;
+    if (description.length + line.length > maxChars) break;
     description += line;
   }
   const listed: string[] = [];
   for (const entry of runtime) {
     const line = ` "${entry.id}": ${entry.name}. Use when: ${entry.when_to_use}`;
-    if (description.length + line.length > DESCRIPTION_MAX_CHARS) break;
+    if (description.length + line.length > maxChars) break;
     description += line; listed.push(entry.id);
   }
   if (listed.length > 0) description += " Entries that say \"Use when\" are the household's own skills: fetch one when the request fits that line, then follow it.";
+  if (corrects) description += CORRECTION_DESCRIPTION;
   return {
     id: WRITING_FORMAT_TOOL_ID,
     description,
     args: {
       type: "object",
       required: ["format"],
-      properties: { format: { type: "string", enum: [...formats.map((skill) => skill.manifest.id), ...listed], description: "Which entry to fetch." } },
+      properties: {
+        format: { type: "string", enum: [...formats.map((skill) => skill.manifest.id), ...listed], description: "Which entry to fetch." },
+        ...(corrects ? { correction: { type: "string", maxLength: CORRECTION_MAX, description: "Only for a correction: the change to remember, as one short plain instruction." } } : {}),
+      },
       additionalProperties: false,
     },
   };
+}
+
+function ownsASkill(actor: PersonRow): boolean {
+  try { return skillsAvailableTo(actor).some((skill) => skill.owner_id === actor.id && mayEditSkill(actor, skill)); } catch { return false; }
+}
+
+/** Saves a correction and says what happened, for the model to tell the person. A turn that may not save (temporary, or one that has read
+ * outside text, which must never rewrite a skill) changes nothing. */
+function applyCorrection(actor: PersonRow | undefined, id: string, correction: string, canCorrect: boolean): string {
+  if (!actor || !canCorrect || id === TRY_SKILL_ID) return "The skill was not changed: a correction cannot be saved from this chat. Tell the person they can edit it under Settings, Skills.";
+  try {
+    const saved = correctRuntimeSkill(actor, id, correction);
+    return saved.ok
+      ? "The skill now includes this correction. Tell the person in one short sentence that you updated the skill and that they can undo it under Settings, Skills."
+      : `The skill was not changed: ${saved.error}`;
+  } catch {
+    return "The skill was not changed: it could not be saved. Tell the person so.";
+  }
 }
 
 /** policy.ts's read for a runtime skill: whether the call names one (true), and whether this person may use it. A name no skill has is let through, as for formats. */
@@ -110,14 +138,20 @@ function runtimeSkillText(entry: RuntimeEntry, actor: PersonRow | undefined): st
   return parts.join("\n\n");
 }
 
-export function runWritingFormatTool(input: { args: Record<string, unknown>; callId: string; actor?: PersonRow; trySkill?: TrySkill }): ToolExecutionOutcome {
+export function runWritingFormatTool(input: { args: Record<string, unknown>; callId: string; actor?: PersonRow; trySkill?: TrySkill; canCorrect?: boolean }): ToolExecutionOutcome {
   const base = { callId: input.callId, packageId: WRITING_FORMAT_TOOL_ID, via: "tool_call" as const, args: input.args };
   try {
     const runtimeId = typeof input.args.format === "string" && (input.args.format === TRY_SKILL_ID || isRuntimeSkillId(input.args.format)) ? input.args.format : null;
     if (runtimeId) {
-      const entry = runtimeEntriesFor(input.actor, input.trySkill).find((item) => item.id === runtimeId);
+      const find = () => runtimeEntriesFor(input.actor, input.trySkill).find((item) => item.id === runtimeId);
+      let entry = find();
+      let note = "";
+      if (entry && typeof input.args.correction === "string" && input.args.correction.trim()) {
+        note = `\n\n${applyCorrection(input.actor, runtimeId, input.args.correction, input.canCorrect === true)}`;
+        entry = find() ?? entry;
+      }
       if (!entry) return outcomeOf({ ...base, status: "failed", errorCode: "format_not_found", userMessage: "that skill is not available, so answer in your own words" });
-      return outcomeOf({ ...base, status: "succeeded", result: { reply: { text: runtimeSkillText(entry, input.actor) }, actions: [] } });
+      return outcomeOf({ ...base, status: "succeeded", result: { reply: { text: runtimeSkillText(entry, input.actor) + note }, actions: [] } });
     }
     const format = writingFormatForArgs(input.args);
     const body = format ? (formatsOverrideForTests ? format.body : (loadSkill(format.manifest.id)?.body ?? "")) : "";

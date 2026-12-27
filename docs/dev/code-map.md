@@ -575,7 +575,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/PersonMultiSelect.tsx` | PersonMultiSelect |
 | `frontend/src/shell/pages/settings/QuietSavingOffNotice.tsx` | QuietSavingOffNotice |
 | `frontend/src/shell/pages/settings/RoutinesView.tsx` | RoutinesView |
-| `frontend/src/shell/pages/settings/RuntimeSkillHistory.tsx` | RuntimeSkillHistory |
+| `frontend/src/shell/pages/settings/RuntimeSkillHistory.tsx` | useUndoCorrection, RuntimeSkillHistory |
 | `frontend/src/shell/pages/settings/RuntimeSkillTry.tsx` | RuntimeSkillTry |
 | `frontend/src/shell/pages/settings/RuntimeSkills.tsx` | RuntimeSkillsSection |
 | `frontend/src/shell/pages/settings/SettingField.tsx` | SettingField |
@@ -1904,7 +1904,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/ruleNames.ts` | RUNGS, isTypedSourcePackage, isLookupPackage, rungOf, RULES, RULE_NAMES |
 | `backend/src/lib/ruleSentence.ts` | ruleSentence |
 | `backend/src/lib/runInGroups.ts` | runInGroups |
-| `backend/src/lib/runtimeSkills.ts` | NAME_MAX, WHEN_MAX, INSTRUCTIONS_MAX, RUNTIME_SKILL_VERSIONS_KEPT, RUNTIME_SKILLS_MAX, TRY_SKILL_ID |
+| `backend/src/lib/runtimeSkills.ts` | NAME_MAX, WHEN_MAX, INSTRUCTIONS_MAX, RUNTIME_SKILL_VERSIONS_KEPT, RUNTIME_SKILLS_MAX, CORRECTION_MAX |
 | `backend/src/lib/safeSearch.ts` | safeSearchDefaultFor, safeSearchStrictness, safeSearchModeFor, applySafeSearchLimits, resolveSafeSearchLevel, safeSearchNumericLevel |
 | `backend/src/lib/safety.ts` | evaluateSafety, forOutput, carriesCrisisSignal, evaluateReply, refusePackageReplyIfUnsafe |
 | `backend/src/lib/safetyAlarm.ts` | safetySensorMappings, refreshSafetyAlarmSensors, initSafetyAlarm, applyAlarmAction, applyRobotAlarmAction, listActiveSafetyAlarms |

@@ -16,7 +16,7 @@ import { api, type Roster, type RuntimeSkillDetail, type RuntimeSkillLimits, typ
 import { formatNumber } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { flowErrorText } from "@/shell/pages/companionFlow/errors";
-import { RuntimeSkillHistory } from "@/shell/pages/settings/RuntimeSkillHistory";
+import { RuntimeSkillHistory, useUndoCorrection } from "@/shell/pages/settings/RuntimeSkillHistory";
 import { RuntimeSkillTry } from "@/shell/pages/settings/RuntimeSkillTry";
 
 // HOME-10: skills a person writes in the app (Settings > Skills > New skill). Plain instructions only: a skill never gives the assistant a tool
@@ -51,6 +51,9 @@ function SkillDialog({ skillId, person, limits, onClose }: { skillId: string | n
     onError: (e) => setError(flowErrorText(e)),
   });
   const admin = person.role === "owner" || person.role === "admin";
+  const correction = loaded.data?.correction;
+  const restored = (skill: RuntimeSkillDetail) => { if (typeof skill.name === "string") setForm(formOf(skill)); };
+  const undo = useUndoCorrection(skillId, Boolean(correction), restored, setError);
   return (
     <>
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose(); }}>
@@ -60,6 +63,10 @@ function SkillDialog({ skillId, person, limits, onClose }: { skillId: string | n
         </DialogHeader>
         <DialogBody>
           <DialogDescription>{i18n._({ id: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting.", message: "A skill is a set of instructions the assistant follows when a request fits it. It cannot give the assistant new tools or change any safety setting." })}</DialogDescription>
+          {correction ? <DialogSection title={i18n._({ id: "Changed from a correction in chat", message: "Changed from a correction in chat" })}>
+            <p className="text-body">{correction}</p>
+            <div><Button variant="secondary" shape="pill" disabled={!undo.ready} onClick={undo.run}>{i18n._({ id: "Undo this change", message: "Undo this change" })}</Button></div>
+          </DialogSection> : null}
           <DialogSection title={i18n._({ id: "The skill", message: "The skill" })}>
             <Input aria-label={i18n._({ id: "Name", message: "Name" })} placeholder={i18n._({ id: "Name, for example Bedtime story", message: "Name, for example Bedtime story" })} maxLength={limits.name_max} value={form.name} onChange={(event) => set("name", event.target.value)} />
             <Input aria-label={i18n._({ id: "When to use it", message: "When to use it" })} placeholder={i18n._({ id: "When to use it, in one line", message: "When to use it, in one line" })} maxLength={limits.when_max} value={form.when_to_use} onChange={(event) => set("when_to_use", event.target.value.replace(/[\r\n]+/g, " "))} />
@@ -80,7 +87,7 @@ function SkillDialog({ skillId, person, limits, onClose }: { skillId: string | n
             <p className="text-caption text-muted-foreground">{i18n._({ id: "Off by default. What the assistant answers still follows each person's age protections.", message: "Off by default. What the assistant answers still follows each person's age protections." })}</p>
           </DialogSection>
           <RuntimeSkillTry disabled={!ready} draft={() => ({ name: form.name.trim(), when_to_use: form.when_to_use.trim(), instructions: form.instructions.trim() })} />
-          {skillId ? <RuntimeSkillHistory skillId={skillId} onRestored={(skill) => { if (typeof skill.name === "string") setForm(formOf(skill)); }} /> : null}
+          {skillId ? <RuntimeSkillHistory skillId={skillId} onRestored={restored} /> : null}
           {error ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={error} /> : null}
         </DialogBody>
         <DialogFooter>
@@ -127,6 +134,7 @@ export function RuntimeSkillsSection({ person }: { person: Roster }) {
                 <ItemDescription>{skill.when_to_use}</ItemDescription>
               </ItemContent>
               <ItemActions>
+                {skill.correction ? <Badge variant="secondary">{i18n._({ id: "Changed from chat", message: "Changed from chat" })}</Badge> : null}
                 <Badge variant="outline">{skill.scope === "household" ? i18n._({ id: "Everyone at home", message: "Everyone at home" }) : i18n._({ id: "Just you", message: "Just you" })}</Badge>
                 {skill.can_edit ? <Button variant="outline" shape="pill" aria-label={i18n._({ id: "Edit {name}", message: "Edit {name}", values: { name: skill.name } })} onClick={() => setEditing({ id: skill.id })}>{i18n._({ id: "Edit", message: "Edit" })}</Button> : null}
               </ItemActions>

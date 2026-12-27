@@ -22,6 +22,7 @@ export const WHEN_MAX = 200;
 export const INSTRUCTIONS_MAX = 4000;
 export const RUNTIME_SKILL_VERSIONS_KEPT = 1000; // a disk safety ceiling only: a person never reaches it by hand, so history is not cut in practice
 export const RUNTIME_SKILLS_MAX = 50;
+export const CORRECTION_MAX = 200;
 /** The id a Try a phrase draft carries; no stored skill can have it (stored ids are `rs-` plus 8 hex digits). */
 export const TRY_SKILL_ID = "rs-try";
 const ID_RE = /^rs-[0-9a-f]{8}$/;
@@ -42,6 +43,8 @@ export type TrySkill = z.infer<typeof trySkillSchema>;
 export type RuntimeSkill = {
   id: string; name: string; when_to_use: string; instructions: string; scope: "personal" | "household"; owner_id: string; child_allowed: boolean;
   created_at: string; updated_at: string; updated_by: string;
+  /** The correction from chat that made the latest save; null after any other save. */
+  correction: string | null;
 };
 export type SkillFields = Pick<RuntimeSkill, "name" | "when_to_use" | "instructions" | "child_allowed">;
 export type SkillVersion = { id: string; saved_at: string | null; by_name: string | null; by_person_id: string | null; fields: SkillFields };
@@ -63,6 +66,7 @@ function readSkill(id: string): RuntimeSkill | null {
     return {
       id, name: raw.name, when_to_use: raw.when_to_use, instructions: raw.instructions, scope: raw.scope === "household" ? "household" : "personal", owner_id: raw.owner_id,
       child_allowed: raw.child_allowed === true, created_at: String(raw.created_at ?? ""), updated_at: String(raw.updated_at ?? ""), updated_by: String(raw.updated_by ?? ""),
+      correction: typeof raw.correction === "string" ? raw.correction : null,
     };
   } catch { return null; }
 }
@@ -193,7 +197,7 @@ export function createRuntimeSkill(actor: PersonRow, raw: unknown): SkillResult<
   if (missing) return fail(400, missing);
   if (all().size >= RUNTIME_SKILLS_MAX) return fail(400, `This home already has ${RUNTIME_SKILLS_MAX} skills. Delete one you no longer use, then save again.`);
   const stamp = new Date().toISOString();
-  const skill: RuntimeSkill = { id: `rs-${crypto.randomUUID().replaceAll("-", "").slice(0, 8)}`, ...parsed.data, owner_id: actor.id, created_at: stamp, updated_at: stamp, updated_by: actor.displayName };
+  const skill: RuntimeSkill = { id: `rs-${crypto.randomUUID().replaceAll("-", "").slice(0, 8)}`, ...parsed.data, owner_id: actor.id, created_at: stamp, updated_at: stamp, updated_by: actor.displayName, correction: null };
   writeSkill(skill, null, actor);
   return { ok: true, value: skill };
 }
@@ -206,17 +210,31 @@ function editable(actor: PersonRow, id: string): SkillResult<RuntimeSkill> {
   return { ok: true, value: skill };
 }
 
-/** The one save path: the edit form and Restore both end here. The scope of a skill never changes after it is made. */
-export function saveRuntimeSkill(actor: PersonRow, id: string, raw: unknown): SkillResult<RuntimeSkill> {
+/** The one save path: the edit form, Restore and a correction from chat all end here. The scope of a skill never changes after it is made. */
+export function saveRuntimeSkill(actor: PersonRow, id: string, raw: unknown, correction: string | null = null): SkillResult<RuntimeSkill> {
   const found = editable(actor, id);
   if (!found.ok) return found;
   const parsed = runtimeSkillInputSchema.safeParse({ scope: found.value.scope, ...(raw as object) });
   if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "That skill could not be read.");
   const missing = missingReference(actor, parsed.data.instructions, parsed.data.name);
   if (missing) return fail(400, missing);
-  const next: RuntimeSkill = { ...found.value, name: parsed.data.name, when_to_use: parsed.data.when_to_use, instructions: parsed.data.instructions, child_allowed: parsed.data.child_allowed, updated_at: new Date().toISOString(), updated_by: actor.displayName };
+  const next: RuntimeSkill = { ...found.value, name: parsed.data.name, when_to_use: parsed.data.when_to_use, instructions: parsed.data.instructions, child_allowed: parsed.data.child_allowed, updated_at: new Date().toISOString(), updated_by: actor.displayName, correction };
   writeSkill(next, found.value, actor);
   return { ok: true, value: next };
+}
+
+/** A person's correction of a reply that used their skill, kept as one plain line at the end of its instructions (never a rewrite, so a
+ * correction cannot lose what the person wrote). Stricter than editing: only the skill's own writer, not an admin. */
+export function correctRuntimeSkill(actor: PersonRow, id: string, raw: string): SkillResult<RuntimeSkill> {
+  const found = editable(actor, id);
+  if (!found.ok) return found;
+  const skill = found.value;
+  if (skill.owner_id !== actor.id) return fail(403, "Only the person who wrote this skill can change it by correcting a reply.");
+  const correction = raw.replace(/\s+/g, " ").trim();
+  if (!correction || correction.length > CORRECTION_MAX) return fail(400, `A correction is one short line of at most ${CORRECTION_MAX} characters.`);
+  const line = `- ${correction}`;
+  if (skill.instructions.split("\n").includes(line)) return { ok: true, value: skill };
+  return saveRuntimeSkill(actor, id, { ...fieldsOf(skill), instructions: `${skill.instructions}\n${line}` }, correction);
 }
 
 export function restoreRuntimeSkillVersion(actor: PersonRow, id: string, versionId: string): SkillResult<RuntimeSkill> {

@@ -17,10 +17,10 @@ export const runtimeSkillsRoutes = apiRouter();
 
 const SkillRow = z.object({
   id: z.string(), name: z.string(), when_to_use: z.string(), scope: z.enum(["personal", "household"]), child_allowed: z.boolean(), can_edit: z.boolean(),
-  updated_at: z.string(), updated_by: z.string(),
+  updated_at: z.string(), updated_by: z.string(), correction: z.string().nullable(),
 });
 const SkillDetail = SkillRow.extend({ instructions: z.string() });
-const rowOf = (actor: PersonRow, skill: RuntimeSkill) => ({ id: skill.id, name: skill.name, when_to_use: skill.when_to_use, scope: skill.scope, child_allowed: skill.child_allowed, can_edit: mayEditSkill(actor, skill), updated_at: skill.updated_at, updated_by: skill.updated_by });
+const rowOf = (actor: PersonRow, skill: RuntimeSkill) => ({ id: skill.id, name: skill.name, when_to_use: skill.when_to_use, scope: skill.scope, child_allowed: skill.child_allowed, can_edit: mayEditSkill(actor, skill), updated_at: skill.updated_at, updated_by: skill.updated_by, correction: skill.correction });
 const detailOf = (actor: PersonRow, skill: RuntimeSkill) => ({ ...rowOf(actor, skill), instructions: skill.instructions });
 const idParams = z.object({ id: z.string().min(1).max(40).openapi({ param: { name: "id", in: "path" } }) });
 const versionParams = idParams.extend({ versionId: z.string().min(1).max(40).openapi({ param: { name: "versionId", in: "path" } }) });
