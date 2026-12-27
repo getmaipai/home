@@ -324,6 +324,10 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
         case "start_false_timer":
           falseInterruptionTimerRef.current = setTimeout(() => { falseInterruptionTimerRef.current = null; runBarge({ t: "false_interruption_elapsed" }); }, DUPLEX_FALSE_INTERRUPTION_MS);
           break;
+        case "wait_for_final":
+          clearPauseDeadline();
+          pauseDeadlineRef.current = setTimeout(() => { pauseDeadlineRef.current = null; runBarge({ t: "final_deadline" }); }, 20_000);
+          break;
         case "mark_pause_ms": if (bargeStartRef.current !== null) bargePauseMsRef.current = Math.max(0, performance.now() - bargeStartRef.current); break;
         case "count": if (effect.which === "interruption") duplexCounters.interruptions++; else duplexCounters.reactionResumes++; break;
         case "trace": trace(effect.event, effect.played ? { ...effect.extra, played_ms: Math.round(turnSchedulerRef.current?.playedMs?.() ?? 0) } : effect.extra); break;
@@ -377,9 +381,8 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
   // paused with no final to resolve it).
   const silentFrames = new Map<number, Float32Array>();
   const silentFrame = (length: number) => { let frame = silentFrames.get(length); if (!frame) { frame = new Float32Array(length); silentFrames.set(length, frame); } return frame; };
-  // PAUSE-EXIT-01: a pause always has a deadline. Within this long of the pause the final normally arrives and decides; if it has not,
-  // real words since the pause mean a cut-in (the reply stops for good, the words become the next turn when the final lands) and
-  // anything else means noise (the reply resumes from where it paused). Never a pause with no timer.
+  // PAUSE-EXIT-01: after the initial grace, a wordful pause waits for the final hub/client routing verdict, with a hard 20 s cap.
+  // Wordless pauses resume at the initial deadline.
   const PAUSE_DEADLINE_MS = 1500;
   const pauseDeadlineRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastInterruptAtRef = useRef(0);

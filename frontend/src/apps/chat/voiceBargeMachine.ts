@@ -25,6 +25,7 @@ export type BargeEvent =
   | { t: "hub_resume" }
   | { t: "false_interruption_elapsed" }
   | { t: "deadline" }
+  | { t: "final_deadline" }
   | { t: "final_echo" }
   /** A final while `live` that is noise, empty or a bare reaction; `words` is 0 for noise. */
   | { t: "final_reaction"; words: number }
@@ -44,6 +45,7 @@ export type BargeEffect =
   | { k: "clear_overlap_timer" }
   | { k: "clear_false_timer" }
   | { k: "start_false_timer" }
+  | { k: "wait_for_final" }
   | { k: "mark_pause_ms" }
   | { k: "count"; which: "interruption" | "reaction_resume" }
   /** `played`: the runner adds how much of the reply had played. */
@@ -88,10 +90,12 @@ export function nextBargeState(state: BargeState, event: BargeEvent): BargeStep 
         : same({ ...state, paused: false });
     case "deadline": {
       if (!state.paused) return same(state);
-      if (state.words) {
-        return { state: { ...state, paused: false, outcome: "stopped" }, effects: [{ k: "trace", event: "pause_resolved", extra: { reason: "deadline_interrupt" }, played: true }, { k: "mark_pause_ms" }, { k: "count", which: "interruption" }, { k: "stop_reply" }] };
-      }
+      if (state.words) return { state, effects: [{ k: "wait_for_final" }] };
       return { state: { ...state, paused: false, outcome: "resumed_noise" }, effects: [resolved("deadline_resume"), { k: "resume" }] };
+    }
+    case "final_deadline": {
+      if (!state.paused) return same(state);
+      return { state: { ...state, paused: false, outcome: "resumed_noise" }, effects: [resolved("final_timeout_resume"), { k: "resume" }] };
     }
     case "final_echo": {
       const effects: BargeEffect[] = [];

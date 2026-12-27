@@ -61,7 +61,7 @@ describe("voice barge-in machine", () => {
   });
 
   test("random walk: never stuck. A paused reply always has an exit, and each exit leaves it unpaused", () => {
-    const exits: BargeEvent[] = [{ t: "deadline" }, { t: "hub_resume" }, { t: "final_echo" }, { t: "final_reaction", words: 1 }, { t: "final_words", words: 2 }, { t: "interrupted" }, { t: "false_interruption_elapsed" }];
+    const exits: BargeEvent[] = [{ t: "deadline" }, { t: "final_deadline" }, { t: "hub_resume"}, { t: "final_echo" }, { t: "final_reaction", words: 1 }, { t: "final_words", words: 2 }, { t: "interrupted" }, { t: "false_interruption_elapsed" }];
     for (let seed = 1; seed <= 500; seed++) {
       const next = rng(seed);
       let state: BargeState = BARGE_IDLE;
@@ -78,8 +78,8 @@ describe("voice barge-in machine", () => {
         state = step.state;
       }
       // From any reachable state the deadline resolves a pause in one step (no stuck state).
-      if (state.paused) expect(nextBargeState(state, { t: "deadline" }).state.paused).toBe(false);
-      for (const exit of exits) if (state.paused) expect(nextBargeState(state, exit).state.paused).toBe(false);
+      if (state.paused) expect(nextBargeState(state, { t: "final_deadline" }).state.paused).toBe(false);
+      for (const exit of exits) if (state.paused && exit.t !== "deadline") expect(nextBargeState(state, exit).state.paused).toBe(false);
     }
   });
 
@@ -89,8 +89,22 @@ describe("voice barge-in machine", () => {
     expect(kinds(noWords.effects)).toEqual(["trace", "resume"]);
     expect(noWords.state.outcome).toBe("resumed_noise");
     const withWords = nextBargeState({ ...paused, words: true }, { t: "deadline" });
-    expect(kinds(withWords.effects)).toContain("stop_reply");
-    expect(withWords.state.outcome).toBe("stopped");
+    expect(kinds(withWords.effects)).toEqual(["wait_for_final"]);
+    expect(withWords.state.paused).toBe(true);
+  });
+
+  test("the deadline keeps a wordful pause open for its final verdict", () => {
+    const paused: BargeState = { paused: true, words: true, outcome: "none" };
+    const step = nextBargeState(paused, { t: "deadline" });
+    expect(step.state.paused).toBe(true);
+    expect(step.effects).toEqual([{ k: "wait_for_final" }]);
+  });
+
+  test("a final judged as not a request resumes even after words paused the reply", () => {
+    const paused: BargeState = { paused: true, words: true, outcome: "none" };
+    const step = nextBargeState(paused, { t: "final_reaction", words: 3 });
+    expect(kinds(step.effects)).toContain("resume");
+    expect(step.state.outcome).toBe("resumed_reaction");
   });
 
   test("a final that is a bare reaction or noise resumes a paused reply and counts a reaction only when words were said", () => {
