@@ -113,7 +113,9 @@ export async function federatedLookup<R extends LookupResultShape>(input: Federa
   const kMatched = ref.rows.length > 0;
   const kind = parseSearchKind(input.kind);
   if (kind === "product") return webWithLibraryLead(input, ref, kOnly, kRows, kPages, kMatched);
+  let typedTried = false;
   if (kind !== "general" && wikimediaGate(input.band) === "run") {
+    typedTried = true;
     try {
       const typed = await lookupTypedSource(kind, input.query, { ...deps.typedSources, ...(input.actor ? { actor: input.actor } : {}) });
       if (typed && typed.rows.length > 0) {
@@ -122,7 +124,7 @@ export async function federatedLookup<R extends LookupResultShape>(input: Federa
       }
     } catch { /* typed sources are optional; the web side still gets its turn */ }
   }
-  if (kind !== "general") return webWithLibraryLead(input, ref, kOnly, kRows, kPages, kMatched, true, deps.filterTyped);
+  if (kind !== "general") return webWithLibraryLead(input, ref, kOnly, kRows, kPages, kMatched, typedTried, deps.filterTyped);
   const webMode = effectiveMode("web", input.band, input.temporary === true);
   if (webMode === "offline" || webMode === "closed") {
     // The household turned web search off: a policy refusal with the library's result, not a tool failure (rule 6).

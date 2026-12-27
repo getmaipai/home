@@ -123,6 +123,12 @@ describe("the scope argument", () => {
     expect(webCalls).toBe(0);
   });
 
+  test("screen kind reads the real package result shape", async () => {
+    const runPackage = (async () => ({ ok: true, value: { reply: { text: "Thunderbolts (2025)." }, actions: [], data: { title: "Thunderbolts", cast: ["Florence Pugh"], director: "Jake Schreier", source: "wikidata" } } })) as never;
+    const out = await federatedLookup({ query: "Thunderbolts", band: "adult", scope: "both", kind: "screen", actor: { id: "p" } as never, web: async () => ({ text: "web", rows: [] }) }, { lookupReference: async () => ({ outcome: "no_match", text: "No article in the library matched.", rows: [] }), typedSources: { runPackage } });
+    expect(out.rows[0]?.snippet).toBe("Cast: Florence Pugh");
+  });
+
   test("music kind calls MusicBrainz for an adult", async () => {
     let musicCalls = 0;
     const out = await federatedLookup({ query: "Blue Train", band: "adult", scope: "both", kind: "music", web: async () => ({ text: "web", rows: [] }) }, { lookupReference: async () => ({ outcome: "no_match", text: "No article in the library matched.", rows: [] }), typedSources: { music: async () => { musicCalls++; return [{ title: "Blue Train", artist: "John Coltrane", url: "https://musicbrainz.org/recording/test", snippet: "Recording" }]; } } });

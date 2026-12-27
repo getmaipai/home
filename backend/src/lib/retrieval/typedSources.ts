@@ -20,14 +20,6 @@ function row(title: string, url: string | null, snippet: string | null, source_l
   return { title, url, snippet, source_label };
 }
 
-async function mediaLookup(query: string): Promise<{ title: string; cast: string[]; director?: string | null; source: string } | null> {
-  return null;
-}
-
-async function bookLookup(query: string): Promise<LookupRow[]> {
-  return [];
-}
-
 async function musicLookup(query: string): Promise<LookupRow[]> {
   const recordings = await sharedMusicBrainzClient().searchRecordings(query, 5);
   return recordings.filter((item) => typeof item.title === "string" && item.title.length > 0).map((item) => {
@@ -38,20 +30,22 @@ async function musicLookup(query: string): Promise<LookupRow[]> {
 
 export async function lookupTypedSource(kind: SearchKind, query: string, deps: TypedSourceDeps = {}): Promise<LookupResultShape | null> {
   if (kind === "screen") {
-    let result = deps.media ? await deps.media(query) : await mediaLookup(query);
+    let result = deps.media ? await deps.media(query) : null;
     if (!deps.media && deps.actor) {
-      const outcome = await (deps.runPackage ?? runPlugin)("media-lookup", deps.actor, { title: query });
-      if (outcome.ok) result = outcome.value as unknown as typeof result;
+      const outcome = await (deps.runPackage ?? runPlugin)("media-lookup", deps.actor, { title: query, with_cast: true });
+      const data = outcome.ok ? (outcome.value as { data?: { title?: string; cast?: string[]; director?: string | null } }).data : undefined;
+      if (data?.title) result = { title: data.title, cast: data.cast ?? [], director: data.director ?? null, source: "wikidata" };
     }
     if (!result) return null;
-    return { text: `${result.title}${result.director ? `, directed by ${result.director}` : ""}${result.cast.length ? `. Cast: ${result.cast.join(", ")}` : ""}.`, rows: [row(result.title, null, result.cast.length ? `Cast: ${result.cast.join(", ")}` : result.director ?? null, "Wikidata")] };
+    const cast = result.cast.length ? `Cast: ${result.cast.join(", ")}` : null;
+    return { text: `${result.title}${result.director ? `, directed by ${result.director}` : ""}${cast ? `. ${cast}` : ""}.`, rows: [row(result.title, null, cast ?? result.director ?? null, "Wikidata")] };
   }
   if (kind === "music") {
     const rows = deps.music ? await deps.music(query) : await musicLookup(query);
     return rows.length ? { text: rows.map((item) => `${item.title}${item.snippet ? ` - ${item.snippet}` : ""}`).join("\n"), rows } : null;
   }
   if (kind === "book") {
-    let rows = deps.book ? await deps.book(query) : await bookLookup(query);
+    let rows = deps.book ? await deps.book(query) : [];
     if (!deps.book && deps.actor) {
       const outcome = await (deps.runPackage ?? runPlugin)("book-lookup", deps.actor, { query });
       if (outcome.ok) {

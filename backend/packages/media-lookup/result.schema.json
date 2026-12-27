@@ -9,6 +9,7 @@
     "year": { "type": ["integer", "null"] },
     "kind": { "enum": ["film", "tv"] },
     "director": { "type": ["string", "null"] },
+    "cast": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
     "runtime_min": { "type": ["number", "null"] },
     "rating": { "type": ["string", "null"] },
     "source": { "const": "wikidata" }

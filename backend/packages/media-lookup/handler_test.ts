@@ -218,6 +218,14 @@ Deno.test("handleMedia answers a film end to end from recorded Wikidata and Wiki
   assertEquals(parsed.result.synopsis, COBRA_SUMMARY.extract);
 });
 
+Deno.test("handleMedia adds the lead cast to the typed data only when the host asks", async () => {
+  const result = await handleMedia(
+    { title: "Cobra", with_cast: true },
+    { sendRequest: queuedSendRequest([COBRA_SEARCH, COBRA_ENTITY, COBRA_LABELS, COBRA_SUMMARY]) },
+  );
+  assertEquals(JSON.parse(result.content[0].text).data.cast, ["Sylvester Stallone", "Brigitte Nielsen", "Reni Santoni"]);
+});
+
 Deno.test("handleMedia answers a film with a rating end to end (The Godfather)", async () => {
   const result = await handleMedia(
     { title: "The Godfather" },

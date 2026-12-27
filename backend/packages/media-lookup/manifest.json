@@ -1,6 +1,6 @@
 {
   "id": "media-lookup",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "plugin",
   "category": "Info",
   "display": "Media Lookup",

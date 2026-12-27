@@ -4,6 +4,12 @@ All notable changes to the Media Lookup package, in [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Added
+
+- Home's own search can ask for the lead cast names (up to three) in the typed result.
+
 ### Changed
 
 - Data source rows now name their destination hosts and attribution for cache provenance.

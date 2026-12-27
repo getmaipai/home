@@ -250,7 +250,7 @@ export function platformConnections(): PrivacyConnection[] {
       id: "platform:typed-search-sources", source: "MaiPai Home", sourceKind: "platform" as const,
       destination: "Wikidata, Wikipedia, MusicBrainz and the Library of Congress",
       when: "when an adult asks Home to look up a screen title, music or a book, while the matching live source is available in Search sources",
-      what: "the typed search query and your home's internet address. Nothing else anyone in the house said or saved, and no name, account or cookie.",
+      what: "the words being looked up and your home's internet address. Nothing anyone in the house said or saved goes beyond those words, and no name, account or cookie.",
       who: "Wikidata, Wikipedia, MusicBrainz or the Library of Congress, depending on the kind of search",
       optIn: true,
       retention: "Home keeps the result only for the current answer. Each service follows its own policy.",
