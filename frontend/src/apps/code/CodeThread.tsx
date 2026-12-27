@@ -5,6 +5,7 @@
 import { useDictationProblemCard } from "@/apps/chat/useDictationProblemCard";
 import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
+import { useDictationNote } from "@/lib/voice/useDictationNote";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -469,6 +470,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // I4: the same mic as Chat, always drawn (the dictate button is in every composer). While the hub's own speech-to-text is not installed, a click
   // explains the one-time download instead of opening a socket (nothing leaves the home; the same gating as Chat). It reads the status live on each click.
   const sttStatus = useQuery({ queryKey: ["stt-status"], queryFn: api.sttStatus, retry: false });
+  const dictationNote = useDictationNote();
   const sttInstalledRef = useRef(true);
   sttInstalledRef.current = sttStatus.data?.installed ?? true;
   const dictation = useMemo(() => createSttDictationAdapter({
@@ -583,7 +585,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section></InThreadTop> : null}
-        <Thread scrollToBottomOffset={JUMP_BAND_OFFSET} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), dictationNote: i18n._({ id: "Turned into text on your home's own computer.", message: "Turned into text on your home's own computer." }), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
+        <Thread scrollToBottomOffset={JUMP_BAND_OFFSET} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), dictationNote, composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>

@@ -1,6 +1,7 @@
 import { useChatDraft } from "./chatDrafts";
 import { JUMP_BAND_OFFSET } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
+import { useDictationNote } from "@/lib/voice/useDictationNote";
 import { ChatWorkspaceCards } from "@/shell/ChatWorkspaceCards";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ReplyAnnouncer } from "@/shell/ReplyAnnouncer";
@@ -120,6 +121,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const ageBand = useContext(ChatAgeBandContext);
   const { sessionId: workspaceSessionId } = useChatWorkspace();
   const queryClient = useQueryClient();
+  const dictationNote = useDictationNote();
   const [todoVisible, setTodoVisible] = useState(true);
   const [, setCommandNotice] = useState<string | null>(null);
   const workspaceTranscript = useQuery({ queryKey: ["code-messages", workspaceSessionId, "tail"], queryFn: async () => (await codeApi.messagePage(workspaceSessionId!, undefined, 50)).messages, enabled: ageBand === "adult" && Boolean(workspaceSessionId), refetchInterval: 1000 });
@@ -413,7 +415,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
           components={{
             ...THREAD_SLOTS,
             composerSuggestion: true,
-            dictationNote: i18n._({ id: "Turned into text on your home's own computer.", message: "Turned into text on your home's own computer." }),
+            dictationNote,
             ToolFallback: BoundToolFallbackGuard,
             composerNoticeLayout: "wrap",
             // CHAT-COMPOSER-SLOT-01: the notice line is always there, empty or not.

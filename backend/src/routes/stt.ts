@@ -261,6 +261,7 @@ const sttStatusRoute = createRoute({
             sileroInstalled: z.boolean().describe("Deprecated Home VAD asset flag; always false."),
             moonshineInstalled: z.boolean().describe("Deprecated Home recognizer asset flag; always false."),
             recognizerLoaded: z.boolean().describe("Deprecated Home recognizer state; always false."),
+            transcribedOn: z.enum(["hub", "another_computer"]).nullable().describe("Where speech is turned into text: the Stack on this hub, the Stack on another computer, or null when none is configured."),
           }),
         },
       },
@@ -287,5 +288,7 @@ sttStatusRoutes.openapi(sttStatusRoute, async (c) => {
     sileroInstalled: false, // Home's retained VAD asset is not an STT engine install.
     moonshineInstalled: false, // Home no longer owns the transcription model.
     recognizerLoaded: false, // The recognizer runs in the Stack.
-  } satisfies SttStatusResponse & { stackState: typeof roleState }, 200);
+    // The same setting getStackClient() follows, so this names the path the audio really takes.
+    transcribedOn: !isStackConfigured() ? null : getHouseholdSettingValue("engines.stack.where") === "another_computer" ? "another_computer" as const : "hub" as const,
+  } satisfies SttStatusResponse & { stackState: typeof roleState; transcribedOn: "hub" | "another_computer" | null }, 200);
 });

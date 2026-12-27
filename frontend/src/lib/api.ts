@@ -1983,7 +1983,7 @@ export const api = {
   // VAD, Moonshine) are installed and the recognizer is loaded - the
   // composer's mic button checks this before opening a session, never
   // after a silently dead click.
-  sttStatus: () => request<SttStatusResponse>("/api/voice/stt/status"),
+  sttStatus: () => request<SttStatusResponse & { transcribedOn?: "hub" | "another_computer" | null }>("/api/voice/stt/status"),
   // GET /api/performance (ADMIN-PERF-01): owner/admin only, one
   // aggregate read of turn stats, queues, the label harvest, engine
   // health and hardware. `days` defaults to 30 on the backend when

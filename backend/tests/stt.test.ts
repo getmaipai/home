@@ -121,6 +121,7 @@ describe("GET /api/voice/stt/status", () => {
     expect(body.sileroInstalled).toBe(false);
     expect(body.moonshineInstalled).toBe(false);
     expect(body.recognizerLoaded).toBe(false);
+    expect((body as typeof body & { transcribedOn: string }).transcribedOn).toBe("hub");
   });
 
   test("reports an offline Stack role state as not installed", async () => {
