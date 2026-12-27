@@ -39,6 +39,7 @@ test("find looks once per request, canonicalizes labels, adds pose bearings, and
   const overrides = {
     look: async () => { looks++; return [{ label: "tv", score: .9, box: [.6, .4, .8, .7] as [number, number, number, number] }]; },
     faces: async () => { faces++; return [{ personId: "person-sage", name: "Sage" }]; },
+    find: async () => ({ state: "ok" as const, objects: [{ query: "tv", score: .9, box: [.6, .4, .8, .7] as [number, number, number, number] }] }),
     geometry: { hfov_deg: 60, vfov_deg: 40, yaw_min_deg: -180, yaw_max_deg: 180, pitch_min_deg: -30, pitch_max_deg: 30 },
     pose: { yaw_deg: 30, pitch_deg: 0, body_yaw_deg: 0, settled: true },
   };
@@ -51,4 +52,18 @@ test("find looks once per request, canonicalizes labels, adds pose bearings, and
   expect(first.people).toEqual([]);
   expect(first.narration).toBe("");
   expect(second.objects).toHaveLength(1);
+});
+
+test("phase2 rivals reject the overlapping rival with a stronger score", async () => {
+  const image = await jpeg();
+  const input = { source_id: "source-robot-rivet", media: { kind: "inline" }, context: { surface: "robot", want: ["find"], deadline_ms: 4000, learn: false }, find: { queries: ["tv"] } } as any;
+  const result = await recognize(input, image, { look: async () => [{ label: "tv", score: .7, box }], faces: async () => [], find: async () => ({ state: "ok", objects: [{ query: "tv", score: .7, box }, { query: "mirror", score: .9, box }] }) });
+  expect(result.objects).toHaveLength(0);
+});
+
+test("phase2 rivals keep the target when its score wins", async () => {
+  const image = await jpeg();
+  const input = { source_id: "source-robot-rivet", media: { kind: "inline" }, context: { surface: "robot", want: ["find"], deadline_ms: 4000, learn: false }, find: { queries: ["tv"] } } as any;
+  const result = await recognize(input, image, { look: async () => [{ label: "tv", score: .9, box }], faces: async () => [], find: async () => ({ state: "ok", objects: [{ query: "tv", score: .9, box }, { query: "mirror", score: .7, box }] }) });
+  expect(result.objects).toHaveLength(1);
 });

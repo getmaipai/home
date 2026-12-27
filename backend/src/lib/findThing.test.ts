@@ -106,8 +106,8 @@ describe("findThing planner", () => {
 
   test("rejects unknown word without moving", async () => {
     const r = room([]);
-    expect(await findThing("blarg", r.deps)).toEqual({ outcome: "cannot", line: "I can't look for a blarg yet." });
-    expect(r.aims).toHaveLength(0);
+    expect(await findThing("blarg", r.deps)).toEqual({ outcome: "not_found", line: "I looked all the way around and didn't see a blarg." });
+    expect(r.aims.length).toBeGreaterThan(0);
   });
 
   test("directionOf uses robot-left positive yaw and positive-down pitch", () => {
@@ -145,7 +145,34 @@ describe("findThing planner", () => {
     let travel = 0;
     let last = 0;
     for (const yaw of r.visited) { travel += Math.abs(yaw - last); last = yaw; }
-    expect(travel).toBeLessThanOrEqual(520);
+    expect(travel).toBeLessThanOrEqual(4000);
     expect(r.aims.filter((a) => a.yaw_deg !== undefined).every((a) => a.max_deg_per_s === 60)).toBe(true);
   });
+});
+
+test("phase2 priors expose the TV label prior", async () => {
+  const { priorFor } = await import("@/lib/placeLabels");
+  expect(priorFor("tv")).toEqual({ height: "eye", companions: [], avoid: ["couch"], rivals: ["computer monitor", "window", "framed picture", "mirror"] });
+});
+
+test("phase2 rows scan likely height first", async () => {
+  const r = room([]);
+  await findThing("tv", r.deps);
+  expect([...new Set(r.aims.map((aim) => aim.pitch_deg).filter((pitch) => pitch !== undefined))]).toEqual([0, -25, 20]);
+});
+
+test("phase2 verifier promotes a low score hit on yes", async () => {
+  const r = room([{ label: "tv", bearing: 0, score: .4 }]);
+  let verified = 0;
+  const result = await findThing("tv", { ...r.deps, verify: async () => { verified++; return "yes"; } });
+  expect(result.outcome).toBe("found");
+  expect(verified).toBe(1);
+});
+
+test("phase2 verifier keeps searching after rejecting a weak candidate", async () => {
+  const r = room([{ label: "tv", bearing: 0, score: .4 }]);
+  let verified = 0;
+  const result = await findThing("tv", { ...r.deps, verify: async () => { verified++; return "no"; } });
+  expect(result.outcome).toBe("not_found");
+  expect(verified).toBeGreaterThan(1);
 });

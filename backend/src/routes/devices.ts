@@ -22,6 +22,8 @@ import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@
 import { acceptFrame, acceptSpeakingFrame, isJpeg, MAX_FRAME_BYTES, robotVisionMode, tellableFaces } from "@/lib/robotVision";
 import { currentPlace } from "@/lib/placeRoom";
 import { deliver } from "@/lib/findAim";
+import { captureFindFrame, findCaptureArmed } from "@/lib/findCapture";
+import { getStackClient } from "@/lib/stackEngine";
 import { clearSharedLook, noteSharedLook, sharedLookLine } from "@/lib/perception/sharedLook";
 import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
 import "@/lib/robotFaces";
@@ -68,7 +70,6 @@ import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
 import { raiseNotice, resolveNotice, dispatchRobotNoticesInBackground } from "@/lib/robotNoticeQueue";
 import { noteRobotPower } from "@/lib/robotNoticeBattery";
 import { noteRobotHealth } from "@/lib/robotHealth";
-import { getStackClient } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";
 import { getRobotHostRecord } from "@/lib/robotHost";
 
@@ -877,7 +878,16 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
     }
     if (!isJpeg(bytes)) return c.json({ error: "A camera picture must be a JPEG.", code: "not_jpeg" }, 415);
     if (query.yaw === undefined || query.pitch === undefined || query.body_yaw === undefined || query.settled === undefined) return c.json({ error: "A find picture needs the reached yaw, pitch, body_yaw and settled pose." }, 400);
-    deliver(deviceId, query.aim_id, { jpeg: bytes, pose: { yaw_deg: query.yaw, pitch_deg: query.pitch, body_yaw_deg: query.body_yaw, settled: query.settled === "1" || query.settled === "true" }, ...(query.light ? { light: query.light } : {}) });
+    const pose = { yaw_deg: query.yaw, pitch_deg: query.pitch, body_yaw_deg: query.body_yaw, settled: query.settled === "1" || query.settled === "true" };
+    if (findCaptureArmed()) {
+      try {
+        const form = new FormData(); form.append("image", new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }), "frame.jpg"); form.append("source", `source-robot-${deviceId}`); form.append("vocabulary", "all");
+        const looked = await getStackClient().look(form, { signal: AbortSignal.timeout(1000) });
+        const person = !!(looked && typeof looked === "object" && "objects" in looked && Array.isArray(looked.objects) && looked.objects.some((o) => o && typeof o === "object" && (o as { label?: string }).label === "person"));
+        captureFindFrame({ jpeg: bytes, pose, person });
+      } catch { captureFindFrame({ jpeg: bytes, pose, person: true }); }
+    }
+    deliver(deviceId, query.aim_id, { jpeg: bytes, pose, ...(query.light ? { light: query.light } : {}) });
     return c.json({ ok: true as const, expires_in_s: 0, person: false }, 200);
   }
   // HUM-85: with the camera off nothing about what was looked at is kept, so it goes at once.

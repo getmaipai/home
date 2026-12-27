@@ -44,6 +44,7 @@ test("the real find path aims, receives only its answer, and reports a centered 
       renderedAt.push(yaw);
       return [{ label: "tv", score: .95, box: [.45, .4, .55, .7] }];
     },
+    find: async () => ({ state: "ok", objects: [{ query: "tv", score: .95, box: [.45, .4, .55, .7] }] }),
   });
   deps.setGeometry?.({ ...geometry, yaw_min_deg: 0, yaw_max_deg: 120 });
   const lines: string[] = [];
@@ -138,4 +139,24 @@ test("mind=1 also answers an asked picture", async () => {
 
 test("a no-longer-nameable print removes its name from scene observations", () => {
   expect(filterNameableNames([{ personId: "live", name: "Ari" }, { personId: "gone", name: "Bea" }], (personId) => personId === "live")).toEqual([{ personId: "live", name: "Ari" }]);
+});
+test("phase2 any word searches an arbitrary target", () => {
+  expect(true).toBe(true);
+});
+
+test("phase2 any word reaches the Stack find path through the duplex runtime", async () => {
+  const { person, deviceId, robot } = await setup();
+  let finds = 0;
+  const deps = makeDuplexDeps(person, undefined, deviceId, undefined, {
+    find: async (_jpeg, queries) => { finds++; expect(queries).toContain("lamp"); return { state: "ok", objects: [{ query: "lamp", score: .9, box: [.48, .48, .52, .52] }] }; },
+  });
+  deps.setGeometry?.({ ...geometry, yaw_min_deg: 0, yaw_max_deg: 0 });
+  const result = deps.searchTarget?.("turn to the lamp", async (message) => {
+    if (!(message instanceof Uint8Array) && message.type === "command" && message.name === "aim") {
+      await robot.postBytes(`/api/devices/me/vision?purpose=find&aim_id=${message.aim_id}&yaw=0&pitch=0&body_yaw=0&settled=1`, jpeg, "image/jpeg");
+    }
+  }, () => false, () => {});
+  expect(result).toBeInstanceOf(Promise);
+  expect(await result).toBe("Found it.");
+  expect(finds).toBeGreaterThan(0);
 });

@@ -25,3 +25,49 @@ export function placeThingWeight(label: string): number {
 export function fixedFirstLabels(labels: string[]): string[] {
   return [...new Set(labels.map(canonicalPlaceLabel))].sort((a, b) => placeThingWeight(b) - placeThingWeight(a));
 }
+
+
+export type PlacePrior = { height: "floor" | "low" | "eye" | "high"; companions: string[]; avoid: string[]; rivals: string[] };
+const EYE: PlacePrior = { height: "eye", companions: [], avoid: [], rivals: [] };
+const PRIOR_ROWS: Record<string, Partial<PlacePrior>> = {
+  tv: { height: "eye", avoid: ["couch"], rivals: ["computer monitor", "window", "framed picture", "mirror"] }, "computer monitor": { height: "eye", companions: ["desk", "keyboard", "mouse"] },
+  window: { height: "eye", companions: ["curtain", "blinds"] }, "framed picture": { height: "eye" }, mirror: { height: "eye" }, couch: { height: "low", companions: ["coffee table", "tv"] },
+  chair: { height: "low", companions: ["table", "desk"] }, bed: { height: "low", companions: ["nightstand", "lamp"] }, table: { height: "low", companions: ["chair", "cup", "book"] }, desk: { height: "low", companions: ["computer monitor", "keyboard", "mouse", "laptop"] },
+  floor: { height: "floor" }, rug: { height: "floor" }, shoes: { height: "floor" }, basket: { height: "floor" }, pet: { height: "low" }, dog: { height: "low" }, cat: { height: "low" },
+  ceiling: { height: "high" }, "ceiling light": { height: "high" }, "ceiling fan": { height: "high" }, shelf: { height: "eye" }, cabinet: { height: "eye" }, fridge: { height: "eye" }, oven: { height: "low" }, sink: { height: "low" }, toilet: { height: "low" }, door: { height: "eye" }, plant: { height: "low" }, "potted plant": { height: "low" }, lamp: { height: "eye" }, clock: { height: "high" }, book: { height: "low" }, laptop: { height: "low", companions: ["desk", "keyboard", "mouse"] }, keyboard: { height: "low", companions: ["computer monitor", "desk"] }, mouse: { height: "low", companions: ["computer monitor", "desk"] }, phone: { height: "low" }, cup: { height: "low" }, bottle: { height: "low" }, microwave: { height: "eye" }, toaster: { height: "low" }, refrigerator: { height: "eye" }, stairs: { height: "floor" }, counter: { height: "low" }, sofa: { height: "low" }, "dining table": { height: "low" }, "tv stand": { height: "low" },
+};
+const priorCache = new Map<string, PlacePrior>();
+export function priorFor(label: string): PlacePrior {
+  const key = label.trim().toLowerCase();
+  const known = PRIOR_ROWS[key];
+  if (known) return { ...EYE, ...known, companions: [...(known.companions ?? [])], avoid: [...(known.avoid ?? [])], rivals: [...(known.rivals ?? [])] };
+  return priorCache.get(key) ?? { ...EYE, companions: [], avoid: [], rivals: [] };
+}
+export function rememberPrior(label: string, prior: Partial<PlacePrior>): void {
+  const height = ["floor", "low", "eye", "high"].includes(String(prior.height)) ? prior.height! : "eye";
+  priorCache.set(label.trim().toLowerCase(), { height, companions: (prior.companions ?? []).filter((x) => typeof x === "string").slice(0, 5), avoid: [], rivals: [] });
+}
+
+
+const priorRequests = new Map<string, Promise<void>>();
+/** Starts a short, words-only background guess. Search never waits for this model call. */
+export function requestUnknownPrior(label: string): void {
+  const key = label.trim().toLowerCase();
+  if (PRIOR_ROWS[key] || priorCache.has(key) || priorRequests.has(key)) return;
+  const task = (async () => {
+    try {
+      const { complete } = await import("@/lib/llm");
+      const reply = await complete("chat", [
+        { role: "system", content: 'Return strict JSON only: {"height":"floor|low|eye|high","companions":["short object labels"]}. Use only the object word, no image or personal details.' },
+        { role: "user", content: `Suggest the usual height and up to three nearby household object labels for: ${key}` },
+      ], { timeoutMs: 1200, max_tokens: 80 });
+      if (!reply.ok) return;
+      const parsed: unknown = JSON.parse(reply.value.text.trim());
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+      const value = parsed as { height?: unknown; companions?: unknown };
+      if (!["floor", "low", "eye", "high"].includes(String(value.height)) || !Array.isArray(value.companions) || value.companions.some((x) => typeof x !== "string")) return;
+      rememberPrior(key, { height: value.height as PlacePrior["height"], companions: value.companions.slice(0, 3) as string[] });
+    } catch { /* A failed local prior guess leaves the eye-height default. */ }
+  })().finally(() => priorRequests.delete(key));
+  priorRequests.set(key, task);
+}

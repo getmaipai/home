@@ -31,6 +31,11 @@ import { currentPlace } from "@/lib/placeRoom";
 import { rememberedBearing, recordSighting } from "@/lib/placeMemory";
 import { waitForFindPicture, robotBearingOffset } from "@/lib/findAim";
 import { findThing, parseFindTarget, type Geometry } from "@/lib/findThing";
+import { priorFor, requestUnknownPrior } from "@/lib/placeLabels";
+import { readRobotTvDirections } from "@/lib/robotTvDirection";
+import { learnedTvSnapshot } from "@/lib/robotTvLearning";
+import { askPictureBytes } from "@/lib/chatPictures";
+import sharp from "sharp";
 import { recognize, type RecognizeDeps } from "@/lib/perception/recognize";
 import { randomSuffix } from "@/lib/id";
 import { robotLookToWake } from "@/lib/robotLook";
@@ -168,7 +173,7 @@ export function partnerNameFor(actor: PersonRow): string {
   return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
 }
 
-export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"] } = {}): DuplexDeps {
+export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"]; find?: RecognizeDeps["find"] } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
   let geometry: Geometry | undefined;
@@ -180,6 +185,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const remembered = current ? rememberedBearing(current.placeId, target) : null;
     let pose: import("@/lib/findThing").Pose | undefined;
     const sourceId = `source-robot-${robotDeviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
+    requestUnknownPrior(target);
     return findThing(target, {
       geometry,
       aim: async (aim) => {
@@ -191,10 +197,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         return result;
       },
       detect: async (jpeg) => {
-        const result = await recognize({ source_id: sourceId, media: { kind: "inline" }, context: { surface: "robot", asker_id: actor.id, want: ["find"], deadline_ms: 2500, learn: false }, find: { queries: [target] } }, jpeg, {
+        const result = await recognize({ source_id: sourceId, media: { kind: "inline" }, context: { surface: "robot", asker_id: actor.id, want: ["find"], deadline_ms: 4000, learn: false }, find: { queries: [target] } }, jpeg, {
           geometry, pose,
           // Pose is added by the one-shot route result to each AimResult, then copied into this per-call closure below.
-          look: opts.look,
+          look: opts.look, find: opts.find,
         });
         return result.objects.flatMap((object) => object.box.length === 4 ? [{ label: object.label, score: object.score, box: object.box as [number, number, number, number] }] : []);
       },
@@ -202,6 +208,24 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       shouldStop,
       now: Date.now,
       remembered: () => remembered === null ? null : remembered - offset,
+      hints: () => {
+        const learned = learnedTvSnapshot().candidates.filter(([device]) => device === robotDeviceId).map(([, candidate]) => candidate.direction);
+        const robotRadToYaw = (rad: number) => 90 - rad * 180 / Math.PI;
+        const prior = priorFor(target);
+        return { ...(target === "tv" && learned.length ? { heard: robotRadToYaw(learned[0]!) } : {}), near: prior.companions.flatMap((word) => { const b = current ? rememberedBearing(current.placeId, word) : null; return b === null ? [] : [b - offset]; }), away: prior.avoid.flatMap((word) => { const b = current ? rememberedBearing(current.placeId, word) : null; return b === null ? [] : [b - offset]; }) };
+      },
+      verify: async (jpeg, box) => {
+        try {
+          const meta = await sharp(jpeg).metadata(); if (!meta.width || !meta.height) return "unsure" as const;
+          const left = Math.max(0, Math.floor(box[0] * meta.width)), top = Math.max(0, Math.floor(box[1] * meta.height));
+          const width = Math.max(1, Math.min(meta.width - left, Math.ceil((box[2] - box[0]) * meta.width))), height = Math.max(1, Math.min(meta.height - top, Math.ceil((box[3] - box[1]) * meta.height)));
+          const crop = new Uint8Array(await sharp(jpeg).extract({ left, top, width, height }).jpeg().toBuffer());
+          const choices = [target, ...priorFor(target).rivals, "none", "unsure"];
+          const answer = await askPictureBytes(crop, "image/jpeg", "Answer only the closed question in strict JSON. Do not describe the image.", `Which one is visible? Choose exactly one: ${choices.join(", ")}. JSON: {"answer":"..."}`);
+          const word = answer?.match(/\"answer\"\s*:\s*\"([^\"]+)/)?.[1]?.toLowerCase();
+          return word === target ? "yes" as const : word === "none" || priorFor(target).rivals.includes(word ?? "") ? "no" as const : "unsure" as const;
+        } catch { return "unsure" as const; }
+      },
       sighted: ({ bearing_deg, looked_deg }) => {
         if (!current) return;
         recordSighting(current.placeId, { views: [], things: bearing_deg === null ? [] : [{ label: target, class: "object", bearing_deg, box: null }] }, new Date().toISOString(), { offsetDeg: offset, looked: looked_deg, onlyLabels: [target] });

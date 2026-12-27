@@ -13,7 +13,8 @@ import { checkCarriers } from "@/lib/perception/carrier";
 import type { AskPicture } from "@/lib/perception/logoMark";
 import type { StackFoundObject } from "@/lib/stack/client";
 import { canonicalPlaceLabel } from "@/lib/placeLabels";
-import { directionOf, type Geometry, type Pose } from "@/lib/findThing";
+import { DETECTABLE, directionOf, type Geometry, type Pose } from "@/lib/findThing";
+import { priorFor } from "@/lib/placeLabels";
 
 type Box = [number, number, number, number];
 export type LookObject = { label: string; score: number; box: Box };
@@ -96,7 +97,7 @@ function withDefaults(overrides: Partial<RecognizeDeps>): RecognizeDeps {
       form.append("source", sourceId);
       form.append("queries", JSON.stringify(queries));
       form.append("min_score", String(minScore));
-      const reply = await getStackClient().findObjects(form, { signal: AbortSignal.timeout(5_000) });
+      const reply = await getStackClient().findObjects(form, { signal: AbortSignal.timeout(4_000) });
       return reply.state === "ok" ? { state: "ok", objects: reply.objects } : reply;
     }),
   };
@@ -120,20 +121,35 @@ export async function recognize(request: RecognitionRequest, jpeg: Uint8Array, o
   // A find is a single Stack look for the requested canonical labels. It bypasses the picture cache and every
   // face, carrier, package and narration path; the caller owns the one-shot picture lifecycle.
   if (hasPicture && request.context.want?.includes("find") && request.find) {
-    let found: LookObject[] = [];
-    if (open()) {
-      const t = deps.now();
-      try { found = await deps.look(jpeg, sourceId); } catch { found = []; }
-      result.tiers.push({ tier: 2, check: "objects", model: "stack-look", ms: Math.max(0, Math.round(deps.now() - t)) });
-    }
     const queries = request.find.queries.map((query) => canonicalPlaceLabel(query).toLowerCase()).map((query) => query === "television" ? "tv" : query === "sofa" ? "couch" : query);
-    for (const object of found) {
+    const target = queries[0] ?? "";
+    const rivals = priorFor(target).rivals;
+    const classTarget = DETECTABLE.has(target);
+    let candidates: LookObject[] = [];
+    if (classTarget && open()) {
+      const t = deps.now();
+      try { candidates = await deps.look(jpeg, sourceId); } catch { candidates = []; }
+      result.tiers.push({ tier: 2, check: "objects", model: "stack-look", ms: Math.max(0, Math.round(deps.now() - t)) });
+      const targetHits = candidates.filter((o) => canonicalPlaceLabel(o.label).toLowerCase() === target);
+      if (targetHits.length && rivals.length && open()) {
+        const found = await deps.find!(jpeg, [target, ...rivals], .1, sourceId);
+        if (found.state === "unavailable") return RecognitionResult.parse(result);
+        candidates = found.objects.map((o) => ({ label: o.query, score: o.score, box: o.box }));
+      }
+    } else if (!classTarget && open()) {
+      const found = await deps.find!(jpeg, [target, ...rivals], .1, sourceId);
+      if (found.state === "unavailable") return RecognitionResult.parse(result);
+      candidates = found.objects.map((o) => ({ label: o.query, score: o.score, box: o.box }));
+    }
+    const overlaps = (a: Box, b: Box) => { const x1=Math.max(a[0],b[0]), y1=Math.max(a[1],b[1]), x2=Math.min(a[2],b[2]), y2=Math.min(a[3],b[3]); const i=Math.max(0,x2-x1)*Math.max(0,y2-y1); return i / Math.max(1e-9, area(a)+area(b)-i); };
+    for (const object of candidates) {
       const label0 = canonicalPlaceLabel(object.label).toLowerCase();
       const label = label0 === "television" ? "tv" : label0 === "sofa" ? "couch" : label0;
-      const query = queries.find((item) => item === label);
-      if (!query) continue;
+      if (label !== target) continue;
       const box: Box = [clamp(object.box[0]), clamp(object.box[1]), clamp(object.box[2]), clamp(object.box[3])];
-      const item: Result["objects"][number] = { label, score: clamp(object.score), box, query, verified_by: "detector" };
+      const rivalWins = candidates.some((other) => other !== object && rivals.includes(other.label.toLowerCase()) && overlaps(box, other.box) >= .5 && other.score > object.score);
+      if (rivalWins) continue;
+      const item: Result["objects"][number] = { label, score: clamp(object.score), box, query: target, verified_by: "detector" };
       if (deps.geometry && deps.pose) Object.assign(item, directionOf(box, deps.pose, deps.geometry));
       result.objects.push(item);
     }

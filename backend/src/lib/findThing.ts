@@ -1,11 +1,11 @@
-import { canonicalPlaceLabel } from "@/lib/placeLabels";
+import { canonicalPlaceLabel, priorFor } from "@/lib/placeLabels";
 
 export type Geometry = { hfov_deg: number; vfov_deg: number; yaw_min_deg: number; yaw_max_deg: number; pitch_min_deg: number; pitch_max_deg: number };
 export type Pose = { yaw_deg: number; pitch_deg: number; body_yaw_deg: number; settled: boolean };
 export type Detection = { label: string; score: number; box: [number, number, number, number] };
 export type AimRequest = { yaw_deg?: number; pitch_deg?: number; max_deg_per_s: number; hold_s: number };
 export type AimResult = { jpeg: Uint8Array; pose: Pose; light?: "dark" | "dim" | "bright" } | { blocked: "held" | "lying" } | { none: true };
-export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[]>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; sighted?(s: { bearing_deg: number | null; looked_deg: number[] }): void };
+export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[]>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; hints?(): { heard?: number; near: number[]; away: number[] }; verify?(jpeg: Uint8Array, box: Detection["box"]): Promise<"yes" | "no" | "unsure">; sighted?(s: { bearing_deg: number | null; looked_deg: number[] }): void };
 export type FindOutcome = "found" | "unsure" | "not_found" | "stopped" | "blocked" | "no_picture" | "cannot";
 export type FindResult = { outcome: FindOutcome; line: string };
 
@@ -65,7 +65,8 @@ function spansCircle(centers: number[], hfov: number): boolean {
 
 export async function findThing(target: string, deps: FindDeps): Promise<FindResult> {
   const label = canonicalPlaceLabel(target).toLowerCase();
-  if (!DETECTABLE.has(label)) return { outcome: "cannot", line: `I can't look for ${article(label)} ${label} yet.` };
+  const prior = priorFor(label);
+  const likelyPitch = prior.height === "floor" || prior.height === "low" ? 20 : prior.height === "high" ? -25 : 0;
   const start = deps.now();
   let current: Pose = { yaw_deg: 0, pitch_deg: 0, body_yaw_deg: 0, settled: true };
   let lookingSaid = false;
@@ -98,7 +99,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if ("jpeg" in result) current = result.pose;
     return result;
   };
-  const look = async (request: AimRequest): Promise<{ outcome?: FindResult; detections: Detection[]; pose?: Pose; light?: "dark" | "dim" | "bright" }> => {
+  const look = async (request: AimRequest): Promise<{ outcome?: FindResult; detections: Detection[]; pose?: Pose; jpeg?: Uint8Array; light?: "dark" | "dim" | "bright" }> => {
     let result = await waitForPicture(request);
     if (result === null) return { outcome: await stop(), detections: [] };
     if ("blocked" in result) return { outcome: { outcome: "blocked", line: "Put me down and I'll look." }, detections: [] };
@@ -108,17 +109,18 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
       return { detections: [] };
     }
     emptyPictures = 0;
-    if (Math.abs(result.pose.pitch_deg) <= 10) { covered.push(result.pose.yaw_deg); seenYaws.push(result.pose.yaw_deg); }
+    if (Math.abs(result.pose.pitch_deg - clamp(likelyPitch, deps.geometry.pitch_min_deg, deps.geometry.pitch_max_deg)) <= 5) { covered.push(result.pose.yaw_deg); seenYaws.push(result.pose.yaw_deg); }
     if (result.light !== "dark") allDark = false;
     if (checkStop()) return { outcome: await stop(), detections: [] };
     const detections = await deps.detect(result.jpeg);
     if (checkStop()) return { outcome: await stop(), detections: [] };
-    return { detections, pose: result.pose, light: result.light };
+    return { detections, pose: result.pose, jpeg: result.jpeg, light: result.light };
   };
   const findMatch = (detections: Detection[]) => detections.filter((d) => canonicalPlaceLabel(d.label).toLowerCase() === label && d.score >= 0.3).sort((a, b) => b.score - a.score)[0];
-  const finalizeHit = async (initial: Detection, pose: Pose): Promise<FindResult> => {
+  const finalizeHit = async (initial: Detection, pose: Pose, frame: Uint8Array): Promise<FindResult | null> => {
     let hit = initial;
     let hitPose = pose;
+    let hitFrame = frame;
     for (let attempt = 0; attempt < 2; attempt++) {
       const dir = directionOf(hit.box, hitPose, deps.geometry);
       finalBearing = dir.bearing_deg;
@@ -131,6 +133,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
       if (!next) { finalBearing = dir.bearing_deg; break; }
       hit = next;
       hitPose = centered.pose!;
+      hitFrame = centered.jpeg!;
     }
     const dir = directionOf(hit.box, hitPose, deps.geometry);
     finalBearing = dir.bearing_deg;
@@ -139,9 +142,15 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if ("blocked" in held) return { outcome: "blocked", line: "Put me down and I'll look." };
     if ("none" in held) return { outcome: "no_picture", line: "My camera isn't giving me a picture." };
     current = held.pose;
-    const outcome = hit.score >= 0.5 ? "found" : "unsure";
+    let outcome: FindOutcome = hit.score >= 0.5 ? "found" : "unsure";
+    if (hit.score < 0.5 && deps.verify) {
+      let answer: "yes" | "no" | "unsure" = "unsure";
+      try { answer = await deps.verify(hitFrame, hit.box); } catch { answer = "unsure"; }
+      if (answer === "no") return null;
+      outcome = answer === "yes" ? "found" : "unsure";
+    }
     finishSight(outcome);
-    return { outcome, line: hit.score >= 0.5 ? "Found it." : "I think that's it." };
+    return { outcome, line: outcome === "found" ? "Found it." : "I think that's it." };
   };
 
   // A slow first look must not leave the person in silence.
@@ -149,12 +158,15 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   const first = await look({ max_deg_per_s: 30, hold_s: 0 }).finally(() => clearTimeout(slow));
   if (first.outcome) return first.outcome;
   const firstHit = findMatch(first.detections);
-  if (firstHit) return finalizeHit(firstHit, first.pose!);
+  if (firstHit) { const result = await finalizeHit(firstHit, first.pose!, first.jpeg!); if (result) return result; }
   const g = deps.geometry;
   const step = g.hfov_deg * 0.9;
   const count = Math.max(1, Math.ceil((g.yaw_max_deg - g.yaw_min_deg) / step));
   const stops = Array.from({ length: count + 1 }, (_, i) => g.yaw_min_deg + (g.yaw_max_deg - g.yaw_min_deg) * i / count);
   const remembered = deps.remembered();
+  const hints = deps.hints?.() ?? { near: [], away: [] };
+  const pitches = prior.height === "floor" ? [20, 0, -25] : prior.height === "low" ? [20, 0, -25] : prior.height === "high" ? [-25, 0, 20] : [0, -25, 20];
+  const pitchRows = pitches.map((p) => clamp(p, g.pitch_min_deg, g.pitch_max_deg));
   const ordered: number[] = [];
   if (remembered !== null) ordered.push(clamp(remembered, g.yaw_min_deg, g.yaw_max_deg));
   // Each next stop is the nearest to the last one, so the head sweeps across once instead of swinging from side to side.
@@ -166,28 +178,44 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     ordered.push(next);
     from = next;
   }
+  const bearingOrder = (yaw: number): number => {
+    if (hints.heard !== undefined && angleDistance(yaw, hints.heard) < g.hfov_deg / 2) return -1000;
+    if (hints.near.some((b) => angleDistance(yaw, b) < g.hfov_deg / 2)) return -500;
+    if (hints.away.some((b) => angleDistance(yaw, b) < g.hfov_deg / 2)) return 500;
+    return 0;
+  };
+  const rememberedStop = remembered === null ? null : clamp(remembered, g.yaw_min_deg, g.yaw_max_deg);
+  const reordered = [...ordered].sort((a, b) => (rememberedStop !== null && Math.abs(a - rememberedStop) < 1e-6 ? -1 : rememberedStop !== null && Math.abs(b - rememberedStop) < 1e-6 ? 1 : 0) || bearingOrder(a) - bearingOrder(b) || Math.abs(a - current.yaw_deg) - Math.abs(b - current.yaw_deg));
   let lastNoneStop: number | null = null;
-  for (const yaw of ordered) {
+  for (const yaw of reordered) {
     if (checkStop()) return stop();
     if (deps.now() - start >= 25000) break;
-    const result = await look({ yaw_deg: yaw, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
+    const result = await look({ yaw_deg: yaw, pitch_deg: pitchRows[0], max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (result.outcome) return result.outcome;
     if (!result.pose) { lastNoneStop = yaw; continue; }
     const hit = findMatch(result.detections);
-    if (hit) return finalizeHit(hit, result.pose);
+    if (hit) { const found = await finalizeHit(hit, result.pose, result.jpeg!); if (found) return found; }
     if (lastNoneStop !== null) {
       const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
       lastNoneStop = null;
       if (retry.outcome) return retry.outcome;
       const retryHit = retry.pose && findMatch(retry.detections);
-      if (retryHit) return finalizeHit(retryHit, retry.pose!);
+      if (retryHit) { const found = await finalizeHit(retryHit, retry.pose!, retry.jpeg!); if (found) return found; }
     }
+  }
+  for (const pitch of pitchRows.slice(1)) for (const yaw of reordered) {
+    if (checkStop()) return stop();
+    if (deps.now() - start >= 25000) break;
+    const result = await look({ yaw_deg: yaw, pitch_deg: pitch, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
+    if (result.outcome) return result.outcome;
+    const hit = result.pose && findMatch(result.detections);
+    if (hit) { const found = await finalizeHit(hit, result.pose!, result.jpeg!); if (found) return found; }
   }
   if (lastNoneStop !== null && deps.now() < start + 25000) {
     const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: 0, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (retry.outcome) return retry.outcome;
     const hit = retry.pose && findMatch(retry.detections);
-    if (hit) return finalizeHit(hit, retry.pose!);
+    if (hit) { const found = await finalizeHit(hit, retry.pose!, retry.jpeg!); if (found) return found; }
   }
   const full = spansCircle(covered, g.hfov_deg);
   const line = full ? `I looked all the way around and didn't see ${article(label)} ${spoken(label)}.` : `I didn't see ${article(label)} ${spoken(label)} in front of me. I couldn't check behind me.`;
