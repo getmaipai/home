@@ -17,7 +17,7 @@ Never write sleep loops for a landing; use `bash scripts/land.sh wait` or `bash 
 The lander and watcher run from copies of `scripts/lander.sh` and `scripts/watcher.sh` taken from `origin/main` into `data-scratch/pipeline-bin/` and replace themselves between runs, so landing a change to them updates the daemons without touching the main checkout.
 Use `bash scripts/pipeline.sh install-service --load` only when Jesse approves enabling the reboot-resilient LaunchAgents; `bash scripts/land.sh --queue-anyway` explicitly queues while the lander is stopped, and safety-surface changes receive backend and frontend sharded tests before landing.
 `bash scripts/pin.sh commons <pkg>-vX.Y.Z | stack <sha> | bot <version>` edits every file a pin lives in, reinstalls, commits and lands it.
-A landing names the backlog items it finishes (`bash scripts/land.sh --done ITEM-01`) and never edits `docs/BACKLOG.md` checkboxes or generated files by hand; the lander writes both.
+A landing names the backlog items it finishes (`bash scripts/land.sh --done ITEM-01`) and never edits `docs/BACKLOG.md` checkboxes or generated files by hand; the lander writes both. Add a row with `bun scripts/backlogIds.ts add <AFTER-ID> "<row>"`, never with `sed`: it refuses a missing anchor or a repeated id, and `check.sh` fails on a repeated id.
 Lint: `tsc --noEmit` (backend); `tsc --noEmit && eslint .` (frontend). `bash scripts/check.sh --docs` for docs-only changes,
 `--pre` for the cheap preflight, plain `check.sh` for the full gate (it takes the machine-wide lock; never hand-roll a wait).
 

@@ -361,6 +361,10 @@ echo "== scope: $SCOPE ($SCOPE_WHY)"
 if [ -f scripts/code-map.py ]; then
   python3 scripts/code-map.py --check || exit 1
 fi
+# One row per backlog item id, on every scope including --pre, so the lander refuses a duplicated one (scripts/backlogIds.ts).
+if [ -f scripts/backlogIds.ts ] && [ -f docs/BACKLOG.md ]; then
+  bun scripts/backlogIds.ts check || exit 1
+fi
 # The scripts index (scripts/INDEX.md) must list every script. Regenerate with: python3 scripts/make-scripts-index.py
 if [ -f scripts/make-scripts-index.py ]; then
   python3 scripts/make-scripts-index.py --check || echo "WARN: regenerate and commit scripts/INDEX.md (not a failure, so a parallel landing cannot bounce yours)"
