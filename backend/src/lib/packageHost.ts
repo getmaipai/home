@@ -2323,7 +2323,7 @@ export async function householdSearch({ actor, args, turn, runtime = {} }: { act
   // SEARCH-RATING-03: the mode follows the viewer's web ceiling (`searchAudienceFor` tightens it to this turn's band); the person's own setting only tightens.
   const safeSearchLevel = resolveSafeSearchLevel(passFor(actor.id).settings["search.safe_search"], searchAudienceFor(band, actor));
   // THIN-4H: an adult's query goes to the optional hosted provider when a key is set; null means SearXNG.
-  const input = args as { query?: unknown; category?: unknown } | undefined;
+  const input = args as { query?: unknown; category?: unknown; kind?: unknown } | undefined;
   // THIN-INC row 4 (rule 12, Incognito): a temporary chat's query is not kept in the in-process
   // result cache either, so a later lookup of the same words, by anyone, is a fresh one.
   const temporary = turn?.conversationId !== undefined && isTemporaryConversation(turn.conversationId);
@@ -2352,7 +2352,8 @@ export async function householdSearch({ actor, args, turn, runtime = {} }: { act
     if (webSideOff(band, temporary)) return { text: refuseWeb(band, temporary), rows: [] };
     return webSide({ kMatched: false, timeRange: undefined });
   }
-  return federatedLookup({ query: input.query, band, scope: parseScope(scopeArg), temporary, web: webSide });
+  return federatedLookup({ query: input.query, band, scope: parseScope(scopeArg), kind: input.kind, temporary, actor, web: webSide,
+    }, { typedSources: { actor }, filterTyped: (result, resultBand, resultActor) => floorSearchResult(result as never, resultBand, { actor: resultActor }) });
 }
 
 export function createHost(actor: PersonRow, manifest: PackageManifest, secrets: readonly string[] = [], turn?: { id: string; conversationId?: string; userText?: string }, runtime: { signal?: AbortSignal; deadlineAt?: number; capture?: BlockCapture; spoken?: boolean; band?: AgeBand } = {}): Host {

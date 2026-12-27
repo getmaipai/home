@@ -246,6 +246,16 @@ export function platformConnections(): PrivacyConnection[] {
       retention: "Home keeps the dated facts, views, style phrases and their source addresses in the synth's local memory. The search service and engines follow their own policies.",
       direction: "outbound" as const,
     } : null,
+    {
+      id: "platform:typed-search-sources", source: "MaiPai Home", sourceKind: "platform" as const,
+      destination: "Wikidata, Wikipedia, MusicBrainz and the Library of Congress",
+      when: "when an adult asks Home to look up a screen title, music or a book, while the matching live source is available in Search sources",
+      what: "the typed search query and your home's internet address. Nothing else anyone in the house said or saved, and no name, account or cookie.",
+      who: "Wikidata, Wikipedia, MusicBrainz or the Library of Congress, depending on the kind of search",
+      optIn: true,
+      retention: "Home keeps the result only for the current answer. Each service follows its own policy.",
+      direction: "outbound" as const,
+    },
     // KS-05: the news shelf. Bundled feed lists get their own rows from their
     // package manifests' data_sources; this row covers feeds an adult typed in
     // under Settings, News shelf. Listed only while the shelf is on and at least

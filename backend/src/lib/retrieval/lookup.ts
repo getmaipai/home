@@ -22,8 +22,9 @@ import type { AgeBand } from "@/lib/ageBand";
 import { bumpReferenceCounter } from "@/lib/retrieval/referenceCounters";
 import { lookupReference, type ReferenceLookup, type ReferenceReaderDeps } from "@/lib/retrieval/referenceReader";
 import type { ReferenceRow } from "@/lib/retrieval/minorFloor";
-import { effectiveMode, refuseWeb, dictionaryFallbackAllowed } from "@/lib/retrieval/sourceMode";
+import { effectiveMode, refuseWeb, dictionaryFallbackAllowed, wikimediaGate } from "@/lib/retrieval/sourceMode";
 import { dictionaryLookup, headwordOf, WIKTIONARY_LABEL, type DictionaryDeps } from "@/lib/retrieval/dictionaryFallback";
+import { lookupTypedSource, parseSearchKind, type TypedSourceDeps } from "@/lib/retrieval/typedSources";
 
 export type SearchScope = "reference" | "web" | "both";
 
@@ -82,6 +83,7 @@ export interface FederatedInput<R extends LookupResultShape> {
   query: string;
   band: AgeBand;
   scope: SearchScope;
+  kind?: unknown;
   /** True in a temporary chat (a child's web side is offline there). */
   temporary?: boolean;
   /** The person asking, when the caller has them (SEARCH-RATING-04); otherwise the block viewer the search runs under. */
@@ -95,6 +97,8 @@ export interface FederatedDeps {
   reference?: ReferenceReaderDeps;
   lookupReference?: typeof lookupReference;
   dictionary?: DictionaryDeps;
+  typedSources?: TypedSourceDeps;
+  filterTyped?: (result: LookupResultShape, band: AgeBand, actor?: PersonRow | null) => LookupResultShape;
 }
 
 export async function federatedLookup<R extends LookupResultShape>(input: FederatedInput<R>, deps: FederatedDeps = {}): Promise<LookupResultShape> {
@@ -107,6 +111,18 @@ export async function federatedLookup<R extends LookupResultShape>(input: Federa
   if (input.scope === "reference") return withDictionaryFallback(input, ref, kOnly, kRows, kPages, deps.dictionary);
 
   const kMatched = ref.rows.length > 0;
+  const kind = parseSearchKind(input.kind);
+  if (kind === "product") return webWithLibraryLead(input, ref, kOnly, kRows, kPages, kMatched);
+  if (kind !== "general" && wikimediaGate(input.band) === "run") {
+    try {
+      const typed = await lookupTypedSource(kind, input.query, { ...deps.typedSources, ...(input.actor ? { actor: input.actor } : {}) });
+      if (typed && typed.rows.length > 0) {
+        const filtered = deps.filterTyped ? deps.filterTyped(typed, input.band, input.actor) : typed;
+        if (filtered.rows.length > 0) return kMatched ? { text: `${ref.text}\n\n${filtered.text}`, rows: [...kRows, ...filtered.rows], ...(kPages.length ? { pages: kPages } : {}) } : filtered;
+      }
+    } catch { /* typed sources are optional; the web side still gets its turn */ }
+  }
+  if (kind !== "general") return webWithLibraryLead(input, ref, kOnly, kRows, kPages, kMatched, true, deps.filterTyped);
   const webMode = effectiveMode("web", input.band, input.temporary === true);
   if (webMode === "offline" || webMode === "closed") {
     // The household turned web search off: a policy refusal with the library's result, not a tool failure (rule 6).
@@ -135,6 +151,22 @@ export async function federatedLookup<R extends LookupResultShape>(input: Federa
   const text = webRows.length > 0 || webText.trim().length > 0 ? `${ref.text}\n\nWeb results:\n${webText}` : ref.text;
   const pages = [...kPages, ...(webPages ?? [])];
   return { ...rest, text, rows: [...kRows, ...webRows], ...(pages.length > 0 ? { pages } : {}) };
+}
+
+async function webWithLibraryLead<R extends LookupResultShape>(input: FederatedInput<R>, ref: ReferenceLookup, kOnly: LookupResultShape, kRows: LookupRow[], kPages: LookupPage[], kMatched: boolean, forceWeb = false, filter?: FederatedDeps["filterTyped"]): Promise<LookupResultShape> {
+  const webMode = effectiveMode("web", input.band, input.temporary === true);
+  if (webMode === "offline" || webMode === "closed") return { ...kOnly, text: `${ref.text}\n\n${refuseWeb(input.band, input.temporary === true)}` };
+  if (webMode === "mix" && input.scope === "both" && kMatched && !forceWeb) return kOnly;
+  let web: R;
+  try { web = await input.web({ kMatched, timeRange: webTimeRange(input.query, input.scope) }); }
+  catch (err) { if (!kMatched) throw err; return { ...kOnly, text: `${ref.text}\n\nThe live web search did not answer; the library copy above may be out of date.` }; }
+  const filtered = depsFilter(web, input, filter);
+  if (!kMatched) return filtered;
+  return { ...filtered, text: filtered.rows.length ? `${ref.text}\n\nWeb results:\n${filtered.text}` : ref.text, rows: [...kRows, ...filtered.rows], ...(kPages.length ? { pages: [...kPages, ...(filtered.pages ?? [])] } : {}) };
+}
+
+function depsFilter<R extends LookupResultShape>(result: R, input: FederatedInput<R>, filter?: FederatedDeps["filterTyped"]): LookupResultShape {
+  return filter ? filter(result, input.band, input.actor) : result;
 }
 
 /** DEFINE-FALLBACK-01: a `scope: reference` ask for one word that the installed dictionary did not
