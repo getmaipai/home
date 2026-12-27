@@ -23,7 +23,6 @@ import { errorLine } from "@/lib/hubReachability";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { isMinor } from "@/lib/audience";
-import { FeatureAccess } from "@/apps/settings/FeatureAccess";
 import { CodingComputers } from "@/apps/settings/CodingComputers";
 import { CodingNetworkLine } from "@/apps/settings/CodingNetworkLine";
 
@@ -35,8 +34,25 @@ const timeText = (date: string | null) => date ? formatDateTime(date) : i18n._({
 
 /** Settings > Household > Coding. The settings rows stay on the shared SettingsRenderer and its spec descriptions. */
 
-export function CodingAdminSettings({ viewer }: { viewer?: Pick<Roster, "id" | "role"> }) {
+export function CodingAdminSettings() {
   const client = useQueryClient();
+  const [pieceError, setPieceError] = useState<string | null>(null);
+  const settings = useQuery({ queryKey: ["settings-values", "household"], queryFn: () => api.settingsValues("household") });
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const paused = settings.data?.find((setting) => setting.key === "coding.paused")?.value === true;
+  return <div className="flex flex-col gap-4">
+    <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={["coding.enabled"]} titleOverrides={{ "household.coding": i18n._({ id: "Coding", message: "Coding" }) }} />
+    <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={KEYS.filter((key) => key !== "coding.paused" && key !== "coding.enabled")} titleOverrides={{ "household.coding": i18n._({ id: "More Coding settings", message: "More Coding settings" }) }} />
+    <CodingNetworkLine value={settings.data?.find((setting) => setting.key === "coding.network_allowlist")?.value} />
+    <Card><CardHeader><CardTitle>{i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</CardTitle><CardDescription>{i18n._({ id: "Pause coding requests until you resume. This does not delete keys.", message: "Pause coding requests until you resume. This does not delete keys." })}</CardDescription></CardHeader><CardContent><Button type="button" variant={paused ? "default" : "destructive"} onClick={() => setPauseOpen(true)}>{paused ? i18n._({ id: "Resume coding", message: "Resume coding" }) : i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</Button>{settings.isError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not load the pause setting.", message: "Could not load the pause setting." })} /> : null}</CardContent></Card>
+    {pieceError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={pieceError} /> : null}
+    <p className="text-sm text-muted-foreground">{i18n._({ id: "Chat always comes first. Coding waits or slows down, never chat. See what is running on the", message: "Chat always comes first. Coding waits or slows down, never chat. See what is running on the" })} <Link to="/status" className="text-primary underline">{i18n._({ id: "Status page", message: "Status page" })}</Link>.</p>
+    <AlertDialog open={pauseOpen} onOpenChange={setPauseOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{paused ? i18n._({ id: "Resume coding?", message: "Resume coding?" }) : i18n._({ id: "Stop all coding now?", message: "Stop all coding now?" })}</AlertDialogTitle><AlertDialogDescription>{paused ? i18n._({ id: "People with access can use Coding again.", message: "People with access can use Coding again." }) : i18n._({ id: "Coding requests stop until you resume. Keys stay in place and can be used again later.", message: "Coding requests stop until you resume. Keys stay in place and can be used again later." })}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{i18n._({ id: "Cancel", message: "Cancel" })}</AlertDialogCancel><AlertDialogAction variant={paused ? "default" : "destructive"} onClick={() => { const next = !paused; setPauseOpen(false); void api.setSetting("household", "coding.paused", next).then(() => client.invalidateQueries({ queryKey: ["settings-values", "household"] })).catch((error: unknown) => setPieceError(messageOf(error, i18n._({ id: "Could not change the pause setting.", message: "Could not change the pause setting." })))); }}>{paused ? i18n._({ id: "Resume coding", message: "Resume coding" }) : i18n._({ id: "Stop all coding", message: "Stop all coding" })}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+  </div>;
+}
+
+/** Settings > Coding > Coding setup: the checklist that has to be done before anyone can use a coding app. */
+export function CodingSetup() {
   const settings = useQuery({ queryKey: ["settings-values", "household"], queryFn: () => api.settingsValues("household") });
   const pieces = useQuery({ queryKey: ["coding-pieces"], queryFn: api.codingPieces, refetchIntervalInBackground: true, refetchInterval: (q) => q.state.data?.pieces.some((piece) => piece.state === "installing") ? 2000 : false });
   const mode = useQuery({ queryKey: ["coding-mode"], queryFn: api.codingMode, refetchIntervalInBackground: true, refetchInterval: () => (pieces.data?.pieces.some((piece) => piece.state === "installing") ? 2000 : false) });
@@ -44,11 +60,8 @@ export function CodingAdminSettings({ viewer }: { viewer?: Pick<Roster, "id" | "
   const downloading = pieces.data?.pieces.filter((piece) => piece.state === "installing") ?? [];
   const pieceCard = (piece: CodingPiece) => <JobProgress presentation="card" key={piece.id} {...downloadProgress({ title: piece.label, state: "running", status: i18n._({ id: "Downloading and installing", message: "Downloading and installing" }), percent: piece.percent ?? undefined })} variant="full" />;
   const downloadCards = downloading.map(pieceCard);
-  const [pieceError, setPieceError] = useState<string | null>(null);
   const [modeActionBusy, setModeActionBusy] = useState<CodingModeReadinessItemId | null>(null);
   const [modeActionError, setModeActionError] = useState<string | null>(null);
-  const [pauseOpen, setPauseOpen] = useState(false);
-  const paused = settings.data?.find((setting) => setting.key === "coding.paused")?.value === true;
   const refreshModeChecklist = () => Promise.all([mode.refetch(), pieces.refetch(), settings.refetch()]).then(() => undefined);
   const runModeAction = async (id: CodingModeReadinessItemId) => {
     setModeActionBusy(id); setModeActionError(null);
@@ -64,7 +77,6 @@ export function CodingAdminSettings({ viewer }: { viewer?: Pick<Roster, "id" | "
     } finally { setModeActionBusy(null); }
   };
   return <div className="flex flex-col gap-4">
-    <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={["coding.enabled"]} titleOverrides={{ "household.coding": i18n._({ id: "Coding", message: "Coding" }) }} />
     <Card><CardHeader><CardTitle>{i18n._({ id: "Coding setup checklist", message: "Coding setup checklist" })}</CardTitle><CardDescription>{i18n._({ id: "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out.", message: "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out." })}</CardDescription></CardHeader><CardContent>
       <AsyncState data={mode.data?.readiness.items} error={mode.isError} isFetching={mode.isFetching} onRetry={() => void mode.refetch()} errorMessage={i18n._({ id: "Could not load the coding checklist.", message: "Could not load the coding checklist." })} loadingLabel={i18n._({ id: "Loading coding checklist", message: "Loading coding checklist" })}>
         {(rows) => <ItemGroup variant="card" aria-label={i18n._({ id: "Coding checklist", message: "Coding checklist" })}>{rows.map((item, index) => <Item key={item.id}>
@@ -79,14 +91,7 @@ export function CodingAdminSettings({ viewer }: { viewer?: Pick<Roster, "id" | "
       </AsyncState>
       {modeActionError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={modeActionError} /> : null}
     </CardContent></Card>
-    <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding", "household.coding_people", "household.coding_limits"]} includeKeys={KEYS.filter((key) => key !== "coding.paused" && key !== "coding.enabled")} titleOverrides={{ "household.coding": i18n._({ id: "More Coding settings", message: "More Coding settings" }) }} />
-    <CodingNetworkLine value={settings.data?.find((setting) => setting.key === "coding.network_allowlist")?.value} />
-    <Card><CardHeader><CardTitle>{i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</CardTitle><CardDescription>{i18n._({ id: "Pause coding requests until you resume. This does not delete keys.", message: "Pause coding requests until you resume. This does not delete keys." })}</CardDescription></CardHeader><CardContent><Button type="button" variant={paused ? "default" : "destructive"} onClick={() => setPauseOpen(true)}>{paused ? i18n._({ id: "Resume coding", message: "Resume coding" }) : i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</Button>{settings.isError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not load the pause setting.", message: "Could not load the pause setting." })} /> : null}</CardContent></Card>
-    <FeatureAccess viewer={viewer} feature="code" />
-    {pieceError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={pieceError} /> : null}
     {pieces.data?.message ? <p className="text-sm text-muted-foreground">{pieces.data.stack === "unreachable" ? i18n._({ id: "Coding is waiting for its helper to start. The Status page shows what is happening.", message: "Coding is waiting for its helper to start. The Status page shows what is happening." }) : pieces.data.message}</p> : null}
-    <p className="text-sm text-muted-foreground">{i18n._({ id: "Chat always comes first. Coding waits or slows down, never chat. See what is running on the", message: "Chat always comes first. Coding waits or slows down, never chat. See what is running on the" })} <Link to="/status" className="text-primary underline">{i18n._({ id: "Status page", message: "Status page" })}</Link>.</p>
-    <AlertDialog open={pauseOpen} onOpenChange={setPauseOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{paused ? i18n._({ id: "Resume coding?", message: "Resume coding?" }) : i18n._({ id: "Stop all coding now?", message: "Stop all coding now?" })}</AlertDialogTitle><AlertDialogDescription>{paused ? i18n._({ id: "People with access can use Coding again.", message: "People with access can use Coding again." }) : i18n._({ id: "Coding requests stop until you resume. Keys stay in place and can be used again later.", message: "Coding requests stop until you resume. Keys stay in place and can be used again later." })}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{i18n._({ id: "Cancel", message: "Cancel" })}</AlertDialogCancel><AlertDialogAction variant={paused ? "default" : "destructive"} onClick={() => { const next = !paused; setPauseOpen(false); void api.setSetting("household", "coding.paused", next).then(() => client.invalidateQueries({ queryKey: ["settings-values", "household"] })).catch((error: unknown) => setPieceError(messageOf(error, i18n._({ id: "Could not change the pause setting.", message: "Could not change the pause setting." })))); }}>{paused ? i18n._({ id: "Resume coding", message: "Resume coding" }) : i18n._({ id: "Stop all coding", message: "Stop all coding" })}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;
 }
 

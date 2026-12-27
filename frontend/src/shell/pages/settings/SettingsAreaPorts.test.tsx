@@ -154,12 +154,12 @@ describe("ported from the old settings page", () => {
 
   test("Data and privacy links to devices, storage and the privacy page", async () => {
     const view = open(makePerson("adult"), "/settings/privacy-memory");
-    await waitFor(() => expect(view.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/settings/account/profile"));
+    await waitFor(() => expect(view.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/settings/account/profile/devices"));
     const links = view.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining(["/storage", "/privacy"]));
   });
 
-  test("Home settings links to every page it used to: users, family, engines, backups, storage, updates, repairs, performance, status, privacy", async () => {
+  test("Home settings links to every page it used to: family, engines, backups, storage, updates, repairs, performance, status, privacy", async () => {
     const owner = makePerson("owner");
     const view = open(owner, "/settings/people-safety/people");
     const hrefs = new Set<string>();
@@ -171,7 +171,7 @@ describe("ported from the old settings page", () => {
       within(document.body).getAllByRole("link").forEach((a) => hrefs.add(a.getAttribute("href") ?? ""));
     }
     void view;
-    for (const href of ["/users", "/people", "/backups", "/storage", "/updates", "/repairs", "/performance", "/status", "/privacy"]) expect(hrefs).toContain(href);
+    for (const href of ["/people", "/backups", "/storage", "/updates", "/repairs", "/performance", "/status", "/privacy"]) expect(hrefs).toContain(href);
   });
 
   test("Chat settings > Skills draws the registered Skills view, and Keyboard shortcuts the chat's own list", async () => {

@@ -8,7 +8,7 @@ import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { Button } from "@maipai/ui/src/ui/button";
 import { api, type SessionInfo } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, readableAgent } from "@/lib/format";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 function whenText(iso: string): string {
@@ -41,7 +41,7 @@ export function AwaySessionsSection() {
         {(rows) => rows.length === 0 ? <EmptyState icon="inbox" text={i18n._({ id: "No devices have signed in away from home.", message: "No devices have signed in away from home." })} /> : (
           <List items={rows} getKey={(session) => session.id} label={i18n._({ id: "Devices signed in away from home", message: "Devices signed in away from home" })} renderItem={(session) => (
             <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
-              <span className="truncate text-base font-medium">{session.userAgent ?? i18n._({ id: "Unknown browser", message: "Unknown browser" })}</span>
+              <span className="truncate text-base font-medium">{readableAgent(session.userAgent)}</span>
               <span className="text-sm text-muted-foreground">{i18n._({ id: "Last signed in {whenText}", message: "Last signed in {whenText}", values: { whenText: whenText(session.createdAt) } })}</span>
             </div>
           )} renderAction={(session) => confirming?.id === session.id ? (
@@ -50,7 +50,7 @@ export function AwaySessionsSection() {
               <Button variant="ghost" onClick={() => setConfirming(null)}>{i18n._({ id: "Keep it", message: "Keep it" })}</Button>
             </div>
           ) : (
-            <Button variant="ghost" aria-label={i18n._({ id: "Sign out {agent}", message: "Sign out {agent}", values: { agent: session.userAgent ?? i18n._({ id: "that device", message: "that device" }) } })} onClick={() => setConfirming(session)}>{i18n._({ id: "Revoke", message: "Revoke" })}</Button>
+            <Button variant="ghost" aria-label={i18n._({ id: "Sign out {agent}", message: "Sign out {agent}", values: { agent: readableAgent(session.userAgent) } })} onClick={() => setConfirming(session)}>{i18n._({ id: "Revoke", message: "Revoke" })}</Button>
           )} />
         )}
       </AsyncState>

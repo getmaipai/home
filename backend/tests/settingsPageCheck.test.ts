@@ -39,4 +39,9 @@ describe("settings page check", () => {
     const rules = new Set(checkSettingsPages(fixture, registry).map((entry) => entry.rule));
     expect(rules).toEqual(new Set(["unplaced", "row-cap", "duplicate-label", "raw-token"]));
   });
+
+  test("counts link rows and child pages toward the ten row limit", () => {
+    const fixture = { areas: [{ id: "settings", title: "Settings", audience: { min_role: "guest" }, groups: [{ label: "Main", sections: ["main"] }], sections: [{ id: "main", label: "Main", icon: "gear", kind: "keys", scope: "household", cards: [{ label: "Links", links: Array.from({ length: 6 }, (_, i) => ({ label: `Link ${i}`, href: "/" })) }], pages: Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, label: `Page ${i}` })) }] }], not_placed: [], device_cards: [] } as unknown as AreasFile;
+    expect(checkSettingsPages(fixture, []).map((entry) => entry.id)).toEqual(["row-cap:settings/main"]);
+  });
 });

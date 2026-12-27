@@ -12,7 +12,7 @@ import type { PersonRow } from "@/types";
 import type { SetupChecklistItem } from "@/wire";
 
 export const SETUP_CHECKLIST_ITEMS = [
-  { id: "face-sign-in", title: "Set up face sign-in", reason: "A face print lets Home recognise you.", open: { label: "Open", href: "/people/:id/enroll-face" } },
+  { id: "face-sign-in", title: "Set up face sign-in", reason: "A face print lets Home recognize you.", open: { label: "Open", href: "/people/:id/enroll-face" } },
   { id: "family", title: "Add your family", reason: "Home works best when everyone has their own account.", open: { label: "Open", href: "/settings/people-safety/people" } },
   { id: "backup-target", title: "Choose where backups go", reason: "A second place keeps a copy if this computer fails.", open: { label: "Open", href: "/settings/system/storage" } },
   { id: "phone-or-tablet", title: "Add a phone or tablet", reason: "Sign in on another device to use Home there.", open: { label: "Open", href: "/settings/account/profile" } },

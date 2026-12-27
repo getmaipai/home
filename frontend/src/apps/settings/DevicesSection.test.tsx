@@ -121,6 +121,12 @@ function stubFetch(
 }
 
 describe("DevicesSection", () => {
+  test("renders a readable device label instead of a raw user agent", async () => {
+    stubFetch([], [session({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15" })]);
+    const view = renderWithQueryClient(<MemoryRouter><DevicesSection /></MemoryRouter>);
+    expect(await view.findByText("Safari on Mac")).toBeTruthy();
+    expect(view.queryByText(/Mozilla\/5\.0/)).toBeNull();
+  });
   test("put-down change detection requires an increase between two reads", () => {
     expect(didPutDownCountIncrease(undefined, 1)).toBe(false);
     expect(didPutDownCountIncrease(1, 1)).toBe(false);

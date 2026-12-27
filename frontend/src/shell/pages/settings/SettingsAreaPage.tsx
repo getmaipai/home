@@ -199,7 +199,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const subPages = detailId && active?.id === "devices"
     ? [{ id: "overview", label: areaText("Overview") }, { id: "behavior", label: areaText("Behavior") }, { id: "access", label: areaText("Access") }]
     : active?.id === "account" && activePage?.id === "profile"
-      ? [{ id: "pin", label: i18n._({ id: "PIN", message: "PIN" }) }, { id: "password", label: i18n._({ id: "Password", message: "Password" }) }]
+      ? [{ id: "pin", label: i18n._({ id: "PIN", message: "PIN" }) }, { id: "password", label: i18n._({ id: "Password", message: "Password" }) }, { id: "devices", label: i18n._({ id: "Signed-in devices", message: "Signed-in devices" }) }]
       : [];
   const subPage = subPages.find((page) => page.id === subId);
   if (subId && !subPage) return <Navigate to={settingsPath(active?.id, undefined, undefined, routeDetailId)} replace />;
@@ -249,7 +249,10 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     content = activePage
       // Coding access draws its own admin cards, and the assistant keys sit with it.
       ? area.id === "settings" && active.id === "ai-media" && activePage.id === "coding"
-        ? <><CodingAdminSettings viewer={person} /><AssistantKeysSettings viewer={person} /></>
+        ? <CodingAdminSettings />
+      // The assistant keys sit with who and what may reach Coding.
+      : area.id === "settings" && active.id === "ai-media" && activePage.id === "coding-access"
+        ? <><SettingsSectionContent section={{ ...active, cards: activePage.cards, view: undefined, lead_view: undefined, trail_view: undefined, kind: "keys" }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={activePage.id} /><AssistantKeysSettings viewer={person} /></>
         : <>{activePage.view ? <SettingsView view={activePage.view} person={person} onPersonChange={onPersonChange} detailId={subPage?.id} /> : null}{activePage.cards?.length || activePage.id === "memories" ? <SettingsSectionContent section={{ ...active, cards: activePage.cards, view: undefined, lead_view: undefined, trail_view: undefined, kind: "keys" }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={activePage.id} /> : null}</>
       : detailId && active.detail
       ? <SettingsView view={active.detail.view} person={person} onPersonChange={onPersonChange} tab={subPage?.id === "behavior" ? "behaviour" : subPage?.id} detailId={detailId} />

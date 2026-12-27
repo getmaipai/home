@@ -28,6 +28,18 @@ export function checkSettingsPages(file: AreasFile, registry: PageKey[]): Settin
     const groups = card.groups ?? (card.group ? [card.group] : []);
     return groups.map((group: string) => ({ area, card: card as AreaCard, unit, group }));
   }));
+  // A link to another page and a page under this one are rows too.
+  const linkRows = new Map<string, number>();
+  const addLinks = (id: string, count: number) => linkRows.set(id, (linkRows.get(id) ?? 0) + count);
+  for (const { area, section } of sections) {
+    for (const card of (section.cards ?? []) as AreaCard[]) addLinks(`${area.id}/${section.id}${card.tab ? `/tab:${card.tab}` : ""}`, card.links?.length ?? 0);
+    for (const page of section.pages ?? []) {
+      // A page drawn by its own view (AI and models) lays its links out itself; its rows are not countable here.
+      const parent = section.pages?.find((candidate) => candidate.id === page.parent) as { view?: string } | undefined;
+      if (!parent?.view) addLinks(page.parent ? `${area.id}/${section.id}/page:${page.parent}` : `${area.id}/${section.id}`, 1);
+      if (!(page as { view?: string }).view) for (const card of (page.cards ?? []) as AreaCard[]) addLinks(`${area.id}/${section.id}/page:${page.id}`, card.links?.length ?? 0);
+    }
+  }
   const active = registry.filter((key) => key.level !== "expert" && !ignoredGroup(key.lives_in));
   const unplacedGroups = new Set<string>();
   for (const key of active) {
@@ -51,8 +63,9 @@ export function checkSettingsPages(file: AreasFile, registry: PageKey[]): Settin
     const count = active.filter((key) => key.scope === card.scope && key.lives_in === group).length;
     merged.set(`${area.id}/${unit}`, (merged.get(`${area.id}/${unit}`) ?? 0) + Math.max(0, count - 1));
   }
+  for (const [id, count] of linkRows) if (!units.has(id) && count > 10) breaks.push({ id: `row-cap:${id}`, rule: "row-cap", detail: `${id} has ${count} setting rows` });
   for (const [id, keys] of units) {
-    const rows = keys.length - (merged.get(id) ?? 0);
+    const rows = keys.length - (merged.get(id) ?? 0) + (linkRows.get(id) ?? 0);
     if (rows > 10) breaks.push({ id: `row-cap:${id}`, rule: "row-cap", detail: `${id} has ${rows} setting rows` });
     const labels = new Map<string, string>();
     for (const key of keys) {

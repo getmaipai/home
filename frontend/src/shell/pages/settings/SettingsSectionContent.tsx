@@ -18,6 +18,7 @@ import { minorVisibleSettingKeys } from "@maipai/home-backend/src/wire";
 import { SettingsLinks } from "@/shell/pages/settings/SettingsLinks";
 import { SettingsView, type SettingsViewProps } from "@/shell/pages/settings/settingsViews";
 import { FaceEnrollmentBody, canViewFaceEnrollment } from "@/apps/people/FaceEnrollmentBody";
+import { VoiceEnrollmentBody } from "@/apps/people/VoiceEnrollmentBody";
 import { scopeValueFor, type KitSettingsKey } from "@/shell/pages/settings/settingsViewer";
 import { requestBrowserAlertPermission } from "@/shell/BrowserAlerts";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -91,6 +92,14 @@ function EaseCardRenderer({ viewingSelf, ...rest }: { viewingSelf: boolean } & O
   return <SettingsRenderer {...rest} rowExtras={easeRowExtras((values.data ?? []) as EaseValue[], viewingSelf, resetKeys)} />;
 }
 
+/** The per-job model keys name a `models.<job>` option list. Home has no list of those models to offer, so the choices are the
+ * ones every job takes (the hub works it out, or Off where the key allows it); a model already chosen by id stays listed by the row. */
+function modelOptions(): Record<string, { value: string; label: string }[]> {
+  const automatic = { value: "auto", label: i18n._({ id: "Automatic", message: "Automatic" }) };
+  const off = { value: "off", label: i18n._({ id: "Off", message: "Off" }) };
+  return Object.fromEntries(["router", "embed", "rerank", "judge", "stt", "turn_signal"].map((job) => [`models.${job}`, job === "stt" ? [automatic, off] : [automatic]]));
+}
+
 /** The Coding tab's terminal row: the kit renderer plus the hold the hub reports. A child or teen's switch is a guardian's to set, so the hub marks the row
  * held for them (`locked`); the kit row then draws it disabled with who sets it, or why it reads off. An adult's own switch carries no hold. */
 function CodingTerminalRenderer(rest: Omit<ComponentProps<typeof SettingsRenderer>, "rowExtras">) {
@@ -122,6 +131,7 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
     // HOME-04: a teen's morning brief is a guardian's switch; the hub lists it only on a teen's own page, shown and held.
     rowExtras: group === "person.notify_brief" ? { "brief.teen.enabled": { lockedReason: i18n._({ id: "Set by a guardian", message: "Set by a guardian" }) } } : undefined,
     matrix: card.matrix,
+    optionsFrom: modelOptions(),
     includeExpert: (props.section.id === "system" && (props.tab === "network" || props.tab === "developer")) || (props.section.id === "privacy-memory" && props.tab === "advanced"),
   };
   const renderer = group === "person.coding" ? <CodingTerminalRenderer {...rendererProps} /> : group === "profile.ease" || group === "profile.ease_reading" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : props.section.id === "clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
@@ -179,6 +189,7 @@ export function SettingsSectionContent(props: SectionContentProps) {
         if (section.id === "assistant" && card.group === "person.voice") return null;
         // Voice recognition owns person.voice_print.enrollment in its body; do not show its registry row again.
         if (section.id === "account" && card.group === "person.voice_print") return null;
+        if (section.id === "privacy-memory" && card.group === "person.voice_print") return canViewFaceEnrollment(person, person) ? <KitCard key={`${card.scope}:${card.group}`}><VoiceEnrollmentBody profile={person} viewer={person} /></KitCard> : null;
         if (section.id === "assistant" && card.group === "device.voice") return <div key={`${card.scope}:${card.group}`}>{keysCard(card, viewer, props, returnPath, places)}</div>;
         if (card.view) return <SettingsView key={`${card.scope}:${card.group ?? card.label}`} view={card.view} card={card} {...viewProps} />;
         if (card.links) return <SettingsLinks key={card.label} label={card.label} links={card.links.map((link) => ({ label: link.label, href: resolveHref(link.href, viewer) }))} />;

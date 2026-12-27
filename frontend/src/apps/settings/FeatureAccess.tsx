@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { Item, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
@@ -91,12 +91,12 @@ function FeatureRow({ title, name, row, minor, onChange, last }: { title: string
   const cannotAllow = minor && !row.role_allows && !row.allow_for_minors;
   return <><Item>
     <ItemContent><ItemTitle>{title}</ItemTitle><ItemDescription>{row.effective ? i18n._({ id: "Can use it now", message: "Can use it now" }) : i18n._({ id: "Cannot use it now", message: "Cannot use it now" })}</ItemDescription></ItemContent>
-    <ItemActions>
+    <ItemFooter>
       <ToggleGroup type="single" variant="segmented" value={current} onValueChange={(next) => { if (next === "role" || next === "allow" || next === "deny") onChange(next); }} aria-label={i18n._({ id: "{feature} for {name}", message: "{feature} for {name}", values: { feature: row.title, name } })}>
         <ToggleGroupItem value="role">{i18n._({ id: "Allowed by role", message: "Allowed by role" })}</ToggleGroupItem>
         <ToggleGroupItem value="allow" disabled={cannotAllow}>{i18n._({ id: "Allowed", message: "Allowed" })}</ToggleGroupItem>
         <ToggleGroupItem value="deny">{i18n._({ id: "Denied", message: "Denied" })}</ToggleGroupItem>
       </ToggleGroup>
-    </ItemActions>
+    </ItemFooter>
   </Item>{last ? null : <ItemSeparator variant="inset" />}</>;
 }

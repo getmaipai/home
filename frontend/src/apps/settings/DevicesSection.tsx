@@ -13,7 +13,7 @@ import { Alert, AlertDescription } from "@maipai/ui/src/ui/alert";
 import { listKept, removeAllOfflineMedia } from "@/lib/offlineMedia";
 import { api, type DeviceInfo, type SessionInfo } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, readableAgent } from "@/lib/format";
 
 function whenText(iso: string): string {
   return formatDateTime(iso);
@@ -181,7 +181,7 @@ export function DevicesSection({ search = "" }: { search?: string }) {
           errorMessage={i18n._({ id: "Could not load your sessions.", message: "Could not load your sessions." })}
           loadingLabel={i18n._({ id: "Loading sessions", message: "Loading sessions" })}
         >
-          {(allRows) => { const rows = allRows.filter((row) => matchesSearch(row.userAgent ?? i18n._({ id: "Unknown browser", message: "Unknown browser" }))); return (
+          {(allRows) => { const rows = allRows.filter((row) => matchesSearch(readableAgent(row.userAgent))); return (
             rows.length === 0 ? (
               <EmptyState icon="inbox" text={i18n._({ id: "No active sessions.", message: "No active sessions." })} />
             ) : (
@@ -200,7 +200,7 @@ export function DevicesSection({ search = "" }: { search?: string }) {
                     <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
                       <div className="flex items-center gap-2">
                         {s.isCurrent ? <Badge>{i18n._({ id: "This device", message: "This device" })}</Badge> : null}
-                        <span className="truncate text-base">{s.userAgent ?? i18n._({ id: "Unknown browser", message: "Unknown browser" })}</span>
+                        <span className="truncate text-base">{readableAgent(s.userAgent)}</span>
                       </div>
                       <span className="text-sm text-muted-foreground">{i18n._({ id: "Signed in {whenText} · expires {whenText2}", message: "Signed in {whenText} · expires {whenText2}", values: { whenText: whenText(s.createdAt), whenText2: whenText(s.expiresAt) } })}</span>
                     </div>
@@ -228,8 +228,8 @@ export function DevicesSection({ search = "" }: { search?: string }) {
                   return (
                     <Button
                       variant="ghost"
-                      aria-label={i18n._({ id: "Sign out {agent}", message: "Sign out {agent}", values: { agent: s.userAgent ?? i18n._({ id: "that session", message: "that session" }) } })}
-                      onClick={() => setConfirming({ kind: "session", id: s.id, label: s.userAgent ?? i18n._({ id: "that session", message: "that session" }) })}
+                      aria-label={i18n._({ id: "Sign out {agent}", message: "Sign out {agent}", values: { agent: readableAgent(s.userAgent) } })}
+                      onClick={() => setConfirming({ kind: "session", id: s.id, label: readableAgent(s.userAgent) })}
                     >
                       {i18n._({ id: "Sign out", message: "Sign out" })}
                     </Button>

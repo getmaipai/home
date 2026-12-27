@@ -208,6 +208,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
       const actionLabel = actionModeLabels?.[option as keyof typeof actionModeLabels];
       if (actionLabel) return settingOptionLabel(def, option, actionLabel);
       if (option === "until_storage_threshold") return i18n._({ id: "Until storage runs low", message: "Until storage runs low" });
+      if (def.key === "person.locale" && option === "household") return i18n._({ id: "Household language", message: "Household language" });
       if (def.key === "household.locale" || def.key === "person.locale") return languageName(option);
       return settingOptionLabel(def, option, optionLabels?.[option] ?? titleCaseOption(option));
     };

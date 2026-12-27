@@ -7,8 +7,6 @@ import { usePinnedApps } from "@/shell/usePinnedApps";
 import { Suspense, useMemo, type ComponentType, type ReactNode } from "react";
 import { lazyNamed } from "@/shell/lazyNamed";
 import { useQueryClient } from "@tanstack/react-query";
-import { canViewFaceEnrollment } from "@/apps/people/FaceEnrollmentBody";
-import { VoiceEnrollmentBody } from "@/apps/people/VoiceEnrollmentBody";
 import { ProfileForm } from "@/apps/people/ProfileForm";
 import { DevicesSection } from "@/apps/settings/DevicesSection";
 import { AwaySessionsSection } from "@/apps/settings/AwaySessionsSection";
@@ -45,7 +43,8 @@ import { RoutingStatsSection } from "@/apps/settings/RoutingStatsSection";
 import { ReferenceLibrarySettings } from "@/apps/settings/ReferenceLibrarySettings";
 import { MediaKidsView, MediaMusicView, MediaPicturesView, MediaStylesView, MediaVideosView } from "@/shell/pages/settings/MediaCardViews";
 import { CommandsSection } from "@/apps/settings/CommandsSection";
-import { CodingKeysSettings } from "@/apps/settings/CodingSettings";
+import { CodingKeysSettings, CodingSetup } from "@/apps/settings/CodingSettings";
+import { FeatureAccess } from "@/apps/settings/FeatureAccess";
 import { AgentAccountsSettings } from "@/apps/settings/AgentAccounts";
 // BUNDLE-SPLIT-01: the chart library loads only when this settings view opens.
 const AgentUsageLazy = lazyNamed(() => import("@/apps/settings/AgentUsage"), "AgentUsageSettings");
@@ -82,10 +81,12 @@ const secretPages = () => [
   { id: "pin", label: i18n._({ id: "PIN", message: "PIN" }) },
   { id: "password", label: i18n._({ id: "Password", message: "Password" }) },
 ];
+const devicesPage = () => ({ id: "devices", label: i18n._({ id: "Signed-in devices", message: "Signed-in devices" }) });
 
 function AccountProfile({ person, onPersonChange, detailId }: SettingsViewProps) {
   const queryClient = useQueryClient();
   if (detailId === "pin" || detailId === "password") return <><Card><CardContent><SignInSecretSection key={detailId} kind={detailId} person={person} onPersonChange={onPersonChange} /></CardContent></Card></>;
+  if (detailId === "devices") return <><AwaySessionsSection /><DevicesSection /></>;
   return (
     <>
       <Card>
@@ -111,9 +112,7 @@ function AccountProfile({ person, onPersonChange, detailId }: SettingsViewProps)
         </CardContent>
       </Card>
       {(person.role === "owner" || person.role === "admin") ? <Card><CardHeader><CardTitle>{i18n._({ id: "Two-step sign-in", message: "Two-step sign-in" })}</CardTitle></CardHeader><CardContent><TwoStepSignInSection person={person} /></CardContent></Card> : null}
-      <AwaySessionsSection />
-      <DevicesSection />
-      {canViewFaceEnrollment(person, person) ? <Card><VoiceEnrollmentBody profile={person} viewer={person} /></Card> : null}
+      <Card><CardContent><ItemGroup variant="card"><Item size="setting" render={<Link to={`/settings/account/profile/${devicesPage().id}`} />}><ItemContent><ItemTitle>{devicesPage().label}</ItemTitle></ItemContent><ItemActions><ChevronRight aria-hidden className="size-4" /></ItemActions></Item></ItemGroup></CardContent></Card>
     </>
   );
 }
@@ -128,6 +127,7 @@ function AccountMemories({ person }: SettingsViewProps) {
 /** The view table: spec/settings/areas.json names each view, and this is
  * the one map from those ids to the components that draw them. */
 function DeviceAppearanceSettings() { return <DeviceAppearanceControl />; }
+function CodingPeople({ person }: SettingsViewProps) { return <FeatureAccess viewer={person} feature="code" />; }
 function ChatSkillsSettings({ person }: SettingsViewProps) { return <ChatSkillsSection person={person} />; }
 function ChatShortcutsSettings() { return <ChatShortcutsView />; }
 function HomeCommandsSettings({ person }: SettingsViewProps) { return <CommandsSection person={person} management />; }
@@ -182,6 +182,8 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "account.profile": AccountProfile,
   "account.memories": AccountMemories,
   "account.coding_keys": CodingKeysSettings,
+  "home.coding_setup": CodingSetup,
+  "home.coding_people": CodingPeople,
   "account.agent_accounts": AgentAccountsSettings,
   "account.agent_usage": AgentUsageSettings,
   "account.connected_accounts": ConnectedAccountsSettings,

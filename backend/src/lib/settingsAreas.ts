@@ -17,7 +17,9 @@ import { listActivePeople } from "./access";
 import { listDevicesByKind } from "./devices";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { areWakewordAssetsInstalled } from "./wakewordAssets";
-import { HOME_SUB_PAGES } from "./settingsSubPages";
+import { applyHomeAreaLayout, HOME_SUB_PAGES } from "./settingsSubPages";
+import { codeAdmission } from "@/lib/apiKeys";
+import { listApiKeys } from "@/lib/apiKeys";
 import type { PersonRow } from "@/types";
 
 const ROLE_LADDER: readonly Role[] = ["owner", "admin", "adult", "teen", "child", "guest"];
@@ -95,6 +97,7 @@ export function getSettingsAreas(): AreasFile {
       const target = section(sectionId);
       if (target) target.pages = [...(target.pages ?? []), ...structuredClone(extra.filter((added) => !target.pages?.some((existing) => existing.id === added.id)))];
     }
+    for (const target of settings?.sections ?? []) if (target.pages) target.pages = applyHomeAreaLayout(target.id, target.pages);
     // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
     if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
       id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],
@@ -118,6 +121,8 @@ export function settingsViewerFor(actor: PersonRow): SettingsViewer {
   if (listDevicesByKind("robot").length > 0) capabilities.add("robot.paired");
   if (getHouseholdSettingValue("home.robots.enabled") === true) capabilities.add("robots.enabled");
   if (listActivePeople().some((p) => p.role === "child")) capabilities.add("household.has_child");
+  // The same answer as GET /api/settings/coding-access gives the client.
+  if (codeAdmission(actor) === "ok" || listApiKeys(actor).some((key) => key.scopes.includes("code") && key.status !== "revoked" && key.status !== "expired")) capabilities.add("coding.allowed_for_me");
   return { role: actor.role as Role, band: speakerAgeBand(actor, new Date()), capabilities };
 }
 

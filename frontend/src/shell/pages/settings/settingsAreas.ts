@@ -1,6 +1,6 @@
 import { areaText } from "../../../lib/settingCopy";
 import areasFile from "@maipai/spec/settings/areas.json";
-import { HOME_SUB_PAGES } from "@maipai/home-backend/src/lib/settingsSubPages";
+import { applyHomeAreaLayout, HOME_SUB_PAGES } from "@maipai/home-backend/src/lib/settingsSubPages";
 import type { SettingsAreaDef } from "@maipai/ui/src/settings/settingsAudience";
 
 const clockArea: SettingsAreaDef = {
@@ -51,7 +51,7 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
       if (listening) listening.bands = ["adult"];
       const chatPage = pages.find((page) => page.id === "chat");
       if (chatPage) chatPage.cards = (chatPage.cards ?? []).filter((card) => card.group !== "person.chat");
-      if (chatPage) chatPage.cards = [...(chatPage.cards ?? []), { label: "Chat", group: "person.chat", scope: "person", bands: ["teen", "adult"] }, { label: "Companion tone", group: "household.chat", scope: "household", min_role: "admin" }];
+      if (chatPage) chatPage.cards = [...(chatPage.cards ?? []), { label: "Chat", group: "person.chat", scope: "person", bands: ["teen", "adult"] }];
     }
     if (area.id === "settings" && section.id === "people-safety") {
       addPage("without-asking", "What it may do without asking", { view: "home.without_asking", min_role: "adult" });
@@ -71,7 +71,7 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
       addPage("mail-calendar", "Mail and calendar", { cards: [{ label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", min_role: "admin" }, { label: "Your connections", group: "person.integrations", scope: "person" }] });
     }
     if (area.id === "settings" && section.id === "privacy-memory") {
-      section.cards = (section.cards ?? []).map((card) => ({ ...card, links: card.links?.map((link) => link.label === "Signed-in devices" ? { ...link, href: "/settings/account/profile" } : link) }));
+      section.cards = (section.cards ?? []).map((card) => ({ ...card, links: card.links?.map((link) => link.label === "Signed-in devices" ? { ...link, href: "/settings/account/profile/devices" } : link) }));
       addPage("memories", "Memories", { view: "account.memories" });
       addPage("advanced", "Advanced", { cards: [{ label: "Session lock", group: "person.security", scope: "person", levels: ["expert"], min_role: "admin" }, { label: "AI developer settings", group: "household.ai_developer", scope: "household", levels: ["expert"], min_role: "admin" }], min_role: "admin" });
     }
@@ -88,11 +88,11 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
     if (area.id === "settings") for (const added of HOME_SUB_PAGES[section.id] ?? []) if (!pages.some((page) => page.id === added.id)) pages.push(added as (typeof pages)[number]);
     return ({
     ...section,
-    pages,
+    pages: area.id === "settings" ? applyHomeAreaLayout(section.id, pages) : pages,
     // STACK-MENU-SYNC-01: the Models tab draws the AI and models page itself (`home.engine_admin`), so its glance and always-on cards are not drawn a second time.
     ...(section.cards ? { cards: [...section.cards.filter((card) => card.group !== "household.news").map((card) => ({
       ...card,
-      ...(card.links ? { links: card.links.map((link) => link.label === "Memories" ? { ...link, href: "/settings/privacy-memory/memories" } : link) } : {}),
+      ...(card.links ? { links: card.links.filter((link) => !(section.id === "people-safety" && link.href === "/users")).map((link) => link.label === "Memories" ? { ...link, href: "/settings/privacy-memory/memories" } : link) } : {}),
     })), ...(section.id === "connections" ? [
       { label: "Cameras (Frigate)", group: "household.service_cameras", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },
       { label: "Plex and Overseerr", group: "household.service_media", scope: "household" as const, min_role: "admin" as const, tab: "integrations" },

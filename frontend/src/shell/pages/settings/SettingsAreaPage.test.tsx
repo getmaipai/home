@@ -9,6 +9,7 @@ import RailProfileMenu from "@maipai/ui/src/dashboard/layouts/full/vertical/rail
 import { renderWithQueryClient } from "../../../../tests/renderWithQueryClient";
 import { CustomizeRedirect, LegacySettingsRedirect, RETIRED_ACCOUNT_SECTIONS, SettingsEntryRedirect } from "@/shell/pages/settings/SettingsEntryRedirect";
 import { SettingsAreaPage } from "@/shell/pages/settings/SettingsAreaPage";
+import { SETTINGS_AREAS } from "@/shell/pages/settings/settingsAreas";
 import { activeAppHref, rememberLastAppRoute } from "@/shell/pages/settings/settingsBackLink";
 import { GettingStarted } from "@/shell/pages/dashboard/GettingStarted";
 import { makePerson, mockHome, type HomeFixture } from "@/shell/pages/settings/settingsTestKit";
@@ -157,6 +158,19 @@ describe("the settings route", () => {
     await waitFor(() => expect(where(view)).toBe("/settings/people-safety"));
     expect(rows(view)).toEqual(["Account", "Look and ease", "Assistant", "Notifications", "Privacy and memory", "People and safety", "AI and media", "Devices", "Connections", "System"]);
     expect(view.getByRole("heading", { level: 1, name: /^People and safety$/ })).toBeTruthy();
+  });
+
+  test("people and safety has one People entry", async () => {
+    const view = open(makePerson("owner"), "/settings/people-safety");
+    await waitFor(() => expect(where(view)).toBe("/settings/people-safety"));
+    expect(pageRow(view, "People")).toBeTruthy();
+    expect(rows(view).filter((name) => name.includes("Users, Family"))).toEqual([]);
+  });
+
+  test("system Telegram messages are admin only and coding ones need coding access", () => {
+    const pages = SETTINGS_AREAS.find((area) => area.id === "settings")!.sections.find((section) => section.id === "notifications")!.pages!;
+    expect(pages.find((page) => page.id === "telegram-system")).toMatchObject({ min_role: "admin" });
+    expect(pages.find((page) => page.id === "telegram-coding")).toMatchObject({ needs: ["coding.allowed_for_me"] });
   });
 
   test("only an owner or admin sees the Who is connected page; an adult does not", async () => {
@@ -392,13 +406,13 @@ describe("the settings route", () => {
     await waitFor(() => { for (const label of ["Updates", "Repairs", "Performance", "Status"]) expect(maintenance.getByRole("link", { name: label })).toBeTruthy(); });
   });
 
-  test("People draws the users admin view, and People and safety carries the two links", async () => {
+  test("People draws the users admin view, and People and safety carries the Family link", async () => {
     const view = open(makePerson("owner"), "/settings/people-safety/people");
     expect(await view.findByRole("heading", { name: "Users" })).toBeTruthy();
     view.unmount();
     const section = open(makePerson("owner"), "/settings/people-safety");
     await waitFor(() => expect(section.getAllByRole("link", { name: "Family" }).some((link) => link.getAttribute("href") === "/people")).toBe(true));
-    expect(section.getAllByRole("link", { name: "Users" }).some((link) => link.getAttribute("href") === "/users")).toBe(true);
+    expect(section.queryByRole("link", { name: "Users" })).toBeNull();
   });
 
   test("a dirty profile draft blocks a SettingsShell section change", async () => {

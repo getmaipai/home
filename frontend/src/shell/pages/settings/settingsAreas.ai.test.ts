@@ -11,7 +11,7 @@ describe("AI and media settings (was AI and models)", () => {
   });
   test("Signed-in devices link points to the existing profile device list", () => {
     const privacy = settingsArea("settings")!.sections.find((section) => section.id === "privacy-memory")!;
-    expect(privacy.cards?.flatMap((card) => card.links ?? []).find((link) => link.label === "Signed-in devices")?.href).toBe("/settings/account/profile");
+    expect(privacy.cards?.flatMap((card) => card.links ?? []).find((link) => link.label === "Signed-in devices")?.href).toBe("/settings/account/profile/devices");
   });
   test("Privacy and memory Advanced contains the expert keys only for admins", () => {
     const advanced = settingsArea("settings")!.sections.find((section) => section.id === "privacy-memory")!.pages!.find((page) => page.id === "advanced")!;
