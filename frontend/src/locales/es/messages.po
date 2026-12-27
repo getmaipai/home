@@ -13101,7 +13101,7 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:2339
 #, needs-review
 msgid "setting.storage.person.default_cap_bytes.label"
-msgstr "Límite de almacenamiento predeterminado por persona (bytes)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1690
@@ -19406,7 +19406,7 @@ msgstr "Límite de almacenamiento del hogar"
 #: src/lib/settingCopy.generated.ts:2282
 #, needs-review
 msgid "setting.storage.household.cap_bytes.label"
-msgstr "Límite de almacenamiento del hogar (bytes)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:97
@@ -19654,7 +19654,7 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:2340
 #, needs-review
 msgid "setting.storage.person.default_cap_bytes.help"
-msgstr "Cuántos bytes puede usar cada persona para sus propios archivos, a menos que esa persona tenga su propia excepción abajo."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1787
@@ -43716,7 +43716,7 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:2283
 #, needs-review
 msgid "setting.storage.household.cap_bytes.help"
-msgstr "Los bytes totales que los archivos de todo el hogar pueden usar. 0 significa que aún no se ha establecido ningún límite; el asistente de configuración establece esto desde el disco."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:120
@@ -44416,7 +44416,7 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:2337
 #, needs-review
 msgid "setting.storage.person.cap_bytes.label"
-msgstr "Anulación del límite de almacenamiento de esta persona (bytes)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2335

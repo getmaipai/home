@@ -3514,7 +3514,7 @@ msgstr "Adult sites"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1002
 msgid "setting.generation.adult_adapters.label"
-msgstr "Adult-only styles"
+msgstr "Adult-only style files"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1064
@@ -4364,7 +4364,7 @@ msgstr "An update is ready"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1663
 msgid "setting.podcasts.skip.mode.label"
-msgstr "Analyse followed shows for ads automatically"
+msgstr "Analyze followed shows for ads automatically"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:137
@@ -4491,7 +4491,7 @@ msgstr "Answer simply with correct body words"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2077
 msgid "setting.robot.wake.voice_word.label"
-msgstr "Wake word"
+msgstr "Answer to a wake word"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1976
@@ -5690,7 +5690,7 @@ msgstr "Big text, big buttons and stronger contrast."
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1795
 msgid "setting.resources.preset.label"
-msgstr "Big-job behaviour"
+msgstr "Big-job behavior"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1809
@@ -8546,7 +8546,7 @@ msgstr "Code"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:203
 msgid "setting.coding.legacy_redirect.label"
-msgstr "Open coding work in chat"
+msgstr "Code and old Code links"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:95
@@ -8556,7 +8556,7 @@ msgstr "Code is not available for you. Open Chat to keep going."
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:204
 msgid "setting.coding.legacy_redirect.help"
-msgstr "Code links go to the chat that holds the session, and Code leaves the sidebar. Your sessions are in the chat list's Code filter."
+msgstr "Code now lives in chat, and your sessions are in the chat list's Code filter. This picks what an old Code link does, or brings the Code list back as a view of those chats."
 
 #. js-lingui-explicit-id
 #: src/shell/CodeRoute.tsx:18
@@ -11962,7 +11962,7 @@ msgstr "Default outro behavior"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2339
 msgid "setting.storage.person.default_cap_bytes.label"
-msgstr "Default per-person storage cap (bytes)"
+msgstr "Default per-person storage cap (GB)"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1690
@@ -15257,7 +15257,7 @@ msgstr "Free up space"
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:403
 msgid "failure.advice.disk.next_step"
-msgstr "Free up space in Settings, Stack, Models, then retry."
+msgstr "Free up space in Settings, AI and media, AI and models, then retry."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/FreeUpMemory.tsx:38
@@ -17702,7 +17702,7 @@ msgstr "Household storage cap"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2282
 msgid "setting.storage.household.cap_bytes.label"
-msgstr "Household storage cap (bytes)"
+msgstr "Household storage cap (GB)"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:97
@@ -17930,7 +17930,7 @@ msgstr "How many days with no care before this robot rests with a sad face. A pa
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2340
 msgid "setting.storage.person.default_cap_bytes.help"
-msgstr "How many bytes each person may use for their own files, unless that person has their own override below."
+msgstr "How many GB each person may use for their own files, unless that person has their own override below."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1787
@@ -20450,7 +20450,7 @@ msgstr "Lets the robot wake quietly when someone looks at it. The camera keeps n
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2054
 msgid "setting.robot.wake.soft_word.help"
-msgstr "Lets the robot wake quietly to a second, gentler phrase."
+msgstr "Lets the robot wake quietly when you say its name in a sentence and Home judges you were talking to it."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2078
@@ -20868,7 +20868,7 @@ msgstr "Limits how many helper sessions one coding session can start. A helper c
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:234
 msgid "setting.coding.person.max_external_sessions.help"
-msgstr "Limits how many outside agent sessions this person runs at once. Unset follows the home cap (coding.max_external_sessions). The home cap always wins."
+msgstr "Limits how many outside agent sessions this person runs at once. Unset follows the home cap. The home cap always wins."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:281
@@ -27177,7 +27177,7 @@ msgstr "On Demand"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1664
 msgid "setting.podcasts.skip.mode.help"
-msgstr "On downloads and scans every new episode of a followed show for ads before you press play, so ad marks and skipping are ready. Auto (the default) turns it on for a show when an adult who skips ads follows it. Off scans only the episodes you ask for with Analyse now."
+msgstr "On downloads and scans every new episode of a followed show for ads before you press play, so ad marks and skipping are ready. Auto (the default) turns it on for a show when an adult who skips ads follows it. Off scans only the episodes you ask for with Analyze now."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotStatusHistory.tsx:39
@@ -28897,7 +28897,7 @@ msgstr "Picks how chat makes a video if no level is named."
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:205
 msgid "setting.coding.legacy_redirect.does"
-msgstr "Picks what an old Code link does: open its chat, show a page that says Code moved, or open the old Code screens."
+msgstr "Picks how Code works: old links open the chat, show a page that says Code moved, Code shows your coding chats as a list, or Code keeps its own screens."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2194
@@ -29053,7 +29053,7 @@ msgstr "Picture in picture"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1057
 msgid "setting.generation.picture_tier.label"
-msgstr "Level when nobody says"
+msgstr "Picture level when nobody says"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1043
@@ -33874,7 +33874,7 @@ msgstr "Server address"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:277
 msgid "setting.coding.read_from_parts.help"
-msgstr "Serves a coding session's message list from its chat copy while the copy matches the original exactly, and from the original otherwise. Only an owner or admin can change it."
+msgstr "Serves a coding session's message list from its chat copy only while the copy matches the original exactly, and an owner or admin can change it."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:169
@@ -40035,7 +40035,7 @@ msgstr "The token Home uses to ask your Home Assistant for a new access token af
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2283
 msgid "setting.storage.household.cap_bytes.help"
-msgstr "The total bytes the whole household's files may use. 0 means no cap is set yet - the setup wizard sets this from the disk."
+msgstr "The total GB the whole household's files may use. 0 means no cap is set yet - the setup wizard sets this from the disk."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:120
@@ -40663,7 +40663,7 @@ msgstr "This person's choices for one episode: ads not skipped in it, or a break
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2337
 msgid "setting.storage.person.cap_bytes.label"
-msgstr "This person's storage cap override (bytes)"
+msgstr "This person's storage cap override (GB)"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2335
@@ -43009,7 +43009,7 @@ msgstr "Video at Standard"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1084
 msgid "setting.generation.video_tier.label"
-msgstr "Level when nobody says"
+msgstr "Video level when nobody says"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2587
@@ -43555,7 +43555,7 @@ msgstr "Wake word sensitivity"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2055
 msgid "setting.robot.wake.soft_word.does"
-msgstr "Lets the robot wake quietly to a second, gentler phrase."
+msgstr "Wakes quietly when you say its name in a sentence and Home judges you meant it."
 
 #. js-lingui-explicit-id
 #: src/apps/code/NewSession.tsx:79
