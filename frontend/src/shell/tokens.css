@@ -375,6 +375,9 @@ html:not(.light) body {
 [data-chat-column-mobile] {
   --aui-thread-list-project-chevron-display: none;
   --aui-thread-list-project-items-indent: 1.75rem;
+  /* I1: nested helper rows and a row's second line get the same breathing room as the rows above them. */
+  --aui-thread-list-children-indent: 1.5rem;
+  --aui-thread-list-line-height: 1.25rem;
   --aui-thread-list-project-note-font-size: 0.875rem;
   --aui-thread-list-project-note-padding-x: 0.75rem;
   --aui-thread-list-project-show-more-font-size: 0.875rem;
