@@ -17,11 +17,12 @@ interface FakeOptions {
 interface FakeState {
   searchCriteria: unknown;
   downloads: { part: string; maxBytes?: number }[];
+  fetchRequests: { uids: number[]; req: readonly string[] }[];
   loggedOut: boolean;
 }
 
 function makeFake(opts: FakeOptions = {}): { fake: ImapLike; state: FakeState } {
-  const state: FakeState = { searchCriteria: undefined, downloads: [], loggedOut: false };
+  const state: FakeState = { searchCriteria: undefined, downloads: [], fetchRequests: [], loggedOut: false };
   const defaultMessage = (uid: number): ImapFetchedMessage => ({
     uid,
     envelope: {
@@ -42,7 +43,8 @@ function makeFake(opts: FakeOptions = {}): { fake: ImapLike; state: FakeState } 
       state.searchCriteria = criteria;
       return opts.uids ?? [];
     },
-    async fetch(_name, uids, _req, _opts) {
+    async fetch(_name, uids, req, _opts) {
+      state.fetchRequests.push({ uids: [...uids], req });
       const msg = opts.message ?? defaultMessage;
       const out = new Map<number, ImapFetchedMessage>();
       for (const uid of uids) out.set(uid, msg(uid));
@@ -96,6 +98,64 @@ describe("imap adapter", () => {
     expect(fiftieth.subject).toBe("message 104");
     expect(newest.unread).toBe(true);
     expect(newest.from).toContain("@example.com");
+    await session.close();
+  });
+
+  test("iCloud sender scan finds accent-insensitive one-typo names from recent headers only", async () => {
+    const now = new Date();
+    const { fake, state } = makeFake({
+      uids: [9],
+      message: (uid) => ({ uid, envelope: { from: [{ name: uid === 9 ? "Old Sender" : "Nová Vale", address: uid === 9 ? "old@example.com" : "nova.vale@example.com" }], subject: `message ${uid}`, date: new Date(now.getTime() - (uid === 9 ? 120 : 2) * 86400000) } }),
+    });
+    // The first server result is outside the local window; scan candidates use recent UIDs 10+.
+    const originalSearch = fake.search.bind(fake);
+    let calls = 0;
+    fake.search = async (...args) => ++calls === 1 ? [9] : Array.from({ length: 301 }, (_, i) => i + 1);
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    const rows = await session.search({ from: "Novaa" });
+    expect(rows[0]?.from).toContain("Nová Vale");
+    expect(rows[0]?.matchedName).toBe("novaa");
+    expect(state.fetchRequests.some((request) => request.req.includes("BODYSTRUCTURE") === false && request.uids.length === 300)).toBe(true);
+    expect(state.downloads).toHaveLength(0);
+    void originalSearch;
+    await session.close();
+  });
+
+  test("local sender matches retain since, before, and unread filters", async () => {
+    const now = Date.now();
+    const { fake } = makeFake({
+      message: (uid) => ({
+        uid,
+        envelope: {
+          from: [{ name: "Nová Vale", address: "nova.vale@example.com" }],
+          subject: `message ${uid}`,
+          date: new Date(now - (uid === 2 ? 10 : 1) * 86400000),
+        },
+        flags: uid === 3 ? ["\\Seen"] : [],
+      }),
+    });
+    let calls = 0;
+    fake.search = async () => ++calls === 1 ? [] : [1, 2, 3];
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    const rows = await session.search({
+      from: "Novaa",
+      since: new Date(now - 5 * 86400000).toISOString(),
+      before: new Date(now).toISOString(),
+      unread: true,
+    });
+    expect(rows.map((row) => row.id)).toEqual(["u1"]);
+    await session.close();
+  });
+
+  test("local sender merge is skipped when subject or text is set", async () => {
+    const { fake } = makeFake({ uids: [] });
+    let calls = 0;
+    fake.search = async () => { calls++; return []; };
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    expect(await session.search({ from: "Novaa", subject: "invoice" })).toEqual([]);
+    expect(calls).toBe(1);
+    expect(await session.search({ from: "Novaa", text: "invoice" })).toEqual([]);
+    expect(calls).toBe(2);
     await session.close();
   });
 

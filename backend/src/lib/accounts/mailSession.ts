@@ -38,6 +38,10 @@ export interface MailRow {
   unread: boolean;
   /** Short, plain-text body preview from a bounded provider fetch. Untrusted mail text. */
   preview?: string;
+  /** Set by an adapter when a local fuzzy sender match found this row. */
+  matchedName?: string;
+  /** Search coverage note, present when a sender search returned no rows. */
+  searchNote?: string;
 }
 
 export interface MailCreds {

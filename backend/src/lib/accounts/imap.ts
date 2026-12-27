@@ -233,6 +233,43 @@ function envelopeDate(date: unknown): string {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
 
+function senderWords(value: string): string[] {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+function oneTypo(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    let differences = 0;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differences++;
+    if (differences === 1) return true;
+    if (differences === 2) {
+      const positions = [...a].map((c, i) => c === b[i] ? -1 : i).filter((i) => i >= 0);
+      if (positions.length === 2 && positions[1] === positions[0]! + 1 && a[positions[0]!] === b[positions[1]!] && a[positions[1]!] === b[positions[0]!]) return true;
+    }
+    return false;
+  }
+  const longer = a.length > b.length ? a : b;
+  const shorter = a.length > b.length ? b : a;
+  for (let i = 0; i < longer.length; i++) if (longer.slice(0, i) + longer.slice(i + 1) === shorter) return true;
+  return false;
+}
+
+function senderMatch(query: string, display: string, address: string): { matched: boolean; fuzzyName?: string } {
+  const wanted = senderWords(query);
+  const available = [...senderWords(display), ...senderWords(address.split("@")[0] ?? "")];
+  if (!wanted.length) return { matched: false };
+  let fuzzyName: string | undefined;
+  for (const word of wanted) {
+    const exact = available.includes(word);
+    const fuzzy = !exact && word.length >= 4 && available.some((candidate) => candidate.length >= 4 && oneTypo(word, candidate));
+    if (!exact && !fuzzy) return { matched: false };
+    if (fuzzy) fuzzyName ??= word;
+  }
+  return { matched: true, ...(fuzzyName === undefined ? {} : { fuzzyName }) };
+}
+
 function contentToString(content: Buffer): string {
   return content.toString("utf8");
 }
@@ -251,6 +288,8 @@ function decodeImapRowId(id: string): number | undefined {
 }
 
 const MAX_ROW_COUNT = 50;
+const LOCAL_SENDER_SCAN_MAX = 300;
+const LOCAL_SENDER_SCAN_DAYS = 90;
 const MAX_RECIPIENTS = 10;
 const MAX_ATTACHMENT_NAME = 120;
 const DEFAULT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024 + 1;
@@ -445,11 +484,10 @@ export function openImapSession(
             preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q),
             { all: true },
           );
-          if (!uids.length) return [];
-          const newestFirst = [...uids].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
+          let newestFirst = [...uids].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
           const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
-          const rows: MailRow[] = [];
-          for (const [i, uid] of newestFirst.entries()) {
+          const rowByUid = new Map<number, MailRow>();
+          for (const uid of newestFirst) {
             const id = encodeImapRowId(uid);
             const msg = fetched.get(uid);
             const env = msg?.envelope ?? {};
@@ -480,9 +518,39 @@ export function openImapSession(
                 row.preview = preview.replace(/\s+/g, " ").trim().slice(0, 120);
               }
             } catch { /* a preview is optional; the message remains searchable */ }
-            rows.push(row);
+            rowByUid.set(uid, row);
           }
-          return rows;
+          if (q.from && !q.subject && !q.text && !preset.searchDialect) {
+            const allUids = await client.search("INBOX", {}, { all: true });
+            const scanUids = [...allUids].sort((a, b) => b - a).slice(0, LOCAL_SENDER_SCAN_MAX);
+            const scan = scanUids.length ? await client.fetch("INBOX", scanUids, ["ENVELOPE", "FLAGS"], { uid: true }) : new Map<number, ImapFetchedMessage>();
+            const cutoff = Date.now() - LOCAL_SENDER_SCAN_DAYS * 24 * 60 * 60 * 1000;
+            for (const uid of scanUids) {
+              const msg = scan.get(uid);
+              const env = msg?.envelope ?? {};
+              const date = envelopeDate(env.date);
+              if (!date) continue;
+              const timestamp = new Date(date).getTime();
+              if (timestamp < cutoff) continue;
+              if (q.since && timestamp < new Date(q.since).getTime()) continue;
+              if (q.before && timestamp >= new Date(q.before).getTime()) continue;
+              if (q.unread && msg?.flags?.some((f) => f.toUpperCase().includes("SEEN"))) continue;
+              const first = Array.isArray(env.from) ? env.from[0] : env.from;
+              const fromObj = first && typeof first === "object" ? first as { name?: unknown; address?: unknown } : {};
+              const address = typeof fromObj.address === "string" ? fromObj.address : "";
+              const match = senderMatch(q.from, typeof fromObj.name === "string" ? fromObj.name : "", address);
+              if (!match.matched) continue;
+              const row: MailRow = {
+                id: encodeImapRowId(uid), from: envelopeFrom(env.from), subject: envelopeSubject(env.subject), date,
+                unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")),
+                ...(match.fuzzyName === undefined ? {} : { matchedName: match.fuzzyName }),
+              };
+              if (address) { try { row.address = checkAddress(address); } catch { /* invalid address omitted */ } }
+              rowByUid.set(uid, row);
+            }
+            if (rowByUid.size === 0) return [{ id: "", from: "", subject: "", date: "", unread: false, searchNote: `Looked through up to ${LOCAL_SENDER_SCAN_MAX} newest message headers from the last ${LOCAL_SENDER_SCAN_DAYS} days. Try a text search; this does not establish that the mail is absent.` }];
+          }
+          return [...rowByUid.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, MAX_ROW_COUNT);
         } catch (err) {
           if (err instanceof MailError) throw err;
           throw toMailError(err);
