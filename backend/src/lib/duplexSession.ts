@@ -10,6 +10,7 @@ import type { StageExtra, TraceStage } from "@/lib/robotTurnTrace";
 import { nameVariants } from "@/lib/robotAddressed";
 import { robotCue, robotMoodCue, type RobotCueMessage, type RobotMoodCueMessage } from "@/lib/robotAddressedCue";
 import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
+import type { Geometry } from "@/lib/findThing";
 
 const SAMPLE_RATE = 16000;
 const BYTES_PER_SAMPLE = 2;
@@ -322,7 +323,8 @@ export type DuplexDeps = {
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
   askForPicture?(): boolean;
   /** Bounded visual search hooks. The target stays in the live turn only. */
-  searchTarget?(text: string, move: (message: DuplexMessage) => void, shouldStop: () => boolean): Promise<boolean>;
+  setGeometry?(geometry: Geometry): void;
+  searchTarget?(text: string, move: (message: DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null;
 };
 
 /** OVERHEARD-01: the first utterance of a turn is a clip the robot kept in memory; whole seconds between its end and the look. */
@@ -1099,18 +1101,23 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
     const targetSearch = deps.turnOnRequest === true && isNamedLookRequest(text);
     if (targetSearch && deps.searchTarget) {
-      lastSeekAt = deps.now();
-      targetSearchActive = true;
       targetSearchStopped = false;
-      void (async () => {
-        let found = false;
-        try { found = await deps.searchTarget!(text, send, () => targetSearchStopped || closed); }
-        catch { found = false; }
-        if (closed) return;
-        targetSearchActive = false;
-        startReply(lastFinalText, false, targetSearchStopped ? "Okay, stopping." : found ? "I found it." : "I looked around, but I didn't see it.");
-      })();
-      return;
+      let search: Promise<string> | null = null;
+      try { search = deps.searchTarget(text, send, () => targetSearchStopped || closed, (line) => { if (!closed && !targetSearchStopped) startReply(lastFinalText ?? "", false, line); }); }
+      catch { search = null; }
+      if (search) {
+        lastSeekAt = deps.now();
+        targetSearchActive = true;
+        void (async () => {
+          let line = "";
+          try { line = await search!; } catch { line = "My camera isn't giving me a picture."; }
+          if (closed) return;
+          targetSearchActive = false;
+          if (targetSearchStopped) return;
+          if (line) startReply(lastFinalText ?? "", false, line);
+        })();
+        return;
+      }
     }
     if (deps.turnOnRequest === true && (isVisualSeekRequest(text) || isLookRequest(text) || addressesRobot(text, deps.sleepNames?.()))) {
       lastSeekAt = deps.now();

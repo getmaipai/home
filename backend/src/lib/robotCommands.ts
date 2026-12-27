@@ -34,6 +34,7 @@ const HOLD_STILL_SECONDS = 120;
 export type ParsedRobotCommand = { id: RobotCommandId; level?: number; /** "I can't hear you": louder and say the last words again. */ repeat?: boolean };
 
 export type RobotCommandMessage =
+  | { type: "command"; name: "aim"; command_id: "aim"; aim_id: string; yaw_deg?: number; pitch_deg?: number; max_deg_per_s: number; hold_s: number }
   | { type: "command"; name: "volume"; command_id: "volume_up" | "volume_down" | "volume_set"; level: number }
   | { type: "command"; name: "turn"; command_id: "turn_around"; yaw_deg: number; max_deg_per_s: number }
   | {

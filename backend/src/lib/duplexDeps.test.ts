@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { makeDuplexDeps, runTargetSearch, splitSentences } from "@/lib/duplexDeps";
+import { makeDuplexDeps, splitSentences } from "@/lib/duplexDeps";
 import { StreamSafetyRefusal } from "@/lib/turnShared";
 import { VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 
@@ -16,61 +16,6 @@ async function collect(iterable: AsyncIterable<string>): Promise<string[]> {
 type Call = { surface: string; text: string; opts: Record<string, unknown> };
 
 describe("makeDuplexDeps", () => {
-  test("target search uses relative positions, waits for each move, and holds at a structured hit", async () => {
-    let head = 0;
-    let body = 0;
-    let held = false;
-    const commands: Array<{ name: string }> = [];
-    const views: number[] = [];
-    const found = await runTargetSearch("look at the tv", (message) => {
-      if (message instanceof Uint8Array || message.type !== "command") return;
-      commands.push({ name: message.name });
-      if (message.name === "look_direction") head = Math.max(-45, Math.min(45, head + message.yaw_deg));
-      if (message.name === "turn") body += message.yaw_deg;
-      if (message.name === "hold_still") held = true;
-    }, () => false, "test-robot", async () => {
-      views.push(body + head);
-      // The camera sees the requested object only from the right position.
-      return { text: "A television is visible.", waitedMs: 1 };
-    }, () => ({ look: { objects: views.at(-1) === 45 ? [{ label: "tv" }] : [] } }));
-    expect(found).toBe(true);
-    expect(views).toEqual([-45, 0, 45]);
-    expect(commands.at(-1)?.name).toBe("hold_still");
-    expect(held).toBe(true);
-    expect(commands.some((command) => command.name === "seek")).toBe(false);
-  }, 15_000);
-
-  test("a second request checks the remembered direction first; a moved target is swept and updates its bearing", async () => {
-    const pose = { heading: 0, origin: 0 };
-    let remembered: number | null = null;
-    let objectAt = 45;
-    const views: number[] = [];
-    const move = (message: import("@/lib/duplexSession").DuplexMessage) => {
-      if (message instanceof Uint8Array || message.type !== "command") return;
-      if (message.name === "look_direction") pose.heading += message.yaw_deg;
-      if (message.name === "turn") pose.heading += message.yaw_deg;
-      pose.heading = ((pose.heading + 180) % 360 + 360) % 360 - 180;
-    };
-    const run = () => runTargetSearch("turn to the tv", move, () => false, "test-robot", async () => ({ text: "A television is visible.", waitedMs: 1 }), () => {
-      views.push(pose.heading);
-      return { look: { objects: pose.heading === objectAt ? [{ label: "tv" }] : [] } };
-    }, { pose, bearing: () => remembered, found: (bearing) => { remembered = bearing; } });
-    expect(await run()).toBe(true);
-    expect(Number(remembered)).toBe(45);
-    views.length = 0;
-    objectAt = -45;
-    expect(await run()).toBe(true);
-    expect(views[0]).toBe(45);
-    expect(views).toContain(-45);
-    expect(Number(remembered)).toBe(-45);
-  }, 15_000);
-
-  test("caption negation and a missing picture do not count as a target", async () => {
-    let index = 0;
-    const found = await runTargetSearch("look at the tv", () => {}, () => false, "test-robot", async () => ({ text: index++ === 0 ? "No, I don't see a tv." : "I have no picture of the room right now, so I am still looking.", waitedMs: 1 }), () => ({ look: { objects: [] } }));
-    expect(found).toBe(false);
-  }, 15_000);
-
   test("visual seek wait covers the robot's ten-second search window", () => {
     expect(VISUAL_SEEK_WAIT_MS).toBe(12_000);
   });

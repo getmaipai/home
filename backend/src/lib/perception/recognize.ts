@@ -12,6 +12,8 @@ import { narrate } from "@/lib/perception/narrate";
 import { checkCarriers } from "@/lib/perception/carrier";
 import type { AskPicture } from "@/lib/perception/logoMark";
 import type { StackFoundObject } from "@/lib/stack/client";
+import { canonicalPlaceLabel } from "@/lib/placeLabels";
+import { directionOf, type Geometry, type Pose } from "@/lib/findThing";
 
 type Box = [number, number, number, number];
 export type LookObject = { label: string; score: number; box: Box };
@@ -29,6 +31,8 @@ export interface RecognizeDeps {
   now(): number;
   ask?: AskPicture;
   find?(jpeg: Uint8Array, queries: string[], minScore: number, sourceId: string): Promise<{ state: "ok"; objects: StackFoundObject[] } | { state: "unavailable" }>;
+  geometry?: Geometry;
+  pose?: Pose;
 }
 
 /** How long the same picture from the same source reuses the detector's boxes. */
@@ -84,6 +88,8 @@ function withDefaults(overrides: Partial<RecognizeDeps>): RecognizeDeps {
     mayName: overrides.mayName ?? ((r) => r.context.surface !== "agent"),
     now: overrides.now ?? Date.now,
     ask: overrides.ask,
+    geometry: overrides.geometry,
+    pose: overrides.pose,
     find: overrides.find ?? (async (jpeg, queries, minScore, sourceId) => {
       const form = new FormData();
       form.append("image", new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" }), "frame.jpg");
@@ -110,6 +116,29 @@ export async function recognize(request: RecognitionRequest, jpeg: Uint8Array, o
   const hints = request.hints;
   const result = emptyResult(sourceId, started);
   const hasPicture = jpeg.byteLength > 0;
+
+  // A find is a single Stack look for the requested canonical labels. It bypasses the picture cache and every
+  // face, carrier, package and narration path; the caller owns the one-shot picture lifecycle.
+  if (hasPicture && request.context.want?.includes("find") && request.find) {
+    let found: LookObject[] = [];
+    if (open()) {
+      const t = deps.now();
+      try { found = await deps.look(jpeg, sourceId); } catch { found = []; }
+      result.tiers.push({ tier: 2, check: "objects", model: "stack-look", ms: Math.max(0, Math.round(deps.now() - t)) });
+    }
+    const queries = request.find.queries.map((query) => canonicalPlaceLabel(query).toLowerCase()).map((query) => query === "television" ? "tv" : query === "sofa" ? "couch" : query);
+    for (const object of found) {
+      const label0 = canonicalPlaceLabel(object.label).toLowerCase();
+      const label = label0 === "television" ? "tv" : label0 === "sofa" ? "couch" : label0;
+      const query = queries.find((item) => item === label);
+      if (!query) continue;
+      const box: Box = [clamp(object.box[0]), clamp(object.box[1]), clamp(object.box[2]), clamp(object.box[3])];
+      const item: Result["objects"][number] = { label, score: clamp(object.score), box, query, verified_by: "detector" };
+      if (deps.geometry && deps.pose) Object.assign(item, directionOf(box, deps.pose, deps.geometry));
+      result.objects.push(item);
+    }
+    return RecognitionResult.parse(result);
+  }
 
   // Tiers 1 and 2: the same picture from the same source reuses the detector's boxes; otherwise the Stack looks.
   let found: LookObject[] = [];

@@ -11,6 +11,7 @@ import { noteFinishedSurvey } from "@/lib/placeRoom";
 import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings, type ReadThing } from "@/lib/placeLookup";
 import type { ThingClass } from "@/lib/placeMatch";
 import { canonicalPlaceLabel, fixedFirstLabels } from "@/lib/placeLabels";
+import { setRobotBearingOffset } from "@/lib/findAim";
 
 /** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
 export const PLACE_MODEL_ID = "image-tool-dinov2-base";
@@ -163,6 +164,7 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   if (match.verdict === "known" && match.placeId) {
     candidates.delete(input.deviceId);
     const counts = recordSighting(match.placeId, survey, input.now);
+    setRobotBearingOffset(input.deviceId, counts.offsetDeg);
     if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
     // PLACE-05 step 2: queue the after-survey lookups in the background; the response below is never delayed by them.
     queueLookups(match.placeId, pending.things);

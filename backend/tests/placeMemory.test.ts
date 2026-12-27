@@ -111,10 +111,10 @@ describe("back in the same room, set down facing another way", () => {
   test("it is the room it was, not a new one, and its things are not stored twice", () => {
     const id = createPlace({ name: "Den", views: [view([1, 0, 0])], things: room, now: NOW });
     expect(matchSurvey({ views: [otherAngle], things: turned })).toMatchObject({ verdict: "known", placeId: id });
-    expect(recordSighting(id, { views: [otherAngle], things: turned }, NOW)).toEqual({ seen_again: 3, added: 0, dropped: 0 });
+    expect(recordSighting(id, { views: [otherAngle], things: turned }, NOW)).toEqual({ seen_again: 3, added: 0, dropped: 0, offsetDeg: -135 });
     // stored the way the room was first seen, so the next visit lines up too
-    expect(recordSighting(id, { views: [otherAngle], things: [...turned, thing("desk", 165)] }, NOW)).toEqual({ seen_again: 3, added: 1, dropped: 0 });
-    expect(recordSighting(id, { views: [otherAngle], things: [...room, thing("desk", 30)] }, NOW)).toEqual({ seen_again: 4, added: 0, dropped: 0 });
+    expect(recordSighting(id, { views: [otherAngle], things: [...turned, thing("desk", 165)] }, NOW)).toEqual({ seen_again: 3, added: 1, dropped: 0, offsetDeg: -135 });
+    expect(recordSighting(id, { views: [otherAngle], things: [...room, thing("desk", 30)] }, NOW)).toEqual({ seen_again: 4, added: 0, dropped: 0, offsetDeg: 0 });
   });
 });
 

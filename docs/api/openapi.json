@@ -53929,7 +53929,7 @@
         "tags": [
           "Devices"
         ],
-        "summary": "The robot posts one JPEG camera picture for its scene description",
+        "summary": "The robot posts one JPEG camera picture for a scene, ask, or find",
         "parameters": [
           {
             "schema": {
@@ -53938,12 +53938,84 @@
                 "scene",
                 "ask",
                 "speaking",
-                "shared_look"
+                "shared_look",
+                "find"
               ],
               "default": "scene"
             },
             "required": false,
             "name": "purpose",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "aim_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "held",
+                "lying"
+              ]
+            },
+            "required": false,
+            "name": "blocked",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "clamped",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true
+            },
+            "required": false,
+            "name": "yaw",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true
+            },
+            "required": false,
+            "name": "pitch",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true
+            },
+            "required": false,
+            "name": "body_yaw",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "settled",
             "in": "query"
           },
           {
@@ -53982,7 +54054,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The picture was described and dropped; the description lasts about a minute. `person` says whether anyone is in view.",
+            "description": "The picture was accepted and dropped. A find picture is delivered only to its matching waiter.",
             "content": {
               "application/json": {
                 "schema": {

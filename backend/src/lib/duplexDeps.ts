@@ -28,13 +28,17 @@ import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
 import { currentPlace } from "@/lib/placeRoom";
-import { rememberedThingBearing, recordTargetSighting } from "@/lib/placeMemory";
+import { rememberedBearing, recordSighting } from "@/lib/placeMemory";
+import { waitForFindPicture, robotBearingOffset } from "@/lib/findAim";
+import { findThing, parseFindTarget, type Geometry } from "@/lib/findThing";
+import { recognize, type RecognizeDeps } from "@/lib/perception/recognize";
+import { randomSuffix } from "@/lib/id";
 import { robotLookToWake } from "@/lib/robotLook";
-import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, sceneFor, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
+import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
-import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR, MAX_TURN_DEG_PER_S } from "@/lib/robotCommands";
+import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
 import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { isSleepRequest, isVisualSeekRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
@@ -164,60 +168,45 @@ export function partnerNameFor(actor: PersonRow): string {
   return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
 }
 
-type TargetVision = { look?: { objects: Array<{ label: string }> } } | null;
-/** The actual target sweep, with only the robot command and vision boundary injected for deterministic tests. */
-export async function runTargetSearch(request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, deviceId: string, vision: (id: string, waitMs: number) => Promise<{ text: string; waitedMs: number }>, scene: (id: string) => TargetVision, memory?: { bearing: () => number | null; found: (bearing: number) => void; pose: { heading: number; origin: number } }): Promise<boolean> {
-  const normalized = request.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
-  const target = normalized.match(/\b(?:turn|look|face)\s+(?:to|toward|towards|at|for)\s+(?:the|a|an|my|our)\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*){0,2})/u)?.[1]?.trim();
-  if (!target) return false;
-  const targetTerms = target === "tv" || target === "television" ? ["tv", "television"] : target === "couch" ? ["couch", "sofa"] : [target];
-  const positions: number[] = [];
-  const remembered = memory?.bearing() ?? null;
-  if (remembered !== null) positions.push(remembered);
-  const origin = memory?.pose.origin ?? 0;
-  for (const offset of [-45, 0, 45, 180]) {
-    const position = origin + offset;
-    if (!positions.some((one) => Math.abs(one - position) < 1)) positions.push(position);
-  }
-  const deadline = Date.now() + 15_000;
-  let heading = memory?.pose.heading ?? 0;
-  for (let index = 0; index < positions.length; index += 1) {
-    const desired = positions[index]!;
-    if (Date.now() >= deadline || shouldStop()) break;
-    let delta = desired - heading;
-    while (delta > 180) delta -= 360;
-    while (delta < -180) delta += 360;
-    const body = Math.abs(delta) > 60 ? Math.sign(delta) * (Math.abs(delta) - 45) : 0;
-    const head = delta - body;
-    if (body !== 0) move({ type: "command", name: "turn", command_id: "turn_around", yaw_deg: body, max_deg_per_s: MAX_TURN_DEG_PER_S });
-    if (head !== 0) move({ type: "command", name: "look_direction", command_id: head < 0 ? "look_left" : "look_right", direction: head < 0 ? "left" : "right", yaw_deg: head, pitch_deg: 0, max_deg_per_s: MAX_TURN_DEG_PER_S });
-    heading = desired;
-    if (memory) memory.pose.heading = desired;
-    const moveUntil = Math.min(deadline, Date.now() + (Math.abs(head) + Math.abs(body)) / MAX_TURN_DEG_PER_S * 1000 + 250);
-    while (Date.now() < moveUntil && !shouldStop()) await new Promise((resolve) => setTimeout(resolve, Math.min(50, moveUntil - Date.now())));
-    if (shouldStop()) return false;
-    askForPicture(deviceId);
-    move({ type: "look" });
-    const view = await vision(deviceId, Math.min(2_000, Math.max(100, deadline - Date.now())));
-    if (shouldStop()) return false;
-    const objects = scene(deviceId)?.look?.objects ?? [];
-    if (view.text !== "I have no picture of the room right now, so I am still looking." && objects.some((object) => targetTerms.includes(object.label.toLowerCase()))) {
-      move({ type: "command", name: "hold_still", command_id: "hold_still", seconds: 120 });
-      memory?.found(desired);
-      return true;
-    }
-  }
-  return false;
-}
-
-export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge } = {}): DuplexDeps {
+export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"] } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
-  const targetPose = { heading: 0, origin: 0 };
-  const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean) => {
-    const placeId = currentPlace(robotDeviceId)?.placeId;
-    const target = request.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim().match(/\b(?:turn|look|face)\s+(?:to|toward|towards|at|for)\s+(?:the|a|an|my|our)\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*){0,2})/u)?.[1]?.trim();
-    return runTargetSearch(request, move, shouldStop, robotDeviceId, runLookNow, sceneFor, placeId && target ? { pose: targetPose, bearing: () => rememberedThingBearing(placeId, target), found: (bearing) => { recordTargetSighting(placeId, target, bearing, new Date().toISOString()); } } : undefined);
+  let geometry: Geometry | undefined;
+  const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null => {
+    const target = parseFindTarget(request);
+    if (!geometry || robotVisionMode(robotDeviceId) === "none" || !target) return null;
+    const current = currentPlace(robotDeviceId);
+    const offset = robotBearingOffset(robotDeviceId);
+    const remembered = current ? rememberedBearing(current.placeId, target) : null;
+    let pose: import("@/lib/findThing").Pose | undefined;
+    const sourceId = `source-robot-${robotDeviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
+    return findThing(target, {
+      geometry,
+      aim: async (aim) => {
+        const aimId = `aim-${randomSuffix(12)}`;
+        const waiting = waitForFindPicture(robotDeviceId, aimId, 15_000);
+        move({ type: "command", name: "aim", command_id: "aim", aim_id: aimId, ...(aim.yaw_deg !== undefined ? { yaw_deg: aim.yaw_deg } : {}), ...(aim.pitch_deg !== undefined ? { pitch_deg: aim.pitch_deg } : {}), max_deg_per_s: aim.max_deg_per_s, hold_s: aim.hold_s });
+        const result = await waiting;
+        if ("jpeg" in result) pose = result.pose;
+        return result;
+      },
+      detect: async (jpeg) => {
+        const result = await recognize({ source_id: sourceId, media: { kind: "inline" }, context: { surface: "robot", asker_id: actor.id, want: ["find"], deadline_ms: 2500, learn: false }, find: { queries: [target] } }, jpeg, {
+          geometry, pose,
+          // Pose is added by the one-shot route result to each AimResult, then copied into this per-call closure below.
+          look: opts.look,
+        });
+        return result.objects.flatMap((object) => object.box.length === 4 ? [{ label: object.label, score: object.score, box: object.box as [number, number, number, number] }] : []);
+      },
+      say,
+      shouldStop,
+      now: Date.now,
+      remembered: () => remembered === null ? null : remembered - offset,
+      sighted: ({ bearing_deg, looked_deg }) => {
+        if (!current) return;
+        recordSighting(current.placeId, { views: [], things: bearing_deg === null ? [] : [{ label: target, class: "object", bearing_deg, box: null }] }, new Date().toISOString(), { offsetDeg: offset, looked: looked_deg, onlyLabels: [target] });
+      },
+    }).then((result) => result.line);
   } : undefined;
   const speech = makeTranscriber();
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
@@ -794,7 +783,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
-    ...(searchTarget ? { searchTarget } : {}),
+    ...(searchTarget ? { searchTarget, setGeometry: (value: Geometry) => { geometry = value; } } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }

@@ -148,28 +148,28 @@ describe("duplex session", () => {
     const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "why don't you turn to the TV" }]] });
     const positions: number[] = [];
     f.deps.turnOnRequest = true;
-    f.deps.searchTarget = async (_text, move) => {
+    f.deps.searchTarget = async (_text, move, _shouldStop, _say) => {
       for (let position = 1; position <= 3; position += 1) {
         positions.push(position);
         move({ type: "command", name: "look_direction", command_id: "look_right", direction: "right", yaw_deg: 45, pitch_deg: 0, max_deg_per_s: 30 });
-        if (position === 3) return true;
+        if (position === 3) return "Found it.";
       }
-      return false;
+      return "I didn't see a TV in front of me. I couldn't check behind me.";
     };
     const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
     f.advance(0.02); session.audio(micFrame()); await settle(); await settle();
     expect(positions).toEqual([1, 2, 3]);
-    expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "transcript" && m.role === "assistant" && m.text === "I found it.")).toBe(true);
+    expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "transcript" && m.role === "assistant" && m.text === "Found it.")).toBe(true);
     session.close();
   });
   test("named look reports a bounded sweep miss and negation does not move", async () => {
     const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "look at the window" }], [{ type: "speechEnd" }, { type: "final", text: "don't turn to the tv" }]] });
     let sweeps = 0;
     f.deps.turnOnRequest = true;
-    f.deps.searchTarget = async () => { sweeps += 1; return false; };
+    f.deps.searchTarget = async () => { sweeps += 1; return "I didn't see a TV in front of me. I couldn't check behind me."; };
     const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
     f.advance(0.02); session.audio(micFrame()); await settle(); await settle();
-    expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "transcript" && m.role === "assistant" && m.text === "I looked around, but I didn't see it.")).toBe(true);
+    expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "transcript" && m.role === "assistant" && m.text === "I didn't see a TV in front of me. I couldn't check behind me.")).toBe(true);
     f.advance(0.02); session.audio(micFrame()); await settle(); await settle();
     expect(sweeps).toBe(1);
     session.close();
