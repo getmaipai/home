@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { DETECTABLE, directionOf, findThing, parseFindTarget, type AimRequest, type Detection, type FindDeps, type Geometry, type Pose } from "@/lib/findThing";
 
 const geometry: Geometry = { hfov_deg: 87.6, vfov_deg: 58, yaw_min_deg: -170, yaw_max_deg: 170, pitch_min_deg: -30, pitch_max_deg: 25 };
-type Thing = { label: string; bearing: number; elevation: number; score?: number };
+type Thing = { label: string; bearing: number; elevation?: number; score?: number };
 
 function room(things: Thing[], options: { yaw?: number; pitch?: number; remembered?: number | null; start?: number } = {}) {
   let pose: Pose = { yaw_deg: options.yaw ?? 0, pitch_deg: options.pitch ?? 0, body_yaw_deg: 0, settled: true };
