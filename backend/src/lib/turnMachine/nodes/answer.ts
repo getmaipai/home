@@ -319,7 +319,10 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       const accountCheck = state.mailAllowed || state.calendarAllowed || state.accountGap || usedCode;
       const draftTalk = /\bdraft/i.test(replyText); // rule: effect.draft_talk (DRAFT-OFFER-01)
       if (accountCheck || draftTalk) {
-        const mailReceipt = effectOutcomes.some((outcome) => outcome.packageId === "mail" && outcome.status === "succeeded" && (outcome.args?.action === "search" || outcome.args?.action === "read"));
+        const mailReceipt = effectOutcomes.some((outcome) => outcome.status === "succeeded" && (
+          outcome.packageId === "mail" && (outcome.args?.action === "search" || outcome.args?.action === "read") ||
+          outcome.packageId === "mail_lists" && outcome.args?.action === "senders"
+        ));
         const only = accountCheck && mailReceipt && !/\bcalendar\b/i.test(replyText)
           ? EFFECTS.filter((effect) => effect !== "found_calendar")
           : accountCheck ? undefined : (["drafted"] as const);

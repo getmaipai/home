@@ -123,8 +123,8 @@ export async function runMailListsTool(input: { actor: { id: string; role: strin
   } catch { emit("never"); return fail("I could not read mailing list information from that mail copy.", "unavailable"); }
   if (parsed.data.action === "senders") {
     emit("do", rows.length);
-    const listing = rows.length ? rows.map((row) => { const candidate = candidates([row])[0]!; const item = planUnsubscribe([candidate]).items[0]; const method = item?.method === "one_click" || item?.method === "mailto" ? `unsubscribe request goes to ${targetWhere(item)}` : "unsubscribe copy is not ready"; return `${candidate.id}. ${row.name || row.address} (${row.address}), ${row.count} messages, newest ${row.newestDate}; ${method}.`; }).join("\n") : "No mailing lists with unsubscribe details were found.";
-    return done(`${listing}${building ? `${listing ? "\n" : ""}The mailing list is still being built and may be missing senders.` : ""}`);
+    const listing = rows.length ? rows.map((row) => { const candidate = candidates([row])[0]!; const item = planUnsubscribe([candidate]).items[0]; const method = item?.method === "one_click" || item?.method === "mailto" ? `unsubscribe request goes to ${targetWhere(item)}` : "unsubscribe copy is not ready"; return `${candidate.id}. ${row.name || row.address} (${row.address}), ${row.count} messages, newest ${row.newestDate}; ${method}.`; }).join("\n") : building ? "No senders are indexed yet." : "No mailing lists with unsubscribe details were found.";
+    return done(`${listing}${building ? `${listing ? "\n" : ""}This is a partial sender list; the mail copy is still being built and may be missing senders.` : ""}`);
   }
   const selected = parsed.data.ids ?? [];
   const chosen = chosenRows(rows, selected);

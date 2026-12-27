@@ -53,6 +53,7 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
       else if (action === "draft") receipts.add("drafted");
       else if (found && (action === "search" || action === "read")) receipts.add("found_mail");
     }
+    if (outcome.packageId === MAIL_LISTS_TOOL_ID && found && action === "senders") receipts.add("found_mail");
     if (outcome.packageId === MAIL_LISTS_TOOL_ID && action === "unsubscribe"
       && Number((outcome.result?.data as { count?: unknown } | undefined)?.count ?? 0) > 0) receipts.add("sent");
     if (outcome.packageId === CODE_TOOL_ID) {

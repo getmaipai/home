@@ -38,5 +38,5 @@ export function isAllowedAccountReadCall(tool: string, args: Record<string, unkn
 }
 
 export function accountReadOnlyTools<T extends { id: string }>(tools: readonly T[]): T[] {
-  return tools.filter((tool) => ["list", "free", "search", "read", "who"].some((action) => isAllowedAccountReadCall(tool.id, { action })));
+  return tools.filter((tool) => ["list", "free", "search", "read", "who", "senders"].some((action) => isAllowedAccountReadCall(tool.id, { action })));
 }

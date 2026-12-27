@@ -1333,7 +1333,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     tool_choice = "auto";
   } else if (accountFollowup && toolsAllowed) {
     const reads = state.outcomes.filter((outcome) => outcome.status === "succeeded" && (outcome.packageId === MAIL_TOOL_ID || outcome.packageId === MAIL_LISTS_TOOL_ID || outcome.packageId === CALENDAR_TOOL_ID));
-    messages = [...state.messages, toolCallAssistantMessage(reads), ...toolResultMessages(reads), { role: "user", content: "Use the account results above to answer. If another account lookup is needed, make only a mail or calendar read call. Otherwise answer now." }];
+    messages = [...state.messages, toolCallAssistantMessage(reads), ...toolResultMessages(reads), { role: "user", content: "Use the account results above to answer. If another account lookup is needed, make only a mail read, mailing list sender listing, or calendar read call. Otherwise answer now." }];
     tools = accountReadOnlyTools(state.lastTools).map(readOnlyAccountTool);
     tool_choice = tools.length > 0 ? "auto" : undefined;
   } else if (continuing) {

@@ -8,7 +8,7 @@ const outcome = (packageId: string, action: string, status: ToolExecutionOutcome
 
 describe("read-only account follow-up", () => {
   test("only successful mail and calendar reads earn extra rounds", () => {
-    for (const [tool, action] of [["mail", "search"], ["mail", "read"], ["mail", "who"], ["calendar", "list"], ["calendar", "free"]]) {
+    for (const [tool, action] of [["mail", "search"], ["mail", "read"], ["mail", "who"], ["mail_lists", "senders"], ["calendar", "list"], ["calendar", "free"]]) {
       expect(hasSuccessfulAccountRead([outcome(tool!, action!)])).toBe(true);
     }
     expect(hasSuccessfulAccountRead([outcome("mail", "search", "failed")])).toBe(false);
@@ -17,6 +17,8 @@ describe("read-only account follow-up", () => {
 
   test("follow-up calls allow account reads only", () => {
     expect(isAllowedAccountReadCall("mail", { action: "read" })).toBe(true);
+    expect(isAllowedAccountReadCall("mail_lists", { action: "senders" })).toBe(true);
+    expect(isAllowedAccountReadCall("mail_lists", { action: "unsubscribe" })).toBe(false);
     expect(isAllowedAccountReadCall("mail", { action: "draft" })).toBe(false);
     expect(isAllowedAccountReadCall("calendar", { action: "change" })).toBe(false);
     expect(isAllowedAccountReadCall("websearch", { expression: "private" })).toBe(false);
@@ -24,7 +26,7 @@ describe("read-only account follow-up", () => {
 
   test("retry rounds after an account read keep only account read tools", () => {
     const tools = [{ id: "mail" }, { id: "calendar" }, { id: "websearch" }, { id: "remind" }, { id: "assistant" }];
-    expect(accountReadOnlyTools(tools).map((tool) => tool.id)).toEqual(["mail", "calendar"]);
+    expect(accountReadOnlyTools([...tools, { id: "mail_lists" }]).map((tool) => tool.id)).toEqual(["mail", "calendar", "mail_lists"]);
   });
 
   test("a refused repeat or budget call ends account searching", () => {
