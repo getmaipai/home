@@ -17,7 +17,8 @@ describe("the service worker takes a share-sheet POST", () => {
       form.set("text", "hi");
       let answer: Promise<Response> | undefined;
       const request = { method: "POST", url: "http://hub.test/share-target", formData: async () => form };
-      for (const [type, fn] of listeners) if (type === "fetch") fn({ request, respondWith: (r: Promise<Response>) => { answer ??= r; } });
+      // The worker's own handler is registered first; a shared workbox router may follow it.
+      for (const [type, fn] of listeners.filter(([t]) => t === "fetch").slice(0, 1)) if (type) fn({ request, respondWith: (r: Promise<Response>) => { answer ??= r; } });
       const response = await answer!;
       expect(response.status).toBe(303);
       expect(response.headers.get("location")).toBe("/chat?shared=1");
