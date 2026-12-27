@@ -19,7 +19,8 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { RouteSkeleton } from "@maipai/ui/src/primitives/RouteSkeleton";
 import presetsData from "@maipai/spec/vocab/reference-presets.json";
 import { api, type ReferenceCatalogSet, type ReferenceJob } from "@/lib/api";
-import { sizeGb } from "../../../../shared/diskPlanMath";
+// The same formatter the kit download card uses, so a book and its download read alike.
+import { formatBytes } from "@maipai/ui/src/format";
 import { downloadProgress, useByteRates, type DownloadSnapshot } from "@/lib/downloadProgress";
 import { errorLine } from "@/lib/hubReachability";
 
@@ -30,7 +31,7 @@ const duration = (n: number | null) => {
   if (n < 3600) return i18n._({ id: "About {count, plural, one {# minute} other {# minutes}}", message: "About {count, plural, one {# minute} other {# minutes}}", values: { count: Math.ceil(n / 60) } });
   return i18n._({ id: "About {count, plural, one {# hour} other {# hours}}", message: "About {count, plural, one {# hour} other {# hours}}", values: { count: Math.ceil(n / 3600) } });
 };
-const signed = (bytes: number) => `${bytes < 0 ? "-" : "+"}${sizeGb(Math.abs(bytes))}`;
+const signed = (bytes: number) => `${bytes < 0 ? "-" : "+"}${formatBytes(Math.abs(bytes))}`;
 const messageOf = (error: unknown, fallback: string) => (errorLine(error, fallback));
 
 const topics = (): Array<{ topic: string; sources: string[] }> => [
@@ -190,9 +191,9 @@ export function ReferenceLibrarySettings() {
       {/* The drive meter is a reading, not one of the page's rows. */}
       <div className="flex flex-col gap-2">
             <PageHeading level={2}>{i18n._({ id: "Disk space", message: "Disk space" })}</PageHeading>
-            <StorageBar segments={segments} capacityBytes={capacity} formatBytes={sizeGb} />
-            <p className="text-supporting text-muted-foreground">{i18n._({ id: "{value}{value2} · {sizeGb} of offline books.", message: "{value}{value2} · {sizeGb} of offline books.", values: { value: total !== null ? i18n._({ id: "{size} drive", message: "{size} drive", values: { size: sizeGb(total) } }) : i18n._({ id: "This computer", message: "This computer" }), value2: free !== null ? i18n._({ id: " · {size} free", message: " · {size} free", values: { size: sizeGb(free) } }) : "", sizeGb: sizeGb(installedBytes) } })}</p>
-            {stagedCount > 0 ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "After applying: {sizeGb} of books ({signed}){value}.", message: "After applying: {sizeGb} of books ({signed}){value}.", values: { sizeGb: sizeGb(installedBytes + addBytes - freedBytes), signed: signed(addBytes - freedBytes), value: free !== null ? i18n._({ id: ", {size} free", message: ", {size} free", values: { size: sizeGb(Math.max(0, free - addBytes + freedBytes)) } }) : "" } })}</p> : null}
+            <StorageBar segments={segments} capacityBytes={capacity} formatBytes={formatBytes} />
+            <p className="text-supporting text-muted-foreground">{i18n._({ id: "{value}{value2} · {sizeGb} of offline books.", message: "{value}{value2} · {sizeGb} of offline books.", values: { value: total !== null ? i18n._({ id: "{size} drive", message: "{size} drive", values: { size: formatBytes(total) } }) : i18n._({ id: "This computer", message: "This computer" }), value2: free !== null ? i18n._({ id: " · {size} free", message: " · {size} free", values: { size: formatBytes(free) } }) : "", sizeGb: formatBytes(installedBytes) } })}</p>
+            {stagedCount > 0 ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "After applying: {sizeGb} of books ({signed}){value}.", message: "After applying: {sizeGb} of books ({signed}){value}.", values: { sizeGb: formatBytes(installedBytes + addBytes - freedBytes), signed: signed(addBytes - freedBytes), value: free !== null ? i18n._({ id: ", {size} free", message: ", {size} free", values: { size: formatBytes(Math.max(0, free - addBytes + freedBytes)) } }) : "" } })}</p> : null}
       </div>
 
       <section aria-label={i18n._({ id: "Library size", message: "Library size" })} className="flex flex-col gap-2">
@@ -224,7 +225,7 @@ export function ReferenceLibrarySettings() {
           {refusal ? <Alert variant="warning"><AlertTitle>{i18n._({ id: "There is not enough room", message: "There is not enough room" })}</AlertTitle><AlertDescription>{refusal}</AlertDescription></Alert> : null}
         </>}
         staged={stagedCount > 0} title={i18n._({ id: "{count, plural, one {# change is waiting} other {# changes are waiting}}", message: "{count, plural, one {# change is waiting} other {# changes are waiting}}", values: { count: stagedCount } })}
-        summary={<p className="text-base">{additions.length > 0 ? i18n._({ id: "{count} to download ({size}{time}). ", message: "{count} to download ({size}{time}). ", values: { count: additions.length, size: sizeGb(addBytes), time: plan.data ? `, ${duration(plan.data.estimatedSeconds)}` : "" } }) : ""}{removals.length > 0 ? i18n._({ id: "{count} to remove (frees {size}).", message: "{count} to remove (frees {size}).", values: { count: removals.length, size: sizeGb(freedBytes) } }) : ""}</p>}
+        summary={<p className="text-base">{additions.length > 0 ? i18n._({ id: "{count} to download ({size}{time}). ", message: "{count} to download ({size}{time}). ", values: { count: additions.length, size: formatBytes(addBytes), time: plan.data ? `, ${duration(plan.data.estimatedSeconds)}` : "" } }) : ""}{removals.length > 0 ? i18n._({ id: "{count} to remove (frees {size}).", message: "{count} to remove (frees {size}).", values: { count: removals.length, size: formatBytes(freedBytes) } }) : ""}</p>}
         step={step} applying={apply.isPending} applyDisabled={Boolean(refusal) || (additions.length > 0 && plan.isPending) || planFailed}
         applyLabel={i18n._({ id: "Apply", message: "Apply" })} discardLabel={i18n._({ id: "Discard", message: "Discard" })} onApply={() => removals.length > 0 ? setConfirmRemove(true) : apply.mutate()} onDiscard={() => setStaged({})}
       />
@@ -233,7 +234,7 @@ export function ReferenceLibrarySettings() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{removals.length === 1 ? i18n._({ id: "Remove {title}?", message: "Remove {title}?", values: { title: removals[0] ? titleOf(removals[0]) : i18n._({ id: "this book", message: "this book" }) } }) : i18n._({ id: "Remove {count} books?", message: "Remove {count} books?", values: { count: removals.length } })}</AlertDialogTitle>
-            <AlertDialogDescription>{i18n._({ id: "{sizeGb} will be freed. {value} You can download them again later.", message: "{sizeGb} will be freed. {value} You can download them again later.", values: { sizeGb: sizeGb(freedBytes), value: kidsLose.length > 0 ? i18n._({ id: "Children and teens may lose access to {books}.", message: "Children and teens may lose access to {books}.", values: { books: kidsLose.map((set) => titleOf(set)).join(", ") } }) : i18n._({ id: "No book for children or teens is removed.", message: "No book for children or teens is removed." }) } })}</AlertDialogDescription>
+            <AlertDialogDescription>{i18n._({ id: "{sizeGb} will be freed. {value} You can download them again later.", message: "{sizeGb} will be freed. {value} You can download them again later.", values: { sizeGb: formatBytes(freedBytes), value: kidsLose.length > 0 ? i18n._({ id: "Children and teens may lose access to {books}.", message: "Children and teens may lose access to {books}.", values: { books: kidsLose.map((set) => titleOf(set)).join(", ") } }) : i18n._({ id: "No book for children or teens is removed.", message: "No book for children or teens is removed." }) } })}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{i18n._({ id: "Cancel", message: "Cancel" })}</AlertDialogCancel>
@@ -267,7 +268,7 @@ function rowOf({ row, wanted, installed, jobFor, rates, onChoose, onJob }: { row
           {pending ? <Badge variant="outline">{wanted ? i18n._({ id: "Will download", message: "Will download" }) : i18n._({ id: "Will remove", message: "Will remove" })}</Badge> : null}
         </ItemTitle>
         <ItemDescription clamp={false}>{sourceBlurb(row.source)}</ItemDescription>
-        <ItemDescription clamp={false}>{i18n._({ id: "{value} · Snapshot {value2} · {status}{value3}", message: "{value} · Snapshot {value2} · {status}{value3}", values: { value: multi ? (current ? `${versionLabel(current)} · ${sizeGb(current.sizeBytes)}` : i18n._({ id: "Off", message: "Off" })) : sizeGb(shown.sizeBytes), value2: shown.snapshotDate ?? i18n._({ id: "date not listed", message: "date not listed" }), status, value3: shown.message ? ` · ${shown.message}` : "" } })}</ItemDescription>
+        <ItemDescription clamp={false}>{i18n._({ id: "{value} · Snapshot {value2} · {status}{value3}", message: "{value} · Snapshot {value2} · {status}{value3}", values: { value: multi ? (current ? `${versionLabel(current)} · ${formatBytes(current.sizeBytes)}` : i18n._({ id: "Off", message: "Off" })) : formatBytes(shown.sizeBytes), value2: shown.snapshotDate ?? i18n._({ id: "date not listed", message: "date not listed" }), status, value3: shown.message ? ` · ${shown.message}` : "" } })}</ItemDescription>
         {job && download ? (
           <>
             <JobProgress {...downloadProgress(download)} variant="full" cancelLabel={i18n._({ id: "Cancel the {label} download", message: "Cancel the {label} download", values: { label: row.label } })} onCancel={() => onJob(job, "cancel")} {...(job.state === "paused" ? { onResume: () => onJob(job, "resume") } : {})} />
@@ -282,7 +283,7 @@ function rowOf({ row, wanted, installed, jobFor, rates, onChoose, onJob }: { row
             <SelectTrigger aria-label={i18n._({ id: "{label} version", message: "{label} version", values: { label: row.label } })}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="off">{i18n._({ id: "Off", message: "Off" })}</SelectItem>
-              {row.versions.map((set) => <SelectItem key={set.id} value={set.id}>{versionLabel(set)} · {sizeGb(set.sizeBytes)}</SelectItem>)}
+              {row.versions.map((set) => <SelectItem key={set.id} value={set.id}>{versionLabel(set)} · {formatBytes(set.sizeBytes)}</SelectItem>)}
             </SelectContent>
           </Select>
         ) : <Switch checked={wanted !== null} disabled={blocked} onCheckedChange={(on) => onChoose(on ? row.versions[0]!.id : null)} aria-label={wanted ? i18n._({ id: "{label}: on", message: "{label}: on", values: { label: row.label } }) : i18n._({ id: "{label}: off", message: "{label}: off", values: { label: row.label } })} />}
