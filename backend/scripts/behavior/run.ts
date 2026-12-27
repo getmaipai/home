@@ -30,12 +30,18 @@ async function chatModel(): Promise<string> {
 }
 
 async function call(base: string, path: string, cookie: string, body?: unknown, timeoutMs = 30_000): Promise<any> {
-  const response = await fetch(`${base}${path}`, {
+  const send = () => fetch(`${base}${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { cookie, origin: base, ...(body === undefined ? {} : { "content-type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
+  let response = await send();
+  // The hub limits how fast one person may send turns; wait it out rather than count it as a result.
+  for (let tries = 0; response.status === 429 && tries < 8; tries++) {
+    await Bun.sleep(15_000);
+    response = await send();
+  }
   if (!response.ok) throw new Error(`${path} answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
   return response.json();
 }
