@@ -38,7 +38,7 @@ export function currentBackupFreshness(now = new Date()) {
 }
 
 const FRESHNESS_KEY = "freshness";
-const BACKUP_NEXT_STEP = "Set up a backup to another computer or drive in Settings, Backups.";
+const BACKUP_NEXT_STEP = "Set up a backup to another computer or drive in Settings, System, Storage and backups.";
 
 /** Keeps one Repairs warning up to date once setup is complete. */
 export async function evaluateBackupFreshness(now = new Date()): Promise<void> {

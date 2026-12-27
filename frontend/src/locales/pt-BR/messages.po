@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:194
+#: src/apps/settings/ReferenceLibrarySettings.tsx:195
 msgid " · {size} free"
 msgstr ""
 
@@ -72,7 +72,7 @@ msgid " You can also turn off an extra above."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:195
+#: src/apps/settings/ReferenceLibrarySettings.tsx:196
 msgid ", {size} free"
 msgstr ""
 
@@ -228,7 +228,7 @@ msgid "{count, plural, one {# approval waiting} other {# approvals waiting}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:226
+#: src/apps/settings/ReferenceLibrarySettings.tsx:227
 msgid "{count, plural, one {# change is waiting} other {# changes are waiting}}"
 msgstr ""
 
@@ -582,12 +582,12 @@ msgid "{count} takes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:227
+#: src/apps/settings/ReferenceLibrarySettings.tsx:228
 msgid "{count} to download ({size}{time}). "
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:227
+#: src/apps/settings/ReferenceLibrarySettings.tsx:228
 msgid "{count} to remove (frees {size})."
 msgstr ""
 
@@ -900,7 +900,7 @@ msgid "{label} still"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:282
+#: src/apps/settings/ReferenceLibrarySettings.tsx:283
 msgid "{label} version"
 msgstr ""
 
@@ -910,7 +910,7 @@ msgid "{label}: {files} files saved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:66
+#: src/apps/settings/ReferenceLibrarySettings.tsx:67
 msgid "{label}: {flavour}"
 msgstr ""
 
@@ -920,12 +920,12 @@ msgid "{label}: 1 file saved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:288
+#: src/apps/settings/ReferenceLibrarySettings.tsx:289
 msgid "{label}: off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:288
+#: src/apps/settings/ReferenceLibrarySettings.tsx:289
 msgid "{label}: on"
 msgstr ""
 
@@ -1611,7 +1611,7 @@ msgid "{shared}{access}You can get it back from Trash for 30 days."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:194
+#: src/apps/settings/ReferenceLibrarySettings.tsx:195
 msgid "{size} drive"
 msgstr ""
 
@@ -1621,7 +1621,7 @@ msgid "{size} used, no cap set"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:236
+#: src/apps/settings/ReferenceLibrarySettings.tsx:237
 msgid "{sizeGb} will be freed. {value} You can download them again later."
 msgstr ""
 
@@ -1789,7 +1789,7 @@ msgid "{used} tokens used"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:270
+#: src/apps/settings/ReferenceLibrarySettings.tsx:271
 msgid "{value} · Snapshot {value2} · {status}{value3}"
 msgstr ""
 
@@ -1799,7 +1799,7 @@ msgid "{value} stopped working and the robot could not recover on its own. Resta
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:194
+#: src/apps/settings/ReferenceLibrarySettings.tsx:195
 msgid "{value}{value2} · {sizeGb} of offline books."
 msgstr ""
 
@@ -2714,17 +2714,17 @@ msgid "About"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:31
+#: src/apps/settings/ReferenceLibrarySettings.tsx:32
 msgid "About {count, plural, one {# hour} other {# hours}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:30
+#: src/apps/settings/ReferenceLibrarySettings.tsx:31
 msgid "About {count, plural, one {# minute} other {# minutes}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:29
+#: src/apps/settings/ReferenceLibrarySettings.tsx:30
 msgid "About {count, plural, one {# second} other {# seconds}}"
 msgstr ""
 
@@ -3680,7 +3680,7 @@ msgid "setting.chat.specifics_check.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:195
+#: src/apps/settings/ReferenceLibrarySettings.tsx:196
 msgid "After applying: {sizeGb} of books ({signed}){value}."
 msgstr ""
 
@@ -4330,7 +4330,7 @@ msgid "An earlier run on this session may still be going, and Home could not end
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:46
+#: src/apps/settings/ReferenceLibrarySettings.tsx:47
 msgid "An encyclopedia written for children."
 msgstr ""
 
@@ -4361,7 +4361,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:171
-msgid "An owner or admin can download it in Settings, Search, Offline books (pick Minimum, Moderate or Full, or switch single books on). It downloads once and then works without the internet."
+msgid "An owner or admin can download it in Settings, AI and media, Offline books (pick Minimum, Moderate or Full, or switch single books on). It downloads once and then works without the internet."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4667,7 +4667,7 @@ msgid "Applied."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:66
+#: src/shell/ChatWorkspaceFooter.tsx:67
 msgid "Applies from the next step"
 msgstr "Vale a partir do próximo passo"
 
@@ -4695,7 +4695,7 @@ msgstr ""
 #: src/apps/chat/chatCodeCards.tsx:128
 #: src/apps/code/ApplyBar.tsx:76
 #: src/apps/settings/HostTuneSettings.tsx:52
-#: src/apps/settings/ReferenceLibrarySettings.tsx:229
+#: src/apps/settings/ReferenceLibrarySettings.tsx:230
 #: src/apps/setup/HostTuneStep.tsx:128
 #: src/shell/ChatWorkspaceCards.tsx:44
 #: src/shell/ChatWorkspaceCards.tsx:44
@@ -5955,12 +5955,12 @@ msgid "Bookmark"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:41
+#: src/apps/settings/ReferenceLibrarySettings.tsx:42
 msgid "Books and how-to"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:187
+#: src/apps/settings/ReferenceLibrarySettings.tsx:188
 msgid "Books that live on this Home, like Wikipedia and health information. Each one downloads once, then works with no internet. Children and teens only see the books made for them."
 msgstr ""
 
@@ -6395,7 +6395,7 @@ msgstr ""
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:123
 #: src/apps/settings/PersonMore.tsx:95
 #: src/apps/settings/PlacesSection.tsx:105
-#: src/apps/settings/ReferenceLibrarySettings.tsx:239
+#: src/apps/settings/ReferenceLibrarySettings.tsx:240
 #: src/apps/settings/RobotPasswordSection.tsx:121
 #: src/apps/settings/RobotPasswordShown.tsx:85
 #: src/apps/settings/UsersSection.tsx:284
@@ -6462,7 +6462,7 @@ msgid "Cancel schedule: {what}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:273
+#: src/apps/settings/ReferenceLibrarySettings.tsx:274
 msgid "Cancel the {label} download"
 msgstr ""
 
@@ -7241,7 +7241,7 @@ msgid "setting.podcasts.watch.interval_min.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:223
+#: src/apps/settings/ReferenceLibrarySettings.tsx:224
 msgid "Check that Home is running and online, then switch a book off and on again to retry."
 msgstr ""
 
@@ -7533,7 +7533,7 @@ msgid "setting.talent.minors.make.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:236
+#: src/apps/settings/ReferenceLibrarySettings.tsx:237
 msgid "Children and teens may lose access to {books}."
 msgstr ""
 
@@ -11575,7 +11575,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceSettings.tsx:35
-#: src/apps/settings/ReferenceLibrarySettings.tsx:204
+#: src/apps/settings/ReferenceLibrarySettings.tsx:205
 #: src/apps/settings/VoiceManagerSection.tsx:113
 #: src/apps/settings/VoiceManagerSection.tsx:120
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:32
@@ -11758,7 +11758,7 @@ msgid "Date"
 msgstr "Data"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:270
+#: src/apps/settings/ReferenceLibrarySettings.tsx:271
 msgid "date not listed"
 msgstr ""
 
@@ -12563,7 +12563,7 @@ msgid "Dials"
 msgstr "Ajustes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:38
+#: src/apps/settings/ReferenceLibrarySettings.tsx:39
 msgid "Dictionaries"
 msgstr ""
 
@@ -12662,7 +12662,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:65
 #: src/apps/reminders/RoutineDraftView.tsx:102
-#: src/apps/settings/ReferenceLibrarySettings.tsx:229
+#: src/apps/settings/ReferenceLibrarySettings.tsx:230
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:76
 msgid "Discard"
 msgstr ""
@@ -12714,7 +12714,7 @@ msgid "Discover"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:192
+#: src/apps/settings/ReferenceLibrarySettings.tsx:193
 #: src/shell/pages/StoragePage.tsx:66
 msgid "Disk space"
 msgstr ""
@@ -13017,7 +13017,7 @@ msgid "Downloaded the transcript. There is no patch; the transcript says why."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:91
+#: src/apps/settings/ReferenceLibrarySettings.tsx:92
 #: src/shell/skip/ScanBadge.tsx:11
 #: src/shell/skip/SkipPrepStatus.tsx:14
 msgid "Downloading"
@@ -13477,7 +13477,7 @@ msgid "setting.person.locale.option_label.en-US"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:37
+#: src/apps/settings/ReferenceLibrarySettings.tsx:38
 msgid "Encyclopedia"
 msgstr ""
 
@@ -14005,7 +14005,7 @@ msgid "Everything changed in this worktree goes into one commit on its own branc
 msgstr "Tudo o que mudou nesta cópia de trabalho vai em um único commit, na própria branch. Sua cópia não muda."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:176
+#: src/apps/settings/ReferenceLibrarySettings.tsx:177
 msgid "Everything else"
 msgstr ""
 
@@ -14057,7 +14057,7 @@ msgid "Everything you can do with a song."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:55
+#: src/apps/settings/ReferenceLibrarySettings.tsx:56
 msgid "Everything, no pictures"
 msgstr ""
 
@@ -14122,7 +14122,7 @@ msgid "setting.content.own_ceiling.web.option.X"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:55
+#: src/apps/settings/ReferenceLibrarySettings.tsx:56
 msgid "Everything, with pictures"
 msgstr ""
 
@@ -14279,7 +14279,7 @@ msgid "Face recognition"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:51
+#: src/apps/settings/ReferenceLibrarySettings.tsx:52
 msgid "Facts about every country."
 msgstr ""
 
@@ -15059,7 +15059,7 @@ msgid "For"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:266
+#: src/apps/settings/ReferenceLibrarySettings.tsx:267
 msgid "For children"
 msgstr ""
 
@@ -15332,7 +15332,7 @@ msgid "Free space needed while it installs: about {needGb} GB (the total, 20 per
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:52
+#: src/apps/settings/ReferenceLibrarySettings.tsx:53
 msgid "Free textbooks and manuals."
 msgstr ""
 
@@ -16338,7 +16338,7 @@ msgid "Health"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:39
+#: src/apps/settings/ReferenceLibrarySettings.tsx:40
 msgid "Health and medicine"
 msgstr ""
 
@@ -16519,7 +16519,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:27
+#: src/shell/ChatWorkspaceFooter.tsx:28
 msgid "Hide status"
 msgstr "Ocultar status"
 
@@ -17003,12 +17003,12 @@ msgid "Home could not change that voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:161
+#: src/apps/settings/ReferenceLibrarySettings.tsx:162
 msgid "Home could not change the offline books. Check the drive space and the Home connection, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:166
+#: src/apps/settings/ReferenceLibrarySettings.tsx:167
 msgid "Home could not change this download. Check the Home connection, then try again."
 msgstr ""
 
@@ -17023,7 +17023,7 @@ msgid "Home could not check the connection."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:223
+#: src/apps/settings/ReferenceLibrarySettings.tsx:224
 msgid "Home could not check the drive space"
 msgstr ""
 
@@ -17130,7 +17130,7 @@ msgid "Home could not load rooms. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:188
+#: src/apps/settings/ReferenceLibrarySettings.tsx:189
 msgid "Home could not load the offline books. Check that Home is running, then reload this page."
 msgstr ""
 
@@ -18145,7 +18145,7 @@ msgid "setting.media.brief.prefs.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:199
+#: src/apps/settings/ReferenceLibrarySettings.tsx:200
 msgid "How much to keep"
 msgstr ""
 
@@ -19026,7 +19026,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:18
-#: src/apps/settings/ReferenceLibrarySettings.tsx:259
+#: src/apps/settings/ReferenceLibrarySettings.tsx:260
 #: src/apps/setup/PlanStep.tsx:158
 #: src/apps/setup/SetupWizard.tsx:484
 #: src/shell/pages/EnginesPage.tsx:24
@@ -20812,8 +20812,8 @@ msgid "Library sections"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:198
-#: src/apps/settings/ReferenceLibrarySettings.tsx:201
+#: src/apps/settings/ReferenceLibrarySettings.tsx:199
+#: src/apps/settings/ReferenceLibrarySettings.tsx:202
 msgid "Library size"
 msgstr ""
 
@@ -21481,7 +21481,7 @@ msgid "Loading notes folders"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:209
+#: src/apps/settings/ReferenceLibrarySettings.tsx:210
 msgid "Loading offline books"
 msgstr ""
 
@@ -25215,7 +25215,7 @@ msgid "No bands yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:236
+#: src/apps/settings/ReferenceLibrarySettings.tsx:237
 msgid "No book for children or teens is removed."
 msgstr ""
 
@@ -26186,7 +26186,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:21
-#: src/apps/settings/ReferenceLibrarySettings.tsx:259
+#: src/apps/settings/ReferenceLibrarySettings.tsx:260
 #: src/apps/setup/SetupWizard.tsx:484
 #: src/shell/pages/EnginesPage.tsx:23
 #: src/shell/pages/EnginesPage.tsx:62
@@ -26723,8 +26723,8 @@ msgstr ""
 #: src/apps/settings/CloseAppsSettings.tsx:96
 #: src/apps/settings/CloseAppsSettings.tsx:97
 #: src/apps/settings/PerformanceCustomize.tsx:15
-#: src/apps/settings/ReferenceLibrarySettings.tsx:270
-#: src/apps/settings/ReferenceLibrarySettings.tsx:284
+#: src/apps/settings/ReferenceLibrarySettings.tsx:271
+#: src/apps/settings/ReferenceLibrarySettings.tsx:285
 #: src/apps/settings/RobotBody.tsx:219
 #: src/apps/settings/SafetyChangesSection.tsx:13
 #: src/lib/settingCopy.ts:55
@@ -27079,7 +27079,7 @@ msgid "area.Offline books"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:177
+#: src/apps/settings/ReferenceLibrarySettings.tsx:178
 msgid "Offline books"
 msgstr ""
 
@@ -28177,7 +28177,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DraftTestCasesSection.tsx:17
-#: src/apps/settings/ReferenceLibrarySettings.tsx:81
+#: src/apps/settings/ReferenceLibrarySettings.tsx:82
 msgid "Other"
 msgstr ""
 
@@ -28500,7 +28500,7 @@ msgstr ""
 #: src/apps/scheduled/ScheduledPage.tsx:45
 #: src/apps/scheduled/ScheduledPage.tsx:46
 #: src/apps/scheduled/ScheduledPage.tsx:47
-#: src/apps/settings/ReferenceLibrarySettings.tsx:274
+#: src/apps/settings/ReferenceLibrarySettings.tsx:275
 #: src/shell/pages/MusicStudioView.tsx:161
 msgid "Pause"
 msgstr "Pausar"
@@ -28548,7 +28548,7 @@ msgstr ""
 #: src/apps/scheduled/ScheduledPage.tsx:47
 #: src/apps/scheduled/ScheduledPage.tsx:50
 #: src/apps/settings/AssistantKeysSettings.tsx:69
-#: src/apps/settings/ReferenceLibrarySettings.tsx:89
+#: src/apps/settings/ReferenceLibrarySettings.tsx:90
 #: src/shell/pages/settings/RoutinesView.tsx:20
 #: src/shell/workStateWords.ts:16
 msgid "Paused"
@@ -29450,7 +29450,7 @@ msgid "setting.approvals.plain_rules.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:49
+#: src/apps/settings/ReferenceLibrarySettings.tsx:50
 msgid "Plain-language health and medicine pages from the US National Library of Medicine."
 msgstr ""
 
@@ -30255,7 +30255,7 @@ msgid "Questions"
 msgstr "Perguntas"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:53
+#: src/apps/settings/ReferenceLibrarySettings.tsx:54
 msgid "Questions and answers on cooking, repairs, gardens and computers."
 msgstr ""
 
@@ -31123,7 +31123,7 @@ msgid "Remove “{title}” from Saved?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:235
+#: src/apps/settings/ReferenceLibrarySettings.tsx:236
 msgid "Remove {count} books?"
 msgstr ""
 
@@ -31164,7 +31164,7 @@ msgid "Remove {title} from Saved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:235
+#: src/apps/settings/ReferenceLibrarySettings.tsx:236
 msgid "Remove {title}?"
 msgstr ""
 
@@ -31190,7 +31190,7 @@ msgid "Remove allowance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:240
+#: src/apps/settings/ReferenceLibrarySettings.tsx:241
 msgid "Remove and apply"
 msgstr ""
 
@@ -31322,7 +31322,7 @@ msgid "Removed today"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:157
+#: src/apps/settings/ReferenceLibrarySettings.tsx:158
 msgid "Removing {title}…"
 msgstr ""
 
@@ -34196,7 +34196,7 @@ msgstr "Ajuste o quanto pergunta"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotCompanionChoices.tsx:100
-msgid "Set it in Settings, Home, General."
+msgid "Set it in Settings, System."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -34678,7 +34678,7 @@ msgid "setting.ease.explainers.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:55
+#: src/apps/settings/ReferenceLibrarySettings.tsx:56
 msgid "Short introductions only"
 msgstr ""
 
@@ -34906,7 +34906,7 @@ msgid "Show sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:27
+#: src/shell/ChatWorkspaceFooter.tsx:28
 msgid "Show status"
 msgstr "Mostrar status"
 
@@ -36381,7 +36381,7 @@ msgid "StackChan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:178
+#: src/apps/settings/ReferenceLibrarySettings.tsx:179
 msgid "Staged"
 msgstr ""
 
@@ -36397,7 +36397,7 @@ msgstr ""
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
 #: src/apps/settings/performanceModel.ts:54
-#: src/apps/settings/ReferenceLibrarySettings.tsx:68
+#: src/apps/settings/ReferenceLibrarySettings.tsx:69
 #: src/shell/library/LibraryViewer.tsx:164
 #: src/shell/pages/musicComposerMode.ts:91
 msgid "Standard"
@@ -36526,7 +36526,7 @@ msgid "Start helper"
 msgstr "Iniciar ajudante"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:275
+#: src/apps/settings/ReferenceLibrarySettings.tsx:276
 msgid "Start now"
 msgstr ""
 
@@ -36654,7 +36654,7 @@ msgid "Starting"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:158
+#: src/apps/settings/ReferenceLibrarySettings.tsx:159
 msgid "Starting {title}…"
 msgstr ""
 
@@ -36685,7 +36685,7 @@ msgid "Starting score"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:88
+#: src/apps/settings/ReferenceLibrarySettings.tsx:89
 msgid "Starting soon"
 msgstr ""
 
@@ -38275,7 +38275,7 @@ msgstr ""
 #: src/apps/settings/PlacesSection.tsx:89
 #: src/apps/settings/PronunciationsEditor.tsx:63
 #: src/apps/settings/PronunciationsEditor.tsx:64
-#: src/apps/settings/ReferenceLibrarySettings.tsx:222
+#: src/apps/settings/ReferenceLibrarySettings.tsx:223
 #: src/apps/settings/RoutingStatsSection.tsx:33
 #: src/apps/settings/SignInSecretSection.tsx:68
 #: src/apps/settings/SiteBlocksSection.tsx:53
@@ -39146,7 +39146,7 @@ msgid "The download could not be made. Check that Home is running, then try agai
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:90
+#: src/apps/settings/ReferenceLibrarySettings.tsx:91
 msgid "The download failed. Cancel it, then switch the book on again to retry."
 msgstr ""
 
@@ -39191,7 +39191,7 @@ msgid "setting.engines.stack.where.option.another_computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:44
+#: src/apps/settings/ReferenceLibrarySettings.tsx:45
 msgid "The English Wikipedia."
 msgstr ""
 
@@ -39723,7 +39723,7 @@ msgid "api.error.library_cursor_invalid"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:188
+#: src/apps/settings/ReferenceLibrarySettings.tsx:189
 msgid "The page did not load"
 msgstr ""
 
@@ -40450,7 +40450,7 @@ msgid "There is no note called “{title}” yet. Press New note to write it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:224
+#: src/apps/settings/ReferenceLibrarySettings.tsx:225
 msgid "There is not enough room"
 msgstr ""
 
@@ -40560,7 +40560,7 @@ msgid "This article is not available."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:235
+#: src/apps/settings/ReferenceLibrarySettings.tsx:236
 msgid "this book"
 msgstr ""
 
@@ -40648,7 +40648,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:234
-#: src/apps/settings/ReferenceLibrarySettings.tsx:194
+#: src/apps/settings/ReferenceLibrarySettings.tsx:195
 msgid "This computer"
 msgstr ""
 
@@ -41027,7 +41027,7 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:60
+#: src/shell/composer/ComposerPicker.tsx:61
 msgid "This session stays with {name}"
 msgstr "Esta sessão fica com {name}"
 
@@ -41228,7 +41228,7 @@ msgid "Time"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:28
+#: src/apps/settings/ReferenceLibrarySettings.tsx:29
 msgid "Time estimate unavailable"
 msgstr ""
 
@@ -41670,12 +41670,12 @@ msgid "setting.storage.library.trash.threshold_percent.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:40
+#: src/apps/settings/ReferenceLibrarySettings.tsx:41
 msgid "Travel and the world"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:50
+#: src/apps/settings/ReferenceLibrarySettings.tsx:51
 msgid "Travel guides."
 msgstr ""
 
@@ -43770,7 +43770,7 @@ msgid "setting.resources.quiet_seconds.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:87
+#: src/apps/settings/ReferenceLibrarySettings.tsx:88
 msgid "Waits for the nightly download window"
 msgstr ""
 
@@ -44874,13 +44874,13 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:57
+#: src/shell/composer/ComposerPicker.tsx:58
 #: src/shell/composer/PhoneMetaRow.tsx:23
 msgid "Who answers"
 msgstr "Quem responde"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:55
+#: src/shell/composer/ComposerPicker.tsx:56
 msgid "Who answers: {name}"
 msgstr "Quem responde: {name}"
 
@@ -45096,7 +45096,7 @@ msgid "Wikipedia"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:45
+#: src/apps/settings/ReferenceLibrarySettings.tsx:46
 msgid "Wikipedia in plain, simple English."
 msgstr ""
 
@@ -45116,12 +45116,12 @@ msgid "Wikipedia sections"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:267
+#: src/apps/settings/ReferenceLibrarySettings.tsx:268
 msgid "Will download"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:267
+#: src/apps/settings/ReferenceLibrarySettings.tsx:268
 msgid "Will remove"
 msgstr ""
 
@@ -45157,12 +45157,12 @@ msgid "setting.ease.word_help.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:47
+#: src/apps/settings/ReferenceLibrarySettings.tsx:48
 msgid "Word meanings in simple English."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:48
+#: src/apps/settings/ReferenceLibrarySettings.tsx:49
 msgid "Word meanings, origins and translations."
 msgstr ""
 
@@ -46326,7 +46326,7 @@ msgid "Your own list"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ReferenceLibrarySettings.tsx:206
+#: src/apps/settings/ReferenceLibrarySettings.tsx:207
 msgid "Your own mix. Pick Minimum, Moderate or Full to start from a ready-made set, then switch single books on or off below."
 msgstr ""
 

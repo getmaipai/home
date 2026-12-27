@@ -8,7 +8,7 @@ import { evaluateBackupFreshness } from "@/lib/backupFreshness";
 import { ensureSetupState, replaceSetupStep } from "@/lib/setupState";
 
 const now = new Date("2026-12-20T12:00:00.000Z");
-const nextStep = "Set up a backup to another computer or drive in Settings, Backups.";
+const nextStep = "Set up a backup to another computer or drive in Settings, System, Storage and backups.";
 beforeEach(() => { resetDb(); removeSmbTarget(); });
 function finishSetup() { ensureSetupState(); replaceSetupStep("done", { status: "done", completed_at: now.toISOString() }); }
 function setSuccess(hours: number) {

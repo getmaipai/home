@@ -109,7 +109,7 @@ export async function runRestoreCheck(inspect: RestoreCheckInspector = inspectNe
   try {
     record(result);
     if (result.ok) resolveIssue("backup", ISSUE_KEY);
-    else await raiseIssue({ source: "backup", key: ISSUE_KEY, severity: "warning", title: "The last restore check failed", detail: `${result.reason} Run a backup now, then check again from Settings, Backups.` });
+    else await raiseIssue({ source: "backup", key: ISSUE_KEY, severity: "warning", title: "The last restore check failed", detail: `${result.reason} Run a backup now, then check again from Settings, System, Storage and backups.` });
   } catch (error) { console.error(`[restore-check] could not record the result: ${error instanceof Error ? error.message : String(error)}`); }
   return result;
 }

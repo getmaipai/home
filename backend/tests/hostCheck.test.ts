@@ -19,7 +19,7 @@ describe("Host allowlist", () => {
     expect(response.status).toBe(421);
     expect(await response.json()).toEqual({
       error: "This address is not one Home answers to.",
-      next: "Open Home by its own address: the one shown under Settings, Advanced, Network and access.",
+      next: "Open Home by its own address: the one shown under Settings, System, Network and access.",
     });
   });
 
