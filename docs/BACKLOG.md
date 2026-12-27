@@ -2727,6 +2727,7 @@ Design: [smart home through Home Assistant](design/smart-home-2026-10-17.md) (20
 - [ ] Verify Home Assistant against a real instance (S, blocked on
       hardware/access, not effort) - the client is built and mock-tested;
       never proven against the real thing.
+- [ ] **FIND-01: "turn to the TV" finds it** (M, `lib/findThing.ts`, `duplexDeps.ts`, `perception/recognize.ts`, spec, bot-host, robot agent). Objective: a robot looks where it faces, then where it remembers the thing, then sweeps all it can reach, centers it and stays facing it, speaking at once ([design](design/find-things-2026-12-26.md)). Acceptance: planner tests with a tilted head, a thing behind, a wrong memory and no early "didn't see". Out of scope: priors, open words, cameras (later phases); PRESENCE-FIND-01 is unchanged.
 - [ ] **PRESENCE-FIND-01: Find people and things** (L, Jesse's ask, 2026-09-06) - two
       distinct halves. (1) Live location, ideally via iCloud/Find My -
       real per-account OAuth/auth plumbing (same shape as Calendar/Email
