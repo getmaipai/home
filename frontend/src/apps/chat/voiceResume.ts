@@ -24,7 +24,8 @@ export function isContinuePhrase(text: string): boolean {
 }
 
 /** What a stopped reply keeps so it can carry on: the sentences that had not finished playing, starting with the one cut in on. */
-export interface ResumeNote { sentences: string[]; stoppedAt: number }
+/** `complete` is false when the reply was still being written: the kept sentences are then only part of what was left. */
+export interface ResumeNote { sentences: string[]; stoppedAt: number; complete: boolean }
 
 /** A note worth keeping: something left to say, and not older than the person's own pause plus a generous margin. */
 export function usableNote(note: ResumeNote | null, now: number): ResumeNote | null {

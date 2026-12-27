@@ -128,7 +128,7 @@ function reportAppLoad(manifest: PackageManifest, problems: string[]): void {
       source: APPS_ISSUE_SOURCE, key, severity: "error",
       title: "An app could not start",
       detail: `${appName(manifest)} is switched off for everyone because one of its files is not in a form Home can read. Try loading it again; if it stays off, the app needs an update.`,
-      learnMore: "/settings/apps",
+      learnMore: "/settings/devices",
       fix: { label: "Try loading it again", action: `apps.reload:${manifest.id}` },
     }).catch(() => {});
   } catch { /* reporting must never stop an app load */ }

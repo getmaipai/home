@@ -20,6 +20,9 @@ import { meetsMinRole } from "@/apps/people/roles";
 import { PageHeading } from "@/shell/PageHeading";
 import { isAttentionSnoozed, SNOOZABLE_ATTENTION_IDS, snoozeAttention } from "@/shell/pages/settings/attentionSnooze";
 
+/** The attention summary names the things it checks (backups, repairs, search...); each is shown on the menu row that holds it. */
+const ATTENTION_ROWS: Record<string, readonly string[]> = { system: ["advanced", "backups"], "ai-media": ["ai", "search"], devices: ["apps"] };
+
 const emptyArea: SettingsAreaDef = { id: "settings", title: "Settings", audience: { min_role: "child" }, groups: [], sections: [] };
 
 export function SettingsHomePage({ person }: { person: Roster }) {
@@ -83,7 +86,8 @@ export function SettingsHomePage({ person }: { person: Roster }) {
       </section>
       {shownGroups.map(([title, sections]) => sections.length ? <section key={title} className="flex flex-col gap-2"><PageHeading level={2}>{title}</PageHeading><ItemGroup variant="card" role="list" aria-label={title}>
         {sections.map((section, index) => {
-          const state = rows[section.id];
+          const states = [section.id, ...(ATTENTION_ROWS[section.id] ?? [])].flatMap((id) => rows[id] ?? []);
+          const state = states.find((row) => row.state !== "ok") ?? states[0];
           const Icon = getIcon(section.icon ?? "settings");
           return <Fragment key={section.id}><Item size="setting" variant="default" render={<Link to={settingsPath(section.id)} aria-label={section.label} />}>
             <ItemMedia variant="icon"><Icon aria-hidden="true" /></ItemMedia>

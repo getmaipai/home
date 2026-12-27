@@ -25,6 +25,8 @@
 // useChatRuntime, not here) and bumps the generation once a reply
 // finishes speaking - the whole state machine is a value the mount
 // effect reacts to, never a manually chained callback tree.
+import { useScreenWakeLock } from "@/shell/useScreenWakeLock";
+import { useCallMediaControls } from "@/shell/useCallMediaControls";
 import { speakOneLine } from "@/lib/voice/speakOneLine";
 import { useEffect, useRef, useState } from "react";
 import { markVoiceInterrupted } from "@/apps/chat/voiceInterrupted";
@@ -43,7 +45,7 @@ import { createVoiceTrace, type VoiceTrace } from "@/lib/voice/voiceTrace";
 import { browserFamily, createEchoGate, type EchoGate } from "@/lib/voice/echoGate";
 import { isOwnEcho, isOwnEchoTurn, normalizeOwnEchoTranscript } from "@/lib/voice/ownEcho";
 import { BARGE_IDLE, nextBargeState, type BargeEvent, type BargeState } from "@/apps/chat/voiceBargeMachine";
-import { decideFinal } from "@/apps/chat/voiceSessionMachine";
+import { decideFinal, nextSessionState, type SessionEvent } from "@/apps/chat/voiceSessionMachine";
 import { isContinuePhrase, RESUME_SILENCE_MS, usableNote, type ResumeNote } from "@/apps/chat/voiceResume";
 
 export interface LiveVoiceSessionProps {
@@ -342,6 +344,27 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
   isSpeakingRef.current = isSpeaking;
   const setCurrentMode = (next: VoiceMode) => { if (modeRef.current !== next) traceRef.current?.note("mode", { mode: next }); modeRef.current = next; setMode(next); };
   const isReplySpeaking = () => modeRef.current === "speaking" || isSpeakingRef.current;
+  // VOICE-MACHINE-02: mode changes, reconnect retries and idle close are decided by voiceSessionMachine; these run what it asks for.
+  const stepSession = (event: SessionEvent, terminal = false) => {
+    const step = nextSessionState({ open: true, mode: modeRef.current, retries: retryCountRef.current, terminal }, event, { bargeIn: voiceBargeIn, idleCloseMs });
+    retryCountRef.current = step.state.retries;
+    return step;
+  };
+  const runSession = (event: SessionEvent, on: { terminal?: boolean; relisten?: () => void; retry?: (attempt: number) => void } = {}) => {
+    const step = stepSession(event, on.terminal);
+    // The speaking effect traces its own mode line, so it sets the mode without a second one.
+    if (event.t === "speaking_started" || event.t === "speaking_ended") { modeRef.current = step.state.mode; setMode(step.state.mode); }
+    else setCurrentMode(step.state.mode);
+    for (const effect of step.effects) {
+      switch (effect.k) {
+        case "relisten": if (on.relisten) on.relisten(); else setListenGeneration((value) => value + 1); break;
+        case "retry": on.retry?.(effect.attempt); break;
+        case "problem": if (!(effect.kind === "listening_engine" && installationNotice)) onProblem?.(effect.kind); break;
+        case "play_closed_cue": playWakeCue("closed"); break;
+      }
+    }
+    if (!step.state.open) onOpenChange(false);
+  };
   // VOICE-TRACE-01: the owner's live trace (names and numbers, never words), one timeline per utterance, posted to the hub.
   const traceRef = useRef<VoiceTrace | null>(null);
   const trace = (event: Parameters<VoiceTrace["note"]>[0], extra?: Record<string, unknown>) => traceRef.current?.note(event, extra);
@@ -417,10 +440,9 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
     turnSchedulerRef.current?.stop();
     // HOME-12: a cut-in on a reply that was being spoken keeps the sentences not yet played, so the reply can carry on.
     const left = reason === "voice" && wasSpeaking ? turnSchedulerRef.current?.unplayedSentences?.() ?? [] : [];
-    resumeNoteRef.current = left.length > 0 ? { sentences: left, stoppedAt: Date.now() } : null;
+    resumeNoteRef.current = left.length > 0 ? { sentences: left, stoppedAt: Date.now(), complete: turnSchedulerRef.current?.replyComplete?.() ?? true } : null;
     cancelRun();
-    if (!voiceBargeIn) setListenGeneration((value) => value + 1);
-    setCurrentMode("listening");
+    runSession({ t: "interrupt" });
     setAmplitude(0);
   };
 
@@ -495,7 +517,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
         // rather than live.
         switch (message.t) {
           case "ready":
-            retryCountRef.current = 0;
+            stepSession({ t: "ready" }); // the reconnect count starts over; the mode moves when the microphone opens
             if (traceUtterances > 0 && !traceRef.current) traceRef.current = createVoiceTrace(traceUtterances);
             if (voiceBargeIn && !playedTimer) {
               playedTimer = setInterval(() => {
@@ -505,7 +527,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
             }
             const openMicrophone = () => {
               if (cancelled || !(voiceBargeIn || (!isSpeakingRef.current && modeRef.current !== "thinking" && modeRef.current !== "speaking"))) return;
-              if (modeRef.current === "connecting") setCurrentMode("listening");
+              runSession({ t: "ready" });
               void startCapture({
               onFrame: (frame) => {
                 if (mutedRef.current) return;
@@ -545,8 +567,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
               .catch((error: unknown) => {
                 if (!cancelled) {
                   const kind = error instanceof MicCaptureError ? error.kind : "setup";
-                  onProblem?.(kind === "denied" ? "microphone_blocked" : kind === "insecure" ? "microphone_insecure" : kind === "not_found" ? "microphone_missing" : kind === "in_use" ? "microphone_busy" : "microphone_setup");
-                  onOpenChange(false);
+                  runSession({ t: "mic_failed", kind: kind === "denied" ? "microphone_blocked" : kind === "insecure" ? "microphone_insecure" : kind === "not_found" ? "microphone_missing" : kind === "in_use" ? "microphone_busy" : "microphone_setup" });
                 }
               });
             };
@@ -672,7 +693,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
             const ownReactionEcho = Boolean(normalized && lastReactionTextRef.current && Date.now() - lastReactionAtRef.current < 4000 && normalized === normalizedTranscript(lastReactionTextRef.current));
             const decision = decideFinal({
               text, normalized, reaction: Boolean(normalized) && isReaction(normalized, text), continuePhrase: isContinuePhrase(text), ownReactionEcho,
-              ownEcho: Boolean(normalized) && (isOwnEcho(text, spokenWords) || echoTurn.drop), hasResumeNote: Boolean(resumeNoteRef.current),
+              ownEcho: Boolean(normalized) && (isOwnEcho(text, spokenWords) || echoTurn.drop), hasResumeNote: Boolean(resumeNoteRef.current), resumeComplete: resumeNoteRef.current?.complete,
               mode: modeRef.current, bargeIn: voiceBargeIn, replySpeaking: isReplySpeaking(), muted: mutedRef.current, paused: bargeRef.current.paused,
             });
             // VOICE-QUICK-02: the microphone can hear Home's own reaction. A transcript that is just that reaction, right after it played, is her voice, not the person's.
@@ -723,7 +744,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
               if (!voiceBargeIn) setListenGeneration((g) => g + 1);
               break;
             }
-            setCurrentMode("thinking");
+            runSession({ t: "final_sent" });
             const sttMs = sttMsForNextTurn;
             sttMsForNextTurn = null;
             // STT-SMARTTURN-01: an exact trimmed match confirms the held run through this one send; anything else discards it first.
@@ -768,9 +789,10 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
             levelMeter = null;
             clearInterval(levelTimer);
             setAmplitude(0);
-            setCurrentMode("listening");
-            if (unheardLine) void speakOneLine(unheardLine).then(() => { if (!cancelled) setListenGeneration((g) => g + 1); });
-            else setListenGeneration((g) => g + 1);
+            runSession({ t: "no_speech" }, { relisten: () => {
+              if (unheardLine) void speakOneLine(unheardLine).then(() => { if (!cancelled) setListenGeneration((g) => g + 1); });
+              else setListenGeneration((g) => g + 1);
+            } });
             break;
           // A real server-side STT failure (the spec's own `{ t: "error",
           // v: string }`) - distinct from a dropped socket (onError
@@ -780,30 +802,20 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
           // broken session.
           case "error":
             terminalServerError = true;
-            setCurrentMode("connecting");
             micHandle?.stop();
             levelMeter?.stop();
             clearInterval(levelTimer);
-            if (!installationNotice) onProblem?.("listening_engine");
-            onOpenChange(false);
+            runSession({ t: "server_error" });
             break;
         }
       },
       onError() {
         if (cancelled || connectionFailureHandled || terminalServerError) return;
         connectionFailureHandled = true;
-        if (modeRef.current === "listening" || modeRef.current === "connecting") setCurrentMode("connecting");
         micHandle?.stop();
         levelMeter?.stop();
         clearInterval(levelTimer);
-        if (retryCountRef.current < 2) {
-          const delay = retryDelays[retryCountRef.current];
-          retryCountRef.current += 1;
-          retryTimer = setTimeout(() => { if (!cancelled) setListenGeneration((generation) => generation + 1); }, delay);
-        } else {
-          onProblem?.("listening_lost");
-          onOpenChange(false);
-        }
+        runSession({ t: "connection_error" }, { retry: (attempt) => { retryTimer = setTimeout(() => { if (!cancelled) setListenGeneration((generation) => generation + 1); }, retryDelays[attempt]); } });
       },
     });
     if (voiceTimingSocketRef) voiceTimingSocketRef.current = socket;
@@ -839,9 +851,8 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
       clearResume();
       const wasSpeaking = modeRef.current === "speaking";
       if (!wasSpeaking) { echoGateRef.current?.replyStarted(); replyStartedAtRef.current = performance.now(); replyStartedPerfRef.current = replyStartedAtRef.current; }
-      modeRef.current = "speaking";
       if (!wasSpeaking) speakingStartedAtRef.current = Date.now();
-      setMode("speaking");
+      runSession({ t: "speaking_started" });
       const timer = setInterval(() => setAmplitude(turnSchedulerRef.current?.readLevel() ?? 0), 60);
       return () => clearInterval(timer);
     }
@@ -849,22 +860,19 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
     resetBargeMetrics();
     // The reply ended: what the microphone heard of it, as numbers (the echo's level over the room's silence, frames dropped and passed).
     if (echoGateRef.current && traceRef.current) { const report = echoGateRef.current.report(); trace("mic_echo", { ratio_db: report.ratio_db ?? -1, echo_rms: report.echo_rms ?? 0, silence_rms: report.silence_rms ?? 0, coupling: report.coupling ?? -1, threshold_rms: report.threshold_rms ?? 0 }); trace("mic_gate", { blocked: report.blocked, passed: report.passed }); }
-    setMode((current) => {
-      if (current !== "speaking" && current !== "thinking") return current;
-      setAmplitude(0);
-      if (!voiceBargeIn) setListenGeneration((g) => g + 1);
-      modeRef.current = "listening";
-      return "listening";
-    });
+    if (modeRef.current === "speaking" || modeRef.current === "thinking") setAmplitude(0);
+    runSession({ t: "speaking_ended" });
     return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runSession/resetBargeMetrics read refs; this runs on a speaking change only.
   }, [isSpeaking, speakingEndedAt, open, turnSchedulerRef, voiceBargeIn]);
 
   useEffect(() => {
     if (!open || mode !== "listening" || activeSpeechRef.current || typeof idleCloseMs !== "number") return;
     // Read the speech flag again when the timer fires: a stalled event loop can run this callback before React has
     // re-rendered from the speech message that set it, which closed a call whose person was already talking.
-    const timer = setTimeout(() => { if (modeRef.current === "listening" && !activeSpeechRef.current) { playWakeCue("closed"); onOpenChange(false); } }, idleCloseMs);
+    const timer = setTimeout(() => { runSession({ t: "idle_elapsed", speech: activeSpeechRef.current }); }, idleCloseMs);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runSession reads refs; a new one each render must not re-arm the quiet timer.
   }, [open, mode, idleCloseMs, idleActivity, onOpenChange]);
 
   // Arms/disarms the "this send speaks" flag chatModelAdapter.ts reads
@@ -880,12 +888,17 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
     };
   }, [open, liveVoiceActiveRef, turnSchedulerRef]);
 
+  const toggleMute = () => setMuted((value) => !value);
+  const end = () => onOpenChange(false);
+  useScreenWakeLock(open);
+  useCallMediaControls(open, muted, toggleMute, end);
+
   return {
     mode,
     amplitude,
     muted,
-    onToggleMute: () => setMuted((value) => !value),
-    onEnd: () => onOpenChange(false),
+    onToggleMute: toggleMute,
+    onEnd: end,
     onInterrupt: () => interrupt("tap"),
   };
 }

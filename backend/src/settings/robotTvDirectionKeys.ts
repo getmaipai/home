@@ -19,5 +19,5 @@ export const ROBOT_TV_DIRECTION_SETTINGS_KEYS = [SettingsKey.parse({
   key: ROBOT_TV_LEARNING_KEY, scope: "household", selector: "boolean", default: true,
   label: "Ignore videos and TV",
   help: "Ignores speech that sounds like a video or show, and learns where it comes from. Keeps no audio or words.",
-  level: "advanced", lives_in: "household.ai_advanced", honoured_by: ["home"],
+  level: "advanced", lives_in: "household.ai_advanced_voice", honoured_by: ["home"],
 })];

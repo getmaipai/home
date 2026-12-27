@@ -12390,3 +12390,8 @@ These rows had a title and boilerplate only; nothing was designed or built.
 - [ ] **MEDIA-INT-01: media int 01** (S; after design record; Reuse check: see its named kit, spec or design record; Exit: `bash scripts/check.sh`); `data-scratch/architect/MEDIA-INT-01.verdict`
 - [ ] **MEDIA-INT-18: media int 18** (S; after design record; Reuse check: see its named kit, spec or design record; Exit: `bash scripts/check.sh`); `data-scratch/architect/MEDIA-INT-18.verdict`
 - [ ] **CAP-05: jsonrepair in the envelope parser only** (S; after design record; Reuse check: see its named kit, spec or design record; Exit: `bash scripts/check.sh`); `data-scratch/architect/CAP-05.verdict`
+
+### Duplicate id removed 2026-12-26
+Superseded by the built MUSIC-LIKE-01 (Band like this and Song like this on the player, `make_band`).
+
+- [ ] **MUSIC-LIKE-01: "Create a band like this" and "Create a song like this" on the player** (L; after MUSIC-MB-01 and blocked until music-studio S2 and listen-create C5 are architect-approved; owner 2026-11-01). Objective: two player actions that open Create seeded from the playing track; the band version writes a new fictional band's profile, history and sound from MusicBrainz facts and the picture job's look, plus a first single for approval; the song version makes a new song from the seed's style words. Acceptance: a seeded Band card with art, history, sound words and a playable single; the seed's audio and lyrics never reach the engine; the same action works from chat (`make_band`). Reuse check: buttons fill the kit `Player` `actionsSlot`; "song like this" creates the `song-style` record from music-studio S2. Design: [music-like-this](design/music-like-this-2026-11-01.md).

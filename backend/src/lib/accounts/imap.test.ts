@@ -82,18 +82,18 @@ describe("imap adapter", () => {
     });
   });
 
-  test("search returns at most 10 rows with short ids m1..m10", async () => {
-    const uids = Array.from({ length: 13 }, (_, i) => 101 + i);
+  test("search returns up to 50 rows with short ids m1..m50", async () => {
+    const uids = Array.from({ length: 53 }, (_, i) => 101 + i);
     const { fake } = makeFake({ uids });
     const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
     const rows = await session.search({});
-    expect(rows).toHaveLength(10);
-    expect(rows.map((r) => r.id)).toEqual(["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10"]);
-    // newest first: m1 is the highest uid, m10 the 10th newest
+    expect(rows).toHaveLength(50);
+    expect(rows.map((r) => r.id)).toEqual(Array.from({ length: 50 }, (_, i) => `m${i + 1}`));
+    // newest first: m1 is the highest uid, m50 the 50th newest
     const newest = rows[0]!;
-    const tenth = rows[9]!;
-    expect(newest.subject).toBe("message 113");
-    expect(tenth.subject).toBe("message 104");
+    const fiftieth = rows[49]!;
+    expect(newest.subject).toBe("message 153");
+    expect(fiftieth.subject).toBe("message 104");
     expect(newest.unread).toBe(true);
     expect(newest.from).toContain("@example.com");
     await session.close();

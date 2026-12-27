@@ -9,6 +9,7 @@ import { randomSuffix } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { canonicalPlaceLabel } from "@/lib/placeLabels";
 
 /** The household key that turns this on (settings/perceptionKeys.ts). Off until an admin says otherwise. */
 const THING_MEMORY_KEY = "perception.thing_memory";
@@ -89,6 +90,29 @@ export function rememberThing(input: { companion: string | null; kind: string; b
   // A vector of another length than it says would be compared on its shared prefix only, and could name the wrong thing.
   if (input.fingerprint.embedding.length !== input.fingerprint.dim) return null;
   const now = new Date().toISOString();
+  const rows = db.select().from(thingMemory).where(and(eq(thingMemory.modelId, input.fingerprint.model_id), eq(thingMemory.modelSha256, input.fingerprint.model_sha256), eq(thingMemory.dim, input.fingerprint.dim), input.companion === null ? isNull(thingMemory.companionId) : eq(thingMemory.companionId, input.companion))).all();
+  let best: { row: (typeof rows)[number]; detail: Detail; score: number } | null = null;
+  for (const row of rows) {
+    const detail = decode<Detail>(row.detailEncrypted);
+    const embedding = decode<number[]>(row.embeddingEncrypted);
+    if (!detail || !embedding || canonicalPlaceLabel(detail.kind) !== canonicalPlaceLabel(input.kind)) continue;
+    const score = cosine(input.fingerprint.embedding, embedding);
+    if (score >= THING_MATCH_THRESHOLD && (!best || score > best.score)) best = { row, detail, score };
+  }
+  if (best) {
+    const facts = [...best.detail.facts];
+    for (const text of input.facts ?? []) if (!facts.some((fact) => fact.text === text)) facts.push({ text, learned_at: input.at });
+    const detail: Detail = {
+      kind: best.detail.kind,
+      brand: best.detail.brand ?? input.brand ?? null,
+      model: best.detail.model ?? input.model ?? null,
+      facts,
+      provenance: { source: input.source, at: input.at },
+    };
+    const hlc = nextHlc();
+    db.update(thingMemory).set({ detailEncrypted: encode(detail), embeddingEncrypted: encode(input.fingerprint.embedding), updatedAt: now, hlc }).where(eq(thingMemory.id, best.row.id)).run();
+    return recordOf({ ...best.row, detailEncrypted: encode(detail), embeddingEncrypted: encode(input.fingerprint.embedding), updatedAt: now, hlc }, input.fingerprint);
+  }
   const record = ThingRecord.parse({
     id: newThingId(),
     kind: input.kind,

@@ -128,7 +128,7 @@ describe("a reply that claims mail or calendar results with nothing read is caug
     const out = await checkEffects("I found 3 emails from Dana about Saturday.", [], judge(["found_mail"]));
     expect(out.unbacked).toEqual(["found_mail"]);
     expect(out.text).toBe(EFFECT_NOTHING_LINES.found_mail);
-    expect(EFFECT_NOTHING_LINES.found_mail.toLowerCase()).toContain("did not");
+    expect(EFFECT_NOTHING_LINES.found_mail).toBe("I did not look in your mail, so I can't answer from it. Ask me again, or check that Read mail is on in Settings, Account, Connected accounts.");
   });
   test("a succeeded mail search or read is a receipt; a failed one is not", async () => {
     expect((await checkEffects("I found 3 emails.", [read("mail", "search")], judge(["found_mail"]))).text).toBe("I found 3 emails.");
@@ -136,7 +136,7 @@ describe("a reply that claims mail or calendar results with nothing read is caug
     expect((await checkEffects("I found 3 emails.", [failed], judge(["found_mail"]))).text).toBe(EFFECT_NOTHING_LINES.found_mail);
   });
   test("found_calendar with no receipt is caught; with a calendar list it passes", async () => {
-    expect((await checkEffects("You have two events today.", [], judge(["found_calendar"]))).text).toBe(EFFECT_NOTHING_LINES.found_calendar);
+    expect((await checkEffects("You have two events today.", [], judge(["found_calendar"]))).text).toBe("I did not look at your calendar, so I can't answer from it. Ask me again, or check that Read calendar is on in Settings, Account, Connected accounts.");
     expect((await checkEffects("You have two events today.", [read("calendar", "list")], judge(["found_calendar"]))).text).toBe("You have two events today.");
   });
   test("the old effects behave as before", async () => {

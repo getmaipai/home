@@ -19,6 +19,8 @@ export interface FinalInput {
   ownEcho: boolean;
   /** A reply the person cut in on still has unplayed sentences. */
   hasResumeNote: boolean;
+  /** False when that reply was cut before it was all written: "go on" then goes to the model, which has the heard part. */
+  resumeComplete?: boolean;
   mode: VoiceMode;
   bargeIn: boolean;
   replySpeaking: boolean;
@@ -30,7 +32,7 @@ export interface FinalInput {
 export type FinalDecision =
   | { kind: "drop_own_reaction" }
   | { kind: "drop_echo" }
-  /** Quiet, a reaction or "go on" after a cut-in: speak the rest of the stopped reply. */
+  /** Quiet, a reaction or "go on" (on a fully written reply) after a cut-in: speak the rest of the stopped reply. */
   | { kind: "resume_note" }
   /** Noise or a bare reaction while she speaks: she carries on, nothing is sent. */
   | { kind: "reaction_carry_on"; words: number; markCutIn: boolean }
@@ -45,7 +47,7 @@ export function decideFinal(input: FinalInput): FinalDecision {
   const { normalized } = input;
   if (normalized && input.ownReactionEcho) return { kind: "drop_own_reaction" };
   if (normalized && input.ownEcho) return { kind: "drop_echo" };
-  if (input.hasResumeNote && input.mode === "listening" && (!normalized || input.reaction || input.continuePhrase)) return { kind: "resume_note" };
+  if (input.hasResumeNote && input.mode === "listening" && (!normalized || input.reaction || (input.continuePhrase && input.resumeComplete !== false))) return { kind: "resume_note" };
   const markCutIn = Boolean(normalized);
   if (input.bargeIn && input.replySpeaking && !input.muted) {
     if (!normalized || input.reaction || (input.paused && input.continuePhrase)) return { kind: "reaction_carry_on", words: wordCount(normalized), markCutIn };

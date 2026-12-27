@@ -41,8 +41,8 @@ describe("GET /api/settings/attention", () => {
   test("teens and adults get only personal summaries", async () => {
     const teen = addPerson("person-attnteen", "teen");
     const teenResult = await attention(teen.token);
-    expect(teenResult.areas.profile).toEqual({ state: "ok", summary: "Your settings" });
-    expect(Object.keys(teenResult.areas).length).toBeGreaterThan(2);
+    expect(teenResult.areas.account).toEqual({ state: "ok", summary: "Your settings" });
+    expect(Object.keys(teenResult.areas).sort()).toEqual(["account", "assistant", "look", "notifications", "privacy-memory"]);
     const adult = addPerson("person-attnadult", "adult");
     expect((await attention(adult.token)).items).toEqual([]);
   });

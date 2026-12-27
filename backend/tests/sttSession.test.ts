@@ -481,6 +481,24 @@ describe("SttSession - RMS fallback VAD (no Silero model installed in tests)", (
     session.close();
   });
 
+  test("an end-of-turn judge that never says finished is overruled at 1.2 s of silence", async () => {
+    scriptTranscript("I want to");
+    const events: SttTestEvent[] = [];
+    let calls = 0;
+    const session = new SttSession(endpointConfig({ isComplete: async () => { calls++; return false; } }, 0.8, { silenceTimeoutS: 0.4 }), (e) => events.push(e));
+    for (let i = 0; i < 30; i++) session.pushPcm(loudFrame());
+    await flush();
+    await pushPause(session, 400);
+    await settleEndpoint();
+    expect(calls).toBe(1); // the quick candidate: asked as soon as the pause reaches 0.4 s
+    await pushPause(session, 700);
+    expect(finals(events)).toHaveLength(0);
+    await pushPause(session, 120);
+    await flush();
+    expect(finals(events)).toHaveLength(1);
+    session.close();
+  });
+
   test("a pause longer than the hold still ends the utterance", async () => {
     scriptTranscript("held sentence");
     const events: SttTestEvent[] = [];

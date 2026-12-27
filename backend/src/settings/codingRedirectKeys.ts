@@ -24,5 +24,5 @@ export const CODING_REDIRECT_SETTINGS_KEYS = [SettingsKey.parse({
   copy: { does: "Picks how Code works: old links open the chat, show a page that says Code moved, Code shows your coding chats as a list, or Code keeps its own screens.", option_labels: { redirect: "Open the chat", moved_page: "Show a page that says it moved", filtered_view: "Show my coding chats as a list", off: "Open the old Code screens" } },
   label: "Code and old Code links",
   help: "Code now lives in chat, and your sessions are in the chat list's Code filter. This picks what an old Code link does, or brings the Code list back as a view of those chats.",
-  level: "advanced", lives_in: "household.coding", honoured_by: ["home"],
+  level: "advanced", lives_in: "household.coding_access", honoured_by: ["home"],
 })];

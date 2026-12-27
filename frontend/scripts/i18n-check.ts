@@ -11,12 +11,13 @@ import { generatedIsCurrent } from "./extract-setting-copy";
 import { isProtected } from "./translate-catalog";
 
 const fail = (message: string): never => { console.error(message); process.exit(1); };
+// --overwrite also catches an English line that kept its old wording under an unchanged id.
 // Line numbers in `#:` origins move whenever a file is edited; a catalog is stale only when ids or files change.
 const normalise = (po: string) => po.replace(/^"POT-Creation-Date:.*\n/m, "").replace(/^(#: \S+?):\d+$/gm, "$1");
 const scratch = mkdtempSync(join(tmpdir(), "maipai-i18n-check-"));
 try {
   cpSync("src/locales", join(scratch, "locales"), { recursive: true });
-  const result = spawnSync("bunx", ["lingui", "extract", "--clean"], { cwd: process.cwd(), encoding: "utf8", env: { ...process.env, NODE_ENV: "development", MAIPAI_I18N_CATALOGS: join(scratch, "locales") } });
+  const result = spawnSync("bunx", ["lingui", "extract", "--clean", "--overwrite"], { cwd: process.cwd(), encoding: "utf8", env: { ...process.env, NODE_ENV: "development", MAIPAI_I18N_CATALOGS: join(scratch, "locales") } });
   if (result.status !== 0) { process.stderr.write(result.stderr + result.stdout); process.exit(result.status ?? 1); }
   for (const locale of SUPPORTED_LOCALES) {
     const committed = `src/locales/${locale}/messages.po`;

@@ -205,6 +205,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
+| `frontend/src/apps/code/InThreadTop.tsx` | InThreadTop |
 | `frontend/src/apps/code/LineComment.tsx` | lineCommentText, useLineComment |
 | `frontend/src/apps/code/MeasureLedger.tsx` | MeasureLedger |
 | `frontend/src/apps/code/NewSession.tsx` | CODE_TIERS_KEY, CODE_SESSIONS_KEY, CODE_ENVIRONMENTS_KEY, environmentWords, tierOptions, NewSession |
@@ -228,6 +229,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/goals/GoalItem.tsx` | streakLine, GoalItem |
 | `frontend/src/apps/goals/GoalReviews.tsx` | GoalReviews |
 | `frontend/src/apps/goals/GoalsPage.tsx` | GoalsPage |
+| `frontend/src/apps/memory/LearnedFacts.tsx` | useLearnedFacts, LearnedFacts |
 | `frontend/src/apps/memory/MemoryPage.tsx` | MemoryPage |
 | `frontend/src/apps/memory/MemoryReview.tsx` | MemoryReview |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
@@ -289,7 +291,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
 | `frontend/src/apps/settings/CodingComputers.tsx` | CodingComputers |
 | `frontend/src/apps/settings/CodingNetworkLine.tsx` | CodingNetworkLine |
-| `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingKeysSettings |
+| `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingSetup, CodingKeysSettings |
 | `frontend/src/apps/settings/CommandsSection.tsx` | CommandsSection |
 | `frontend/src/apps/settings/ComputersAdmin.tsx` | ComputersAdmin |
 | `frontend/src/apps/settings/ConnectedAccounts.tsx` | ConnectedAccountsSettings |
@@ -302,7 +304,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/HostTuneSettings.tsx` | HostTuneSettings |
 | `frontend/src/apps/settings/HouseholdRobotsSection.tsx` | isTestFirmware, checkinFacts, HouseholdRobotsSection |
 | `frontend/src/apps/settings/HuggingFaceTokenSection.tsx` | HuggingFaceTokenSection |
-| `frontend/src/apps/settings/IntegrationReadiness.tsx` | IntegrationReadinessRows |
 | `frontend/src/apps/settings/IntegrationsAdd.tsx` | IntegrationsAdd |
 | `frontend/src/apps/settings/MakeConvertedVoiceForm.tsx` | MakeConvertedVoiceForm |
 | `frontend/src/apps/settings/McpConnectorsSection.tsx` | McpConnectorsSection |
@@ -344,16 +345,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/VoiceManagerSection.tsx` | VoiceManagerSection |
 | `frontend/src/apps/settings/VoiceSamplePicker.tsx` | VoiceSamplePicker |
 | `frontend/src/apps/settings/WithoutAsking.tsx` | WITHOUT_ASKING_KEYS, WithoutAsking |
-| `frontend/src/apps/settings/stack/StackActivityPanel.tsx` | StackActivityPanel |
-| `frontend/src/apps/settings/stack/StackBrowserTab.tsx` | StackBrowserTab |
-| `frontend/src/apps/settings/stack/StackConnectionsTab.tsx` | StackConnectionsTab |
 | `frontend/src/apps/settings/stack/StackDown.tsx` | STACK_GENERAL_KEY, readStackGeneral, stackDownProps, withStackDown |
-| `frontend/src/apps/settings/stack/StackGeneral.tsx` | StackGeneral |
-| `frontend/src/apps/settings/stack/StackHealthPanel.tsx` | StackHealthPanel |
 | `frontend/src/apps/settings/stack/StackScreenStubs.tsx` | StackScreenStubs |
-| `frontend/src/apps/settings/stack/StackTabs.tsx` | StackMonitor, StackEngines, StackMaintain |
-| `frontend/src/apps/settings/stack/StackUsage.tsx` | STACK_STATUS_KEY, STACK_RESOURCES_KEY, STACK_ENGINES_KEY, StackUsage |
-| `frontend/src/apps/settings/stack/StackVersionTab.tsx` | StackVersionTab |
 | `frontend/src/apps/settings/stack/stackRelayScreens.tsx` | relayScreensOf, isRelayScreen, StackRelayScreens |
 | `frontend/src/apps/settings/styles/StylesTab.tsx` | StylesTab |
 | `frontend/src/apps/setup/AwayFromHome.tsx` | AwayFromHome |
@@ -409,6 +402,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/RouteFallback.tsx` | RouteFallback |
 | `frontend/src/shell/RouteScrollReset.tsx` | RouteScrollReset |
 | `frontend/src/shell/Routes.tsx` | musicHostedPaneProps, workspacePaneHeader, Routes |
+| `frontend/src/shell/ShareIntake.tsx` | ShareIntake |
 | `frontend/src/shell/ShellA11y.tsx` | MAIN_LANDMARK_ID, SkipToMainLink, MainLandmarkFocus |
 | `frontend/src/shell/ShellSkeleton.tsx` | ShellSkeleton |
 | `frontend/src/shell/StatusIndicator.tsx` | useStatusSummary, StatusIndicator |
@@ -553,7 +547,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/dashboard/ArrangeHome.tsx` | ARRANGE_KEY, HOME_SECTIONS, sectionTitle, defaultSectionLayout, displayTitle, moveCard |
 | `frontend/src/shell/pages/dashboard/AskBox.tsx` | installPlaceholder, askHref, AskBox |
 | `frontend/src/shell/pages/dashboard/Attention.tsx` | updatesWaiting, Attention |
-| `frontend/src/shell/pages/dashboard/GettingStarted.tsx` | GETTING_STARTED_ROWS, openChecklistItems, GettingStarted |
+| `frontend/src/shell/pages/dashboard/GettingStarted.tsx` | openChecklistItems, GettingStarted |
 | `frontend/src/shell/pages/dashboard/Greeting.tsx` | Greeting |
 | `frontend/src/shell/pages/dashboard/HomeHero.tsx` | chooseHomeHero, HomeHero |
 | `frontend/src/shell/pages/dashboard/HomeShelves.tsx` | tilePicture, CONTINUE_SHORTCUTS, ContinueShelf, FamilyShelf, HomeMedia |
@@ -586,7 +580,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/RuntimeSkills.tsx` | RuntimeSkillsSection |
 | `frontend/src/shell/pages/settings/SettingField.tsx` | SettingField |
 | `frontend/src/shell/pages/settings/SettingsAreaPage.tsx` | SettingsAreaPage |
-| `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, LegacySettingsRedirect, CustomizeRedirect |
+| `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, RETIRED_ACCOUNT_SECTIONS, LegacySettingsRedirect, CustomizeRedirect |
 | `frontend/src/shell/pages/settings/SettingsHomePage.tsx` | SettingsHomePage |
 | `frontend/src/shell/pages/settings/SettingsLinks.tsx` | SettingsLinks |
 | `frontend/src/shell/pages/settings/SettingsRenderer.tsx` | SettingsRenderer |
@@ -675,7 +669,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailSend.ts` | MAIL_WRITE_BUDGET, MAIL_MAX_RECIPIENTS, mailWriteBudgetFor, parkedFor, resolveRecipients, sendArgsHash |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailSignals.ts` | parseAuthResults, registeredDomain, lookalikeOf, linkHosts, linkMismatch |
-| `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailToolSpec |
+| `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, SEARCH_ROWS_MAX, mailAllowed |
 | `backend/src/lib/accounts/mailTrigger.ts` | TRIGGER_POLL_MS, TRIGGER_RUNS_PER_HOUR, isPollDue, readFromAddress, pollMailTrigger, imapHeaderSource |
 | `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, applyUnsubscribePlan, defaultPostOneClick |
 | `backend/src/lib/accounts/morningNote.ts` | morningNoteChecks |
@@ -697,7 +691,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/scheduledJobsPanel.ts` | SCHEDULABLE_KINDS, canSchedule, listScheduledJobs, pauseJob, deleteJob, householdJobCounts |
 | `backend/src/lib/accounts/scheduledJobsRegistry.ts` | registerJobSource, jobSources, __resetJobSourcesForTests |
 | `backend/src/lib/accounts/sessions.ts` | __setSessionDepsForBench, openMailSessionFor, openReplyCheckClient, openCalendarSessionFor, openContactsSessionFor |
-| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, ensureMorningNoteDefault, replaceSecret, markExpired, revokeAccount |
+| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, ensureMorningNoteDefault, replaceSecret, setVerbs, markExpired |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, stampAccountRead, flagFromRecalled |
 | `backend/src/lib/accounts/toolFix.ts` | FIX_LINES, fixLine, withFix, markBlocked, isBlocked |
@@ -811,7 +805,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/chatModelSwitch.ts` | __resetChatSwitchForTests, startChatModelChoice, chatModelChoiceState, uncensoredChatEntry, uncensoredChoiceState, addedChatChoiceStates |
 | `backend/src/lib/chatPause.ts` | chatPausedByAdmin, chatPauseMessage |
 | `backend/src/lib/chatPictures.ts` | __setChatPictureCapabilityForTests, chatModelReadsPictures, photoUploadsAllowed, picturePartsAllowed, loadPictureParts, VISION_PICTURE_TOKENS |
-| `backend/src/lib/chatTemplateTokens.ts` | stripChatTemplateTokens, ChatTemplateTokenFilter |
+| `backend/src/lib/chatTemplateTokens.ts` | stripChatTemplateTokens, ChatTemplateTokenFilter, neutralizeControlMarkers |
 | `backend/src/lib/chatTransitions.ts` | DEFAULT_TRANSITION_SECONDS, RUNNING_LONG_FACTOR, RUNNING_LONG_LINE, __resetTransitionsForTests, recordTransition, estimateSeconds |
 | `backend/src/lib/childDisclosure.ts` | hasAdultToTellCue, defaultChildDisclosure |
 | `backend/src/lib/childLinks.ts` | stripLinksForChild, sourcesForChild, sourcesForBand, stripLinksDeep, blocksForBand, structuredPartForBand |
@@ -1061,7 +1055,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexDeps.ts` | splitSentences, partnerNameFor, makeDuplexDeps |
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
-| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isLookRequest, isSleepRequest, yawFromBearing, createDuplexSession |
+| `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isVisualSeekRequest, isNamedLookRequest, isLookRequest, isSleepRequest, yawFromBearing |
 | `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence, framesOf |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
 | `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, reportTurn |
@@ -1158,6 +1152,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/filter/stampCompare.ts` | stampAllowed |
 | `backend/src/lib/filter/stamps.ts` | __setStoredRaterVersionForTests, putStamp, getStamp, getStamps, levelFor, allowedIds |
 | `backend/src/lib/filter/textGate.ts` | surfaceActor, checkText, checkReply |
+| `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver |
+| `backend/src/lib/findThing.ts` | DETECTABLE, parseFindTarget, directionOf, findThing |
 | `backend/src/lib/fitWording.ts` | fitWording, fitUnavailableWording, fitNoStackWording, fitNotFoundWording, waitedForRoomLine |
 | `backend/src/lib/folderAccess.ts` | isAccessError, accessMessage |
 | `backend/src/lib/folderBrowse.ts` | refusedReason, resolveFolder, listFolder, validateFolderName, createFolder, validateProposedPath |
@@ -1324,7 +1320,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/learning/rowStore.ts` | lastEvidenceAt, saveRow, tombstone |
 | `backend/src/lib/learning/sincerity.ts` | PROPOSAL_DOUBT_BELOW, rateSincerity, recordToldStatement |
 | `backend/src/lib/learning/stillTrueQueue.ts` | STILL_TRUE_SOURCE, stillTrueText, queueStillTrue, closeStillTrue |
-| `backend/src/lib/learning/toldFacts.ts` | sourcePhrase, listFacts, whatDoYouKnow, markRight, markWrong, sweepLearning |
+| `backend/src/lib/learning/toldFacts.ts` | sourcePhrase, listFacts, whatDoYouKnow, markRight, markWrong, editFact |
 | `backend/src/lib/legacyHubLogPurge.ts` | purgeLegacyHubLogs |
 | `backend/src/lib/legacyImport.ts` | LegacyImportError, ORPHANED_REPLY_TEXT, runLegacyImport |
 | `backend/src/lib/legacyPromptParts.ts` | MAX_RULES_SECTION_CHARS, MAX_NATURALNESS_SECTION_CHARS, MAX_COMPANION_SECTION_CHARS, capSection, legacyIdentityLine, legacyStablePrefixParts |
@@ -1784,12 +1780,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pictures/stackPause.ts` | isStackPause, VisionPausedError |
 | `backend/src/lib/pictures/tool.ts` | __setTemplateMediaOpRunnerForTests, __setPictureToolLoraReaderForTests, PICTURE_SIZES, audienceOf, refusalFor, runGenerateImage |
 | `backend/src/lib/pictures/wordsQuestion.ts` | PICTURE_WORDS_UNAVAILABLE_LINE, __setWordsQuestionCompleterForTests, PICTURE_WORDS_RESPONSE_FORMAT, picturePromptNeedsWordsQuestion, askPictureWords |
+| `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels |
 | `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
-| `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset, turnedBy |
-| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, createPlace, matchSurvey, recordSighting, listPlaces, renamePlace |
+| `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, NEW_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset |
+| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, rememberedBearing |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
-| `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, __resetRoomsForTests, currentPlace, pendingQuestion, noteFinishedSurvey, roomCueLine |
-| `backend/src/lib/placeSurvey.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256, __resetSurveysForTests, __setSurveyDepsForTests, acceptSurveyFrame, nameFor |
+| `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, __resetRoomsForTests, redirectCurrentPlace, currentPlace, pendingQuestion, noteFinishedSurvey |
+| `backend/src/lib/placeSurvey.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256, __resetSurveysForTests, clearPlaceCandidate, __setSurveyDepsForTests, acceptSurveyFrame |
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
 | `backend/src/lib/plainRuleDecision.ts` | actionCategories, strictestRule, plainRuleDecision, parsePlainRule, parsePlainRules |
@@ -2011,6 +2008,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/settingsMediaMigration.ts` | OLD_PICTURE_ADULT_KEY, OLD_VIDEO_ADULT_KEY, NEW_ADULT_STYLES_KEY, OLD_PICTURE_QUALITY_KEY, OLD_VIDEO_QUALITY_KEY, mappedMediaSettings |
 | `backend/src/lib/settingsMinorSnapshot.ts` | EASE_SETTING_KEYS, ALARM_SETTING_KEYS, CHILD_VISIBLE_SETTING_KEYS, TEEN_VISIBLE_SETTING_KEYS, minorVisibleSettingKeys |
 | `backend/src/lib/settingsRegistry.ts` | PLACE_SETTINGS_KEYS, getRegistry, registerStoredHouseholdReader, isRetiredKey, getRegistryKey, __reloadRegistryForTests |
+| `backend/src/lib/settingsSubPages.ts` | HOME_SUB_PAGES, applyHomeAreaLayout |
 | `backend/src/lib/setupChecklist.ts` | SETUP_CHECKLIST_ITEMS, checklistFromFacts, getSetupChecklist |
 | `backend/src/lib/setupJobsState.ts` | householdHasMinors, withFeatures, setupJobsFor |
 | `backend/src/lib/setupSearchAddress.ts` | SEARCH_ADDRESS_NOT_LOCAL, SEARCH_ADDRESS_NOT_AN_ADDRESS, parseSearchAddress |

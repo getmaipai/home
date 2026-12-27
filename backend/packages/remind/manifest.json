@@ -30,6 +30,8 @@
       "add * to the shopping list",
       "add * to my shopping list",
       "put * on the shopping list",
+      "remove * from the shopping list",
+      "remove * from my shopping list",
       "what's on my shopping list",
       "what's on the shopping list",
       "what do i need to buy",

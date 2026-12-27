@@ -54,6 +54,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { VoiceConversation } from "@maipai/ui/src/elements/voice-conversation";
 import { ReplyLanguageContext, replyLanguageChip, translateMenu, useReplyLanguageState } from "@/apps/chat/replyLanguage";
 import { VoiceStage } from "@/shell/VoiceStage";
+import { ShareIntake } from "@/shell/ShareIntake";
 import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
 import { FilterMenu } from "@maipai/ui/src/elements/filter-menu";
 import { useSidebarRows } from "@/shell/sidebar/useSidebarRows";
@@ -1975,6 +1976,7 @@ export function ChatPage({ person }: { person: Roster }) {
               ) : null}
         <ChatTitleCatchUp incognito={temporaryNext} />
         <ChatLockReload />
+        <ShareIntake personId={person.id} ready={imagePartsAvailable} />
         <ChatMemoryPoll incognito={temporaryNext} />
         <ChatHeaderDataBridge autoReadReplies={autoReadReplies} setAutoReadReplies={setAutoReadReplies} ttsAvailable={ttsAvailable} pinnable={!temporaryNext} trying={tryActive} person={person} conversationId={temporaryNext ? undefined : draftConversationId} sheetOpen={sheetOpen} onToggleSheet={() => setSheetOpen((open) => !open)} inShellBar={barOnPhone} switcher={switcher} />
         <ProjectResultReload />
@@ -2016,7 +2018,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   {replyLanguageChip(replyLanguage)}
                   {translateMenu(replyLanguage)}
                   <TooltipIconButton asChild tooltip={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
-                    <Link to="/settings/voices" aria-label={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
+                    <Link to="/settings/ai-media/voices" aria-label={voiceOpenedByWake ? "Hands-free settings" : "Voice settings"}>
                       <VoiceSettingsIcon />
                     </Link>
                   </TooltipIconButton>
@@ -2103,7 +2105,7 @@ export function ChatPage({ person }: { person: Roster }) {
                     onEditSend={(_messageId, turnId) => setPendingSupersedes(turnId ?? null)}
                     thinkingModeVisible={thinkingModeVisible}
                     canUseIncognito={!isMinor(person) && canHaveTemporaryChatRole(person.role)}
-                    onOpenSettings={() => navigate("/settings/chat")}
+                    onOpenSettings={() => navigate("/settings/assistant/chat")}
                     openingConversationId={openingConversationId}
                     originConversationId={requestedTurnId ? requestedConversationId : searchOrigin?.conversationId}
                     originTurnId={requestedTurnId ?? searchOrigin?.turnId}

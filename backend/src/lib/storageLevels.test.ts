@@ -52,7 +52,7 @@ describe("missing selected model files (DISK-GUARD-05)", () => {
     expect(issue?.severity).toBe("error");
     expect(issue?.title).toBe("A model part needs repair");
     expect(issue?.detail).not.toContain("video-model");
-    expect(issue?.detail).toContain("Install this part again in Settings, Models and storage.");
+    expect(issue?.detail).toContain("Install this part again in Settings, AI and media, AI and models.");
     expect(issue?.learn_more).toBe("/settings/models");
     await checkMissingModelFiles(async () => ({ level: "normal", volumes: [], missing: [] }));
     expect(listIssues().filter((item) => item.source === "storage" && item.key === "model_files_missing")).toEqual([]);

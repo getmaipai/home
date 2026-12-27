@@ -199,6 +199,7 @@ describe("createSttDictationAdapter", () => {
       const started = mock(() => {});
       session.onSpeechStart(started);
       fake.emit({ t: "ready" });
+      await waitFor(10);
       expect(session.status).toEqual({ type: "running" });
       expect(started).toHaveBeenCalledTimes(1);
     });
@@ -386,6 +387,142 @@ describe("createSttDictationAdapter", () => {
       session.cancel();
       await waitFor(10);
       expect(meters.every((m) => m === null)).toBe(true);
+    });
+  });
+});
+
+// Start, stop and failure behavior: no first or last words lost, and every failure says what to do.
+describe("createSttDictationAdapter: capture edges and problems", () => {
+  const tap = () => {
+    const nodes: FakeAudioWorkletNode[] = [];
+    class TappedNode extends FakeAudioWorkletNode {
+      constructor() {
+        super();
+        nodes.push(this);
+      }
+    }
+    (globalThis as unknown as { AudioWorkletNode: unknown }).AudioWorkletNode = TappedNode;
+    return (...samples: number[]) => nodes[0]?.port.onmessage?.({ data: Float32Array.from(samples) } as MessageEvent);
+  };
+
+  function harness(extra: Partial<Parameters<typeof createSttDictationAdapter>[0]> = {}) {
+    let handlers: SttSocketHandlers | null = null;
+    const log: Array<number[] | "end" | "close"> = [];
+    const problems: string[] = [];
+    let finalReady = 0;
+    const adapter = createSttDictationAdapter({
+      createSocket: (h) => {
+        handlers = h;
+        return { sendAudio: (f) => log.push([...f]), end: () => log.push("end"), close: () => log.push("close") };
+      },
+      turnSchedulerRef: { current: null },
+      onFinalReady: () => finalReady++,
+      onProblem: (line) => problems.push(line),
+      stopTailMs: 5,
+      stopTimeoutMs: 60,
+      ...extra,
+    });
+    return {
+      adapter,
+      log,
+      problems,
+      finalReady: () => finalReady,
+      emit: (m: Parameters<SttSocketHandlers["onMessage"]>[0]) => handlers?.onMessage(m),
+      drop: () => handlers?.onError?.(new Error("gone")),
+    };
+  }
+
+  test("audio spoken before the hub is ready is kept and sent, and 'running' waits for the microphone", async () => {
+    await withFakeAudioEnv(async () => {
+      const speak = tap();
+      const h = harness();
+      const session = h.adapter.listen();
+      await waitFor(10);
+      speak(0.5, 0.5);
+      expect(session.status).toEqual({ type: "starting" });
+      expect(h.log).toEqual([]);
+      h.emit({ t: "ready" });
+      expect(h.log).toEqual([[0.5, 0.5]]);
+      expect(session.status).toEqual({ type: "running" });
+      session.cancel();
+    });
+  });
+
+  test("stop sends the tail and asks the hub to finish, then delivers the last words without sending the message", async () => {
+    await withFakeAudioEnv(async () => {
+      const speak = tap();
+      const h = harness();
+      const session = h.adapter.listen();
+      h.emit({ t: "ready" });
+      await waitFor(10);
+      const results: string[] = [];
+      session.onSpeech((r) => results.push(r.transcript));
+      let stopped = false;
+      const stopping = session.stop().then(() => { stopped = true; });
+      speak(0.25); // still in the tail
+      await waitFor(20);
+      expect(h.log).toEqual([[0.25], "end"]);
+      expect(stopped).toBe(false);
+      h.emit({ t: "final", v: "the last words" });
+      await stopping;
+      expect(results).toEqual(["the last words"]);
+      expect(session.status).toEqual({ type: "ended", reason: "stopped" });
+      expect(h.finalReady()).toBe(0);
+      expect(h.problems).toEqual([]);
+    });
+  });
+
+  test("stop gives up after a timeout and says the last words may be missing", async () => {
+    await withFakeAudioEnv(async () => {
+      const h = harness();
+      const session = h.adapter.listen();
+      h.emit({ t: "ready" });
+      await waitFor(10);
+      await session.stop();
+      expect(session.status).toEqual({ type: "ended", reason: "stopped" });
+      expect(h.problems.join()).toContain("last words");
+    });
+  });
+
+  test("a blocked microphone says to allow it in the browser", async () => {
+    const original = navigator.mediaDevices;
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: () => Promise.reject(new DOMException("no", "NotAllowedError")) } });
+    try {
+      const h = harness();
+      h.adapter.listen();
+      await waitFor(10);
+      expect(h.problems).toHaveLength(1);
+      expect(h.problems[0]).toContain("Allow");
+    } finally {
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: original });
+    }
+  });
+
+  test("a lost connection, a hub error and unheard sound each say something", async () => {
+    await withFakeAudioEnv(async () => {
+      const lost = harness();
+      lost.adapter.listen();
+      lost.drop();
+      expect(lost.problems[0]).toContain("microphone");
+      const failed = harness();
+      failed.adapter.listen();
+      failed.emit({ t: "error", v: "Home can't hear you right now. Type your message instead." });
+      expect(failed.problems).toEqual(["Home can't hear you right now. Type your message instead."]);
+      const unheard = harness();
+      unheard.adapter.listen();
+      unheard.emit({ t: "no_speech", heard_sound: true });
+      expect(unheard.problems[0]).toContain("closer");
+    });
+  });
+
+  test("a cancelled session reports nothing", async () => {
+    await withFakeAudioEnv(async () => {
+      const h = harness();
+      const session = h.adapter.listen();
+      session.cancel();
+      h.drop();
+      await waitFor(10);
+      expect(h.problems).toEqual([]);
     });
   });
 });

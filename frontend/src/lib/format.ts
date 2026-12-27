@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { activeLocale } from "@/lib/activeLocale";
 
 /**
@@ -131,3 +132,12 @@ export const format = {
   date: formatDate, time: formatTime, dateTime: formatDateTime, dateParts: formatDateParts, number: formatNumber, percent: formatPercent,
   unit: formatUnit, list: formatList, relative: formatRelative, relativeLong: formatRelativeLong, relativeUnit: formatRelativeUnit, languageName,
 };
+
+/** A device name a person can read, from a browser's user agent. A short plain name is kept as it is. */
+export function readableAgent(agent: string | null | undefined): string {
+  if (!agent) return i18n._({ id: "Unknown browser", message: "Unknown browser" });
+  if (!agent.includes("/") && agent.length < 80) return agent;
+  const browser = /Edg\//.test(agent) ? "Edge" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : /Bun\//.test(agent) ? "MaiPai app" : "Browser";
+  const device = /iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : /Android/.test(agent) ? "Android device" : /Mac OS X/.test(agent) ? "Mac" : /Windows/.test(agent) ? "Windows PC" : /Linux/.test(agent) ? "Linux computer" : "";
+  return device ? `${browser} on ${device}` : browser;
+}

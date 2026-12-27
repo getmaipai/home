@@ -7,9 +7,11 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import FullLayout from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import RailProfileMenu from "@maipai/ui/src/dashboard/layouts/full/vertical/rail/RailProfileMenu";
 import { renderWithQueryClient } from "../../../../tests/renderWithQueryClient";
-import { CustomizeRedirect, LegacySettingsRedirect, SettingsEntryRedirect } from "@/shell/pages/settings/SettingsEntryRedirect";
+import { CustomizeRedirect, LegacySettingsRedirect, RETIRED_ACCOUNT_SECTIONS, SettingsEntryRedirect } from "@/shell/pages/settings/SettingsEntryRedirect";
 import { SettingsAreaPage } from "@/shell/pages/settings/SettingsAreaPage";
+import { SETTINGS_AREAS } from "@/shell/pages/settings/settingsAreas";
 import { activeAppHref, rememberLastAppRoute } from "@/shell/pages/settings/settingsBackLink";
+import { GettingStarted } from "@/shell/pages/dashboard/GettingStarted";
 import { makePerson, mockHome, type HomeFixture } from "@/shell/pages/settings/settingsTestKit";
 import type { Roster } from "@/lib/api";
 
@@ -56,12 +58,12 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
           <Route path="settings" element={<SettingsEntryRedirect person={person} />} />
           <Route path="settings/home/robot/:robotId" element={<LegacySettingsRedirect person={person} />} />
           <Route path="settings/home" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/account" element={<LegacySettingsRedirect person={person} />} />
           <Route path="settings/home/:legacySection" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/account/:legacySection" element={<LegacySettingsRedirect person={person} />} />
+          {RETIRED_ACCOUNT_SECTIONS.map((name) => <Route key={name} path={`settings/account/${name}`} element={<LegacySettingsRedirect person={person} />} />)}
           <Route path="settings/chat/:legacySection" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
+          <Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
           <Route path="customize" element={<CustomizeRedirect person={person} />} />
+          <Route path="home" element={<GettingStarted person={person} />} />
           <Route path="chat" element={<h1>Chat</h1>} />
           <Route path="status" element={<h1>Status</h1>} />
         </Route>
@@ -72,53 +74,73 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
 }
 
 const where = (view: ReturnType<typeof open>) => view.getByTestId("where").textContent;
+/** A row of a section's page list (`/settings/<section>`): the pages that were tabs. */
+const pageRow = (view: ReturnType<typeof open>, name: string) => view.queryByRole("button", { name: new RegExp(`^${name}(:|$)`) });
 const column = (_view: ReturnType<typeof open>) => document.body.querySelector<HTMLElement>('[data-slot="settings-column"]')!;
 const rows = (view: ReturnType<typeof open>) => [...within(column(view)).queryAllByRole("link")].filter((link) => !link.closest('[data-slot="settings-back-link"]')).map((link) => link.textContent?.trim());
 
 describe("the settings route", () => {
-  test("Not now writes the dismissal setting and leaves pinned apps byte-identical", async () => {
-    const view = open(makePerson("owner"), "/settings/household?tab=general", {
+  test("Devices is only rows that open detail pages", async () => {
+    const view = open(makePerson("owner"), "/settings/devices", { robots: true });
+    await waitFor(() => expect(pageRow(view, "Robot password")).toBeTruthy());
+    for (const name of ["Robots", "Computers", "Who is connected", "Robot settings", "Places", "Connectors"]) expect(pageRow(view, name)).toBeTruthy();
+    expect(view.queryByRole("button", { name: "Add a robot" })).toBeNull();
+    fireEvent.click(pageRow(view, "Computers")!);
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/computers"));
+  });
+
+  test("with Robots off the robot rows are hidden and the computer rows stay", async () => {
+    const view = open(makePerson("owner"), "/settings/devices");
+    await waitFor(() => expect(pageRow(view, "Computers")).toBeTruthy());
+    expect(pageRow(view, "Places")).toBeNull();
+    expect(pageRow(view, "Robot password")).toBeNull();
+  });
+
+  test("the old add-a-robot address goes to the Robots page", async () => {
+    const view = open(makePerson("owner"), "/settings/devices?addRobot=1", { robots: true });
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/robots?addRobot=1"));
+  });
+
+  test("Profile's PIN and Password are detail pages, not tabs", async () => {
+    const view = open(makePerson("child"), "/settings/account/profile?tab=password");
+    await waitFor(() => expect(where(view)).toBe("/settings/account/profile/password"));
+    expect(await view.findByText("Type it again")).toBeTruthy();
+    expect(view.queryByRole("tab")).toBeNull();
+  });
+  test("the setup checklist is not on System (it is on the Home page)", async () => {
+    const system = open(makePerson("owner"), "/settings/system", { setupChecklist: [{ id: "family", title: "Add family", reason: "Set up people.", done: false, open: { label: "Open People", href: "/settings/people-safety/people" } }] });
+    expect(await system.findByText("Applies to everyone at home")).toBeTruthy();
+    expect(system.queryByText("Finish setting up")).toBeNull();
+  });
+
+  test("on Home, Not now writes the dismissal setting and leaves pinned apps byte-identical", async () => {
+    const view = open(makePerson("owner"), "/home", {
       pinnedApps: ["existing-app"],
       setupChecklist: [
-        { id: "family", title: "Add your family", reason: "Home works best when everyone has their own account.", done: false, open: { label: "Open People", href: "/settings/household?tab=people" } },
-        { id: "backup-target", title: "Choose where backups go", reason: "A second place keeps a copy if this computer fails.", done: true, open: { label: "Open Storage and backups", href: "/settings/backups?tab=storage" } },
+        { id: "family", title: "Add your family", reason: "Home works best when everyone has their own account.", done: false, open: { label: "Open People", href: "/settings/people-safety/people" } },
+        { id: "backup-target", title: "Choose where backups go", reason: "A second place keeps a copy if this computer fails.", done: true, open: { label: "Open Storage and backups", href: "/settings/system/storage" } },
       ],
     });
     await waitFor(() => expect(view.getByText("1 thing left to finish setting up.")).toBeTruthy());
-    expect(view.getByText("Done")).toBeTruthy();
     const pinnedAppsBefore = fixture!.pinnedAppsValue();
-    fireEvent.click(view.getByRole("button", { name: "Not now" }));
-    await waitFor(() => expect(fixture!.puts).toContainEqual({
-      scope: "person:person-owner",
-      key: "setup.checklist_dismissed",
-      value: JSON.stringify(["family"]),
-    }));
+    fireEvent.click(view.getByRole("button", { name: "Not now Add your family" }));
+    await waitFor(() => expect(fixture!.puts).toContainEqual({ scope: "person:person-owner", key: "setup.checklist_dismissed", value: JSON.stringify(["family"]) }));
     expect(fixture!.puts.some((setting) => setting.key === "ui.pinned_apps")).toBe(false);
     expect(fixture!.pinnedAppsValue()).toBe(pinnedAppsBefore);
   });
 
-  test("nothing open means the checklist card is absent", async () => {
-    const view = open(makePerson("owner"), "/settings/household?tab=general", {
-      setupChecklist: [
-        { id: "family", title: "Add your family", reason: "Home works best when everyone has their own account.", done: true, open: { label: "Open People", href: "/settings/household?tab=people" } },
-      ],
-    });
-    await waitFor(() => expect(fixture!.requests.some((request) => request.includes("/api/setup-checklist"))).toBe(true));
-    expect(view.queryByText("Finish setting up")).toBeNull();
-  });
-
   test("an adult asking for Home settings sees why access is refused and can open their settings", async () => {
     const adult = makePerson("adult");
-    const view = open(adult, "/settings/stack?tab=models");
+    const view = open(adult, "/settings/ai-media/models");
     expect(await view.findByText("An owner or admin sets this.")).toBeTruthy();
-    expect(view.getByRole("link", { name: "Open your settings" }).getAttribute("href")).toBe("/settings/profile");
-    expect(where(view)).toBe("/settings/stack?tab=models");
+    expect(view.getByRole("link", { name: "Open your settings" }).getAttribute("href")).toBe("/settings/account/profile");
+    expect(where(view)).toBe("/settings/ai-media/models");
     expect(fixture!.scopes).not.toContain("household");
     expect(fixture!.requests.filter((r) => r.includes("scope=household"))).toEqual([]);
   });
 
   test("the column is a plain Settings title and the audience note sits in the page, not the column", async () => {
-    const home = open(makePerson("owner"), "/settings/household?tab=general");
+    const home = open(makePerson("owner"), "/settings/system");
     expect(await home.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
     expect(within(column(home)).queryByText("Applies to everyone at home")).toBeNull();
     expect(home.getByText("Applies to everyone at home")).toBeTruthy();
@@ -126,83 +148,108 @@ describe("the settings route", () => {
   });
 
   test("a personal page has no audience note and the same plain column", async () => {
-    const personal = open(makePerson("adult"), "/settings/chat?tab=general");
+    const personal = open(makePerson("adult"), "/settings/assistant/chat");
     expect(await personal.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
     expect(personal.queryByText("Only you")).toBeNull();
   });
 
   test("an owner opens Settings and sees the personal and household pages together", async () => {
-    const view = open(makePerson("owner"), "/settings/home");
-    await waitFor(() => expect(where(view)).toBe("/settings/household"));
-    expect(rows(view)).toEqual(["Profile", "Look and ease", "Chat", "Notifications", "Your data", "Voice and robot", "Media", "Voices", "Search and web", "Household", "Computers", "Who is connected", "Privacy and safety", "Stack", "Apps and devices", "Backups and updates", "Advanced"]);
-    expect(view.getByRole("heading", { level: 1, name: /^Household$/ })).toBeTruthy();
+    const view = open(makePerson("owner"), "/settings/people-safety");
+    await waitFor(() => expect(where(view)).toBe("/settings/people-safety"));
+    expect(rows(view)).toEqual(["Account", "Look and ease", "Assistant", "Notifications", "Privacy and memory", "People and safety", "AI and media", "Devices", "Connections", "System"]);
+    expect(view.getByRole("heading", { level: 1, name: /^People and safety$/ })).toBeTruthy();
+  });
+
+  test("people and safety has one People entry", async () => {
+    const view = open(makePerson("owner"), "/settings/people-safety");
+    await waitFor(() => expect(where(view)).toBe("/settings/people-safety"));
+    expect(pageRow(view, "People")).toBeTruthy();
+    expect(rows(view).filter((name) => name.includes("Users, Family"))).toEqual([]);
+  });
+
+  test("system Telegram messages are admin only and coding ones need coding access", () => {
+    const pages = SETTINGS_AREAS.find((area) => area.id === "settings")!.sections.find((section) => section.id === "notifications")!.pages!;
+    expect(pages.find((page) => page.id === "telegram-system")).toMatchObject({ min_role: "admin" });
+    expect(pages.find((page) => page.id === "telegram-coding")).toMatchObject({ needs: ["coding.allowed_for_me"] });
   });
 
   test("only an owner or admin sees the Who is connected page; an adult does not", async () => {
-    const adult = open(makePerson("adult"), "/settings/chat?tab=general");
-    expect(await adult.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
-    expect(rows(adult)).not.toContain("Who is connected");
+    const adult = open(makePerson("adult"), "/settings/devices");
+    expect(await adult.findByText("An owner or admin sets this.")).toBeTruthy();
+    expect(pageRow(adult, "Who is connected")).toBeNull();
     adult.unmount();
-    const admin = open(makePerson("admin"), "/settings/chat?tab=general");
-    expect(await admin.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
-    expect(rows(admin)).toContain("Who is connected");
+    const direct = open(makePerson("adult"), "/settings/devices/who-connected");
+    expect(await direct.findByText("An owner or admin sets this.")).toBeTruthy();
+    direct.unmount();
+    const admin = open(makePerson("admin"), "/settings/devices");
+    await waitFor(() => expect(pageRow(admin, "Who is connected")).toBeTruthy());
   });
 
-  test("robot detail uses the spec tabs and the URL selects the active shell tab", async () => {
-    const view = open(makePerson("owner"), "/settings/apps/d1?tab=behaviour", { robots: true });
-    await waitFor(() => expect(where(view)).toBe("/settings/apps/d1?tab=behaviour"));
-    expect(view.getByRole("tab", { name: "Overview" })).toBeTruthy();
-    expect(view.getByRole("tab", { name: "Behaviour" }).getAttribute("aria-selected")).toBe("true");
-    expect(view.getByRole("tab", { name: "Access" })).toBeTruthy();
+  test("robot detail is rows that open Overview, Behavior and Access pages", async () => {
+    const view = open(makePerson("owner"), "/settings/devices/d1", { robots: true });
+    for (const name of ["Overview", "Behavior", "Access"]) expect(await view.findByRole("link", { name })).toHaveAttribute("href", `/settings/devices/d1/${name.toLowerCase()}`);
+    expect(view.queryByRole("tab")).toBeNull();
+  });
+
+  test("an old robot tab address redirects to its page", async () => {
+    const view = open(makePerson("owner"), "/settings/devices/d1?tab=behaviour", { robots: true });
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/d1/behavior"));
+  });
+
+  test("a robot's Behavior page draws that page and Access draws its own", async () => {
+    const view = open(makePerson("owner"), "/settings/devices/d1/access", { robots: true });
+    expect(await view.findByRole("button", { name: "Save name and area" })).toBeTruthy();
+    expect(view.queryByRole("link", { name: "Overview" })).toBeNull();
+    expect(where(view)).toBe("/settings/devices/d1/access");
   });
 
   test("legacy device query replaces to the robot detail route", async () => {
     const view = open(makePerson("owner"), "/settings/home/robot?device=d1&tab=access&addRobot=1", { robots: true });
-    await waitFor(() => expect(where(view)).toBe("/settings/apps/d1?tab=access"));
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/d1/access"));
   });
 
   test("unknown robot detail redirects to the section page", async () => {
-    const view = open(makePerson("owner"), "/settings/apps/missing?tab=overview", { robots: true });
-    await waitFor(() => expect(where(view)).toBe("/settings/apps?tab=robot"));
+    const view = open(makePerson("owner"), "/settings/devices/missing?tab=overview", { robots: true });
+    await waitFor(() => expect(where(view)).toBe("/settings/devices"));
   });
 
   test("robot list row links to the route detail", async () => {
-    const view = open(makePerson("owner"), "/settings/apps?tab=robot", { robots: true });
-    expect(await view.findByRole("link", { name: "Robot settings" })).toHaveAttribute("href", "/settings/apps/d1?tab=overview");
+    const view = open(makePerson("owner"), "/settings/devices/robots", { robots: true });
+    expect(await view.findByRole("link", { name: "Robot settings" })).toHaveAttribute("href", "/settings/devices/d1");
   });
 
   test("the column has no back arrow and no link out, only the title, search and the areas (Jesse, 2026-11-16)", async () => {
     rememberLastAppRoute("/files?section=all");
-    const view = open(makePerson("adult"), "/settings/chat?tab=general");
+    const view = open(makePerson("adult"), "/settings/assistant/chat");
     expect(await view.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
     expect(within(column(view)).queryByRole("link", { name: /Back/ })).toBeNull();
     window.sessionStorage.clear();
   });
 
   test("a child is sent to their own settings from Offline books without a word (UNSEEN-01)", async () => {
-    const view = open(makePerson("child"), "/settings/search?tab=books");
-    await waitFor(() => expect(where(view)).toBe("/settings/profile"));
+    const view = open(makePerson("child"), "/settings/ai-media/books");
+    await waitFor(() => expect(where(view)).toBe("/settings/account/profile"));
     expect(view.queryByText("An owner or admin sets this.")).toBeNull();
     expect(view.queryByText("Disk space")).toBeNull();
     expect(fixture!.requests.some((r) => r.includes("/api/reference/"))).toBe(false);
   });
 
   test.each(["child", "teen"] as const)("a %s is sent to their own settings from Engines and AI without a word (UNSEEN-01)", async (role) => {
-    const view = open(makePerson(role), "/settings/stack?tab=models");
-    await waitFor(() => expect(where(view)).toBe("/settings/profile"));
+    const view = open(makePerson(role), "/settings/ai-media/models");
+    await waitFor(() => expect(where(view)).toBe("/settings/account/profile"));
     expect(view.queryByText("Where the engine runs")).toBeNull();
     expect(fixture!.requests.filter((r) => /api\/(engines|settings\?scope=household)/.test(r))).toEqual([]);
   });
 
   test("an admin opens Offline books on the Search area tab", async () => {
-    const view = open(makePerson("admin"), "/settings/search?tab=books");
-    await waitFor(() => expect(where(view)).toBe("/settings/search?tab=books"));
-    expect(view.getByRole("tab", { name: "Offline books" }).getAttribute("aria-selected")).toBe("true");
+    const view = open(makePerson("admin"), "/settings/ai-media/books");
+    await waitFor(() => expect(where(view)).toBe("/settings/ai-media/books"));
+    expect(await view.findByRole("heading", { level: 1, name: "Offline books" })).toBeTruthy();
   });
 
   test("an owner manages the household command list in Home settings", async () => {
-    const view = open(makePerson("owner"), "/settings/home-voice?tab=commands");
-    await waitFor(() => expect(where(view)).toBe("/settings/home-voice?tab=commands"));
+    const view = open(makePerson("owner"), "/settings/ai-media/commands");
+    await waitFor(() => expect(where(view)).toBe("/settings/ai-media/commands"));
     await waitFor(() => expect(document.body.textContent).toContain("No commands yet."));
   });
 
@@ -211,7 +258,7 @@ describe("the settings route", () => {
     const confirm = mock(() => true);
     window.confirm = confirm;
     try {
-      const view = open(makePerson("owner"), "/settings/advanced?tab=network");
+      const view = open(makePerson("owner"), "/settings/system/network");
       const port = await view.findByLabelText("Home network port");
       fireEvent.change(port, { target: { value: "4555" } });
       fireEvent.blur(port);
@@ -223,44 +270,43 @@ describe("the settings route", () => {
   });
 
   test("Advanced checks and Developer draw the spec cards on their tabs", async () => {
-    const checks = open(makePerson("owner"), "/settings/advanced?tab=checks");
+    const checks = open(makePerson("owner"), "/settings/system/checks");
     // Spec 0.1.415 renamed the card (it was "Is the internet reachable").
     expect(await checks.findByText("Check whether the internet is reachable")).toBeTruthy();
     cleanup();
     fixture?.restore();
     fixture = null;
-    const developer = open(makePerson("owner"), "/settings/advanced?tab=developer");
+    const developer = open(makePerson("owner"), "/settings/system/developer");
     expect(await developer.findByText("Selected chat model")).toBeTruthy();
     expect(await developer.findByText("MaiPai Stack address")).toBeTruthy();
     expect(await developer.findByText("Audio outside screen time")).toBeTruthy();
   });
 
   test("Offline books does not draw the Search tab web search block", async () => {
-    const books = open(makePerson("owner"), "/settings/search?tab=books");
-    expect(await books.findByRole("tab", { name: "Offline books" })).toBeTruthy();
+    const books = open(makePerson("owner"), "/settings/ai-media/books");
+    expect(await books.findByRole("heading", { level: 1, name: "Offline books" })).toBeTruthy();
     expect(books.queryByText("Web search rules")).toBeNull();
   });
 
   test("away wizard opens from the checklist and from Settings, network", async () => {
-    const checklist = open(makePerson("owner"), "/settings/household?tab=general", {
+    const checklist = open(makePerson("owner"), "/home", {
       setupChecklist: [{ id: "away-access", title: "Set up access away from home", reason: "Tailscale lets your family reach Home when they are away.", done: false, open: { label: "Open", href: "/setup/away" } }],
     });
-    const checklistLink = await checklist.findByRole("link", { name: "Open Set up access away from home" });
-    fireEvent.click(checklistLink);
+    fireEvent.click(await checklist.findByRole("button", { name: "Open Set up access away from home" }));
     await waitFor(() => expect(where(checklist)).toBe("/setup/away"));
     expect(checklist.getByRole("heading", { name: "Away setup wizard" })).toBeTruthy();
     cleanup();
     fixture?.restore();
     fixture = null;
 
-    const settings = open(makePerson("owner"), "/settings/advanced?tab=network");
+    const settings = open(makePerson("owner"), "/settings/system/network");
     fireEvent.click(await settings.findByRole("link", { name: "Set up away access" }));
     await waitFor(() => expect(where(settings)).toBe("/setup/away"));
     expect(settings.getByRole("heading", { name: "Away setup wizard" })).toBeTruthy();
   });
 
   test("Settings, network renders no second copy of the setup steps", async () => {
-    const view = open(makePerson("owner"), "/settings/advanced?tab=network");
+    const view = open(makePerson("owner"), "/settings/system/network");
     await view.findByRole("link", { name: "Set up away access" });
     expect(view.queryByText("Install Tailscale on this computer")).toBeNull();
     expect(view.queryByText("Turn on secure addresses")).toBeNull();
@@ -268,79 +314,117 @@ describe("the settings route", () => {
   });
 
   test("an admin opens the voice manager in Home settings", async () => {
-    const view = open(makePerson("admin"), "/settings/home-voice?tab=voices");
-    await waitFor(() => expect(where(view)).toBe("/settings/home-voice?tab=voices"));
+    const view = open(makePerson("admin"), "/settings/ai-media/voices");
+    await waitFor(() => expect(where(view)).toBe("/settings/ai-media/voices"));
     await waitFor(() => expect(view.getByRole("button", { name: "+ Add voice" })).toBeTruthy());
   });
 
   test("a section the viewer may not see replaces to the first visible one, naming nothing", async () => {
-    const view = open(makePerson("child"), "/settings/chat?tab=skills");
-    await waitFor(() => expect(where(view)).toBe("/settings/chat"));
-    expect(rows(view)).not.toContain("Skills");
+    const view = open(makePerson("child"), "/settings/assistant/skills");
+    await waitFor(() => expect(where(view)).toBe("/settings/assistant"));
+    await waitFor(() => expect(pageRow(view, "Chat")).toBeTruthy());
+    expect(pageRow(view, "Skills")).toBeNull();
     cleanup();
     fixture!.restore();
-    const unknown = open(makePerson("adult"), "/settings/chat/not-a-section");
-    await waitFor(() => expect(where(unknown)).toBe("/settings/chat"));
+    const unknown = open(makePerson("adult"), "/settings/assistant/not-a-section");
+    await waitFor(() => expect(where(unknown)).toBe("/settings/assistant"));
   });
 
   test("/settings/<area> opens the area's first visible section on a desktop", async () => {
-    const view = open(makePerson("teen"), "/settings/chat");
-    await waitFor(() => expect(where(view)).toBe("/settings/chat"));
+    const view = open(makePerson("teen"), "/settings/assistant");
+    await waitFor(() => expect(where(view)).toBe("/settings/assistant"));
   });
 
   test("on a phone /settings/<area> shows the column alone, with its search and rows", async () => {
-    const view = open(makePerson("adult"), "/settings/chat", {}, 390);
-    await waitFor(() => expect(rows(view)).toContain("Chat"));
-    expect(where(view)).toBe("/settings/chat");
+    const view = open(makePerson("adult"), "/settings/assistant", {}, 390);
+    await waitFor(() => expect(rows(view)).toContain("Assistant"));
+    expect(where(view)).toBe("/settings/assistant");
     expect(view.getByRole("searchbox", { name: "Search" })).toBeTruthy();
     expect(column(view).inert).toBe(false);
     expect(view.queryByRole("button", { name: /settings sidebar/ })).toBeNull();
   });
 
   test("an arrow row opened directly goes where it points", async () => {
-    const view = open(makePerson("adult"), "/settings/chat/voice");
-    await waitFor(() => expect(where(view)).toBe("/settings/voice"));
+    const view = open(makePerson("adult"), "/settings/assistant/voice");
+    await waitFor(() => expect(where(view)).toBe("/settings/assistant/voice"));
   });
 
-  test("the data page keeps its memory view on the Data and privacy tab", async () => {
-    // An owner has two tabs on the page (Data and privacy, Developer tools); the first tab drops ?tab=.
-    const view = open(makePerson("owner"), "/settings/data");
-    expect(await view.findByRole("tab", { name: "Data and privacy" })).toBeTruthy();
-    expect(view.getByRole("tab", { name: "Developer tools" })).toBeTruthy();
-    expect(where(view)).toBe("/settings/data");
+  test("the phone back button on a detail page is labelled with its section", async () => {
+    const view = open(makePerson("adult"), "/settings/assistant/chat", {}, 390);
+    await waitFor(() => expect(where(view)).toBe("/settings/assistant/chat"));
+    const back = document.body.querySelector("[data-slot=\"settings-back\"]");
+    expect(back?.textContent).toBe("Assistant");
+  });
+
+  test("Telegram page draws its personal Telegram rows open", async () => {
+    const view = open(makePerson("adult"), "/settings/notifications/telegram");
+    expect(await view.findByText("Your Telegram chat id")).toBeTruthy();
+    expect(view.queryByRole("button", { name: "Telegram" })).toBeNull();
+  });
+
+  test("a child or teen has no blank Listening and playback menu row", async () => {
+    for (const role of ["teen", "child"] as const) {
+      const view = open(makePerson(role), "/settings/assistant");
+      await waitFor(() => expect(where(view)).toBe("/settings/assistant"));
+      expect(pageRow(view, "Listening and playback")).toBeNull();
+      cleanup(); fixture?.restore(); fixture = null;
+    }
+  });
+
+  test("the data page shows its memory view and no empty Developer tools tab", async () => {
+    const view = open(makePerson("owner"), "/settings/privacy-memory/memories");
+    expect(await view.findByRole("switch", { name: "Enrollment sounds" })).toBeTruthy();
+    expect(view.queryByRole("tab", { name: "Developer tools" })).toBeNull();
+    expect(where(view)).toBe("/settings/privacy-memory/memories");
+  });
+
+  test("privacy advanced exposes expert settings to owner and admin only", async () => {
+    for (const role of ["owner", "admin"] as const) {
+      const view = open(makePerson(role), "/settings/privacy-memory/advanced");
+      expect(await view.findByText("Require PIN to unlock after inactivity")).toBeTruthy();
+      cleanup(); fixture?.restore(); fixture = null;
+    }
+    for (const role of ["teen", "child"] as const) {
+      const view = open(makePerson(role), "/settings/privacy-memory/advanced");
+      await waitFor(() => expect(where(view)).toBe("/settings/privacy-memory"));
+      expect(view.queryByText("Require PIN to unlock after inactivity")).toBeNull();
+      cleanup(); fixture?.restore(); fixture = null;
+    }
   });
 
   test("Backups area renders storage and all standalone management links", async () => {
-    const view = open(makePerson("owner"), "/settings/backups?tab=storage");
-    await waitFor(() => expect(where(view)).toBe("/settings/backups?tab=storage"));
+    const view = open(makePerson("owner"), "/settings/system/storage");
+    await waitFor(() => expect(where(view)).toBe("/settings/system/storage"));
     // Spec 0.1.415 renamed the storage section heading (it was "Storage for the whole home"); the section is now "Limits".
     expect(await view.findByRole("heading", { name: "Limits" })).toBeTruthy();
     for (const label of ["Backups", "Storage"]) expect(view.getByRole("link", { name: label })).toBeTruthy();
     cleanup();
     fixture?.restore();
     fixture = null;
-    const maintenance = open(makePerson("owner"), "/settings/backups?tab=maintenance");
-    await waitFor(() => expect(where(maintenance)).toBe("/settings/backups?tab=maintenance"));
-    for (const label of ["Updates", "Repairs", "Performance", "Status"]) expect(maintenance.getByRole("link", { name: label })).toBeTruthy();
+    const maintenance = open(makePerson("owner"), "/settings/system/updates");
+    await waitFor(() => expect(where(maintenance)).toBe("/settings/system/updates"));
+    await waitFor(() => { for (const label of ["Updates", "Repairs", "Performance", "Status"]) expect(maintenance.getByRole("link", { name: label })).toBeTruthy(); });
   });
 
-  test("People tab draws the users admin view before the two links", async () => {
-    const view = open(makePerson("owner"), "/settings/household?tab=people");
+  test("People draws the users admin view, and People and safety carries the Family link", async () => {
+    const view = open(makePerson("owner"), "/settings/people-safety/people");
     expect(await view.findByRole("heading", { name: "Users" })).toBeTruthy();
-    expect(view.getAllByRole("link", { name: "Family" }).some((link) => link.getAttribute("href") === "/people")).toBe(true);
-    expect(view.getAllByRole("link", { name: "Users" }).some((link) => link.getAttribute("href") === "/users")).toBe(true);
+    view.unmount();
+    const section = open(makePerson("owner"), "/settings/people-safety");
+    await waitFor(() => expect(section.getAllByRole("link", { name: "Family" }).some((link) => link.getAttribute("href") === "/people")).toBe(true));
+    expect(section.queryByRole("link", { name: "Users" })).toBeNull();
   });
 
   test("a dirty profile draft blocks a SettingsShell section change", async () => {
     const originalConfirm = window.confirm;
     window.confirm = mock(() => false);
     try {
-      const view = open(makePerson("adult"), "/settings/profile?tab=profile");
+      const view = open(makePerson("adult"), "/settings/account/profile");
       await waitFor(() => expect(view.getByLabelText("Name")).toBeTruthy());
       fireEvent.change(view.getByLabelText("Name"), { target: { value: "Changed" } });
       fireEvent.click(within(column(view)).getByRole("link", { name: "Look and ease" }));
       expect(window.confirm).toHaveBeenCalledWith("Leave without saving?");
-      expect(where(view)).toBe("/settings/profile?tab=profile");
+      expect(where(view)).toBe("/settings/account/profile");
       expect(view.getByText("Unsaved changes.")).toBeTruthy();
     } finally {
       window.confirm = originalConfirm;
@@ -349,7 +433,7 @@ describe("the settings route", () => {
 
   test("the column title names the area with no back row or collapse controls; Cmd/Ctrl+B is inert", async () => {
     window.sessionStorage.setItem("maipai.settings.last-app-route", "/status?tab=system");
-    const view = open(makePerson("adult"), "/settings/chat?tab=general");
+    const view = open(makePerson("adult"), "/settings/assistant/chat");
     expect(await view.findByRole("heading", { level: 2, name: "Settings" })).toBeTruthy();
     expect(view.queryByRole("link", { name: "Back to app" })).toBeNull();
     expect(view.queryByRole("button", { name: /settings sidebar/i })).toBeNull();
@@ -357,14 +441,14 @@ describe("the settings route", () => {
     fireEvent.keyDown(window, { key: "b", metaKey: true });
     fireEvent.keyDown(window, { key: "b", ctrlKey: true });
     expect(column(view).getAttribute("data-state")).toBe(before);
-    expect(within(column(view)).getByRole("link", { name: "Chat" }).getAttribute("aria-current")).toBe("page");
+    expect(within(column(view)).getByRole("link", { name: "Assistant" }).getAttribute("aria-current")).toBe("page");
     expect(view.getByRole("button", { name: /Open profile menu/ }).getAttribute("aria-current")).toBeNull();
   });
 });
 
 describe("what a band is shown", () => {
   test("a teen sees the chat photo switch but neither Show pictures in answers nor any household row", async () => {
-    const view = open(makePerson("teen"), "/settings/chat?tab=general");
+    const view = open(makePerson("teen"), "/settings/assistant/chat");
     await waitFor(() => expect(view.getByText("Send photos in chat")).toBeTruthy());
     expect(view.queryByText("Show pictures in answers")).toBeNull();
     expect(view.queryByText("How a teen's replies are checked")).toBeNull();
@@ -372,46 +456,55 @@ describe("what a band is shown", () => {
   });
 
   test("a child sees safe search but not the chat card, Skills or Parental controls", async () => {
-    const view = open(makePerson("child"), "/settings/chat?tab=general", { hasChild: true });
+    const view = open(makePerson("child"), "/settings/assistant/chat", { hasChild: true });
     await waitFor(() => expect(view.getByText("Safe search level")).toBeTruthy());
     expect(view.queryByText("Send photos in chat")).toBeNull();
     expect(rows(view)).not.toContain("Skills");
     expect(rows(view)).not.toContain("Parental controls");
+    view.unmount();
+    const list = open(makePerson("child"), "/settings/assistant", { hasChild: true });
+    await waitFor(() => expect(pageRow(list, "Chat")).toBeTruthy());
+    expect(pageRow(list, "Skills")).toBeNull();
+    expect(list.queryByRole("link", { name: "Parental controls" })).toBeNull();
   });
 
   test("Chat no longer carries link rows: Parental controls moved to the Family app in the rail (spec legacy map)", async () => {
-    const withChild = open(makePerson("adult"), "/settings/chat", { hasChild: true });
+    const withChild = open(makePerson("adult"), "/settings/assistant/chat", { hasChild: true });
     await waitFor(() => expect(withChild.getByText("Send photos in chat")).toBeTruthy());
     expect(withChild.queryByRole("link", { name: "Parental controls" })).toBeNull();
     cleanup();
-    const without = open(makePerson("adult"), "/settings/chat", { hasChild: false });
+    const without = open(makePerson("adult"), "/settings/assistant/chat", { hasChild: false });
     await waitFor(() => expect(without.getByText("Send photos in chat")).toBeTruthy());
     expect(without.queryByRole("link", { name: "Parental controls" })).toBeNull();
   });
 
-  test("an adult sees the wake word device tab only once its assets are installed", async () => {
-    const without = open(makePerson("adult"), "/settings/voice");
-    await waitFor(() => expect(without.getByRole("heading", { level: 1, name: "Voice and robot" })).toBeTruthy());
-    expect(without.queryByRole("tab", { name: "This device" })).toBeNull();
+  test("an adult sees the wake word device page only once its assets are installed", async () => {
+    const without = open(makePerson("adult"), "/settings/assistant");
+    await waitFor(() => expect(pageRow(without, "Voice")).toBeTruthy());
+    expect(pageRow(without, "This device")).toBeNull();
     cleanup();
     fixture!.restore();
     fixture = null;
-    const withAssets = open(makePerson("adult"), "/settings/voice", { wakeword: true });
-    await waitFor(() => expect(withAssets.getByRole("tab", { name: "This device" })).toBeTruthy());
-    expect(withAssets.getByRole("tab", { name: "Voice" })).toBeTruthy();
-    const device = open(makePerson("adult"), "/settings/voice?tab=device", { wakeword: true });
+    const withAssets = open(makePerson("adult"), "/settings/assistant", { wakeword: true });
+    await waitFor(() => expect(pageRow(withAssets, "This device")).toBeTruthy());
+    expect(pageRow(withAssets, "Voice")).toBeTruthy();
+    withAssets.unmount();
+    const device = open(makePerson("adult"), "/settings/assistant/this-device", { wakeword: true });
     expect(await device.findByRole("switch", { name: "Wake word listening" })).toBeTruthy();
   });
 
-  test("the Robot tab is an adult's or admin's and only with a paired robot", async () => {
-    const adult = open(makePerson("adult"), "/settings/voice", { robots: true });
-    await waitFor(() => expect(adult.getByRole("tab", { name: "Robot" })).toBeTruthy());
+  test("the Robot page is an adult's or admin's and only with a paired robot", async () => {
+    const adult = open(makePerson("adult"), "/settings/assistant", { robots: true });
+    await waitFor(() => expect(pageRow(adult, "Robot")).toBeTruthy());
     cleanup();
     fixture!.restore();
     fixture = null;
-    const teen = open(makePerson("teen"), "/settings/voice", { robots: true });
-    await waitFor(() => expect(teen.getByRole("heading", { level: 1, name: "Voice and robot" })).toBeTruthy());
-    expect(teen.queryByRole("tab", { name: "Robot" })).toBeNull();
+    const teen = open(makePerson("teen"), "/settings/assistant", { robots: true });
+    await waitFor(() => expect(pageRow(teen, "Voice")).toBeTruthy());
+    expect(pageRow(teen, "Robot")).toBeNull();
+    teen.unmount();
+    const direct = open(makePerson("teen"), "/settings/assistant/robot", { robots: true });
+    await waitFor(() => expect(where(direct)).toBe("/settings/assistant"));
   });
 });
 
@@ -422,12 +515,11 @@ describe("what the page asks for", () => {
     expect(fixture!.scopes.every((scope) => scope === "person:person-teen")).toBe(true);
     cleanup();
     fixture!.restore();
-    for (const page of ["household", "privacy", "media", "home-voice", "apps", "backups"]) {
+    for (const page of ["system", "people-safety/children", "people-safety/without-asking", "ai-media/videos", "ai-media/music", "connections/mail-calendar", "system/storage"]) {
       open(makePerson("owner"), `/settings/${page}`);
-      await waitFor(() => expect(fixture!.scopes.length).toBeGreaterThan(0));
-      expect(fixture!.scopes.some((scope) => scope.split("&")[0] === "household")).toBe(true);
-      // Privacy and safety also lists the viewer's own written approval rules, so it reads their scope too.
-      expect(fixture!.scopes.every((scope) => scope.split("&")[0] === "household" || (page === "privacy" && scope === "person:person-owner"))).toBe(true);
+      await waitFor(() => expect(fixture!.scopes.some((scope) => scope.split("&")[0] === "household")).toBe(true));
+      // What it may do without asking (and the connections page's own list) also lists the viewer's own written approval rules, so it reads their scope too.
+      expect(fixture!.scopes.every((scope) => scope.split("&")[0] === "household" || ((page === "people-safety/without-asking" || page === "connections/mail-calendar") && scope === "person:person-owner"))).toBe(true);
       expect(fixture!.requests.some((r) => /scope=person%3A(?!person-owner)/.test(r))).toBe(false);
       cleanup();
       fixture!.restore();
@@ -436,7 +528,7 @@ describe("what the page asks for", () => {
   });
 
   test("a #<key> deep link scrolls to the row and focuses its control", async () => {
-    open(makePerson("adult"), "/settings/chat?tab=general#chat.photo_uploads");
+    open(makePerson("adult"), "/settings/assistant/chat#chat.photo_uploads");
     await waitFor(() => {
       const row = document.body.querySelector('[data-setting-key="chat.photo_uploads"]');
       expect(row).toBeTruthy();
@@ -445,17 +537,17 @@ describe("what the page asks for", () => {
   });
 
   test("a search in the column lists matching rows under a section / card breadcrumb, and Escape clears it", async () => {
-    const view = open(makePerson("adult"), "/settings/chat?tab=general");
+    const view = open(makePerson("adult"), "/settings/assistant/chat");
     await waitFor(() => expect(view.getByText("Send photos in chat")).toBeTruthy());
     fireEvent.change(view.getByRole("searchbox", { name: "Search" }), { target: { value: "safe" } });
     await waitFor(() => expect(where(view)).toContain("q=safe"));
-    await waitFor(() => expect(view.getByText("Chat / Search")).toBeTruthy());
+    await waitFor(() => expect(view.getByText("Assistant / Search")).toBeTruthy());
     fireEvent.keyDown(view.getByRole("searchbox", { name: "Search" }), { key: "Escape" });
     await waitFor(() => expect(where(view)).not.toContain("q="));
   });
 
   test("a search with no match says so", async () => {
-    const view = open(makePerson("adult"), "/settings/chat?tab=general");
+    const view = open(makePerson("adult"), "/settings/assistant/chat");
     await waitFor(() => expect(view.getByText("Send photos in chat")).toBeTruthy());
     fireEvent.change(view.getByRole("searchbox", { name: "Search" }), { target: { value: "zzzz-nothing" } });
     await waitFor(() => expect(view.getByText("No settings match that search.")).toBeTruthy());
@@ -464,7 +556,7 @@ describe("what the page asks for", () => {
 
 describe("the rail on a settings route (RULES S1 and S3)", () => {
   test("the main navigation renders on /settings/chat at 1440px", async () => {
-    const view = open(makePerson("adult"), "/settings/chat?tab=general", {}, 1440);
+    const view = open(makePerson("adult"), "/settings/assistant/chat", {}, 1440);
     const rail = view.getByRole("navigation", { name: "Primary navigation" });
     expect(rail.className).toContain("w-[var(--rail-width,56px)]");
     for (const label of ["Home", "Library", "Family"]) await waitFor(() => expect(view.getByRole("link", { name: label })).toBeTruthy());
@@ -474,7 +566,7 @@ describe("the rail on a settings route (RULES S1 and S3)", () => {
   });
 
   test("at 390px the menu button opens the same destinations in a drawer", async () => {
-    const view = open(makePerson("adult"), "/settings/chat", {}, 390);
+    const view = open(makePerson("adult"), "/settings/assistant", {}, 390);
     expect(view.queryByRole("navigation", { name: "Primary navigation" })).toBeNull();
     fireEvent.click(await view.findByRole("button", { name: "Open menu" }));
     const drawer = await view.findByRole("dialog");
@@ -487,28 +579,28 @@ describe("the rail on a settings route (RULES S1 and S3)", () => {
 describe("old URLs through the route", () => {
   test("/settings?tab=household&section=ai as an admin replaces to Home settings AI", async () => {
     const view = open(makePerson("admin"), "/settings?tab=household&section=ai");
-    await waitFor(() => expect(where(view)).toBe("/settings/stack?tab=models"));
+    await waitFor(() => expect(where(view)).toBe("/settings/ai-media/models"));
   });
 
   test("/settings?tab=household as an adult opens the explanation with no household request", async () => {
     const view = open(makePerson("adult"), "/settings?tab=household&section=ai");
-    await waitFor(() => expect(where(view)).toBe("/settings/stack?tab=models"));
+    await waitFor(() => expect(where(view)).toBe("/settings/ai-media/models"));
     expect(await view.findByText("An owner or admin sets this.")).toBeTruthy();
     expect(fixture!.scopes).not.toContain("household");
   });
 
   test("an old search link names a group and lands at its first key", async () => {
     const view = open(makePerson("owner"), "/settings?tab=household&section=household.search");
-    await waitFor(() => expect(where(view)).toMatch(/^\/settings\/search\?tab=search#search\./));
+    await waitFor(() => expect(where(view)).toMatch(/^\/settings\/ai-media\/search#search\./));
   });
 
   test("/customize lands on Skills for an adult and on Chat settings for a child", async () => {
     const adult = open(makePerson("adult"), "/customize");
-    await waitFor(() => expect(where(adult)).toBe("/settings/chat?tab=skills"));
+    await waitFor(() => expect(where(adult)).toBe("/settings/assistant/skills"));
     cleanup();
     fixture!.restore();
     const child = open(makePerson("child"), "/customize");
-    await waitFor(() => expect(where(child)).toBe("/settings/chat"));
+    await waitFor(() => expect(where(child)).toBe("/settings/assistant/chat"));
   });
 });
 
@@ -537,11 +629,11 @@ describe("a package's own settings area", () => {
 
   test("while the app list is loading the page waits; once it answers without that area it goes to Account", async () => {
     const view = open(makePerson("adult"), "/settings/nonesuch", { apps: [] });
-    await waitFor(() => expect(where(view)).toContain("/settings/profile"));
+    await waitFor(() => expect(where(view)).toContain("/settings/account/profile"));
   });
 
   test("the rail selection and the way back are the app the area belongs to", () => {
     expect(activeAppHref("/settings/weather/places", { weather: "/apps/weather" })).toBe("/apps/weather");
-    expect(activeAppHref("/settings/chat?tab=general", { weather: "/apps/weather" })).toBe("/chat");
+    expect(activeAppHref("/settings/assistant/chat", { weather: "/apps/weather" })).toBe("/chat");
   });
 });

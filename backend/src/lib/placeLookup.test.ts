@@ -5,14 +5,24 @@ import { db } from "@/db";
 import { placeLandmarks, people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { createDevice } from "@/lib/devices";
-import { setValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { resetDb } from "../../tests/reset-db";
 import { acceptSurveyFrame, finishSurvey, __resetSurveysForTests, __setSurveyDepsForTests, type SeenBox } from "@/lib/placeSurvey";
 import { buildQuery, guessFromRows, maskBoxes, mergeReadIntoThings, parseReadAnswer, queueLookups, sanitizeField, webSearchAllowed, __setPlaceLookupDepsForTests } from "@/lib/placeLookup";
-import { listPlaces, recordSighting, type SurveyThing } from "@/lib/placeMemory";
+import { createPlace, listPlaces, recordSighting, rememberedBearing, type SurveyThing } from "@/lib/placeMemory";
 import { acquireTurnLease, __resetTurnActivityForTests } from "@/lib/turnActivity";
 
 const START = Date.parse("2026-12-15T10:00:00.000Z");
+
+test("find sightings reuse encrypted place landmarks and advance their clock stamp", () => {
+  const now = new Date(START).toISOString();
+  const placeId = createPlace({ name: "Study", views: [], things: [{ label: "TV", class: "object", bearing_deg: 42 }], now });
+  expect(rememberedBearing(placeId, "tv")).toBe(42);
+  const later = new Date(START + 60_000).toISOString();
+  const counts = recordSighting(placeId, { views: [], things: [{ label: "tv", class: "object", bearing_deg: -30 }] }, later, { offsetDeg: 0, looked: [-30], onlyLabels: ["tv"] });
+  expect(rememberedBearing(placeId, "TV")).toBe(-30);
+  expect(listPlaces().find((place) => place.id === placeId)?.things[0]).toMatchObject({ label: "tv", times_seen: 2, last_seen_at: later });
+});
 
 let personId = "";
 
@@ -149,7 +159,9 @@ test("a survey frame masks person and screen boxes before the vision role reads 
 
 test("finishSurvey queues lookups that use only sanitized words and store a guess", async () => {
   const admin = { id: "admin-1", role: "admin" } as never;
-  setValue(admin, "household", "search.searxng_url", "http://127.0.0.1:8080");
+  setHouseholdSettingValue("search.searxng_url", "http://127.0.0.1:8080");
+  setHouseholdSettingValue("search.source_mode.web", "mix");
+  expect(webSearchAllowed()).toBe(true);
   const queries: string[] = [];
   __setSurveyDepsForTests({
     async look(): Promise<{ objects: SeenBox[] }> {
@@ -173,10 +185,16 @@ test("finishSurvey queues lookups that use only sanitized words and store a gues
       return { text: "1. Bambu Lab (https://example.com/bambu)", rows: [{ title: "Bambu Lab", url: "https://example.com/bambu" }] };
     },
   });
-  const outcome = await acceptSurveyFrame({ deviceId: "dev-2", surveyId: "sv-2", jpeg: await frame(), yawDeg: 0, pitchDeg: 0, light: "bright" });
-  expect(outcome.ok).toBe(true);
-  const finished = await finishSurvey({ deviceId: "dev-2", surveyId: "sv-2", now: new Date(START).toISOString() });
-  expect(finished.ok).toBe(true);
+  let finished: Awaited<ReturnType<typeof finishSurvey>> | undefined;
+  for (const surveyId of ["sv-2a", "sv-2b"]) {
+    for (const yawDeg of [0, 45, 90]) {
+      const outcome = await acceptSurveyFrame({ deviceId: "dev-2", surveyId, jpeg: await frame(), yawDeg, pitchDeg: 0, light: "bright" });
+      expect(outcome.ok).toBe(true);
+    }
+    finished = await finishSurvey({ deviceId: "dev-2", surveyId, now: new Date(START).toISOString() });
+    expect(finished.ok).toBe(true);
+  }
+  if (!finished?.ok) throw new Error("The second survey did not finish.");
   const { __drainBackgroundWorkForTests } = await import("@/lib/backgroundWork");
   await __drainBackgroundWorkForTests();
   // At most three lookups per survey, one ever per thing.

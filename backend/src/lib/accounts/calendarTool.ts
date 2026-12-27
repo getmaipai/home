@@ -186,6 +186,20 @@ function isoDay(d: Date): string {
 function isoLocal(d: Date): string {
   return `${isoDay(d)}T${d.toTimeString().slice(0, 8)}`;
 }
+/** "Wed" for a local date, so the model never has to guess the weekday of a bare date. */
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+function weekdayOf(d: Date): string {
+  return WEEKDAY[d.getDay()] ?? "";
+}
+/** Local midnight instant of a YYYY-MM-DD day (a date-only string would be read as UTC). */
+function localDayMs(day: string): number {
+  const d = new Date(`${day.slice(0, 10)}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? Date.parse(day) : d.getTime();
+}
+/** Full ISO instant of local midnight of a YYYY-MM-DD day, for session bounds that must not be date-only. */
+function isoLocalMidnight(day: string): string {
+  return isoLocal(new Date(localDayMs(day)));
+}
 
 /** Compare calendar values by their parsed instant, including zone-less local times. */
 function sameCalendarTime(a: string, b: string): boolean {
@@ -194,14 +208,21 @@ function sameCalendarTime(a: string, b: string): boolean {
 
 /** "2026-12-09 14:00-15:00" from two ISO strings (same-day spans drop the second date), local time, minute precision. */
 function span(start: string, end: string): string {
+  // A date-only value is read as local midnight, not UTC, so an all-day event never shows the previous evening.
   const show = (iso: string): string => {
-    const d = new Date(iso);
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+    const d = dateOnly ? new Date(`${iso}T00:00:00`) : new Date(iso);
     if (Number.isNaN(d.getTime())) return iso.slice(0, 16).replace("T", " ");
-    return `${isoDay(d)} ${d.toTimeString().slice(0, 5)}`;
+    const time = d.toTimeString().slice(0, 5);
+    return dateOnly && time === "00:00"
+      ? `${weekdayOf(d)} ${isoDay(d)}`
+      : `${weekdayOf(d)} ${isoDay(d)} ${time}`;
   };
   const left = show(start);
   const right = show(end);
-  return left.slice(0, 10) === right.slice(0, 10) ? `${left}-${right.slice(11)}` : `${left}-${right}`;
+  // "Wed 2026-12-09 14:00": the weekday prefix is four characters plus a space before the date.
+  const timeAt = (value: string): string => value.slice(value.indexOf(" ", 4) + 1);
+  return left.slice(5, 15) === right.slice(5, 15) ? `${left}-${timeAt(right)}` : `${left}-${right}`;
 }
 
 function verb(): LinkedAccountVerb { return "calendar_read"; }
@@ -321,8 +342,8 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         const today = isoDay(now());
         const from = input.from ?? today;
         const to = input.to ?? isoDay(new Date(now().getTime() + 14 * 86_400_000));
-        const fromMs = Date.parse(`${from}T00:00:00`);
-        const toMs = Date.parse(`${to}T00:00:00`);
+        const fromMs = localDayMs(from);
+        const toMs = localDayMs(to);
         if (Number.isNaN(fromMs) || Number.isNaN(toMs) || toMs - fromMs > MAX_SPAN_DAYS * 86_400_000) {
           return done(fail(callId, "That date range is too wide. Ask for up to two months at a time.", "bad_arguments", "rejected", safeAction), false, 0);
         }
@@ -338,10 +359,19 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
           });
           const taint = runTaint([{ source: "account" }], deps.conversationTaint);
           if (slots.length === 0) return done(success(callId, "No free time in that window.", safeAction, { rows: [], taint }), true, 0);
-          const slotLines = slots.slice(0, FREE_SLOT_LIMIT).map((slot) => `${slot.start.slice(0, 10)} ${slot.start.slice(11, 16)}-${slot.end.slice(11, 16)}`);
+          const slotLines = slots.slice(0, FREE_SLOT_LIMIT).map((slot) => {
+            const day = new Date(`${slot.start.slice(0, 10)}T00:00:00`);
+            return `${weekdayOf(day)} ${slot.start.slice(0, 10)} ${slot.start.slice(11, 16)}-${slot.end.slice(11, 16)}`;
+          });
           return done(success(callId, slotLines.join("\n"), safeAction, { rows: slots, taint }), true, slots.length);
         }
-        const found = (await session.list({ from, to })).slice(0, EVENT_LIMIT);
+        // `to` is inclusive: the window ends at the start of the day after it. Full ISO instants of local
+        // midnight, since a date-only bound would be read as UTC; free keeps its own next-day handling.
+        // Calendar day, not a fixed millisecond span: a fall-back day is 25 hours long.
+        const nextDay = new Date(localDayMs(to));
+        nextDay.setDate(nextDay.getDate() + 1);
+        const endDay = isoDay(nextDay);
+        const found = (await session.list({ from: isoLocalMidnight(from), to: isoLocalMidnight(endDay) })).slice(0, EVENT_LIMIT);
         // Every fresh list replaces the short-id map, so stale ids can never aim at an old event.
         const fresh = new Map<string, CalendarEvent>();
         for (const [index, event] of found.entries()) fresh.set(`e${index + 1}`, event);
@@ -351,7 +381,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         if (found.length === 0) return done(success(callId, "Nothing scheduled in that time.", safeAction, { rows: [], taint }), true, 0);
         const lines = found.map((event, index) => [
           `e${index + 1}`,
-          event.allDay ? isoDay(new Date(event.start)) : span(event.start, event.end),
+          span(event.start, event.end),
           cell(redactor, event.title),
           cell(redactor, event.location ?? ""),
         ].join(" | "));
@@ -490,7 +520,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         const startIso = input.start;
         const endIso = input.end ?? (allDay ? startIso.slice(0, 10) : isoLocal(new Date(new Date(startIso).getTime() + 3_600_000)));
         const op: CalendarOp = { kind: "add", input: { calendar: calendarId, title: input.title, start: startIso, end: endIso, allDay, ...(input.location === undefined ? {} : { location: input.location }) } };
-        const prompt = `Add "${cell(redactor, input.title)}" on ${startIso} to ${endIso} in ${nameOf(calendarId)}?`;
+        const prompt = `Add "${cell(redactor, input.title)}" on ${span(startIso, endIso)} in ${nameOf(calendarId)}?`;
         return await performWrite(op, sharedFor(calendarId), undefined, prompt);
       }
 
@@ -510,7 +540,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       if (input.action === "change") {
         if (Object.keys(patch).length === 0) return done(fail(callId, "What should I change? Pass a title, start, end, all_day or location.", "bad_arguments", "rejected", safeAction), false, 0);
         const op: CalendarOp = { kind: "change", ref, patch };
-        const prompt = `Change "${cell(redactor, current.title)}" (${cell(redactor, current.start)}) : ${Object.keys(patch).join(", ")}?`;
+        const prompt = `Change "${cell(redactor, current.title)}" (${cell(redactor, span(current.start, current.end))}) : ${Object.keys(patch).join(", ")}?`;
         return await performWrite(op, shared, ref, prompt);
       }
       const op: CalendarOp = { kind: "remove", ref };

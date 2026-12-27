@@ -43,7 +43,7 @@
       "help": "How often Home checks enabled news feeds. At least 900 seconds.",
       "level": "advanced",
       "secret": false,
-      "lives_in": "household.news",
+      "lives_in": "household.news_advanced",
       "honoured_by": [
         "home"
       ]
@@ -60,7 +60,7 @@
       "help": "How long Home keeps news items and stories.",
       "level": "advanced",
       "secret": false,
-      "lives_in": "household.news",
+      "lives_in": "household.news_advanced",
       "honoured_by": [
         "home"
       ]
@@ -74,7 +74,7 @@
       "help": "Turn the household news shelf on or off.",
       "level": "advanced",
       "secret": false,
-      "lives_in": "household.news",
+      "lives_in": "household.news_advanced",
       "honoured_by": [
         "home"
       ]
@@ -184,7 +184,7 @@
       },
       "level": "advanced",
       "secret": false,
-      "lives_in": "household.news",
+      "lives_in": "household.news_advanced",
       "honoured_by": [
         "home"
       ]
@@ -201,7 +201,7 @@
       },
       "level": "advanced",
       "secret": false,
-      "lives_in": "household.news",
+      "lives_in": "household.news_advanced",
       "honoured_by": [
         "home"
       ]
@@ -218,7 +218,7 @@
       },
       "level": "advanced",
       "secret": false,
-      "lives_in": "household.news",
+      "lives_in": "household.news_advanced",
       "honoured_by": [
         "home"
       ]
@@ -576,6 +576,11 @@
                 "unavailable_note": "A dash means the list is not offered to that user type, so it can never appear for them.",
                 "save_error": "That change was not saved. Check your connection, then tick the box again."
               }
+            },
+            {
+              "label": "News shelf details",
+              "group": "household.news_advanced",
+              "scope": "household"
             }
           ]
         }

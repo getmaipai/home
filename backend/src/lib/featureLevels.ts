@@ -1,6 +1,6 @@
 // MODES-DEFAULTS-01: the level a feature runs at when nobody names one comes from the Stack's feature record, and from nowhere else.
 // Pictures and video used to keep a household setting for this (`generation.picture_tier`, `generation.video_tier`, "Level when nobody says").
-// That is gone: a feature's level is Standard, or whatever an admin pinned it to (Settings, Stack, Models, Modes, or the Stack's own page).
+// That is gone: a feature's level is Standard, or whatever an admin pinned it to (Settings, AI and media, AI and models, Modes, or the Stack's own page).
 // This file is a small in-memory copy of the Stack's answer (refreshed every 30 seconds and after a change made through Home), the same shape as
 // lib/stackChoiceSnapshot.ts: a cache, never a store. While the Stack cannot be read the last known level stays, and before the first answer it is Standard.
 // The one-time move of an old household value to a Stack pin lives here too (retried each start until the Stack answers).

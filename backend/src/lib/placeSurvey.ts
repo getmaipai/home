@@ -5,10 +5,13 @@
 import { getStackClient } from "@/lib/stackEngine";
 import sharp from "sharp";
 import { activeTurnCount } from "@/lib/turnActivity";
-import { createPlace, listPlaces, matchSurvey, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { ACCEPT_SCORE, rankPlaces } from "@/lib/placeMatch";
 import { noteFinishedSurvey } from "@/lib/placeRoom";
 import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings, type ReadThing } from "@/lib/placeLookup";
 import type { ThingClass } from "@/lib/placeMatch";
+import { canonicalPlaceLabel, fixedFirstLabels } from "@/lib/placeLabels";
+import { setRobotBearingOffset } from "@/lib/findAim";
 
 /** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
 export const PLACE_MODEL_ID = "image-tool-dinov2-base";
@@ -44,11 +47,17 @@ interface Pending {
   expiresAt: number;
 }
 const open = new Map<string, Pending>();
+const candidates = new Map<string, Pending>();
+const CANDIDATE_TTL_MS = 24 * 60 * 60_000;
 
 export function __resetSurveysForTests(): void {
   open.clear();
+  candidates.clear();
   depsForTests = null;
 }
+
+/** A person's room name resolves any waiting first-survey candidate immediately. */
+export function clearPlaceCandidate(deviceId: string): void { candidates.delete(deviceId); }
 
 let depsForTests: SurveyDeps | null = null;
 /** Test seam: a survey without a Stack. */
@@ -62,12 +71,17 @@ function classOf(label: string): ThingClass {
   return "object";
 }
 
+function classForCanonicalLabel(label: string): ThingClass {
+  return classOf(canonicalPlaceLabel(label));
+}
+
 function boxesOf(things: SurveyThing[]): Map<string, number[]> {
   return new Map(things.flatMap((thing) => (thing.box ? [[`${thing.label}||`, thing.box] as [string, number[]]] : [])));
 }
 
 function sweepOld(now: number): void {
   for (const [key, one] of open) if (one.expiresAt <= now) open.delete(key);
+  for (const [deviceId, one] of candidates) if (one.expiresAt <= now) candidates.delete(deviceId);
 }
 
 /** One glance can look like any room; two that agree are enough for the robot to stop looking. */
@@ -113,7 +127,7 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   if (!print) return { ok: false, code: "stack_unavailable", error: "The Stack could not fingerprint this picture. Check that the Look part is installed, then survey again." };
   const things: SurveyThing[] = found
     .filter((one) => one.label !== "person")
-    .map((one) => ({ label: one.label, class: classOf(one.label), bearing_deg: input.yawDeg + ((one.box[0]! + one.box[2]!) / 2 - 0.5) * HFOV_DEG, score: one.score, box: one.box }));
+    .map((one) => ({ label: canonicalPlaceLabel(one.label), class: classForCanonicalLabel(one.label), bearing_deg: input.yawDeg + ((one.box[0]! + one.box[2]!) / 2 - 0.5) * HFOV_DEG, score: one.score, box: one.box }));
   const entry: Pending = existing ?? { deviceId: input.deviceId, views: [], things: [], expiresAt: now + SURVEY_TTL_MS };
   entry.views.push({ yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, light: input.light, model_id: print.model_id, model_sha256: print.model_sha256, vector: print.vector });
   for (const thing of things) {
@@ -128,7 +142,7 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
 
 /** The robot names the room from the things that make it its own. A person can rename it. */
 export function nameFor(things: SurveyThing[]): string {
-  const labels = [...new Set(things.filter((one) => one.class === "object").map((one) => one.label))].slice(0, 2);
+  const labels = fixedFirstLabels(things.filter((one) => one.class === "object").map((one) => one.label)).slice(0, 2);
   if (labels.length === 0) return "A new room";
   return `The room with the ${labels.join(" and the ")}`;
 }
@@ -143,9 +157,15 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   open.delete(key);
   if (!pending || pending.views.length === 0) return { ok: false, code: "no_frames", error: "This survey has no pictures. Post at least one picture before finishing." };
   const survey: Survey = { views: pending.views, things: pending.things };
+  const nowMs = Date.now();
+  for (const [deviceId, candidate] of candidates) if (candidate.expiresAt <= nowMs) candidates.delete(deviceId);
+  if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
   const match = matchSurvey(survey);
   if (match.verdict === "known" && match.placeId) {
+    candidates.delete(input.deviceId);
     const counts = recordSighting(match.placeId, survey, input.now);
+    setRobotBearingOffset(input.deviceId, counts.offsetDeg);
+    if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
     // PLACE-05 step 2: queue the after-survey lookups in the background; the response below is never delayed by them.
     queueLookups(match.placeId, pending.things);
     // PLACE-04: this robot is in that place from now on, so its next turn knows where it stands.
@@ -153,14 +173,40 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
     return { ok: true, verdict: "known", place_id: match.placeId, place_name: nameOf(match.placeId), ...counts, repeated: noted.repeated };
   }
   if (match.verdict === "unsure") {
+    if (match.placeId) candidates.delete(input.deviceId);
     const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "unsure", placeId: match.placeId, placeName: match.placeId ? nameOf(match.placeId) : null, seenAgain: 0, added: 0, dropped: 0, survey });
     return { ok: true, verdict: "unsure", place_id: match.placeId, place_name: match.placeId ? nameOf(match.placeId) : null, seen_again: 0, added: 0, dropped: 0, repeated: noted.repeated };
   }
-  const id = createPlace({ name: nameFor(survey.things), views: survey.views, things: survey.things, now: input.now });
+  if (survey.views.length < 3) {
+    const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "unsure", placeId: null, placeName: null, seenAgain: 0, added: 0, dropped: 0, survey });
+    return { ok: true, verdict: "unsure", place_id: null, place_name: null, seen_again: 0, added: 0, dropped: 0, repeated: noted.repeated };
+  }
+  const previous = candidates.get(input.deviceId);
+  const sameModel = !!previous && previous.views.length > 0 && previous.views.every((view) => survey.views.every((next) => next.model_sha256 === view.model_sha256));
+  const agreement = previous && sameModel ? rankPlaces(
+    { views: survey.views.map((view) => view.vector), things: survey.things.map((thing) => ({ label: thing.label, class: thing.class, bearing_deg: thing.bearing_deg, brand: thing.brand ?? null })), yaws: survey.views.map((view) => view.yaw_deg) },
+    [{ id: "pending", views: previous.views.map((view) => view.vector), things: previous.things.map((thing, index) => ({ id: `pending-${index}`, label: thing.label, class: thing.class, bearing_deg: thing.bearing_deg, brand: thing.brand ?? null, stability: 1, distinctiveness: 1, times_seen: 1, times_missed: 0 })) }],
+  )[0]?.score ?? 0 : 0;
+  if (!previous || !sameModel || agreement < ACCEPT_SCORE) {
+    candidates.set(input.deviceId, { ...pending, expiresAt: nowMs + CANDIDATE_TTL_MS });
+    const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "unsure", placeId: null, placeName: null, seenAgain: 0, added: 0, dropped: 0, survey });
+    return { ok: true, verdict: "unsure", place_id: null, place_name: null, seen_again: 0, added: 0, dropped: 0, repeated: noted.repeated };
+  }
+  candidates.delete(input.deviceId);
+  const combined: Survey = {
+    views: [...previous.views, ...survey.views],
+    things: [...previous.things],
+  };
+  for (const thing of survey.things) {
+    if (!combined.things.some((one) => one.class === thing.class && canonicalPlaceLabel(one.label) === canonicalPlaceLabel(thing.label) && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG)) combined.things.push(thing);
+  }
+  const id = createPlace({ name: nameFor(combined.things), views: combined.views, things: combined.things, now: input.now });
+  if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
   // PLACE-05 step 2: a new place gets its lookups queued too, once its records exist.
-  queueLookups(id, pending.things);
-  const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "new", placeId: id, placeName: nameOf(id), seenAgain: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0, survey });
-  return { ok: true, verdict: "new", place_id: id, place_name: nameOf(id), seen_again: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0, repeated: noted.repeated };
+  queueLookups(id, combined.things);
+  const added = combined.things.filter((one) => one.class === "object").length;
+  const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "new", placeId: id, placeName: nameOf(id), seenAgain: 0, added, dropped: 0, survey: combined });
+  return { ok: true, verdict: "new", place_id: id, place_name: nameOf(id), seen_again: 0, added, dropped: 0, repeated: noted.repeated };
 }
 
 function nameOf(placeId: string): string | null {

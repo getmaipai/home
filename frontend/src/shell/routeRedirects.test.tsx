@@ -58,7 +58,7 @@ describe("route redirects", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(document.querySelector('[data-testid="location"]')?.textContent).toBe("/settings/data?tab=data");
+    expect(document.querySelector('[data-testid="location"]')?.textContent).toBe("/settings/privacy-memory/memories");
   });
 
   test("/memories (the other spelling) redirects the same way", () => {
@@ -71,7 +71,7 @@ describe("route redirects", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(document.querySelector('[data-testid="location"]')?.textContent).toBe("/settings/data?tab=data");
+    expect(document.querySelector('[data-testid="location"]')?.textContent).toBe("/settings/privacy-memory/memories");
   });
 
   // Chat's "memory updated" chip and the header search's memory results
@@ -88,6 +88,6 @@ describe("route redirects", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(document.querySelector('[data-testid="location"]')?.textContent).toBe("/settings/data?tab=data&ids=mem-1%2Cmem-2");
+    expect(document.querySelector('[data-testid="location"]')?.textContent).toBe("/settings/privacy-memory/memories?ids=mem-1%2Cmem-2");
   });
 });

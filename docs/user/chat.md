@@ -45,6 +45,8 @@ Some answers include small numbered markers such as **[1]** in the reply. Tap a 
 
 Open **Settings**, **Chat and AI**, then the **Skills** tab to see the skills MaiPai has, like the weather, timers and reminders. Each one says **Used in chat** when MaiPai can use it in your chats today. Skills added to your home from the MaiPai Catalog show up under **Added to this home**. Children do not have this section.
 
+A skill you write can use another one: put `@` and its name in the instructions, with dashes for spaces, such as `@calm-tone`. MaiPai then reads both. It only reads skills the person asking may use. If there is no skill by that name, saving tells you so.
+
 ## Save a draft
 
 If you type in a saved chat and leave before sending, Chat keeps your draft on this device. Open that chat again and choose **Restore** to put the text back, or **Discard** to remove it. Sending the message clears the draft. Drafts are not saved in Incognito.

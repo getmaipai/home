@@ -17,7 +17,7 @@ Never write sleep loops for a landing; use `bash scripts/land.sh wait` or `bash 
 The lander and watcher run from copies of `scripts/lander.sh` and `scripts/watcher.sh` taken from `origin/main` into `data-scratch/pipeline-bin/` and replace themselves between runs, so landing a change to them updates the daemons without touching the main checkout.
 Use `bash scripts/pipeline.sh install-service --load` only when Jesse approves enabling the reboot-resilient LaunchAgents; `bash scripts/land.sh --queue-anyway` explicitly queues while the lander is stopped, and safety-surface changes receive backend and frontend sharded tests before landing.
 `bash scripts/pin.sh commons <pkg>-vX.Y.Z | stack <sha> | bot <version>` edits every file a pin lives in, reinstalls, commits and lands it.
-A landing names the backlog items it finishes (`bash scripts/land.sh --done ITEM-01`) and never edits `docs/BACKLOG.md` checkboxes or generated files by hand; the lander writes both.
+A landing names the backlog items it finishes (`bash scripts/land.sh --done ITEM-01`) and never edits `docs/BACKLOG.md` checkboxes or generated files by hand; the lander writes both. Add a row with `bun scripts/backlogIds.ts add <AFTER-ID> "<row>"`, never with `sed`: it refuses a missing anchor or a repeated id, and `check.sh` fails on a repeated id.
 Lint: `tsc --noEmit` (backend); `tsc --noEmit && eslint .` (frontend). `bash scripts/check.sh --docs` for docs-only changes,
 `--pre` for the cheap preflight, plain `check.sh` for the full gate (it takes the machine-wide lock; never hand-roll a wait).
 
@@ -29,6 +29,7 @@ The whole delivery path (preview, land, watcher, ship, recovery) is documented i
 
 ## Benches
 
+- Behavior check (OPS-11): `bash scripts/behavior-check.sh run-now` runs one real turn per write kind on a private Home with demo data, against the Stack's pinned chat model, and checks that the write happened and the reply tells the truth about it. It reports what passed last time and fails now; results are in `data-scratch/behavior/`. `status` shows the last result; `install-service --load` schedules it at 05:00.
 - Write-claim check against a throwaway hub: `cd backend && bun run scripts/bench/writeClaimBench.ts --base http://127.0.0.1:<throwaway-hub-port>`
 - Real coding-agent run (on demand, outside the gate): `cd backend && bun run scripts/code-real-run.ts --base http://localhost:<port> --token-file <path>`. It makes a failing TypeScript project inside the signed-in person's admitted coding projects folder, drives a Code session, and records its report under `data-scratch/runs/`. The project folder is deleted at the end; pass `--keep` to retain it.
 

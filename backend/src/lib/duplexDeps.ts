@@ -27,15 +27,21 @@ import { evaluateReply } from "@/lib/safety";
 import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
+import { currentPlace } from "@/lib/placeRoom";
+import { rememberedBearing, recordSighting } from "@/lib/placeMemory";
+import { waitForFindPicture, robotBearingOffset } from "@/lib/findAim";
+import { findThing, parseFindTarget, type Geometry } from "@/lib/findThing";
+import { recognize, type RecognizeDeps } from "@/lib/perception/recognize";
+import { randomSuffix } from "@/lib/id";
 import { robotLookToWake } from "@/lib/robotLook";
-import { askForPicture, onSlowLook, robotVisionMode } from "@/lib/robotVision";
+import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
 import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
 import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
-import { isSleepRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
+import { isSleepRequest, isVisualSeekRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
 import { replyMoodFor, robotCue } from "@/lib/robotAddressedCue";
 import { unheardLineFor } from "@/lib/unheardLine";
 import { closingLineFor, isClosingTurn } from "@/lib/closingLine";
@@ -162,9 +168,46 @@ export function partnerNameFor(actor: PersonRow): string {
   return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
 }
 
-export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge } = {}): DuplexDeps {
+export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"] } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
+  let geometry: Geometry | undefined;
+  const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null => {
+    const target = parseFindTarget(request);
+    if (!geometry || robotVisionMode(robotDeviceId) === "none" || !target) return null;
+    const current = currentPlace(robotDeviceId);
+    const offset = robotBearingOffset(robotDeviceId);
+    const remembered = current ? rememberedBearing(current.placeId, target) : null;
+    let pose: import("@/lib/findThing").Pose | undefined;
+    const sourceId = `source-robot-${robotDeviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
+    return findThing(target, {
+      geometry,
+      aim: async (aim) => {
+        const aimId = `aim-${randomSuffix(12)}`;
+        const waiting = waitForFindPicture(robotDeviceId, aimId, 15_000);
+        move({ type: "command", name: "aim", command_id: "aim", aim_id: aimId, ...(aim.yaw_deg !== undefined ? { yaw_deg: aim.yaw_deg } : {}), ...(aim.pitch_deg !== undefined ? { pitch_deg: aim.pitch_deg } : {}), max_deg_per_s: aim.max_deg_per_s, hold_s: aim.hold_s });
+        const result = await waiting;
+        if ("jpeg" in result) pose = result.pose;
+        return result;
+      },
+      detect: async (jpeg) => {
+        const result = await recognize({ source_id: sourceId, media: { kind: "inline" }, context: { surface: "robot", asker_id: actor.id, want: ["find"], deadline_ms: 2500, learn: false }, find: { queries: [target] } }, jpeg, {
+          geometry, pose,
+          // Pose is added by the one-shot route result to each AimResult, then copied into this per-call closure below.
+          look: opts.look,
+        });
+        return result.objects.flatMap((object) => object.box.length === 4 ? [{ label: object.label, score: object.score, box: object.box as [number, number, number, number] }] : []);
+      },
+      say,
+      shouldStop,
+      now: Date.now,
+      remembered: () => remembered === null ? null : remembered - offset,
+      sighted: ({ bearing_deg, looked_deg }) => {
+        if (!current) return;
+        recordSighting(current.placeId, { views: [], things: bearing_deg === null ? [] : [{ label: target, class: "object", bearing_deg, box: null }] }, new Date().toISOString(), { offsetDeg: offset, looked: looked_deg, onlyLabels: [target] });
+      },
+    }).then((result) => result.line);
+  } : undefined;
   const speech = makeTranscriber();
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;
@@ -586,7 +629,20 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       const entry = whoByLine.get(text.trim());
       whoByLine.delete(text.trim());
       const who = entry && Date.now() - entry.at <= WHO_HOLD_MS ? entry.who : undefined;
-      const heldResult = await takeHeld(text, options?.offerId, who?.speakerEvidence.level === "confirmed");
+      const visualSeek = !!robotDeviceId && isVisualSeekRequest(text);
+      if (visualSeek && robotDeviceId) {
+        markRobotSeek(robotDeviceId);
+        const seeking = runLookNow(robotDeviceId, VISUAL_SEEK_WAIT_MS);
+        await Promise.race([seeking.then(() => {}, () => {}), slow]);
+        if (filler !== null) {
+          const line = filler;
+          filler = null;
+          started = true;
+          yield line;
+        }
+        await seeking;
+      }
+      const heldResult = await takeHeld(text, options?.offerId, visualSeek || who?.speakerEvidence.level === "confirmed");
       const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
@@ -727,6 +783,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
+    ...(searchTarget ? { searchTarget, setGeometry: (value: Geometry) => { geometry = value; } } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }

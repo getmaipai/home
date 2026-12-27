@@ -1140,9 +1140,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const lease = trackFamilyTurn(trackChatTurn(actor.id, acquireTurnLease()));
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
-    // A stopped or discarded turn's waiter (waitFor() in runMachine) leaves on the abort while a node may still be running. XState throws an
-    // error nobody observes as an uncaught exception, which ends the whole hub, so this observer stays for the machine's whole life. A
-    // failure before the abort still reaches the waiter as before; one after it belongs to a turn that is already over.
+// Keep a lifetime error observer so XState cannot rethrow a late failure globally; the waiter still receives in-turn errors.
     machineActor.subscribe({ error: (error) => { if (abortSignal.aborted && !state.speculation) console.warn(`[turn] a node failed after the turn was stopped: ${error instanceof Error ? error.name : "unknown"}`); } });
     // Answering the stop-asking offer is the whole turn: no model or tool runs for it.
     if (!approvalOfferReply && !captureDecision && !helperAnswered) machineActor.start();

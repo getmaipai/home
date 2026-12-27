@@ -23,13 +23,16 @@ describe("view scores", () => {
     expect(sweepScore([unit(1, 1)], known)).toBeCloseTo(Math.SQRT1_2);
     expect(sweepScore([], known)).toBe(0);
   });
+  test("a sweep uses the better half of its looks", () => {
+    expect(sweepScore([[1, 0], [1, 0], [0, 1], [0, 1]], [[1, 0]])).toBe(1);
+  });
 });
 
 describe("landmark confirmation", () => {
   test("a stable distinctive thing counts more than a weak one", () => {
-    const place = [thing("hutch", 40, { stability: 1, distinctiveness: 1 }), thing("couch", -90, { stability: 0.2, distinctiveness: 0.2 })];
-    expect(landmarkScore([seen("hutch", 45)], place)).toBeGreaterThan(0.9);
-    expect(landmarkScore([seen("couch", -90)], place)).toBeLessThan(0.1);
+    const place = [thing("door", 40, { stability: 1, distinctiveness: 1 }), thing("mouse", -90, { stability: 0.2, distinctiveness: 0.2 })];
+    expect(landmarkScore([seen("door", 45)], place)).toBeGreaterThan(0.9);
+    expect(landmarkScore([seen("mouse", -90)], place)).toBeLessThan(0.1);
   });
   test("a thing at the wrong bearing or with another brand does not match", () => {
     const place = [thing("tv", 0, { brand: "Samsung", stability: 1, distinctiveness: 1 })];
@@ -44,6 +47,9 @@ describe("landmark confirmation", () => {
     expect(landmarkScore([seen("tv", 0, { class: "screen" })], [thing("tv", 0, { class: "screen" })])).toBeNull();
     expect(landmarkScore([seen("dog", 0, { class: "pet" })], [thing("dog", 0, { class: "pet" })])).toBeNull();
     expect(landmarkScore([], [])).toBeNull();
+  });
+  test("windows are stable counted landmarks", () => {
+    expect(landmarkScore([seen("window", 0, { class: "window" })], [thing("window", 0, { class: "window", stability: 1, distinctiveness: 1 })])).toBe(1);
   });
 });
 
@@ -82,12 +88,21 @@ describe("ranking and deciding", () => {
   test("no places is an empty ranking", () => {
     expect(rankPlaces({ views: [unit(1, 0, 0)], things: [] }, [])).toEqual([]);
   });
+  test("recognizes canonical thing names and weights fixed, furniture, and movable things", () => {
+    expect(landmarkScore([seen("MacBook", 0)], [thing("laptop", 0, { stability: 1, distinctiveness: 1 })])).toBe(1);
+    const remembered = [thing("door", 0, { stability: 1, distinctiveness: 1 }), thing("chair", 90, { stability: 1, distinctiveness: 1 }), thing("mouse", 180, { stability: 1, distinctiveness: 1 })];
+    const score = landmarkScore([seen("door", 0), seen("mouse", 180)], remembered)!;
+    expect(score).toBeCloseTo(1.1 / 1.5);
+  });
   test("known only above the accept score with a clear lead; unsure on a tie; new below", () => {
     expect(decide([{ id: "a", score: 0.85 }, { id: "b", score: 0.3 }])).toEqual({ verdict: "known", id: "a" });
     expect(decide([{ id: "a", score: 0.85 }, { id: "b", score: 0.8 }])).toEqual({ verdict: "unsure", id: "a" });
     expect(decide([{ id: "a", score: 0.4 }])).toEqual({ verdict: "new", id: null });
     expect(decide([])).toEqual({ verdict: "new", id: null });
     expect(decide([{ id: "a", score: 0.7 }])).toEqual({ verdict: "known", id: "a" });
+    expect(decide([{ id: "a", score: 0.6 }])).toEqual({ verdict: "known", id: "a" });
+    expect(decide([{ id: "a", score: 0.5 }])).toEqual({ verdict: "unsure", id: "a" });
+    expect(decide([{ id: "a", score: 0.44 }])).toEqual({ verdict: "new", id: null });
   });
 });
 

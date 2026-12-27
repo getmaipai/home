@@ -831,7 +831,7 @@ describe("next Manage routes", () => {
 // PageHeaderLayout: no slim title bar, the shell's column title is the
 // page's heading, and `/settings` itself replaces to Account.
 describe("Routes settings areas", () => {
-  test.each(["/settings/profile?tab=profile", "/settings"]) ("%s draws the settings shell with no page-header title", async (path) => {
+  test.each(["/settings/account/profile", "/settings"]) ("%s draws the settings shell with no page-header title", async (path) => {
     const fixture = mockHome();
     try {
       const view = renderWithQueryClient(

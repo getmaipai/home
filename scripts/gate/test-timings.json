@@ -779,7 +779,7 @@
   "src/apps/settings/RoutingStatsSection.test.tsx": 0.01,
   "src/apps/settings/SafetyChangesSection.test.tsx": 0.01,
   "src/apps/settings/SignInSecretSection.test.tsx": 0.03,
-  "src/apps/settings/stack/StackBrowserTab.test.tsx": 0.15,
+  "src/shell/pages/BrowserPage.stack.test.tsx": 0.15,
   "src/apps/settings/stack/StackDown.test.tsx": 0.01,
   "src/apps/settings/StackChanInstallDialog.test.tsx": 0.07,
   "src/apps/settings/styles/StylesTab.test.tsx": 0.01,

@@ -37,7 +37,7 @@ describe("off-machine backup card on /api/settings/attention", () => {
     const list = (await items(addPerson("person-cardnone", "owner"))).filter((item) => item.id === "backup-offmachine");
     expect(list).toHaveLength(1);
     expect(list[0]!.title).toBe("Your backups are only on this computer.");
-    expect(list[0]!.action.href).toBe("/settings/backups?tab=storage");
+    expect(list[0]!.action.href).toBe("/settings/system/storage");
   });
   test("a fresh off-machine backup shows no card", async () => {
     smbSucceededDaysAgo(2);

@@ -1,5 +1,5 @@
 // An alias route that lands on its own path redirects to itself forever: the page renders nothing and shows the loading colour.
-// `/settings/backups` did this when Backups became a Settings area; this keeps any alias in App.tsx from doing it again.
+// `/settings/system/storage` did this when Backups became a Settings area; this keeps any alias in App.tsx from doing it again.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +17,7 @@ describe("App.tsx alias routes", () => {
       }
     }
   });
-  test("/settings/backups is the Backups area, not an alias", () => {
-    expect(aliasPaths).not.toContain("/settings/backups");
+  test("/settings/system/storage is the Backups area, not an alias", () => {
+    expect(aliasPaths).not.toContain("/settings/system/storage");
   });
 });

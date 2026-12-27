@@ -19,7 +19,8 @@ import { getClientIp, throttleCheck } from "@/lib/secretThrottle";
 import { tryConsume } from "@/lib/rateLimiter";
 import { randomSuffix } from "@/lib/id";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
-import { acceptFrame, acceptSpeakingFrame, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
+import { acceptFrame, acceptSpeakingFrame, isJpeg, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
+import { deliver } from "@/lib/findAim";
 import { clearSharedLook, noteSharedLook, sharedLookLine } from "@/lib/perception/sharedLook";
 import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
 import "@/lib/robotFaces";
@@ -833,18 +834,26 @@ const visionFrameRoute = createRoute({
   method: "post",
   path: "/me/vision",
   tags: ["Devices"],
-  summary: "The robot posts one JPEG camera picture for its scene description",
+  summary: "The robot posts one JPEG camera picture for a scene, ask, or find",
   middleware: [requireDeviceSession("robot")] as const,
   request: {
     query: z.object({
-      purpose: z.enum(["scene", "ask", "speaking", "shared_look"]).default("scene"),
+      purpose: z.enum(["scene", "ask", "speaking", "shared_look", "find"]).default("scene"),
+      aim_id: z.string().optional(),
+      blocked: z.enum(["held", "lying"]).optional(),
+      // The robot sends flags as 1 or 0 (bot-host Pose.query); true and false are accepted too.
+      clamped: z.enum(["1", "0", "true", "false"]).optional(),
+      yaw: z.coerce.number().optional(),
+      pitch: z.coerce.number().optional(),
+      body_yaw: z.coerce.number().optional(),
+      settled: z.enum(["1", "0", "true", "false"]).optional(),
       bearing_deg: z.coerce.number().optional(),
       people: z.coerce.number().int().min(0).max(20).optional(),
       light: z.enum(["dark", "dim", "bright"]).optional(),
     }),
   },
   responses: {
-    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), expires_in_s: z.number(), person: z.boolean() }) } }, description: "The picture was described and dropped; the description lasts about a minute. `person` says whether anyone is in view." },
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), expires_in_s: z.number(), person: z.boolean() }) } }, description: "The picture was accepted and dropped. A find picture is delivered only to its matching waiter." },
     ...errorResponses({ 400: "Not a picture", 401: "Not signed in", 403: "Robot vision is off for this robot", 413: "Too large", 415: "Not a JPEG", 429: "Too fast", 503: "The chat model is not reading pictures" }),
   },
 });
@@ -855,6 +864,20 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   const query = c.req.valid("query");
   const deviceId = c.get("deviceId");
   const mode = robotVisionMode(deviceId);
+  if (query.purpose === "find") {
+    if (mode === "none") return c.json({ error: "This robot's camera is turned off in Settings, so Home does not take pictures from it. Turn on Robot vision for this robot to use it.", code: "vision_off" }, 403);
+    if (!query.aim_id) return c.json({ error: "A find picture needs the aim_id from the command that requested it." }, 400);
+    if (bytes.byteLength > MAX_FRAME_BYTES) return c.json({ error: "A camera picture must be under 512 KB. Send a smaller one.", code: "too_large" }, 413);
+    if (query.blocked) {
+      if (bytes.byteLength) return c.json({ error: "A blocked find answer must not include a picture." }, 400);
+      deliver(deviceId, query.aim_id, { blocked: query.blocked });
+      return c.json({ ok: true as const, expires_in_s: 0, person: false }, 200);
+    }
+    if (!isJpeg(bytes)) return c.json({ error: "A camera picture must be a JPEG.", code: "not_jpeg" }, 415);
+    if (query.yaw === undefined || query.pitch === undefined || query.body_yaw === undefined || query.settled === undefined) return c.json({ error: "A find picture needs the reached yaw, pitch, body_yaw and settled pose." }, 400);
+    deliver(deviceId, query.aim_id, { jpeg: bytes, pose: { yaw_deg: query.yaw, pitch_deg: query.pitch, body_yaw_deg: query.body_yaw, settled: query.settled === "1" || query.settled === "true" }, ...(query.light ? { light: query.light } : {}) });
+    return c.json({ ok: true as const, expires_in_s: 0, person: false }, 200);
+  }
   // HUM-85: with the camera off nothing about what was looked at is kept, so it goes at once.
   if (mode === "none") clearSharedLook(deviceId);
   let purpose: "scene" | "ask" | "speaking" | "shared_look" = query.purpose;

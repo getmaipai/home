@@ -70,3 +70,17 @@ test("a vector that does not match its own length is not stored", () => {
   expect(rememberThing({ ...short, fingerprint: { ...short.fingerprint, dim: 768 } })).toBeNull();
   expect(listThings()).toEqual([]);
 });
+
+test("matching thing fingerprints update the same companion and kind record without duplicate facts", () => {
+  setHouseholdSettingValue("perception.thing_memory", true);
+  const first = rememberThing({ ...input("laptop", 1), companion: "sage", brand: null, facts: ["aluminum case"] })!;
+  const updated = rememberThing({ ...input("laptop", 1), companion: "sage", brand: "Apple", model: "MacBook Air", facts: ["aluminum case", "13 inch display"] })!;
+  expect(updated.id).toBe(first.id);
+  expect(listThings()).toHaveLength(1);
+  expect(updated).toMatchObject({ brand: "Apple", model: "MacBook Air" });
+  expect(updated.facts.map((fact) => fact.text)).toEqual(["aluminum case", "13 inch display"]);
+  const other = rememberThing({ ...input("laptop", 1), companion: "nova", brand: "Other" })!;
+  expect(other.id).not.toBe(first.id);
+  expect(listThings()).toHaveLength(2);
+  expect(listThings().find((row) => row.id === first.id)?.brand).toBe("Apple");
+});

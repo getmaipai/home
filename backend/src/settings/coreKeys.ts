@@ -60,7 +60,7 @@ export const CORE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Conversation history retention",
     help: "How long chat history is kept before it's deleted. A safety-flagged conversation involving a teen or child is always kept for at least 90 days regardless of this setting.",
     level: "advanced",
-    lives_in: "household.system",
+    lives_in: "household.system_advanced",
     honoured_by: ["home"],
   }),
   // A household-scoped map Entity reference shared by Home and Bot.
@@ -95,9 +95,9 @@ export const CORE_SETTINGS_KEYS: SettingsKey[] = [
   SettingsKey.parse({ key: INTERNET_PROBE_ENABLED_KEY, scope: "household", selector: "boolean", default: true,
     label: "Check whether the internet is reachable", help: "Once a minute, MaiPai looks up a neutral name and opens an empty connection to the chosen address. Turn this off to stop those checks.", level: "basic", lives_in: "household.status", honoured_by: ["home"] }),
   SettingsKey.parse({ key: INTERNET_PROBE_DNS_NAME_KEY, scope: "household", selector: "text", default: "example.com",
-    label: "Internet check name", help: "The name MaiPai looks up once a minute to check whether internet name lookups work.", level: "advanced", lives_in: "household.status", honoured_by: ["home"] }),
+    label: "Internet check name", help: "The name MaiPai looks up once a minute to check whether internet name lookups work.", level: "advanced", lives_in: "household.status_advanced", honoured_by: ["home"] }),
   SettingsKey.parse({ key: INTERNET_PROBE_TCP_ADDRESS_KEY, scope: "household", selector: "text", default: "1.1.1.1",
-    label: "Internet check address", help: "The public IP address MaiPai connects to once a minute without sending data.", level: "advanced", lives_in: "household.status", honoured_by: ["home"] }),
+    label: "Internet check address", help: "The public IP address MaiPai connects to once a minute without sending data.", level: "advanced", lives_in: "household.status_advanced", honoured_by: ["home"] }),
   SettingsKey.parse({ key: INTERNET_PROBE_TCP_PORT_KEY, scope: "household", selector: "number", range: { min: 1, max: 65535 }, default: 443,
-    label: "Internet check port", help: "The port MaiPai opens and immediately closes without sending data.", level: "advanced", lives_in: "household.status", honoured_by: ["home"] }),
+    label: "Internet check port", help: "The port MaiPai opens and immediately closes without sending data.", level: "advanced", lives_in: "household.status_advanced", honoured_by: ["home"] }),
 ];

@@ -23,9 +23,10 @@ interface Hub {
   replaced?: { id: string; secret: string };
 }
 
-/** Stubs /api/accounts and its two write routes, and counts every call so a refetch is visible. */
+/** Stubs /api/accounts write routes and counts every call so a refetch is visible. */
 function stubFetch(hub: Hub) {
   const calls: string[] = [];
+  const patches: { url: string; body: { verbs: string[] } }[] = [];
   const original = globalThis.fetch;
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -39,10 +40,16 @@ function stubFetch(hub: Hub) {
       hub.replaced = { id: url.split("/")[3]!, secret: body.secret };
       return Promise.resolve(Response.json({ account: account() }));
     }
+    if (method === "PATCH") {
+      const body = JSON.parse(String(init?.body)) as { verbs: string[] };
+      patches.push({ url, body });
+      hub.accounts = hub.accounts.map((item) => item.id === url.split("/")[3] ? { ...item, verbs: body.verbs } : item);
+      return Promise.resolve(Response.json({ account: account({ verbs: body.verbs }) }));
+    }
     if (method === "DELETE") return Promise.resolve(Response.json({ success: true }));
     throw new Error(`unstubbed fetch: ${method} ${url}`);
   }) as unknown as typeof fetch;
-  return { calls, restore: () => { globalThis.fetch = original; } };
+  return { calls, patches, restore: () => { globalThis.fetch = original; } };
 }
 
 const mount = () => renderWithQueryClient(<ConnectedAccountsSettings person={{ id: "person-abcdef", role: "adult" }} />);
@@ -96,6 +103,19 @@ describe("connected accounts settings", () => {
       await click(alertBox().getByRole("button", { name: "Disconnect" }));
       await waitFor(() => expect(stub.calls).toContain("DELETE /api/accounts/acct_icloud01"));
       await waitFor(() => expect(stub.calls.filter((call) => call === "GET /api/accounts").length).toBeGreaterThan(getsBefore));
+    } finally { stub.restore(); }
+  });
+
+  test("turning on a password account calendar switch patches the new verbs", async () => {
+    const hub: Hub = { accounts: [account({ verbs: ["mail_read"] })] };
+    const stub = stubFetch(hub);
+    try {
+      const view = mount();
+      await view.findByText("sage@example.com");
+      await click(view.container.querySelector("#account-acct_icloud01-verb-calendar_write"));
+      await waitFor(() => expect(stub.calls).toContain("PATCH /api/accounts/acct_icloud01"));
+      expect(stub.patches).toEqual([{ url: "/api/accounts/acct_icloud01", body: { verbs: ["mail_read", "calendar_write"] } }]);
+      expect(hub.accounts[0]?.verbs).toEqual(["mail_read", "calendar_write"]);
     } finally { stub.restore(); }
   });
 

@@ -19,16 +19,20 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
-  SettingsKey.parse({ key: "notifications.bark.server", scope: "household", selector: "text", default: "", label: "Bark server address", help: "Your self-hosted Bark server. Home never uses a public relay.", level: "advanced", lives_in: "household.notifications", honoured_by: ["home"] }),
-  SettingsKey.parse({ key: "notifications.bark.device_key", scope: "person", selector: "text", default: "", label: "Bark device key", help: "Stored encrypted and can't be read back.", level: "basic", secret: true, lives_in: "person.notifications", honoured_by: ["home"] }),
-  SettingsKey.parse({ key: "notifications.bark.encryption_key", scope: "person", selector: "text", default: "", label: "Bark encryption key", help: "Use a 32-character key and select AES-256 and CBC in the Bark app. Stored encrypted and can't be read back.", level: "basic", secret: true, lives_in: "person.notifications", honoured_by: ["home"] }),
-  ...["remind.due", "alarm.due", "timer.done"].map((id) => SettingsKey.parse({ key: `notifications.${id}.bark`, scope: "person" as const, selector: "boolean" as const, default: false, label: `Send ${id} to Bark`, level: "basic" as const, lives_in: "person.notifications", honoured_by: ["home"] })),
+  SettingsKey.parse({ key: "notifications.bark.server", scope: "household", selector: "text", default: "", label: "Bark server address", help: "Your self-hosted Bark server. Home never uses a public relay.", level: "advanced", lives_in: "household.service_bark", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.bark.device_key", scope: "person", selector: "text", default: "", label: "Bark device key", help: "Stored encrypted and can't be read back.", level: "basic", secret: true, lives_in: "person.notify_bark", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.bark.encryption_key", scope: "person", selector: "text", default: "", label: "Bark encryption key", help: "Use a 32-character key and select AES-256 and CBC in the Bark app. Stored encrypted and can't be read back.", level: "basic", secret: true, lives_in: "person.notify_bark", honoured_by: ["home"] }),
+  ...[
+    ["remind.due", "a reminder is due"],
+    ["alarm.due", "an alarm is due"],
+    ["timer.done", "a timer is done"],
+  ].map(([id, typeName]) => SettingsKey.parse({ key: `notifications.${id}.bark`, scope: "person" as const, selector: "boolean" as const, default: false, label: `Send to Bark when ${typeName}`, level: "basic" as const, lives_in: "person.notify_bark", honoured_by: ["home"] })),
   // PA4: a reply summary is mail-derived text too, so it follows the note: adults only, off until the person turns it on.
-  SettingsKey.parse({ key: "notifications.mail.reply_arrived.telegram", scope: "person", selector: "boolean", default: false, label: "Send reply summaries to Telegram", help: "The short summary of a reply is sent through Telegram's servers. It can include names and subjects from your mail. Off, only Home shows it.", level: "basic", lives_in: "person.notifications", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.mail.reply_arrived.telegram", scope: "person", selector: "boolean", default: false, label: "Send reply summaries to Telegram", help: "The short summary of a reply is sent through Telegram's servers. It can include names and subjects from your mail. Off, only Home shows it.", level: "basic", lives_in: "person.notify_mail", honoured_by: ["home"] }),
   // PA5: the one place mail-derived text may leave the home (owner's decision, 2026-12-15). Adults only, off until the person turns it on.
-  SettingsKey.parse({ key: "notifications.brief.ready.telegram", scope: "person", selector: "boolean", default: false, label: "Send my note to Telegram", help: "Your note is sent through Telegram's servers. It can include names and subjects from your mail and calendar. Links, addresses and phone numbers are taken out.", level: "basic", lives_in: "person.notifications", honoured_by: ["home"] }),
-  SettingsKey.parse({ key: "notifications.house.sound_event.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about household sounds", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
-  SettingsKey.parse({ key: "notifications.house.sound_event_alarm.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about a household alarm sound", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.brief.ready.telegram", scope: "person", selector: "boolean", default: false, label: "Send my note to Telegram", help: "Your note is sent through Telegram's servers. It can include names and subjects from your mail and calendar. Links, addresses and phone numbers are taken out.", level: "basic", lives_in: "person.notify_brief", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.house.sound_event.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about household sounds", level: "basic", lives_in: "person.telegram_home", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.house.sound_event_alarm.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about a household alarm sound", level: "basic", lives_in: "person.telegram_home", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: "notifications.call.enabled",
     scope: "person",
@@ -104,7 +108,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a model finishes downloading",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -144,7 +148,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a model download fails",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   // robot.offline is non-configurable and has no per-person channel toggle.
@@ -156,7 +160,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me about new Repairs items",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   // Session F, step 7: lib/notificationTypes.ts's "person.band_changed".
@@ -167,7 +171,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a child or teen's profile band updates on a birthday",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_home",
     honoured_by: ["home"],
   }),
   // Session F, step 7: lib/notificationTypes.ts's "approvals.requested".
@@ -189,7 +193,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when backups start failing",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   // SPEC-ROBOT-01 (spec-v0.1.79): the robot channel's person preference,
@@ -203,7 +207,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     label: "Send time-sensitive notifications to a robot",
     help: "Deliver time-sensitive notifications through a robot channel when one is configured. Private notification content is never spoken.",
     level: "basic",
-    lives_in: "person.notifications",
+    lives_in: "person.quiet_hours",
     honoured_by: ["home"],
   }),
   // Step 10: lib/notificationTypes.ts's "updates.available".
@@ -214,7 +218,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a MaiPai Home update is available",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   // HOME-STACK-03: lib/notificationTypes.ts's four "engines.*" types, one
@@ -227,7 +231,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a Stack engine has an update available",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -237,7 +241,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a Stack engine updates",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -247,7 +251,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a Stack engine fails to update",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -257,7 +261,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a Stack engine reports an open warning or critical problem",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({ key: "notifications.browser.needs_you.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me when someone needs me in the browser", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
@@ -274,7 +278,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when I remember something from our conversation",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_home",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -284,7 +288,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when I have trouble remembering something from our conversation",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_home",
     honoured_by: ["home"],
   }),
   // NOTIFY-SHARE-01's follow-up: `file.shared_with_you` and
@@ -298,7 +302,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when someone shares a file with me",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_home",
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -308,7 +312,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when someone shares a file with the household",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_home",
     honoured_by: ["home"],
   }),
   // NOTIFY-SHARE-02 (docs/plans/people-profile-2026-09-26.md, "Notified

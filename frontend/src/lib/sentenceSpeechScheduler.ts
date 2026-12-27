@@ -74,6 +74,7 @@ export class SentenceSpeechScheduler implements SpeechSource {
   private headTail: Promise<void> = Promise.resolve();
   private finishedCount = 0;
   private streamDone = false;
+  private finishCalled = false;
   private stopped = false;
   private paused = false;
   private pauseSuspendTimer: ReturnType<typeof setTimeout> | null = null;
@@ -190,6 +191,9 @@ export class SentenceSpeechScheduler implements SpeechSource {
   /** HOME-12: after stop(), the spoken sentences that had not finished playing, starting with the one the person cut in on (the
    * filler cue never counts). Empty before a stop and when every handed-in sentence had played. */
   unplayedSentences(): string[] { return this.unplayedAtStop ? [...this.unplayedAtStop] : []; }
+
+  /** True once finish() was called: every sentence of the reply had been handed in (a stop after that keeps the answer). */
+  replyComplete(): boolean { return this.finishCalled; }
 
   /** True while the voice is paused (the person started talking over it) and the reply has not been stopped. */
   isPaused(): boolean { return this.paused && !this.stopped; }
@@ -497,6 +501,7 @@ export class SentenceSpeechScheduler implements SpeechSource {
    * still counted. */
   finish(): void {
     if (this.stopped) return;
+    this.finishCalled = true;
     void this.dispatchTail.then(() => {
       if (this.stopped) return;
       this.streamDone = true;

@@ -5,7 +5,7 @@ import { AgentAccountsSettings } from "@/apps/settings/AgentAccounts";
 import { AgentUsageSettings } from "@/apps/settings/AgentUsage";
 import { AGENT_ACCOUNTS, AGENT_USAGE } from "@/apps/settings/agentAccountsFixture";
 import { settingsArea } from "@/shell/pages/settings/settingsAreas";
-import { visibleGroups, type SettingsViewer } from "@maipai/ui/src/settings/settingsAudience";
+import { visibleGroups, visiblePages, type SettingsViewer } from "@maipai/ui/src/settings/settingsAudience";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(cleanup);
@@ -82,26 +82,28 @@ describe("Usage page (fixture data)", () => {
 describe("registration", () => {
   const area = settingsArea("settings")!;
   const viewer = (role: SettingsViewer["role"], band: SettingsViewer["band"], capabilities: string[] = []): SettingsViewer => ({ role, band, capabilities });
-  const sectionIds = (v: SettingsViewer) => visibleGroups(area, v).flatMap((group) => group.sections.map((section) => section.id));
+  const account = () => area.sections.find((section) => section.id === "account")!;
+  const pageIds = (v: SettingsViewer) => visibleGroups(area, v).flatMap((group) => group.sections).filter((section) => section.id === "account").flatMap((section) => visiblePages(section, v).map((page) => page.id));
 
   test("Accounts and Usage are views of the central area", () => {
-    const accounts = area.sections.find((section) => section.id === "agent-accounts")!;
-    const usage = area.sections.find((section) => section.id === "agent-usage")!;
-    expect(accounts.label).toBe("Accounts");
-    expect(usage.label).toBe("Usage");
-    expect(accounts.kind).toBe("view");
-    expect(usage.kind).toBe("view");
+    const accounts = account().pages!.find((page) => page.id === "agent-accounts")!;
+    const usage = account().pages!.find((page) => page.id === "agent-usage")!;
+    expect(accounts.label).toBe("Agent accounts");
+    expect(usage.label).toBe("Agent usage");
+    expect(accounts.view).toBe("account.agent_accounts");
+    expect(usage.view).toBe("account.agent_usage");
   });
 
   test("a coding-on adult sees both; a coding-off adult sees neither", () => {
-    expect(sectionIds(viewer("adult", "adult", ["coding.allowed_for_me"]))).toEqual(expect.arrayContaining(["agent-accounts", "agent-usage"]));
-    expect(sectionIds(viewer("adult", "adult"))).not.toContain("agent-accounts");
-    expect(sectionIds(viewer("adult", "adult"))).not.toContain("agent-usage");
+    expect(pageIds(viewer("adult", "adult", ["coding.allowed_for_me"]))).toEqual(expect.arrayContaining(["agent-accounts", "agent-usage"]));
+    expect(pageIds(viewer("adult", "adult"))).not.toContain("agent-accounts");
+    expect(pageIds(viewer("adult", "adult"))).not.toContain("agent-usage");
   });
 
   test("a child or teen never sees either page, even with the capability", () => {
     for (const [role, band] of [["child", "child"], ["teen", "teen"]] as const) {
-      const ids = sectionIds(viewer(role, band, ["coding.allowed_for_me"]));
+      const ids = pageIds(viewer(role, band, ["coding.allowed_for_me"]));
+      expect(ids).toContain("profile");
       expect(ids).not.toContain("agent-accounts");
       expect(ids).not.toContain("agent-usage");
     }

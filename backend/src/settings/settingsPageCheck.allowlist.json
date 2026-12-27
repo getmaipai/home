@@ -1,0 +1,37 @@
+[
+  {
+    "id": "raw-token:robot.live_view.enabled:robot.live_view.who",
+    "rule": "raw-token",
+    "detail": "robot.live_view.enabled contains robot.live_view.who"
+  },
+  {
+    "id": "unplaced:household:companions",
+    "rule": "unplaced",
+    "detail": "household:companions"
+  },
+  {
+    "id": "unplaced:household:household.weather",
+    "rule": "unplaced",
+    "detail": "household:household.weather"
+  },
+  {
+    "id": "unplaced:person:maps",
+    "rule": "unplaced",
+    "detail": "person:maps"
+  },
+  {
+    "id": "unplaced:person:news",
+    "rule": "unplaced",
+    "detail": "person:news"
+  },
+  {
+    "id": "unplaced:person:person.rest",
+    "rule": "unplaced",
+    "detail": "person:person.rest"
+  },
+  {
+    "id": "unplaced:person:weather",
+    "rule": "unplaced",
+    "detail": "person:weather"
+  }
+]

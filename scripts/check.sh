@@ -361,6 +361,10 @@ echo "== scope: $SCOPE ($SCOPE_WHY)"
 if [ -f scripts/code-map.py ]; then
   python3 scripts/code-map.py --check || exit 1
 fi
+# One row per backlog item id, on every scope including --pre, so the lander refuses a duplicated one (scripts/backlogIds.ts).
+if [ -f scripts/backlogIds.ts ] && [ -f docs/BACKLOG.md ]; then
+  bun scripts/backlogIds.ts check || exit 1
+fi
 # The scripts index (scripts/INDEX.md) must list every script. Regenerate with: python3 scripts/make-scripts-index.py
 if [ -f scripts/make-scripts-index.py ]; then
   python3 scripts/make-scripts-index.py --check || echo "WARN: regenerate and commit scripts/INDEX.md (not a failure, so a parallel landing cannot bounce yours)"
@@ -459,9 +463,9 @@ export MAIPAI_STANDARDS_DIR="$STANDARDS_DIR"
 # without them resolved first, regardless of which scope's tests run.
 if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.9"
-  CODE_AGENT_TAG="code-agent-v0.2.1"
-  SPEC_TAG="spec-v0.1.625"
-  UI_TAG="ui-v0.5.1033"
+  CODE_AGENT_TAG="code-agent-v0.2.3"
+  SPEC_TAG="spec-v0.1.631"
+  UI_TAG="ui-v0.5.1037"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
   if [ ! -d "$SHARED_REPO" ]; then
     echo "getmaipai/commons is missing at $SHARED_REPO (set MAIPAI_COMMONS_DIR); backend and frontend import @maipai/core, @maipai/ui and @maipai/spec from its workspaces."

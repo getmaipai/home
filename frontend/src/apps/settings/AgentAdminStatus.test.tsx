@@ -36,7 +36,7 @@ describe("Settings, Who is connected", () => {
   test("links to the existing admin visibility notice and does not repeat it", async () => {
     hub();
     const view = draw(boss);
-    expect((await view.findByRole("link", { name: "See what was asked and run" })).getAttribute("href")).toBe("/settings/computers");
+    expect((await view.findByRole("link", { name: "See what was asked and run" })).getAttribute("href")).toBe("/settings/devices/computers");
     expect(view.container.textContent).not.toContain("admins can see");
   });
 

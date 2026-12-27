@@ -77,7 +77,7 @@ describe("Memories as an app", () => {
   });
 
   test("the old Settings route still opens the same memories, and /memories lands on /memory with its ids", async () => {
-    const settings = open("adult", "/settings/data?tab=data");
+    const settings = open("adult", "/settings/privacy-memory/memories");
     expect(await settings.findByText("Likes oat milk")).toBeTruthy();
     cleanup();
     const old = open("adult", "/memories?ids=m1");

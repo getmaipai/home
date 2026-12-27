@@ -20,7 +20,7 @@ import { ChatPage } from "@/shell/pages/ChatPage";
 import { ALL_APPS_PATH } from "@/shell/allAppsPath";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { PhoneMenuLinks, PhoneUpdatesLink, searchWithCoreApps } from "@/shell/phoneMenuLinks";
-import { CustomizeRedirect, LegacySettingsRedirect, SettingsEntryRedirect } from "@/shell/pages/settings/SettingsEntryRedirect";
+import { CustomizeRedirect, LegacySettingsRedirect, RETIRED_ACCOUNT_SECTIONS, SettingsEntryRedirect } from "@/shell/pages/settings/SettingsEntryRedirect";
 import { meetsMinRole } from "@/apps/people/roles";
 import { SignInPage } from "@/shell/pages/SignInPage";
 import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
@@ -71,6 +71,7 @@ import { CodeMovedNotice, CodeRoute } from "@/shell/CodeRoute";
 import { CodeAlias } from "@/shell/codeAlias";
 import { IncomingCall } from "@/shell/IncomingCall";
 import { BrowserAlerts } from "@/shell/BrowserAlerts";
+import { useAppBadge } from "@/shell/useAppBadge";
 import { AlarmRinger } from "@/shell/AlarmRinger";
 import { useWakeWordListening } from "@/apps/chat/useWakeWordListening";
 import { LauncherBubble } from "@maipai/ui/src/elements/launcher-bubble";
@@ -163,6 +164,7 @@ const loadRepairsPage = () => import("@/shell/pages/RepairsPage");
 const RepairsPage = lazyNamed(loadRepairsPage, "RepairsPage");
 const loadActivityPage = () => import("@/shell/pages/ActivityPage");
 const ActivityPage = lazyNamed(loadActivityPage, "ActivityPage");
+const UndoHistoryPage = lazyNamed(() => import("@/apps/settings/UndoHistorySection"), "UndoHistorySection");
 const loadMadePage = () => import("@/shell/pages/MadePage");
 const MadePage = lazyNamed(loadMadePage, "MadePage");
 const loadStatusPage = () => import("@/shell/pages/StatusPage");
@@ -377,7 +379,7 @@ function PageHeaderLayout() {
  * open it for details; the Home settings AI page already shows its own copy. */
 function ShellInstallStrip({ person }: { person: Roster }) {
   const { pathname } = useLocation();
-  if (pathname === "/settings/stack") return null;
+  if (pathname === "/settings/ai-media/models") return null;
   return <InstallDock admin={meetsMinRole(person.role, "admin")} />;
 }
 
@@ -496,6 +498,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     paneControlRef.current?.startCall();
   }, [ambient, navigate, paneState]);
   const shellWake = useWakeWordListening({ person, onWake: openChatWithCall, active: !onChatPage, voiceOpen: sideChat.callActive });
+  useAppBadge(true);
   const shellListeningLine = shellWake.indicator?.listening;
   const shellTurnOff = shellWake.indicator?.onTurnOff;
   useEffect(() => {
@@ -750,7 +753,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       {/* A fault inside the song bar must never blank the page: it fails quietly (the song stops, the page stays). */}
       <ErrorBoundary fallback={null}><MusicPlayerBar /></ErrorBoundary>
       {activeTour ? (
-        <Suspense fallback={null}><Tour
+        <Suspense fallback={<RouteFallback variant="strip" />}><Tour
           steps={activeTour.tour.steps.map((step) => ({
             target: step.target ? `[${["data", "tour"].join("-")}="${CSS.escape(step.target)}"]` : undefined,
             title: (person.age_band && person.age_band !== "adult" ? step.title_by_audience?.[person.age_band] : undefined) ?? step.title ?? activeTour.tour.title,
@@ -811,14 +814,13 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="settings" element={legacySettingsQuery ? <SettingsEntryRedirect person={person} /> : <Suspense fallback={<RouteFallback variant="settings" />}><SettingsHomePage person={person} /></Suspense>} />
           <Route path="settings/home/robot/:robotId" element={<LegacySettingsRedirect person={person} />} />
           <Route path="settings/home" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/account" element={<LegacySettingsRedirect person={person} />} />
           <Route path="settings/home/:legacySection" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/account/:legacySection" element={<LegacySettingsRedirect person={person} />} />
+          {RETIRED_ACCOUNT_SECTIONS.map((name) => <Route key={name} path={`settings/account/${name}`} element={<LegacySettingsRedirect person={person} />} />)}
           <Route path="settings/chat/:legacySection" element={<LegacySettingsRedirect person={person} />} />
-          <Route path="settings/:section?/:detailId?" element={<Suspense fallback={<RouteFallback variant="settings" />}><SettingsAreaPage person={person} onPersonChange={onPersonChange} /></Suspense>} />
+          <Route path="settings/:section?/:detailId?/:subId?" element={<Suspense fallback={<RouteFallback variant="settings" />}><SettingsAreaPage person={person} onPersonChange={onPersonChange} /></Suspense>} />
           {/* ENGINES-AI-01: the Manage pages that moved into Home settings are links that land on their section. */}
           {["voices", "engines", "models", "devices"].map((path) => (
-            <Route key={path} path={path} element={<Navigate to={retiredManagePageTarget(`/${path}`, { canManageHousehold: meetsMinRole(person.role, "admin") }) ?? "/settings/profile"} replace />} />
+            <Route key={path} path={path} element={<Navigate to={retiredManagePageTarget(`/${path}`, { canManageHousehold: meetsMinRole(person.role, "admin") }) ?? "/settings/account/profile"} replace />} />
           ))}
           <Route path="customize" element={<CustomizeRedirect person={person} />} />
           {/* APP-KIND-04: every installed package app, with no rebuild. Static routes win over this splat.
@@ -865,7 +867,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="setup/review" element={meetsMinRole(person.role, "admin") ? <SetupReviewPage /> : <Navigate to="/" replace />} />
             <Route path="status" element={<StatusPage person={person} />} />
             <Route path="backups" element={<BackupsPage person={person} />} />
-            <Route path="commands" element={meetsMinRole(person.role, "adult") ? <CommandsPage person={person} /> : <Navigate to="/settings/chat" replace />} />
+            <Route path="commands" element={meetsMinRole(person.role, "adult") ? <CommandsPage person={person} /> : <Navigate to="/settings/assistant/chat" replace />} />
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="users" element={<UsersPage person={person} />} />
             <Route path="reference/*" element={<ReferencePage person={person} />} />
@@ -879,6 +881,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="household" element={<Navigate to="/reminders" replace />} />
           <Route path="household/coming-up" element={<Navigate to="/reminders" replace />} />
             <Route path="reminders" element={<Suspense fallback={<RouteFallback variant="list" />}><RemindersPage /></Suspense>} />
+            <Route path="activity/undo" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><UndoHistoryPage /></Suspense>} />
             <Route path="activity/tasks/:id" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="detail" />}><ErrandTaskPage /></Suspense>} />
             <Route path="reminders/tasks/:id" element={<LegacyTaskRedirect />} />
             <Route path="scheduled" element={<Suspense fallback={<RouteFallback variant="list" />}><ScheduledPage /></Suspense>} />

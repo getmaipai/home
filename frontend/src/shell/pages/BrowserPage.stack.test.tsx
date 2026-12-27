@@ -1,9 +1,8 @@
-// HOME-BROWSER-01: the Hosted browser screen is the shared page over Home's forwarder. The forwarder is a scripted fetch; the page itself is tested in the kit.
+// HOME-BROWSER-01: the Browser app is the shared page over Home's forwarder. The forwarder is a scripted fetch; the page itself is tested in the kit.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithQueryClient } from "../../../../tests/renderWithQueryClient";
+import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { MemoryRouter } from "react-router-dom";
-import { StackBrowserTab } from "@/apps/settings/stack/StackBrowserTab";
 import { BrowserPage } from "@/shell/pages/BrowserPage";
 import { streamAddress } from "@/lib/stackBrowserClient";
 
@@ -26,14 +25,7 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = realFetch; });
 
-describe("Hosted browser screen and Browser app", () => {
-  test("Settings shows the screen's title from the shared menu and a link to the Browser app", async () => {
-    const view = renderWithQueryClient(<MemoryRouter><StackBrowserTab /></MemoryRouter>);
-    const screen = within(view.container);
-    expect(await screen.findByText("Hosted browser")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open the Browser app" }).getAttribute("href")).toBe("/browser");
-  });
-
+describe("Browser app", () => {
   test("the Browser app shows the shared page; a refusal shows the Stack's own sentence", async () => {
     const view = renderWithQueryClient(<MemoryRouter><BrowserPage /></MemoryRouter>);
     const screen = within(view.container);

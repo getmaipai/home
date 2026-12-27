@@ -237,7 +237,7 @@ function contentToString(content: Buffer): string {
   return content.toString("utf8");
 }
 
-const MAX_ROW_COUNT = 10;
+const MAX_ROW_COUNT = 50;
 const MAX_RECIPIENTS = 10;
 const MAX_ATTACHMENT_NAME = 120;
 const DEFAULT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024 + 1;
@@ -436,7 +436,7 @@ export function openImapSession(
           );
           if (!uids.length) return [];
           const newestFirst = [...uids].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
-          const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS"], { uid: true });
+          const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
           const rows: MailRow[] = [];
           for (const [i, uid] of newestFirst.entries()) {
             const id = `m${i + 1}`;
@@ -461,6 +461,14 @@ export function openImapSession(
                 // a bad address leaves row.address unset entirely
               }
             }
+            try {
+              const part = pickTextPart(msg?.bodyStructure);
+              if (part !== undefined) {
+                const downloaded = await client.download("INBOX", uid, part.part, { maxBytes: 2048 });
+                const preview = part.subtype === "html" ? stripTags(contentToString(downloaded.content)) : contentToString(downloaded.content);
+                row.preview = preview.replace(/\s+/g, " ").trim().slice(0, 120);
+              }
+            } catch { /* a preview is optional; the message remains searchable */ }
             rows.push(row);
             uidById.set(id, uid);
           }

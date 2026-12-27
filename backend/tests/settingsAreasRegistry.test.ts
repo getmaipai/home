@@ -48,12 +48,16 @@ describe("settings registry and the spec's areas", () => {
         const manifest = JSON.parse(readFileSync(join(import.meta.dir, "../packages", d.name, "manifest.json"), "utf-8")) as { contributes?: { settings_area?: { sections?: { cards?: Card[] }[] } } };
         return manifest.contributes?.settings_area ? [manifest.contributes.settings_area] : [];
       });
-    for (const area of [...areas, ...packageAreas]) for (const s of area.sections as { cards?: Card[] }[]) {
+    // A package's own settings page draws groups the central Settings pages may also hold (News shelf): count it only where no central card does.
+    const central = new Set<string>();
+    for (const area of [...areas, ...packageAreas]) for (const section of area.sections as { cards?: Card[]; pages?: { cards?: Card[] }[] }[]) for (const s of [section, ...(section.pages ?? [])]) {
       // A card places one group (group) or a list of them (groups, the AI and models glance card).
       for (const c of s.cards ?? []) for (const group of c.group ? [c.group] : (c.groups ?? [])) {
         const levels = c.levels ?? ["*"];
         for (const level of levels) {
           const id = `${c.scope}:${group}:${level}`;
+          if (!(areas as unknown[]).includes(area)) { if (!central.has(id)) cards.set(id, (cards.get(id) ?? 0) + 1); continue; }
+          central.add(id);
           cards.set(id, (cards.get(id) ?? 0) + 1);
         }
       }

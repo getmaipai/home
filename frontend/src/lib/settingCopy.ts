@@ -9,10 +9,23 @@ type Def = { key: string; label: string; help?: string; copy?: Record<string, un
 /** One registry field (`label`, `help`, `option_label.<value>`, ...) in the active language. */
 export function settingText(key: string, field: string, english: string): string {
   const entry = SETTING_COPY[`setting.${key}.${field}`];
-  return entry && entry.en === english ? entry.t() : english;
+  const text = entry && entry.en === english ? entry.t() : english;
+  return text.replace(/\bbehaviour\b/g, "behavior").replace(/\bLicences\b/g, "Licenses");
 }
 export const settingLabel = (def: Def): string => settingText(def.key, "label", def.label);
-export const settingHelp = (def: Def): string | undefined => (def.help === undefined ? undefined : settingText(def.key, "help", def.help));
+export const settingHelp = (def: Def): string | undefined => {
+  if (def.help === undefined) return undefined;
+  let help = settingText(def.key, "help", def.help);
+  if (def.key === "robot.initiative.enabled") {
+    const tierLabel = SETTING_COPY["setting.robot.initiative.tiers_spoken.label"]?.en;
+    if (tierLabel) help = help.replace(/\btiers_spoken\b/g, tierLabel.toLowerCase());
+  }
+  if (def.key === "robot.live_view.enabled") {
+    const listLabel = SETTING_COPY["setting.robot.live_view.who.label"]?.en;
+    if (listLabel) help = help.replace(/\brobot\.live_view\.who\b/g, listLabel.toLowerCase());
+  }
+  return help;
+};
 export const settingOptionLabel = (def: Def, value: string, english: string): string => settingText(def.key, `option_label.${value}`, english);
 export const settingOptionNote = (def: Def, value: string, english: string): string => settingText(def.key, `option.${value}`, english);
 
@@ -44,7 +57,10 @@ export function settingState(english: string | undefined): string | undefined {
 }
 
 /** A settings area, group, section, tab or card name from the spec. */
-export const areaText = (english: string): string => AREA_COPY[english]?.() ?? english;
+export const areaText = (english: string): string => {
+  const translated = AREA_COPY[english]?.() ?? english;
+  return translated === "Licences" ? "Licenses" : translated.replace(/\bbehaviour\b/g, "behavior");
+};
 
 /** A language named in its own language (Español, English (United Kingdom)), so a person finds theirs whatever language is on screen. */
 export const languageName = (tag: string): string => formatLanguageName(tag);

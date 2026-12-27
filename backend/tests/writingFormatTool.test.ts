@@ -26,8 +26,8 @@ const gateInput = (actor: typeof people.owner, band: "adult" | "child", over: Pa
 });
 
 describe("bundled formats", () => {
-  test("both catalog formats are installed", () => {
-    expect(installedWritingFormats().map((s) => s.manifest.id)).toEqual(["format-birthday-card", "format-email"]);
+  test("every bundled skill is installed, writing format or not", () => {
+    expect(installedWritingFormats().map((s) => s.manifest.id)).toEqual(["format-birthday-card", "format-email", "storytime-style"]);
   });
 });
 
@@ -41,7 +41,7 @@ describe("offer", () => {
     expect(gated.writingFormatOk).toBe(true);
     expect(gated.budget.tools_offered).toContain(WRITING_FORMAT_TOOL_ID);
     const spec = toolSpecFor(WRITING_FORMAT_TOOL_ID);
-    expect(spec?.args).toMatchObject({ properties: { format: { enum: ["format-birthday-card", "format-email"] } } });
+    expect(spec?.args).toMatchObject({ properties: { format: { enum: ["format-birthday-card", "format-email", "storytime-style"] } } });
     const outcome = runWritingFormatTool({ args: { format: "format-birthday-card" }, callId: "c" });
     expect(outcome.status).toBe("succeeded");
     const text = outcome.result!.reply!.text;

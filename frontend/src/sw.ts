@@ -64,6 +64,7 @@
 // `src/sw.test.ts`, which asserts that directly against the built
 // worker module.
 import { precacheAndRoute, cleanupOutdatedCaches, matchPrecache } from "workbox-precaching";
+import { clearShare, stashShare } from "./lib/share/shareStash";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -89,11 +90,21 @@ if (!PASSTHROUGH) {
     event.waitUntil((async () => {
       const cache = await caches.open(OWNER_CACHE);
       if (typeof data.bucket === "string" && data.bucket.startsWith(MEDIA_PREFIX)) await cache.put(OWNER_KEY, new Response(data.bucket));
-      else await cache.delete(OWNER_KEY);
+      else { await cache.delete(OWNER_KEY); await clearShare().catch(() => {}); }
     })());
   });
   self.addEventListener("fetch", (event: FetchEvent) => {
     const req = event.request;
+    // The manifest's share target: keep what was shared for the signed-in person, then open a chat that takes it (ShareIntake).
+    if (CHROMIUM && req.method === "POST" && new URL(req.url).pathname === "/share-target") {
+      event.respondWith((async () => {
+        const owner = await activeMediaBucket();
+        const kept = await req.formData().then((form) => stashShare(form, owner)).catch(() => false);
+        const path = !owner ? "/chat?shared=signed-out" : kept ? "/chat?shared=1" : "/chat";
+        return new Response(null, { status: 303, headers: { Location: path } });
+      })());
+      return;
+    }
     if (req.method !== "GET") return;
     const url = new URL(req.url);
     if (CHROMIUM && url.origin === self.location.origin && (url.pathname.startsWith("/api/media/offline/file/") || url.pathname.startsWith("/api/offline/file/")) && !url.searchParams.has("download")) {
@@ -164,11 +175,15 @@ self.addEventListener("notificationclick", (event: NotificationEvent) => {
 
 self.addEventListener("push", (event: PushEvent) => {
   // Home sends no payload. The fixed line is created here, on the device.
-  event.waitUntil(self.registration.showNotification("MaiPai Home", {
-    body: "Something is waiting for you.",
-    data: { url: "/activity" },
-    tag: "maipai-closed-push",
-  }));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification("MaiPai Home", {
+      body: "Something is waiting for you.",
+      data: { url: "/activity" },
+      tag: "maipai-closed-push",
+    }),
+    // A dot on the app icon; the app sets the real count when it opens (useAppBadge).
+    (self.navigator as Navigator & { setAppBadge?: () => Promise<void> } | undefined)?.setAppBadge?.().catch(() => {}),
+  ]));
 });
 
 // A new worker never waits (getmaipai/home#128, PWA-SW-01): install

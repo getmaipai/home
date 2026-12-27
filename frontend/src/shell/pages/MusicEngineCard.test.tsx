@@ -28,13 +28,13 @@ const advance = (ms: number) => act(async () => { for (let left = ms; left > 0; 
 const show = (admin: boolean, now?: number) => renderWithQueryClient(<MemoryRouter initialEntries={["/apps/audio/create"]}><Harness admin={admin} now={now} /></MemoryRouter>);
 
 describe("useMusicEngineCard", () => {
-  test("not installed, admin: a Choose a model button opens Settings, Stack, Models", async () => {
+  test("not installed, admin: a Choose a model button opens Settings, AI and media, AI and models", async () => {
     stubStatus([status("not_installed")]);
     const view = show(true);
     expect(await view.findByText("Set up music")).toBeTruthy();
     expect(view.getByText("Pick a model set. Downloads resume if interrupted.")).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Choose a model" }));
-    expect(view.getByTestId("where").textContent).toBe("/settings/stack?tab=models");
+    expect(view.getByTestId("where").textContent).toBe("/settings/ai-media/models");
   });
 
   test("not installed, non-admin: words only, no button and no link", async () => {

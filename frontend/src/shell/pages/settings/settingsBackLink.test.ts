@@ -18,8 +18,8 @@ describe("settings Back to app route", () => {
     expect(activeAppHref("/settings/chat?tab=general")).toBe("/chat");
     expect(activeAppHref("/status")).toBe("/");
     rememberLastAppRoute("/people/person-sage?tab=memories");
-    expect(activeAppHref("/settings/profile?tab=profile")).toBe("/people");
-    expect(activeAppHref("/settings/household?tab=general")).toBe("/people");
+    expect(activeAppHref("/settings/account/profile")).toBe("/people");
+    expect(activeAppHref("/settings/system")).toBe("/people");
   });
 });
 

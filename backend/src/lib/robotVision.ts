@@ -174,6 +174,17 @@ const looksInFlight = new Map<string, Promise<void>>();
 export const FRESH_PICTURE_MS = 10_000;
 /** When each robot was last asked for the picture that goes with a question. */
 const askedAt = new Map<string, number>();
+/** Device turns that actively asked the body to search; cleared with the scene when its session resets. */
+const soughtAt = new Map<string, number>();
+export function markRobotSeek(deviceId: string, now = Date.now()): void { soughtAt.set(deviceId, now); }
+export function robotSeekContextLine(deviceId: string, now = Date.now()): string | null {
+  const sought = soughtAt.get(deviceId);
+  if (sought === undefined || now - sought > SCENE_TTL_MS) return null;
+  soughtAt.delete(deviceId);
+  const scene = sceneFor(deviceId, now);
+  if (!scene || scene.at < sought) return "The robot turned and searched after the question, but no fresh camera view arrived. Say you looked but could not confirm what is there.";
+  return "The robot turned and searched after the question. Answer from this fresh camera view; if the requested person, animal, or object is not shown, say you looked and could not find it.";
+}
 
 /** The person finished asking: the answer is built from a picture taken from now on. False when this robot does not look. */
 export function askForPicture(deviceId: string, now = Date.now()): boolean {
@@ -409,6 +420,7 @@ export function __resetRobotVisionForTests(): void {
   forgottenAt.clear();
   history.clear();
   askedAt.clear();
+  soughtAt.clear();
   captioning.clear();
   looksInFlight.clear();
 }
@@ -437,6 +449,8 @@ export function robotSceneBlock(deviceId: string, now = Date.now(), asked = fals
 
 /** The longest a look_now call waits for its picture. */
 export const LOOK_NOW_WAIT_MS = 8_000;
+/** A robot may take ten seconds to finish a visual seek. */
+export const VISUAL_SEEK_WAIT_MS = 12_000;
 const slowLookListeners = new Map<string, (line: string) => void>();
 /** The spoken path hears about a slow look_now here, so it can say the short line. Returns the unsubscribe. */
 export function onSlowLook(deviceId: string, listener: (line: string) => void): () => void {

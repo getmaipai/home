@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import settingsFile from "@maipai/spec/settings/keys.json";
-import { CodingAdminSettings } from "@/apps/settings/CodingSettings";
+import { CodingAdminSettings, CodingSetup } from "@/apps/settings/CodingSettings";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(cleanup);
@@ -46,7 +46,7 @@ describe("Coding admin settings", () => {
       throw new Error(`unstubbed fetch: ${url}`);
     }) as unknown as typeof fetch;
     try {
-      const view = renderWithQueryClient(<MemoryRouter><CodingAdminSettings /></MemoryRouter>);
+      const view = renderWithQueryClient(<MemoryRouter><CodingSetup /><CodingAdminSettings /></MemoryRouter>);
       expect((await view.findAllByText("Some model files are missing, so add them and check again.")).length).toBe(1);
       expect(view.getAllByText("Needs a step from you").length).toBe(4);
       expect(view.getAllByText("Needs setup")).toHaveLength(3);

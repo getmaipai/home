@@ -8,6 +8,7 @@ import {
   cardKeys,
   visibleCards,
   visibleGroups,
+  visiblePages,
   type Role,
   type SettingsViewer,
 } from "@maipai/ui/src/settings/settingsAudience";
@@ -46,6 +47,7 @@ function keysOf(areaId: string, viewer: SettingsViewer): Set<string> {
   for (const group of visibleGroups(area, viewer, registry, "home")) {
     for (const section of group.sections) {
       for (const card of visibleCards(section, viewer, registry, "home")) for (const def of cardKeys(card, registry, "home")) keys.add(def.key);
+      for (const page of visiblePages(section, viewer)) for (const card of visibleCards({ ...section, cards: page.cards }, viewer, registry, "home")) for (const def of cardKeys(card, registry, "home")) keys.add(def.key);
     }
   }
   return keys;
@@ -69,11 +71,10 @@ const OLD_TEEN = new Set([...OLD_CHILD, "chat.photo_uploads"]);
 
 describe("which Settings pages and keys each role sees", () => {
   test.each(ROLES)("the column groups pages by audience for %s", (role) => {
-    // The column is Yours, Use, The home, Maintenance (2bfba51e6): the person's voice page sits under Use with Media and Search.
-    const yours = ["profile", "appearance", "chat", "notifications", "data"];
+    const personal = ["account", "look", "assistant", "notifications", "privacy-memory"];
     const expected = role === "owner" || role === "admin"
-      ? [...yours, "voice", "media", "home-voice", "search", "household", "computers", "agent-admin-status", "privacy", "stack", "apps", "backups", "advanced"]
-      : [...yours, "voice"];
+      ? [...personal, "people-safety", "ai-media", "devices", "connections", "system"]
+      : personal;
     expect(sectionIds("settings", viewerFor(role, EMPTY_HOME))).toEqual(expected);
     expect(sectionIds("settings", viewerFor(role, FULL_HOME))).toEqual(expected);
   });
@@ -89,9 +90,9 @@ describe("which Settings pages and keys each role sees", () => {
   test("a teen sees no Robot card and no household or expert card; a child neither", () => {
     for (const role of ["teen", "child"] as Role[]) {
       const viewer = viewerFor(role, FULL_HOME);
-      expect(sectionIds("settings", viewer)).not.toContain("apps");
-      expect(sectionIds("settings", viewer)).not.toContain("advanced");
-      expect(sectionIds("settings", viewer)).not.toContain("household");
+      expect(sectionIds("settings", viewer)).not.toContain("devices");
+      expect(sectionIds("settings", viewer)).not.toContain("system");
+      expect(sectionIds("settings", viewer)).not.toContain("people-safety");
       const all = [...keysOf("settings", viewer)];
       const byKey = new Map(REGISTRY.map((k) => [k.key, k]));
       for (const key of all) {

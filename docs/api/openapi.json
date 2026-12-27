@@ -9921,6 +9921,12 @@
                       "help": {
                         "type": "string"
                       },
+                      "display_scale": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "description": "Divide the stored numeric value by this factor for display and multiply edits by it before storage."
+                      },
                       "confirm_off": {
                         "type": "object",
                         "properties": {
@@ -13373,6 +13379,183 @@
       }
     },
     "/api/accounts/{id}": {
+      "patch": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Change what Home may do with a linked account. Only the owner's own password row can change; the secret never comes back.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verbs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "mail_read",
+                        "mail_send",
+                        "calendar_read",
+                        "calendar_write",
+                        "contacts_read",
+                        "contacts_write"
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "verbs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account with its new permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "account": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "person_id": {
+                          "type": "string"
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "account": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "auth": {
+                          "type": "string",
+                          "enum": [
+                            "password",
+                            "oauth"
+                          ]
+                        },
+                        "verbs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "mail_read",
+                              "mail_send",
+                              "calendar_read",
+                              "calendar_write",
+                              "contacts_read",
+                              "contacts_write"
+                            ]
+                          }
+                        },
+                        "granted_scopes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "failing",
+                            "expired",
+                            "revoked"
+                          ]
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "last_checked_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "provenance": {
+                          "type": "string"
+                        },
+                        "hlc": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "person_id",
+                        "provider",
+                        "account",
+                        "auth",
+                        "verbs",
+                        "granted_scopes",
+                        "status",
+                        "expires_at",
+                        "last_checked_at",
+                        "provenance",
+                        "hlc"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "account"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The permission list was empty or repeated a verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Accounts"
@@ -54022,7 +54205,7 @@
         "tags": [
           "Devices"
         ],
-        "summary": "The robot posts one JPEG camera picture for its scene description",
+        "summary": "The robot posts one JPEG camera picture for a scene, ask, or find",
         "parameters": [
           {
             "schema": {
@@ -54031,12 +54214,88 @@
                 "scene",
                 "ask",
                 "speaking",
-                "shared_look"
+                "shared_look",
+                "find"
               ],
               "default": "scene"
             },
             "required": false,
             "name": "purpose",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "aim_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "held",
+                "lying"
+              ]
+            },
+            "required": false,
+            "name": "blocked",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "clamped",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true
+            },
+            "required": false,
+            "name": "yaw",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true
+            },
+            "required": false,
+            "name": "pitch",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true
+            },
+            "required": false,
+            "name": "body_yaw",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "settled",
             "in": "query"
           },
           {
@@ -54075,7 +54334,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The picture was described and dropped; the description lasts about a minute. `person` says whether anyone is in view.",
+            "description": "The picture was accepted and dropped. A find picture is delivered only to its matching waiter.",
             "content": {
               "application/json": {
                 "schema": {
@@ -69892,6 +70151,137 @@
                   "required": [
                     "blocked_until"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "That could not be saved. Try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such fact. It may already be forgotten",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/facts/{id}/edit": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "Rewrite a fact: the new words count as told by you",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The fact's id.",
+              "example": "mem-a1b2c3d4e5f6"
+            },
+            "required": true,
+            "description": "The fact's id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The fact after.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "origin": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "evidence_count": {
+                      "type": "integer"
+                    },
+                    "groups": {
+                      "type": "integer"
+                    },
+                    "first_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "last_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "guess": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "status",
+                    "origin",
+                    "evidence_count",
+                    "groups",
+                    "first_at",
+                    "last_at",
+                    "source",
+                    "guess"
+                  ],
+                  "description": "One learned fact, with where it came from."
                 }
               }
             }

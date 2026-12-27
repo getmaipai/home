@@ -84,6 +84,19 @@ export function markWrong(viewer: Viewer, id: string, now: string): Result<{ blo
   return { ok: true, value: { blocked_until: until } };
 }
 
+/** Edit: the person's new words are saved as told by them; the old claim counts as wrong, so watching does not bring it back. */
+export function editFact(viewer: Viewer, id: string, text: string, now: string): Result<FactView> {
+  const f = own(viewer, id);
+  if (!f.ok) return f;
+  const value = text.trim();
+  if (!value) return { ok: false, status: 400, error: "Type what is true, then save." };
+  const r = recordEvidence({ personId: viewer.id, factType: f.value.row.factType as never, value, now, evidence: { source_id: `edit-${id}-${now}`, source_person_id: viewer.id, kind: "initial_assertion", modality: "dashboard", told: "self" } });
+  if (!r.written) return { ok: false, status: 400, error: "That could not be saved. Check that learning is on in Settings, then try again." };
+  // New words are a new record; the old one is retired. A change of case or punctuation lands on the same record.
+  if (r.recordId !== id) markWrong(viewer, id, now);
+  return { ok: true, value: view(learnedRows(viewer.id).find((x) => x.row.id === r.recordId)!) };
+}
+
 /** A fact listing a retracted one in `derived_from` is recomputed without it; with nothing left it is forgotten (see retraction.ts). */
 const retractDerived = (personId: string, parentId: string, now: string): number => retractCascade(personId, parentId, now);
 

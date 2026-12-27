@@ -59,6 +59,15 @@ const cacheColumns = (): readonly DataTableColumn<CacheRow>[] => [
 
 const clearConfirm = (): string => i18n._({ id: "Saved copies of weather, news and other things Home looked up online. Your own chats, memories and the news shelf stay. Home will fetch it again the next time someone asks.", message: "Saved copies of weather, news and other things Home looked up online. Your own chats, memories and the news shelf stay. Home will fetch it again the next time someone asks." });
 
+/** The household storage keys, over the groups the settings pages split them into. This screen shows them all. */
+const STORAGE_GROUPS = ["household.storage", "household.storage_advanced", "household.storage_library", "household.storage_thresholds"];
+const storageTitles = (): Record<string, string> => ({
+  "household.storage": i18n._({ id: "Storage", message: "Storage" }),
+  "household.storage_advanced": i18n._({ id: "Disk space", message: "Disk space" }),
+  "household.storage_library": i18n._({ id: "What each library keeps", message: "What each library keeps" }),
+  "household.storage_thresholds": i18n._({ id: "Library warnings", message: "Library warnings" }),
+});
+
 function capLabel(capBytes: number): string {
   // 0 is every cap key's own "no cap enforced at this level" (usage.ts's
   // own comment) - shown as a plain fact, never a fabricated number.
@@ -197,7 +206,7 @@ function StorageContent({ data, person, isAdmin, cacheRows, cacheLoading, clearA
       <HouseholdTotal household={data.household} />
       <DataTable {...model.tableProps} toolbar={rows.length >= 10 ? <DataTableControls model={model} /> : undefined} caption={i18n._({ id: "Storage usage by person", message: "Storage usage by person" })} getRowId={(row) => row.person} />
       {isAdmin ? <>
-        <SettingsRenderer scope="household" scopeValue="household" only={["household.storage"]} />
+        <SettingsRenderer scope="household" scopeValue="household" only={STORAGE_GROUPS} titleOverrides={storageTitles()} />
         <PlainSection heading={i18n._({ id: "Free up space", message: "Free up space" })}>
           {clearProblem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={clearProblem} /> : null}
           {cleanupQuery.isError ? <StatusCard kind="problem" title={i18n._({ id: "Cleanup list did not load", message: "Cleanup list did not load" })} line={errorLine(cleanupQuery.error, i18n._({ id: "Check that Home is running, then reload this page.", message: "Check that Home is running, then reload this page." }))} /> : null}

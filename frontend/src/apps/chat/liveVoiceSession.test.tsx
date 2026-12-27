@@ -21,6 +21,7 @@ import type { MicCaptureHandle, MicCaptureOptions } from "@/lib/voice/mic-captur
 import type { SentenceSpeechScheduler } from "@/lib/sentenceSpeechScheduler";
 import { api } from "@/lib/api";
 import { resetVoiceInterruptedTurns, wasVoiceInterrupted } from "@/apps/chat/voiceInterrupted";
+import * as sessionMachine from "@/apps/chat/voiceSessionMachine";
 
 afterEach(() => { cleanup(); resetVoiceInterruptedTurns(); });
 
@@ -52,7 +53,7 @@ function controlledSocket() {
 
 const SettingsIcon = getIcon("settings");
 
-function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakingEndedAt, speechFailed = 0, fixture, sentTexts, idleCloseMs, voiceBargeIn = true, activeTurn = { turnId: "turn-test", heardVisibleEnd: () => 23 }, cancelRun = () => {}, stopScheduler = () => {}, pauseScheduler = () => {}, resumeScheduler = () => {}, onReady, onVoiceTiming, socketFactory, socketConnections, captureCalls, dropConnections = [], doubleDropConnections = [], dropWhileSpeaking = false, retryDelays, installationNotice = false, speculation, traceUtterances, unplayed = [], resumeReply }: { unplayed?: string[]; resumeReply?: (sentences: string[]) => void; open: boolean; onOpenChange: (open: boolean) => void; onProblem?: (kind: string) => void; isSpeaking: boolean; speakingEndedAt: number; speechFailed?: number; fixture: readonly SttFixtureStep[] | ((connection: number) => readonly SttFixtureStep[]); sentTexts: string[]; idleCloseMs?: number | null; voiceBargeIn?: boolean; activeTurn?: { turnId: string; heardVisibleEnd: () => number } | null; cancelRun?: () => void; stopScheduler?: () => void; pauseScheduler?: () => void; resumeScheduler?: () => void; onReady?: () => void; onVoiceTiming?: (timing: { sttMs: number; phase?: "final" | "playback"; bargePauseMs?: number; bargeGateBlockedMs?: number; bargeSinceReplyMs?: number; bargePaused?: boolean }) => void; socketFactory?: (handlers: SttSocketHandlers) => ReturnType<typeof createMockSttSocket>; socketConnections?: number[]; captureCalls?: number[]; dropConnections?: number[]; doubleDropConnections?: number[]; dropWhileSpeaking?: boolean; retryDelays?: [number, number]; installationNotice?: boolean; speculation?: { getConversationId: () => string | undefined; pendingRef: { current: { turnId: string; resumeToken: string; conversationId: string } | null } }; traceUtterances?: number }) {
+function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakingEndedAt, speechFailed = 0, fixture, sentTexts, idleCloseMs, voiceBargeIn = true, activeTurn = { turnId: "turn-test", heardVisibleEnd: () => 23 }, cancelRun = () => {}, stopScheduler = () => {}, pauseScheduler = () => {}, resumeScheduler = () => {}, onReady, onVoiceTiming, socketFactory, socketConnections, captureCalls, dropConnections = [], doubleDropConnections = [], dropWhileSpeaking = false, retryDelays, installationNotice = false, speculation, traceUtterances, unplayed = [], resumeReply, replyComplete = true }: { replyComplete?: boolean; unplayed?: string[]; resumeReply?: (sentences: string[]) => void; open: boolean; onOpenChange: (open: boolean) => void; onProblem?: (kind: string) => void; isSpeaking: boolean; speakingEndedAt: number; speechFailed?: number; fixture: readonly SttFixtureStep[] | ((connection: number) => readonly SttFixtureStep[]); sentTexts: string[]; idleCloseMs?: number | null; voiceBargeIn?: boolean; activeTurn?: { turnId: string; heardVisibleEnd: () => number } | null; cancelRun?: () => void; stopScheduler?: () => void; pauseScheduler?: () => void; resumeScheduler?: () => void; onReady?: () => void; onVoiceTiming?: (timing: { sttMs: number; phase?: "final" | "playback"; bargePauseMs?: number; bargeGateBlockedMs?: number; bargeSinceReplyMs?: number; bargePaused?: boolean }) => void; socketFactory?: (handlers: SttSocketHandlers) => ReturnType<typeof createMockSttSocket>; socketConnections?: number[]; captureCalls?: number[]; dropConnections?: number[]; doubleDropConnections?: number[]; dropWhileSpeaking?: boolean; retryDelays?: [number, number]; installationNotice?: boolean; speculation?: { getConversationId: () => string | undefined; pendingRef: { current: { turnId: string; resumeToken: string; conversationId: string } | null } }; traceUtterances?: number }) {
   const adapter: ChatModelAdapter = {
     async *run({ messages }) {
       const last = messages[messages.length - 1];
@@ -69,7 +70,7 @@ function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakin
   const activeTurnRef = useRef<{ turnId: string; heardVisibleEnd: () => number } | null>(activeTurn);
   const firstSocketHandlers = useRef<SttSocketHandlers | null>(null);
   activeTurnRef.current = activeTurn;
-  turnSchedulerRef.current = { stop: stopScheduler, pause: pauseScheduler, resume: resumeScheduler, duck: () => {}, unduck: () => {}, readLevel: () => 0, playedMs: () => 1234, unplayedSentences: () => unplayed } as unknown as SentenceSpeechScheduler;
+  turnSchedulerRef.current = { stop: stopScheduler, pause: pauseScheduler, resume: resumeScheduler, duck: () => {}, unduck: () => {}, readLevel: () => 0, playedMs: () => 1234, unplayedSentences: () => unplayed, replyComplete: () => replyComplete } as unknown as SentenceSpeechScheduler;
   const connectionCount = useRef(0);
   const session = useLiveVoiceSession({
     composer: runtime.thread.composer,
@@ -132,7 +133,7 @@ function Harness({ open, onOpenChange, onProblem = () => {}, isSpeaking, speakin
               onInterrupt={session.onInterrupt}
               extra={(
                 <TooltipIconButton asChild tooltip="Voice settings">
-                  <Link to="/settings/voices" aria-label="Voice settings">
+                  <Link to="/settings/ai-media/voices" aria-label="Voice settings">
                     <SettingsIcon />
                   </Link>
                 </TooltipIconButton>
@@ -185,6 +186,16 @@ describe("live voice session", () => {
     expect(socketConnections).toEqual([0, 1]);
     expect(onProblem).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  test("the call's mode, reconnect and idle close are stepped by the session machine", async () => {
+    const step = spyOn(sessionMachine, "nextSessionState");
+    const onOpenChange = mock();
+    render(<Harness open onOpenChange={onOpenChange} isSpeaking={false} speakingEndedAt={0} fixture={(connection) => connection === 1 ? [{ delayMs: 0, message: { t: "ready" } }] : []} sentTexts={[]} dropConnections={[0]} retryDelays={[0, 5]} idleCloseMs={30} />);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    const seen = step.mock.calls.map((call) => call[1].t);
+    for (const event of ["connection_error", "ready", "idle_elapsed"] as const) expect(seen).toContain(event);
+    step.mockRestore();
   });
 
   test("a drop while Home speaks reconnects without cutting the reply", async () => {
@@ -1013,10 +1024,10 @@ describe("live voice session", () => {
     cancel.mockRestore();
   });
   describe("HOME-12 continue after an interruption", () => {
-    async function cutIn(unplayed: string[], resumeReply: (s: string[]) => void, sent: string[]) {
+    async function cutIn(unplayed: string[], resumeReply: (s: string[]) => void, sent: string[], replyComplete = true) {
       const stop = mock(); const cancel = spyOn(api, "cancelTurn").mockResolvedValue({ cancelled: true });
       const socket = controlledSocket();
-      const props = { open: true, onOpenChange: () => {}, speakingEndedAt: 0, fixture: [] as SttFixtureStep[], sentTexts: sent, stopScheduler: stop, socketFactory: socket.createSocket, unplayed, resumeReply };
+      const props = { open: true, onOpenChange: () => {}, speakingEndedAt: 0, fixture: [] as SttFixtureStep[], sentTexts: sent, stopScheduler: stop, socketFactory: socket.createSocket, unplayed, resumeReply, replyComplete };
       const view = render(<Harness {...props} isSpeaking={false} />);
       await waitFor(() => expect(view.getByText("Listening")).toBeTruthy());
       act(() => view.rerender(<Harness {...props} isSpeaking={true} />));
@@ -1054,6 +1065,14 @@ describe("live voice session", () => {
       expect(resume).not.toHaveBeenCalled();
       cancel.mockRestore();
     }, 12_000);
+    test("go on after a cut-in on a reply still being written asks the model to carry on", async () => {
+      const resume = mock(); const sent: string[] = [];
+      const { socket, cancel } = await cutIn(["Second one."], resume, sent, false);
+      act(() => socket.send({ t: "final", v: "Go on." }));
+      await waitFor(() => expect(sent).toEqual(["Go on."]));
+      expect(resume).not.toHaveBeenCalled();
+      cancel.mockRestore();
+    }, 10_000);
     test("with nothing left unplayed there is nothing to resume", async () => {
       const resume = mock(); const sent: string[] = [];
       const { socket, cancel } = await cutIn([], resume, sent);
@@ -1744,6 +1763,18 @@ describe("live voice session", () => {
     const view = render(<Harness open={true} onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={fixture} sentTexts={[]} />);
     await waitFor(() => expect(view.getByText("Listening")).toBeTruthy());
     const gear = view.getByRole("link", { name: "Voice settings" });
-    expect(gear.getAttribute("href")).toBe("/settings/voices");
+    expect(gear.getAttribute("href")).toBe("/settings/ai-media/voices");
+  });
+});
+
+describe("useLiveVoiceSession keeps the phone usable during a call", () => {
+  afterEach(() => { delete (navigator as unknown as { wakeLock?: unknown }).wakeLock; });
+  test("holds the screen awake while the call is open and releases it after", async () => {
+    let held = 0;
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: async () => { held++; return { release: async () => { held--; } }; } } });
+    const view = render(<Harness open onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={[]} sentTexts={[]} />);
+    await waitFor(() => expect(held).toBe(1));
+    view.rerender(<Harness open={false} onOpenChange={() => {}} isSpeaking={false} speakingEndedAt={0} fixture={[]} sentTexts={[]} />);
+    await waitFor(() => expect(held).toBe(0));
   });
 });

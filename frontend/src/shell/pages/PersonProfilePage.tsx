@@ -25,7 +25,7 @@ import { PERSON_KID_PICTURES_GROUP_IDS, PERSON_KID_PICTURES_KEYS, PERSON_LIMIT_G
 const PencilIcon = getIcon("pencil");
 type ProfileEntry = PersonRosterEntry | Roster;
 /** One person's role, features and content level: Settings > Household > People opened on that person. */
-const accessPagePath = (id: string) => `/settings/household?tab=people&person=${encodeURIComponent(id)}`;
+const accessPagePath = (id: string) => `/settings/people-safety/people?person=${encodeURIComponent(id)}`;
 
 /** The person profile page at /people/:id. Its tab permission rule: self, or owner/admin viewing another. */
 export function PersonProfilePage({ person, onPersonChange }: { person: Roster; onPersonChange: () => void | Promise<void> }) {
@@ -230,10 +230,10 @@ function ProfileHeaderBody({ profile, viewer, viewingSelf, canEdit, onEdit }: { 
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        {showSelfEdit && canEdit ? <Button asChild variant="inverse" shape="pill" size="control"><Link to="/settings/profile?tab=profile">{i18n._({ id: "Edit profile", message: "Edit profile" })}</Link></Button> : canEdit ? <Button variant="inverse" shape="pill" size="control" onClick={onEdit}><PencilIcon className="size-4" aria-hidden />{i18n._({ id: "Edit profile", message: "Edit profile" })}</Button> : null}
+        {showSelfEdit && canEdit ? <Button asChild variant="inverse" shape="pill" size="control"><Link to="/settings/account/profile">{i18n._({ id: "Edit profile", message: "Edit profile" })}</Link></Button> : canEdit ? <Button variant="inverse" shape="pill" size="control" onClick={onEdit}><PencilIcon className="size-4" aria-hidden />{i18n._({ id: "Edit profile", message: "Edit profile" })}</Button> : null}
         <Button variant="glass" shape="pill" size="control" onClick={() => { if (navigator.share) void navigator.share({ title: profile.display_name, url: window.location.href }); }}>{i18n._({ id: "Share", message: "Share" })}</Button>
         {!viewingSelf && isOwnerOrAdminRole(viewer.role) ? <Button asChild variant="glass" shape="pill" size="control"><Link to={accessPagePath(profile.id)}>{i18n._({ id: "Role and access", message: "Role and access" })}</Link></Button> : null}
-        {viewingSelf ? <Button asChild variant="glass" shape="pill" size="control"><Link to="/settings/profile">{i18n._({ id: "Settings", message: "Settings" })}</Link></Button> : null}
+        {viewingSelf ? <Button asChild variant="glass" shape="pill" size="control"><Link to="/settings">{i18n._({ id: "Settings", message: "Settings" })}</Link></Button> : null}
       </div>
     </section>
   );

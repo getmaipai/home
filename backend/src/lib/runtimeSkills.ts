@@ -14,6 +14,8 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { isAdultBand, isChildBand, isGuestRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 import { makeDir } from "@/lib/classFolders";
+import { loadAllSkills } from "@/lib/skills";
+import { mayUse } from "@/lib/filter/pass";
 
 export const NAME_MAX = 60;
 export const WHEN_MAX = 200;
@@ -114,6 +116,57 @@ export function skillsAvailableTo(actor: PersonRow): RuntimeSkill[] {
   return listAllRuntimeSkills().filter((skill) => isVisibleTo(actor, skill) && (!isChildBand(band) || skill.child_allowed));
 }
 
+// ---- one skill naming another (@skill-name) ----------------------------------------------------------------------------------------
+
+/** All the text one load may bring in: the skill asked for plus every one it names. */
+export const LOADED_SKILLS_MAX_CHARS = 8000;
+// Not after a letter, digit, dot, slash or another @, so an email or web address is not a reference.
+const REFERENCE_RE = /(?<![\p{L}\p{N}_.@/-])@([\p{L}\p{N}]+(?:[-_]+[\p{L}\p{N}]+)*)/gu;
+const skillSlug = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+/** The skills a text names, in order, each once. */
+function skillReferences(text: string): string[] { return [...new Set([...text.matchAll(REFERENCE_RE)].map((match) => skillSlug(match[1]!)))]; }
+
+/** A skill as a load sees it. `expands` is true for a household's own skill: a package's text is never read for references. */
+export type LoadableSkill = { id: string; name: string; instructions: string; expands: boolean };
+type Candidate = LoadableSkill & { keys: string[] };
+
+/** Every skill this person may use, the only ones a reference can reach: their own first, then the household's, then installed packages. */
+function referenceCandidates(actor: PersonRow): Candidate[] {
+  const own = skillsAvailableTo(actor).sort((a, b) => Number(b.owner_id === actor.id) - Number(a.owner_id === actor.id));
+  const runtime = own.map(({ id, name, instructions }) => ({ id, name, instructions, expands: true, keys: [skillSlug(name)] }));
+  const packages = loadAllSkills().filter((skill) => mayUse(actor, skill.manifest.id))
+    .map((skill) => ({ id: skill.manifest.id, name: skill.manifest.display, instructions: skill.body, expands: false, keys: [skill.manifest.id, skillSlug(skill.manifest.display)] }));
+  return [...runtime, ...packages];
+}
+
+/** The skill and everything it names, breadth first, each once (so a cycle ends), under one size cap. */
+export function loadWithReferences(root: LoadableSkill, actor: PersonRow | undefined): { loaded: LoadableSkill[]; notLoaded: string[] } {
+  const loaded = [root], notLoaded = new Set<string>(), seen = new Set([root.id]);
+  const candidates = actor ? referenceCandidates(actor) : [];
+  let size = root.instructions.length;
+  for (let i = 0; i < loaded.length; i += 1) {
+    if (!loaded[i]!.expands) continue;
+    for (const slug of skillReferences(loaded[i]!.instructions)) {
+      const found = candidates.find((item) => item.keys.includes(slug));
+      // The same words whether it is missing or only hidden from this person.
+      if (!found) { notLoaded.add(`@${slug} (not available)`); continue; }
+      if (seen.has(found.id)) continue;
+      seen.add(found.id);
+      if (size + found.instructions.length > LOADED_SKILLS_MAX_CHARS) { notLoaded.add(`${found.name} (too large to load with the others)`); continue; }
+      size += found.instructions.length;
+      loaded.push(found);
+    }
+  }
+  return { loaded, notLoaded: [...notLoaded] };
+}
+
+/** Why a save is refused: its text names a skill the writer cannot use. A skill may name itself. */
+function missingReference(actor: PersonRow, instructions: string, ownName: string): string | null {
+  const known = new Set([skillSlug(ownName), ...referenceCandidates(actor).flatMap((item) => item.keys)]);
+  const missing = skillReferences(instructions).find((slug) => !known.has(slug));
+  return missing ? `There is no skill called "${missing}" that you can use. Fix the name, save that skill first, or remove the @.` : null;
+}
+
 // ---- writing ---------------------------------------------------------------------------------------------------------------------
 
 /** The one writer. Keeps the text a save replaces; a save that changes nothing keeps nothing. */
@@ -136,6 +189,8 @@ export function createRuntimeSkill(actor: PersonRow, raw: unknown): SkillResult<
   const parsed = runtimeSkillInputSchema.safeParse(raw);
   if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "That skill could not be read.");
   if (parsed.data.scope === "household" && !isOwnerOrAdmin(actor)) return fail(403, "Only an owner or an admin can write a skill for the whole household. Choose \"Just me\" or ask an admin.");
+  const missing = missingReference(actor, parsed.data.instructions, parsed.data.name);
+  if (missing) return fail(400, missing);
   if (all().size >= RUNTIME_SKILLS_MAX) return fail(400, `This home already has ${RUNTIME_SKILLS_MAX} skills. Delete one you no longer use, then save again.`);
   const stamp = new Date().toISOString();
   const skill: RuntimeSkill = { id: `rs-${crypto.randomUUID().replaceAll("-", "").slice(0, 8)}`, ...parsed.data, owner_id: actor.id, created_at: stamp, updated_at: stamp, updated_by: actor.displayName };
@@ -157,6 +212,8 @@ export function saveRuntimeSkill(actor: PersonRow, id: string, raw: unknown): Sk
   if (!found.ok) return found;
   const parsed = runtimeSkillInputSchema.safeParse({ scope: found.value.scope, ...(raw as object) });
   if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "That skill could not be read.");
+  const missing = missingReference(actor, parsed.data.instructions, parsed.data.name);
+  if (missing) return fail(400, missing);
   const next: RuntimeSkill = { ...found.value, name: parsed.data.name, when_to_use: parsed.data.when_to_use, instructions: parsed.data.instructions, child_allowed: parsed.data.child_allowed, updated_at: new Date().toISOString(), updated_by: actor.displayName };
   writeSkill(next, found.value, actor);
   return { ok: true, value: next };

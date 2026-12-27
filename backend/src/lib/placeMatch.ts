@@ -1,5 +1,6 @@
 // PLACE-03: matching a robot's survey against the places Home knows (docs/design/place-memory-2026-12-15.md, section 3.2).
 // Pure functions: no database, no network, no picture. A fingerprint picks the likely places; the things in view confirm it.
+import { canonicalPlaceLabel, placeThingWeight } from "@/lib/placeLabels";
 
 export type ThingClass = "object" | "text" | "screen" | "framed_picture" | "mirror" | "window" | "pet";
 
@@ -41,10 +42,11 @@ export interface RankedPlace {
 export type Verdict = { verdict: "known" | "unsure"; id: string } | { verdict: "new"; id: null };
 
 /** Only these help tell one place from another. A screen changes, a mirror shows the room, a window shows the weather, a pet moves. */
-const COUNTED: ReadonlySet<ThingClass> = new Set(["object", "text", "framed_picture"]);
+const COUNTED: ReadonlySet<ThingClass> = new Set(["object", "text", "framed_picture", "window"]);
 export const ACCEPT_SCORE = 0.6;
+export const NEW_SCORE = 0.45;
 export const LEAD_MARGIN = 0.1;
-const VIEW_WEIGHT = 0.7;
+const VIEW_WEIGHT = 0.9;
 const BEARING_TOLERANCE_DEG = 30;
 const DROP_AFTER_MISSES = 3;
 const DROP_BELOW_STABILITY = 0.2;
@@ -66,12 +68,12 @@ export function cosine(a: number[], b: number[]): number {
   return na === 0 || nb === 0 ? 0 : dot / Math.sqrt(na * nb);
 }
 
-/** The mean, over the survey's views, of the best match among the place's views. */
+/** The mean of the better half of the survey's best view matches; unmatched directions do not create false rooms. */
 export function sweepScore(query: number[][], known: number[][]): number {
   if (query.length === 0 || known.length === 0) return 0;
-  let total = 0;
-  for (const view of query) total += Math.max(...known.map((other) => cosine(view, other)));
-  return total / query.length;
+  const scores = query.map((view) => Math.max(...known.map((other) => cosine(view, other)))).sort((a, b) => b - a);
+  const count = Math.ceil(scores.length / 2);
+  return scores.slice(0, count).reduce((sum, score) => sum + score, 0) / count;
 }
 
 function angleBetween(a: number, b: number): number {
@@ -81,7 +83,7 @@ function angleBetween(a: number, b: number): number {
 
 function sameThing(seen: SeenThing, known: SeenThing): boolean {
   if (seen.class !== known.class) return false;
-  if (seen.label.trim().toLowerCase() !== known.label.trim().toLowerCase()) return false;
+  if (canonicalPlaceLabel(seen.label) !== canonicalPlaceLabel(known.label)) return false;
   if (angleBetween(seen.bearing_deg, known.bearing_deg) > BEARING_TOLERANCE_DEG) return false;
   if (seen.brand && known.brand && seen.brand.trim().toLowerCase() !== known.brand.trim().toLowerCase()) return false;
   return true;
@@ -99,7 +101,7 @@ function matchedAt(offset: number, seen: SeenThing[], counted: PlaceThing[]): { 
     let best = -1;
     for (let i = 0; i < free.length; i++) if (sameThing(free[i]!, thing) && (best < 0 || angleBetween(free[i]!.bearing_deg, thing.bearing_deg) < angleBetween(free[best]!.bearing_deg, thing.bearing_deg))) best = i;
     if (best < 0) continue;
-    weight += thing.stability * thing.distinctiveness;
+    weight += thing.stability * thing.distinctiveness * placeThingWeight(thing.label);
     count++;
     error += angleBetween(free[best]!.bearing_deg, thing.bearing_deg);
     free.splice(best, 1);
@@ -148,7 +150,7 @@ export function landmarkScore(seen: SeenThing[], things: PlaceThing[], yaws?: nu
   const offset = bearingOffset(seen, things);
   const { weight } = matchedAt(offset, seen, counted);
   const looked = yaws?.map((yaw) => turn(yaw, offset));
-  const total = counted.filter((thing) => inView(thing, looked)).reduce((sum, thing) => sum + thing.stability * thing.distinctiveness, 0);
+  const total = counted.filter((thing) => inView(thing, looked)).reduce((sum, thing) => sum + thing.stability * thing.distinctiveness * placeThingWeight(thing.label), 0);
   if (total === 0) return null;
   return Math.min(1, weight / total);
 }
@@ -165,7 +167,8 @@ export function rankPlaces(evidence: SurveyEvidence, places: PlaceCandidate[]): 
 
 export function decide(ranked: RankedPlace[], accept = ACCEPT_SCORE, margin = LEAD_MARGIN): Verdict {
   const top = ranked[0];
-  if (!top || top.score < accept) return { verdict: "new", id: null };
+  if (!top || top.score < NEW_SCORE) return { verdict: "new", id: null };
+  if (top.score < accept) return { verdict: "unsure", id: top.id };
   const second = ranked[1];
   if (!second || top.score - second.score >= margin) return { verdict: "known", id: top.id };
   return { verdict: "unsure", id: top.id };

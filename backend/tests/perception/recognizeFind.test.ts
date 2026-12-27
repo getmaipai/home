@@ -31,3 +31,24 @@ test("a finder exception leaves packages empty and recognition answers", async (
   expect(result.packages).toEqual([]);
   expect(result.source_id).toBe("source-camera-doorbell");
 });
+
+test("find looks once per request, canonicalizes labels, adds pose bearings, and skips names and narration", async () => {
+  let looks = 0;
+  let faces = 0;
+  const input = { source_id: "source-robot-rivet", media: { kind: "inline" }, context: { surface: "robot", want: ["find"], learn: false }, find: { queries: ["television"] } } as any;
+  const overrides = {
+    look: async () => { looks++; return [{ label: "tv", score: .9, box: [.6, .4, .8, .7] as [number, number, number, number] }]; },
+    faces: async () => { faces++; return [{ personId: "person-sage", name: "Sage" }]; },
+    geometry: { hfov_deg: 60, vfov_deg: 40, yaw_min_deg: -180, yaw_max_deg: 180, pitch_min_deg: -30, pitch_max_deg: 30 },
+    pose: { yaw_deg: 30, pitch_deg: 0, body_yaw_deg: 0, settled: true },
+  };
+  const image = await jpeg();
+  const first = await recognize(input, image, overrides);
+  const second = await recognize(input, image, overrides);
+  expect(looks).toBe(2);
+  expect(faces).toBe(0);
+  expect(first.objects[0]).toMatchObject({ label: "tv", query: "tv", verified_by: "detector", bearing_deg: expect.any(Number), elevation_deg: expect.any(Number) });
+  expect(first.people).toEqual([]);
+  expect(first.narration).toBe("");
+  expect(second.objects).toHaveLength(1);
+});

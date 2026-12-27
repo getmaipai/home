@@ -8,7 +8,7 @@ import { resetDb } from "../reset-db";
 import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { hearLine, learningLine, resetWorkingMemory } from "@/lib/learning/fastLoop";
 import { learnedRows, recordEvidence } from "@/lib/learning/evidenceWriter";
-import { forgetFact, forgetMe, listFacts, markRight, markSaid, markWrong, notThisPerson, whatDoYouKnow } from "@/lib/learning/toldFacts";
+import { editFact, forgetFact, forgetMe, listFacts, markRight, markSaid, markWrong, notThisPerson, whatDoYouKnow } from "@/lib/learning/toldFacts";
 import type { PersonRow } from "@/types";
 
 let client: TestClient; let oliver: PersonRow; let lucia: PersonRow; let sage: PersonRow;
@@ -108,5 +108,31 @@ describe("Right and Not this person", () => {
     expect(r).toEqual({ ok: true, value: { moved: 1 } });
     expect(learnedRows(lucia.id, "language")[0]!.evidence[0]!.identity_level).toBe("tentative");
     expect(learnedRows(oliver.id, "language")[0]!.evidence.map((e) => e.encounter_id)).toEqual(["e1"]);
+  });
+});
+
+describe("edit: a person rewrites a learned fact", () => {
+  const told = () => recordEvidence({ personId: oliver.id, factType: "hobby", value: "Plays video games.", now: T, evidence: { source_id: "t", source_person_id: oliver.id, kind: "initial_assertion", told: "self" } }).recordId!;
+  test("the new words are saved as told by you and the old claim is not relearned from watching", () => {
+    const id = told();
+    const r = editFact(oliver, id, "  Plays board games.  ", "2026-12-25T10:00:00Z");
+    expect(r.ok && r.value.text).toBe("Plays board games.");
+    expect(listFacts(oliver, oliver.id).facts.map((f) => f.text)).toEqual(["Plays board games."]);
+    expect(db.select().from(memoryRecords).where(eq(memoryRecords.id, id)).get()!.beliefStatus).toBe("contradicted");
+  });
+  test("a change of case only keeps the same record; empty text and another person are refused", () => {
+    const id = told();
+    const same = editFact(oliver, id, "plays VIDEO games", "2026-12-25T10:00:00Z");
+    expect(same.ok && same.value.id).toBe(id);
+    expect(editFact(oliver, id, "   ", T).ok).toBe(false);
+    for (const other of [sage, lucia]) expect(editFact(other, id, "Plays golf.", T).ok).toBe(false);
+  });
+  test("over HTTP, the person's own session only", async () => {
+    const id = told();
+    const signIn = async (personId: string, secret: string) => { const c = new TestClient(); expect((await c.post("/api/auth/verify-secret", { personId, secret })).status).toBe(200); return c; };
+    expect((await client.post(`/api/learning/facts/${id}/edit`, { text: "Plays chess." })).status).toBe(404);
+    const res = await (await signIn(oliver.id, "adultpin1")).post(`/api/learning/facts/${id}/edit`, { text: "Plays chess." });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { text: string }).text).toBe("Plays chess.");
   });
 });

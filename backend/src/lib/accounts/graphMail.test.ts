@@ -75,9 +75,9 @@ test("search builds $filter, maps rows and asks for a token per request", async 
   expect(call.method).toBe("GET");
   expect(call.headers["authorization"]).toBe(`Bearer ${TOKEN}`);
   const params = query(call.url);
-  expect(params.get("$top")).toBe("10");
+  expect(params.get("$top")).toBe("50");
   expect(params.get("$orderby")).toBe("receivedDateTime desc");
-  expect(params.get("$select")).toBe("id,subject,from,receivedDateTime,isRead");
+  expect(params.get("$select")).toBe("id,subject,from,receivedDateTime,isRead,bodyPreview");
   expect(params.get("$filter")).toBe(
     "from/emailAddress/address eq 'sage o''brien' and contains(subject,'lunch') and receivedDateTime ge 2026-01-02T00:00:00.000Z and receivedDateTime lt 2026-02-03T00:00:00.000Z and isRead eq false",
   );

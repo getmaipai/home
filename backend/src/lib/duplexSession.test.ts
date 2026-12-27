@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDuplexSession } from "@/lib/duplexSession";
+import { createDuplexSession, isNamedLookRequest, isVisualSeekRequest } from "@/lib/duplexSession";
 
 type TranscriptEvent =
   | { type: "speechStart" }
@@ -118,6 +118,72 @@ async function settle(): Promise<void> {
 }
 
 describe("duplex session", () => {
+  test("visual questions ask a robot body to seek before answering", () => {
+    expect(isVisualSeekRequest("Can you see me?")).toBe(true);
+    expect(isVisualSeekRequest("Do you see the dog?" )).toBe(true);
+    expect(isVisualSeekRequest("Where is my red mug?" )).toBe(true);
+    expect(isVisualSeekRequest("What is the weather?" )).toBe(false);
+    expect(isVisualSeekRequest("Who is the president?" )).toBe(false);
+    expect(isVisualSeekRequest("Where is Paris?" )).toBe(false);
+  });
+  test("a visual seek sends the body command and asks for a post-seek view", async () => {
+    const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "Can you see me?" }]], sentences: ["I see you."] });
+    f.deps.turnOnRequest = true;
+    f.deps.askForPicture = () => true;
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    f.advance(0.02); session.audio(micFrame()); await settle();
+    const seekAt = f.sent.findIndex((m) => !(m instanceof Uint8Array) && m.type === "command" && m.name === "seek");
+    const lookAt = f.sent.findIndex((m, index) => index > seekAt && !(m instanceof Uint8Array) && m.type === "look");
+    expect(seekAt).toBeGreaterThanOrEqual(0);
+    expect(lookAt).toBeGreaterThan(seekAt);
+  });
+  test("named visual direction requests are recognized but negated ones are not", () => {
+    expect(isNamedLookRequest("why don't you turn to the TV" )).toBe(true);
+    expect(isNamedLookRequest("look at the window")).toBe(true);
+    expect(isNamedLookRequest("can you face the couch")).toBe(true);
+    expect(isNamedLookRequest("look for the dog")).toBe(true);
+    expect(isNamedLookRequest("don't turn to the tv")).toBe(false);
+  });
+  test("named look sweeps through positions, stops when vision finds the target, and says so", async () => {
+    const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "why don't you turn to the TV" }]] });
+    const positions: number[] = [];
+    f.deps.turnOnRequest = true;
+    f.deps.searchTarget = async (_text, move, _shouldStop, _say) => {
+      for (let position = 1; position <= 3; position += 1) {
+        positions.push(position);
+        move({ type: "command", name: "look_direction", command_id: "look_right", direction: "right", yaw_deg: 45, pitch_deg: 0, max_deg_per_s: 30 });
+        if (position === 3) return "Found it.";
+      }
+      return "I didn't see a TV in front of me. I couldn't check behind me.";
+    };
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    f.advance(0.02); session.audio(micFrame()); await settle(); await settle();
+    expect(positions).toEqual([1, 2, 3]);
+    expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "transcript" && m.role === "assistant" && m.text === "Found it.")).toBe(true);
+    session.close();
+  });
+  test("named look reports a bounded sweep miss and negation does not move", async () => {
+    const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "look at the window" }], [{ type: "speechEnd" }, { type: "final", text: "don't turn to the tv" }]] });
+    let sweeps = 0;
+    f.deps.turnOnRequest = true;
+    f.deps.searchTarget = async () => { sweeps += 1; return "I didn't see a TV in front of me. I couldn't check behind me."; };
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    f.advance(0.02); session.audio(micFrame()); await settle(); await settle();
+    expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "transcript" && m.role === "assistant" && m.text === "I didn't see a TV in front of me. I couldn't check behind me.")).toBe(true);
+    f.advance(0.02); session.audio(micFrame()); await settle(); await settle();
+    expect(sweeps).toBe(1);
+    session.close();
+  });
+  test("a dog bark seeks at most once in the rate-limit window", () => {
+    const f = makeFakes();
+    const listeners: ((event: { class: string }) => void)[] = [];
+    f.deps.turnOnRequest = true;
+    f.deps.ambient = { push() {}, onSound: (callback) => listeners.push(callback), close() {} };
+    createDuplexSession(f.deps, (message) => f.sent.push(message));
+    listeners[0]?.({ class: "dog_barking" });
+    listeners[0]?.({ class: "dog_barking" });
+    expect(f.sent.filter((m) => !(m instanceof Uint8Array) && m.type === "command" && m.name === "seek")).toHaveLength(1);
+  });
   test("an edge partial reaches the edge hook once with its words and the bearing; a plain partial and a stop word do not", async () => {
     const f = makeFakes({ transcriptScript: [[{ type: "partial", text: "what is the time" }], [{ type: "partial", text: "what is the time", edge: true }], [{ type: "partial", text: "stop", edge: true }]], sentences: ["Hi."] });
     const edges: Array<[string, number | undefined]> = [];

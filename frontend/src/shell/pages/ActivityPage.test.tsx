@@ -37,6 +37,13 @@ function page() {
 }
 
 describe("ActivityPage", () => {
+  test("Activity links to the Undo history page", async () => {
+    const api = mockActivity({ seenAt: null, dot: "none", items: [] });
+    try {
+      const view = page();
+      expect(await view.findByRole("link", { name: "Undo history" })).toHaveAttribute("href", "/activity/undo");
+    } finally { api.restore(); }
+  });
   test("shows each state with its state word, title, one line and one action in its list", async () => {
     const api = mockActivity({ seenAt: null, dot: "attention", items: [
       item({ id: "video:1", source: "video", state: "making", title: "A paper lantern", line: "Drawing the frames", percent: 42, href: "/apps/video/create", at: at(0, 11) }),

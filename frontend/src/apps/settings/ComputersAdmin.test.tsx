@@ -31,10 +31,12 @@ function hub(computers: unknown[], grants: unknown[] = []) {
 const grant = (over = {}) => ({ id: "cacc-abc123", person_id: "p-nova", computer_id: "pcabcdef1", level: "folders", folders: ["site"], approval: "ask_each", hub_data: false, ...over });
 
 describe("Settings, Computers", () => {
-  test("is an owner or admin page of The home", () => {
+  test("is an owner or admin page under Devices", () => {
     const area = settingsArea("settings")!;
-    expect(area.sections.find((s) => s.id === "computers")?.min_role).toBe("admin");
-    expect(area.groups.find((g) => g.sections.includes("household"))?.sections).toContain("computers");
+    const devices = area.sections.find((s) => s.id === "devices")!;
+    expect(devices.min_role).toBe("admin");
+    expect(devices.pages?.find((page) => page.id === "computers")?.min_role).toBe("admin");
+    expect(area.groups.find((g) => g.sections.includes("people-safety"))?.sections).toContain("devices");
   });
 
   test("shows people by computers, who is running, and the commands; a guest is not listed; nobody else sees any of it", async () => {

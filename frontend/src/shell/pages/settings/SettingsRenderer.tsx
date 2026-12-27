@@ -4,7 +4,6 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
-import { Button } from "@maipai/ui/src/ui/button";
 import { groupSettings, sectionTitle, type SettingsGroup } from "@maipai/ui/src/settings/groupSettings";
 import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 import { SettingField } from "@/shell/pages/settings/SettingField";
@@ -50,8 +49,8 @@ const REGISTRY_QUERY_KEY = ["settings-registry"];
  * `groupSettings()`/`sectionTitle()` are reused directly from
  * `@maipai/ui/src/settings/groupSettings` (pure grouping logic, no UI,
  * the identical rule docs/SETTINGS.md Rule 4 both renderers honor: three
- * disclosure levels, expert filtered out, advanced folds once a section
- * has three or more). Sections render as the template's own `Card`/
+ * disclosure levels, expert filtered out, advanced after basic, nothing
+ * folded in place). Sections render as the template's own `Card`/
  * `CardHeader`/`CardTitle` (the same shipped shell every other `/`
  * page's own section heading already uses) in place of the kit's
  * `Section` primitive `SettingsRenderer.tsx` renders with. `honouredBy`
@@ -104,7 +103,6 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
       return { ...prev, [key]: message };
     });
   const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const [advancedOpen, setAdvancedOpen] = useState<Record<string, boolean>>({});
   const [removal, setRemoval] = useState<{ key: string; value: unknown; message: string } | null>(null);
 
   function replaceValue(next: ResolvedSetting) {
@@ -245,23 +243,9 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
                     {group.basic.map((s) => (
                       <SettingField key={s.def.key} setting={s} onChange={(v) => handleChange(s.def.key, v)} error={fieldErrors[s.def.key]} onEdit={() => setFieldError(s.def.key, null)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />
                     ))}
-                    {group.advanced.length > 0 ? (
-                      group.foldAdvanced && !advancedOpen[group.id] ? (
-                        <div className="flex pt-3">
-                          <Button
-                            type="button"
-                            variant="link"
-                            onClick={() => setAdvancedOpen((prev) => ({ ...prev, [group.id]: true }))}
-                          >{i18n._({ id: "Show {length} advanced settings", message: "Show {length} advanced settings", values: { length: group.advanced.length } })}</Button>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col divide-y divide-border border-t border-border pt-1">
-                          {group.advanced.map((s) => (
-                            <SettingField key={s.def.key} setting={s} onChange={(v) => handleChange(s.def.key, v)} error={fieldErrors[s.def.key]} onEdit={() => setFieldError(s.def.key, null)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />
-                          ))}
-                        </div>
-                      )
-                    ) : null}
+                    {group.advanced.map((s) => (
+                      <SettingField key={s.def.key} setting={s} onChange={(v) => handleChange(s.def.key, v)} error={fieldErrors[s.def.key]} onEdit={() => setFieldError(s.def.key, null)} onReset={() => handleReset(s.def.key)} disabled={pendingKey === s.def.key} selfPersonId={selfPersonId} optionsFrom={optionsFrom} />
+                    ))}
                     </div>
                   </section>
                 </div>

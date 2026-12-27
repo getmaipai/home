@@ -55,7 +55,7 @@ describe("the person page's Content controls", () => {
     try {
       const view = render("/people/person-marlow", sage);
       const link = await view.findByRole("link", { name: "Role and access" });
-      expect(link.getAttribute("href")).toBe("/settings/household?tab=people&person=person-marlow");
+      expect(link.getAttribute("href")).toBe("/settings/people-safety/people?person=person-marlow");
       expect(view.queryByText("Content level")).toBeNull();
       expect(s.urls.some((u) => u.includes("/overrides"))).toBe(false);
     } finally { s.restore(); }

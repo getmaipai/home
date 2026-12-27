@@ -15,7 +15,7 @@ export const isQuietWindowKey = (key: string): boolean => key === "person.quiet_
 export const QUIET_WINDOW_CONTROL = { child: "guardian", teen: "guardian", adult: "self" } as const;
 
 const control = { child: "guardian", teen: "guardian", adult: "self" } as const;
-const base = { scope: "person", level: "basic", lives_in: "person.notifications", honoured_by: ["home"], control } as const;
+const base = { scope: "person", level: "basic", lives_in: "person.quiet_hours", honoured_by: ["home"], control } as const;
 
 export const ADULT_QUIET_SETTINGS_KEYS: SettingsKey[] = [
   SettingsKey.parse({

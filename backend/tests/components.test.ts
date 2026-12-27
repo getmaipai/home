@@ -1,4 +1,4 @@
-// COMPONENTS-01: Settings, Models and storage. Owner and admin only; the Stack's refusals pass through as its
+// COMPONENTS-01: Settings, Stack, Models. Owner and admin only; the Stack's refusals pass through as its
 // own sentences; removing a style also clears Home's switch; a component install rides the install strip's data
 // without ever gating chat.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

@@ -4,16 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@maipai/ui/src/dashboard/components/ui/input";
 import { Label } from "@maipai/ui/src/dashboard/components/ui/label";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@maipai/ui/src/ui/tabs";
 import { ApiError, api, type Roster } from "@/lib/api";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 type SecretKind = "pin" | "password";
 type MaskedStyle = React.CSSProperties & { WebkitTextSecurity: "disc" };
 
-export function SignInSecretSection({ person, onPersonChange }: { person: Roster; onPersonChange: () => void | Promise<void> }) {
+export function SignInSecretSection({ kind: named, person, onPersonChange }: { kind?: SecretKind; person: Roster; onPersonChange: () => void | Promise<void> }) {
   const queryClient = useQueryClient();
-  const [kind, setKind] = useState<SecretKind>(person.pinDigits ? "pin" : "password");
+  const kind: SecretKind = named ?? (person.pinDigits ? "pin" : "password");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -63,9 +62,6 @@ export function SignInSecretSection({ person, onPersonChange }: { person: Roster
 
   return <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{status}</p>
-      <Tabs value={kind} onValueChange={(value) => { setKind(value as SecretKind); setNext(""); setAgain(""); setError(""); setSuccess(""); }}>
-        <TabsList aria-label={i18n._({ id: "Sign-in method", message: "Sign-in method" })}><TabsTrigger value="pin">{i18n._({ id: "PIN", message: "PIN" })}</TabsTrigger><TabsTrigger value="password">{i18n._({ id: "Password", message: "Password" })}</TabsTrigger></TabsList>
-      </Tabs>
       {hasSecret ? field("current-secret", i18n._({ id: "Current PIN or password", message: "Current PIN or password" }), current, setCurrent, true) : null}
       {field("new-secret", isPin ? i18n._({ id: "New PIN", message: "New PIN" }) : i18n._({ id: "New password", message: "New password" }), next, setNext)}
       {field("confirm-secret", i18n._({ id: "Type it again", message: "Type it again" }), again, setAgain)}

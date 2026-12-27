@@ -10,6 +10,7 @@ import type { StageExtra, TraceStage } from "@/lib/robotTurnTrace";
 import { nameVariants } from "@/lib/robotAddressed";
 import { robotCue, robotMoodCue, type RobotCueMessage, type RobotMoodCueMessage } from "@/lib/robotAddressedCue";
 import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
+import type { Geometry } from "@/lib/findThing";
 
 const SAMPLE_RATE = 16000;
 const BYTES_PER_SAMPLE = 2;
@@ -127,6 +128,7 @@ export type DuplexMessage =
   | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" }
   /** PERCEPT-60: a sound that is not speech was heard; the robot may glance toward yaw_deg (or its own last direction) and back. */
   | { type: "command"; name: "glance_sound"; kind: string; yaw_deg?: number }
+  | { type: "command"; name: "seek"; yaw?: number }
   | RobotCommandMessage
   | RobotCueMessage
   | RobotMoodCueMessage
@@ -137,6 +139,35 @@ const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
 /** Asking the robot to face the speaker: a short remark with one of these in it, and no "don't" or "stop". */
 const LOOK_REQUEST = /\b(turn (to|toward|towards) (me|us)|turn (around|this way|over here)|look (at (me|us)|over here|here|this way))\b|^(hey |reachy )*over here( reachy)?$/;
+
+/** Direct visual questions that benefit from the body checking another view before the model answers. */
+export function isVisualSeekRequest(text: string): boolean {
+  const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
+  if (/\b(stop|don't|dont|do not|never)\b/u.test(line)) return false;
+  if (/\b(turn|look|face)\s+(to|toward|towards|at|for)\s+(the|a|an|my|our)\s+[\p{L}]/u.test(line)) return true;
+  const asksToSee = /\b(can you see|do you see|what do you see|what can you see|who is|who do you see|what is|is there|can you find|look for|find|see)\b/u.test(line);
+  const asksWhere = /\b(where is|where's)\b/u.test(line);
+  if (!asksToSee && !asksWhere) return false;
+  // Only turn for something likely to be in this room. Bare geographic and public-figure questions stay ordinary questions.
+  return /\b(me|us|myself|ourselves|you|the person|a person|people|someone|anyone|the dog|a dog|dog|the cat|a cat|cat|animal|pet|it|that|this|these|those|the object|an object|the thing|something)\b/u.test(line)
+    || /\b(my|our)\s+[\p{L}][\p{L}'-]*\b/u.test(line)
+    || /\b(where is|where's)\s+(the|a|an)\s+[\p{L}][\p{L}'-]*\b/u.test(line);
+}
+
+export function isNamedLookRequest(text: string): boolean {
+  const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
+  return !/\b(stop|never)\b/u.test(line) && !/^(?:please )?(?:don't|dont|do not)\b/u.test(line)
+    && (/\b(turn|look)\s+(to|toward|towards|at|for)\s+(the|a|an|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line)
+      || /\bface\s+(the|a|an|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line));
+}
+
+function addressesRobot(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
+  const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
+  return names.some((name) => {
+    const called = name.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
+    return called !== "" && new RegExp(`^(hey\\s+)?${called.split(/\s+/u).map((part) => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("\\s+")}(?:\\b|\\s)`, "u").test(line);
+  });
+}
 
 export function isLookRequest(text: string): boolean {
   const words = text.toLowerCase().replace(/[^a-z' ]+/g, " ").split(" ").filter(Boolean);
@@ -291,6 +322,9 @@ export type DuplexDeps = {
   wantEvidence?(): boolean;
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
   askForPicture?(): boolean;
+  /** Bounded visual search hooks. The target stays in the live turn only. */
+  setGeometry?(geometry: Geometry): void;
+  searchTarget?(text: string, move: (message: DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null;
 };
 
 /** OVERHEARD-01: the first utterance of a turn is a clip the robot kept in memory; whole seconds between its end and the look. */
@@ -636,6 +670,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   /** When the held "say that again" was due, and when a non-speech sound was last named. */
   let unheardSince: number | null = null;
   let lastSoundAt: number | null = null;
+  let lastSeekAt = Number.NEGATIVE_INFINITY;
   /** The offer the next reply answers: set when the person speaks after the robot said an offer's line. */
   let nextReplyOffer: string | undefined;
   let pendingOffer: string | undefined;
@@ -669,6 +704,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
   /** What the model last said aloud, so "I can't hear you" can say it again a step louder. Command lines and fixed lines never replace it. */
   let lastModelSaid = "";
+  let targetSearchActive = false;
+  let targetSearchStopped = false;
   function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE, reason?: string) {
     const sayLog: string[] | null = modelTurn ? [] : null;
     generation += 1;
@@ -910,7 +947,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * when a reply was already active: the remark is reported and nothing else
    * changes, so the reply keeps playing and no turn starts.
    */
-  function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null, kept: KeptClip | null = null) {
+  async function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null, kept: KeptClip | null = null) {
+    if (targetSearchActive && /^(?:stop|don't|dont|do not|never)\b/u.test(text.toLowerCase().trim())) {
+      targetSearchStopped = true;
+      send({ type: "command", name: "hold_still", command_id: "hold_still", seconds: 120 });
+      targetSearchActive = false;
+      startReply(lastFinalText ?? text, false, "Okay, stopping.");
+      return;
+    }
     // A kept clip brings its own direction, evidence and audio, and leaves the live utterance's untouched.
     const direction = medianDirection(kept ? kept.directions : utteranceDirections);
     if (direction !== undefined && !kept) lastDirectionRad = direction;
@@ -938,7 +982,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (live && !gated && text.trim() === "") { dropped("empty"); return; }
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
-        if (closed) return;
+        if (closed || targetSearchStopped) return;
         const applied = applyGate(result, text);
         if (heardTrace) tellRobot(heardTrace, overheard && applied.drop ? false : undefined); // a dropped clip never asks the robot to keep its words
         if (applied.drop) {
@@ -1055,6 +1099,31 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       return;
     }
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
+    const targetSearch = deps.turnOnRequest === true && isNamedLookRequest(text);
+    if (targetSearch && deps.searchTarget) {
+      targetSearchStopped = false;
+      let search: Promise<string> | null = null;
+      try { search = deps.searchTarget(text, send, () => targetSearchStopped || closed, (line) => { if (!closed && !targetSearchStopped) startReply(lastFinalText ?? "", false, line); }); }
+      catch { search = null; }
+      if (search) {
+        lastSeekAt = deps.now();
+        targetSearchActive = true;
+        void (async () => {
+          let line = "";
+          try { line = await search!; } catch { line = "My camera isn't giving me a picture."; }
+          if (closed) return;
+          targetSearchActive = false;
+          if (targetSearchStopped) return;
+          if (line) startReply(lastFinalText ?? "", false, line);
+        })();
+        return;
+      }
+    }
+    if (deps.turnOnRequest === true && (isVisualSeekRequest(text) || isLookRequest(text) || addressesRobot(text, deps.sleepNames?.()))) {
+      lastSeekAt = deps.now();
+      send({ type: "command", name: "seek" });
+      if (deps.askForPicture?.()) send({ type: "look" });
+    }
     if (pendingOffer && !sleepRequest) {
       nextReplyOffer = pendingOffer;
       pendingOffer = undefined;
@@ -1339,6 +1408,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   deps.ambient?.onSound((event) => {
     if (closed) return;
     lastSoundAt = deps.now();
+    if (deps.turnOnRequest === true && event.class === "dog_barking" && deps.now() - lastSeekAt >= 5) {
+      lastSeekAt = deps.now();
+      send({ type: "command", name: "seek" });
+    }
     const fresh = lastDirection && deps.now() - lastDirection.at <= 3 ? lastDirection.rad : undefined;
     send({ type: "command", name: "glance_sound", kind: event.class, ...(fresh === undefined ? {} : { yaw_deg: yawFromBearing(fresh) }) });
   });

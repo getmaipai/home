@@ -16,6 +16,8 @@ export interface SttSocket {
    * treats a report under 700 ms old as "a reply is playing"). A no-op when the socket is not open. */
   sendPlayed?: (replyId: string, ms: number) => void;
   sendTiming?: (turnId: string, sttMs: number, firstPlaybackMs?: number, firstSentenceMs?: number, speech?: SttTimingExtras, cuePlaybackMs?: number) => void;
+  /** Asks the hub to transcribe what it has now; the final (or no_speech) follows. */
+  end?: () => void;
   close: () => void;
 }
 
@@ -74,6 +76,10 @@ export function createSttSocket(handlers: SttSocketHandlers): SttSocket {
     sendTiming(turnId, sttMs, firstPlaybackMs, firstSentenceMs, speech, cuePlaybackMs) {
       if (socket.readyState !== WebSocket.OPEN) return;
       socket.send(JSON.stringify({ t: "timing", turn_id: turnId, stt_ms: sttMs, ...(firstPlaybackMs === undefined ? {} : { first_playback_ms: firstPlaybackMs }), ...(firstSentenceMs === undefined ? {} : { first_sentence_ms: firstSentenceMs }), ...(cuePlaybackMs === undefined ? {} : { cue_playback_ms: cuePlaybackMs }), ...(speech ?? {}) }));
+    },
+    end() {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      socket.send(JSON.stringify({ t: "end" }));
     },
     close() {
       closedByUs = true;

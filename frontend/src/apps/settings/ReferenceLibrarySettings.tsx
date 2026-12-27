@@ -187,16 +187,13 @@ export function ReferenceLibrarySettings() {
       <p className="text-base text-muted-foreground">{i18n._({ id: "Books that live on this Home, like Wikipedia and health information. Each one downloads once, then works with no internet. Children and teens only see the books made for them.", message: "Books that live on this Home, like Wikipedia and health information. Each one downloads once, then works with no internet. Children and teens only see the books made for them." })}</p>
       {loadFailed ? <Alert variant="destructive"><AlertTitle>{i18n._({ id: "The page did not load", message: "The page did not load" })}</AlertTitle><AlertDescription>{i18n._({ id: "Home could not load the offline books. Check that Home is running, then reload this page.", message: "Home could not load the offline books. Check that Home is running, then reload this page." })}</AlertDescription></Alert> : null}
 
-      <ItemGroup variant="card">
-        <Item>
-          <ItemContent>
-            <ItemTitle>{i18n._({ id: "Disk space", message: "Disk space" })}</ItemTitle>
+      {/* The drive meter is a reading, not one of the page's rows. */}
+      <div className="flex flex-col gap-2">
+            <PageHeading level={2}>{i18n._({ id: "Disk space", message: "Disk space" })}</PageHeading>
             <StorageBar segments={segments} capacityBytes={capacity} formatBytes={sizeGb} />
-            <ItemDescription clamp={false}>{i18n._({ id: "{value}{value2} · {sizeGb} of offline books.", message: "{value}{value2} · {sizeGb} of offline books.", values: { value: total !== null ? i18n._({ id: "{size} drive", message: "{size} drive", values: { size: sizeGb(total) } }) : i18n._({ id: "This computer", message: "This computer" }), value2: free !== null ? i18n._({ id: " · {size} free", message: " · {size} free", values: { size: sizeGb(free) } }) : "", sizeGb: sizeGb(installedBytes) } })}</ItemDescription>
-            {stagedCount > 0 ? <ItemDescription clamp={false}>{i18n._({ id: "After applying: {sizeGb} of books ({signed}){value}.", message: "After applying: {sizeGb} of books ({signed}){value}.", values: { sizeGb: sizeGb(installedBytes + addBytes - freedBytes), signed: signed(addBytes - freedBytes), value: free !== null ? i18n._({ id: ", {size} free", message: ", {size} free", values: { size: sizeGb(Math.max(0, free - addBytes + freedBytes)) } }) : "" } })}</ItemDescription> : null}
-          </ItemContent>
-        </Item>
-      </ItemGroup>
+            <p className="text-supporting text-muted-foreground">{i18n._({ id: "{value}{value2} · {sizeGb} of offline books.", message: "{value}{value2} · {sizeGb} of offline books.", values: { value: total !== null ? i18n._({ id: "{size} drive", message: "{size} drive", values: { size: sizeGb(total) } }) : i18n._({ id: "This computer", message: "This computer" }), value2: free !== null ? i18n._({ id: " · {size} free", message: " · {size} free", values: { size: sizeGb(free) } }) : "", sizeGb: sizeGb(installedBytes) } })}</p>
+            {stagedCount > 0 ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "After applying: {sizeGb} of books ({signed}){value}.", message: "After applying: {sizeGb} of books ({signed}){value}.", values: { sizeGb: sizeGb(installedBytes + addBytes - freedBytes), signed: signed(addBytes - freedBytes), value: free !== null ? i18n._({ id: ", {size} free", message: ", {size} free", values: { size: sizeGb(Math.max(0, free - addBytes + freedBytes)) } }) : "" } })}</p> : null}
+      </div>
 
       <section aria-label={i18n._({ id: "Library size", message: "Library size" })} className="flex flex-col gap-2">
         <PageHeading level={2}>{i18n._({ id: "How much to keep", message: "How much to keep" })}</PageHeading>

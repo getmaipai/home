@@ -38,3 +38,15 @@ export class ChatTemplateTokenFilter {
     return stripChatTemplateTokens(rest);
   }
 }
+
+// The same framing coming IN: typed text, attached documents and tool results are data, and the engine reads these
+// strings as real control tokens. Covers the catalog templates (Qwen ChatML, think and tool tags; Muse `<|eot|>`,
+// `<atem:...>` and tool tags) and the common Gemma and Mistral ones an added model may use.
+const INCOMING_MARKER =
+  /<(?=\|[a-z0-9_]{1,40}\|?>|[a-z0-9_]{1,40}\|>|\/?(?:think|tool_call|tool_response|tool_output|tools|tool|function|start_of_turn|end_of_turn)[\s>/]|\/?(?:function|parameter)=|\/?parameter>|\/?atem:)|\[(?=\/?(?:INST|TOOL_CALLS)\])/gi;
+
+/** Outside text with every control marker broken, still readable: its opening bracket becomes a look-alike.
+ * For the model's copy only; what is stored and shown stays as written. */
+export function neutralizeControlMarkers(text: string): string {
+  return text.replace(INCOMING_MARKER, (bracket) => (bracket === "<" ? "‹" : "⁅"));
+}

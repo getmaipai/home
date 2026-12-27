@@ -59,6 +59,6 @@ export function useMusicEngineCard({ status, admin, onRetry, now }: { status: Mu
   }
   return admin
     ? { kind: "attention", title: i18n._({ id: "Set up music", message: "Set up music" }), line: i18n._({ id: "Pick a model set. Downloads resume if interrupted.", message: "Pick a model set. Downloads resume if interrupted." }),
-      action: { label: i18n._({ id: "Choose a model", message: "Choose a model" }), onSelect: () => navigate("/settings/stack?tab=models") } }
+      action: { label: i18n._({ id: "Choose a model", message: "Choose a model" }), onSelect: () => navigate("/settings/ai-media/models") } }
     : { kind: "attention", title: i18n._({ id: "Ask an admin to add a music model", message: "Ask an admin to add a music model" }) };
 }

@@ -17,6 +17,10 @@ export function SettingsEntryRedirect({ person }: { person: Roster }) {
   return <Navigate to={legacySettingsTarget(search, hash, { canManageHousehold: isOwnerOrAdminRole(person.role) }, registry.data)} replace />;
 }
 
+/** The retired `/settings/account/<name>` addresses. `/settings/account` and its own pages (profile, connected-accounts, coding,
+ * agent-accounts, agent-usage) are live, so only these names redirect. */
+export const RETIRED_ACCOUNT_SECTIONS = ["account", "appearance", "notifications", "voice", "pictures", "data", "device", "robot", "developer"] as const;
+
 /** Replaces the retired `/settings/home|account|chat/...` route family. */
 export function LegacySettingsRedirect({ person }: { person: Roster }) {
   const { pathname, search, hash } = useLocation();
@@ -27,10 +31,10 @@ export function LegacySettingsRedirect({ person }: { person: Roster }) {
   if (area === "home" && section === "robot") {
     const params = new URLSearchParams(search);
     const id = parts[3] ?? params.get("device");
-    if (id) return <Navigate to={`${settingsPath("apps", params.get("tab") ?? "overview", undefined, id)}${hash}`} replace />;
-    return <Navigate to={`/settings/apps?tab=robot${params.has("addRobot") ? "&addRobot=1" : ""}`} replace />;
+    if (id) return <Navigate to={`${settingsPath("devices", params.get("tab") ?? "overview", undefined, id)}${hash}`} replace />;
+    return <Navigate to={`/settings/devices${params.has("addRobot") ? "?addRobot=1" : ""}`} replace />;
   }
-  if (!section) return <Navigate to={area === "home" ? "/settings/household" : area === "account" ? "/settings/profile" : "/settings/chat"} replace />;
+  if (!section) return <Navigate to={area === "home" ? "/settings/people-safety" : "/settings/assistant"} replace />;
   return <Navigate to={legacySettingsSectionTarget(area, section, { canManageHousehold: admin }, hash)} replace />;
 }
 

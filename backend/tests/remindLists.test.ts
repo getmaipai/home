@@ -11,6 +11,7 @@ import { listWidgets, getWidgetData } from "@/lib/widgets";
 import { guardReply } from "@/lib/guards";
 import { ACTION_FAMILIES } from "@/lib/guards";
 import type { PersonRow } from "@/types";
+import { setHouseholdSettingValue } from "@/lib/settings";
 
 let people: ReturnType<typeof createBenchPeople>;
 beforeEach(() => {
@@ -85,6 +86,34 @@ describe("remind owns the shopping list closed patterns", () => {
     const audit = db.select().from(toolAudit).all().filter((row) => row.action === "show_list");
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({ decision: "do", tool: "lists" });
+  });
+
+  test.each(["Remove oat milk from the shopping list.", "remove oat milk from my shopping list"])("%s removes the item, with an Undo row", async (utterance) => {
+    await command("add oat milk to the shopping list");
+    await command("add salt to the shopping list");
+    const out = await command(utterance);
+    expect(out.outcome.packageId).toBe("remind");
+    expect(out.text).toBe("Removed 1 item.");
+    expect(shoppingTexts()).toEqual(["salt"]);
+    expect(db.select().from(toolUndo).all().map((row) => row.action)).toContain("remove_items");
+  });
+
+  test("a child's removal from the household list is a parent's to do", async () => {
+    await command("add oat milk to the shopping list");
+    const out = await command("remove oat milk from the shopping list", people.child);
+    expect(out.text).toBe("A parent can do that.");
+    expect(shoppingTexts()).toEqual(["oat milk"]);
+  });
+
+  test("a phrase never removes for an unidentified speaker, or when list actions ask first or are off", async () => {
+    await command("add oat milk to the shopping list");
+    const matched = async (anonymous: boolean) => command("remove oat milk from the shopping list", people.owner, anonymous).then(() => true, () => false);
+    expect(await matched(true)).toBe(false);
+    for (const mode of ["ask", "never"]) {
+      expect(setHouseholdSettingValue("tools.lists.mode", mode).ok).toBe(true);
+      expect(await matched(false)).toBe(false);
+    }
+    expect(shoppingTexts()).toEqual(["oat milk"]);
   });
 
   test("an empty list keeps the old wording", async () => {

@@ -15,8 +15,9 @@ const RESOURCE = /\b(memory|ram|swap|room|vram|gb pressure)\b/i;
 const SIZE_OR_BASE = /\b(ltx[- ]?\d|\d+(\.\d+)?\s?gb)\b/i;
 
 const area = ((areasFile as unknown as { areas: Array<{ sections: Array<{ id: string; cards?: Card[]; tabs?: Array<{ id: string; label: string }> }> }> }).areas)
-  .flatMap((a) => a.sections).find((section) => section.id === "media")!;
-const cards = area.cards ?? [];
+  .flatMap((a) => a.sections).find((section) => section.id === "ai-media")!;
+const pages = ((area as unknown as { pages: Array<{ id: string; label: string; cards?: Card[] }> }).pages).filter((page) => ["pictures", "videos", "music"].includes(page.id));
+const cards = pages.flatMap((page) => page.cards ?? []);
 const mediaKeys = (keysFile as unknown as Key[]).filter((key) => key.lives_in?.startsWith("household.media_"));
 
 const stringsOfCard = (card: Card) => [card.label, card.description, ...Object.values(card.copy ?? {})].filter((s): s is string => typeof s === "string");
@@ -27,8 +28,8 @@ const sourceOf = (dir: string, only: (name: string) => boolean): Array<{ file: s
 const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("the words of Media", () => {
-  test("the area has the four tabs and no Media library", () => {
-    expect(area.tabs?.map((tab) => tab.id)).toEqual(["pictures", "videos", "music"]);
+  test("the area has the three media pages and no Media library", () => {
+    expect(pages.map((page) => page.id)).toEqual(["pictures", "videos", "music"]);
   });
 
   test("the area's cards and keys use no retired level word and no resource word", () => {
@@ -38,7 +39,7 @@ describe("the words of Media", () => {
   });
 
   test("outside the Styles tab no line names a model base or a size", () => {
-    const outside = [...cards.filter((card) => card.tab !== "styles").flatMap(stringsOfCard), ...mediaKeys.filter((key) => key.lives_in !== "household.media_styles").flatMap(stringsOfKey)];
+    const outside = [...cards.filter((card) => (card as { view?: string }).view !== "home.media_styles").flatMap(stringsOfCard), ...mediaKeys.filter((key) => key.lives_in !== "household.media_styles").flatMap(stringsOfKey)];
     for (const text of outside) expect(text).not.toMatch(SIZE_OR_BASE);
   });
 

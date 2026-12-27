@@ -47,7 +47,7 @@ STACK_REPO="getmaipai/stack"
 # the Chatterbox Turbo voice engine (VOICE-STUDIO-01), voices made from a clip with their own temperature and pitch (VOICES-02) and, from 2026-10-21, the optional Qwen3.6-35B-A3B chat model and a chat-model choice that survives a restart (MODEL-SWITCH-01) and the media job that finishes a companion character's clip (CMEDIA-STACK-01). A bump to this line
 # must be checked against every one of those: an old value silently rebuilds
 # the Stack without them.
-STACK_TAG="90b8122bb0a52a1e51b0ff9af09b243d8404a6ca"
+STACK_TAG="7626342a123b272debf099490ea218a3ea11fd4e"
 # The Stack at STACK_TAG names its Commons packages in backend/package.json as
 # file:../../commons-tags/<package>-<tag>/<package> (core-v0.1.0 and spec-v0.1.136 today). Those
 # names are read from that file after the Stack is fetched (stack_commons_deps), so they cannot
@@ -2740,6 +2740,16 @@ commons_archive_sha256() {
     spec-v0.1.625) printf '%s\n' "0801c08c17bfe0327bb161cb7d44ee0e84235750765c2eed1f034898f292f41c" ;;
     ui-v0.5.1029) printf '%s\n' "7e6c4f3bdf154356d076537f858a70de133526f768d665bce89f1cd19db0c46d" ;;
     ui-v0.5.1033) printf '%s\n' "9e4cd817530d69e0b177238a0d519615d69625d17b36919c96a5fe8e900aa417" ;;
+    ui-v0.5.1034) printf '%s\n' "20a505f33e035a8fe85b85a9e2068070bf25f2cd9a59aaee20dcbd4bce40eee6" ;;
+    spec-v0.1.627) printf '%s\n' "1dcef4b7447e25c765e77ae02d2ff83581d71f910cf512ffebca8ae1b12d89a9" ;;
+    ui-v0.5.1035) printf '%s\n' "b6128b56395728d6f6dde0238e5b9e9f6c74d959e39c75dab83e733f1afc562e" ;;
+    spec-v0.1.628) printf '%s\n' "f1a0588cbf385aaa2381d81fe35c0c4d3b7da39e7dd12b3b0d676068da3ed5bb" ;;
+    spec-v0.1.629) printf '%s\n' "f01007c3ed0bac8e00cddbb3e1895bca7eb3bc436b0dce6e73f58f3aa7fb71c2" ;;
+    spec-v0.1.630) printf '%s\n' "ab4c0bbaaad445485775b65d0081cf4dc23d46989a636210eb4572e59af30c97" ;;
+    ui-v0.5.1036) printf '%s\n' "40f3695f16faa07e7597099a01b49acb1fe362f620fee3b7366ae2d8c8f85313" ;;
+    code-agent-v0.2.3) printf '%s\n' "e02927c23cb423e49593b7f337f764cb9e49eac00ab450315b9f1343b5dd5a51" ;;
+    spec-v0.1.631) printf '%s\n' "daef40657452a8559369f730d1b9a7328bf97a88207a1c8cbb2008a3a3d8ff35" ;;
+    ui-v0.5.1037) printf '%s\n' "1c0785d886a5b3d84f240505d91e849c511e67fb10c52f008505aeabc6fde628" ;;
     *) return 1 ;;
   esac
 }

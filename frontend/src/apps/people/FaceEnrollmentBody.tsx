@@ -23,7 +23,7 @@ export function FaceEnrollmentBody({ viewer, profile, viewingSelf = viewer.id ==
   const query = useQuery<BiometricPrintSummary[]>({ queryKey: ["biometric-prints", profile.id], queryFn: () => api.biometricPrints(profile.id), enabled: canView });
   if (!canView) return null;
   return <>
-    <CardHeader><CardTitle>{i18n._({ id: "Face recognition", message: "Face recognition" })}</CardTitle><CardDescription>{i18n._({ id: "MaiPai uses this to recognise you when you are in front of the camera. It stays on your home hub.", message: "MaiPai uses this to recognise you when you are in front of the camera. It stays on your home hub." })}</CardDescription></CardHeader>
+    <CardHeader><CardTitle>{i18n._({ id: "Face recognition", message: "Face recognition" })}</CardTitle><CardDescription>{i18n._({ id: "MaiPai uses this to recognize you when you are in front of the camera. It stays on your home hub.", message: "MaiPai uses this to recognize you when you are in front of the camera. It stays on your home hub." })}</CardDescription></CardHeader>
     <CardContent>
       <div className="flex flex-col gap-4">
       <AsyncState data={query.data} error={query.isError} isFetching={query.isFetching} onRetry={() => query.refetch()} errorMessage={i18n._({ id: "Could not load setup status.", message: "Could not load setup status." })} loadingLabel={i18n._({ id: "Loading setup status", message: "Loading setup status" })}>

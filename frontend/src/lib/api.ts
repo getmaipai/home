@@ -633,6 +633,7 @@ export interface CompanionStateRun { state: "queued" | "running" | "done" | "fai
 export interface CompanionStateJob { state: "running" | "done" | "failed"; label: string; report?: { ok: boolean; reasons: string[]; seconds: number; bytes: { h264: number; av1: number | null }; colour_distance: number | null; area_ratio: number; loop_gap: number; opaque_share: { min: number; max: number } }; failure?: string }
 
 export type MemoryRecordWithDevice = MemoryRecord & { device_name?: string };
+export type LearnedFact = { id: string; text: string; status: string | null; origin: string | null; evidence_count: number; groups: number; first_at: string | null; last_at: string | null; source: string; guess: boolean };
 export type MemoryReviewItem = { id: string; person_id: string; text: string; evidence: string; reason: "child" | "health" | "money" | "about_other" | "inferred"; replaces: boolean; created_at: string; expires_at: string };
 export type MemoryPage = { records: MemoryRecordWithDevice[]; total: number; next_cursor: string | null };
 // ROBOT-CARD-01: the robot's last reported frame plus the hub's derived
@@ -1334,7 +1335,7 @@ export interface InstallStatusView {
   bytesPerSecond: number | null; etaSeconds: number | null; problem: string | null;
   /** While the AI engine itself installs: the step and its plain label. */
   stage?: string | null; stageLabel?: string | null;
-  /** Parts installed later from Settings, Models and storage, still downloading. Never gates chat or voice. */
+  /** Parts installed later from Settings, AI and media, AI and models, still downloading. Never gates chat or voice. */
   background?: { state: "running" | "stalled"; label: string; percent: number; completedBytes: number; totalBytes: number; bytesPerSecond: number | null; etaSeconds: number | null; count: number } | null;
   items: Array<{ id: string; model: string; role: string | null; label: string; state: string; completedBytes: number; totalBytes: number; reason: string | null }>;
 }
@@ -2350,6 +2351,10 @@ export const api = {
   editMemory: (id: string, text: string, expectedHlc?: string) =>
     request<MemoryRecord>(`/api/memory/${encodeURIComponent(id)}/edit`, { method: "POST", body: JSON.stringify({ text, ...(expectedHlc ? { expected_hlc: expectedHlc } : {}) }) }),
   // MEM-03: risky facts waiting for the person to accept or discard.
+  learnedFacts: (personId: string) => request<{ facts: LearnedFact[]; guesses: LearnedFact[]; count: number; own: boolean }>(`/api/learning/people/${encodeURIComponent(personId)}/facts`),
+  confirmLearnedFact: (id: string) => request<LearnedFact>(`/api/learning/facts/${encodeURIComponent(id)}/right`, { method: "POST" }),
+  editLearnedFact: (id: string, text: string) => request<LearnedFact>(`/api/learning/facts/${encodeURIComponent(id)}/edit`, { method: "POST", body: JSON.stringify({ text }) }),
+  forgetLearnedFact: (id: string) => request<{ id: string }>(`/api/learning/facts/${encodeURIComponent(id)}`, { method: "DELETE" }),
   memoryReview: () => request<{ items: MemoryReviewItem[]; total: number }>("/api/memory-review"),
   acceptMemoryReview: (id: string) => request<MemoryRecord>(`/api/memory-review/${encodeURIComponent(id)}/accept`, { method: "POST" }),
   discardMemoryReview: (id: string) => request<{ discarded: boolean }>(`/api/memory-review/${encodeURIComponent(id)}/discard`, { method: "POST" }),

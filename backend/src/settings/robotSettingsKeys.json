@@ -38,7 +38,7 @@
     "help": "Leave unset to inherit household quiet hours. A parent sets this for a child; teens can set their own.",
     "level": "basic",
     "secret": false,
-    "lives_in": "person.notifications",
+    "lives_in": "person.quiet_hours",
     "honoured_by": [
       "home"
     ]
@@ -52,7 +52,7 @@
     "help": "Leave unset to inherit household quiet hours. A parent sets this for a child; teens can set their own.",
     "level": "basic",
     "secret": false,
-    "lives_in": "person.notifications",
+    "lives_in": "person.quiet_hours",
     "honoured_by": [
       "home"
     ]
@@ -443,7 +443,7 @@
     "help": "Spoken after a mapped safety alarm for a child.",
     "level": "basic",
     "secret": false,
-    "lives_in": "robot.settings",
+    "lives_in": "robot.alarm",
     "honoured_by": [
       "home"
     ]
@@ -461,7 +461,7 @@
     "help": "Repeat between 10 and 60 seconds; 20 seconds by default.",
     "level": "basic",
     "secret": false,
-    "lives_in": "robot.settings",
+    "lives_in": "robot.alarm",
     "honoured_by": [
       "home"
     ]
@@ -494,7 +494,7 @@
     "help": "The fixed alarm voice; the deterministic alarm path does not use a model.",
     "level": "basic",
     "secret": false,
-    "lives_in": "robot.settings",
+    "lives_in": "robot.alarm",
     "honoured_by": [
       "home"
     ]
@@ -512,7 +512,7 @@
     "help": "Alarm volume has a hard floor of 70; Home enforces the floor.",
     "level": "basic",
     "secret": false,
-    "lives_in": "robot.settings",
+    "lives_in": "robot.alarm",
     "honoured_by": [
       "home"
     ]
@@ -526,7 +526,7 @@
     "help": "Allows a requested camera turn. Frames are never kept for a child.",
     "level": "basic",
     "secret": false,
-    "lives_in": "robot.settings",
+    "lives_in": "robot.alarm",
     "honoured_by": [
       "home"
     ]

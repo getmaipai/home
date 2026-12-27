@@ -290,7 +290,7 @@ export async function checkDiskFull(read: () => DiskUsage = diskUsage): Promise<
 
 async function raiseDiskIssue(key: string, level: DiskLevel, stackOwned: boolean): Promise<void> {
   const critical = level === "critical";
-  await raiseIssue({ source: ISSUE_SOURCE, key, severity: critical ? "error" : "warning", title: critical ? "The hub is almost out of room" : "The hub's storage is getting full", detail: critical ? "There is not enough room left for new downloads, backups or picture, video and music making. Open Settings, Models and storage to free up space." : "Free space is getting low. Open Settings, Models and storage to see what can be cleared safely before it runs short.", learnMore: FIX_LINK, notifyOnEscalation: true });
+  await raiseIssue({ source: ISSUE_SOURCE, key, severity: critical ? "error" : "warning", title: critical ? "The hub is almost out of room" : "The hub's storage is getting full", detail: critical ? "There is not enough room left for new downloads, backups or picture, video and music making. Open Settings, AI and media, AI and models to free up space." : "Free space is getting low. Open Settings, AI and media, AI and models to see what can be cleared safely before it runs short.", learnMore: FIX_LINK, notifyOnEscalation: true });
   if (level === "warn" && !stackOwned) void trigger("storage.disk_warning", { title: "The hub's storage is getting full" }).catch((err) => console.warn(`[storage] the low-space notice was not sent: ${err instanceof Error ? err.message : String(err)}`));
 }
 
@@ -303,8 +303,8 @@ export async function checkMissingModelFiles(read: typeof stackDiskReading = sta
   const row = disk.missing[0]!;
   const part = row.part_id ?? row.model;
   const detail = row.override
-    ? `Install this part again in Settings, Models and storage. Its override folder is outside what Home manages.`
-    : "Install this part again in Settings, Models and storage.";
+    ? `Install this part again in Settings, AI and media, AI and models. Its override folder is outside what Home manages.`
+    : "Install this part again in Settings, AI and media, AI and models.";
   registerFixHandler(`storage.reinstall_model:${part}`, async () => { await getStackClient().installPart?.(part); });
   await raiseIssue({ source: "storage", key, severity: "error", title: "A model part needs repair", detail, learnMore: "/settings/models", fix: { label: `Install ${part} again`, action: `storage.reinstall_model:${part}` } });
 }

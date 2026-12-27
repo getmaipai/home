@@ -26,7 +26,7 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
     <MemoryRouter initialEntries={[url]}>
       {extra}
       <Routes>
-        <Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
+        <Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -45,22 +45,15 @@ describe("ported from the old settings page", () => {
     expect(fixture!.puts.every((put) => put.scope === deviceScope && put.key === "voice.wakeword.enabled")).toBe(true);
   });
 
-  test("the Data Developer tab does not repeat the face enrollment card", async () => {
-    const view = open(makePerson("owner"), "/settings/data?tab=developer");
-    await waitFor(() => expect(view.getByRole("tab", { name: "Developer tools" }).getAttribute("aria-selected")).toBe("true"));
-    expect(view.queryByText("Not set up yet")).toBeNull();
-    expect(view.queryByRole("link", { name: "Enroll" })).toBeNull();
-  });
-
   test("Profile does not render the registry voice print enrollment row", async () => {
-    const view = open(makePerson("adult"), "/settings/profile?tab=profile");
+    const view = open(makePerson("adult"), "/settings/account/profile");
     await waitFor(() => expect(view.getByLabelText("Name")).toBeTruthy());
     expect(view.queryByRole("switch", { name: "Voice print enrollment" })).toBeNull();
   });
 
   test("the enrollment sounds switch is on the Account face card and writes false", async () => {
     const owner = makePerson("owner");
-    const view = open(owner, "/settings/data?tab=data");
+    const view = open(owner, "/settings/privacy-memory/memories");
     const sounds = await view.findByRole("switch", { name: "Enrollment sounds" });
     expect(view.getAllByRole("switch", { name: "Enrollment sounds" })).toHaveLength(1);
     fireEvent.click(sounds);
@@ -69,26 +62,26 @@ describe("ported from the old settings page", () => {
 
   test("Data and privacy has face status and enrollment for the signed-in person", async () => {
     const adult = makePerson("adult");
-    const view = open(adult, "/settings/data?tab=data");
+    const view = open(adult, "/settings/privacy-memory/memories");
     expect(await view.findByText("Not set up yet")).toBeTruthy();
     expect(view.getByRole("link", { name: "Enroll" }).getAttribute("href")).toBe("/people/person-adult/enroll-face");
   });
 
   test("Data and privacy keeps child self-enrollment hidden and manager enrollment available", async () => {
     const child = makePerson("child");
-    const childView = open(child, "/settings/data?tab=data");
+    const childView = open(child, "/settings/privacy-memory/memories");
     expect(await childView.findByText("Ask an admin to set this up.")).toBeTruthy();
     expect(childView.queryByRole("link", { name: "Enroll" })).toBeNull();
     cleanup();
     fixture!.restore();
     const manager = makePerson("owner");
-    const managerView = open(manager, "/settings/data?tab=data");
+    const managerView = open(manager, "/settings/privacy-memory/memories");
     expect(await managerView.findByText("Not set up yet")).toBeTruthy();
     expect(managerView.getByRole("link", { name: "Enroll" }).getAttribute("href")).toBe("/people/person-owner/enroll-face");
   });
 
   test("Profile draws the profile form", async () => {
-    open(makePerson("adult"), "/settings/profile?tab=profile");
+    open(makePerson("adult"), "/settings/account/profile");
     await waitFor(() => expect(document.body.querySelector("input#profile-display-name")).not.toBeNull());
   });
 
@@ -115,19 +108,21 @@ describe("ported from the old settings page", () => {
     await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
   });
 
-  test("Notifications has the alert switch, muted senders and quiet hours rows", async () => {
+  test("Notifications has the alert switch and muted senders, and quiet hours on their own page", async () => {
     const view = open(makePerson("adult"), "/settings/notifications?tab=notifications");
     await waitFor(() => expect(view.getByText("Show alerts on this device")).toBeTruthy());
-    expect(view.getByText("Personal quiet hours start")).toBeTruthy();
-    expect(view.getByText("Personal quiet hours end")).toBeTruthy();
     expect(view.getByText("Don't notify me about shares from")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: /^Quiet hours/ }));
+    await waitFor(() => expect(view.getByText("Personal quiet hours start")).toBeTruthy());
+    expect(view.getByText("Personal quiet hours end")).toBeTruthy();
   });
 
-  test("the Telegram card stays folded until opened, then holds its rows", async () => {
-    const view = open(makePerson("adult"), "/settings/notifications?tab=notifications");
+  test("Telegram rows are on their own page, not the Notifications page", async () => {
+    const view = open(makePerson("adult"), "/settings/notifications");
     await waitFor(() => expect(view.getByText("Show alerts on this device")).toBeTruthy());
     expect(view.queryByText("Telegram chat id")).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Telegram" }));
+    fireEvent.click(view.getByRole("button", { name: /^Telegram/ }));
+    // Its own page draws the rows open.
     await waitFor(() => expect(document.body.querySelector('[data-setting-key="notifications.telegram.chat_id"]')).not.toBeNull());
   });
 
@@ -158,17 +153,17 @@ describe("ported from the old settings page", () => {
   });
 
   test("Data and privacy links to devices, storage and the privacy page", async () => {
-    const view = open(makePerson("adult"), "/settings/data?tab=data");
-    await waitFor(() => expect(view.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/devices"));
+    const view = open(makePerson("adult"), "/settings/privacy-memory");
+    await waitFor(() => expect(view.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/settings/account/profile/devices"));
     const links = view.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toEqual(expect.arrayContaining(["/storage", "/privacy"]));
   });
 
-  test("Home settings links to every page it used to: users, family, engines, backups, storage, updates, repairs, performance, status, privacy", async () => {
+  test("Home settings links to every page it used to: family, engines, backups, storage, updates, repairs, performance, status, privacy", async () => {
     const owner = makePerson("owner");
-    const view = open(owner, "/settings/household?tab=people");
+    const view = open(owner, "/settings/people-safety/people");
     const hrefs = new Set<string>();
-    for (const path of ["/settings/household?tab=people", "/settings/stack?tab=models", "/settings/backups?tab=storage", "/settings/backups?tab=maintenance", "/settings/privacy?tab=privacy"]) {
+    for (const path of ["/settings/people-safety", "/settings/ai-media/models", "/settings/system/storage", "/settings/system/updates", "/settings/people-safety/children"]) {
       cleanup();
       fixture!.restore();
       open(owner, path);
@@ -176,7 +171,7 @@ describe("ported from the old settings page", () => {
       within(document.body).getAllByRole("link").forEach((a) => hrefs.add(a.getAttribute("href") ?? ""));
     }
     void view;
-    for (const href of ["/users", "/people", "/backups", "/storage", "/updates", "/repairs", "/performance", "/status", "/privacy"]) expect(hrefs).toContain(href);
+    for (const href of ["/people", "/backups", "/storage", "/updates", "/repairs", "/performance", "/status", "/privacy"]) expect(hrefs).toContain(href);
   });
 
   test("Chat settings > Skills draws the registered Skills view, and Keyboard shortcuts the chat's own list", async () => {

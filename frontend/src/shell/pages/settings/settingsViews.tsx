@@ -2,20 +2,24 @@ import { i18n } from "@lingui/core";
 import { isChildOrGuestRole } from "@/lib/audience";
 import { SettingsRenderer } from "@/shell/pages/settings/SettingsRenderer";
 import { Switch } from "@maipai/ui/src/dashboard/components/ui/switch";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { ItemDescription } from "@maipai/ui/src/dashboard/components/ui/item";
 import { usePinnedApps } from "@/shell/usePinnedApps";
-import { Suspense, type ComponentType } from "react";
+import { Suspense, useMemo, type ComponentType, type ReactNode } from "react";
 import { RouteFallback } from "@/shell/RouteFallback";
 import { lazyNamed } from "@/shell/lazyNamed";
 import { useQueryClient } from "@tanstack/react-query";
-import { canViewFaceEnrollment } from "@/apps/people/FaceEnrollmentBody";
-import { VoiceEnrollmentBody } from "@/apps/people/VoiceEnrollmentBody";
 import { ProfileForm } from "@/apps/people/ProfileForm";
 import { DevicesSection } from "@/apps/settings/DevicesSection";
 import { AwaySessionsSection } from "@/apps/settings/AwaySessionsSection";
 import { DraftTestCasesSection } from "@/apps/settings/DraftTestCasesSection";
 import { WithoutAsking } from "@/apps/settings/WithoutAsking";
-import { UndoHistorySection } from "@/apps/settings/UndoHistorySection";
+import { Link } from "react-router-dom";
+import { StackConnectionsPage } from "@maipai/ui/src/stack/StackConnectionsPage";
+import { StackNotificationsPage } from "@maipai/ui/src/stack/StackNotificationsPage";
+import { createHomeConnectionsClient } from "@/lib/stackConnectionsClient";
+import { createHomeRelayClient } from "@/lib/stackRelayClient";
+import { getIcon } from "@maipai/ui/src/icons";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { SignInSecretSection } from "@/apps/settings/SignInSecretSection";
 import { TwoStepSignInSection } from "@/apps/settings/TwoStepSignInSection";
 import { ChatSkillsSection } from "@/shell/pages/settings/ChatSkillsSection";
@@ -26,9 +30,7 @@ import { VoiceManagerSection } from "@/apps/settings/VoiceManagerSection";
 import { AiModelsPage } from "@/apps/settings/AiModelsPage";
 import { AiAlwaysOnView } from "@/apps/settings/AiJobCardView";
 import { withStackDown } from "@/apps/settings/stack/StackDown";
-import { StackGeneral } from "@/apps/settings/stack/StackGeneral";
 import { StackScreenStubs } from "@/apps/settings/stack/StackScreenStubs";
-import { StackEngines, StackMaintain, StackMonitor } from "@/apps/settings/stack/StackTabs";
 import type { Card as SpecCard } from "@maipai/ui/src/settings/settingsAudience";
 import { PeopleAccess } from "@/apps/settings/PeopleAccess";
 import { OwnMemories } from "@/apps/memory/PersonMemories";
@@ -42,7 +44,8 @@ import { RoutingStatsSection } from "@/apps/settings/RoutingStatsSection";
 import { ReferenceLibrarySettings } from "@/apps/settings/ReferenceLibrarySettings";
 import { MediaKidsView, MediaMusicView, MediaPicturesView, MediaStylesView, MediaVideosView } from "@/shell/pages/settings/MediaCardViews";
 import { CommandsSection } from "@/apps/settings/CommandsSection";
-import { CodingKeysSettings } from "@/apps/settings/CodingSettings";
+import { CodingKeysSettings, CodingSetup } from "@/apps/settings/CodingSettings";
+import { FeatureAccess } from "@/apps/settings/FeatureAccess";
 import { AgentAccountsSettings } from "@/apps/settings/AgentAccounts";
 // BUNDLE-SPLIT-01: the chart library loads only when this settings view opens.
 const AgentUsageLazy = lazyNamed(() => import("@/apps/settings/AgentUsage"), "AgentUsageSettings");
@@ -59,6 +62,9 @@ import { useSettingsCapabilities } from "@/shell/pages/settings/useSettingsCapab
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import type { PersonRosterEntry, Roster } from "@/lib/api";
 import { PodcastSkipSettingsPage } from "@/shell/pages/PodcastSkipSettingsPage";
+import { StackAdminLink } from "@/apps/settings/StackAdminLink";
+import { EngineLinkCredentialSection } from "@/apps/settings/EngineLinkCredentialSection";
+import { HuggingFaceTokenSection } from "@/apps/settings/HuggingFaceTokenSection";
 
 export interface SettingsViewProps {
   person: Roster;
@@ -69,8 +75,19 @@ export interface SettingsViewProps {
   card?: SpecCard;
 }
 
-function AccountProfile({ person, onPersonChange }: SettingsViewProps) {
+const ChevronRight = getIcon("chevron-right");
+
+/** PIN and Password are detail pages of Profile (`/settings/account/profile/<kind>`), not tabs. */
+const secretPages = () => [
+  { id: "pin", label: i18n._({ id: "PIN", message: "PIN" }) },
+  { id: "password", label: i18n._({ id: "Password", message: "Password" }) },
+];
+const devicesPage = () => ({ id: "devices", label: i18n._({ id: "Signed-in devices", message: "Signed-in devices" }) });
+
+function AccountProfile({ person, onPersonChange, detailId }: SettingsViewProps) {
   const queryClient = useQueryClient();
+  if (detailId === "pin" || detailId === "password") return <><Card><CardContent><SignInSecretSection key={detailId} kind={detailId} person={person} onPersonChange={onPersonChange} /></CardContent></Card></>;
+  if (detailId === "devices") return <><AwaySessionsSection /><DevicesSection /></>;
   return (
     <>
       <Card>
@@ -89,13 +106,14 @@ function AccountProfile({ person, onPersonChange }: SettingsViewProps) {
       </Card>
       <Card>
         <CardHeader><CardTitle>{i18n._({ id: "PIN or password", message: "PIN or password" })}</CardTitle></CardHeader>
-        <CardContent><SignInSecretSection person={person} onPersonChange={onPersonChange} /></CardContent>
+        <CardContent>
+          <ItemGroup variant="card">
+            {secretPages().map((page) => <Item key={page.id} size="setting" render={<Link to={`/settings/account/profile/${page.id}`} />}><ItemContent><ItemTitle>{page.label}</ItemTitle></ItemContent><ItemActions><ChevronRight aria-hidden className="size-4" /></ItemActions></Item>)}
+          </ItemGroup>
+        </CardContent>
       </Card>
       {(person.role === "owner" || person.role === "admin") ? <Card><CardHeader><CardTitle>{i18n._({ id: "Two-step sign-in", message: "Two-step sign-in" })}</CardTitle></CardHeader><CardContent><TwoStepSignInSection person={person} /></CardContent></Card> : null}
-      <AwaySessionsSection />
-      <UndoHistorySection />
-      <DevicesSection />
-      {canViewFaceEnrollment(person, person) ? <Card><VoiceEnrollmentBody profile={person} viewer={person} /></Card> : null}
+      <Card><CardContent><ItemGroup variant="card"><Item size="setting" render={<Link to={`/settings/account/profile/${devicesPage().id}`} />}><ItemContent><ItemTitle>{devicesPage().label}</ItemTitle></ItemContent><ItemActions><ChevronRight aria-hidden className="size-4" /></ItemActions></Item></ItemGroup></CardContent></Card>
     </>
   );
 }
@@ -110,16 +128,17 @@ function AccountMemories({ person }: SettingsViewProps) {
 /** The view table: spec/settings/areas.json names each view, and this is
  * the one map from those ids to the components that draw them. */
 function DeviceAppearanceSettings() { return <DeviceAppearanceControl />; }
+function CodingPeople({ person }: SettingsViewProps) { return <FeatureAccess viewer={person} feature="code" />; }
 function ChatSkillsSettings({ person }: SettingsViewProps) { return <ChatSkillsSection person={person} />; }
 function ChatShortcutsSettings() { return <ChatShortcutsView />; }
 function HomeCommandsSettings({ person }: SettingsViewProps) { return <CommandsSection person={person} management />; }
-function HomeVoiceCatalogSettings() { useTabItem(i18n._({ id: "Voices", message: "Voices" })); return <VoiceManagerSection />; }
+function HomeVoiceCatalogSettings() { useTabItem(i18n._({ id: "Voices", message: "Voices" })); return <div className="flex min-w-0 flex-col gap-14"><VoiceManagerSection /><HuggingFaceTokenSection /></div>; }
 
 // ADMIN-HOME-SETTINGS-01: the household admin sections that had no entry.
 // Each is a trail view of its Home settings section (spec/settings/areas.json),
 // so the area's min_role gate (admin) is the only one this layer needs; the
 // hub still gates every call these make.
-// STACK-MENU-SYNC-01: Settings, Stack, Models: the AI and models page (the Stack's shared Models page; each feature's drives, tools and settings are tabs of its
+// STACK-MENU-SYNC-01: Settings, AI and media, AI and models: the AI and models page (the Stack's shared Models page; each feature's drives, tools and settings are tabs of its
 // own sheet), then a stub for each Models screen the Stack has and Home has no page for yet (Modes). The engine link and the engines console moved to Maintain,
 // and the hosted browser to Monitor (2026-12-02).
 function HomeEngineAdminSettings({ person, tab }: SettingsViewProps) {
@@ -130,12 +149,32 @@ function HomeEngineAdminSettings({ person, tab }: SettingsViewProps) {
 }
 // The user list, ready for the People section once the spec names this trail view (the report's commons order).
 function HomeUsersAdminSettings({ person }: SettingsViewProps) { return <PeopleAccess person={person} />; }
+const isHouseholdAdmin = (person: Roster) => person.role === "owner" || person.role === "admin";
+/** Robots on and an owner or admin: the one gate of every robot page under Devices. */
+function RobotsGate({ person, children }: { person: Roster; children: ReactNode }) {
+  const { capabilities } = useSettingsCapabilities(person);
+  return capabilities.includes("robots.enabled") && isHouseholdAdmin(person) ? <>{children}</> : null;
+}
 function HomeDevicesAdminSettings({ person, detailId, tab }: SettingsViewProps) {
   const { capabilities } = useSettingsCapabilities(person);
   const [params, setParams] = useSearchParams();
   const addOpen = params.get("addRobot") === "1";
   const setAddOpen = (open: boolean) => setParams((previous) => { const next = new URLSearchParams(previous); if (open) next.set("addRobot", "1"); else next.delete("addRobot"); return next; });
-  return tab === "integrations" ? null : capabilities.includes("robots.enabled") ? <>{detailId ? <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} /> : <><HouseholdRobotsSection role={person.role} />{(person.role === "owner" || person.role === "admin") ? <><PlacesSection /><McpConnectorsSection /></> : null}<Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog><RobotPasswordSection /></>}</> : null;
+  if (!capabilities.includes("robots.enabled")) return null;
+  if (detailId) return <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} />;
+  return <><HouseholdRobotsSection role={person.role} /><Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog></>;
+}
+const HomePlacesSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><PlacesSection /></RobotsGate>;
+const HomeConnectorsSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><McpConnectorsSection /></RobotsGate>;
+const HomeRobotPasswordSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><RobotPasswordSection /></RobotsGate>;
+/** The Stack's own connection and notification screens, the pinned kit pages over Home's forwarders; the routes gate every call. */
+function HomeStackConnections({ person }: SettingsViewProps) {
+  const client = useMemo(() => createHomeConnectionsClient(), []);
+  return isHouseholdAdmin(person) ? <StackConnectionsPage client={client} /> : null;
+}
+function HomeStackNotifications({ person }: SettingsViewProps) {
+  const client = useMemo(() => createHomeRelayClient(["notifications"]), []);
+  return isHouseholdAdmin(person) ? <StackNotificationsPage client={client} mode="home" /> : null;
 }
 function HomeRoutingStatsSettings() { return <><RoutingStatsSection /><DraftTestCasesSection /></>; }
 
@@ -144,6 +183,8 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "account.profile": AccountProfile,
   "account.memories": AccountMemories,
   "account.coding_keys": CodingKeysSettings,
+  "home.coding_setup": CodingSetup,
+  "home.coding_people": CodingPeople,
   "account.agent_accounts": AgentAccountsSettings,
   "account.agent_usage": AgentUsageSettings,
   "account.connected_accounts": ConnectedAccountsSettings,
@@ -152,20 +193,23 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.commands": HomeCommandsSettings,
   "home.voice_catalog": HomeVoiceCatalogSettings,
   "home.engine_admin": withStackDown(HomeEngineAdminSettings),
-  "stack.general": StackGeneral,
-  "stack.monitor": withStackDown(StackMonitor),
-  "stack.engines": withStackDown(StackEngines),
-  "stack.maintain": withStackDown(StackMaintain),
   "ai.glance": AiModelsPage,
   "ai.always_on": AiAlwaysOnView,
   "home.users_admin": HomeUsersAdminSettings,
   "home.devices_admin": HomeDevicesAdminSettings,
+  "home.places_admin": HomePlacesSettings,
+  "home.connectors_admin": HomeConnectorsSettings,
+  "home.robot_password_admin": HomeRobotPasswordSettings,
+  "home.stack_connections": withStackDown(HomeStackConnections),
+  "home.stack_notifications": withStackDown(HomeStackNotifications),
   "home.routing_stats": HomeRoutingStatsSettings,
   "home.reference_library": ReferenceLibrarySettings,
   "home.house_admin": HouseSettings,
   "home.routines": RoutinesView,
   "home.computers_admin": ComputersAdmin,
   "home.agent_admin_status": AgentAdminStatus,
+  // Pairing with the engine computer is Home's own credential, so it stays in Home beside the link to the Stack admin.
+  "home.stack_admin_link": () => <div className="flex min-w-0 flex-col gap-14"><StackAdminLink /><EngineLinkCredentialSection /></div>,
   "home.media_pictures": MediaPicturesView,
   "home.media_videos": MediaVideosView,
   "home.media_music": MediaMusicView,

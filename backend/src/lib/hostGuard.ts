@@ -143,7 +143,7 @@ export function withDisk(view: HostGuardView, volumes: ReadonlyArray<{ who: "hom
   const named = volumes.length > 1;
   const parts = volumes.map((volume) => `${named ? (volume.who === "stack" ? "the AI models have " : "Home's data has ") : ""}${size(volume.freeBytes)}${word(volume.level)}`);
   const worst = volumes.some((volume) => volume.level === "critical") ? "critical" : volumes.some((volume) => volume.level === "warn") ? "warn" : "normal";
-  const advice = worst === "normal" ? "" : " Open Settings, Models and storage to free up space.";
+  const advice = worst === "normal" ? "" : " Open Settings, AI and media, AI and models to free up space.";
   const text = `${view.text} Disk: ${parts.join("; ")}.${advice}`;
   const state = worst === "critical" && (view.state === "ok" || view.state === "watching") ? "failing" : worst === "warn" && view.state === "ok" ? "watching" : view.state;
   return { ...view, state, text };

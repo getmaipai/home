@@ -18,6 +18,7 @@ import { minorVisibleSettingKeys } from "@maipai/home-backend/src/wire";
 import { SettingsLinks } from "@/shell/pages/settings/SettingsLinks";
 import { SettingsView, type SettingsViewProps } from "@/shell/pages/settings/settingsViews";
 import { FaceEnrollmentBody, canViewFaceEnrollment } from "@/apps/people/FaceEnrollmentBody";
+import { VoiceEnrollmentBody } from "@/apps/people/VoiceEnrollmentBody";
 import { scopeValueFor, type KitSettingsKey } from "@/shell/pages/settings/settingsViewer";
 import { requestBrowserAlertPermission } from "@/shell/BrowserAlerts";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -91,6 +92,14 @@ function EaseCardRenderer({ viewingSelf, ...rest }: { viewingSelf: boolean } & O
   return <SettingsRenderer {...rest} rowExtras={easeRowExtras((values.data ?? []) as EaseValue[], viewingSelf, resetKeys)} />;
 }
 
+/** The per-job model keys name a `models.<job>` option list. Home has no list of those models to offer, so the choices are the
+ * ones every job takes (the hub works it out, or Off where the key allows it); a model already chosen by id stays listed by the row. */
+function modelOptions(): Record<string, { value: string; label: string }[]> {
+  const automatic = { value: "auto", label: i18n._({ id: "Automatic", message: "Automatic" }) };
+  const off = { value: "off", label: i18n._({ id: "Off", message: "Off" }) };
+  return Object.fromEntries(["router", "embed", "rerank", "judge", "stt", "turn_signal"].map((job) => [`models.${job}`, job === "stt" ? [automatic, off] : [automatic]]));
+}
+
 /** The Coding tab's terminal row: the kit renderer plus the hold the hub reports. A child or teen's switch is a guardian's to set, so the hub marks the row
  * held for them (`locked`); the kit row then draws it disabled with who sets it, or why it reads off. An adult's own switch carries no hold. */
 function CodingTerminalRenderer(rest: Omit<ComponentProps<typeof SettingsRenderer>, "rowExtras">) {
@@ -107,7 +116,7 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
   const scope = card.scope!;
   const title = card.label;
   const allowed = minorVisibleSettingKeys(viewer.band);
-  const ownsWebSearch = props.section.id === "search" && group === "household.search";
+  const ownsWebSearch = props.section.id === "ai-media" && group === "household.search";
   const rendererProps = {
     scope,
     scopeValue: scopeValueFor(scope, props.person.id),
@@ -120,12 +129,13 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
     beforeChange: beforeSettingChange,
     focusKey: props.focusKey,
     // HOME-04: a teen's morning brief is a guardian's switch; the hub lists it only on a teen's own page, shown and held.
-    rowExtras: group === "person.notifications" ? { "brief.teen.enabled": { lockedReason: i18n._({ id: "Set by a guardian", message: "Set by a guardian" }) } } : undefined,
+    rowExtras: group === "person.notify_brief" ? { "brief.teen.enabled": { lockedReason: i18n._({ id: "Set by a guardian", message: "Set by a guardian" }) } } : undefined,
     matrix: card.matrix,
-    includeExpert: props.section.id === "advanced" && (props.tab === "network" || props.tab === "developer"),
+    optionsFrom: modelOptions(),
+    includeExpert: (props.section.id === "system" && (props.tab === "network" || props.tab === "developer")) || (props.section.id === "privacy-memory" && props.tab === "advanced"),
   };
-  const renderer = group === "person.coding" ? <CodingTerminalRenderer {...rendererProps} /> : group === "profile.ease" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : props.section.id === "clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
-  if (props.section.id === "advanced" && props.tab === "network") return <>{renderer}{group === "household.network" && (viewer.role === "owner" || viewer.role === "admin") ? <Button asChild variant="outline"><Link to="/setup/away" state={{ from: returnPath }}>{i18n._({ id: "Set up away access", message: "Set up away access" })}</Link></Button> : null}</>;
+  const renderer = group === "person.coding" ? <CodingTerminalRenderer {...rendererProps} /> : group === "profile.ease" || group === "profile.ease_reading" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : props.section.id === "clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
+  if (props.section.id === "system" && props.tab === "network") return <>{renderer}{group === "household.network" && (viewer.role === "owner" || viewer.role === "admin") ? <Button asChild variant="outline"><Link to="/setup/away" state={{ from: returnPath }}>{i18n._({ id: "Set up away access", message: "Set up away access" })}</Link></Button> : null}</>;
   if (!card.collapsed) return renderer;
   const focused = props.focusKey !== undefined && props.registry.some((k) => k.key === props.focusKey && k.lives_in === group && k.scope === scope);
   return (
@@ -162,7 +172,7 @@ export function SettingsSectionContent(props: SectionContentProps) {
   const tabView = section.tabs?.find((item) => item.id === props.tab)?.view;
   if (section.kind === "view") return <>{tabView ? <SettingsView view={tabView} {...viewProps} /> : section.view ? <SettingsView view={section.view} {...viewProps} /> : null}</>;
   // Web search belongs to the Search tab only; the Reference library tab shows its own page and nothing of web search.
-  const webSearchBlock = section.id === "search" && (props.tab === undefined || props.tab === "search") && !tabView && (viewer.role === "owner" || viewer.role === "admin");
+  const webSearchBlock = section.id === "ai-media" && section.cards?.some((card) => card.group === "household.search") === true && !tabView && (viewer.role === "owner" || viewer.role === "admin");
   return (
     <div className="flex min-w-0 flex-col gap-14">
       {webSearchBlock ? <WebSearchSettings minorsControl={<SettingsRenderer scope="household" scopeValue={scopeValueFor("household", props.person.id)} honouredBy="home" only={["household.search"]} includeKeys={MINOR_DDGS_ONLY} titleOverrides={minorDdgsTitle()} beforeChange={beforeSettingChange} focusKey={props.focusKey} />} /> : null}
@@ -172,22 +182,23 @@ export function SettingsSectionContent(props: SectionContentProps) {
         // The face card inside `account.data` already draws this group's one
         // key (the enrollment sounds switch); a second card would repeat it.
         // Chat's own Settings tab on the Models page draws the chat pause (AiModelsPage `featureSettings`), so the Models tab does not repeat it.
-        if (section.id === "stack" && card.group === "household.chat_pause") return null;
-        if (section.id === "profile" && card.group === "person.profile") return null;
+        if (section.id === "ai-media" && card.group === "household.chat_pause") return null;
+        if (section.id === "account" && card.group === "person.profile") return null;
         // Same for the voice page: its lead view (account.voice) is the one dropdown bound to tts.voice_id, so the
         // registry row for that key is not drawn here (the key stays in the registry for other surfaces).
-        if (section.id === "voice" && card.group === "person.voice") return null;
+        if (section.id === "assistant" && card.group === "person.voice") return null;
         // Voice recognition owns person.voice_print.enrollment in its body; do not show its registry row again.
-        if (section.id === "profile" && card.group === "person.voice_print") return null;
-        if (section.id === "voice" && card.group === "device.voice" && props.tab === "device") return <div key={`${card.scope}:${card.group}`}>{keysCard(card, viewer, props, returnPath, places)}</div>;
+        if (section.id === "account" && card.group === "person.voice_print") return null;
+        if (section.id === "privacy-memory" && card.group === "person.voice_print") return canViewFaceEnrollment(person, person) ? <KitCard key={`${card.scope}:${card.group}`}><VoiceEnrollmentBody profile={person} viewer={person} /></KitCard> : null;
+        if (section.id === "assistant" && card.group === "device.voice") return <div key={`${card.scope}:${card.group}`}>{keysCard(card, viewer, props, returnPath, places)}</div>;
         if (card.view) return <SettingsView key={`${card.scope}:${card.group ?? card.label}`} view={card.view} card={card} {...viewProps} />;
         if (card.links) return <SettingsLinks key={card.label} label={card.label} links={card.links.map((link) => ({ label: link.label, href: resolveHref(link.href, viewer) }))} />;
         return <div key={`${card.scope}:${card.group}`}>
           {incognito && drawsPlaces ? <p className="text-sm text-muted-foreground">{i18n._({ id: "Incognito is on, so places cannot be added or renamed until you turn it off.", message: "Incognito is on, so places cannot be added or renamed until you turn it off." })}</p> : null}
-{keysCard(card, viewer, props, returnPath, places)}{card.group === "person.notifications" && viewer.selfId === person.id ? <><ItemGroup variant="card">{["owner", "admin", "adult"].includes(viewer.role) ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Alert me when MaiPai is closed", message: "Alert me when MaiPai is closed" })}</ItemTitle><ItemDescription clamp={false}>{i18n._({ id: "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text.", message: "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text." })}</ItemDescription>{closedPush.message ? <ItemDescription clamp={false} role="status">{closedPush.message}</ItemDescription> : null}</ItemContent><Switch aria-label={i18n._({ id: "Alert me when MaiPai is closed", message: "Alert me when MaiPai is closed" })} checked={closedPush.enabled} disabled={closedPush.busy} onCheckedChange={() => void closedPush.toggle()} /></Item> : null}</ItemGroup><TelegramLink /><BarkSettings personId={person.id} canSetServer={viewer.role === "owner" || viewer.role === "admin"} /><CameraAlertsSettings role={viewer.role} /></> : null}</div>;
+{keysCard(card, viewer, props, returnPath, places)}{card.group === "person.notifications" && viewer.selfId === person.id ? <><ItemGroup variant="card">{["owner", "admin", "adult"].includes(viewer.role) ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Alert me when MaiPai is closed", message: "Alert me when MaiPai is closed" })}</ItemTitle><ItemDescription clamp={false}>{i18n._({ id: "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text.", message: "Sends a short 'something is waiting' alert through your browser maker's push service. It carries no names or message text." })}</ItemDescription>{closedPush.message ? <ItemDescription clamp={false} role="status">{closedPush.message}</ItemDescription> : null}</ItemContent><Switch aria-label={i18n._({ id: "Alert me when MaiPai is closed", message: "Alert me when MaiPai is closed" })} checked={closedPush.enabled} disabled={closedPush.busy} onCheckedChange={() => void closedPush.toggle()} /></Item> : null}</ItemGroup><CameraAlertsSettings role={viewer.role} /></> : null}{card.group === "person.telegram" && viewer.selfId === person.id ? <TelegramLink /> : null}{card.group === "person.notify_bark" && viewer.selfId === person.id ? <BarkSettings personId={person.id} canSetServer={viewer.role === "owner" || viewer.role === "admin"} /> : null}</div>;
       })}
       {section.trail_view && (section.view_tab === undefined || section.view_tab === props.tab) ? <SettingsView view={section.trail_view} {...viewProps} /> : null}
-      {section.id === "data" && (props.tab === undefined || props.tab === "data") ? <><SettingsRenderer scope="person" scopeValue={`person:${person.id}`} honouredBy="home" only={["person.memory"]} includeKeys={["memory.learn_from_chats", "chat.talk_preferences"]} titleOverrides={{ "person.memory": i18n._({ id: "Memory", message: "Memory" }) }} beforeChange={beforeSettingChange} /><QuietSavingOffNotice />{canViewFaceEnrollment(person, person) ? <KitCard><FaceEnrollmentBody profile={person} viewer={person} /></KitCard> : null}</> : null}
+      {section.id === "privacy-memory" && props.tab === "memories" ? <><SettingsRenderer scope="person" scopeValue={`person:${person.id}`} honouredBy="home" only={["person.memory"]} includeKeys={["memory.learn_from_chats", "chat.talk_preferences"]} titleOverrides={{ "person.memory": i18n._({ id: "Memory", message: "Memory" }) }} beforeChange={beforeSettingChange} /><QuietSavingOffNotice />{canViewFaceEnrollment(person, person) ? <KitCard><FaceEnrollmentBody profile={person} viewer={person} /></KitCard> : null}</> : null}
     </div>
   );
 }

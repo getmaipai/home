@@ -15,11 +15,11 @@ describe("the disk sentence", () => {
     expect(view.text).not.toMatch(/%|memory|percent/i);
   });
   test("a small size keeps one decimal; a low level says where to go and watches; a critical one is failing", () => {
-    expect(withDisk(base, [{ who: "home", freeBytes: 5.5e9, level: "warn" }])).toMatchObject({ state: "watching", text: "All good. Disk: about 5.5 GB free, getting low. Open Settings, Models and storage to free up space." });
+    expect(withDisk(base, [{ who: "home", freeBytes: 5.5e9, level: "warn" }])).toMatchObject({ state: "watching", text: "All good. Disk: about 5.5 GB free, getting low. Open Settings, Stack, Models to free up space." });
     expect(withDisk(base, [{ who: "home", freeBytes: 9e9, level: "critical" }]).state).toBe("failing");
   });
   test("models and data on different volumes each get their own words; no volume adds nothing", () => {
-    expect(withDisk(base, [{ who: "stack", freeBytes: 800e9, level: "normal" }, { who: "home", freeBytes: 30e9, level: "warn" }]).text).toBe("All good. Disk: the AI models have about 800 GB free; Home's data has about 30 GB free, getting low. Open Settings, Models and storage to free up space.");
+    expect(withDisk(base, [{ who: "stack", freeBytes: 800e9, level: "normal" }, { who: "home", freeBytes: 30e9, level: "warn" }]).text).toBe("All good. Disk: the AI models have about 800 GB free; Home's data has about 30 GB free, getting low. Open Settings, Stack, Models to free up space.");
     expect(withDisk(base, [])).toBe(base);
   });
   test("a Stack volume on the same device as Home's own reading wins and is listed once; another device is listed separately", async () => {

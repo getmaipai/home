@@ -8,5 +8,5 @@ export const UNATTENDED_SETTINGS_KEYS = ([
   key, scope: "household", selector: "number", range: { min: 0 }, default: fallback,
   label: `Background work ${label.toLowerCase()} per person per day`,
   help: `Maximum ${label.toLowerCase()} for background work per person per household day. 0 means no limit.`,
-  level: "advanced", lives_in: "household.system", honoured_by: ["home"], control: { child: "guardian", teen: "guardian", adult: "guardian" },
+  level: "advanced", lives_in: "household.system_advanced", honoured_by: ["home"], control: { child: "guardian", teen: "guardian", adult: "guardian" },
 }));

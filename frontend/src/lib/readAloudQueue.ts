@@ -5,8 +5,13 @@ export interface SentencePlayback {
 }
 
 export interface SentencePlayer {
-  play(sentence: string, signal: AbortSignal, voice?: string): SentencePlayback;
+  /** Fetch a sentence's audio ahead of time; the queue hands the result to play(). */
+  load?(sentence: string, signal: AbortSignal, voice?: string): Promise<Blob>;
+  play(sentence: string, signal: AbortSignal, voice?: string, clip?: Promise<Blob>): SentencePlayback;
 }
+
+/** How many sentences past the current one are fetched early. */
+const LOOKAHEAD = 2;
 
 export type ReadAloudSnapshot = {
   sentences: string[];
@@ -107,6 +112,32 @@ export function createReadAloudQueue(player: SentencePlayer): {
     snapshotCache = { sentences, index, phase };
   };
 
+  const clips = new Map<number, { controller: AbortController; clip: Promise<Blob> }>();
+  let playedAny = false;
+
+  const dropClip = (i: number) => {
+    clips.get(i)?.controller.abort();
+    clips.delete(i);
+  };
+
+  /** Keep the current sentence and the next two fetched; let everything else go. */
+  const fetchAround = (i: number) => {
+    if (!player.load) return;
+    for (const key of [...clips.keys()]) if (key < i || key > i + LOOKAHEAD) dropClip(key);
+    for (let j = i; j <= Math.min(i + LOOKAHEAD, sentences.length - 1); j += 1) {
+      if (clips.has(j)) continue;
+      const controller = new AbortController();
+      const clip = player.load(sentences[j] ?? "", controller.signal, currentVoice);
+      // A failed early fetch is reported when that sentence plays.
+      clip.catch(() => {});
+      clips.set(j, { controller, clip });
+    }
+  };
+
+  const dropClips = () => {
+    for (const key of [...clips.keys()]) dropClip(key);
+  };
+
   const abortActive = () => {
     if (active) {
       active.controller.abort();
@@ -116,6 +147,7 @@ export function createReadAloudQueue(player: SentencePlayer): {
 
   const finish = (reason: ReadAloudEnd) => {
     running = false;
+    dropClips();
     refreshSnapshot();
     const onEnd = currentOnEnd;
     currentOnEnd = null;
@@ -123,33 +155,39 @@ export function createReadAloudQueue(player: SentencePlayer): {
     if (onEnd) onEnd(reason);
   };
 
-  const playIndex = (i: number) => {
+  const playIndex = (i: number, retried = false, keepPaused = false) => {
     abortActive();
     generation += 1;
     const gen = generation;
     index = i;
-    phase = "playing";
+    phase = keepPaused ? "paused" : "playing";
     refreshSnapshot();
     notify();
+    fetchAround(i);
     const controller = new AbortController();
     const sentence = sentences[i] ?? "";
-    const playback = player.play(sentence, controller.signal, currentVoice);
+    const playback = player.play(sentence, controller.signal, currentVoice, clips.get(i)?.clip);
     active = { controller, playback, gen };
+    if (keepPaused) playback.pause();
+    const advance = () => {
+      if (index >= sentences.length - 1) finish(playedAny ? "finished" : "error");
+      else playIndex(index + 1, false, phase === "paused");
+    };
     playback.done.then(
       () => {
         if (!active || active.gen !== gen) return;
         active = null;
-        if (index >= sentences.length - 1) {
-          finish("finished");
-        } else {
-          playIndex(index + 1);
-        }
+        playedAny = true;
+        advance();
       },
       () => {
         if (!active || active.gen !== gen) return;
         active = null;
         if (controller.signal.aborted) return;
-        finish("error");
+        // One retry with a fresh fetch, then skip: one bad sentence never stops the read.
+        dropClip(i);
+        if (retried) advance();
+        else playIndex(i, true, phase === "paused");
       },
     );
   };
@@ -158,6 +196,8 @@ export function createReadAloudQueue(player: SentencePlayer): {
     start(text: string, onEnd?: (reason: ReadAloudEnd) => void, voice?: string) {
       if (running && currentOnEnd) currentOnEnd("cancelled");
       abortActive();
+      dropClips();
+      playedAny = false;
       currentVoice = voice;
       sentences = splitSentences(text);
       currentOnEnd = onEnd ?? null;

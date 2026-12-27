@@ -12,6 +12,7 @@ import type { PersonRow } from "@/types";
 import { registerClipLink } from "@/lib/music/dialogueClips";
 import { noteDuplexConnection } from "@/lib/duplexUsage";
 import { OVERHEARD_MAX_CLIP_MS } from "@/settings/robotOverheardKeys";
+import { PerceptionSource } from "@maipai/spec/gen/ts/perception-source.js";
 
 export const voiceDuplexRoutes = apiRouter();
 
@@ -106,6 +107,8 @@ export function createDuplexSocket(
         if (parsed === null || typeof parsed !== "object") return;
         const record = parsed as Record<string, unknown>;
         if (record.type === "hello") {
+          const geometry = PerceptionSource.shape.geometry.safeParse(record.geometry);
+          if (geometry.success && geometry.data) deps.setGeometry?.(geometry.data);
           // SOFT-WORD-01: a robot that woke for its name in a sentence says so; it is not a wake word, the overheard clip that follows is judged.
           softWoke = record.woke === "soft_word";
           // A bot declares what it implements: `reply_mood` asks for the mood of each reply (additive; absent means none is sent).

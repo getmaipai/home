@@ -261,6 +261,11 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
     "auth": "sage"
   },
   {
+    "slug": "activity-undo",
+    "path": "/activity/undo",
+    "auth": "sage"
+  },
+  {
     "slug": "status",
     "path": "/status",
     "auth": "sage"

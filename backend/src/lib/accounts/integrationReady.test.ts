@@ -19,6 +19,8 @@ describe("states", () => {
     expect(r.state).toBe("NOT_SET_UP");
     expect(r.words).toContain("Settings");
     expect(r.words).toContain("Connected accounts");
+    // There is no "Account" item in Settings; the route is Settings > Profile > Connected accounts.
+    expect(r.words).toContain("Settings, Account, Connected accounts");
   });
   test("expired iCloud login: NEEDS_RECONNECT, names the account, says expired, says do not retry", () => {
     const r = readinessOf("mail", adult, ready([acct({ status: "expired" })]));
