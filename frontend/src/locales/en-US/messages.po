@@ -4396,6 +4396,11 @@ msgid "setting.robot.announce.enabled.label"
 msgstr "Announcements from Home"
 
 #. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:103
+msgid "Another app is using the microphone. Close it, then tap the microphone again."
+msgstr "Another app is using the microphone. Close it, then tap the microphone again."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:55
 msgid "failure.voice.microphone_busy.adult"
 msgstr "Another app is using the microphone. Close it, then tap the waveform again."
@@ -16687,6 +16692,11 @@ msgid "Home can't use this folder"
 msgstr "Home can't use this folder"
 
 #. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:97
+msgid "Home can't use your microphone. Allow microphone access for this page in your browser, then tap the microphone again."
+msgstr "Home can't use your microphone. Allow microphone access for this page in your browser, then tap the microphone again."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:35
 msgid "failure.voice.microphone_blocked.adult"
 msgstr "Home can't use your microphone. Allow microphone access in your browser, then tap the waveform again. If you never saw a permission prompt, open System Settings > Privacy & Security > Microphone and switch on this browser."
@@ -17174,6 +17184,11 @@ msgstr "Home couldn't turn on away access. Try again."
 #: src/apps/setup/WebSearchStep.tsx:15
 msgid "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
 msgstr "Home couldn't turn on DuckDuckGo search. Press Skip for now again to go on, or set up web search later in Settings."
+
+#. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:232
+msgid "Home did not answer in time, so the last words may be missing. Check the text before you send it."
+msgstr "Home did not answer in time, so the last words may be missing. Check the text before you send it."
 
 #. js-lingui-explicit-id
 #: src/lib/api.ts:1040
@@ -25181,6 +25196,11 @@ msgid "No messages match."
 msgstr "No messages match."
 
 #. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:101
+msgid "No microphone was found. Plug one in or choose another, then tap the microphone again."
+msgstr "No microphone was found. Plug one in or choose another, then tap the microphone again."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/MarkFaceBoxes.tsx:132
 msgid "No mouth"
 msgstr "No mouth"
@@ -25640,6 +25660,11 @@ msgstr "No voices match. Clear the search or a filter and try again."
 #: src/apps/settings/VoiceLibraryBrowser.tsx:184
 msgid "No voices to browse yet. Install the Voice library from Apps, or make a voice from a recording on the Clone tab."
 msgstr "No voices to browse yet. Install the Voice library from Apps, or make a voice from a recording on the Clone tab."
+
+#. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:294
+msgid "No words came through. Speak closer to the microphone and try again."
+msgstr "No words came through. Speak closer to the microphone and try again."
 
 #. js-lingui-explicit-id
 #: src/apps/projects/ProjectDetailPage.tsx:95
@@ -38528,6 +38553,11 @@ msgid "setting.household.frigate.mqtt_login.help"
 msgstr "The broker user name and password Home listens with, written as name:password. Leave it empty when your broker needs no sign-in."
 
 #. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:99
+msgid "The browser only allows the microphone on a secure address. Open Home at its https address, then try again."
+msgstr "The browser only allows the microphone on a secure address. Open Home at its https address, then try again."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2032
 msgid "setting.robot.vision.option.none"
 msgstr "The camera is never used. The robot cannot see anything."
@@ -38651,6 +38681,11 @@ msgstr "The computer was too low on memory to run the chat engine."
 #: src/shell/pages/status/StatusComponents.tsx:140
 msgid "the connection is unavailable."
 msgstr "the connection is unavailable."
+
+#. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:313
+msgid "The connection to Home dropped while listening. Check the text, then tap the microphone again."
+msgstr "The connection to Home dropped while listening. Check the text, then tap the microphone again."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:415
@@ -38972,6 +39007,11 @@ msgstr "The Mac restarts itself after it has been stuck for a few minutes."
 #: src/apps/settings/MicrophoneSection.tsx:67
 msgid "The microphone choice is remembered on this device only."
 msgstr "The microphone choice is remembered on this device only."
+
+#. js-lingui-explicit-id
+#: src/lib/voice/sttDictationAdapter.ts:105
+msgid "The microphone could not start. Reload the page, then tap the microphone again."
+msgstr "The microphone could not start. Reload the page, then tap the microphone again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:309
