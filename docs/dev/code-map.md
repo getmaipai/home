@@ -229,6 +229,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/goals/GoalItem.tsx` | streakLine, GoalItem |
 | `frontend/src/apps/goals/GoalReviews.tsx` | GoalReviews |
 | `frontend/src/apps/goals/GoalsPage.tsx` | GoalsPage |
+| `frontend/src/apps/memory/LearnedFacts.tsx` | useLearnedFacts, LearnedFacts |
 | `frontend/src/apps/memory/MemoryPage.tsx` | MemoryPage |
 | `frontend/src/apps/memory/MemoryReview.tsx` | MemoryReview |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
@@ -1278,7 +1279,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/learning/rowStore.ts` | lastEvidenceAt, saveRow, tombstone |
 | `backend/src/lib/learning/sincerity.ts` | PROPOSAL_DOUBT_BELOW, rateSincerity, recordToldStatement |
 | `backend/src/lib/learning/stillTrueQueue.ts` | STILL_TRUE_SOURCE, stillTrueText, queueStillTrue, closeStillTrue |
-| `backend/src/lib/learning/toldFacts.ts` | sourcePhrase, listFacts, whatDoYouKnow, markRight, markWrong, sweepLearning |
+| `backend/src/lib/learning/toldFacts.ts` | sourcePhrase, listFacts, whatDoYouKnow, markRight, markWrong, editFact |
 | `backend/src/lib/legacyHubLogPurge.ts` | purgeLegacyHubLogs |
 | `backend/src/lib/legacyImport.ts` | LegacyImportError, ORPHANED_REPLY_TEXT, runLegacyImport |
 | `backend/src/lib/legacyPromptParts.ts` | MAX_RULES_SECTION_CHARS, MAX_NATURALNESS_SECTION_CHARS, MAX_COMPANION_SECTION_CHARS, capSection, legacyIdentityLine, legacyStablePrefixParts |

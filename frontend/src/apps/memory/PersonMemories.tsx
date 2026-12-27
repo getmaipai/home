@@ -314,14 +314,16 @@ export function OtherPersonMemories({ personId, personName }: { personId: string
 // for; inventing one for a single page is exactly the kind of ahead-of-
 // need primitive docs/plans/session-b-ui.md step 5 says not to build).
 // The subtitle shows the raw scope value instead.
-export function OwnMemories({ filterIds, actorIsAdult }: { filterIds: Set<string> | null; actorIsAdult: boolean }) {
+export function OwnMemories({ filterIds, actorIsAdult, excludeIds }: { filterIds: Set<string> | null; actorIsAdult: boolean; excludeIds?: Set<string> }) {
   const queryClient = useQueryClient();
   const roster = useQuery<PersonRosterEntry[]>({ queryKey: ["people"], queryFn: () => api.people() });
   const query = useQuery<Awaited<ReturnType<typeof api.memoryPage>>>({
     queryKey: ["memory-list", ME],
     queryFn: () => api.memoryPage(),
   });
-  const all = query.data?.records ?? [];
+  const loaded = query.data?.records ?? [];
+  const all = excludeIds ? loaded.filter((m) => !excludeIds.has(m.id)) : loaded;
+  const total = (query.data?.total ?? 0) - (loaded.length - all.length);
   const records = filterIds ? all.filter((m) => filterIds.has(m.id)) : all;
 
   const selectMode = useSelectMode(records.map((m) => m.id));
@@ -426,7 +428,7 @@ export function OwnMemories({ filterIds, actorIsAdult }: { filterIds: Set<string
     <div className="flex flex-col gap-4">
       {!filterIds ? <MemoryReview /> : null}
       {actionError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={actionError} /> : null}
-      <p>{i18n._({ id: "Showing {shown} of {total} memories", message: "Showing {shown} of {total} memories", values: { shown: all.length, total: query.data?.total ?? 0 } })}{all.some((m) => (m as MemoryRecord & { ending?: boolean }).ending) ? ` · ${i18n._({ id: "Ending", message: "Ending" })}` : ""}</p>
+      <p>{i18n._({ id: "Showing {shown} of {total} memories", message: "Showing {shown} of {total} memories", values: { shown: all.length, total } })}{all.some((m) => (m as MemoryRecord & { ending?: boolean }).ending) ? ` · ${i18n._({ id: "Ending", message: "Ending" })}` : ""}</p>
 
       {!filterIds ? (
         <div className="flex flex-wrap items-center gap-2">

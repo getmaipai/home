@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { forgetFact, forgetMe, listFacts, markRight, markWrong, notThisPerson } from "@/lib/learning/toldFacts";
+import { editFact, forgetFact, forgetMe, listFacts, markRight, markWrong, notThisPerson } from "@/lib/learning/toldFacts";
 
 // Continual learning, People page: a person's own learned facts and guesses (nobody else's: others get a count) and the actions
 // Right, Wrong, Forget, Not this person. lib/learning/toldFacts.ts holds every rule; this is the HTTP edge.
@@ -27,6 +27,12 @@ learningRoutes.openapi(createRoute({
   method: "post", path: "/facts/{id}/wrong", tags: ["Learning"], summary: "That is wrong: it is not relearned from watching for 180 days", middleware: [requireAuth] as const, request: { params: Params },
   responses: { 200: json(z.object({ blocked_until: z.string() }), "Blocked until this time."), ...errorResponses({ ...refusals }) },
 }), (c) => respond(c, markWrong(c.get("person"), c.req.valid("param").id, new Date().toISOString())));
+
+learningRoutes.openapi(createRoute({
+  method: "post", path: "/facts/{id}/edit", tags: ["Learning"], summary: "Rewrite a fact: the new words count as told by you", middleware: [requireAuth] as const,
+  request: { params: Params, body: { content: { "application/json": { schema: z.object({ text: z.string().min(1).max(500) }) } } } },
+  responses: { 200: json(Fact, "The fact after."), ...errorResponses({ ...refusals }) },
+}), (c) => respond(c, editFact(c.get("person"), c.req.valid("param").id, c.req.valid("json").text, new Date().toISOString())));
 
 learningRoutes.openapi(createRoute({
   method: "delete", path: "/facts/{id}", tags: ["Learning"], summary: "Forget this fact and its evidence", middleware: [requireAuth] as const, request: { params: Params },

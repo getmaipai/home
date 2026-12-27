@@ -493,7 +493,7 @@ msgid "{count, plural, one {File restored} other {# files restored}}"
 msgstr "{count, plural, one {Archivo restaurado} other {# archivos restaurados}}"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:452
+#: src/apps/memory/PersonMemories.tsx:454
 #, needs-review
 msgid "{count, plural, one {Forget # memory? This cannot be undone.} other {Forget # memories? This cannot be undone.}}"
 msgstr "{count, plural, one {¿Olvidar # memoria? No se puede deshacer.} other {¿Olvidar # memorias? No se puede deshacer.}}"
@@ -581,7 +581,7 @@ msgid "{count} files moved to Trash. Kept 30 days"
 msgstr "{count} archivos se movieron a la Papelera. Se guardan 30 días"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:473
+#: src/apps/memory/PersonMemories.tsx:475
 msgid "{count} memories could not be forgotten: {reason}"
 msgstr ""
 
@@ -592,7 +592,7 @@ msgid "{count} notes at {tempo} beats per minute"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:381
+#: src/apps/memory/PersonMemories.tsx:383
 #, needs-review
 msgid "{count} of {total} could not be forgotten: {reason}"
 msgstr "{count} de {total} no se pudieron olvidar: {reason}"
@@ -2492,6 +2492,11 @@ msgid "setting.synths.of_me.does_teen"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:77
+msgid "A guess · {source}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2483
 #, needs-review
 msgid "setting.tours.autostart.enabled.help"
@@ -3087,6 +3092,7 @@ msgid "Accent not stated"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:82
 #: src/apps/memory/MemoryReview.tsx:62
 #: src/apps/notes/NoteSuggestions.tsx:63
 #: src/apps/reminders/RoutineDraftView.tsx:99
@@ -3095,6 +3101,7 @@ msgid "Accept"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:81
 #: src/apps/memory/MemoryReview.tsx:61
 msgid "Accept \"{text}\""
 msgstr ""
@@ -6934,6 +6941,7 @@ msgstr ""
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:38
 #: src/apps/goals/GoalForm.tsx:33
+#: src/apps/memory/LearnedFacts.tsx:71
 #: src/apps/memory/PersonMemories.tsx:121
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
@@ -9117,7 +9125,7 @@ msgid "Clear {name}"
 msgstr "Borrar {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:444
+#: src/apps/memory/PersonMemories.tsx:446
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
 #: src/shell/pages/ActivityPage.tsx:182
 #: src/shell/pages/ActivityPage.tsx:277
@@ -10380,6 +10388,11 @@ msgid "setting.tts.voice_id.option_label.cosette"
 msgstr "Cosette"
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:81
+msgid "Could not accept that. Check that learning is on in Settings, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:110
 msgid "Could not add that person. Check your connection and try again."
 msgstr ""
@@ -10442,7 +10455,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:228
-#: src/apps/memory/PersonMemories.tsx:399
+#: src/apps/memory/PersonMemories.tsx:401
 #, needs-review
 msgid "Could not archive that memory. Check your connection and try again."
 msgstr "No se pudo archivar esa memoria. Revisa tu conexión e inténtalo de nuevo."
@@ -10591,7 +10604,7 @@ msgid "Could not change this synth's status. Check your connection and try again
 msgstr "No se pudo cambiar el estado de este synth. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:360
+#: src/apps/memory/PersonMemories.tsx:362
 #, needs-review
 msgid "Could not change who may hear that memory. Check your connection and try again."
 msgstr "No se pudo cambiar quién puede escuchar esa memoria. Revisa tu conexión e inténtalo de nuevo."
@@ -10807,7 +10820,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:237
-#: src/apps/memory/PersonMemories.tsx:408
+#: src/apps/memory/PersonMemories.tsx:410
 msgid "Could not edit that memory. Check the text and try again."
 msgstr "No se pudo editar ese recuerdo. Revisa el texto e inténtalo de nuevo."
 
@@ -10856,14 +10869,19 @@ msgid "Could not forget that thing."
 msgstr "No se pudo olvidar esa cosa. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:59
+msgid "Could not forget that. Check your connection and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:298
 msgid "Could not forget this life beat. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:215
-#: src/apps/memory/PersonMemories.tsx:386
-#: src/apps/memory/PersonMemories.tsx:475
+#: src/apps/memory/PersonMemories.tsx:388
+#: src/apps/memory/PersonMemories.tsx:477
 #, needs-review
 msgid "Could not forget those memories. Check your connection and try again."
 msgstr "No se pudieron olvidar esas memorias. Revisa tu conexión e inténtalo de nuevo."
@@ -10970,7 +10988,7 @@ msgid "Could not load engines."
 msgstr "No se pudieron cargar los motores."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:523
+#: src/apps/memory/PersonMemories.tsx:525
 msgid "Could not load faded memories. Check your connection and try again."
 msgstr ""
 
@@ -10993,7 +11011,7 @@ msgid "Could not load Media. Check your connection and try again."
 msgstr "No se pudo cargar el contenido multimedia. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:349
+#: src/apps/memory/PersonMemories.tsx:351
 msgid "Could not load more memories. Check your connection and try again."
 msgstr ""
 
@@ -11334,7 +11352,7 @@ msgid "Could not load your library. Refresh Home to try again."
 msgstr "No pudimos cargar tu Biblioteca. Recarga Home para intentarlo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:488
+#: src/apps/memory/PersonMemories.tsx:490
 #, needs-review
 msgid "Could not load your memories."
 msgstr "No se pudieron cargar tus memorias."
@@ -11702,7 +11720,7 @@ msgid "Could not restart {name}."
 msgstr "No se pudo reiniciar {name}."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:421
+#: src/apps/memory/PersonMemories.tsx:423
 msgid "Could not restore that memory. Check your connection and try again."
 msgstr ""
 
@@ -11824,6 +11842,7 @@ msgid "Could not save that change."
 msgstr "No se pudo guardar el cambio."
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:44
 #: src/apps/settings/SiteBlocksSection.tsx:38
 #, needs-review
 msgid "Could not save that change. Check your connection and try again."
@@ -14430,6 +14449,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalItem.tsx:53
+#: src/apps/memory/LearnedFacts.tsx:86
 #: src/apps/memory/PersonMemories.tsx:122
 #: src/apps/scheduled/PersonalWatchRows.tsx:58
 #: src/apps/settings/CameraAlertsSettings.tsx:48
@@ -14446,6 +14466,7 @@ msgid "Edit"
 msgstr "Editar"
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:85
 #: src/apps/memory/PersonMemories.tsx:122
 #: src/shell/QueuedChips.tsx:29
 msgid "Edit \"{text}\""
@@ -14513,6 +14534,11 @@ msgstr "Editar fotograma clave"
 #, needs-review
 msgid "Edit keyframe: {label}"
 msgstr "Editar fotograma clave: {label}"
+
+#. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:68
+msgid "Edit learned fact"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:109
@@ -14683,7 +14709,7 @@ msgstr "Terminó {time} · {duration}"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codingSessionDialogs.tsx:43
-#: src/apps/memory/PersonMemories.tsx:429
+#: src/apps/memory/PersonMemories.tsx:431
 msgid "Ending"
 msgstr ""
 
@@ -15519,7 +15545,7 @@ msgid "Facts about every country."
 msgstr "Datos sobre todos los países."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:518
+#: src/apps/memory/PersonMemories.tsx:520
 msgid "Faded ({count})"
 msgstr ""
 
@@ -16424,12 +16450,23 @@ msgid "For the household"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:89
 #: src/apps/settings/PlacesSection.tsx:125
 #: src/apps/settings/PlacesSection.tsx:129
 #: src/apps/settings/RobotWifi.tsx:56
 #: src/shell/pages/CompanionsPage.tsx:360
 msgid "Forget"
 msgstr "Olvidar"
+
+#. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:88
+msgid "Forget \"{text}\""
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:54
+msgid "Forget \"{text}\"?"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PlacesSection.tsx:129
@@ -16452,7 +16489,7 @@ msgid "Forget {name}?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:464
+#: src/apps/memory/PersonMemories.tsx:466
 msgid "Forget all {total} memories, including those not loaded yet? This cannot be undone."
 msgstr ""
 
@@ -16480,7 +16517,7 @@ msgid "Forget network"
 msgstr "Olvidar red"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:436
+#: src/apps/memory/PersonMemories.tsx:438
 #, needs-review
 msgid "Forget selected"
 msgstr "Olvidar seleccionadas"
@@ -16498,9 +16535,10 @@ msgid "Forget this robot"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:57
 #: src/apps/memory/PersonMemories.tsx:254
-#: src/apps/memory/PersonMemories.tsx:454
-#: src/apps/memory/PersonMemories.tsx:466
+#: src/apps/memory/PersonMemories.tsx:456
+#: src/apps/memory/PersonMemories.tsx:468
 #, needs-review
 msgid "Forgetting…"
 msgstr "Olvidando…"
@@ -18910,7 +18948,7 @@ msgid "Home did not answer in time, so the last words may be missing. Check the 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:1040
+#: src/lib/api.ts:1041
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -21324,8 +21362,8 @@ msgid "Keep the voice"
 msgstr "Mantén la voz"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:458
-#: src/apps/memory/PersonMemories.tsx:479
+#: src/apps/memory/PersonMemories.tsx:460
+#: src/apps/memory/PersonMemories.tsx:481
 #: src/apps/settings/PersonMore.tsx:113
 #: src/apps/settings/PlacesSection.tsx:160
 #: src/apps/settings/UsersSection.tsx:242
@@ -21974,6 +22012,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1473
 msgid "setting.people.learn_at_home.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:48
+msgid "Learned about you ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23143,7 +23186,7 @@ msgid "setting.coding.engine.option_label.llama-server"
 msgstr "Llama-server"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:514
+#: src/apps/memory/PersonMemories.tsx:516
 msgid "Load more"
 msgstr ""
 
@@ -23275,7 +23318,7 @@ msgid "Loading engines"
 msgstr "Cargando motores"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:522
+#: src/apps/memory/PersonMemories.tsx:524
 msgid "Loading faded memories…"
 msgstr ""
 
@@ -23343,7 +23386,7 @@ msgstr "Cargando contenido multimedia"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:270
-#: src/apps/memory/PersonMemories.tsx:492
+#: src/apps/memory/PersonMemories.tsx:494
 #, needs-review
 msgid "Loading memories"
 msgstr "Cargando memorias"
@@ -23678,7 +23721,7 @@ msgid "Loading your sounds"
 msgstr "Cargando tus sonidos"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:514
+#: src/apps/memory/PersonMemories.tsx:516
 #: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/settings/RoutinesView.tsx:59
 #, needs-review
@@ -25492,7 +25535,7 @@ msgid "Meet your household's synths and pick who is your companion."
 msgstr "Conoce a los sintes de tu hogar y elige a tu compañía."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/MemoryPage.tsx:12
+#: src/apps/memory/MemoryPage.tsx:16
 #: src/apps/memory/PersonMemories.tsx:97
 #: src/shell/coreLabels.ts:14
 #, needs-review
@@ -27595,7 +27638,7 @@ msgid "No expiry"
 msgstr "Sin caducidad"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:532
+#: src/apps/memory/PersonMemories.tsx:534
 msgid "No faded memories."
 msgstr ""
 
@@ -28381,7 +28424,7 @@ msgid "setting.ease.text_size.option.100"
 msgstr "Tamaño normal."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:381
+#: src/apps/memory/PersonMemories.tsx:383
 #: src/apps/settings/UsersSection.tsx:153
 #, needs-review
 msgid "not allowed"
@@ -28826,7 +28869,7 @@ msgid "Nothing remembered about {personName} yet."
 msgstr "Aún no hay nada recordado sobre {personName}."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:491
+#: src/apps/memory/PersonMemories.tsx:493
 #, needs-review
 msgid "Nothing remembered yet."
 msgstr "Aún no hay nada recordado."
@@ -30068,6 +30111,11 @@ msgstr "Solo cuando lo miras y estás a unos dos metros y medio. La opción más
 #: src/lib/settingCopy.generated.ts:1851
 msgid "setting.robot.attentive.who_counts.option_label.facing_me"
 msgstr "Solo cuando lo miro (predeterminado)"
+
+#. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:50
+msgid "Only you can read these. Accept what is right, fix what is not, or forget it."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:75
@@ -34495,7 +34543,7 @@ msgid "Restore"
 msgstr "Restaurar"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:528
+#: src/apps/memory/PersonMemories.tsx:530
 msgid "Restore \"{text}\""
 msgstr ""
 
@@ -35607,6 +35655,7 @@ msgstr "Sábado"
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:112
 #: src/apps/clock/TimersTab.tsx:180
+#: src/apps/memory/LearnedFacts.tsx:70
 #: src/apps/memory/PersonMemories.tsx:120
 #: src/apps/people/ProfileForm.tsx:194
 #: src/apps/people/ProfileForm.tsx:199
@@ -36748,7 +36797,7 @@ msgid "Select Check the engine computer. Home reads its security key. Then type 
 msgstr "Selecciona Comprobar el equipo del motor. Home lee su clave de seguridad. Luego escribe el código de verificación que imprimió el equipo del motor."
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:440
+#: src/apps/memory/PersonMemories.tsx:442
 #, needs-review
 msgid "Select memories"
 msgstr "Seleccionar memorias"
@@ -37944,7 +37993,7 @@ msgid "Show: {title}"
 msgstr "Mostrar: {title}"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:429
+#: src/apps/memory/PersonMemories.tsx:431
 msgid "Showing {shown} of {total} memories"
 msgstr ""
 
@@ -41504,9 +41553,10 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/WorldClocksTab.tsx:168
 #: src/apps/goals/GoalsPage.tsx:55
+#: src/apps/memory/LearnedFacts.tsx:51
 #: src/apps/memory/MemoryReview.tsx:52
 #: src/apps/memory/PersonMemories.tsx:242
-#: src/apps/memory/PersonMemories.tsx:428
+#: src/apps/memory/PersonMemories.tsx:430
 #: src/apps/people/FaceEnrollmentPage.tsx:781
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
@@ -44035,6 +44085,7 @@ msgid "This can turn on or off: {devices}."
 msgstr "Esto puede encender o apagar: {devices}."
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:55
 #: src/apps/memory/PersonMemories.tsx:252
 #, needs-review
 msgid "This cannot be undone."
@@ -49436,13 +49487,13 @@ msgid "Yes, delete this skill"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:453
+#: src/apps/memory/PersonMemories.tsx:455
 #, needs-review
 msgid "Yes, forget {count}"
 msgstr "Sí, olvidar {count}"
 
 #. js-lingui-explicit-id
-#: src/apps/memory/PersonMemories.tsx:465
+#: src/apps/memory/PersonMemories.tsx:467
 msgid "Yes, forget all {total}"
 msgstr ""
 
@@ -49453,6 +49504,7 @@ msgid "Yes, forget everything"
 msgstr "Sí, olvidar todo"
 
 #. js-lingui-explicit-id
+#: src/apps/memory/LearnedFacts.tsx:56
 #: src/apps/settings/HouseholdRobotsSection.tsx:256
 msgid "Yes, forget it"
 msgstr ""
