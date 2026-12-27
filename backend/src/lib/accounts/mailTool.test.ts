@@ -217,6 +217,15 @@ test("sender-filtered search succeeds when fetching the newest body fails", asyn
   expect(fake.closed).toBe(1);
 });
 
+test("an empty server search while the local mail copy builds tells the model why it is empty", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: Object.assign([], { searchNote: "The local mail copy is still building; this search used the server." }) });
+  const outcome = await invoke({ actor: p, args: { action: "search", text: "rare phrase" }, fake }).promise;
+  expect(textOf(outcome)).toContain("still building");
+  expect(textOf(outcome)).not.toBe("No mail matched.");
+});
+
 test("search row dates include today, yesterday, and days ago in the person's local date", async () => {
   const p = person("owner");
   link(p.id);

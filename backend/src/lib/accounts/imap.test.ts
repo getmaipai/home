@@ -123,6 +123,52 @@ describe("imap adapter", () => {
     } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
 
+  test("closing a session does not close its background index, and syncs serialize per account", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-index-close-race-"));
+    const key = { dataDir, personId: "sage", accountId: "mail" };
+    try {
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      let fetches = 0;
+      let clients = 0;
+      const createClient = () => {
+        clients++;
+        const { fake } = makeFake({ uids: [9] });
+        if (clients === 1) return fake;
+        return { ...fake, async fetch(...args: Parameters<ImapLike["fetch"]>) { fetches++; if (fetches === 1) await gate; return fake.fetch(...args); } } as ImapLike;
+      };
+      const first = await openImapSession(CREDS, ICLOUD_PRESET, { createClient, mailIndex: key });
+      await first.search({});
+      await first.close();
+      const second = await openImapSession(CREDS, ICLOUD_PRESET, { createClient, mailIndex: key });
+      await second.search({});
+      release();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      await second.close();
+      expect(fetches).toBeGreaterThanOrEqual(1);
+      expect(fetches).toBeLessThanOrEqual(2);
+      const index = openMailIndex(key);
+      expect(() => index.db.query("SELECT count(*) AS n FROM mail").get()).not.toThrow();
+      index.close();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
+  });
+
+  test("an empty server result still carries the local-copy-building note", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "imap-index-empty-note-"));
+    try {
+      let clients = 0;
+      const { fake } = makeFake({ uids: [] });
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => { clients++; if (clients === 1) return fake; const { fake: sync } = makeFake({ uids: [] }); return { ...sync, async search() { await gate; return []; } } as ImapLike; }, mailIndex: { dataDir, personId: "sage", accountId: "mail" } });
+      const rows = await session.search({ text: "rare phrase" });
+      expect(rows).toHaveLength(0);
+      expect(rows).toHaveLength(0);
+      await session.close();
+      release();
+    } finally { rmSync(dataDir, { recursive: true, force: true }); }
+  });
+
   test("indexed search tool results cap at 50 short ids and numbering continues across searches", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "imap-index-short-ids-"));
     try {

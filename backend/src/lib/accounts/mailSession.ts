@@ -50,6 +50,9 @@ export interface MailRow {
   corrections?: string[];
 }
 
+/** Search result envelope keeps coverage metadata even when there are no rows. */
+export type MailSearchRows = MailRow[] & { searchNote?: string };
+
 export interface MailCreds {
   user: string;
   secret: string;
@@ -101,7 +104,7 @@ export interface MailAttachment {
 
 export interface MailSession {
   /** At most 10 rows, newest first. */
-  search(q: MailSearch): Promise<MailRow[]>;
+  search(q: MailSearch): Promise<MailSearchRows>;
   /** Send one outgoing mail. Never retries: an unclear failure is "unknown_outcome". */
   send(mail: OutgoingMail): Promise<MailSendResult>;
   /** Save a draft to the drafts folder. draftId is the fixed Message-ID string of the saved draft. */

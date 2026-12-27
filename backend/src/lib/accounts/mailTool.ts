@@ -369,9 +369,10 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         }).join(",")}`);
         // The schema allows a longer subject now that drafts carry one; the search criterion stays cut at 80.
         const query: MailSearch = { from: input.from, subject: input.subject?.slice(0, FIELD_MAX), text: input.text, since: input.since, before: input.before, unread: input.unread };
-        const found = (await session.search(query)).slice(0, SEARCH_ROWS_MAX);
-        const searchNote = found.find((row) => row.searchNote)?.searchNote;
-        if (searchNote && found.every((row) => row.id === "")) return done(success(callId, searchNote, input.action, []), true, 0);
+        const searched = await session.search(query);
+        const found = searched.slice(0, SEARCH_ROWS_MAX);
+        const searchNote = searched.searchNote ?? found.find((row) => row.searchNote)?.searchNote;
+        if (searchNote && found.length === 0) return done(success(callId, searchNote, input.action, []), true, 0);
         rows ??= new Map<string, MailRow>();
         // IDs belong to the conversation map, not an individual search. Keep older IDs valid and bound
         // both their lifetime storage and the schema's eight-character model-facing id size.

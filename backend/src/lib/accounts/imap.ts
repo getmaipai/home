@@ -15,6 +15,7 @@ import {
   MailFailureKind,
   MailRow,
   MailSearch,
+  MailSearchRows,
   MailSendResult,
   MailSession,
   OutgoingMail,
@@ -28,6 +29,8 @@ import { gmailRawQuery } from "./google";
 import { imapFlowClient } from "./imapFlowClient";
 import { mailIndexComplete, mailIndexPath, openMailIndex, searchMailIndex, syncMailIndex, type MailIndexKey } from "./mailIndex";
 import { existsSync } from "node:fs";
+
+const activeMailIndexSyncs = new Map<string, Promise<void>>();
 
 export interface ImapPreset {
   host: string;
@@ -438,18 +441,29 @@ export function openImapSession(
     const draftsFolder = preset.draftsFolder ?? DEFAULT_DRAFTS_FOLDER;
     let closed = false;
     const mailIndex = deps?.mailIndex ? openMailIndex(deps.mailIndex) : undefined;
-    let backgroundSync: Promise<unknown> | undefined;
+    const indexKey = deps?.mailIndex ? mailIndexPath(deps.mailIndex) : undefined;
     const startBackgroundSync = (): void => {
-      if (!mailIndex || backgroundSync) return;
+      if (!mailIndex || !deps?.mailIndex || !indexKey || activeMailIndexSyncs.has(indexKey)) return;
       const syncClient = deps?.createClient?.(connectOpts) ?? imapFlowClient(new ImapFlow({ ...connectOpts, logger: false }));
-      backgroundSync = (async () => {
+      const started = Date.now();
+      console.info(`[mail] sync start account=${deps.mailIndex.accountId}`);
+      const backgroundSync = (async () => {
+        const syncIndex = openMailIndex(deps.mailIndex!);
+        let indexed = 0;
         try {
           await syncClient.connect();
           if (!existsSync(mailIndexPath(deps!.mailIndex!))) return;
-          await syncMailIndex(mailIndex, syncClient);
-        } catch { /* the server search remains available */ }
-        finally { try { await syncClient.logout(); } catch { /* disconnected */ } backgroundSync = undefined; }
+          const result = await syncMailIndex(syncIndex, syncClient);
+          indexed = result.indexed;
+          console.info(`[mail] sync done account=${deps.mailIndex!.accountId} indexed=${indexed} complete=${result.complete} seconds=${((Date.now() - started) / 1000).toFixed(1)}`);
+        } catch (err) {
+          const kind = err instanceof MailError ? err.kind : toMailError(err).kind;
+          console.info(`[mail] sync failed account=${deps.mailIndex!.accountId} kind=${kind} indexed=${indexed} seconds=${((Date.now() - started) / 1000).toFixed(1)}`);
+        }
+        finally { syncIndex.close(); try { await syncClient.logout(); } catch { /* disconnected */ } }
       })();
+      activeMailIndexSyncs.set(indexKey, backgroundSync);
+      void backgroundSync.finally(() => { if (activeMailIndexSyncs.get(indexKey) === backgroundSync) activeMailIndexSyncs.delete(indexKey); });
     };
     const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
 
@@ -465,20 +479,22 @@ export function openImapSession(
             if (copyBuilding) startBackgroundSync();
             if (mailIndexComplete(mailIndex)) {
               const found = searchMailIndex(mailIndex, q);
-              return found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
+              const indexedRows = found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
+              return Object.assign(indexedRows, { searchNote: found.corrections.length ? `Corrected ${found.corrections.join(", ")}.` : undefined });
             }
           }
           const uids = await client.search("INBOX", preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q), { all: true });
           const newestFirst = [...new Set(uids)].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
           const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
-          const rows: MailRow[] = [];
+          const rows: MailSearchRows = [] as unknown as MailSearchRows;
+          if (copyBuilding) rows.searchNote = "The local mail copy is still building; this search used the server.";
           for (const uid of newestFirst) {
             const msg = fetched.get(uid); const env = msg?.envelope ?? {}; const first = Array.isArray(env.from) ? env.from[0] : env.from;
             const rawAddress = first && typeof first === "object" ? (first as { address?: unknown }).address : undefined;
             const row: MailRow = { id: encodeImapRowId(uid), from: envelopeFrom(env.from), subject: envelopeSubject(env.subject), date: envelopeDate(env.date), unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")) };
             if (typeof rawAddress === "string") { try { row.address = checkAddress(rawAddress); } catch { /* omit invalid address */ } }
             try { const part = pickTextPart(msg?.bodyStructure); if (part) { const body = await client.download("INBOX", uid, part.part, { maxBytes: 2048 }); row.preview = (part.subtype === "html" ? stripTags(contentToString(body.content)) : contentToString(body.content)).replace(/\s+/g, " ").trim().slice(0, 120); } } catch { /* optional preview */ }
-            if (copyBuilding) row.searchNote = "The local mail copy is still building; this search used the server.";
+            if (copyBuilding) row.searchNote = rows.searchNote;
             rows.push(row);
           }
           return rows.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, MAX_ROW_COUNT);
@@ -642,7 +658,6 @@ export function openImapSession(
       async close(): Promise<void> {
         if (closed) return;
         closed = true;
-        mailIndex?.close();
         try {
           await client.logout();
         } catch (err) {
