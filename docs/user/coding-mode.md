@@ -31,6 +31,20 @@ The chat then shows the session's cards. You can answer questions, allow or deny
 
 The list above the message box also shows a session that is waiting for you, with **Allow once** and **Deny** beside the request. Owners and admins see each computer with work running there, and can tap **Stop all** to end it.
 
+## Go back to an earlier point
+
+Press **Undo** beside a restore point, or **Undo to checkpoint** on a project's worktree. You see which files would change, then press **Go back**.
+
+- What you have now is saved first, as "Before going back", so you can return to it.
+- Stop the agent or wait for it first.
+- Only the session's own copy changes, not the folder you made it from.
+
+## What the agent reads from your project
+
+If the session's folder has an `AGENTS.md` file at the top (or else `CLAUDE.md`), Home's own coding agent reads the start of it, up to 12,000 characters. It treats it as your project's notes: it can't change what needs your approval.
+
+If the project has a test script and it fails after the agent's edits, the agent gets the output and tries again, twice at most.
+
 ## Coding on another computer
 
 An owner or admin decides who can use each paired computer. Open **Settings**, then **Computers**. Nobody has access until you give it.

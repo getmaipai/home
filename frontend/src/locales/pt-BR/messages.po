@@ -285,7 +285,7 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:17
+#: src/apps/projects/WorktreeRow.tsx:18
 #: src/shell/sidebar/sidebarRows.ts:55
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# arquivo alterado} other {# arquivos alterados}}"
@@ -306,6 +306,11 @@ msgid "{count, plural, one {# file other people can still see will stay, kept by
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:18
+msgid "{count, plural, one {# file would change} other {# files would change}}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:98
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr ""
@@ -323,6 +328,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:418
 msgid "{count, plural, one {# kept until you delete it} other {# kept until you delete them}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:21
+msgid "{count, plural, one {# later commit would be undone.} other {# later commits would be undone.}}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2916,7 +2926,7 @@ msgid "Active just now"
 msgstr "Ativo agora mesmo"
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:34
+#: src/apps/code/useCodingPanel.tsx:47
 #: src/shell/AmbientCompanionPane.tsx:405
 #: src/shell/coreLabels.ts:21
 #: src/shell/InstallDock.tsx:263
@@ -4383,6 +4393,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1663
 msgid "setting.podcasts.skip.mode.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:20
+msgid "And {count} more."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -6365,6 +6380,7 @@ msgstr ""
 #: src/apps/code/LineComment.tsx:45
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:38
+#: src/apps/code/UndoPreview.tsx:26
 #: src/apps/goals/GoalForm.tsx:33
 #: src/apps/memory/LearnedFacts.tsx:71
 #: src/apps/memory/PersonMemories.tsx:121
@@ -6372,9 +6388,9 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/projects/AddProjectForm.tsx:73
-#: src/apps/projects/WorktreeRow.tsx:60
-#: src/apps/projects/WorktreeRow.tsx:67
-#: src/apps/projects/WorktreeRow.tsx:76
+#: src/apps/projects/WorktreeRow.tsx:63
+#: src/apps/projects/WorktreeRow.tsx:70
+#: src/apps/projects/WorktreeRow.tsx:88
 #: src/apps/reminders/ErrandsView.tsx:88
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
@@ -6806,7 +6822,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:43
 #: src/apps/code/SessionView.tsx:234
-#: src/apps/code/useCodingPanel.tsx:32
+#: src/apps/code/useCodingPanel.tsx:45
 msgid "Changes"
 msgstr ""
 
@@ -7431,12 +7447,12 @@ msgid "Checking…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:46
+#: src/apps/projects/WorktreeRow.tsx:49
 msgid "Checkpoint"
 msgstr "Ponto de controle"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:46
+#: src/apps/projects/WorktreeRow.tsx:49
 msgid "Checkpoint saved."
 msgstr "Ponto de controle salvo."
 
@@ -8901,27 +8917,27 @@ msgid "Comment on line {line}"
 msgstr "Comentar a linha {line}"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:48
+#: src/apps/projects/WorktreeRow.tsx:51
 msgid "Commit"
 msgstr "Commit"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:61
+#: src/apps/projects/WorktreeRow.tsx:64
 msgid "Commit changes"
 msgstr "Fazer commit das mudanças"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:58
+#: src/apps/projects/WorktreeRow.tsx:61
 msgid "Commit message"
 msgstr "Mensagem do commit"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:57
+#: src/apps/projects/WorktreeRow.tsx:60
 msgid "Commit this worktree"
 msgstr "Fazer commit desta cópia de trabalho"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:61
+#: src/apps/projects/WorktreeRow.tsx:64
 msgid "Committed {sha}."
 msgstr "Commit {sha} feito."
 
@@ -10575,7 +10591,7 @@ msgid "Could not open the live view of {name}. Check that it is switched on, the
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:32
+#: src/apps/code/useCodingPanel.tsx:45
 msgid "Could not open the pull request. Try again."
 msgstr ""
 
@@ -10631,7 +10647,7 @@ msgid "Could not prepare these recordings. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:32
+#: src/apps/code/useCodingPanel.tsx:45
 msgid "Could not push. Try again."
 msgstr ""
 
@@ -10676,6 +10692,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceSamplePicker.tsx:60
 msgid "Could not read the words. Type them in, or leave this empty."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useCodingPanel.tsx:38
+msgid "Could not read what would change. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -11243,7 +11264,7 @@ msgid "Could not undo that."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:28
+#: src/apps/code/useCodingPanel.tsx:33
 msgid "Could not undo that. Try again."
 msgstr ""
 
@@ -14000,7 +14021,7 @@ msgid "Everyone who shares your home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:57
+#: src/apps/projects/WorktreeRow.tsx:60
 msgid "Everything changed in this worktree goes into one commit on its own branch. Your own checkout does not move."
 msgstr "Tudo o que mudou nesta cópia de trabalho vai em um único commit, na própria branch. Sua cópia não muda."
 
@@ -14460,7 +14481,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:396
-#: src/apps/code/useCodingPanel.tsx:33
+#: src/apps/code/useCodingPanel.tsx:46
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
 msgstr ""
@@ -14486,7 +14507,7 @@ msgid "api.error.file_stays_until_deleted"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:72
+#: src/apps/projects/WorktreeRow.tsx:75
 msgid "Files, new files and the branch go back to how the checkpoint held them. Commits made after it are undone."
 msgstr "Os arquivos, os arquivos novos e a branch voltam como estavam no ponto de controle. Os commits feitos depois são desfeitos."
 
@@ -14696,7 +14717,7 @@ msgid "setting.generation.picture_tier.option.boost"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:50
+#: src/apps/projects/WorktreeRow.tsx:53
 #: src/apps/setup/SetupWizard.tsx:491
 msgid "Finish"
 msgstr ""
@@ -14727,7 +14748,7 @@ msgid "Finish your character on the first screen before making animations."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:39
+#: src/apps/projects/WorktreeRow.tsx:42
 #: src/apps/settings/ComputersAdmin.tsx:35
 #: src/shell/pages/CompanionsPage.tsx:326
 #: src/shell/pages/CompanionsPage.tsx:341
@@ -16069,6 +16090,7 @@ msgid "Go ahead?"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:27
 #: src/shell/pages/UpdatesPage.tsx:328
 msgid "Go back"
 msgstr ""
@@ -16084,7 +16106,7 @@ msgid "Go back to {tag}?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:72
+#: src/apps/projects/WorktreeRow.tsx:75
 msgid "Go back to a checkpoint"
 msgstr "Voltar a um ponto de controle"
 
@@ -16096,6 +16118,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteHistory.tsx:25
 msgid "Go back to the note, reload it, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/useCodingPanel.tsx:37
+msgid "Go back to this point?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21934,6 +21961,11 @@ msgid "Looking at this computer…"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:14
+msgid "Looking at what would change…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:202
 msgid "Looking for the mouth and eyes..."
 msgstr "Procurando a boca e os olhos..."
@@ -23135,7 +23167,7 @@ msgid "Mark ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:50
+#: src/apps/projects/WorktreeRow.tsx:53
 msgid "Marked finished. Clean up removes it when nothing is left uncommitted."
 msgstr "Marcada como concluída. Limpar remove quando não sobrar nada sem commit."
 
@@ -25394,6 +25426,11 @@ msgid "No family members yet."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:18
+msgid "No files would change."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:203
 msgid "No files yet."
 msgstr ""
@@ -26371,7 +26408,7 @@ msgid "Noted."
 msgstr "Anotado."
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:36
+#: src/apps/code/useCodingPanel.tsx:49
 #: src/apps/notes/NotesPage.tsx:30
 #: src/apps/notes/NotesPage.tsx:149
 #: src/apps/notes/NotesPage.tsx:204
@@ -29459,7 +29496,7 @@ msgstr ""
 #: src/apps/chat/ChatThread.tsx:427
 #: src/apps/code/CodeThread.tsx:576
 #: src/apps/code/SessionTabs.tsx:132
-#: src/apps/code/useCodingPanel.tsx:35
+#: src/apps/code/useCodingPanel.tsx:48
 #: src/apps/reminders/ErrandTaskPage.tsx:80
 #: src/shell/composer/composerPick.ts:69
 msgid "Plan"
@@ -30146,7 +30183,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:21
-#: src/apps/projects/WorktreeRow.tsx:49
+#: src/apps/projects/WorktreeRow.tsx:52
 msgid "Push"
 msgstr ""
 
@@ -30157,18 +30194,18 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:61
-#: src/apps/projects/WorktreeRow.tsx:68
+#: src/apps/projects/WorktreeRow.tsx:71
 msgid "Push branch"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:80
-#: src/apps/projects/WorktreeRow.tsx:65
+#: src/apps/projects/WorktreeRow.tsx:68
 msgid "Push this branch?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:40
+#: src/apps/projects/WorktreeRow.tsx:43
 msgid "Pushed"
 msgstr "Enviado"
 
@@ -30178,7 +30215,7 @@ msgid "Pushed the branch {branch}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:68
+#: src/apps/projects/WorktreeRow.tsx:71
 msgid "Pushed the branch."
 msgstr "A branch foi enviada."
 
@@ -39166,6 +39203,11 @@ msgid "The engine answered a structured request correctly."
 msgstr "O motor respondeu corretamente a um pedido estruturado."
 
 #. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:15
+msgid "The engine cannot list the files. Going back replaces the files in this session's folder."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:219
 msgid "The engine computer will need to be paired again."
 msgstr ""
@@ -41007,7 +41049,7 @@ msgid "This sender"
 msgstr "Este remetente"
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:65
+#: src/apps/projects/WorktreeRow.tsx:68
 msgid "This sends the branch to the repository's own remote after Home checks it for secrets. It never pushes your main branch and never forces."
 msgstr "Isso envia a branch ao remoto do próprio repositório depois que o Home confere se não há segredos. Nunca envia sua branch principal e nunca força o envio."
 
@@ -41150,7 +41192,7 @@ msgid "This window reloads by itself when the update is ready."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:52
+#: src/apps/projects/WorktreeRow.tsx:55
 msgid "This worktree's folder is not on this hub, so there is nothing to change here."
 msgstr "A pasta desta cópia de trabalho não está neste hub, então não há nada para mudar aqui."
 
@@ -42349,7 +42391,7 @@ msgid "Undo the last save"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:47
+#: src/apps/projects/WorktreeRow.tsx:50
 msgid "Undo to checkpoint"
 msgstr "Desfazer até o ponto de controle"
 
@@ -44016,7 +44058,7 @@ msgid "Welcome to MaiPai Home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/projects/WorktreeRow.tsx:74
+#: src/apps/projects/WorktreeRow.tsx:80
 msgid "Went back to {label}."
 msgstr "Voltou para {label}."
 
@@ -44179,6 +44221,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2839
 msgid "area.What is the hosted browser doing, and do you want to take over?"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/UndoPreview.tsx:24
+msgid "What is there now is saved first, as \"Before going back\"."
 msgstr ""
 
 #. js-lingui-explicit-id

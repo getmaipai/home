@@ -26,7 +26,7 @@ import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/coding
 import { addMediaToProject, sendToAgent } from "@/lib/codingRouting";
 import { AttachmentList, attachmentNoticeFor, prepareAttachments } from "@/lib/codingAttachments";
 import { withLocalAttachments } from "@/lib/codingLocalTurnAttach";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, turnWaitInfo, undoToCheckpoint, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, turnWaitInfo, undoToCheckpoint, previewUndo, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
@@ -606,6 +606,15 @@ const pushR = createRoute({
 });
 codingSessionsRoutes.openapi(pushR, async (c) => {
   try { await pushCodingSession(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const undoPreviewR = createRoute({
+  method: "get", path: "/{id}/undo/preview", tags: ["Code"], summary: "What Undo would change; nothing is touched", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, query: z.object({ checkpoint_id: z.string() }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ available: z.boolean(), files: z.array(z.string()), count: z.number() }) } }, description: "The files; available is false when the engine cannot list them." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(undoPreviewR, async (c) => {
+  try { return c.json(await previewUndo(c.get("person"), c.req.valid("param").id, c.req.valid("query").checkpoint_id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const undoR = createRoute({

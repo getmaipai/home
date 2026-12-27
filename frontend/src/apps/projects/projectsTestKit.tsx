@@ -68,6 +68,7 @@ export function fakeHub(allowed = true, projects: ProjectWire[] = PROJECTS, work
       if (/^worktrees\/[^/]+\/changes$/.test(rest)) return Response.json({ files: [{ path: "src/notes.ts", status: "modified", additions: 8, deletions: 2, binary: false }], additions: 8, deletions: 2 });
       if (/^worktrees\/[^/]+\/commit$/.test(rest)) return Response.json({ sha: "abc1234" });
       if (/^worktrees\/[^/]+\/checkpoints$/.test(rest) && method === "POST") return Response.json({ id: "cp-1", at: new Date().toISOString(), label: "Checkpoint", files: 1 }, { status: 201 });
+      if (/^worktrees\/[^/]+\/undo\/preview/.test(rest)) return Response.json({ files: ["src/notes.ts"], count: 1, commits: 1 });
       if (/^worktrees\/[^/]+\/(undo|push|finish)$/.test(rest)) return Response.json({});
       if (rest === "" && method === "GET") { const found = live.projects.find((p) => p.id === id); return found ? Response.json(found) : Response.json({ error: "That project was not found. It may have been removed." }, { status: 404 }); }
     }

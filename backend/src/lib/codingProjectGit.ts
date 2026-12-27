@@ -196,26 +196,50 @@ export async function commitAll(dir: string, message: string, ident: Ident): Pro
 }
 
 /** Snapshots the whole worktree (untracked files too) as a commit kept under a ref in the repository. The branch, the index and the files are untouched. */
-export async function snapshot(dir: string, wtreeId: string, cpId: string, label: string, ident: Ident): Promise<{ head: string; commit: string; files: number }> {
-  const head = (await must(dir, ["rev-parse", "HEAD"], "read the branch")).trim();
+/** The worktree's files as they are now, as a tree on a private index (the branch and the staging area are untouched). */
+async function currentTree(dir: string): Promise<string> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "maipai-cp-"));
   try {
     const env = { GIT_INDEX_FILE: path.join(tmp, "index") };
     await must(dir, ["read-tree", "HEAD"], "snapshot the worktree", { extraEnv: env });
     await must(dir, ["add", "-A", "--", "."], "snapshot the worktree", { extraEnv: env });
-    const tree = (await must(dir, ["write-tree"], "snapshot the worktree", { extraEnv: env })).trim();
-    const commit = (await must(dir, ["commit-tree", tree, "-p", head, "-m", `checkpoint: ${label}`.slice(0, 200)], "snapshot the worktree", { ident })).trim();
-    await must(dir, ["update-ref", `${CHECKPOINT_REF_PREFIX}/${wtreeId}/${cpId}`, commit], "keep the snapshot");
-    const files = (await must(dir, ["diff", "--name-only", "--no-renames", head, commit], "count the snapshot's files")).split("\n").filter(Boolean).length;
-    return { head, commit, files };
+    return (await must(dir, ["write-tree"], "snapshot the worktree", { extraEnv: env })).trim();
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+}
+
+export async function snapshot(dir: string, wtreeId: string, cpId: string, label: string, ident: Ident): Promise<{ head: string; commit: string; files: number }> {
+  const head = (await must(dir, ["rev-parse", "HEAD"], "read the branch")).trim();
+  const tree = await currentTree(dir);
+  const commit = (await must(dir, ["commit-tree", tree, "-p", head, "-m", `checkpoint: ${label}`.slice(0, 200)], "snapshot the worktree", { ident })).trim();
+  await must(dir, ["update-ref", `${CHECKPOINT_REF_PREFIX}/${wtreeId}/${cpId}`, commit], "keep the snapshot");
+  const files = (await must(dir, ["diff", "--name-only", "--no-renames", head, commit], "count the snapshot's files")).split("\n").filter(Boolean).length;
+  return { head, commit, files };
+}
+
+/** The branch the worktree is on, or null when it is on none. */
+export async function headBranch(dir: string): Promise<string | null> {
+  const r = await git(dir, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  return r.code === 0 ? r.stdout.trim() : null;
+}
+
+async function haveCheckpoint(dir: string, cp: { head: string; commit: string }): Promise<void> {
+  if (!/^[0-9a-f]{40}$/.test(cp.head) || !/^[0-9a-f]{40}$/.test(cp.commit)) throw new ProjectGitError("bad_input", "That checkpoint is not valid.");
+  const have = await git(dir, ["cat-file", "-e", `${cp.commit}^{commit}`]);
+  if (have.code !== 0) throw new ProjectGitError("not_found", "That checkpoint is no longer in the repository, so it cannot be restored. Pick a newer one.");
+}
+
+/** What a restore would change: the files (at most 200 named) and the commits it would undo. Nothing is touched. */
+export async function previewRestore(dir: string, cp: { head: string; commit: string }): Promise<{ files: string[]; count: number; commits: number }> {
+  await haveCheckpoint(dir, cp);
+  const tree = await currentTree(dir);
+  const files = (await must(dir, ["diff-tree", "-r", "--no-renames", "--name-only", tree, `${cp.commit}^{tree}`], "compare with the checkpoint")).split("\n").filter(Boolean);
+  const commits = Number((await must(dir, ["rev-list", "--count", `${cp.head}..HEAD`], "count the later commits")).trim()) || 0;
+  return { files: files.slice(0, 200), count: files.length, commits };
 }
 
 /** Puts the worktree back exactly as a snapshot held it: files, deletions, new files, and the branch at the commit it was on. Work made after it is gone. */
 export async function restore(dir: string, cp: { head: string; commit: string }): Promise<void> {
-  if (!/^[0-9a-f]{40}$/.test(cp.head) || !/^[0-9a-f]{40}$/.test(cp.commit)) throw new ProjectGitError("bad_input", "That checkpoint is not valid.");
-  const have = await git(dir, ["cat-file", "-e", `${cp.commit}^{commit}`]);
-  if (have.code !== 0) throw new ProjectGitError("not_found", "That checkpoint is no longer in the repository, so it cannot be restored. Pick a newer one.");
+  await haveCheckpoint(dir, cp);
   await must(dir, ["clean", "-fdq"], "clear the new files");
   await must(dir, ["reset", "--hard", "-q", cp.head], "move the branch back");
   await must(dir, ["read-tree", "--reset", "-u", cp.commit], "restore the files");

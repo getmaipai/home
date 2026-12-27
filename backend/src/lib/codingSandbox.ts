@@ -8,6 +8,8 @@
 //   POST /stack/v1/sandboxes/{id}/exec        {argv, cwd?, env?}                   -> 200 application/x-ndjson: {"stream":"stdout"|"stderr","text":"..."} lines, then {"exit":N}
 //   POST /stack/v1/sandboxes/{id}/snapshots   {label}                              -> 201 {id, files}
 //   POST /stack/v1/sandboxes/{id}/snapshots/{snapshot}/restore                     -> 200 {ok:true}
+//   GET  /stack/v1/sandboxes/{id}/snapshots/{snapshot}/changes                     -> 200 {files, count}
+//   DELETE /stack/v1/sandboxes/{id}/snapshots                                      -> 200 {ok:true} (works with no machine)
 // Rule 6a: errors and logs name ids and reason codes; the Stack's own sentence (plain words, no paths) is passed through to the person.
 
 import { StackError } from "@/lib/stack/errors";
@@ -145,6 +147,19 @@ export function createStackSandbox(getClient: () => Pick<StackClient, "sandboxCa
       const body = await new Response(res.body).json() as { id?: unknown; files?: unknown };
       if (typeof body.id !== "string" || !/^[A-Za-z0-9_.-]{1,80}$/.test(body.id)) throw new SandboxClientError("failed", "The sandbox returned a snapshot Home cannot use. Try again.");
       return { id: body.id, files: typeof body.files === "number" && body.files >= 0 ? Math.floor(body.files) : 0 };
+    },
+    async previewCheckpoint({ sessionId, checkpointId }) {
+      const res = await call("GET", `${base(sandboxIdOf(sessionId))}/snapshots/${encodeURIComponent(checkpointId)}/changes`);
+      if (res.status === 404 || res.status === 405) { await res.body?.cancel().catch(() => undefined); return null; } // an older engine
+      if (res.status !== 200) return await refuse(res, "preview");
+      const body = await new Response(res.body).json() as { files?: unknown; count?: unknown };
+      const files = Array.isArray(body.files) ? body.files.filter((f): f is string => typeof f === "string") : [];
+      return { files, count: typeof body.count === "number" && body.count >= 0 ? Math.floor(body.count) : files.length };
+    },
+    async deleteSnapshots(sessionId) {
+      const res = await call("DELETE", `${base(sandboxIdOf(sessionId))}/snapshots`);
+      if (res.status !== 200) await refuse(res, "delete snapshots");
+      await res.body?.cancel().catch(() => undefined);
     },
     async restoreCheckpoint({ sessionId, checkpointId }) {
       const res = await call("POST", `${base(sandboxIdOf(sessionId))}/snapshots/${encodeURIComponent(checkpointId)}/restore`);

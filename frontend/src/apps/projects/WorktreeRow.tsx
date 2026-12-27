@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@maipai/ui/src/ui/input";
 import { Label } from "@maipai/ui/src/ui/label";
 import { getIcon } from "@maipai/ui/src/icons";
-import { refusal } from "./projectErrors";
+import { UndoPreview } from "@/apps/code/UndoPreview";
+import { refusal, sentenceOf } from "./projectErrors";
 import { projectsApi } from "./projectsApi";
 import type { ProjectWorktree } from "./projectsData";
 
@@ -24,13 +25,15 @@ export function WorktreeRow({ projectId, tree }: { projectId: string; tree: Proj
   const [open, setOpen] = useState<Dialogs>(null);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const act = useMutation({
     mutationFn: async (run: () => Promise<string>) => run(),
-    onSuccess: async (said) => { setNote(said); setOpen(null); setMessage(""); await client.invalidateQueries({ queryKey: ["projects", projectId] }); },
+    onSuccess: async (said) => { setNote(said); setOpen(null); setPicked(null); setMessage(""); await client.invalidateQueries({ queryKey: ["projects", projectId] }); },
   });
   const run = (work: () => Promise<string>) => act.mutate(work);
   const files = changes.data ? changes.data.files.length : tree.sessionChanges?.files ?? null;
-  const close = () => { setOpen(null); act.reset(); };
+  const close = () => { setOpen(null); setPicked(null); act.reset(); };
+  const point = tree.checkpoints.find((c) => c.id === picked);
 
   return (
     <li className="flex flex-col gap-2 p-3">
@@ -70,10 +73,21 @@ export function WorktreeRow({ projectId, tree }: { projectId: string; tree: Proj
 
       <Dialog open={open === "undo"} onOpenChange={(next) => { if (!next) close(); }}><DialogContent>
         <DialogHeader><DialogTitle>{i18n._({ id: "Go back to a checkpoint", message: "Go back to a checkpoint" })}</DialogTitle><DialogDescription>{i18n._({ id: "Files, new files and the branch go back to how the checkpoint held them. Commits made after it are undone.", message: "Files, new files and the branch go back to how the checkpoint held them. Commits made after it are undone." })}</DialogDescription></DialogHeader>
-        <div className="flex flex-col gap-2">{[...tree.checkpoints].reverse().map((point) => (
-          <Button key={point.id} variant="outline" disabled={act.isPending} onClick={() => run(async () => { await projectsApi.undo(projectId, tree.id, point.id); return i18n._({ id: "Went back to {label}.", message: "Went back to {label}.", values: { label: point.label } }); })}>{point.label} · {filesLine(point.files)}</Button>))}</div>
-        {refusal(act.error)}
-        <DialogFooter><Button variant="ghost" onClick={close}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button></DialogFooter>
+        {point ? (
+          <>
+            <p className="text-body font-medium">{point.label}</p>
+            <UndoPreview queryKey={[tree.id, point.id]} load={() => projectsApi.undoPreview(projectId, tree.id, point.id)} busy={act.isPending} errorLine={sentenceOf} onCancel={() => { setPicked(null); act.reset(); }}
+              onConfirm={() => run(async () => { await projectsApi.undo(projectId, tree.id, point.id); return i18n._({ id: "Went back to {label}.", message: "Went back to {label}.", values: { label: point.label } }); })} />
+            {refusal(act.error)}
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2">{[...tree.checkpoints].reverse().map((entry) => (
+              <Button key={entry.id} variant="outline" onClick={() => setPicked(entry.id)}>{entry.label} · {filesLine(entry.files)}</Button>))}</div>
+            {refusal(act.error)}
+            <DialogFooter><Button variant="ghost" onClick={close}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button></DialogFooter>
+          </>
+        )}
       </DialogContent></Dialog>
     </li>
   );

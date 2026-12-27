@@ -6,7 +6,7 @@ import { requireAuth } from "@/middleware/auth";
 import { CodingSessionError } from "@/lib/codingSessions";
 import {
   addCheckpoint, addProject, cleanupProject, cloneProject, commitWorktree, createWorktree, finishWorktree, getProject, getWorktree, listCheckpoints, listProjects, listWorktrees,
-  abortWorktreeSync, fetchWorktreeBase, projectBranches, pushWorktree, updateWorktreeFromBase, worktreeSyncStatus, removeProject, removeWorktreeFor, undoToCheckpoint, worktreeChanges, worktreeForSession,
+  abortWorktreeSync, fetchWorktreeBase, projectBranches, pushWorktree, updateWorktreeFromBase, worktreeSyncStatus, removeProject, removeWorktreeFor, undoToCheckpoint, previewUndo, worktreeChanges, worktreeForSession,
 } from "@/lib/codingProjects";
 
 export const codingProjectsRoutes = apiRouter();
@@ -93,6 +93,10 @@ codingProjectsRoutes.openapi(cpNewR, (c) => run(() => { const p = c.req.valid("p
 const undoR = route("post", "/{id}/worktrees/{wid}/undo", "Put the worktree back as a checkpoint held it (later edits and commits are undone)", { params: W, ...body(z.object({ checkpoint_id: z.string().regex(/^cp-[a-z0-9]{6,}$/) }).strict()) },
   { 200: { content: json(ok).content, description: "Restored." } });
 codingProjectsRoutes.openapi(undoR, (c) => run(async () => { const p = c.req.valid("param"); await undoToCheckpoint(c.get("person"), p.id, p.wid, (c.req.valid("json") as { checkpoint_id: string }).checkpoint_id); return { ok: true as const }; }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
+
+const undoPreviewR = route("get", "/{id}/worktrees/{wid}/undo/preview", "What going back to a checkpoint would change; nothing is touched", { params: W, query: z.object({ checkpoint_id: z.string().regex(/^cp-[a-z0-9]{6,}$/) }) },
+  { 200: { content: json(z.object({ files: z.array(z.string()), count: z.number(), commits: z.number() })).content, description: "The files and commits." } });
+codingProjectsRoutes.openapi(undoPreviewR, (c) => run(() => { const p = c.req.valid("param"); return previewUndo(c.get("person"), p.id, p.wid, (c.req.valid("query") as { checkpoint_id: string }).checkpoint_id); }, (v) => c.json(v, 200), (f, s) => c.json(f, s)));
 
 const commitR = route("post", "/{id}/worktrees/{wid}/commit", "Commit everything in the worktree (hooks never run)", { params: W, ...body(z.object({ message: z.string().max(4000) }).strict()) },
   { 200: { content: json(z.object({ sha: z.string() })).content, description: "Committed." } });

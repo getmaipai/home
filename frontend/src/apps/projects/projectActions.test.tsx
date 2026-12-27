@@ -44,6 +44,9 @@ describe("Worktree actions", () => {
     const v = await open();
     fireEvent.click(v.getByRole("button", { name: "Undo to checkpoint" }));
     fireEvent.click(await v.findByRole("button", { name: /Before the sort/ }));
+    expect(await v.findByText("1 later commit would be undone.")).toBeTruthy();
+    expect(posted("undo")).toBeUndefined();
+    fireEvent.click(v.getByRole("button", { name: "Go back" }));
     await waitFor(() => expect(posted("undo")?.body).toEqual({ checkpoint_id: "cp-9" }));
   });
 

@@ -21,6 +21,14 @@ let bound: { exec: ExecFn | undefined; start: ((input: { sessionId: string; envi
 const restoring = new Set<string>();
 export const isRestoring = (sessionId: string): boolean => restoring.has(sessionId);
 export const RESTORE_RUNNING_LINE = "A restore is running for this session. Wait a moment, then send your message.";
+export const STILL_WORKING_LINE = "The agent is still working. Stop it or wait for it to finish, then go back.";
+/** Holds a session (or a worktree with none) while its files are put back: refused while a turn is queued or running, and no message starts until the returned release runs. */
+export function holdForRestore(key: string): () => void {
+  if (bound?.turnActive(key)) throw new CodingSessionError("busy", STILL_WORKING_LINE);
+  if (restoring.has(key)) throw new CodingSessionError("busy", RESTORE_RUNNING_LINE);
+  restoring.add(key);
+  return () => { restoring.delete(key); };
+}
 /** Called by codingTurns when the runtime is set: the sandbox to run git in and the way to ask whether a turn runs. */
 export function bindCheckpointSeam(sandbox: unknown | null, turnActive: (sessionId: string) => string | null, discard?: (person: PersonRow, sessionId: string) => Promise<unknown>): void {
   bound = sandbox ? { exec: (sandbox as { exec?: ExecFn }).exec?.bind(sandbox), start: (sandbox as { start?: never }).start ? (i) => (sandbox as { start: (x: typeof i) => Promise<void> }).start(i) : undefined, turnActive, discard } : null;
