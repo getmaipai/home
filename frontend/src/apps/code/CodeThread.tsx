@@ -49,7 +49,7 @@ import { setPick } from "@/shell/composer/composerPick";
 import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
-import { ActivityFact, StatusLevelDot, agentStoppedNode, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, ProjectAttached, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
+import { ActivityFact, StatusLevelDot, agentStoppedNode, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, AttachedTurn, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
@@ -267,7 +267,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       return <TerminalBlock command={String(args.summary ?? "")} lines={lines.lines} truncated={lines.truncated} done={result !== undefined} streaming={result === undefined} exitCode={typeof result?.exit_code === "number" ? result.exit_code : 0} />;
     }
     case "file_write": return fileDiffNode(String(args.summary ?? ""), result?.output);
-    case "attached": return <ProjectAttached project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</ProjectAttached>;
+    case "attached": return <AttachedTurn agent={workerWords(s.session.agent_kind)} project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</AttachedTurn>;
     case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
     case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
     case "read": case "fetch": return <p className="truncate font-mono text-supporting text-muted-foreground">{String(args.summary ?? "")}</p>;

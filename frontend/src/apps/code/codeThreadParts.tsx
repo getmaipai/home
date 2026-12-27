@@ -118,27 +118,48 @@ export function CompanionPicture({ src, alt, onAdd, onSend }: { src: string; alt
   </figure>;
 }
 
+/** The thread's attach turn: after a companion's reply it is that companion handing the job over (I15). */
+export function AttachedTurn(props: Omit<Parameters<typeof ProjectAttached>[0], "handoff">) {
+  const handoff = useAuiState((s) => authorOf(s.thread.messages[s.message.index - 1] ?? {}).startsWith("companion:"));
+  return <ProjectAttached {...props} handoff={handoff} />;
+}
+
+/** The "Project attached" turn the thread draws where a plain chat became a coding chat. */
+export function isHandoffNotice(message: { content?: unknown } | undefined): boolean {
+  return Array.isArray(message?.content) && message.content.some((p: { type?: string; toolName?: string }) => p.type === "tool-call" && p.toolName === "attached");
+}
+
 /** The AssistantMessageFooterExtra slot: under a companion's text answer, the one control that puts that text in the agent's context, and the privacy line. */
 export function CompanionFooter({ onSend }: { onSend?: () => void }) {
   const mine = useAuiState((s) => s.message.role === "assistant" && authorOf(s.message).startsWith("companion:") && !s.message.content.some((p) => p.type === "tool-call"));
+  const handedOff = useAuiState((s) => isHandoffNotice(s.thread.messages[s.message.index + 1]));
   const [sent, setSent] = useState(false);
-  if (!mine) return null;
+  // I15: the reply that ran into a handoff belongs to the handoff card below it; there is nothing left to send.
+  if (!mine || handedOff) return null;
   return <div data-slot="code-companion-footer" className="mt-1 flex flex-col items-start gap-1"><Button variant="outline" size="sm" disabled={sent} onClick={() => { setSent(true); onSend?.(); }}>{sent ? i18n._({ id: "Sent to agent", message: "Sent to agent" }) : i18n._({ id: "Send to agent", message: "Send to agent" })}</Button><PrivacyLine /></div>;
 }
 
 /** Decision 26: "Project attached", the line where a plain chat became a coding chat. The pane and footer appear beside it (their owner reads the same session). */
 const AttachedFolderIcon = getIcon("folder");
+const HandoffIcon = getIcon("send");
 const AttachedComputerIcon = getIcon("monitor");
-export function ProjectAttached({ project, where, children }: { project: string; where?: string | undefined; children?: ReactNode }) {
+export function ProjectAttached({ project, where, agent, handoff = false, children }: { project: string; where?: string | undefined; agent?: string | undefined; handoff?: boolean; children?: ReactNode }) {
   const [computer, ...rest] = where ? where.split(", ") : [];
   const dot = <span aria-hidden>{" \u00b7 "}</span>;
-  return <div data-slot="code-project-attached" role="status" className="flex flex-col gap-1">
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-supporting text-muted-foreground">
-      <span>{i18n._({ id: "Project attached", message: "Project attached" })}</span>{dot}
+  const line = <p data-slot="code-attached-line" className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-supporting text-muted-foreground">
+      {handoff ? null : <><span>{i18n._({ id: "Project attached", message: "Project attached" })}</span>{dot}</>}
       <span className="inline-flex min-w-0 items-center gap-1"><AttachedFolderIcon aria-hidden className="size-3.5 shrink-0" /><span className="truncate">{project}</span></span>
       {computer ? <>{dot}<span className="inline-flex min-w-0 items-center gap-1"><AttachedComputerIcon aria-hidden className="size-3.5 shrink-0" /><span className="truncate">{computer}</span></span></> : null}
       {rest.map((part) => <span key={part} className="contents">{dot}<span className="truncate">{part}</span></span>)}
-    </p>{children}
+    </p>;
+  if (!handoff) return <div data-slot="code-project-attached" role="status" className="flex flex-col gap-1">{line}{children}</div>;
+  return <div data-slot="code-project-attached" role="status" className="flex flex-col gap-2">
+    <div data-slot="code-handoff-card" className="flex flex-col gap-1 rounded-lg border border-border bg-card p-3">
+      <p data-slot="code-handoff-title" className="flex items-center gap-2 text-body font-medium text-foreground"><HandoffIcon aria-hidden className="size-4 shrink-0" />{i18n._({ id: "Handed to {agent}", message: "Handed to {agent}", values: { agent: agent ?? i18n._({ id: "the agent", message: "the agent" }) } })}</p>
+      {line}
+      <PrivacyLine />
+    </div>
+    {children}
   </div>;
 }
 
