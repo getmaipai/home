@@ -22,6 +22,12 @@ describe("final transcript decision", () => {
     expect(decideFinal(r).kind).toBe("send");
     expect(decideFinal({ ...r, mode: "thinking" }).kind).toBe("send");
   });
+  test("go on after a reply cut off before it was all written is a turn, so the model continues from what was heard", () => {
+    const r = { ...base, hasResumeNote: true, resumeComplete: false, mode: "listening" as VoiceMode };
+    expect(decideFinal({ ...r, continuePhrase: true }).kind).toBe("send");
+    expect(decideFinal({ ...r, normalized: "", text: "" }).kind).toBe("resume_note");
+    expect(decideFinal({ ...r, reaction: true }).kind).toBe("resume_note");
+  });
   test("while she speaks with barge-in on: noise or a reaction carries on, words stop her", () => {
     const s = { ...base, bargeIn: true, replySpeaking: true, mode: "speaking" as VoiceMode };
     expect(decideFinal({ ...s, normalized: "", text: "" })).toMatchObject({ kind: "reaction_carry_on", words: 0 });

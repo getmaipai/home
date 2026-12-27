@@ -419,7 +419,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
     turnSchedulerRef.current?.stop();
     // HOME-12: a cut-in on a reply that was being spoken keeps the sentences not yet played, so the reply can carry on.
     const left = reason === "voice" && wasSpeaking ? turnSchedulerRef.current?.unplayedSentences?.() ?? [] : [];
-    resumeNoteRef.current = left.length > 0 ? { sentences: left, stoppedAt: Date.now() } : null;
+    resumeNoteRef.current = left.length > 0 ? { sentences: left, stoppedAt: Date.now(), complete: turnSchedulerRef.current?.replyComplete?.() ?? true } : null;
     cancelRun();
     if (!voiceBargeIn) setListenGeneration((value) => value + 1);
     setCurrentMode("listening");
@@ -674,7 +674,7 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
             const ownReactionEcho = Boolean(normalized && lastReactionTextRef.current && Date.now() - lastReactionAtRef.current < 4000 && normalized === normalizedTranscript(lastReactionTextRef.current));
             const decision = decideFinal({
               text, normalized, reaction: Boolean(normalized) && isReaction(normalized, text), continuePhrase: isContinuePhrase(text), ownReactionEcho,
-              ownEcho: Boolean(normalized) && (isOwnEcho(text, spokenWords) || echoTurn.drop), hasResumeNote: Boolean(resumeNoteRef.current),
+              ownEcho: Boolean(normalized) && (isOwnEcho(text, spokenWords) || echoTurn.drop), hasResumeNote: Boolean(resumeNoteRef.current), resumeComplete: resumeNoteRef.current?.complete,
               mode: modeRef.current, bargeIn: voiceBargeIn, replySpeaking: isReplySpeaking(), muted: mutedRef.current, paused: bargeRef.current.paused,
             });
             // VOICE-QUICK-02: the microphone can hear Home's own reaction. A transcript that is just that reaction, right after it played, is her voice, not the person's.

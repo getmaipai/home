@@ -51,6 +51,13 @@ function controlledStream() {
 }
 
 describe("sentence speech scheduler", () => {
+  test("replyComplete says whether the whole reply had been handed in, even after a stop", () => {
+    const scheduler = new SentenceSpeechScheduler(fakeAudioContext(), async () => new Response(new Uint8Array(44)));
+    expect(scheduler.replyComplete()).toBe(false);
+    scheduler.finish();
+    scheduler.stop();
+    expect(scheduler.replyComplete()).toBe(true);
+  });
   test("a cut TTS body drops the whole sentence but later sentences still schedule in order", async () => {
     const context = new FakeAudioContext();
     let calls = 0;
