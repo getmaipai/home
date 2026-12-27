@@ -97,16 +97,12 @@ test("wiring: the answer node runs checkEffects when mail or calendar is offered
   expect(answer).toContain("checkEffects(");
 });
 
-test("mail row-drop notices disclose the actual shown count; an existing newest-only acknowledgment is kept", async () => {
+test("mail cap disclosure is guided by the tool result rather than appended to every answer", async () => {
   const answer = await Bun.file(new URL("../turnMachine/nodes/answer.ts", import.meta.url)).text();
-  expect(answer).toMatch(/Showing the newest \(\\d\+\) of \\d\+ matches/);
-  expect(answer).toMatch(/Only the newest \(\\d\+\) matches are shown/);
-  expect(answer).toContain("`Only the ${cappedMailShown} newest mail matches were seen.`");
-  expect(answer).toContain("`Solo se vieron los ${cappedMailShown} mensajes más recientes.`");
-  expect(answer).toContain("const addition = `\\n\\n${capLine}`");
-  expect(answer).toMatch(/streamGate\?\.push\(addition\);[\s\S]*replyText = `\$\{replyText\.trim\(\)\}\$\{addition\}`/);
-  expect(answer).toContain("matches|ones");
-  expect(answer).toContain("looked at");
+  expect(answer).not.toContain("cappedMailShown");
+  const mail = await Bun.file(new URL("./mailTool.ts", import.meta.url)).text();
+  expect(mail).toContain("Mention caps for lists, summaries, triage, counts or nothing found");
+  expect(mail).toContain("not found latest/specific mail");
 });
 
 test("earlier write receipts support claims only when the reply refers back", async () => {

@@ -327,25 +327,6 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
         // A streamed turn's stored reply is what the gate released, so the guarded words ride on the state too.
         state.effectCheckedText = replyText;
       }
-      const cappedMailShown = effectOutcomes.map((outcome) => {
-        if (outcome.packageId !== "mail" || outcome.status !== "succeeded" || outcome.args?.action !== "search") return false;
-        const toolText = outcome.result?.reply?.text ?? "";
-        const rowDrop = /\bShowing the newest (\d+) of \d+ matches\./.exec(toolText);
-        const hardCap = /\bOnly the newest (\d+) matches are shown\./.exec(toolText);
-        const shown = rowDrop?.[1] ?? hardCap?.[1];
-        if (!shown) return false;
-        const count = Number(shown);
-        if (!Number.isSafeInteger(count) || count < 1) return false;
-        const alreadyDisclosed = new RegExp(`\\b(?:only )?the newest(?: ${count})? (?:mail )?(?:matches|ones)(?: were (?:seen|looked at))?\\b|\\b${count} newest mail matches\\b`, "i").test(replyText);
-        return alreadyDisclosed ? undefined : count;
-      }).find((count): count is number => typeof count === "number");
-      if (cappedMailShown !== undefined) {
-        const capLine = notificationLanguage(resolveLocale(state.actor)) === "es" ? `Solo se vieron los ${cappedMailShown} mensajes más recientes.` : `Only the ${cappedMailShown} newest mail matches were seen.`;
-        const addition = `\n\n${capLine}`;
-        state.streamGate?.push(addition);
-        replyText = `${replyText.trim()}${addition}`;
-        state.effectCheckedText = replyText;
-      }
       // DRAFT-OFFER-01: a draft offer is not a completed write.
       const beforeWriteCheck = replyText;
       let memoryCaptureEligible = false;

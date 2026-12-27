@@ -42,7 +42,7 @@ afterEach(() => {
 const call = (id: string, name: string, action: string, rest: Record<string, unknown> = {}) => ({ id, name, args: JSON.stringify({ action, ...rest }) });
 
 describe("account read follow-up through the turn machine", () => {
-  test("a capped 50-row search result can be read by its realistic short id", async () => {
+  test("a capped search can be read in one turn without an irrelevant completeness notice", async () => {
     const reads: string[] = [];
     const fake: MailSession = {
       async search() { return Array.from({ length: 75 }, (_, i) => ({ id: `srv-msg-${1000 + i}`, from: "ops@district.example", subject: "Field trip permission", date: `2026-12-${String(25 - Math.floor(i / 4)).padStart(2, "0")}`, unread: true, preview: "Please confirm the permission form by Friday." })); },
@@ -70,7 +70,7 @@ describe("account read follow-up through the turn machine", () => {
         expect(outcomes.filter((o) => o.packageId === "mail").map((o) => o.args?.action)).toEqual(["search", "read"]);
         expect(outcomes.filter((o) => o.packageId === "mail").every((o) => o.status === "succeeded")).toBe(true);
         expect(result.value.reply.text).toContain("permission form is due Friday");
-        expect(result.value.reply.text).toContain("Only the 50 newest mail matches were seen.");
+        expect(result.value.reply.text).not.toContain("Only the 50 newest mail matches were seen.");
         expect(result.value.reply.text).not.toContain("I did not look at your calendar");
       }
     });
