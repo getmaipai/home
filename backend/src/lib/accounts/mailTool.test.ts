@@ -166,7 +166,7 @@ test("search returns up to 50 newest rows and says so when the cap is reached", 
   expect(text.split("\n")).toHaveLength(51);
   expect(text.startsWith("m1 | Tue 2026-12-01 | 26 days ago | sender0@example.com | Topic 1 | unread")).toBe(true);
   expect(text).toContain("Body action 1.");
-  expect(text).toContain("Showing the newest 50 of 50 matches.");
+  expect(text).toContain("Showing the newest 50 matches. More may be available.");
   expect(fake.closed).toBe(1);
   // Below the cap there is no notice line.
   const few = fakeSession({ searchRows: rows(49) });
@@ -262,7 +262,7 @@ test("search keeps 50 long rows within the result limit and reports the dropped 
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ searchRows: longRows }) }).promise;
   const text = textOf(outcome);
   expect(text.length).toBeLessThanOrEqual(5_800);
-  expect(text).toMatch(/Showing the newest \d+ of 50 matches\./);
+  expect(text).toMatch(/Showing the newest \d+ matches\. More may be available\./);
   expect(text).toContain("Searching again with before set to");
   expect((outcome.result?.data as { rows: MailRow[] }).rows.length).toBeLessThan(50);
 });
@@ -275,7 +275,7 @@ test("search shortens previews before dropping rows to keep result text bounded 
   const text = textOf(outcome);
   expect(text).not.toContain("482913");
   expect(text.length).toBeLessThanOrEqual(6000);
-  expect(text).toContain("Showing the newest 50 of 50 matches.");
+  expect(text).toContain("Showing the newest 50 matches. More may be available.");
   expect(text).toContain("m50 | Tue 2026-12-01");
 });
 
@@ -291,7 +291,7 @@ test("search reports rows dropped from fewer than 50 long matches", async () => 
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ searchRows: longRows }) }).promise;
   const returned = (outcome.result?.data as { rows: MailRow[] }).rows.length;
   const text = textOf(outcome);
-  if (returned < 45) expect(text).toContain(`Showing the newest ${returned} of 45 matches.`);
+  if (returned < 45) expect(text).toContain(`Showing the newest ${returned} matches. More may be available.`);
   else expect(returned).toBe(45);
 });
 

@@ -12,6 +12,9 @@ export interface IndexedSearch { from?: string; subject?: string; text?: string;
 export interface MailIndex { db: Database; close(): void; upsert(mail: IndexedMail): void; setUidValidity(value: number): void; }
 export interface IndexedMailResult extends IndexedMail { corrections?: string[]; partialMatch?: boolean }
 const WINDOW_MS = 90 * 86400000;
+// A 90-day mailbox can still contain millions of messages. Keep the disposable cache finite.
+export const MAX_INDEX_ROWS = 10_000;
+const SEARCH_CANDIDATE_LIMIT = MAX_INDEX_ROWS;
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80) || "x";
 export function mailIndexPath(key: MailIndexKey): string { return join(key.dataDir, "mail-index", `${safe(key.personId)}-${safe(key.accountId)}.sqlite`); }
 export function openMailIndex(key: MailIndexKey): MailIndex {
@@ -24,7 +27,9 @@ export function openMailIndex(key: MailIndexKey): MailIndex {
   if (!columns.includes("body_subtype")) db.exec("ALTER TABLE mail ADD COLUMN body_subtype TEXT NOT NULL DEFAULT ''");
   if (!(db.query("PRAGMA table_info(mail)").all() as Array<{ name: string }>).some(c => c.name === "message_id")) db.exec("ALTER TABLE mail ADD COLUMN message_id TEXT NOT NULL DEFAULT ''");
   db.query("DELETE FROM mail WHERE date < ?").run(new Date(Date.now() - WINDOW_MS).toISOString());
-  return { db, close: () => db.close(), upsert(mail) { db.query("INSERT INTO mail(uid,date,from_name,from_address,subject,unread,text,message_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET date=excluded.date,from_name=excluded.from_name,from_address=excluded.from_address,subject=excluded.subject,unread=excluded.unread,text=CASE WHEN excluded.text='' THEN mail.text ELSE excluded.text END,message_id=excluded.message_id").run(mail.uid, mail.date, mail.fromName, mail.fromAddress, mail.subject, mail.unread ? 1 : 0, mail.text.slice(0, 4000), mail.messageId ?? ""); }, setUidValidity(value) { const prev = db.query("SELECT value FROM state WHERE key='uidvalidity'").get() as { value: string } | null; if (prev && prev.value !== String(value)) db.exec("DELETE FROM mail;"); db.query("INSERT INTO state(key,value) VALUES('uidvalidity',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(value)); } };
+  db.query("DELETE FROM mail WHERE uid NOT IN (SELECT uid FROM mail ORDER BY date DESC,uid DESC LIMIT ?)").run(MAX_INDEX_ROWS);
+  let rowCount = (db.query("SELECT count(*) AS n FROM mail").get() as { n: number }).n;
+  return { db, close: () => db.close(), upsert(mail) { const exists = db.query("SELECT 1 AS present FROM mail WHERE uid=?").get(mail.uid); if (!exists && rowCount >= MAX_INDEX_ROWS) { db.query("DELETE FROM mail WHERE uid=(SELECT uid FROM mail ORDER BY date ASC,uid ASC LIMIT 1)").run(); rowCount--; } db.query("INSERT INTO mail(uid,date,from_name,from_address,subject,unread,text,message_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET date=excluded.date,from_name=excluded.from_name,from_address=excluded.from_address,subject=excluded.subject,unread=excluded.unread,text=CASE WHEN excluded.text='' THEN mail.text ELSE excluded.text END,message_id=excluded.message_id").run(mail.uid, mail.date, mail.fromName, mail.fromAddress, mail.subject, mail.unread ? 1 : 0, mail.text.slice(0, 4000), mail.messageId ?? ""); if (!exists) rowCount++; }, setUidValidity(value) { const prev = db.query("SELECT value FROM state WHERE key='uidvalidity'").get() as { value: string } | null; if (prev && prev.value !== String(value)) { db.exec("DELETE FROM mail;"); rowCount = 0; } db.query("INSERT INTO state(key,value) VALUES('uidvalidity',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(value)); } };
 }
 export function mailIndexComplete(index: MailIndex): boolean { return (index.db.query("SELECT value FROM state WHERE key='headers_complete'").get() as { value: string } | null)?.value === "1"; }
 export function mailIndexTextComplete(index: MailIndex): boolean { return (index.db.query("SELECT value FROM state WHERE key='complete'").get() as { value: string } | null)?.value === "1"; }
@@ -52,7 +57,7 @@ export async function syncMailIndex(index: MailIndex, client: ImapLike, options:
     if (uidValidity) index.setUidValidity(uidValidity);
     index.db.query("DELETE FROM mail WHERE date < ?").run(cutoff.toISOString());
     const headersComplete = state("headers_complete")?.value === "1";
-    const all = await client.search("INBOX", { since: cutoff }, { all: true });
+    const all = [...new Set(await client.search("INBOX", { since: cutoff }, { all: true }))].sort((a, b) => b - a).slice(0, MAX_INDEX_ROWS);
     const existing = new Set((index.db.query("SELECT uid FROM mail").all() as Array<{ uid: number }>).map(r => r.uid));
     const current = new Set(all);
     for (const uid of existing) if (!current.has(uid)) index.db.query("DELETE FROM mail WHERE uid=?").run(uid);
@@ -139,7 +144,7 @@ export function searchMailIndex(index: MailIndex, query: IndexedSearch): { rows:
   const minTextMatches = activeTextWords.length ? (query.from || query.subject ? Math.max(1, Math.ceil(activeTextWords.length / 2)) : (activeTextWords.length === 1 ? 1 : 2)) : 0;
   const matchExpr = (ws: string[]) => ws.filter(Boolean).map(w => `\"${w.replaceAll('"','')}\"`).join(" OR ");
   if (textWords.some(Boolean)) { clauses.push("uid IN (SELECT rowid FROM mail_fts WHERE mail_fts MATCH ?)"); args.push(matchExpr(textWords)); }
-  const pool = index.db.query(`SELECT uid,date,from_name AS fromName,from_address AS fromAddress,subject,unread,text FROM mail WHERE ${clauses.join(" AND ")} ORDER BY date DESC,uid DESC`).all(...args) as Array<Omit<IndexedMail,"unread"> & { unread: number }>;
+  const pool = index.db.query(`SELECT uid,date,from_name AS fromName,from_address AS fromAddress,subject,unread,text FROM mail WHERE ${clauses.join(" AND ")} ORDER BY date DESC,uid DESC LIMIT ${SEARCH_CANDIDATE_LIMIT}`).all(...args) as Array<Omit<IndexedMail,"unread"> & { unread: number }>;
   const matched = activeTextWords.length ? pool.filter(r => activeTextWords.filter(word => index.db.query("SELECT 1 AS ok FROM mail_fts WHERE rowid=? AND mail_fts MATCH ?").get(r.uid, `\"${word.replaceAll('"','')}\"`)).length >= minTextMatches) : pool;
   const rows = matched.slice(0, 50).map(r => {
     const foundWords = activeTextWords.filter(word => index.db.query("SELECT 1 AS ok FROM mail_fts WHERE rowid=? AND mail_fts MATCH ?").get(r.uid, `\"${word.replaceAll('"','')}\"`));

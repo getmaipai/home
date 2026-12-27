@@ -75,6 +75,13 @@ describe("mail index", () => {
     expect(searchMailIndex(ix, { text: "needle" }).rows.map(row => row.uid)).toEqual([53]);
     ix.close();
   });
+  test("bounds each local index to the newest 10000 messages", () => {
+    const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
+    for (let uid = 1; uid <= 10001; uid++) ix.upsert({ uid, date: new Date(1700000000000 + uid * 1000).toISOString(), fromName: "", fromAddress: "", subject: "shared subject", unread: true, text: "ordinary body" });
+    expect((ix.db.query("SELECT count(*) AS n FROM mail").get() as { n: number }).n).toBe(10000);
+    expect((ix.db.query("SELECT min(uid) AS uid FROM mail").get() as { uid: number }).uid).toBe(2);
+    ix.close();
+  });
   test("corrects sender, domain, subject and text words; plural words match", () => {
     const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
     ix.upsert({ uid: 1, date: "2026-12-27T10:00:00Z", fromName: "Cloudflare Alerts", fromAddress: "alerts@cloudflare.com", subject: "Operation limits", unread: true, text: "Database operation limit reached" });

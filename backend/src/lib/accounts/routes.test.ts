@@ -197,9 +197,11 @@ test("turning off Read mail deletes its local search copy", async () => {
 test("reportAccountFailure turns the row failing once and notifies the owner once", async () => {
   const p = person();
   const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const index = openMailIndex({ dataDir, personId: p.id, accountId: id }); index.close();
   await reportAccountFailure(p.id, id);
   await settle();
   expect(stored(id).status).toBe("failing");
+  expect(existsSync(mailIndexPath({ dataDir, personId: p.id, accountId: id }))).toBe(false);
   const rows = deliveries(p);
   expect(rows).toHaveLength(1);
   expect(rows[0]!.typeId).toBe("account.failing");

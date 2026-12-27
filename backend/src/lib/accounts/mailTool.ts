@@ -407,15 +407,12 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
           }
         }
         // The cap notice rides last so no character cut can drop it.
-        const capped = found.length >= SEARCH_ROWS_MAX
-          ? `Only the newest ${SEARCH_ROWS_MAX} matches are shown. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[found.length - 1]!.date)} gets more.`
-          : "";
         // Data rows reach the prompt as JSON, so from and subject go through the redactor here too;
         // the short-id map (rows) keeps the raw rows for read.
         const dataRows = cleanRows.map((row, index): MailRow => ({ ...row, date: displayDate(row.date), id: assigned[index]! }));
         // Allocate the remaining result space across every row before dropping any. Long sender and
         // subject fields leave less room per preview; the preview still keeps at least 24 characters.
-        const notice = (count: number) => `Showing the newest ${count} of ${found.length} matches. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;
+        const notice = (count: number) => `Showing the newest ${count} matches. More may be available. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;
         const withoutPreviews = lines.map((line) => line.slice(0, line.lastIndexOf(" | ") + 3));
         const reserve = notice(found.length).length + 1 + (newestBody ? newestBody.length + 1 : 0);
         const baseLength = withoutPreviews.join("\n").length;
@@ -426,7 +423,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
           return `${line.slice(0, at + 3)}${line.slice(at + 3, at + 3 + previewBudget)}`;
         });
         let included = packed.length;
-        let suffix = capped === "" ? "" : `\n${notice(included)}`;
+        let suffix = found.length >= SEARCH_ROWS_MAX ? `\n${notice(included)}` : "";
         while (packed.join("\n").length + suffix.length > SEARCH_RESULT_MAX && packed.length > 1) {
           packed.pop();
           included -= 1;

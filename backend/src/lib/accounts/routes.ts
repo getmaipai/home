@@ -204,6 +204,7 @@ function revokeNote(outcome: "revoked" | "unsupported" | "failed"): string {
  * latency because a notification attempt did, and the log line stays plain, without the secret. */
 export async function reportAccountFailure(personId: string, id: string): Promise<void> {
   if (!markAccountFailing(personId, id)) return;
+  deleteMailIndex({ dataDir, personId, accountId: id });
   const row = listAccounts(personId).find((a) => a.id === id);
   const label = row?.label ?? row?.account ?? "A linked account";
   void trigger("account.failing", { label }, { personId }).catch((err: unknown) =>

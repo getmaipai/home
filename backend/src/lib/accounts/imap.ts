@@ -450,11 +450,14 @@ export function openImapSession(
       const started = Date.now();
       console.info(`[mail] sync start account=${deps.mailIndex.accountId}`);
       const backgroundSync = (async () => {
-        const syncIndex = openMailIndex(deps.mailIndex!);
+        let syncIndex: ReturnType<typeof openMailIndex> | undefined;
         let indexed = 0;
         try {
           await syncClient.connect();
           if (!existsSync(mailIndexPath(deps!.mailIndex!))) return;
+          // A disconnect, permission change, person removal or account failure may delete the
+          // cache while the provider connection is opening. Do not reopen/create it afterward.
+          syncIndex = openMailIndex(deps.mailIndex!);
           const result = await syncMailIndex(syncIndex, syncClient);
           indexed = result.indexed;
           console.info(`[mail] sync done account=${deps.mailIndex!.accountId} indexed=${indexed} complete=${result.complete} seconds=${((Date.now() - started) / 1000).toFixed(1)}`);
@@ -462,7 +465,7 @@ export function openImapSession(
           const kind = err instanceof MailError ? err.kind : toMailError(err).kind;
           console.info(`[mail] sync failed account=${deps.mailIndex!.accountId} kind=${kind} indexed=${indexed} seconds=${((Date.now() - started) / 1000).toFixed(1)}`);
         }
-        finally { syncIndex.close(); try { await syncClient.logout(); } catch { /* disconnected */ } }
+        finally { syncIndex?.close(); try { await syncClient.logout(); } catch { /* disconnected */ } }
       })();
       activeMailIndexSyncs.set(indexKey, backgroundSync);
       void backgroundSync.finally(() => { if (activeMailIndexSyncs.get(indexKey) === backgroundSync) activeMailIndexSyncs.delete(indexKey); });

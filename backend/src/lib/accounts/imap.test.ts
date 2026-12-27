@@ -153,6 +153,7 @@ describe("imap adapter", () => {
     } finally { rmSync(dataDir, { recursive: true, force: true }); }
   });
 
+
   test("an empty server result still carries the local-copy-building note", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "imap-index-empty-note-"));
     try {
