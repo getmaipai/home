@@ -230,10 +230,18 @@ test("search row dates include today, yesterday, and days ago in the person's lo
   const p = person("owner");
   link(p.id);
   setZone(p.id, "America/Los_Angeles");
+  // Anchor fixtures to this run's Los Angeles calendar date so relative labels stay deterministic.
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+  const localDay = new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
+  const atLocalNoonUtc = (daysAgo: number) => {
+    const day = new Date(localDay.getTime() - daysAgo * 86_400_000);
+    return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 20)).toISOString();
+  };
   const oldRows = [
-    { ...rows(1)[0]!, date: "2026-12-27T07:30:00Z" },
-    { ...rows(1)[0]!, id: "srv-2", date: "2026-12-26T07:30:00Z" },
-    { ...rows(1)[0]!, id: "srv-3", date: "2026-12-24T07:30:00Z" },
+    { ...rows(1)[0]!, date: atLocalNoonUtc(0) },
+    { ...rows(1)[0]!, id: "srv-2", date: atLocalNoonUtc(1) },
+    { ...rows(1)[0]!, id: "srv-3", date: atLocalNoonUtc(3) },
   ];
   const fake = fakeSession({ searchRows: oldRows });
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake }).promise;

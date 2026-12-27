@@ -978,6 +978,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(paperlessOk ? { paperlessAllowed: true } : {}),
     ...(mealieOk ? { mealieAllowed: true } : {}),
     ...(mailOk ? { mailAllowed: true } : {}),
+    ...(mailOk ? { mailListsAllowed: true } : {}),
     // INTEGRATION-READY-03: the reply guard also runs when mail or calendar is not ready for this person, but only
     // where the household turned it on (integrations.reply_guard_unlinked, off by default), so an off household pays
     // no extra light-model call at all.

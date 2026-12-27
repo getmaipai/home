@@ -59,6 +59,8 @@ import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatToo
 import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from "@/lib/stack/browserTool";
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
+import { isReadonlyBrief } from "@/lib/accounts/briefReadonly";
+import { MAIL_LISTS_TOOL_ID, mailListsApprovalMatches, mailListsApprovalPrompt } from "@/lib/accounts/mailListsTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID } from "@/lib/guidedSessionTool";
@@ -454,7 +456,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (state.background && !grantedYes) {
       const unattendedArgs = (call.args ?? {}) as Record<string, unknown>;
       const action = typeof unattendedArgs.action === "string" ? unattendedArgs.action : "";
-      const unattendedMailSend = call.tool === MAIL_TOOL_ID && action === "send";
+      const unattendedMailSend = (call.tool === MAIL_TOOL_ID && action === "send") || (call.tool === MAIL_LISTS_TOOL_ID && action === "unsubscribe");
       if (neverAlone({
         action,
         newRecipient: unattendedMailSend || unattendedArgs.newRecipient === true || unattendedArgs.new_recipient === true,
@@ -798,6 +800,29 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         rewriteArgs(args, planned.args);
         entries.push({ proposal, decision: { allow: true } });
       }
+      continue;
+    }
+
+    if (call.tool === MAIL_LISTS_TOOL_ID) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const action = args.action;
+      const proposal: ActionProposal = { kind: action === "unsubscribe" ? "side_effecting" : "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      if (!state.mailListsAllowed) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else if (isReadonlyBrief(state) && action === "unsubscribe") {
+        noteRefusal("background_not_allowed");
+        entries.push({ proposal, decision: { allow: false, reason: "background_not_allowed" } });
+      } else if (action === "unsubscribe") {
+        const resumedYes = grantedYes || (String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args));
+        if (resumedYes && mailListsApprovalMatches(state.actor, args, String(call.id ?? ""))) entries.push({ proposal, decision: { allow: true } });
+        else {
+          const preview = mailListsApprovalPrompt(state.actor, args, String(call.id ?? ""));
+          entries.push({ proposal, decision: preview.valid
+            ? { allow: false, reason: "confirm_needed", ask: { prompt: preview.prompt, capabilities: [], consequential: true } }
+            : { allow: false, reason: "format_not_here" } });
+        }
+      } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
 

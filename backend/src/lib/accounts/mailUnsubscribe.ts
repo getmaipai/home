@@ -5,6 +5,7 @@
 
 import { approvedItems, planHash, type PlanApproval } from "./mailPlan";
 import { checkAddress } from "./mailSession";
+import { guardedFetch, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 
 /** Body posted to a one-click target; also the value List-Unsubscribe-Post carries. */
 const ONE_CLICK_BODY = "List-Unsubscribe=One-Click";
@@ -194,7 +195,8 @@ export async function applyUnsubscribePlan(
       if (item.target === undefined) continue;
       let privateTarget = false;
       try {
-        privateTarget = isPrivateHost(new URL(item.target));
+        const url = new URL(item.target);
+        privateTarget = url.protocol !== "https:" || url.username !== "" || url.password !== "" || isPrivateHost(url);
       } catch {
         privateTarget = true;
       }
@@ -224,8 +226,11 @@ export async function applyUnsubscribePlan(
       try {
         await deps.sendUnsubscribeMail(to, subject);
         done.push(item.id);
-      } catch {
-        refused.push({ id: item.id, reason: "that sender did not accept the request" });
+      } catch (err) {
+        const reason = err instanceof Error && ["mail_send is not permitted", "address is not on the send list", "mail_send unavailable", "mail_send policy did not permit this request"].includes(err.message)
+          ? err.message
+          : "that sender did not accept the request";
+        refused.push({ id: item.id, reason });
       }
     }
   }
@@ -237,8 +242,8 @@ export async function applyUnsubscribePlan(
  * followed, no credentials are sent, and a non-2xx status throws short text
  * with no server body in it.
  */
-export async function defaultPostOneClick(url: string, body: string): Promise<void> {
-  const res = await fetch(url, {
+export async function defaultPostOneClick(url: string, body: string, dnsLookup?: DnsLookup): Promise<void> {
+  const res = await guardedFetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -246,9 +251,9 @@ export async function defaultPostOneClick(url: string, body: string): Promise<vo
     },
     body,
     redirect: "manual",
-    credentials: "omit",
     signal: AbortSignal.timeout(ONE_CLICK_TIMEOUT_MS),
-  });
+    maxRedirects: 0,
+  }, dnsLookup);
   if (!res.ok) {
     throw new Error(`one-click POST failed with status ${res.status}`);
   }

@@ -15,7 +15,7 @@ import { BRIEF_TOOLS, deliverBrief, parseBriefOutput, type BriefAuditRow } from 
 import { isAdultBand } from "@/lib/audience";
 
 /** The verbs a read-only brief may use, per tool. Anything else, including every write, is refused at the tool. */
-export const BRIEF_READ_VERBS = { mail: ["search", "read"], calendar: ["list", "free"] } as const;
+export const BRIEF_READ_VERBS = { mail: ["search", "read"], mail_lists: ["senders"], calendar: ["list", "free"] } as const;
 
 /** The roles a brief is for: a grown-up of the house. A teen, child, guest or unknown role never gets one. */
 const BRIEF_ROLES = ["owner", "admin", "adult"] as const;
@@ -23,7 +23,7 @@ const BRIEF_ROLES = ["owner", "admin", "adult"] as const;
 /** True only when this tool/action pair is on the read allowlist; an unknown, missing tool or action is false. */
 export function briefVerbAllowed(tool: string | undefined, action: string | undefined): boolean {
   if (tool === undefined || action === undefined) return false;
-  const verbs: readonly string[] | undefined = tool === "mail" ? BRIEF_READ_VERBS.mail : tool === "calendar" ? BRIEF_READ_VERBS.calendar : undefined;
+  const verbs: readonly string[] | undefined = tool === "mail" ? BRIEF_READ_VERBS.mail : tool === "mail_lists" ? BRIEF_READ_VERBS.mail_lists : tool === "calendar" ? BRIEF_READ_VERBS.calendar : undefined;
   return verbs === undefined ? false : verbs.includes(action);
 }
 

@@ -107,6 +107,8 @@ export interface MailAttachment {
 }
 
 export interface MailSession {
+  /** Start a background refresh of the local mail index, when supported. */
+  refreshIndex?(): void;
   /** At most 10 rows, newest first. */
   search(q: MailSearch): Promise<MailSearchRows>;
   /** Send one outgoing mail. Never retries: an unclear failure is "unknown_outcome". */

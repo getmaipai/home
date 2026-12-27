@@ -30,31 +30,31 @@ const ROW_TEXT: Record<(typeof NAMED_PROVIDERS)[number] | "other", {
 }> = {
   icloud: {
     destination: "Apple (iCloud mail and calendar)",
-    what: "Home signs in to Apple with the app-specific password the person saved and reads or changes only what they allowed: mail they ask about, calendar events they ask about, mail they approve sending. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
+    what: "Home signs in to Apple with the app-specific password the person saved and reads or changes only what they allowed: mail they ask about, calendar events they ask about, mail they approve sending, and unsubscribe requests they approve. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
     who: "Apple, for each person who linked an iCloud account",
     retention: "Home keeps the app-specific password encrypted until the person disconnects the account, then deletes it. Apple keeps whatever its own mail and calendar keep.",
   },
   google: {
     destination: "Google (Gmail and Google Calendar)",
-    what: "Home signs in to Google with a sign-in the household's own Google client created, and keeps an encrypted refresh token for it. It reads or changes only what the person allowed: mail they ask about, calendar events they ask about, mail they approve sending. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
+    what: "Home signs in to Google with a sign-in the household's own Google client created, and keeps an encrypted refresh token for it. It reads or changes only what the person allowed: mail they ask about, calendar events they ask about, mail they approve sending, and unsubscribe requests they approve. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
     who: "Google, for each person who linked a Google account",
     retention: "Home keeps the refresh token encrypted until the person disconnects the account, then deletes it. Google keeps whatever its own mail and calendar keep.",
   },
   microsoft: {
     destination: "Microsoft (Outlook mail and calendar)",
-    what: "Home signs in to Microsoft through Microsoft Graph, using the household's own app registration. It reads or changes only what the person allowed: mail they ask about, calendar events they ask about, mail they approve sending. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
+    what: "Home signs in to Microsoft through Microsoft Graph, using the household's own app registration. It reads or changes only what the person allowed: mail they ask about, calendar events they ask about, mail they approve sending, and unsubscribe requests they approve. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
     who: "Microsoft, for each person who linked a Microsoft account",
     retention: "Home keeps the sign-in token encrypted until the person disconnects the account, then deletes it. Microsoft keeps whatever its own mail and calendar keep.",
   },
   fastmail: {
     destination: "Fastmail (mail and calendar)",
-    what: "Home signs in to Fastmail with the app-specific password the person saved and reads or changes only what they allowed: mail they ask about, calendar events they ask about, mail they approve sending. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
+    what: "Home signs in to Fastmail with the app-specific password the person saved and reads or changes only what they allowed: mail they ask about, calendar events they ask about, mail they approve sending, and unsubscribe requests they approve. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
     who: "Fastmail, for each person who linked a Fastmail account",
     retention: "Home keeps the app-specific password encrypted until the person disconnects the account, then deletes it. Fastmail keeps whatever its own mail and calendar keep.",
   },
   other: {
     destination: "the mail and calendar server each person linked",
-    what: "Home signs in to that server with the password or token the person saved and reads or changes only what they allowed: mail they ask about, calendar events they ask about, mail they approve sending. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
+    what: "Home signs in to that server with the password or token the person saved and reads or changes only what they allowed: mail they ask about, calendar events they ask about, mail they approve sending, and unsubscribe requests they approve. Home keeps no copy of mail or calendar after the answer, and nothing leaves unless a person asks or approves.",
     who: "the server the person entered, which may be your own",
     retention: "Home keeps the password or token encrypted until the person disconnects the account, then deletes it. The server keeps whatever its own mail and calendar keep.",
   },
@@ -84,7 +84,7 @@ function rowFor(key: keyof typeof ROW_TEXT): PrivacyConnection {
  * provider with no live account gets no row, the same "no connection,
  * no row" rule the rest of the privacy table follows. */
 export function accountPrivacyRows(): PrivacyConnection[] {
-  const live = db.select({ provider: linkedAccounts.provider }).from(linkedAccounts)
+  const live = db.select({ provider: linkedAccounts.provider, verbs: linkedAccounts.verbs }).from(linkedAccounts)
     .where(sql`${linkedAccounts.revokedAt} is null and ${linkedAccounts.status} != 'revoked'`)
     .all();
   const providers = new Set(live.map((r) => r.provider));
@@ -92,6 +92,20 @@ export function accountPrivacyRows(): PrivacyConnection[] {
   const rows: PrivacyConnection[] = NAMED_PROVIDERS.filter((p) => providers.has(p)).map(rowFor);
   if ([...providers].some((p) => !(NAMED_PROVIDERS as readonly string[]).includes(p))) {
     rows.push(rowFor("other"));
+  }
+  if (live.some((r) => r.verbs.includes("mail_read") || r.verbs.includes("mail_send"))) {
+    rows.push({
+      id: "platform:mailing-list-unsubscribe",
+      source: "MaiPai Home",
+      sourceKind: "platform",
+      destination: "mailing list publishers and the linked mail server",
+      when: "when someone asks Home to unsubscribe and approves the request",
+      what: "Home sends the approved request to the publisher's listed website or sends an unsubscribe email from the linked mail account, following the person's mail send settings. The request is sent only after the person approves it.",
+      who: "the publisher named by the mailing list and, for an email request, the linked mail server",
+      optIn: true,
+      retention: "Home keeps no copy of the request after the answer. The publisher and mail server keep it under their own rules.",
+      direction: "outbound",
+    });
   }
   return rows;
 }

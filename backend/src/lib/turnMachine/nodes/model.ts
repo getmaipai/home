@@ -35,6 +35,7 @@ import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/up
 import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
 import { MEALIE_TOOL_ID, mealieToolSpec } from "@/lib/mealie/tool";
 import { MAIL_TOOL_ID, mailToolSpec } from "@/lib/accounts/mailTool";
+import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID, calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeToolSpec } from "@/lib/coding/chatTool";
@@ -223,6 +224,7 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
     const owned = listAccounts(state.actor.id);
     return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")), canWho: owned.some((account) => account.status === "active" && account.verbs.includes("contacts_read")) });
   }
+  if (id === MAIL_LISTS_TOOL_ID) return state?.mailListsAllowed ? mailListsToolSpec() : null;
   if (id === CALENDAR_TOOL_ID) return state?.calendarAllowed ? calendarToolSpec({ canWrite: listAccounts(state.actor.id).some((account) => account.verbs.includes("calendar_write") && account.status === "active"), calendars: [] }) : null;
   // HOUSEHOLD-TOOLS-00: a household service tool's spec exists only on a turn that was offered it.
   const household = householdToolFor(id);
@@ -1330,7 +1332,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
       : retrySet;
     tool_choice = "auto";
   } else if (accountFollowup && toolsAllowed) {
-    const reads = state.outcomes.filter((outcome) => outcome.status === "succeeded" && (outcome.packageId === MAIL_TOOL_ID || outcome.packageId === CALENDAR_TOOL_ID));
+    const reads = state.outcomes.filter((outcome) => outcome.status === "succeeded" && (outcome.packageId === MAIL_TOOL_ID || outcome.packageId === MAIL_LISTS_TOOL_ID || outcome.packageId === CALENDAR_TOOL_ID));
     messages = [...state.messages, toolCallAssistantMessage(reads), ...toolResultMessages(reads), { role: "user", content: "Use the account results above to answer. If another account lookup is needed, make only a mail or calendar read call. Otherwise answer now." }];
     tools = accountReadOnlyTools(state.lastTools).map(readOnlyAccountTool);
     tool_choice = tools.length > 0 ? "auto" : undefined;

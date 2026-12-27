@@ -30,6 +30,7 @@ import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
+import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
@@ -73,6 +74,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: MEALIE_TOOL_ID, offer: { mode: "conditional", gate: "mealieAllowed", bench_row: "mealie-tool", priority: 4 }, spec: () => ({ id: MEALIE_TOOL_ID, description: "Read the meal plan or search household recipes.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // MAIL-READ-01: read-only search and read over the speaker's own linked mail accounts; allowed roles plus a linked account (lib/accounts/mailTool.ts).
   { id: MAIL_TOOL_ID, offer: { mode: "conditional", gate: "mailAllowed", bench_row: "mail-tool", priority: 4 }, spec: () => ({ id: MAIL_TOOL_ID, description: "Search and read the person's own mail.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
+  { id: MAIL_LISTS_TOOL_ID, offer: { mode: "conditional", gate: "mailListsAllowed", bench_row: "mail-lists-tool", priority: 4 }, spec: mailListsToolSpec },
   // CAL-TOOL-01: read and edit over the speaker's own linked calendar account; allowed roles plus a linked account (lib/accounts/calendarTool.ts).
   { id: CALENDAR_TOOL_ID, offer: { mode: "conditional", gate: "calendarAllowed", bench_row: "calendar-tool", priority: 4 }, spec: () => ({ id: CALENDAR_TOOL_ID, description: "Read and edit the person's own calendar.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // BROWSER-TOOL-01b: one browser session per conversation and person on written chat; the gate and the tool live in lib/stack/browserTool.ts.

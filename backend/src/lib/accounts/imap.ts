@@ -473,6 +473,9 @@ export function openImapSession(
     const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
 
     const session: MailSession = {
+      refreshIndex(): void {
+        startBackgroundSync();
+      },
       async search(q: MailSearch): Promise<MailRow[]> {
         if (closed) throw new MailError("not_connected");
         try {
