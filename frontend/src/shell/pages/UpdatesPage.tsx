@@ -71,6 +71,27 @@ function summaryLine(notes: string | null): string | null {
   return sentence.length > 110 ? `${sentence.slice(0, 107).trimEnd()}...` : sentence;
 }
 
+/** The version Home is on its way to, or null when nothing is under way. */
+function homeMoving(data: UpdateProjection | undefined): string | null {
+  const self = data?.self_update;
+  return self?.pending?.tag ?? (self?.last?.result === "running" ? self.last.to : null);
+}
+
+/** What to say about the last update or go back; null when it worked or was more than a day ago. */
+function lastOutcome(last: NonNullable<UpdateProjection["self_update"]>["last"]): string | null {
+  if (!last || Date.now() / 1000 - last.at > 86400) return null;
+  const values = { to: last.to, from: last.from ?? "" };
+  switch (last.result) {
+    case "rolled_back": return i18n._({ id: "{to} did not start, so Home went back to {from}. Try again after the next release.", message: "{to} did not start, so Home went back to {from}. Try again after the next release.", values });
+    case "failed_unchanged": return i18n._({ id: "The move to {to} did not work. Home is still on {from}. Try again later.", message: "The move to {to} did not work. Home is still on {from}. Try again later.", values });
+    case "rollback_failed": return i18n._({ id: "Home could not finish moving to {to} or put {from} back. Run the installer again on the Home computer.", message: "Home could not finish moving to {to} or put {from} back. Run the installer again on the Home computer.", values });
+    case "refused": return i18n._({ id: "Home did not move to {to}, and nothing changed. Check for updates and try again.", message: "Home did not move to {to}, and nothing changed. Check for updates and try again.", values });
+    case "busy": return i18n._({ id: "Another install was running, so Home did not move to {to}. Try again when it finishes.", message: "Another install was running, so Home did not move to {to}. Try again when it finishes.", values });
+    case "interrupted": return i18n._({ id: "The move to {to} was interrupted. Check the version shown here and try again.", message: "The move to {to} was interrupted. Check the version shown here and try again.", values });
+    default: return null;
+  }
+}
+
 /** The note file starts with its own "# tag" title; the page already has a heading, so drop that line. */
 function noteBody(note: string | null | undefined): string {
   return (note ?? "").replace(/^\s*#\s[^\n]*\n+/, "").trim();
@@ -90,17 +111,19 @@ function checkedLine(row: UpdateRow): string {
 export function UpdatesPage({ person }: { person: Roster }) {
   useTabItem(i18n._({ id: "Updates", message: "Updates" }));
   const canManage = isOwnerOrAdminRole(person.role);
-  const query = useQuery<UpdateProjection>({ queryKey: ["updates"], queryFn: () => api.updates(), enabled: canManage });
+  // While Home is restarting itself the page asks again every few seconds, so the answer appears by itself.
+  const query = useQuery<UpdateProjection>({ queryKey: ["updates"], queryFn: () => api.updates(), enabled: canManage, refetchInterval: (current) => (homeMoving(current.state.data) ? 5000 : false) });
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState("");
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
+  const [pendingHome, setPendingHome] = useState<{ action: "update" | "rollback"; tag: string } | null>(null);
   const [pendingRollback, setPendingRollback] = useState<{ name: string; tag: string } | null>(null);
   const [detail, setDetail] = useState<UpdateRow | null>(null);
   const [showCurrent, setShowCurrent] = useState(false);
   const [bulk, setBulk] = useState<{ total: number; done: number; failed: number; current: string | null } | null>(null);
   const allRows = query.data ? rowsFrom(query.data) : [];
   const waitingRows = allRows.filter(hasUpdate);
-  const goBackRows = allRows.filter((row) => !hasUpdate(row) && row.kind === "engine" && Boolean(row.previous));
+  const goBackRows = allRows.filter((row) => !hasUpdate(row) && Boolean(row.previous) && (row.kind === "engine" || (row.kind === "app" && Boolean(query.data?.self_update?.can_rollback))));
   const currentRows = allRows.filter((row) => !hasUpdate(row) && !goBackRows.includes(row));
 
   async function withBusy(id: string, run: () => Promise<void>): Promise<boolean> {
@@ -142,6 +165,17 @@ export function UpdatesPage({ person }: { person: Roster }) {
     });
   }
 
+  const self = query.data?.self_update;
+  const moving = homeMoving(query.data);
+  const outcome = moving ? null : lastOutcome(self?.last ?? null);
+
+  async function moveHome(action: "update" | "rollback", tag: string) {
+    await withBusy("app", async () => {
+      await (action === "update" ? api.updateHome(tag) : api.rollbackHome(tag));
+      await queryClient.invalidateQueries({ queryKey: ["updates"] });
+    });
+  }
+
   /** What "Update all" can do from here: engines, then the Stack last (it may restart). Home, robots and blocked rows
    * update elsewhere, so they are not counted. */
   const runnable = [
@@ -165,7 +199,11 @@ export function UpdatesPage({ person }: { person: Roster }) {
   function updateRow(row: UpdateRow) {
     const waiting = hasUpdate(row);
     const Icon = KIND_ICONS[row.kind];
-    const reason = row.blockedBy ?? (row.kind === "app" ? query.data?.blockedBy : null) ?? null;
+    const isApp = row.kind === "app";
+    // A hub that updates itself has no "installed from this computer" note; one that cannot says why on the row.
+    const reason = row.blockedBy ?? (isApp && !self?.available ? query.data?.blockedBy : null) ?? null;
+    const homeTag = isApp && self?.available && !moving && !busyIds.has("app") ? row.available : null;
+    const homeBack = isApp && self?.can_rollback && !moving && !busyIds.has("app") ? row.previous : null;
     const summary = summaryLine(row.notes);
     const chips = highlights(row.notes);
     const hasDetail = waiting && Boolean(row.notes || row.notesUrl || reason);
@@ -185,6 +223,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
             {row.kind === "app" && row.previous ? ` \u00b7 ${i18n._({ id: "Previous version {version}", message: "Previous version {version}", values: { version: shortVersion(row.previous) } })}` : ""}
             {!waiting ? ` \u00b7 ${checkedLine(row)}` : ""}
           </ItemDescription>
+          {isApp && self && !self.available && self.reason ? <p className="text-body text-muted-foreground">{self.reason}</p> : null}
           {waiting && summary ? <p className="text-body text-muted-foreground">{summary}</p> : null}
           {waiting && chips.length > 0 ? (
             <div className="flex flex-wrap gap-2" aria-label={i18n._({ id: "What is new", message: "What is new" })}>
@@ -194,6 +233,12 @@ export function UpdatesPage({ person }: { person: Roster }) {
         </ItemContent>
         <ItemActions>
           {hasDetail ? <Button type="button" variant="outline" onClick={() => setDetail(row)}>{i18n._({ id: "Details", message: "Details" })}</Button> : null}
+          {waiting && homeTag ? (
+            <Button type="button" onClick={() => setPendingHome({ action: "update", tag: homeTag })}>{i18n._({ id: "Update", message: "Update" })}</Button>
+          ) : null}
+          {homeBack ? (
+            <Button type="button" variant="outline" onClick={() => setPendingHome({ action: "rollback", tag: homeBack })}>{i18n._({ id: "Go back to {tag}", message: "Go back to {tag}", values: { tag: homeBack } })}</Button>
+          ) : null}
           {row.kind === "stack" && waiting && row.canApply && row.available ? (
             <Button type="button" disabled={isBusy} onClick={() => void applyStackSelf(row.available!)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Update", message: "Update" })}</Button>
           ) : null}
@@ -268,6 +313,10 @@ export function UpdatesPage({ person }: { person: Roster }) {
   return (
     <>
       {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
+      {canManage && moving ? (
+        <p role="status" className="text-body">{i18n._({ id: "Home is restarting to move to {tag}. This page comes back by itself in a few minutes.", message: "Home is restarting to move to {tag}. This page comes back by itself in a few minutes.", values: { tag: moving } })}</p>
+      ) : null}
+      {canManage && outcome ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={outcome} /> : null}
       {!canManage ? (
         <p className="text-base text-muted-foreground">{i18n._({ id: "Only an owner or admin can manage updates.", message: "Only an owner or admin can manage updates." })}</p>
       ) : (
@@ -322,6 +371,26 @@ export function UpdatesPage({ person }: { person: Roster }) {
           ) : null}
         </DialogContent>
       </Dialog>
+      <AlertDialog open={pendingHome !== null} onOpenChange={(open) => { if (!open) setPendingHome(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{pendingHome?.action === "rollback" ? i18n._({ id: "Go back", message: "Go back" }) : i18n._({ id: "Update MaiPai Home", message: "Update MaiPai Home" })}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingHome?.action === "rollback"
+                ? i18n._({ id: "Go back to {tag}? Home is unavailable for a few minutes. Your data returns to the copy saved before the last update; anything added since is kept on the Home computer but no longer shown.", message: "Go back to {tag}? Home is unavailable for a few minutes. Your data returns to the copy saved before the last update; anything added since is kept on the Home computer but no longer shown.", values: { tag: pendingHome.tag } })
+                : i18n._({ id: "Update to {tag}? Home is unavailable for a few minutes. Your data is copied first, and if the new version does not start, Home puts this one back.", message: "Update to {tag}? Home is unavailable for a few minutes. Your data is copied first, and if the new version does not start, Home puts this one back.", values: { tag: pendingHome?.tag ?? "" } })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{i18n._({ id: "Cancel", message: "Cancel" })}</AlertDialogCancel>
+            <AlertDialogAction onClick={async () => {
+              const asked = pendingHome;
+              setPendingHome(null);
+              if (asked) await moveHome(asked.action, asked.tag);
+            }}>{i18n._({ id: "Confirm", message: "Confirm" })}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={pendingRollback !== null} onOpenChange={(open) => { if (!open) setPendingRollback(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -19,8 +19,8 @@
 // for hypothetical future requirements" warns against - documented as
 // deferred in docs/BACKLOG.md, not silently skipped.
 //
-// Updates are installed by the household owner from this computer with
-// the installer, or promoted through scripts/ship.sh.
+// An owner or admin installs one from the Updates page (lib/homeSelfUpdate.ts,
+// through the root keeper), with the installer, or through scripts/ship.sh.
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -90,7 +90,7 @@ export function __setPreviousTagPathForTests(path: string | null): void {
 }
 
 /** The build that was live before the installed one (the installer's `.previous-tag`), or null when none is recorded
- * or it equals the running build. Display only: only the shipper rolls the app back. */
+ * or it equals the running build. lib/homeSelfUpdate.ts decides whether it can be gone back to. */
 export function previousTag(): string | null {
   try {
     const tag = readFileSync(previousTagUrl, "utf8").trim();

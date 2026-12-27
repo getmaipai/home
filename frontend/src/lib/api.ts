@@ -777,7 +777,18 @@ export interface StackSelfUpdateProjection {
   notes?: string | null; notesUrl?: string | null;
 }
 
+/** OPS-03: updating and rolling back Home itself. */
+export interface SelfUpdateState {
+  available: boolean;
+  reason: string | null;
+  can_rollback: boolean;
+  pending: { action: "update" | "rollback"; tag: string } | null;
+  last: { action: "update" | "rollback"; from: string | null; to: string; result: "running" | "ok" | "failed_unchanged" | "rolled_back" | "rollback_failed" | "refused" | "busy" | "interrupted"; at: number } | null;
+}
+
 export interface UpdateProjection extends AppUpdateProjection {
+  /** OPS-03: null for anyone but an owner or admin; absent on older hubs. */
+  self_update?: SelfUpdateState | null;
   /** True only when the latest release is really newer than the running build; absent on older hubs. */
   updateAvailable?: boolean;
   /** OPS-04: the installed build's label; absent when the hub cannot read its install record or is an older hub. */
@@ -2325,6 +2336,8 @@ export const api = {
   // HOME-STACK-05: the Stack's own maintenance actions - each a real
   // network call through the Stack, owner/admin (or backups.run) only,
   // same as checkForUpdate() above.
+  updateHome: (tag: string) => request<{ ok: true; tag: string }>("/api/updates/app/apply", { method: "POST", body: JSON.stringify({ tag }) }),
+  rollbackHome: (tag: string) => request<{ ok: true; tag: string }>("/api/updates/app/rollback", { method: "POST", body: JSON.stringify({ tag }) }),
   checkStackUpdates: () => request<StackUpdatesProjection>("/api/updates/stack/check", { method: "POST" }),
   applyStackEngineUpdate: (name: string) => request<{ applied: boolean; tag: string | null; previous: string | null }>(`/api/updates/stack/engines/${encodeURIComponent(name)}/apply`, { method: "POST" }),
   rollbackStackEngine: (name: string, tag: string) => request<{ ok: true; tag: string }>(`/api/updates/stack/engines/${encodeURIComponent(name)}/rollback`, { method: "POST", body: JSON.stringify({ tag }) }),

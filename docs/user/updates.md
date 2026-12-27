@@ -1,6 +1,6 @@
 ---
 title: See what has an update
-description: See which parts of Home have a newer version, and update or go back an engine part.
+description: See which parts of Home have a newer version, and update or go back Home or an engine part.
 ---
 
 # See what has an update
@@ -34,7 +34,14 @@ Home returns to the version you had before.
 
 ## Update MaiPai Home itself
 
-The Updates page shows when a new MaiPai Home is out. You install it as described in [Install, upgrade, uninstall and fix the install](install-upgrade-uninstall.md), which also explains how to go back a version.
+1. On the **MaiPai Home** row, choose **Update**.
+2. Read what will happen, then press **Confirm**.
+
+Home stops for a few minutes and copies your data first. The page comes back by itself. If the new version does not start, Home puts the old one back and says so.
+
+To return to the version before, choose **Go back** on the same row. It restores the data copy saved before the update. Anything added since stays on the Home computer but no longer shows.
+
+If the row says this install cannot update itself, run the installer again on the Home computer. See [Install, upgrade, uninstall and fix the install](install-upgrade-uninstall.md).
 
 ## Get a message when an update is out
 

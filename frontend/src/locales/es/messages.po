@@ -51029,3 +51029,53 @@ msgstr "Zinc"
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 msgid "Zones (comma separated)"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:85
+msgid "{to} did not start, so Home went back to {from}. Try again after the next release."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:89
+msgid "Another install was running, so Home did not move to {to}. Try again when it finishes."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:380
+msgid "Go back to {tag}? Home is unavailable for a few minutes. Your data returns to the copy saved before the last update; anything added since is kept on the Home computer but no longer shown."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:87
+msgid "Home could not finish moving to {to} or put {from} back. Run the installer again on the Home computer."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:88
+msgid "Home did not move to {to}, and nothing changed. Check for updates and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:317
+msgid "Home is restarting to move to {tag}. This page comes back by itself in a few minutes."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:86
+msgid "The move to {to} did not work. Home is still on {from}. Try again later."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:90
+msgid "The move to {to} was interrupted. Check the version shown here and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:377
+msgid "Update MaiPai Home"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/UpdatesPage.tsx:381
+msgid "Update to {tag}? Home is unavailable for a few minutes. Your data is copied first, and if the new version does not start, Home puts this one back."
+msgstr ""

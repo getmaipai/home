@@ -342,7 +342,7 @@ describe("UpdatesPage", () => {
     }
   });
 
-  test("OPS-03: the Home row names the previous version as plain text and offers no button, since only the shipper rolls the app back", async () => {
+  test("OPS-03: the Home row names the previous version as plain text and offers no button when the hub cannot update itself", async () => {
     const { restore } = mockUpdatesFetch(makeProjection({ installed: "v1.4.3", latest: "v1.4.3", updateAvailable: false, previous_version: "v1.4.2" }));
     try {
       const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
@@ -407,6 +407,70 @@ describe("UpdatesPage", () => {
       const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
       await view.findByTestId("update-row-engine:llama-server");
       expect(view.queryByRole("button", { name: /Update all/ })).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("UpdatesPage: updating Home itself", () => {
+  const self = (extra: Record<string, unknown> = {}) => ({ available: true, reason: null, can_rollback: true, pending: null, last: null, ...extra });
+  const home = (extra: Partial<UpdateProjection> = {}) =>
+    makeProjection({ installed: "v0.1.5", latest: "v0.1.6", updateAvailable: true, previous_version: "v0.1.4", self_update: self(), ...extra });
+
+  for (const [button, path, tag] of [["Update", "apply", "v0.1.6"], ["Go back to v0.1.4", "rollback", "v0.1.4"]] as const) {
+    test(`${button} asks first, then sends the version`, async () => {
+      const { fetchMock, restore } = mockUpdatesFetch(home());
+      try {
+        const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+        const row = await view.findByTestId("update-row-app");
+        fireEvent.click(within(row).getByRole("button", { name: button }));
+        const dialog = await within(document.body).findByRole("alertdialog");
+        expect(dialog.textContent).toContain(tag);
+        const sent = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/updates/app/"));
+        expect(sent()).toHaveLength(0);
+        fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+          expect.stringContaining(`/api/updates/app/${path}`),
+          expect.objectContaining({ method: "POST", body: JSON.stringify({ tag }) }),
+        ));
+      } finally {
+        restore();
+      }
+    });
+  }
+
+  test("a hub that cannot update itself offers no button and says why", async () => {
+    const { restore } = mockUpdatesFetch(home({ self_update: self({ available: false, can_rollback: false, reason: "This install cannot update itself." }) }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      const row = await view.findByTestId("update-row-app");
+      expect(within(row).queryByRole("button", { name: /Update|Go back/ })).toBeNull();
+      expect(row.textContent).toContain("This install cannot update itself.");
+    } finally {
+      restore();
+    }
+  });
+
+  test("a waiting request and a rolled back update are said plainly", async () => {
+    const { restore } = mockUpdatesFetch(home({ self_update: self({ pending: { action: "update", tag: "v0.1.6" }, last: { action: "update", from: "v0.1.5", to: "v0.1.6", result: "rolled_back", at: Math.floor(Date.now() / 1000) } }) }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      const row = await view.findByTestId("update-row-app");
+      expect(within(row).queryByRole("button", { name: /^(Update|Go back)/ })).toBeNull();
+      expect(document.body.textContent).toContain("Home is restarting to move to v0.1.6");
+      expect(document.body.textContent).not.toContain("did not start");
+    } finally {
+      restore();
+    }
+  });
+
+  test("the outcome of the last try shows once nothing is waiting", async () => {
+    const { restore } = mockUpdatesFetch(home({ self_update: self({ last: { action: "update", from: "v0.1.5", to: "v0.1.6", result: "rolled_back", at: Math.floor(Date.now() / 1000) } }) }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await view.findByTestId("update-row-app");
+      expect(document.body.textContent).toContain("v0.1.6 did not start, so Home went back to v0.1.5.");
     } finally {
       restore();
     }

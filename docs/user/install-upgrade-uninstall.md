@@ -109,7 +109,7 @@ Each release carries its own AI engine. The installer builds the engine from the
 
 ## Go back one version
 
-If an upgrade does not work for you, go back.
+If an upgrade does not work for you, go back. An owner or admin can do this on the [Updates page](updates.md). If Home does not open, run this on the Home computer.
 
 ```bash
 sudo bash /usr/local/maipai-home/scripts/install.sh --rollback

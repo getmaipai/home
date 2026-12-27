@@ -1157,8 +1157,8 @@ RestartSec=60
 [Install]
 WantedBy=multi-user.target
 EOF
-    # A repair reinstall runs under the keeper itself: restarting it here would stop the repair.
-    if [ "${MAIPAI_REPAIR:-}" != "1" ]; then
+    # A repair reinstall or an update from the Updates page runs under the keeper itself: restarting it here would stop the run.
+    if [ "${MAIPAI_REPAIR:-}" != "1" ] && [ "${MAIPAI_FROM_KEEPER:-}" != "1" ]; then
       systemctl daemon-reload || true
       systemctl enable maipai-home-keeper.service || true
       systemctl restart maipai-home-keeper.service || log "The Home keeper did not start. It starts at the next restart."
@@ -1185,7 +1185,7 @@ EOF
 </plist>
 EOF
     chmod 0644 "$KEEPER_PLIST_PATH"
-    if [ "${MAIPAI_REPAIR:-}" != "1" ]; then
+    if [ "${MAIPAI_REPAIR:-}" != "1" ] && [ "${MAIPAI_FROM_KEEPER:-}" != "1" ]; then
       launchctl bootout system "$KEEPER_PLIST_PATH" 2>/dev/null || true
       launchctl bootstrap system "$KEEPER_PLIST_PATH" 2>/dev/null || log "The Home keeper did not start. It starts at the next restart."
     fi
@@ -3851,6 +3851,8 @@ main() {
       || die "the source for ${tag} cannot be installed by this installer. Nothing was changed."
     # From here a failure can leave files half replaced, so the exit handler must not say none were.
     INSTALL_STAGE="replaced"
+    # The keeper reads this after an update from the Updates page: from here a failure has to be rolled back.
+    : > "${install_root}/.upgrade-replaced"
     # rsync --delete so a file the new release removed also disappears
     # here (a plain cp -a only ever adds/overwrites) - but data/,
     # backups/, received-backups/ (lib/paths.ts's own layout, all three
@@ -3864,7 +3866,7 @@ main() {
       --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/upgrade-backups \
       --exclude=/node_modules --exclude=/backend/node_modules --exclude=/frontend/node_modules --exclude=/.deps-hash \
       --exclude=/.installed-tag --exclude=/.previous-tag --exclude=/.migrations-started --exclude=/.stack-port-base --exclude=/.port-chosen --exclude=/.install-user \
-      --exclude=/.install.lock --exclude=/known-good.jsonl --exclude=/.keeper \
+      --exclude=/.install.lock --exclude=/.upgrade-replaced --exclude=/known-good.jsonl --exclude=/.keeper \
       "${install_root}.new/" "${install_root}/"
     rm -rf "${install_root}.new"
     INSTALL_STAGE="replaced"
