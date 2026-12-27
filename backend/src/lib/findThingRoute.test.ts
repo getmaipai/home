@@ -8,7 +8,7 @@ import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { addDeviceCapability } from "@/lib/devices";
 import { storeRobotCredential } from "@/lib/robotCredentials";
-import { __setCaptionForTests, __setLookForTests, filterNameableNames, setFaceHooks } from "@/lib/robotVision";
+import { __setCaptionForTests, __setLookForTests, filterNameableNames, sceneFor, setFaceHooks, tellableFaces } from "@/lib/robotVision";
 import { describesFaces, enrolledFaces, recognizeFaces, remembersUnnamed, speakingFrame, stillNameable } from "@/lib/robotFaces";
 import { __setPicturedForTests } from "@/lib/picturedRegions";
 import { noteFinishedSurvey } from "@/lib/placeRoom";
@@ -84,7 +84,7 @@ test("find is unavailable when robot vision is none", async () => {
 
 
 test("vision returns Mind observations only when mind=1 on an accepted scene", async () => {
-  const { deviceId, robot } = await setup();
+  const { person, deviceId, robot } = await setup();
   noteFinishedSurvey({ deviceId, verdict: "known", placeId: "place-mind-test", placeName: "Kitchen", seenAgain: 1, added: 0, dropped: 0, survey: { views: [], things: [] } });
   __setLookForTests(async () => ({ objects: [{ label: "mug", count: 2, score: .9, uncertain: false, box: [.1, .2, .3, .4] }], scene: { light: "bright", tags: [], colours: [] }, cost: { ms: 1, tier: "fast" } }));
   __setCaptionForTests(async () => "A mug.");
@@ -101,7 +101,13 @@ test("vision returns Mind observations only when mind=1 on an accepted scene", a
   const on = await robot.postBytes("/api/devices/me/vision?purpose=scene&mind=1", jpeg, "image/jpeg");
   expect(on.status).toBe(200);
   expect(await on.json()).toMatchObject({ seen: { objects: [{ label: "mug", count: 2, uncertain: false, box: [.1, .2, .3, .4] }], names: ["Ari"], unknown: 2, room: "Kitchen" } });
+  // A second picture this soon is refused as too fast, so the two refusals are checked on the scene the first one left.
+  const scene = sceneFor(deviceId)!;
+  expect(setValue(person, `device:${deviceId}`, "robot.camera.watch_level", "off").ok).toBe(true);
+  expect(tellableFaces(deviceId, scene)).toEqual({ names: [], unknown: 0 });
+  expect(setValue(person, `device:${deviceId}`, "robot.camera.watch_level", "identify").ok).toBe(true);
   liveNameable = false;
+  expect(tellableFaces(deviceId, scene)).toEqual({ names: [], unknown: 2 });
   setFaceHooks({ enrolled: enrolledFaces, remembers: remembersUnnamed, describes: describesFaces, recognize: recognizeFaces, stillNameable, speaking: speakingFrame });
   __setPicturedForTests(null);
   __setLookForTests(null);

@@ -19,7 +19,7 @@ import { getClientIp, throttleCheck } from "@/lib/secretThrottle";
 import { tryConsume } from "@/lib/rateLimiter";
 import { randomSuffix } from "@/lib/id";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
-import { acceptFrame, acceptSpeakingFrame, isJpeg, MAX_FRAME_BYTES, nameableFaces, robotVisionMode } from "@/lib/robotVision";
+import { acceptFrame, acceptSpeakingFrame, isJpeg, MAX_FRAME_BYTES, robotVisionMode, tellableFaces } from "@/lib/robotVision";
 import { currentPlace } from "@/lib/placeRoom";
 import { deliver } from "@/lib/findAim";
 import { clearSharedLook, noteSharedLook, sharedLookLine } from "@/lib/perception/sharedLook";
@@ -915,10 +915,12 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   const base = { ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000), person };
   if (query.mind !== "1") return c.json(base, 200);
   const place = currentPlace(deviceId);
+  const faces = tellableFaces(deviceId, outcome.scene);
   const seen = {
-    objects: (outcome.scene.look?.objects ?? []).slice(0, 30).map(({ label, count, uncertain, box }) => ({ label, count, uncertain, ...(box ? { box } : {}) })),
-    names: nameableFaces(outcome.scene).map((entry) => entry.name),
-    unknown: outcome.scene.faces?.unknown ?? 0,
+    // Only what was in this picture: the scene also remembers older objects, whose boxes would be drawn in the wrong place.
+    objects: (outcome.scene.look?.objects ?? []).filter((object) => object.lastSeen === outcome.scene.at).slice(0, 30).map(({ label, count, uncertain, box }) => ({ label, count, uncertain, ...(box ? { box } : {}) })),
+    names: faces.names.map((entry) => entry.name),
+    unknown: faces.unknown,
     room: place?.name ?? null,
   };
   return c.json({ ...base, seen }, 200);

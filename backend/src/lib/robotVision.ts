@@ -578,6 +578,12 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   return lines.join("\n");
 }
 
+/** The faces that may be told for this robot, to its turns and its Mind view alike: nothing while camera watching is off. */
+export function tellableFaces(deviceId: string, scene: RobotScene): { names: SceneFaces["names"]; unknown: number } {
+  if (getDeviceSettingValue(deviceId, "robot.camera.watch_level") === "off" || !scene.faces) return { names: [], unknown: 0 };
+  return { names: nameableFaces(scene), unknown: scene.faces.unknown };
+}
+
 /** The recognized people still allowed to be named: the same live-print check for the scene context line and the Mind view. */
 export function nameableFaces(scene: RobotScene): SceneFaces["names"] {
   return faceHooks ? filterNameableNames(scene.faces?.names ?? [], (personId) => faceHooks!.stillNameable(personId)) : [];

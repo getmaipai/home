@@ -10,8 +10,9 @@ words, and the place memory rule that no route returns labels. It supersedes not
 | Limit | How |
 |---|---|
 | Admin only | the page opens on the dashboard's own computer or with its settings token, on the home network; these are not Home accounts |
+| Face watching off | that robot's replies carry no names and no face count |
 | Only the robot it concerns | Home sends to that robot's own session and to nothing else |
-| Only while watched | names, objects and room are added to a picture's reply only when the robot asks, which it does only while the page is open |
+| Only while watched | names, objects and room are added to a picture's reply only when the robot asks, which its software does only while the page is open |
 | Live only | held in memory on the robot and in the page; never written to disk, a log, a stat or a backup, never sent off the home network |
 | Everyone heard | words and names include a child's: the owner asked for the admin to see what the robot heard |
 
