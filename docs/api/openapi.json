@@ -62648,6 +62648,16 @@
                         "default": null,
                         "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
                       },
+                      "shared_with": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^person-[a-z0-9]{6,}$"
+                        },
+                        "maxItems": 50,
+                        "default": [],
+                        "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
+                      },
                       "kind": {
                         "type": "string",
                         "enum": [
@@ -63040,6 +63050,16 @@
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
                     },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -63327,6 +63347,16 @@
                       ],
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
+                    },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
                     },
                     "kind": {
                       "type": "string",
@@ -63717,6 +63747,16 @@
                       ],
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
+                    },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
                     },
                     "kind": {
                       "type": "string",
@@ -64109,6 +64149,16 @@
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
                     },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -64439,6 +64489,16 @@
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
                     },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -64744,6 +64804,16 @@
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
                     },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -65032,6 +65102,16 @@
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
                     },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -65319,6 +65399,16 @@
                       ],
                       "default": null,
                       "description": "Required when scope is person; null for household scope. Same field and same rule as Entity and MemoryRecord. Enforced in validate.ts."
+                    },
+                    "shared_with": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9]{6,}$"
+                      },
+                      "maxItems": 50,
+                      "default": [],
+                      "description": "HOUSEHOLD-02: the other people who may view, add, tick and edit items. Only on a person-scoped custom list, never naming its owner (validate.ts). Only the owner changes this, renames or deletes the list."
                     },
                     "kind": {
                       "type": "string",
