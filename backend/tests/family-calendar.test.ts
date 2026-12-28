@@ -1,7 +1,8 @@
 // FAMILY-CAL-01: only the person writes their sharing switch, and the endpoint is for their own sign-in only.
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
+import * as turnNext from "@/lib/turnMachine/turnNext";
 import { resetDb } from "./reset-db";
 import { db } from "@/db";
 import { devices, people, sessions } from "@/db/schema";
@@ -111,4 +112,28 @@ test("the switch has one page, Account > Calendar, and only for someone the cale
   expect(placeSetting(key, settingsViewerFor(child))).toBeUndefined();
   setHouseholdSettingValue("tools.calendar.roles", "everyone_known");
   expect(placeSetting(key, settingsViewerFor(child))).toMatchObject({ section: "account", page: "calendar" });
+});
+
+test("a paired device's written chat turn is marked as one, so chat never gives it the household view", async () => {
+  const { client, owner } = await household();
+  const now = new Date().toISOString();
+  db.insert(devices).values({ id: "device-tab", kind: "tablet", name: "Kitchen", personId: owner.id, createdAt: now, updatedAt: now, hlc: "1:0:test" }).run();
+  const seen: Array<{ pairedDevice?: boolean; deviceId?: string }> = [];
+  const stop = async (...args: unknown[]) => { seen.push(args[3] as { pairedDevice?: boolean; deviceId?: string }); throw new Error("stop here"); };
+  const spies = [spyOn(turnNext, "runTurnNext").mockImplementation(stop as never), spyOn(turnNext, "runTurnNextStream").mockImplementation(stop as never)];
+  try {
+    const say = async () => {
+      await client.post("/api/turn", { text: "When is everyone free Saturday" });
+      await client.post("/api/turn/stream", { text: "When is everyone free Saturday" });
+    };
+    await say();
+    db.update(sessions).set({ deviceId: "device-tab" }).where(eq(sessions.personId, owner.id)).run();
+    const { __clearSessionCacheForTests } = await import("@/middleware/auth");
+    __clearSessionCacheForTests();
+    await say();
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+  }
+  expect(seen.map((opts) => opts.pairedDevice === true)).toEqual([false, false, true, true]);
+  expect(seen.every((opts) => opts.deviceId === undefined)).toBe(true);
 });

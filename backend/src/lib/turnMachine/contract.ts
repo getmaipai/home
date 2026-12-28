@@ -225,6 +225,8 @@ export interface TurnState {
   conversationTaint?: RunTaint;
   answerVia?: import("@/wire").AnsweredBy["via"];
   deviceId?: string;
+  /** FAMILY-CAL-01: the turn came from a paired device's session (any kind, not only a robot), which may be shared. */
+  pairedDevice?: boolean;
   actor: PersonRow;
   surface: Surface;
   /** Current paired robot name; only used to replace the identity line on robot turns. */

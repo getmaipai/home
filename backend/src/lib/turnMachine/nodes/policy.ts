@@ -881,7 +881,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     // so an allowed call is never confirmed twice here.
     if (call.tool === CALENDAR_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
-      const proposal: ActionProposal = { kind: args.action === "list" ? "read_only" : "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      const proposal: ActionProposal = { kind: args.action === "list" || args.action === "family_free" ? "read_only" : "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       if (!state.calendarAllowed) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });

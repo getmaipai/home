@@ -2,23 +2,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { FAMILY_FREE_MAX_DAYS, familyDays, familyFree } from "@/lib/accounts/familyFree";
+import { FAMILY_UNAVAILABLE_SENTENCE as UNAVAILABLE, FAMILY_WINDOW_SENTENCE, familyFree, familyWindow } from "@/lib/accounts/familyFree";
 
 export const familyCalendarRoutes = apiRouter();
-
-const UNAVAILABLE = "Family free time is not available here. Open it from your own sign-in on your own browser.";
-
-const DAYS_AHEAD = 90;
-
-/** True when every day is between today (hub time) and DAYS_AHEAD from it. */
-function inWindow(days: string[]): boolean {
-  const day = (offset: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + offset);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
-  return days[0]! >= day(0) && days[days.length - 1]! <= day(DAYS_AHEAD);
-}
 
 const Slot = z.object({ start: z.string().describe("Local start, YYYY-MM-DDTHH:MM"), end: z.string().describe("Local end, YYYY-MM-DDTHH:MM") });
 const Named = z.object({ personId: z.string(), name: z.string() });
@@ -46,9 +32,8 @@ familyCalendarRoutes.openapi(freeRoute, async (c) => {
   // A robot or any paired device may sit in a shared room, so it never gets the household view.
   if (c.get("deviceId")) return c.json({ error: UNAVAILABLE }, 403);
   const { from, to } = c.req.valid("query");
-  const days = familyDays(from, to);
-  // Planning only: nobody walks back through another person's past, or far ahead.
-  if (!days || !inWindow(days)) return c.json({ error: `Choose days from today up to ${DAYS_AHEAD} days ahead, at most ${FAMILY_FREE_MAX_DAYS} at once, written like 2027-01-31.` }, 400);
+  const days = familyWindow(from, to);
+  if (!days) return c.json({ error: FAMILY_WINDOW_SENTENCE }, 400);
   const result = await familyFree(c.get("person"), days);
   if (!result) return c.json({ error: UNAVAILABLE }, 403);
   // Counts only, naming nobody (rule 6a).

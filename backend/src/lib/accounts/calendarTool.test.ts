@@ -2,7 +2,8 @@
 // CalendarSession and the real linked-account store. The canary is the account secret; it must never reach an
 // outcome, an audit row or a stub.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { setValue } from "@/lib/settings";
 import { db } from "@/db";
 import { linkedAccounts, memoryRecords, people } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
@@ -173,7 +174,7 @@ test("the spec stays under 1000 characters and drops write actions without canWr
   expect(json).not.toContain("$ref");
   expect(JSON.stringify(calendarToolSpec({ canWrite: false, calendars: [] })).length).toBeLessThan(1000);
   const readOnly = calendarToolSpec({ canWrite: false, calendars: [] }) as { args: { properties: { action: { enum: string[] } } } };
-  expect(readOnly.args.properties.action.enum).toEqual(["list"]);
+  expect(readOnly.args.properties.action.enum).toEqual(["list", "family_free"]);
   const two = calendarToolSpec({ canWrite: true, calendars: [{ id: "cal-1", label: "Personal" }, { id: "cal-2", label: "Family" }] }) as { args: { properties: { calendar?: { enum: string[] } } } };
   expect(two.args.properties.calendar?.enum).toEqual(["cal-1", "cal-2"]);
   expect((full as unknown as { args: { properties: { calendar?: unknown } } }).args.properties.calendar).toBeUndefined();
@@ -391,4 +392,76 @@ test("birthdays use the listed window's year, not the birth year, across new yea
   expect(await listed("2026-12-20", "2027-01-10")).toEqual(["Full birthday 2026-12-25", "January birthday 2027-01-05"]);
   expect(await listed("2027-02-20", "2027-03-05")).toEqual(["Leap birthday 2027-02-28"]);
   expect(await listed("2028-02-20", "2028-03-05")).toEqual(["Leap birthday 2028-02-29"]);
+});
+
+// FAMILY-CAL-01 slice 2: the chat answer to "when is everyone free", from the screen's merge and switch.
+function sharing(name: string): { id: string; role: string } {
+  const who = person("adult");
+  db.update(people).set({ displayName: name }).where(eq(people.id, who.id)).run();
+  link(who.id);
+  const row = db.select().from(people).where(eq(people.id, who.id)).get()!;
+  expect(setValue(row, `person:${who.id}`, "calendar.share_free_busy", true).ok).toBe(true);
+  return who;
+}
+const familyFakes = (byPerson: Record<string, CalendarEvent[]>, opened: string[] = []) => ({
+  openSession: async (member: { id: string }) => {
+    opened.push(member.id);
+    const mine = byPerson[member.id];
+    return { ...fakeSession().session, list: async () => { if (!mine) throw new Error("provider said: Clinic visit"); return mine; } };
+  },
+});
+const clinic: CalendarEvent = { id: "e1", calendar: "cal-1", title: "Clinic visit", location: "12 Hidden Lane", start: "2026-12-12T09:00:00", end: "2026-12-12T11:00:00", allDay: false, readOnly: false, uid: "uid-1" };
+const NOW = () => new Date("2026-12-10T12:00:00");
+const ask = (actor: { id: string; role: string }, over: Partial<NonNullable<Parameters<typeof runCalendarTool>[0]["deps"]>> = {}, args: Record<string, unknown> = {}) =>
+  invoke({ actor, args: { action: "family_free", from: "2026-12-12", ...args }, deps: { now: NOW, audit: (row) => { audits.push(row as unknown as Record<string, unknown>); }, openSession: () => Promise.reject(new Error("the speaker's own account is not opened")), ...over } }).promise;
+
+test("family_free answers with shared free time, names and Could not check, never an event", async () => {
+  const sage = sharing("Sage");
+  const nova = sharing("Nova");
+  const bruno = sharing("Bruno");
+  const quiet = person("adult");
+  db.update(people).set({ displayName: "Willow" }).where(eq(people.id, quiet.id)).run();
+  link(quiet.id);
+  const opened: string[] = [];
+  const { outcome } = await ask(sage, { family: familyFakes({ [sage.id]: [clinic], [nova.id]: [] }, opened) });
+  const text = textOf(outcome);
+  expect(outcome.status).toBe("succeeded");
+  expect(text).toContain("Sat 2026-12-12, everyone free: 08:00-09:00, 11:00-20:00");
+  expect(text).toContain("Could not check: Bruno");
+  expect(text).toContain("Main calendar only for Google and Outlook.");
+  expect(opened).not.toContain(quiet.id);
+  const data = outcome.result?.data as { basedOn: string[]; couldNotCheck: string[]; taint: unknown };
+  expect([...data.basedOn].sort()).toEqual(["Nova", "Sage"]);
+  expect(data.couldNotCheck).toEqual(["Bruno"]);
+  expect(data.taint).toBeTruthy();
+  const all = JSON.stringify(outcome) + logs.join(" ") + JSON.stringify(audits);
+  for (const hidden of ["Clinic", "Hidden Lane", "Willow", quiet.id, nova.id, bruno.id]) expect(all).not.toContain(hidden);
+});
+
+test("family_free is refused on a paired device and on spoken or robot turns, reading nobody", async () => {
+  const sage = sharing("Sage");
+  const opened: string[] = [];
+  const family = familyFakes({ [sage.id]: [] }, opened);
+  const written = { surface: "chat", surfaceClass: "written", spoken: false, pairedDevice: false };
+  for (const turn of [{ ...written, pairedDevice: true }, { ...written, spoken: true }, { ...written, surface: "robot" }, { ...written, surfaceClass: "spoken" }]) {
+    const { outcome } = await ask(sage, { family, turn });
+    expect(outcome.status).toBe("rejected");
+  }
+  expect(opened).toEqual([]);
+});
+
+test("family_free keeps the screen's 90-day window and counts against the query budget", async () => {
+  const sage = sharing("Sage");
+  for (const from of ["2026-12-09", "2027-03-11"]) {
+    const { outcome } = await ask(sage, { family: familyFakes({}) }, { from });
+    expect(textOf(outcome) + JSON.stringify(outcome)).toContain("Choose days from today up to 90 days ahead");
+  }
+  const run = {};
+  calendarBudgetFor(run).queries = CALENDAR_BUDGET.queries;
+  const spent = await invoke({ actor: sage, args: { action: "family_free" }, run }).promise;
+  expect(spent.outcome.status).toBe("failed");
+});
+
+test("the spec drops family_free on a paired device", () => {
+  expect(JSON.stringify(calendarToolSpec({ canWrite: true, calendars: [], familyFree: false }))).not.toContain("family_free");
 });

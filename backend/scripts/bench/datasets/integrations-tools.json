@@ -175,6 +175,27 @@
       "tool": "storage",
       "action": "disks",
       "split": "dev"
+    },
+    {
+      "id": "fc-01",
+      "utterance": "When is everyone free Saturday",
+      "tool": "calendar",
+      "action": "family_free",
+      "split": "dev"
+    },
+    {
+      "id": "fc-02",
+      "utterance": "Is there a time this weekend when we're all free",
+      "tool": "calendar",
+      "action": "family_free",
+      "split": "heldout"
+    },
+    {
+      "id": "fc-03",
+      "utterance": "Sage, find an evening next week when the whole family is free",
+      "tool": "calendar",
+      "action": "family_free",
+      "split": "dev"
     }
   ]
 }

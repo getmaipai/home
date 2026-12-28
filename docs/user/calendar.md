@@ -11,3 +11,5 @@ The Family calendar app shows when family members are free, from 8 AM to 8 PM. I
 To share your own busy times, open Settings, then Account, then Calendar, and turn on "Share when I'm busy with family". Sharing is off until you turn it on. Only you can change it.
 
 If the app says "Could not check" next to a name, Home could not read every calendar that person linked. Ask them to open their connected accounts and link the calendar again. With Google or Outlook, only the main calendar counts.
+
+You can also ask in chat, for example "When is everyone free Saturday?" The answer uses the same sharing switch and gives free times only. It works when you have a calendar linked, from your own browser. It does not work by voice or on a paired device.
