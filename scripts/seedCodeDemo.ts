@@ -330,6 +330,17 @@ export function demoCheckpointSandbox(root: string): { exec: (i: { argv: string[
   })() };
 }
 
+// The few hub library calls seedCodeChangesDemo makes. The modules are loaded by a built path on purpose: a literal import would pull the whole backend into the scripts
+// typecheck (scripts/tsconfig.json), which checks it against the browser's library types and fails.
+type HubLibs = {
+  db: { db: { select(): { from(table: unknown): { all(): { id: string }[] } } } };
+  schema: { people: unknown };
+  store: { upsertPullRequest(person: { id: string }, value: Record<string, unknown>): unknown };
+  watch: { partFor(row: unknown, headSha: string, state: string, stage: string, items: unknown): unknown };
+  transcript: { listCodingMessages(personId: string, sessionId: string): { parts: { type: string }[] }[]; appendCodingMessage(value: { sessionId: string; personId: string; role: "system"; parts: unknown[] }): unknown };
+  checkpoints: { listCheckpoints(sessionId: string): unknown[]; bindCheckpointSeam(sandbox: unknown, gateway: () => null): void; recordTurnCheckpoint(sessionId: string, personId: string, turnKey: string): Promise<unknown> };
+};
+
 /** Sage's two sessions for the pull request and rewind screens, written through the hub's own stores so the shapes cannot drift: one session with a stored pull request and a checks card
  * (one passed, one failed, one running), and one hub session whose folder is a real git repository with two turn checkpoints. Dev seed only; a second run changes nothing. The checkpoint
  * seam stays bound to the demo folder afterwards, so run it in the seeding process, not inside a serving hub. */
@@ -339,9 +350,10 @@ export async function seedCodeChangesDemo(db: Database, personId: string, dataDi
   if (!codingRoot) return;
   // The hub's libraries open the hub database named by the environment; the seeding process names this data folder before it loads them.
   process.env.MAIPAI_DATA_DIR ||= resolve(dataDir);
+  const load = <T>(name: string) => import(`../backend/src/${name}`) as Promise<T>;
   const [{ db: hub }, { people }, store, watch, transcript, checkpoints] = await Promise.all([
-    import("../backend/src/db"), import("../backend/src/db/schema"), import("../backend/src/lib/codingPullRequestStore"),
-    import("../backend/src/lib/codingChecksWatch"), import("../backend/src/lib/codingTranscript"), import("../backend/src/lib/codingCheckpoints"),
+    load<HubLibs["db"]>("db"), load<HubLibs["schema"]>("db/schema"), load<HubLibs["store"]>("lib/codingPullRequestStore"),
+    load<HubLibs["watch"]>("lib/codingChecksWatch"), load<HubLibs["transcript"]>("lib/codingTranscript"), load<HubLibs["checkpoints"]>("lib/codingCheckpoints"),
   ]);
   const person = hub.select().from(people).all().find((p) => p.id === personId);
   if (!person) return;
@@ -356,7 +368,7 @@ export async function seedCodeChangesDemo(db: Database, personId: string, dataDi
     { name: "Lint", state: "failing" as const, link: "https://example.com/bramble/notes/runs/1", detail: { title: "Lint found 2 problems", summary: "src/tags/TagsScreen.tsx has an unused import and a missing key.", annotations: [] } },
     { name: "Build", state: "pending" as const, link: null },
   ];
-  const row = store.upsertPullRequest(person as never, { sessionId: PR_SESSION, connectionId: "gconn-demo", hostKind: "github", number: 42, url: PR_URL, draft: false, state: "open", headSha: PR_HEAD,
+  const row = store.upsertPullRequest(person, { sessionId: PR_SESSION, connectionId: "gconn-demo", hostKind: "github", number: 42, url: PR_URL, draft: false, state: "open", headSha: PR_HEAD,
     checks: { state: "failing", items: items.map((i) => ({ name: i.name, state: i.state, ...(i.link ? { link: i.link } : {}) })) }, checkedAt: new Date(now).toISOString() });
   const written = transcript.listCodingMessages(personId, PR_SESSION).some((m) => m.parts.some((p) => p.type === "checks"));
   if (!written) transcript.appendCodingMessage({ sessionId: PR_SESSION, personId, role: "system", parts: [watch.partFor(row, PR_HEAD, "failing", "waiting", items)] });
