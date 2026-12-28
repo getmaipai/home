@@ -1032,6 +1032,11 @@ msgid "{n, plural, one {# minute} other {# minutes}}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeThreadParts.tsx:42
+msgid "{n} commands failed"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/statusHistoryFormat.ts:10
 #: src/shell/pages/status/statusHistoryFormat.ts:36
 msgid "{n} h"
@@ -1054,6 +1059,11 @@ msgstr ""
 #: src/shell/pages/MusicSongDetails.tsx:171
 #: src/shell/pages/MusicSongDetails.tsx:171
 msgid "{n} seconds"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeThreadParts.tsx:43
+msgid "{n} steps failed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1640,7 +1650,7 @@ msgid "{start} to {end}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:275
+#: src/apps/code/CodeThread.tsx:282
 msgid "{steps} steps"
 msgstr ""
 
@@ -1736,7 +1746,7 @@ msgid "{title}: {size} to {to}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:919
+#: src/apps/chat/chatThreadSlots.tsx:923
 msgid "{tokens} tokens"
 msgstr ""
 
@@ -1912,7 +1922,7 @@ msgid "settings.attention.robots.one"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:275
+#: src/apps/code/CodeThread.tsx:282
 msgid "1 step"
 msgstr ""
 
@@ -2128,6 +2138,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1085
 msgid "setting.generation.video_quality.option.detailed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeThreadParts.tsx:42
+msgid "A command failed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2397,7 +2412,7 @@ msgid "setting.home.access_token.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:251
+#: src/apps/code/CodeThread.tsx:258
 msgid "A look, when you can"
 msgstr ""
 
@@ -2624,6 +2639,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:441
 msgid "setting.companion.speech_rate.tutor.option.light"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeThreadParts.tsx:43
+msgid "A step failed"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3287,7 +3307,7 @@ msgid "Add to household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:87
+#: src/apps/code/codeThreadParts.tsx:115
 msgid "Add to project"
 msgstr ""
 
@@ -3343,7 +3363,7 @@ msgid "Added by {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:87
+#: src/apps/code/codeThreadParts.tsx:115
 msgid "Added to project"
 msgstr ""
 
@@ -4852,13 +4872,13 @@ msgid "Archived"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1700
-#: src/shell/pages/ChatPage.tsx:1708
+#: src/shell/pages/ChatPage.tsx:1701
+#: src/shell/pages/ChatPage.tsx:1709
 msgid "Archived ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1711
+#: src/shell/pages/ChatPage.tsx:1712
 msgid "Archived chats"
 msgstr ""
 
@@ -5043,7 +5063,7 @@ msgid "Asking"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1906
+#: src/shell/pages/ChatPage.tsx:1911
 msgid "Asking the bare model…"
 msgstr ""
 
@@ -5363,7 +5383,7 @@ msgid "Back to robots"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:197
+#: src/apps/code/SessionView.tsx:199
 msgid "Back to sessions"
 msgstr ""
 
@@ -5511,13 +5531,13 @@ msgid "Bands could not be loaded. Open this page again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2086
+#: src/shell/pages/ChatPage.tsx:2091
 msgid "Bare mode is on"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:963
-#: src/shell/pages/ChatPage.tsx:1904
+#: src/apps/chat/chatThreadSlots.tsx:967
+#: src/shell/pages/ChatPage.tsx:1909
 msgid "Bare model"
 msgstr ""
 
@@ -6030,7 +6050,7 @@ msgid "Brain"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:351
+#: src/apps/code/CodeThread.tsx:364
 msgid "Branch {branch}"
 msgstr ""
 
@@ -6412,8 +6432,8 @@ msgstr ""
 #: src/shell/components/DataTableRowActions.tsx:53
 #: src/shell/pages/ActivityPage.tsx:251
 #: src/shell/pages/ActivityPage.tsx:276
-#: src/shell/pages/ChatPage.tsx:1959
-#: src/shell/pages/ChatPage.tsx:1975
+#: src/shell/pages/ChatPage.tsx:1964
+#: src/shell/pages/ChatPage.tsx:1980
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
 #: src/shell/pages/companionFlow/PackSection.tsx:199
 #: src/shell/pages/CompanionsPage.tsx:198
@@ -6785,7 +6805,7 @@ msgid "Changed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:27
+#: src/apps/code/codeThreadParts.tsx:29
 msgid "Changed {path}"
 msgstr ""
 
@@ -6816,7 +6836,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:43
-#: src/apps/code/SessionView.tsx:234
+#: src/apps/code/SessionView.tsx:236
 #: src/apps/code/useCodingPanel.tsx:32
 msgid "Changes"
 msgstr ""
@@ -6919,13 +6939,13 @@ msgid "setting.tts.voice_id.option_label.charles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:237
+#: src/apps/code/SessionView.tsx:239
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/AmbientCompanionPane.tsx:395
 #: src/shell/coreLabels.ts:8
 #: src/shell/pageHeaderTitle.tsx:98
-#: src/shell/pages/ChatPage.tsx:2034
+#: src/shell/pages/ChatPage.tsx:2039
 #: src/shell/pages/CompanionsPage.tsx:173
 #: src/shell/pages/CompanionsPage.tsx:179
 #: src/shell/pages/CompanionsPage.tsx:184
@@ -7129,8 +7149,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:305
 #: src/apps/chat/chatHeaderBar.tsx:309
-#: src/shell/pages/ChatPage.tsx:1765
-#: src/shell/pages/ChatPage.tsx:1765
+#: src/shell/pages/ChatPage.tsx:1766
+#: src/shell/pages/ChatPage.tsx:1766
 msgid "Chat settings"
 msgstr ""
 
@@ -8287,7 +8307,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:217
-#: src/apps/code/codeThreadParts.tsx:137
+#: src/apps/code/codeThreadParts.tsx:186
 msgid "Claude Code"
 msgstr ""
 
@@ -8297,7 +8317,7 @@ msgid "Claude Code · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:138
+#: src/apps/code/codeThreadParts.tsx:187
 msgid "Claude Code helper"
 msgstr ""
 
@@ -8518,7 +8538,7 @@ msgid "Clone settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:225
+#: src/apps/code/SessionView.tsx:227
 #: src/apps/scheduled/PersonalWatchRows.tsx:101
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
@@ -8526,7 +8546,7 @@ msgstr ""
 #: src/shell/AmbientCompanionPane.tsx:311
 #: src/shell/AmbientCompanionPane.tsx:313
 #: src/shell/chatSearch/ChatFindInSession.tsx:35
-#: src/shell/pages/ChatPage.tsx:2002
+#: src/shell/pages/ChatPage.tsx:2007
 #: src/shell/pages/MusicSongDetails.tsx:128
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
@@ -8617,7 +8637,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:218
-#: src/apps/code/codeThreadParts.tsx:136
+#: src/apps/code/codeThreadParts.tsx:185
 msgid "Codex"
 msgstr ""
 
@@ -8933,7 +8953,7 @@ msgid "Compact conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:532
+#: src/apps/code/CodeThread.tsx:545
 msgid "Compacting this conversation."
 msgstr ""
 
@@ -8948,7 +8968,7 @@ msgid "setting.news.default_topics.teen.option.business"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:316
+#: src/apps/code/CodeThread.tsx:323
 #: src/apps/library/appPresentation.ts:9
 #: src/apps/settings/RobotCompanionChoices.tsx:66
 #: src/apps/settings/RobotCompanionChoices.tsx:75
@@ -9023,7 +9043,7 @@ msgid "Compare"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2228
+#: src/shell/pages/ChatPage.tsx:2235
 msgid "Compare with the bare model"
 msgstr ""
 
@@ -9410,7 +9430,7 @@ msgid "Conversation actions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:278
+#: src/apps/code/CodeThread.tsx:285
 msgid "Conversation compacted"
 msgstr ""
 
@@ -9431,8 +9451,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:394
-#: src/shell/pages/ChatPage.tsx:1771
-#: src/shell/pages/ChatPage.tsx:2196
+#: src/shell/pages/ChatPage.tsx:1772
+#: src/shell/pages/ChatPage.tsx:2203
 msgid "Conversations"
 msgstr ""
 
@@ -9491,7 +9511,7 @@ msgid "setting.coding.transcript_shadow.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2001
+#: src/shell/pages/ChatPage.tsx:2006
 #: src/shell/pages/TurnErrorDetails.tsx:94
 msgid "Copy details"
 msgstr ""
@@ -9809,7 +9829,7 @@ msgid "Could not continue this side chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1797
+#: src/shell/pages/ChatPage.tsx:1798
 #: src/shell/pages/MicTestPage.tsx:50
 msgid "Could not copy. Select the text instead."
 msgstr ""
@@ -9832,7 +9852,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatProjects.tsx:91
 #: src/apps/chat/chatProjects.tsx:173
-#: src/shell/pages/ChatPage.tsx:1375
+#: src/shell/pages/ChatPage.tsx:1376
 #: src/shell/pages/ProjectsPage.tsx:132
 msgid "Could not delete that project. Try again."
 msgstr ""
@@ -9893,7 +9913,7 @@ msgid "Could not delete this chat. It is back in your list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1070
+#: src/shell/pages/ChatPage.tsx:1071
 msgid "Could not delete this chat. Try again."
 msgstr ""
 
@@ -10571,7 +10591,7 @@ msgid "Could not open this app. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:197
+#: src/apps/code/SessionView.tsx:199
 msgid "Could not open this session. Try again."
 msgstr ""
 
@@ -10731,7 +10751,7 @@ msgid "Could not rename the tracker."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1062
+#: src/shell/pages/ChatPage.tsx:1063
 msgid "Could not rename this chat. Try again."
 msgstr ""
 
@@ -10776,7 +10796,7 @@ msgid "Could not restore this chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:270
+#: src/apps/code/SessionView.tsx:272
 msgid "Could not resume. Try again."
 msgstr ""
 
@@ -10786,7 +10806,7 @@ msgid "Could not retry this session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:261
+#: src/apps/code/SessionView.tsx:262
 msgid "Could not retry. Try again."
 msgstr ""
 
@@ -10966,9 +10986,9 @@ msgid "Could not save the watch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:364
-#: src/shell/pages/ChatPage.tsx:404
-#: src/shell/pages/ChatPage.tsx:558
+#: src/shell/pages/ChatPage.tsx:365
+#: src/shell/pages/ChatPage.tsx:405
+#: src/shell/pages/ChatPage.tsx:559
 msgid "Could not save this chat's settings. Try again."
 msgstr ""
 
@@ -11055,7 +11075,7 @@ msgid "Could not search your network for a robot."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:267
+#: src/apps/code/SessionView.tsx:269
 msgid "Could not send that message now. Try again."
 msgstr ""
 
@@ -11071,7 +11091,7 @@ msgid "Could not send that to {name}. Check that it is switched on, then try aga
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:255
+#: src/apps/code/SessionView.tsx:195
 msgid "Could not send that. Try again."
 msgstr ""
 
@@ -11081,7 +11101,8 @@ msgid "Could not send the Bark test."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:265
+#: src/apps/code/SessionView.tsx:266
+#: src/apps/code/SessionView.tsx:267
 msgid "Could not send your answer. Try again."
 msgstr ""
 
@@ -11191,8 +11212,8 @@ msgid "Could not stop the training. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:232
-#: src/apps/code/SessionView.tsx:256
+#: src/apps/code/SessionView.tsx:234
+#: src/apps/code/SessionView.tsx:257
 msgid "Could not stop. Try again."
 msgstr ""
 
@@ -11217,7 +11238,7 @@ msgid "Could not test the connection."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:233
+#: src/apps/code/SessionView.tsx:235
 msgid "Could not unarchive this session. Try again."
 msgstr ""
 
@@ -11243,8 +11264,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatProjects.tsx:102
-#: src/shell/pages/ChatPage.tsx:1356
-#: src/shell/pages/ChatPage.tsx:1366
+#: src/shell/pages/ChatPage.tsx:1357
+#: src/shell/pages/ChatPage.tsx:1367
 #: src/shell/pages/ProjectsPage.tsx:197
 msgid "Could not update that project. Try again."
 msgstr ""
@@ -12107,7 +12128,7 @@ msgid "Delete all samples"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1961
+#: src/shell/pages/ChatPage.tsx:1966
 msgid "Delete chat and {media}"
 msgstr ""
 
@@ -12185,7 +12206,7 @@ msgid "Delete this alarm?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1955
+#: src/shell/pages/ChatPage.tsx:1960
 msgid "Delete this chat?"
 msgstr ""
 
@@ -12314,7 +12335,7 @@ msgid "Describe it, pick a sound, press Make. Your songs, bands and albums stay 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1973
+#: src/shell/pages/ChatPage.tsx:1978
 msgid "Describe the changes to this {kind}"
 msgstr ""
 
@@ -12375,7 +12396,7 @@ msgid "Describe the task, for example: fix the failing test in the thermostat co
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1971
+#: src/shell/pages/ChatPage.tsx:1976
 msgid "Describe what you want changed. The original stays."
 msgstr ""
 
@@ -12442,12 +12463,12 @@ msgid "Details"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1797
+#: src/shell/pages/ChatPage.tsx:1798
 msgid "Details copied."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:280
+#: src/apps/code/CodeThread.tsx:287
 msgid "Details: {kind}"
 msgstr ""
 
@@ -12725,7 +12746,7 @@ msgid "Do not tell me about this again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2216
+#: src/shell/pages/ChatPage.tsx:2223
 #: src/shell/pages/FilesPage.tsx:205
 msgid "Document"
 msgstr ""
@@ -13873,7 +13894,7 @@ msgid "setting.synths.real_people.option.all"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2087
+#: src/shell/pages/ChatPage.tsx:2092
 msgid "Every reply in this conversation is the bare model - no persona, routing, packages, or quality guards."
 msgstr ""
 
@@ -14419,7 +14440,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:396
+#: src/apps/code/CodeThread.tsx:409
 #: src/apps/code/useCodingPanel.tsx:33
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
@@ -14431,7 +14452,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:396
+#: src/apps/code/CodeThread.tsx:409
 msgid "Files in {folder}"
 msgstr ""
 
@@ -14507,12 +14528,12 @@ msgid "Filter by speaker"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1698
+#: src/shell/pages/ChatPage.tsx:1699
 msgid "Filter coding chats"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1766
+#: src/shell/pages/ChatPage.tsx:1767
 msgid "Filter conversations"
 msgstr ""
 
@@ -15041,7 +15062,7 @@ msgid "For example: D minor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1973
+#: src/shell/pages/ChatPage.tsx:1978
 msgid "For example: make it night time, add a red hat"
 msgstr ""
 
@@ -16195,7 +16216,7 @@ msgid "setting.music.library_sort.option.creator"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1895
+#: src/shell/pages/ChatPage.tsx:1900
 msgid "Guard:"
 msgstr ""
 
@@ -16222,6 +16243,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:42
 msgid "Habit tracker"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeThreadParts.tsx:160
+msgid "Handed to {agent}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19194,6 +19220,11 @@ msgid "It replaces the current starting picture, and the animations made from th
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:84
+msgid "It runs in its workspace."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:18
 msgid "It should be back in a moment."
 msgstr ""
@@ -19369,7 +19400,7 @@ msgid "Keep"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1960
+#: src/shell/pages/ChatPage.tsx:1965
 msgid "Keep {media}"
 msgstr ""
 
@@ -19498,7 +19529,7 @@ msgid "Keep network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:225
+#: src/apps/code/SessionView.tsx:227
 msgid "Keep open"
 msgstr ""
 
@@ -20693,8 +20724,8 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:444
-#: src/apps/code/SessionView.tsx:242
+#: src/apps/code/CodeThread.tsx:457
+#: src/apps/code/SessionView.tsx:244
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:53
 #: src/shell/ChatWorkspaceControls.tsx:63
@@ -21737,8 +21768,8 @@ msgid "Local"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:316
-#: src/apps/code/codeThreadParts.tsx:135
+#: src/apps/code/CodeThread.tsx:323
+#: src/apps/code/codeThreadParts.tsx:184
 msgid "Local coder"
 msgstr ""
 
@@ -22187,7 +22218,7 @@ msgid "Made by this companion"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:90
+#: src/apps/code/codeThreadParts.tsx:118
 msgid "Made by your companion; it stays on this hub until you add or send it."
 msgstr ""
 
@@ -22593,7 +22624,7 @@ msgid "Make Inspired voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1976
+#: src/shell/pages/ChatPage.tsx:1981
 msgid "Make it"
 msgstr ""
 
@@ -23175,7 +23206,7 @@ msgid "setting.access.tier.max.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:243
+#: src/apps/code/SessionView.tsx:245
 #: src/shell/ChatWorkspaceControls.tsx:70
 msgid "Max from the next message"
 msgstr ""
@@ -23424,13 +23455,13 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:106
-#: src/apps/code/CodeThread.tsx:379
+#: src/apps/code/CodeThread.tsx:392
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:259
+#: src/apps/code/SessionView.tsx:260
 msgid "Message {n} is waiting"
 msgstr ""
 
@@ -23460,8 +23491,8 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:388
-#: src/apps/code/CodeThread.tsx:431
+#: src/apps/code/CodeThread.tsx:401
+#: src/apps/code/CodeThread.tsx:444
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -23510,7 +23541,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:313
-#: src/shell/pages/ChatPage.tsx:1989
+#: src/shell/pages/ChatPage.tsx:1994
 msgid "Microphone help"
 msgstr ""
 
@@ -23745,7 +23776,7 @@ msgid "area.Model per job"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1897
+#: src/shell/pages/ChatPage.tsx:1902
 msgid "Model:"
 msgstr ""
 
@@ -24545,7 +24576,7 @@ msgstr ""
 #: src/apps/projects/ProjectsPage.tsx:42
 #: src/apps/projects/projectWords.ts:11
 #: src/shell/companionWork.tsx:57
-#: src/shell/pages/ChatPage.tsx:1704
+#: src/shell/pages/ChatPage.tsx:1705
 #: src/shell/pages/CompanionsPage.tsx:346
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/CompanionsPage.tsx:349
@@ -24558,7 +24589,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionList.tsx:63
-#: src/shell/pages/ChatPage.tsx:1699
+#: src/shell/pages/ChatPage.tsx:1700
 msgid "Needs you ({count})"
 msgstr ""
 
@@ -24708,8 +24739,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:356
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
-#: src/shell/pages/ChatPage.tsx:1742
-#: src/shell/pages/ChatPage.tsx:1746
+#: src/shell/pages/ChatPage.tsx:1743
+#: src/shell/pages/ChatPage.tsx:1747
 #: src/shell/Routes.tsx:589
 msgid "New chat"
 msgstr ""
@@ -24720,8 +24751,8 @@ msgid "New Chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1713
-#: src/shell/pages/ChatPage.tsx:1747
+#: src/shell/pages/ChatPage.tsx:1714
+#: src/shell/pages/ChatPage.tsx:1748
 msgid "ui.New Chat"
 msgstr ""
 
@@ -24809,13 +24840,13 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:410
 #: src/apps/chat/chatHeaderBar.tsx:489
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:573
+#: src/apps/code/CodeThread.tsx:586
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
 #: src/apps/code/SessionList.tsx:90
-#: src/shell/pages/ChatPage.tsx:1703
-#: src/shell/pages/ChatPage.tsx:1766
+#: src/shell/pages/ChatPage.tsx:1704
+#: src/shell/pages/ChatPage.tsx:1767
 msgid "New session"
 msgstr ""
 
@@ -25108,7 +25139,7 @@ msgid "No apps yet, so Home closes nothing."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1727
+#: src/shell/pages/ChatPage.tsx:1728
 msgid "No archived coding chats."
 msgstr ""
 
@@ -25209,7 +25240,7 @@ msgid "No chats yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1727
+#: src/shell/pages/ChatPage.tsx:1728
 msgid "No coding chats yet."
 msgstr ""
 
@@ -25889,7 +25920,7 @@ msgid "No worktrees yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:986
+#: src/apps/chat/chatThreadSlots.tsx:990
 msgid "No, cancel"
 msgstr ""
 
@@ -26062,7 +26093,7 @@ msgid "Not allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:290
+#: src/apps/code/CodeThread.tsx:297
 msgid "Not answered"
 msgstr ""
 
@@ -26419,7 +26450,7 @@ msgid "Nothing is stored yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1727
+#: src/shell/pages/ChatPage.tsx:1728
 msgid "Nothing is waiting for you."
 msgstr ""
 
@@ -26539,7 +26570,7 @@ msgid "Nothing yet. It has not spoken up on its own today."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:317
+#: src/apps/code/CodeThread.tsx:324
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -27598,7 +27629,7 @@ msgid "Only use your own voice, or the voice of someone who said yes."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:78
+#: src/apps/code/codeThreadParts.tsx:106
 msgid "Only what you send to the agent leaves this chat. Everything else stays on this hub."
 msgstr ""
 
@@ -27639,7 +27670,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:112
-#: src/apps/code/codeThreadParts.tsx:129
+#: src/apps/code/codeThreadParts.tsx:178
 #: src/shell/activityRows.tsx:21
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
@@ -28085,8 +28116,8 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:388
-#: src/apps/code/CodeThread.tsx:434
+#: src/apps/code/CodeThread.tsx:401
+#: src/apps/code/CodeThread.tsx:447
 msgid "Or type your own answer"
 msgstr ""
 
@@ -28144,12 +28175,12 @@ msgid "Other tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2229
+#: src/shell/pages/ChatPage.tsx:2236
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1883
+#: src/shell/pages/ChatPage.tsx:1888
 msgid "Ours"
 msgstr ""
 
@@ -28396,7 +28427,7 @@ msgid "Password"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2197
+#: src/shell/pages/ChatPage.tsx:2204
 msgid "Past conversations"
 msgstr ""
 
@@ -28642,7 +28673,7 @@ msgid "setting.care.person_sensors.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1898
+#: src/shell/pages/ChatPage.tsx:1903
 msgid "Persona in effect:"
 msgstr ""
 
@@ -28866,7 +28897,7 @@ msgid "Pick a note on the left to read or edit it, or press New note to start on
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:225
+#: src/apps/code/CodeThread.tsx:232
 msgid "Pick a number or type your own answer below."
 msgstr ""
 
@@ -29393,7 +29424,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
 #: src/apps/chat/ChatThread.tsx:431
-#: src/apps/code/CodeThread.tsx:580
+#: src/apps/code/CodeThread.tsx:593
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:35
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -29402,7 +29433,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:579
+#: src/apps/code/CodeThread.tsx:592
 msgid "Plan {done} of {total}"
 msgstr ""
 
@@ -29412,7 +29443,7 @@ msgid "setting.coding.person.outside_max_mode.option_label.plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:276
+#: src/apps/code/CodeThread.tsx:283
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
@@ -29551,7 +29582,7 @@ msgid "setting.audio.speed.video.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:453
+#: src/apps/code/CodeThread.tsx:466
 msgid "Please look at the files I added."
 msgstr ""
 
@@ -29987,7 +30018,7 @@ msgid "Project actions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:111
+#: src/apps/code/codeThreadParts.tsx:152
 msgid "Project attached"
 msgstr ""
 
@@ -30697,7 +30728,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:368
-#: src/shell/pages/ChatPage.tsx:1748
+#: src/shell/pages/ChatPage.tsx:1749
 msgid "Recent chats"
 msgstr ""
 
@@ -31015,7 +31046,7 @@ msgid "Remix and edit"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1970
+#: src/shell/pages/ChatPage.tsx:1975
 msgid "Remix this {kind}"
 msgstr ""
 
@@ -31471,7 +31502,7 @@ msgid "Replies: \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:257
+#: src/apps/code/CodeThread.tsx:264
 msgid "Reply"
 msgstr ""
 
@@ -31690,7 +31721,7 @@ msgstr ""
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/settings/BackupsSection.tsx:286
 #: src/shell/library/LibraryTrash.tsx:43
-#: src/shell/pages/ChatPage.tsx:1719
+#: src/shell/pages/ChatPage.tsx:1720
 #: src/shell/pages/TrashPage.tsx:63
 msgid "Restore"
 msgstr ""
@@ -31706,7 +31737,7 @@ msgid "Restore {n}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1719
+#: src/shell/pages/ChatPage.tsx:1720
 msgid "Restore {name}"
 msgstr ""
 
@@ -31799,8 +31830,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:297
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/CodeThread.tsx:304
+#: src/apps/code/CodeThread.tsx:349
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
@@ -31852,7 +31883,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/CodeThread.tsx:349
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/goals/GoalsPage.tsx:56
 #: src/apps/reminders/RemindersPage.tsx:203
@@ -31986,7 +32017,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:258
+#: src/apps/code/CodeThread.tsx:265
 msgid "Reviewed"
 msgstr ""
 
@@ -32410,7 +32441,7 @@ msgid "Route taken"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1891
+#: src/shell/pages/ChatPage.tsx:1896
 msgid "Route:"
 msgstr ""
 
@@ -32446,7 +32477,7 @@ msgid "Rows per page:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1894
+#: src/shell/pages/ChatPage.tsx:1899
 msgid "Rules fired:"
 msgstr ""
 
@@ -32468,11 +32499,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:126
 msgid "settings.attention.backup_card.old.line"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:84
-msgid "Run a command?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -32507,7 +32533,7 @@ msgid "Run the test"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1889
+#: src/shell/pages/ChatPage.tsx:1894
 msgid "Rung:"
 msgstr ""
 
@@ -32570,13 +32596,13 @@ msgid "Runs in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:361
+#: src/apps/code/CodeThread.tsx:374
 #: src/apps/code/codeTranscript.ts:278
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:350
+#: src/apps/code/CodeThread.tsx:363
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -33102,7 +33128,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:255
+#: src/apps/code/CodeThread.tsx:262
 msgid "Say what to change, then send."
 msgstr ""
 
@@ -33384,7 +33410,7 @@ msgid "Search by name, accent or tone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1767
+#: src/shell/pages/ChatPage.tsx:1768
 msgid "Search chats"
 msgstr ""
 
@@ -33545,7 +33571,7 @@ msgid "Searched {n} times"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:274
+#: src/apps/code/CodeThread.tsx:281
 msgid "Searched {pattern}: {matches} matches"
 msgstr ""
 
@@ -33843,7 +33869,7 @@ msgid "Send recordings of one voice. Home cleans them, finds the speech and teac
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:256
+#: src/apps/code/CodeThread.tsx:263
 msgid "Send reply"
 msgstr ""
 
@@ -33873,8 +33899,8 @@ msgid "setting.notifications.time_sensitive.robot.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:88
-#: src/apps/code/codeThreadParts.tsx:100
+#: src/apps/code/codeThreadParts.tsx:116
+#: src/apps/code/codeThreadParts.tsx:141
 msgid "Send to agent"
 msgstr ""
 
@@ -33953,8 +33979,8 @@ msgid "Sent the announcement to {name}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:88
-#: src/apps/code/codeThreadParts.tsx:100
+#: src/apps/code/codeThreadParts.tsx:116
+#: src/apps/code/codeThreadParts.tsx:141
 msgid "Sent to agent"
 msgstr ""
 
@@ -33974,7 +34000,7 @@ msgid "Service, e.g. turn_off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:225
+#: src/apps/code/SessionView.tsx:227
 msgid "Session details"
 msgstr ""
 
@@ -34686,7 +34712,7 @@ msgid "area.Show by show"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2073
+#: src/shell/pages/ChatPage.tsx:2078
 msgid "Show conversations"
 msgstr ""
 
@@ -35240,7 +35266,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:170
-#: src/apps/chat/chatThreadSlots.tsx:1013
+#: src/apps/chat/chatThreadSlots.tsx:1017
 msgid "Skill: {name}"
 msgstr ""
 
@@ -36415,7 +36441,7 @@ msgid "Start a helper"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2102
+#: src/shell/pages/ChatPage.tsx:2107
 msgid "Start a new chat"
 msgstr ""
 
@@ -36807,7 +36833,7 @@ msgstr ""
 #: src/apps/chat/chatCodeCards.tsx:131
 #: src/apps/chat/guidedSessionChip.tsx:71
 #: src/apps/clock/StopwatchTab.tsx:66
-#: src/apps/code/SessionView.tsx:232
+#: src/apps/code/SessionView.tsx:234
 #: src/apps/reminders/ErrandTaskPage.tsx:65
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/StackChanInstallDialog.tsx:146
@@ -37378,7 +37404,7 @@ msgid "Switch the chat engine only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:210
+#: src/apps/code/SessionView.tsx:212
 msgid "Switched to {tier}"
 msgstr ""
 
@@ -37584,7 +37610,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:429
 #: src/apps/chat/ChatThread.tsx:430
-#: src/apps/code/CodeThread.tsx:578
+#: src/apps/code/CodeThread.tsx:591
 msgid "Task list"
 msgstr ""
 
@@ -37892,7 +37918,7 @@ msgid "Tempo in beats per minute"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:238
+#: src/apps/code/SessionView.tsx:240
 #: src/apps/code/TerminalPane.tsx:65
 #: src/shell/ChatWorkspaceTabs.tsx:33
 msgid "Terminal"
@@ -38374,12 +38400,12 @@ msgid "That message is no longer available. This chat is open at the end."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:266
+#: src/apps/code/SessionView.tsx:268
 msgid "That message is not waiting any more."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:216
+#: src/apps/code/SessionView.tsx:218
 msgid "That message is not waiting for Max any more."
 msgstr ""
 
@@ -38504,7 +38530,7 @@ msgid "that sender"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:197
+#: src/apps/code/SessionView.tsx:199
 msgid "That session was not found. It may have been deleted."
 msgstr ""
 
@@ -38636,6 +38662,11 @@ msgid "setting.home.base_url.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeThreadParts.tsx:160
+msgid "the agent"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:253
 msgid "setting.coding.person.outside_max_mode.option.ask"
 msgstr ""
@@ -38671,7 +38702,7 @@ msgid "setting.coding.person.outside_max_mode.option.plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/codeThreadParts.tsx:54
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -38703,7 +38734,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:84
-msgid "The agent wants to run a command in its workspace."
+msgid "The agent wants to run a command"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -38827,7 +38858,7 @@ msgid "The backup from {backupDate} will replace everything in MaiPai Home the n
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1909
+#: src/shell/pages/ChatPage.tsx:1914
 msgid "The bare reply was refused by the same safety pass a real turn uses."
 msgstr ""
 
@@ -38927,7 +38958,7 @@ msgid "The coding agent stopped answering, so Home ended this step. Send your me
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1727
+#: src/shell/pages/ChatPage.tsx:1728
 msgid "The coding chats did not load. Try again in a moment."
 msgstr ""
 
@@ -39047,7 +39078,7 @@ msgid "setting.music.dj.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2217
+#: src/shell/pages/ChatPage.tsx:2224
 msgid "The document from this reply"
 msgstr ""
 
@@ -39173,7 +39204,7 @@ msgid "The health checks could not be run. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:275
+#: src/apps/code/CodeThread.tsx:282
 msgid "The helper could not finish."
 msgstr ""
 
@@ -40436,7 +40467,7 @@ msgid "setting.coding.thinking_budget.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1896
+#: src/shell/pages/ChatPage.tsx:1901
 msgid "Thinking:"
 msgstr ""
 
@@ -40528,7 +40559,7 @@ msgid "This chat could not be exported. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2102
+#: src/shell/pages/ChatPage.tsx:2107
 msgid "This chat could not be found."
 msgstr ""
 
@@ -40543,12 +40574,12 @@ msgid "failure.prompt_limit.carry_offer.minor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1956
+#: src/shell/pages/ChatPage.tsx:1961
 msgid "This chat made {media}. Delete them too, or keep them in your Library? Deleted files wait in Trash for 30 days."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:723
+#: src/apps/chat/chatThreadSlots.tsx:727
 msgid "This chat won't be saved to your history."
 msgstr ""
 
@@ -41428,7 +41459,7 @@ msgid "Tour targets not found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1888
+#: src/shell/pages/ChatPage.tsx:1893
 msgid "Trace"
 msgstr ""
 
@@ -42158,7 +42189,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:123
-#: src/apps/code/SessionView.tsx:233
+#: src/apps/code/SessionView.tsx:235
 msgid "Unarchive"
 msgstr ""
 
@@ -42816,7 +42847,7 @@ msgid "setting.coding.engine.option.splash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:216
+#: src/apps/code/SessionView.tsx:218
 msgid "Use Standard for this message"
 msgstr ""
 
@@ -42975,7 +43006,7 @@ msgid "Used in chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1026
+#: src/apps/chat/chatThreadSlots.tsx:1030
 msgid "Used memory"
 msgstr ""
 
@@ -43252,7 +43283,7 @@ msgid "setting.access.tier.max.option.video"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:236
+#: src/apps/code/SessionView.tsx:238
 #: src/shell/pages/CompanionsPage.tsx:332
 #: src/shell/pages/FilesPage.tsx:453
 msgid "View"
@@ -43393,7 +43424,7 @@ msgid "area.Voice commands"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2011
+#: src/shell/pages/ChatPage.tsx:2016
 msgid "Voice conversation"
 msgstr ""
 
@@ -43413,7 +43444,7 @@ msgid "Voice index file (optional)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:518
+#: src/shell/pages/ChatPage.tsx:519
 #: src/shell/useSideChat.tsx:57
 msgid "Voice input needs a one-time download that hasn't finished on this hub yet."
 msgstr ""
@@ -43997,7 +44028,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:722
+#: src/apps/chat/chatThreadSlots.tsx:726
 msgid "What are we doing?"
 msgstr ""
 
@@ -44800,7 +44831,7 @@ msgid "Who can control what"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:262
+#: src/apps/code/SessionView.tsx:263
 msgid "Who can fix this: {who}."
 msgstr ""
 
@@ -45449,7 +45480,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:986
+#: src/apps/chat/chatThreadSlots.tsx:990
 #: src/apps/settings/CapabilityTable.tsx:17
 msgid "Yes"
 msgstr ""
@@ -45638,7 +45669,7 @@ msgid "You cannot open this profile."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:213
+#: src/apps/code/SessionView.tsx:215
 msgid "You cannot use that level for coding. Pick another level."
 msgstr ""
 
@@ -45733,17 +45764,17 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:252
+#: src/apps/code/CodeThread.tsx:259
 msgid "You reviewed it"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:290
+#: src/apps/code/CodeThread.tsx:297
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:290
+#: src/apps/code/CodeThread.tsx:297
 msgid "You said yes"
 msgstr ""
 
@@ -45917,7 +45948,7 @@ msgid "Your character will appear here"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1727
+#: src/shell/pages/ChatPage.tsx:1728
 msgid "Your chats will show up here."
 msgstr ""
 
@@ -46346,7 +46377,7 @@ msgid "Your recordings, best first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:255
+#: src/apps/code/CodeThread.tsx:262
 msgid "Your reply"
 msgstr ""
 
