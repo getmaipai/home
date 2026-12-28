@@ -4,28 +4,12 @@
   "serial": {
     "backend": [
       {
-        "file": "tests/accept/watch_me.test.ts",
-        "reason": "Waits on real time against a real Home or robot process; failed in a full loaded run (544d97d). Passes alone (10 minutes)."
-      },
-      {
-        "file": "tests/accept/media_dialogue.test.ts",
-        "reason": "Waits on real time against a real Home or robot process; failed in a full loaded run (544d97d)."
-      },
-      {
-        "file": "tests/accept/stack_routes.test.ts",
-        "reason": "Waits on real time against a real Home or robot process; failed in a full loaded run (544d97d)."
-      },
-      {
         "file": "tests/shipHealth.test.ts",
         "reason": "Failed only in a full loaded run (544d97d); passes alone."
       },
       {
         "file": "src/lib/voiceTiming.test.ts",
         "reason": "Shares the process-global voice timing records and stamps real machine load; Failed only in a full loaded run (544d97d); passes alone."
-      },
-      {
-        "file": "tests/accept/voice_face_rules.test.ts",
-        "reason": "Spawns a real Home and waits on real speech and camera windows; it failed in a full loaded run and passes alone (133 s)."
       },
       {
         "file": "tests/answerImageFetch.test.ts",
