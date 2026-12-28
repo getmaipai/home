@@ -14,6 +14,8 @@ const EXPECTED: Array<[string, string, string[]]> = [
   ["plex", "media", ["now_playing", "recently_added"]],
   ["how full", "storage", ["volumes"]],
   ["drive failing", "storage", ["disks"]],
+  // FAMILY-CAL-01 slice 2.
+  ["everyone free", "calendar", ["family_free"]],
 ];
 
 describe("integrations bench rows (P7)", () => {

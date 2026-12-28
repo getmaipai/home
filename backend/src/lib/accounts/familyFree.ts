@@ -10,6 +10,8 @@ import { openCalendarSessionFor } from "./sessions";
 import { listAccounts, type LinkedAccountWire } from "./store";
 
 export const FAMILY_FREE_MAX_DAYS = 14;
+/** Planning only: nobody walks back through another person's past, or far ahead. */
+export const FAMILY_FREE_DAYS_AHEAD = 90;
 const MIN_MINUTES = 30;
 const MEMBER_TIMEOUT_MS = 15_000;
 
@@ -40,6 +42,20 @@ export function familyDays(from: string, to: string): string[] | null {
   if (count > FAMILY_FREE_MAX_DAYS) return null;
   return Array.from({ length: count }, (_, n) => new Date(a + n * 86_400_000).toISOString().slice(0, 10));
 }
+
+/** The days a caller may ask about: a usable range inside today (hub time) to FAMILY_FREE_DAYS_AHEAD, else null. */
+export function familyWindow(from: string, to: string, now: Date = new Date()): string[] | null {
+  const days = familyDays(from, to);
+  const day = (offset: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  return days && days[0]! >= day(0) && days[days.length - 1]! <= day(FAMILY_FREE_DAYS_AHEAD) ? days : null;
+}
+
+export const FAMILY_WINDOW_SENTENCE = `Choose days from today up to ${FAMILY_FREE_DAYS_AHEAD} days ahead, at most ${FAMILY_FREE_MAX_DAYS} at once, written like 2027-01-31.`;
+export const FAMILY_UNAVAILABLE_SENTENCE = "Family free time is not available here. Open it from your own sign-in on your own browser.";
 
 /** A linked account that holds a calendar: it has a calendar permission, or the provider granted a calendar scope.
  * A revoked one was unlinked by the person and is left out. */

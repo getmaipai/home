@@ -15,6 +15,7 @@ import { getEngineStatus, __resetLlmSupervisorForTests } from "@/lib/llmSupervis
 import { loadManifestOnly } from "@/lib/plugins";
 import { sanitizeEngineUrl } from "@/lib/engineIdentity";
 import { houseToolSpec } from "@/lib/house/tool";
+import { calendarToolSpec } from "@/lib/accounts/calendarTool";
 import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { HOUSEHOLD_TOOLS } from "@/lib/household";
 import dataset from "./datasets/integrations-tools.json";
@@ -22,7 +23,7 @@ import dataset from "./datasets/integrations-tools.json";
 type Row = { id: string; utterance: string; tool: string; action: string; actionAlt?: string[]; split: "dev" | "heldout" };
 const rows = dataset.rows as Row[];
 const REPEATS = Math.max(1, Number(process.env.MAIPAI_BENCH_REPEATS ?? 1));
-const OTHER_TOOLS = ["websearch", "remind", "timer", "weather", "calendar", "math", "convert", "recall", "remember", "translate", "news", "generate_image"];
+const OTHER_TOOLS = ["websearch", "remind", "timer", "weather", "math", "convert", "recall", "remember", "translate", "news", "generate_image"];
 
 const AREAS: HouseArea[] = ["Garage", "Kitchen", "Living Room", "Back Door", "Front Door", "Bedroom"].map((name) => ({ id: name.toLowerCase().replace(/ /g, "_"), name }));
 const ent = (id: string, name: string, kind: HouseEntity["kind"], area: string, sensitive: HouseEntity["sensitive"], deviceClass: string | null): HouseEntity =>
@@ -43,6 +44,8 @@ function offered(): ToolSpec[] {
     // The gate needs a linked service (camera, Plex, NAS); the bench bypasses it, as for a household that linked them all.
     specs.push(tool.spec({ actor, band: "adult" }));
   }
+  // The chat's own calendar tool (virtual, not the calendar package).
+  specs.push(calendarToolSpec({ canWrite: true, calendars: [] }));
   const missing: string[] = [];
   for (const id of OTHER_TOOLS) {
     const loaded = loadManifestOnly(id);

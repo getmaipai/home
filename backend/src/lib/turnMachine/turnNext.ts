@@ -158,6 +158,8 @@ export interface RunTurnNextOpts {
   /** HOME-12 translation mode: the validated `reply_language` tag of this request. */
   replyLanguage?: string;
   deviceId?: string;
+  /** FAMILY-CAL-01: set for any paired device's session, robot or not. */
+  pairedDevice?: boolean;
   replyVoiceId?: string;
   conversationId?: string;
   pageContext?: unknown;
@@ -949,6 +951,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     // moment, read fresh off its row (a new chat reads clean).
     conversationTaint: getConversationTaint(conversation.id),
     ...(surface === "robot" && opts.deviceId ? { deviceId: opts.deviceId } : {}),
+    ...(opts.pairedDevice ? { pairedDevice: true } : {}),
     actor,
     surface,
     ...(surface === "robot" && opts.robotName ? { robotName: opts.robotName } : {}),

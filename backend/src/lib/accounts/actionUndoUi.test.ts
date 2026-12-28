@@ -353,7 +353,7 @@ describe("chat undo", () => {
     const writable = calendarToolSpec({ canWrite: true, calendars: [] }) as unknown as Spec;
     expect(writable.args.properties.action.enum).toEqual([...CALENDAR_ACTIONS]);
     const readOnly = calendarToolSpec({ canWrite: false, calendars: [] }) as unknown as Spec;
-    expect(readOnly.args.properties.action.enum).toEqual(["list"]);
+    expect(readOnly.args.properties.action.enum).toEqual(["list", "family_free"]);
     expect(readOnly.args.properties.action.enum).not.toContain("undo");
   });
 });

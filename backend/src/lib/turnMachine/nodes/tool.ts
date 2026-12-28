@@ -826,7 +826,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     if (tool === CALENDAR_TOOL_ID) {
       const rawMode = getHouseholdSettingValue("tools.remind.mode");
       const mode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
-      const { outcome, parked } = await runCalendarTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, deps: { mode, context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId, granted: wasGranted(state, callId) } });
+      const { outcome, parked } = await runCalendarTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, deps: { mode, context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId, granted: wasGranted(state, callId), turn: { surface: state.surface, surfaceClass: state.planBasis.surfaceClass ?? "spoken", spoken: state.spoken, pairedDevice: state.pairedDevice === true || Boolean(state.deviceId) } } });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
