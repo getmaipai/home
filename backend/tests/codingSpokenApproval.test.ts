@@ -13,6 +13,7 @@ import { TestClient } from "./client";
 import { IDENTITY_HEADERS, startStackFixture } from "./stackFixture";
 import { createTurnHost, pendingRequestsFor } from "@/lib/codingBridge";
 import { openSpokenApproval, spokenLineFor } from "@/lib/codingSpokenApproval";
+import { noteAgentCommand, turnFactsFor } from "@/lib/codingTurns";
 import { createCodingSession } from "@/lib/codingSessions";
 import { input, owner, person, startRig } from "./codingRig";
 
@@ -80,8 +81,20 @@ describe("the spoken end-of-turn line", () => {
   test("a waiting card is said, and unread facts are never claimed", async () => {
     const t = setup();
     void t.ask("make build");
-    expect(await spokenLineFor(t.person, t.session.id)).toBe("I could not check which files changed. No tests ran. I am waiting for your approval.");
+    expect(await spokenLineFor(t.person, t.session.id)).toBe("I could not check which files changed. I am waiting for your approval.");
     t.stop.abort();
+  });
+});
+
+describe("tests the agent ran itself", () => {
+  test("are counted from its recorded commands, and a failure is not hidden by a later passing command", () => {
+    const run = (command: string, exit: number) => noteAgentCommand("s-facts", command, exit);
+    run("ls", 0);
+    expect(turnFactsFor("s-facts").tests).toBeNull();
+    run("bun test a", 1); run("bun test b", 0);
+    expect(turnFactsFor("s-facts").tests).toEqual({ exit: 1 });
+    run("bun test a", 0);
+    expect(turnFactsFor("s-facts").tests).toEqual({ exit: 0 });
   });
 });
 
