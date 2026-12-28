@@ -8,7 +8,7 @@ import { newEntityId, newPlaceLandmarkId, newPlaceViewId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { canonicalPlaceLabel } from "@/lib/placeLabels";
-import { ACCEPT_SCORE, applySighting, bearingOffset, decide, NEW_THING_DEFAULTS, rankPlaces, turnedBy, type PlaceCandidate, type PlaceThing, type RankedPlace, type SeenThing, type ThingClass, type Verdict } from "@/lib/placeMatch";
+import { cosine, ACCEPT_SCORE, applySighting, bearingOffset, decide, NEW_THING_DEFAULTS, rankPlaces, turnedBy, type PlaceCandidate, type PlaceThing, type RankedPlace, type SeenThing, type ThingClass, type Verdict } from "@/lib/placeMatch";
 import { redirectCurrentPlace } from "@/lib/placeRoom";
 
 /** Each place keeps at most this many views, oldest first out, so a place that is visited often does not grow without end. */
@@ -118,7 +118,7 @@ export function createPlace(input: { name: string; views: SurveyView[]; things: 
 }
 
 function isCounted(kind: ThingClass): boolean {
-  return kind === "object" || kind === "text" || kind === "framed_picture" || kind === "window" || kind === "screen";
+  return kind === "object" || kind === "text" || kind === "framed_picture" || kind === "window";
 }
 
 function loadThings(placeId: string): Array<PlaceThing & { detail: Detail }> {
@@ -211,7 +211,7 @@ export function recordSighting(placeId: string, survey: Survey, now: string, opt
     if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED && result.dropped.length > 0) db.delete(placeLandmarks).where(inArray(placeLandmarks.id, result.dropped.map((thing) => thing.id))).run();
     for (const added of result.added) {
       const source = things.find((thing) => thing.label === added.label && thing.bearing_deg === added.bearing_deg && thing.class === added.class);
-      if (source && isCounted(source.class)) insertThing(placeId, source, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);
+      if (source) insertThing(placeId, source, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);
     }
     if (!options) for (const view of survey.views) insertView(placeId, view, now);
     trimViews(placeId);
@@ -247,6 +247,11 @@ function thingKey(detail: Detail, kind: ThingClass): string {
 }
 
 /** Merge duplicate place entities, transferring views and landmarks and updating robots' process-local place references. */
+/** The mean of every view's best match, for merging only. A survey's match uses the better half (sweepScore). */
+function wholeViewScore(query: number[][], known: number[][]): number {
+  return query.reduce((sum, view) => sum + Math.max(...known.map((other) => cosine(view, other))), 0) / query.length;
+}
+
 export function mergeDuplicatePlaces(): Array<{ survivor: string; removed: string }> {
   const merged: Array<{ survivor: string; removed: string }> = [];
   const places = db.select().from(entities).where(and(eq(entities.kind, "place"), eq(entities.placeKind, "area"))).all().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -269,6 +274,8 @@ export function mergeDuplicatePlaces(): Array<{ survivor: string; removed: strin
     const scoreAtoB = rankPlaces({ views: viewsA, things: candidates[i]!.things }, [{ ...candidates[j]!, views: viewsB }])[0]?.score ?? 0;
     const scoreBtoA = rankPlaces({ views: viewsB, things: candidates[j]!.things }, [{ ...candidates[i]!, views: viewsA }])[0]?.score ?? 0;
     if (scoreAtoB < ACCEPT_SCORE || scoreBtoA < ACCEPT_SCORE) continue;
+    // Merging cannot be undone, so every view must count: the better half alone would let absorbed views pull in a third room.
+    if (wholeViewScore(viewsA, viewsB) < ACCEPT_SCORE || wholeViewScore(viewsB, viewsA) < ACCEPT_SCORE) continue;
     const survivor = a.source === "local" ? a : b.source === "local" ? b : a;
     const removed = survivor.id === a.id ? b : a;
     db.transaction(() => {

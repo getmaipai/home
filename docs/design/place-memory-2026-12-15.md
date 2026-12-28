@@ -108,7 +108,7 @@ Each step has a replay test on the recorded sweeps. The proof scripts (`scripts/
 
 ## 8. One room, one record (2026-12-26)
 
-Status: owner asked 2026-12-26. Summary: one room was saved many times because a new place was made whenever a few random looks scored under 0.6. A new room now needs clearly different evidence, fixed features outweigh movable things, different words for one thing are one word, and existing copies are merged.
+Status: owner asked 2026-12-26. Summary: one room was saved many times because a new place was made whenever a few random looks scored under 0.6. A new room now needs clearly different evidence, fixed features outweigh movable things, different words for one thing are one word, and existing copies can be merged. Automatic merging is switched off until real recordings are reviewed.
 
 ### 8.1 Why one room became many
 
@@ -136,7 +136,7 @@ No ready solution takes a few pictures from a head that cannot move through the 
 4. **One word per thing.** A fixed synonym list maps words to one label (MacBook and notebook computer to laptop, sofa to couch, monitor and television to tv), in surveys, in matching and in taught things.
 5. **Names come from fixed features first**, then furniture, then movable things.
 6. **Head direction** stays a bearing check among things in one place, turned by one common angle. A carried robot's front means nothing by itself.
-7. **Merging copies.** After each survey Home compares stored places; two whose views and fixed things agree (0.6 or more) become one. The one a person named wins, else the oldest. Two places a person named differently are never merged on their own. Views and things move across, repeated things collapse, and the other record is deleted.
+7. **Merging copies (switched off).** When on, after each survey Home compares stored places; two become one only if they agree at 0.6 or more in both directions, both by the better half of the views and by the mean of every view. Merging cannot be undone, so it is stricter than recognition. The one a person named wins, else the oldest. Two places a person named differently are never merged on their own. Views and things move across, repeated things collapse, and the other record is deleted.
 8. **One object.** Teaching a thing that already matches a remembered one (same companion, same kind, 0.85 or more) updates it instead of adding a second.
 
 ### 8.4 Not yet built: room size and shape

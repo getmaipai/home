@@ -143,8 +143,8 @@ describe("updating a place after a survey", () => {
     expect(out.updated[0]!.times_missed).toBe(1);
     expect(out.updated[0]!.stability).toBeLessThan(0.9);
   });
-  test("pets are never added as landmarks of a place; screens are stored without affecting matching", () => {
+  test("screens and pets are never added as landmarks of a place", () => {
     const out = applySighting([], [seen("monitor", 0, { class: "screen" }), seen("dog", 10, { class: "pet" }), seen("shelf", 20)], now);
-    expect(out.added.map((t) => t.label).sort()).toEqual(["monitor", "shelf"]);
+    expect(out.added.map((t) => t.label)).toEqual(["shelf"]);
   });
 });

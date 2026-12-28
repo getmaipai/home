@@ -61,17 +61,6 @@ describe("a survey of a new room", () => {
     for (let n = 0; n < 2; n++) { const sid = `offset-${n}`; for (const yaw of [0,10,20]) await acceptSurveyFrame({ deviceId: "dev-offset", surveyId: sid, jpeg: JPEG, yawDeg: yaw, pitchDeg: 0, light: "bright" }, deps); await finishSurvey({ deviceId: "dev-offset", surveyId: sid, now: `2026-12-16T0${n+1}:00:00.000Z` }); }
     expect(robotBearingOffset("dev-offset")).toBe(0);
   });
-  test("a confirmed new room stores screen landmarks but excludes people and pets", async () => {
-    const deps = fakeStack({ vector: [0, 1, 0], objects: [{ label: "tv", x: 0.3 }, { label: "laptop", x: 0.7 }, { label: "person", x: 0.4 }, { label: "dog", x: 0.9 }] });
-    for (let n = 0; n < 2; n++) {
-      const sid = `screen-room-${n}`;
-      for (const yaw of [0,10,20]) await acceptSurveyFrame({ deviceId: "dev-screen", surveyId: sid, jpeg: JPEG, yawDeg: yaw, pitchDeg: 0, light: "bright" }, deps);
-      await finishSurvey({ deviceId: "dev-screen", surveyId: sid, now: `2026-12-16T0${n + 1}:00:00.000Z` });
-    }
-    expect(listPlaces()).toHaveLength(1);
-    expect(listPlaces()[0]!.things.map((x) => x.label).sort()).toEqual(["laptop", "tv"]);
-    expect(db.select().from(placeViews).all().length).toBe(6);
-  });
   test("people and screens are masked before a fingerprint, and a person is never kept as a thing", async () => {
     const log = { masks: [] as number[][][] };
     const deps = fakeStack({ vector: [1, 0, 0], objects: [{ label: "person", x: 0.3 }, { label: "tv", x: 0.8 }, { label: "couch", x: 0.5 }] }, log);
@@ -81,7 +70,7 @@ describe("a survey of a new room", () => {
     await sweep("s2-again", deps);
     await finishSurvey({ deviceId: "dev-1", surveyId: "s2-again", now: "2026-12-16T02:00:00.000Z" });
     const labels = listPlaces()[0]!.things.map((one) => one.label);
-    expect(labels.sort()).toEqual(["couch", "tv"]);
+    expect(labels).toEqual(["couch"]);
   });
 });
 
@@ -178,6 +167,6 @@ describe("limits and failures", () => {
     await sweep("p2", fakeStack({ vector: [1, 0, 0], objects: [{ label: "dog", x: 0.5 }, { label: "laptop", x: 0.2 }, { label: "chair", x: 0.8 }] }));
     await finishSurvey({ deviceId: "dev-1", surveyId: "p2", now: "2026-12-16T02:00:00.000Z" });
     const classes = db.select().from(placeLandmarks).all().map((row) => row.class);
-    expect(classes.sort()).toEqual(["object", "screen"]);
+    expect(classes).toEqual(["object"]);
   });
 });

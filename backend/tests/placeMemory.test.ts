@@ -82,18 +82,16 @@ describe("creating and finding a place", () => {
   test("merge decisions do not chain through an absorbed room", () => {
     const a = createPlace({ name: "A", views: [view([1, 0, 0])], things: [], now: NOW });
     const b = createPlace({ name: "B", views: [view([0.8, 0.6, 0])], things: [], now: "2026-12-17T01:00:00.000Z" });
-    const c = createPlace({ name: "C", views: [view([0.1, 0.8, Math.sqrt(0.35)])], things: [], now: "2026-12-18T01:00:00.000Z" });
+    const c = createPlace({ name: "C", views: [view([0.3, 0.9, Math.sqrt(0.1)])], things: [], now: "2026-12-18T01:00:00.000Z" });
     expect(mergeDuplicatePlaces()).toHaveLength(1);
     expect(mergeDuplicatePlaces()).toEqual([]);
     expect(listPlaces()).toHaveLength(2);
     expect([a, b, c].filter((id) => listPlaces().some((place) => place.id === id))).toHaveLength(2);
   });
   test("merge score must pass in both directions", () => {
-    const many = [view([1,0,0]), view([1,0,0]), view([1,0,0]), view([1,0,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0])];
-    const few = [view([1,0,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0])];
-    const manyId = createPlace({ name: "Many", views: many, things: [], now: NOW });
-    const fewId = createPlace({ name: "Few", views: few, things: [], now: "2026-12-17T01:00:00.000Z" });
-    renamePlace(manyId, "Many"); renamePlace(fewId, "Few");
+    // The older room's two pictures both match, but only one of the newer room's four does: its better half scores 0.5.
+    createPlace({ name: "Older", views: [view([1, 0, 0, 0]), view([1, 0, 0, 0])], things: [], now: NOW });
+    createPlace({ name: "Newer", views: [view([1, 0, 0, 0]), view([0, 1, 0, 0]), view([0, 0, 1, 0]), view([0, 0, 0, 1])], things: [], now: "2026-12-17T01:00:00.000Z" });
     expect(mergeDuplicatePlaces()).toEqual([]);
   });
   test("a second merge is inert and redirects current place while retaining donor records", () => {
