@@ -15,16 +15,16 @@ import { planUnsubscribe, applyUnsubscribePlan, defaultPostOneClick, type Unsubs
 import { isReadonlyBrief, briefVerbAllowed } from "./briefReadonly";
 import { isBlocked, markBlocked } from "./toolFix";
 import { claimSend, createSendIntentStore, decideMailWrite, isAllowedRecipient, parseSendAllowlist, parkSend, performMailWrite, resetSendLedger, sendArgsHash } from "./mailSend";
-import { getPersonSettingValue } from "@/lib/settings";
+import { getPersonSettingValue, setValue } from "@/lib/settings";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
+import { MAIL_SEND_ALLOWLIST_KEY, MAIL_VIPS_KEY } from "@/settings/mailSendKeys";
 import { isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 
 export const MAIL_LISTS_TOOL_ID = "mail_lists";
-export const MAIL_LISTS_ACTIONS = ["senders", "unsubscribe"] as const;
-const Args = z.object({ action: z.enum(MAIL_LISTS_ACTIONS), ids: z.array(z.string().max(8)).max(50).optional() }).strict();
+export const MAIL_LISTS_ACTIONS = ["senders", "unsubscribe", "vips", "vip_add", "vip_remove"] as const;
+const Args = z.object({ action: z.enum(MAIL_LISTS_ACTIONS), ids: z.array(z.string().max(8)).max(50).optional(), address: z.string().max(254).email().optional() }).strict();
 type Deps = {
   accounts?: (personId: string) => LinkedAccountWire[];
   openSession?: (creds: MailCreds, account: LinkedAccountWire) => Promise<MailSession>;
@@ -33,6 +33,8 @@ type Deps = {
   postOneClick?: typeof defaultPostOneClick;
   audit?: typeof recordToolAudit;
   sendMail?: (account: LinkedAccountWire, to: string, subject: string, approved: boolean, callId: string, context: readonly { source: string; text: string }[], tainted: boolean, run: object) => Promise<unknown>;
+  personSetting?: (personId: string) => unknown;
+  setPersonSetting?: (personId: string, value: string) => void;
 };
 export function resetMailListsLedger(): void { resetSendLedger(); approvalHashes.clear(); }
 function approvalHash(account: string, plan: UnsubscribePlan): string { return sendArgsHash({ account, to: plan.items.map((x) => `${x.id}:${x.method}:${x.target ?? ""}`), subject: plan.hash, body: "unsubscribe" }); }
@@ -94,7 +96,7 @@ export function mailListsApprovalMatches(actor: { id: string }, args: Record<str
   return true;
 }
 export function mailListsToolSpec(): ToolSpec {
-  return { id: MAIL_LISTS_TOOL_ID, description: "List mailing list senders and, after one approval naming every destination, request unsubscribe.", args: { type: "object", required: ["action"], properties: { action: { type: "string", enum: [...MAIL_LISTS_ACTIONS] }, ids: { type: "array", items: { type: "string", maxLength: 8 }, maxItems: 50 } }, additionalProperties: false } };
+  return { id: MAIL_LISTS_TOOL_ID, description: "List senders, manage VIP addresses, or request unsubscribes with approval.", args: { type: "object", required: ["action"], properties: { action: { type: "string", enum: [...MAIL_LISTS_ACTIONS] }, ids: { type: "array", items: { type: "string", maxLength: 8 }, maxItems: 50 }, address: { type: "string", maxLength: 254, format: "email" } }, additionalProperties: false } };
 }
 export async function runMailListsTool(input: { actor: { id: string; role: string }; band: string; args: Record<string, unknown>; callId: string; run: object; allowed: boolean; approved?: boolean; context?: readonly { source: string; text: string }[]; conversationTaint?: { untrusted: boolean; private: boolean }; deps?: Deps }): Promise<ToolExecutionOutcome> {
   const { actor, band, callId, run } = input; const deps = input.deps ?? {}; const audit = deps.audit ?? recordToolAudit;
@@ -104,6 +106,29 @@ export async function runMailListsTool(input: { actor: { id: string; role: strin
   const parsed = Args.safeParse(input.args); if (!parsed.success) { emit("never"); return fail("That mailing list request is not valid.", "bad_arguments"); }
   if (!input.allowed || isGuestRole(actor.role)) { emit("never"); return fail("Mailing lists are not available for this speaker.", "rejected"); }
   if (isReadonlyBrief(run) && !briefVerbAllowed(MAIL_LISTS_TOOL_ID, parsed.data.action)) { emit("never"); return fail("That action is not available in this note.", "rejected"); }
+  const settingValue = (): string[] => {
+    let raw: unknown;
+    try { raw = deps.personSetting ? deps.personSetting(actor.id) : getPersonSettingValue(db.select().from(people).where(eq(people.id, actor.id)).get()!, MAIL_VIPS_KEY); } catch { raw = undefined; }
+    try { const parsedValue = typeof raw === "string" ? JSON.parse(raw) : raw; const values = Array.isArray(parsedValue) ? parsedValue : parsedValue && typeof parsedValue === "object" ? (parsedValue as { vips?: unknown }).vips : []; return Array.isArray(values) ? values.filter((x): x is string => typeof x === "string") : []; } catch { return []; }
+  };
+  if (parsed.data.action === "vips" || parsed.data.action === "vip_add" || parsed.data.action === "vip_remove") {
+    if (isGuestRole(actor.role)) { emit("never"); return fail("VIP sender lists are not available for guests.", "rejected"); }
+    const current = settingValue();
+    if (parsed.data.action === "vips") { emit("do", current.length); return done(current.length ? current.join("\n") : "No VIP senders are saved.", "vips", current.length); }
+    if (!parsed.data.address) { emit("never"); return fail("A valid email address is needed.", "bad_arguments"); }
+    const address = parsed.data.address.trim().toLowerCase();
+    const next = parsed.data.action === "vip_add" ? [...new Set([...current.map((x) => x.toLowerCase()), address])] : current.filter((x) => x.toLowerCase() !== address);
+    try {
+      if (deps.setPersonSetting) deps.setPersonSetting(actor.id, JSON.stringify(next));
+      else {
+        const person = db.select().from(people).where(eq(people.id, actor.id)).get();
+        if (!person) throw new Error("person missing");
+        const saved = setValue(person, `person:${actor.id}`, MAIL_VIPS_KEY, JSON.stringify({ vips: next }));
+        if (!saved.ok) throw new Error("settings refused");
+      }
+    } catch { emit("never"); return fail("The VIP sender list could not be saved.", "unavailable"); }
+    emit("do", next.length); return done(parsed.data.action === "vip_add" ? `Added ${address} to your VIP senders.` : `Removed ${address} from your VIP senders.`, parsed.data.action, next.length);
+  }
   const accounts = (deps.accounts ?? listAccounts)(actor.id).filter((x) => x.person_id === actor.id && x.status === "active" && x.verbs.includes("mail_read"));
   if (!accounts.length) { emit("never"); return fail("There is no connected mail account to check.", "unavailable"); }
   const account = accounts[0] ?? null; if (!account) { emit("never"); return fail("There is no connected mail account to check.", "unavailable"); }

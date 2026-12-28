@@ -6,6 +6,14 @@ import type { MailingListRow } from "./mailIndex";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
 import type { TurnState } from "@/lib/turnMachine/contract";
 import { createHash } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { nextHlc } from "@/lib/hlc";
+import { getPersonSettingValue, setValue } from "@/lib/settings";
+import { MAIL_SEND_ALLOWLIST_KEY, MAIL_VIPS_KEY } from "@/settings/mailSendKeys";
+import { parseSendAllowlist, isAllowedRecipient } from "./mailSend";
+import { resetDb } from "../../../tests/reset-db";
 
 const account = { id: "acct-aaaaaa", person_id: "person-a", provider: "other", account: "a@example.com", label: "Mail", status: "active", verbs: ["mail_read"] } as unknown as LinkedAccountWire;
 const row = (address: string, url: string): MailingListRow => ({ address, name: address.split("@")[0]!, count: 4, newestDate: "2026-12-01", listUnsubscribe: `<${url}>`, listUnsubscribePost: "List-Unsubscribe=One-Click", authResults: "dkim=pass" });
@@ -108,9 +116,40 @@ describe("mailing lists unsubscribe", () => {
     expect(result.status).toBe("succeeded");
     expect(result.result?.reply?.text).toContain("still being built and may be missing senders");
   });
+  test("VIP list is private to the person and can be changed without mail approval", async () => {
+    let values: Record<string, string> = {};
+    const vipDeps = { ...deps, personSetting: (id: string) => id === "person-a" ? values : {}, setPersonSetting: (id: string, next: string) => { if (id === "person-a") values = JSON.parse(next) as Record<string, string>; } };
+    const added = await runMailListsTool({ actor: { id: "person-a", role: "adult" }, band: "adult", args: { action: "vip_add", address: "VIP@Example.com" }, callId: "vip-add", run: {}, allowed: true, deps: vipDeps });
+    expect(added.status).toBe("succeeded");
+    expect((await runMailListsTool({ actor: { id: "person-b", role: "adult" }, band: "adult", args: { action: "vips" }, callId: "other", run: {}, allowed: true, deps: vipDeps })).result?.reply?.text).toContain("No VIP senders");
+    expect((await runMailListsTool({ actor: { id: "person-a", role: "adult" }, band: "adult", args: { action: "vip_remove", address: "vip@example.com" }, callId: "vip-remove", run: {}, allowed: true, deps: vipDeps })).status).toBe("succeeded");
+  });
+  test("VIP storage uses person settings and cannot alter the send allowlist", async () => {
+    resetDb();
+    const at = new Date().toISOString();
+    const first = "person-vip000001";
+    const second = "person-vip000002";
+    for (const id of [first, second]) db.insert(people).values({ id, displayName: id, role: "owner", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+    expect(setValue(db.select().from(people).where(sql`${people.id} = ${first}`).get()!, `person:${first}`, MAIL_SEND_ALLOWLIST_KEY, "allowed@example.com").ok).toBe(true);
+    const added = await runMailListsTool({ actor: { id: first, role: "owner" }, band: "adult", args: { action: "vip_add", address: "VIP@Example.com" }, callId: "real-vip-add", run: {}, allowed: true });
+    expect(added.status).toBe("succeeded");
+    const firstRow = db.select().from(people).where(sql`${people.id} = ${first}`).get()!;
+    const secondRow = db.select().from(people).where(sql`${people.id} = ${second}`).get()!;
+    expect(getPersonSettingValue(firstRow, MAIL_VIPS_KEY)).toBe('{"vips":["vip@example.com"]}');
+    expect(getPersonSettingValue(firstRow, MAIL_SEND_ALLOWLIST_KEY)).toBe("allowed@example.com");
+    expect(getPersonSettingValue(secondRow, MAIL_VIPS_KEY)).toBe("");
+    expect(isAllowedRecipient("vip@example.com", parseSendAllowlist(getPersonSettingValue(firstRow, MAIL_SEND_ALLOWLIST_KEY)))).toBe(false);
+  });
+  test("VIP list is readable in a brief while changes are refused", async () => {
+    const vipDeps = { ...deps, personSetting: () => ({ value: "[\"vip@example.com\"]" }), setPersonSetting: () => { throw new Error("must not write"); } };
+    const run = { background: { readonlyBrief: true } };
+    expect((await runMailListsTool({ actor: { id: "person-a", role: "adult" }, band: "adult", args: { action: "vips" }, callId: "brief-vips", run, allowed: true, deps: vipDeps })).status).toBe("succeeded");
+    expect((await runMailListsTool({ actor: { id: "person-a", role: "adult" }, band: "adult", args: { action: "vip_add", address: "new@example.com" }, callId: "brief-add", run, allowed: true, deps: vipDeps })).status).toBe("failed");
+  });
   test("lists tool is offered only when the mail gate allows it", () => {
     expect(mailListsToolSpec().id).toBe("mail_lists");
     expect(mailListsToolSpec().description).toContain("approval");
+    expect(JSON.stringify(mailListsToolSpec().args).length).toBeLessThan(1000);
     expect(toolSpecFor("mail_lists", "adult", { mailListsAllowed: false } as TurnState)).toBeNull();
     expect(toolSpecFor("mail_lists", "adult", { mailListsAllowed: true } as TurnState)?.id).toBe("mail_lists");
   });

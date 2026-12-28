@@ -2,7 +2,7 @@ import type { ToolExecutionOutcome } from "@/lib/turnContext";
 
 const READ_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
   mail: new Set(["search", "read", "who"]),
-  mail_lists: new Set(["senders"]),
+  mail_lists: new Set(["senders", "vips"]),
   calendar: new Set(["list", "free"]),
 };
 
@@ -38,5 +38,5 @@ export function isAllowedAccountReadCall(tool: string, args: Record<string, unkn
 }
 
 export function accountReadOnlyTools<T extends { id: string }>(tools: readonly T[]): T[] {
-  return tools.filter((tool) => ["list", "free", "search", "read", "who", "senders"].some((action) => isAllowedAccountReadCall(tool.id, { action })));
+  return tools.filter((tool) => ["list", "free", "search", "read", "who", "senders", "vips"].some((action) => isAllowedAccountReadCall(tool.id, { action })));
 }

@@ -190,6 +190,18 @@ test("mail row and read metadata use the person's local weekday and time", async
   expect((read.result?.data as { rows: MailRow[] }).rows[0]?.date).toBe("Tue 2026-12-01 5:04 PM");
 });
 
+test("search and read data mark only this person's VIP senders", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: [rows(1)[0]!] });
+  const run = {};
+  const vipDeps = { vipSenders: (id: string) => id === p.id ? new Set(["sender0@example.com"]) : new Set<string>() };
+  const searched = await invoke({ actor: p, args: { action: "search" }, fake, run, deps: { openSession: () => Promise.resolve(fake.session), ...vipDeps } }).promise;
+  expect((searched.result?.data as { rows: Array<{ vip?: boolean }> }).rows[0]?.vip).toBe(true);
+  const read = await invoke({ actor: p, args: { action: "read", id: "m1" }, fake, run, deps: { openSession: () => Promise.resolve(fake.session), ...vipDeps } }).promise;
+  expect((read.result?.data as { rows: Array<{ vip?: boolean }> }).rows[0]?.vip).toBe(true);
+});
+
 
 test("sender-filtered search includes a bounded, wrapped newest body without spending a read slot", async () => {
   const p = person("owner");

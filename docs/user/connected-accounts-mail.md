@@ -7,3 +7,7 @@ Disconnect the account, turn off **Read mail**, or remove your profile to delete
 ## Unsubscribe
 
 Home can list mailing list senders when their messages include unsubscribe details. To request an unsubscribe, Home shows every sender and where the request will go, then waits for your yes. A one click request goes to the sender's listed website. A mail request is sent from your linked account and follows your mail send settings. If the needed details or permission are missing, Home says it was not done.
+
+## VIP senders
+
+Each person can keep a private list of VIP email addresses. Ask Home to add or remove an address, or list your VIP senders. Mail search and read results mark messages from those addresses as VIP so Home can put them first when you ask what matters. Guests cannot change a VIP list. A read-only note can view it but cannot change it.

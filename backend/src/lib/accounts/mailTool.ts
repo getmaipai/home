@@ -13,7 +13,7 @@ import { recordToolAudit } from "@/lib/toolAudit";
 import type { BrakeMode } from "@/lib/toolBrake";
 import { getPersonSettingValue, getSettingValueForPerson } from "@/lib/settings";
 import { validTimeZone } from "@/lib/wallClock";
-import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
+import { MAIL_SEND_ALLOWLIST_KEY, MAIL_VIPS_KEY } from "@/settings/mailSendKeys";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
@@ -79,6 +79,7 @@ export type MailToolDeps = {
   openContacts?: (account: LinkedAccountWire) => Promise<ContactsSession>;
   /** MAIL-SEND-ALLOWLIST-01: this person's recipient allowlist; empty means no extra limit. */
   sendAllowlist?: (personId: string) => readonly string[];
+  vipSenders?: (personId: string) => ReadonlySet<string>;
   /** The bounded attachment text extractor; default the real extractAttachmentText. */
   extractAttachment?: typeof extractAttachmentText;
 };
@@ -91,6 +92,19 @@ function defaultSendAllowlist(personId: string): readonly string[] {
   } catch {
     return [];
   }
+}
+
+function defaultVipSenders(personId: string): ReadonlySet<string> {
+  try {
+    const row = db.select().from(people).where(eq(people.id, personId)).get();
+    const raw = row === undefined ? "[]" : getPersonSettingValue(row, MAIL_VIPS_KEY);
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    const values = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" ? (parsed as { vips?: unknown }).vips : [];
+    return new Set(Array.isArray(values) ? values.filter((x): x is string => typeof x === "string").map((x) => x.trim().toLowerCase()) : []);
+  } catch { return new Set(); }
+}
+function senderAddress(from: string): string {
+  return (/<([^>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
 }
 
 type GateInput = { actor: { id: string; role: string }; band: string; surface?: string; surfaceClass: string; spoken: boolean; bare: boolean };
@@ -409,7 +423,8 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         // The cap notice rides last so no character cut can drop it.
         // Data rows reach the prompt as JSON, so from and subject go through the redactor here too;
         // the short-id map (rows) keeps the raw rows for read.
-        const dataRows = cleanRows.map((row, index): MailRow => ({ ...row, date: displayDate(row.date), id: assigned[index]! }));
+        const vipSenders = deps.vipSenders?.(actor.id) ?? defaultVipSenders(actor.id);
+        const dataRows = cleanRows.map((row, index) => ({ ...row, date: displayDate(row.date), id: assigned[index]!, vip: vipSenders.has(senderAddress(row.from)) }));
         // Allocate the remaining result space across every row before dropping any. Long sender and
         // subject fields leave less room per preview; the preview still keeps at least 24 characters.
         const notice = (count: number) => `There are ${searched.length} matching messages; only the newest ${count} are shown. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;
@@ -439,7 +454,8 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
       const zone = validTimeZone(zoneValue) ? zoneValue : undefined;
       const localeValue = getSettingValueForPerson(actor.id, "locale");
       const locale = typeof localeValue === "string" && localeValue ? localeValue : "en-US";
-      const realRow: MailRow = { ...real, date: mailDate(real.date, zone, locale), from: cell(redactor, real.from), subject: cell(redactor, real.subject) };
+      const vip = (deps.vipSenders?.(actor.id) ?? defaultVipSenders(actor.id)).has(senderAddress(real.from));
+      const realRow = { ...real, date: mailDate(real.date, zone, locale), from: cell(redactor, real.from), subject: cell(redactor, real.subject), vip };
       // `part` returns one attachment's extracted text instead of the body; it costs this same read slot.
       if (input.part !== undefined) {
         const outcome = await readOneAttachment(session, redactor, realRow, input.part);

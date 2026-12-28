@@ -27,6 +27,7 @@
   "mail.reply_alerts",
   "mail.reply_delivery",
   "mail.send_allowlist",
+  "mail.vip_senders",
   "media.brief.prefs",
   "memory.follow_through.enabled",
   "memory.follow_through.muted",

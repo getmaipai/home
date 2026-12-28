@@ -15,7 +15,7 @@ import { BRIEF_TOOLS, deliverBrief, parseBriefOutput, type BriefAuditRow } from 
 import { isAdultBand } from "@/lib/audience";
 
 /** The verbs a read-only brief may use, per tool. Anything else, including every write, is refused at the tool. */
-export const BRIEF_READ_VERBS = { mail: ["search", "read"], mail_lists: ["senders"], calendar: ["list", "free"] } as const;
+export const BRIEF_READ_VERBS = { mail: ["search", "read"], mail_lists: ["senders", "vips"], calendar: ["list", "free"] } as const;
 
 /** The roles a brief is for: a grown-up of the house. A teen, child, guest or unknown role never gets one. */
 const BRIEF_ROLES = ["owner", "admin", "adult"] as const;
