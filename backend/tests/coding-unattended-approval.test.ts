@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import { createPiAgent } from "@/lib/codingPi";
+import { CODE_AGENT_MANIFEST, createPiAgent } from "@/lib/codingPi";
 import { createCodingSession } from "@/lib/codingSessions";
 import { createTurnHost, markSessionTainted, pendingRequestsFor } from "@/lib/codingBridge";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -25,6 +25,7 @@ function scripted(passes: ((pass: number) => string)[], links: Record<string, st
   const sandbox = {
     start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined,
     exec: (i: ExecInput): AsyncIterable<ExecChunk> => (async function* () {
+      if (i.argv.join(" ") === "pi --version") { yield { stream: "stdout", text: `${CODE_AGENT_MANIFEST.pi}\n` }; yield { exit: 0 }; return; }
       if (i.argv[0] === "test" && i.argv[1] === "-x") { const p = i.argv[i.argv.length - 1]!; const ok = disk ? await Bun.$`test -x ${p.replace(/^\/workspace/, disk)}`.nothrow().quiet().then((r) => r.exitCode === 0) : false; yield { exit: ok ? 0 : 1 }; return; }
       if (i.argv[0] === "test") { const p = i.argv[i.argv.length - 1]!; const ok = disk ? await Bun.$`test -f ${p.replace(/^\/workspace/, disk)}`.nothrow().quiet().then((r) => r.exitCode === 0) : !/^\/workspace\/(src|\.)?$/.test(p); yield { exit: ok ? 0 : 1 }; return; }
       if (i.argv[0] === "realpath" && disk) {
