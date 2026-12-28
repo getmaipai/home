@@ -43,6 +43,11 @@ export function mayUseClipVoices(actor: PersonRow): boolean {
   return actor.role !== "guest";
 }
 
+/** Guests cannot ask Home to locate things. */
+export function mayAskWhereThings(actor: PersonRow): boolean {
+  return actor.role !== "guest";
+}
+
 // Batch form, for a caller filtering many records against many different
 // target people in one pass (memory.ts's list()/recall(), one query
 // instead of one per record).

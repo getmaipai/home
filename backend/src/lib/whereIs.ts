@@ -1,4 +1,5 @@
 import type { PersonRow } from "@/types";
+import { mayAskWhereThings } from "@/lib/access";
 import { DETECTABLE } from "@/lib/findThing";
 import { canonicalPlaceLabel, placeThingWeight } from "@/lib/placeLabels";
 import { listPlaces } from "@/lib/placeMemory";
@@ -38,7 +39,7 @@ async function cameraFriendlyName(id: string): Promise<string> {
 
 export async function whereIs(actor: PersonRow, target: string): Promise<string | null> {
   const label = canon(target), now = Date.now(), sight = recent.get(label);
-  if (actor.role === "guest") return "I can't say where that is.";
+  if (!mayAskWhereThings(actor)) return "I can't say where that is.";
   if (sight && now - sight.at > 600_000) recent.delete(label);
   if (sight && now - sight.at <= 600_000) return `I see the ${label} in the ${await cameraFriendlyName(sight.camera)} now.`;
   const places = listPlaces().flatMap(p => p.things.filter(t => canon(t.label) === label && !["person", "dog", "cat"].includes(canon(t.label))).map(t => ({ p, t }))).sort((a,b) => b.t.last_seen_at.localeCompare(a.t.last_seen_at));

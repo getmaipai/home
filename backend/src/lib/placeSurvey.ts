@@ -15,7 +15,7 @@ import { setRobotBearingOffset } from "@/lib/findAim";
 import { recognize } from "@/lib/perception/recognize";
 import type { Geometry } from "@/lib/findThing";
 import { directionOf } from "@/lib/findThing";
-import { geometryOf } from "@/lib/robotGeometry";
+import { DEFAULT_ROBOT_GEOMETRY, geometryOf } from "@/lib/robotGeometry";
 
 /** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
 export const PLACE_MODEL_ID = "image-tool-dinov2-base";
@@ -112,7 +112,7 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   if (!existing && open.size >= MAX_OPEN_SURVEYS) return { ok: false, code: "too_many_surveys", error: "Too many surveys are open at once. Finish or wait for one to expire, then start again." };
   if (existing && existing.views.length >= MAX_FRAMES) return { ok: false, code: "too_many_frames", error: `A survey takes at most ${MAX_FRAMES} pictures. Finish this one and start another.` };
   const sourceId = `source-robot-${input.deviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
-  const geometry = geometryOf(input.deviceId) ?? deps.geometry?.(sourceId) ?? null;
+  const geometry = geometryOf(input.deviceId) ?? deps.geometry?.(sourceId) ?? DEFAULT_ROBOT_GEOMETRY;
   const found = deps.recognize ? await deps.recognize(sourceId, input.jpeg, input.yawDeg, input.pitchDeg) : (await deps.look(input.jpeg))?.objects ?? [];
   // P3: people and screens are masked before the fingerprint, so neither shapes the place's vector.
   const masks = found.filter((one) => one.label === "person" || classOf(one.label) === "screen").map((one) => one.box);
@@ -131,9 +131,9 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   for (const one of read ?? []) if (one.class && READ_MASK_CLASSES.has(one.class) && one.box) masks.push(one.box);
   const print = await deps.fingerprint(input.jpeg, { masks });
   if (!print) return { ok: false, code: "stack_unavailable", error: "The Stack could not fingerprint this picture. Check that the Look part is installed, then survey again." };
-  const things: SurveyThing[] = geometry ? found
+  const things: SurveyThing[] = found
     .filter((one) => one.label !== "person")
-    .map((one) => ({ label: canonicalPlaceLabel(one.label), class: classForCanonicalLabel(one.label), ...directionOf(one.box as [number, number, number, number], { yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, body_yaw_deg: 0, settled: true }, geometry), source_id: sourceId, score: one.score, box: one.box })) : [];
+    .map((one) => ({ label: canonicalPlaceLabel(one.label), class: classForCanonicalLabel(one.label), ...directionOf(one.box as [number, number, number, number], { yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, body_yaw_deg: 0, settled: true }, geometry), source_id: sourceId, score: one.score, box: one.box }));
   const entry: Pending = existing ?? { deviceId: input.deviceId, views: [], things: [], expiresAt: now + SURVEY_TTL_MS };
   entry.views.push({ yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, light: input.light, model_id: print.model_id, model_sha256: print.model_sha256, vector: print.vector });
   for (const thing of things) {
