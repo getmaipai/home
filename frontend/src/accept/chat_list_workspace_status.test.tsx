@@ -40,6 +40,8 @@ test("workspace chat shows its state, plain chat does not, and clicking opens th
     const url = typeof input === "string" ? input : input.toString();
     if (url.includes("/api/conversations") && url.includes("/turns")) return Promise.resolve(Response.json([]));
     if (url.includes("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: true, can_create: true }));
+    // One session's own routes are not what this test is about: they answer "not found", never the list's array.
+    if (url.includes("/api/code/sessions/")) return Promise.resolve(Response.json({ error: "not found" }, { status: 404 }));
     if (url.includes("/api/code/sessions")) return Promise.resolve(Response.json([{ id: "session-1", title: "Workspace chat", repo: { kind: "none", base_branch: "main", work_branch: "w" }, mode: "ask", state: "needs_you", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: new Date().toISOString(), waiting_reason: "Asks to install a package", agent_kind: "local" }]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
