@@ -9,11 +9,16 @@ import { createInboundRedactor } from "./redact";
 import { openContactsSessionFor } from "./sessions";
 import type { ContactRow, ContactsSession } from "./contactsSession";
 import { listAccounts, type LinkedAccountWire } from "./store";
+import { matchesNameTypo } from "./contactsSession";
 
 /** What a caller may replace: the contacts open (default openContactsSessionFor with verb contacts_read) and the account lookup. */
 export interface ContactsResolveDeps {
   openContacts?: (account: LinkedAccountWire) => Promise<ContactsSession>;
   accounts?: () => LinkedAccountWire[];
+}
+
+export interface FindContactsOptions {
+  allowTypoMatch?: boolean;
 }
 
 /** At most this many rows cross the seam, in a `who` list or as ambiguity candidates. */
@@ -57,14 +62,24 @@ function validEmail(value: string): boolean {
 
 /** Look a name up in this person's own address book: only validated emails survive, a row left with none is dropped,
  * rows with the same name AND the same email set collapse, at most 5 rows come back renumbered c1.. Never throws. */
-export async function findContacts(actor: { id: string }, query: string, deps?: ContactsResolveDeps): Promise<ContactsFindResult> {
+export async function findContacts(actor: { id: string }, query: string, deps?: ContactsResolveDeps, options: FindContactsOptions = {}): Promise<ContactsFindResult> {
   const account = contactsAccountFor(actor.id, deps);
   if (account === null) return { ok: false, reason: "no_contacts" };
   let session: ContactsSession | undefined;
   try {
     const open = deps?.openContacts ?? ((acct: LinkedAccountWire) => openContactsSessionFor(actor, acct, "contacts_read"));
     session = await open(account);
-    const found = await session.find(query);
+    let found = await session.find(query);
+    if (found.length === 0 && options.allowTypoMatch) {
+      if (query.trim()) {
+        const all = await session.find("");
+        const fuzzy = all.map((row) => {
+          const match = matchesNameTypo(query, row.name);
+          return match.matched && match.corrections.length ? { ...row, org: row.org ? `${row.org} [name read as ${match.corrections.join(", ")}]` : `Name read as ${match.corrections.join(", ")}` } : null;
+        }).filter((row): row is NonNullable<typeof row> => row !== null);
+        found = fuzzy;
+      }
+    }
     const kept = found
       .map((row) => ({ ...row, emails: validEmails(row.emails) }))
       .filter((row) => row.emails.length > 0);

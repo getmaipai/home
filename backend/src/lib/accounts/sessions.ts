@@ -10,6 +10,7 @@
 // scopes (mail.google.com, auth/calendar) and the IMAP and CalDAV adapters.
 // CONTACTS-RESOLVE-01 adds the contacts leg: openContactsSessionFor opens CardDAV for google and the password
 // providers or Graph contacts for microsoft, and every error crossing out is a ContactsError kind only.
+import { reportAccountFailure } from "./accountFailure";
 import { openCaldavSession, toCalendarError } from "./caldav";
 import { googleTokenSource } from "./google";
 import { microsoftTokenSource, openGraphMailSession } from "./graphMail";
@@ -23,6 +24,7 @@ import { ContactsError, type ContactsSession } from "./contactsSession";
 import { openGraphContactsSession } from "./graphContacts";
 import { openGmailSession, openGoogleCalendarSession } from "./googleRest";
 import { MailError, type MailCreds, type MailSession, type SendIntentStore } from "./mailSession";
+import { dataDir } from "@/lib/paths";
 import { defaultStore, resolvePreset, type PresetKind, type PresetStore, type ResolvedPreset } from "./presets";
 import { secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 import type { OAuthDeps } from "./oauth";
@@ -91,12 +93,15 @@ export async function openMailSessionFor(
   opts?: OpenMailOptions,
 ): Promise<MailSession> {
   const deps: SessionDeps = opts?.deps ?? benchDeps ?? {};
+  // Set once the provider is being signed in to: a not_connected before that is our own setup, not a refused sign-in.
+  let signingIn = false;
   try {
     if (!pairingOk(account)) throw new MailError("not_connected");
     const creds: MailCreds = { user: account.account, secret: "" };
     if (account.provider === "microsoft") {
       const tokenSource = microsoftTokenSource(actor, account.id, verb, deps.oauth);
-      return await (deps.openGraphMail ?? openGraphMailSession)(creds, {
+      signingIn = true;
+        return await (deps.openGraphMail ?? openGraphMailSession)(creds, {
         tokenSource,
         intents: opts?.write === true ? opts.intents : undefined,
       });
@@ -107,12 +112,14 @@ export async function openMailSessionFor(
       const tokenSource = googleTokenSource(actor, account.id, verb, deps.oauth);
       // Narrow grant: the OAuth token only works over the Gmail REST API, so open the REST adapter there.
       if (account.granted_scopes.includes("https://www.googleapis.com/auth/gmail.readonly")) {
+        signingIn = true;
         return await (deps.openGmail ?? openGmailSession)(creds, {
           tokenSource,
           intents: opts?.write === true ? opts.intents : undefined,
         });
       }
-      return await (deps.openImap ?? openImapSession)(creds, preset.imap, { tokenSource }, smtpConfig(preset, opts));
+      signingIn = true;
+        return await (deps.openImap ?? openImapSession)(creds, preset.imap, { tokenSource, mailIndex: { dataDir, personId: actor.id, accountId: account.id } }, smtpConfig(preset, opts));
     }
     // Password auth: the preset named by the provider, or the iCloud preset for a provider Home does not know.
     const kind: PresetKind = account.provider === "fastmail" || account.provider === "other" ? account.provider : "icloud";
@@ -120,11 +127,13 @@ export async function openMailSessionFor(
     if (preset === null) throw new MailError("not_connected");
     const secret = secretFor(actor, account.id, verb);
     if (secret === null) throw new MailError("not_connected");
-    return await (deps.openImap ?? openImapSession)({ user: account.account, secret }, preset.imap, undefined, smtpConfig(preset, opts));
+    signingIn = true;
+        return await (deps.openImap ?? openImapSession)({ user: account.account, secret }, preset.imap, { mailIndex: { dataDir, personId: actor.id, accountId: account.id } }, smtpConfig(preset, opts));
   } catch (err) {
     // A token failure maps through the mail kinds; anything else that is not already a MailError becomes failed.
-    if (err instanceof MailError) throw err;
-    throw toMailErrorFromToken(err);
+    const failure = err instanceof MailError ? err : toMailErrorFromToken(err);
+    if (signingIn && failure.kind === "not_connected") await reportAccountFailure(actor.id, account.id);
+    throw failure;
   }
 }
 

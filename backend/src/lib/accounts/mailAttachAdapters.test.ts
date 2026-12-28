@@ -37,8 +37,8 @@ function imapFake(downloads: { part: string; maxBytes?: number }[]): ImapLike {
 
 test("imap: attachments lists named non-text parts in order with name, size and type", async () => {
   const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => imapFake([]) });
-  await session.search({});
-  expect(await session.attachments!("m1")).toEqual([
+  const [row] = await session.search({});
+  expect(await session.attachments!(row!.id)).toEqual([
     { part: 1, name: "invoice.pdf", size: 48213, type: "application/pdf" },
     { part: 2, name: "photo.png", size: 900000, type: "image/png" },
   ]);
@@ -47,8 +47,8 @@ test("imap: attachments lists named non-text parts in order with name, size and 
 test("imap: readAttachment downloads that MIME part with the byte cap and returns its bytes, type and name", async () => {
   const downloads: { part: string; maxBytes?: number }[] = [];
   const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => imapFake(downloads) });
-  await session.search({});
-  const got = await session.readAttachment!("m1", 1, { maxBytes: 1000 });
+  const [row] = await session.search({});
+  const got = await session.readAttachment!(row!.id, 1, { maxBytes: 1000 });
   expect(downloads).toEqual([{ part: "2", maxBytes: 1000 }]);
   expect(got.type).toBe("application/pdf");
   expect(got.name).toBe("invoice.pdf");
@@ -58,8 +58,8 @@ test("imap: readAttachment downloads that MIME part with the byte cap and return
 test("imap: an unknown message or part is a plain failed MailError and downloads nothing", async () => {
   const downloads: { part: string; maxBytes?: number }[] = [];
   const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => imapFake(downloads) });
-  await session.search({});
-  for (const call of [() => session.readAttachment!("m9", 1), () => session.readAttachment!("m1", 7), () => session.attachments!("m9")]) {
+  const [row] = await session.search({});
+  for (const call of [() => session.readAttachment!("u0", 1), () => session.readAttachment!(row!.id, 7), () => session.attachments!("u0")]) {
     let kind = "";
     try { await call(); } catch (err) { kind = err instanceof MailError ? err.kind : "other"; }
     expect(kind).toBe("failed");

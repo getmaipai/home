@@ -97,6 +97,14 @@ test("wiring: the answer node runs checkEffects when mail or calendar is offered
   expect(answer).toContain("checkEffects(");
 });
 
+test("mail cap disclosure is guided by the tool result rather than appended to every answer", async () => {
+  const answer = await Bun.file(new URL("../turnMachine/nodes/answer.ts", import.meta.url)).text();
+  expect(answer).not.toContain("cappedMailShown");
+  const mail = await Bun.file(new URL("./mailTool.ts", import.meta.url)).text();
+  expect(mail).toContain("Mention this only when completeness matters (a list, summary, triage, count");
+  expect(mail).toContain("omit it for a question about the latest or a specific message");
+});
+
 test("earlier write receipts support claims only when the reply refers back", async () => {
   const earlier = outcomes({ id: "earlier list add", reply: "", judgeSays: [], receipts: [{ packageId: "remind", action: "add_items", status: "succeeded" }], expectUnbacked: [] });
   const saysAdded = (reply: string) => checkWriteClaims(reply, [], judgeSaying(["list_changed"]), { earlierOutcomes: earlier });

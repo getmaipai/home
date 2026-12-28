@@ -5,6 +5,7 @@
 import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
+import { MAIL_LISTS_TOOL_ID } from "@/lib/accounts/mailListsTool";
 import { CODE_TOOL_ID } from "@/lib/coding/chatTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ClaimJudge } from "./research";
@@ -17,7 +18,7 @@ export type WriteEffect = Extract<Effect, "list_changed" | "reminder_set" | "ala
 const WRITE_EFFECTS = new Set<WriteEffect>(["list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"]);
 const isWriteEffect = (effect: unknown): effect is WriteEffect => typeof effect === "string" && WRITE_EFFECTS.has(effect as WriteEffect);
 
-const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "drafted", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran", "list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"];
+export const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "drafted", "found_mail", "found_calendar", "code_started", "code_applied", "code_ran", "list_changed", "reminder_set", "alarm_set", "device_changed", "memory_saved", "memory_forgotten"];
 const KNOWN_EFFECTS = new Set<string>(EFFECTS);
 
 /** The code-written line for an effect the reply claimed but no receipt backs. */
@@ -52,6 +53,9 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
       else if (action === "draft") receipts.add("drafted");
       else if (found && (action === "search" || action === "read")) receipts.add("found_mail");
     }
+    if (outcome.packageId === MAIL_LISTS_TOOL_ID && found && action === "senders") receipts.add("found_mail");
+    if (outcome.packageId === MAIL_LISTS_TOOL_ID && action === "unsubscribe"
+      && Number((outcome.result?.data as { count?: unknown } | undefined)?.count ?? 0) > 0) receipts.add("sent");
     if (outcome.packageId === CODE_TOOL_ID) {
       if (action === "start") receipts.add("code_started");
       else if (action === "read" || action === "status") receipts.add("code_ran");

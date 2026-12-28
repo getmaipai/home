@@ -3,6 +3,8 @@
  * only implementations. Errors crossing the seam are ContactsError with a kind,
  * and the message is only the kind string: never server text, never the secret. */
 
+import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
+
 export type ContactsFailureKind = "not_connected" | "timed_out" | "failed";
 
 export class ContactsError extends Error {
@@ -45,4 +47,19 @@ export function matchesName(query: string, name: string): boolean {
   const nameWords = n.split(" ").filter(Boolean);
   const queryWords = q.split(" ").filter(Boolean);
   return queryWords.every((word) => nameWords.some((nw) => nw.startsWith(word)));
+}
+
+/** Read-only `who` fallback, after the exact provider lookup missed. */
+export function matchesNameTypo(query: string, name: string): { matched: boolean; corrections: string[] } {
+  const wanted = fuzzyWords(query);
+  const available = fuzzyWords(name);
+  if (!wanted.length || !available.length) return { matched: false, corrections: [] };
+  const corrections: string[] = [];
+  const matched = wanted.every((word) => {
+    if (available.includes(word)) return true;
+    const candidate = available.find((value) => fuzzyWordMatch(word, value));
+    if (candidate) corrections.push(`${word} → ${candidate}`);
+    return candidate !== undefined;
+  });
+  return { matched, corrections };
 }

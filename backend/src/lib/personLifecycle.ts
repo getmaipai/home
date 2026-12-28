@@ -36,6 +36,10 @@ import { and, eq, isNull, ne, lt } from "drizzle-orm";
 import { existsSync, unlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { db, sqlite } from "@/db";
+import { dataDir } from "@/lib/paths";
+import { deletePersonMailIndexes } from "@/lib/accounts/mailIndex";
+import { deleteLocalRulesForPerson } from "@/lib/accounts/mailRulesStore";
+import { MAIL_VIPS_KEY } from "@/settings/mailSendKeys";
 import {
   people,
   personCredentials,
@@ -610,6 +614,8 @@ const commitDeletePerson = sqlite.transaction((actor: PersonRow, personId: strin
   const lastOwnerError = lastOwnerGuardError(personId, target.role === "owner");
   if (lastOwnerError) return lastOwnerError;
 
+  deleteLocalRulesForPerson(personId);
+  db.delete(settingsValues).where(and(eq(settingsValues.scope, `person:${personId}`), eq(settingsValues.key, MAIL_VIPS_KEY))).run();
   const counts = erasePersonData(personId, blobsAfterCommit, projectDirsAfterCommit, sandboxSessionsAfterCommit);
   // The tombstone. Nickname and birthdate go with the rest of their
   // data; the display name stays, because a tombstone that cannot say
@@ -632,6 +638,7 @@ export function deletePerson(actor: PersonRow, personId: string): PersonOpResult
   const sandboxSessionsAfterCommit: string[] = [];
   const result = commitDeletePerson(actor, personId, blobsAfterCommit, projectDirsAfterCommit, sandboxSessionsAfterCommit);
   if (result.ok) {
+    deletePersonMailIndexes(dataDir, personId);
     emitScheduleRecheck(); // SCHED-02
     removeFileBlobs(blobsAfterCommit);
     for (const sessionId of sandboxSessionsAfterCommit) { forgetSessionAttachments(sessionId); void destroySandboxForPurge(sessionId); } // attached pictures and files go too; a sandbox failure is logged there

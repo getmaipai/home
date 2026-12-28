@@ -20,6 +20,16 @@ export function baselineGrowth(before: BaselineValue, after: BaselineValue, path
   return [];
 }
 
+/** A kit pin brings files Home could not have assessed before; their first entry is not a grown allowance. Entries for files already listed still count. */
+export function withoutNewKitFiles(before: BaselineValue, after: BaselineValue): BaselineValue {
+  if (!isObject(before) || !isObject(after) || before.kitTag === after.kitTag) return after;
+  const { items: prior } = before;
+  const { items: next } = after;
+  if (!Array.isArray(prior) || !Array.isArray(next)) return after;
+  const listed = new Set(prior.map((entry) => (isObject(entry) ? entry.file : entry)));
+  return { ...after, items: next.filter((entry) => isObject(entry) && entry.file !== undefined && listed.has(entry.file)) };
+}
+
 function isObject(value: BaselineValue): value is { [key: string]: BaselineValue } {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

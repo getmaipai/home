@@ -16,6 +16,7 @@ const MARK_CLOSE = "\u0002";
 
 export type { SnippetPart, ChatSearchChat, ChatSearchMessage, ChatSearchResult } from "@/lib/conversationSearchTypes";
 import type { ChatSearchChat, ChatSearchMessage, ChatSearchResult, SnippetPart } from "@/lib/conversationSearchTypes";
+import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
 
 /** Lower case with accents removed, so "Café" and "cafe" compare equal. */
 function fold(text: string): string {
@@ -58,17 +59,24 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
   const only = options.conversationId; // CODE-09: find in session, one of the caller's own chats; no title rows
   if (offset === 0 && !only) {
     const words = fold(text).split(/\s+/).filter(Boolean);
-    const own = db.select().from(conversations)
+    const exactOwn = db.select().from(conversations)
       .where(and(eq(conversations.personId, actor.id), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
       .all()
-      .filter((row) => row.title && words.every((word) => fold(row.title!).includes(word)))
       .filter((row) => !row.codingSessionId || audienceBand(actor) === "adult"); // CODE-08 C7: a demoted owner finds no workspace chat
+    const exactIds = new Set(exactOwn.filter((row) => row.title && words.every((word) => fold(row.title!).includes(word))).map((row) => row.id));
+    const own = exactOwn.filter((row) => row.title && (exactIds.has(row.id) || words.every((word) => fuzzyWords(row.title!).some((candidate) => fuzzyWordMatch(word, candidate)))));
     const trashed = workspaceSessionsInTrash(own.map((row) => row.codingSessionId));
     chats = own
       .filter((row) => !row.codingSessionId || !trashed.has(row.codingSessionId))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, CHAT_SEARCH_MAX_RESULTS)
-      .map((row) => ({ id: row.id, title: row.title, archived: row.archived, updated_at: row.updatedAt }));
+      .map((row) => {
+        const fuzzyTerms = exactIds.has(row.id) ? [] : words.flatMap((word) => {
+          const candidate = fuzzyWords(row.title!).find((value) => fuzzyWordMatch(word, value));
+          return candidate && !fold(row.title!).includes(word) ? [`${word} → ${candidate}`] : [];
+        });
+        return { id: row.id, title: row.title ? `${row.title}${fuzzyTerms.length ? ` [read ${fuzzyTerms.join(", ")}]` : ""}` : null, archived: row.archived, updated_at: row.updatedAt };
+      });
   }
 
   // Bodies: the AND-joined FTS query. Terms the tokenizer drops (one letter, filler words) leave nothing to match.

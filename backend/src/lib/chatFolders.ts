@@ -30,6 +30,7 @@ import { z } from "@hono/zod-openapi";
 import { ChatFolder } from "@maipai/spec/gen/ts/chat-folder.js";
 import projectIcons from "@maipai/spec/vocab/project-icons.json" with { type: "json" };
 import { db, sqlite } from "@/db";
+import { fuzzyWords, fuzzyWordMatch } from "@/lib/fuzzyMatch";
 import { chatFolders, chatFolderShares, people } from "@/db/schema";
 import { canAccessPerson, getPersonRole, isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
@@ -197,7 +198,7 @@ export function listChatFolders(actor: PersonRow, opts: ListOptions = {}): ChatF
   const needle = opts.q?.trim().toLowerCase() ?? "";
   const views = rows
     .filter((row) => (opts.archived ? row.archivedAt !== null : row.archivedAt === null))
-    .filter((row) => needle === "" || row.name.toLowerCase().includes(needle) || row.description.toLowerCase().includes(needle))
+    .filter((row) => needle === "" || row.name.toLowerCase().includes(needle) || row.description.toLowerCase().includes(needle) || fuzzyWords(needle).every((word) => fuzzyWords(row.name).some((candidate) => fuzzyWordMatch(word, candidate))))
     .map((row) => ({ row, access: folderAccess(actor, row) }))
     .filter((e): e is { row: ChatFolderRow; access: FolderAccess } => e.access !== null)
     .map(({ row, access }) => toView(actor, row, access));

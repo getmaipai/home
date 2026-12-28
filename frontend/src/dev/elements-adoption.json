@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T14:25:48.959Z",
-  "kitTag": "ui-v0.5.1039",
+  "generatedAt": "2026-12-28T09:16:12.238Z",
+  "kitTag": "ui-v0.5.1044",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -1136,6 +1136,14 @@
       "verdict": "wire-after",
       "verdictReason": "Deferred until tool elicitation event (docs/plans/tools-ecosystem-design T-series).",
       "implemented": true
+    },
+    {
+      "file": "email-message-card.tsx",
+      "name": "email-message-card",
+      "group": "email",
+      "verdict": "wire-now",
+      "verdictReason": "Draws a mail result in chat through the kit answer block (kind email_message, MAIL-CARD-01).",
+      "implemented": false
     },
     {
       "file": "empty-state.tsx",

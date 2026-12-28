@@ -170,6 +170,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/chatConnectionBanner.tsx` | ChatConnectionBanner |
 | `frontend/src/apps/chat/chatDateDivider.tsx` | DATE_DIVIDER_GAP_MS, needsDateDivider, dateDividerLabel, ChatDateDivider |
 | `frontend/src/apps/chat/chatDeleteMedia.tsx` | askDeleteMedia, describeMedia, useDeleteMediaAsk |
+| `frontend/src/apps/chat/chatEmailCard.tsx` | emailActionLine, useEmailCard |
 | `frontend/src/apps/chat/chatErrorSlot.tsx` | __resetAutoRetriedForTests, RESTARTED_LINE, ChatMessageError |
 | `frontend/src/apps/chat/chatHeaderBar.tsx` | ChatHeaderBar |
 | `frontend/src/apps/chat/chatHeaderData.tsx` | ChatHeaderDataProvider, useChatHeaderData, useSetChatHeaderData |
@@ -618,6 +619,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 |---|---|
 | `backend/src/lib/access.ts` | isOwnerOrAdmin, COMPANION_BAND_LINE, canMakeCompanion, canHaveTemporaryChat, mayUseClipVoices, rolesById |
 | `backend/src/lib/accessView.ts` | personAccessView |
+| `backend/src/lib/accounts/accountFailure.ts` | reportAccountFailure |
 | `backend/src/lib/accounts/briefQuiet.ts` | BRIEF_TOOLS, parseBriefOutput, needsYouLines, scrubNote, replyOffers, deliverBrief |
 | `backend/src/lib/accounts/briefReadonly.ts` | BRIEF_READ_VERBS, briefVerbAllowed, briefPersonAllowed, markReadonlyBrief, isReadonlyBrief, runReadonlyBrief |
 | `backend/src/lib/accounts/calFreebusy.ts` | computeFree, freeSlots |
@@ -631,7 +633,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsMatch.ts` | normalizePhone, normalizeEmail, emailDomain, normalizeName, normalizeAddress, findDuplicateGroups |
 | `backend/src/lib/accounts/contactsPlan.ts` | cardView, diffPatch, updateItem, noteItem, mergeItem, deleteItem |
 | `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients, allKnownContacts |
-| `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
+| `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName, matchesNameTypo |
 | `backend/src/lib/accounts/contactsSnapshot.ts` | CONTACTS_BOOK_RESTORE, exportAddressBook, vcardExportText, journaledContactsWrite, contactsBookRestoreRunner, restoreContactsBook |
 | `backend/src/lib/accounts/contactsTool.ts` | CONTACTS_WRITE_ACTIONS, contactsEffect, contactsWriteAllowed, decideContactsWrite, emailCandidates, candidateItems |
 | `backend/src/lib/accounts/contactsVcard.ts` | parseContactCard, buildVcard, applyPatch, buildGroupVcard |
@@ -663,16 +665,19 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailBlocklistJob.ts` | blocklistDir, runBlocklistRefreshJob |
 | `backend/src/lib/accounts/mailBlocklists.ts` | BLOCKLIST_SOURCES, BLOCKLIST_CONSENT_LINE, parseHostList, parseTranco, parseSpamhausDrop, ipInCidrs |
 | `backend/src/lib/accounts/mailHeaders.ts` | HEADER_FIELDS, isReplyToSent, parseReplyHeaders, parseHeaderBlock, verifyAuth |
+| `backend/src/lib/accounts/mailIndex.ts` | MAX_INDEX_ROWS, mailIndexPath, openMailIndex, mailIndexComplete, mailIndexTextComplete, listMailingLists |
+| `backend/src/lib/accounts/mailListsTool.ts` | MAIL_LISTS_TOOL_ID, MAIL_LISTS_ACTIONS, resetMailListsLedger, mailListsApprovalPrompt, mailListsApprovalMatches, mailListsToolSpec |
 | `backend/src/lib/accounts/mailOrganizeApply.ts` | planOrganize, applyOrganizePlan, suggestContacts |
 | `backend/src/lib/accounts/mailPlan.ts` | planHash, approvedItems |
 | `backend/src/lib/accounts/mailRules.ts` | toGmailFilter, toGraphRule, icloudRuleCard, planRules, applyRulePlan, memoryRuleStore |
-| `backend/src/lib/accounts/mailRulesStore.ts` | openLocalRuleStore, deleteLocalRules |
+| `backend/src/lib/accounts/mailRulesCheck.ts` | checkMailRules |
+| `backend/src/lib/accounts/mailRulesStore.ts` | openLocalRuleStore, deleteLocalRules, deleteLocalRulesForPerson |
 | `backend/src/lib/accounts/mailSend.ts` | MAIL_WRITE_BUDGET, MAIL_MAX_RECIPIENTS, mailWriteBudgetFor, parkedFor, resolveRecipients, sendArgsHash |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailSignals.ts` | parseAuthResults, registeredDomain, lookalikeOf, linkHosts, linkMismatch |
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, SEARCH_ROWS_MAX, mailAllowed |
 | `backend/src/lib/accounts/mailTrigger.ts` | TRIGGER_POLL_MS, TRIGGER_RUNS_PER_HOUR, isPollDue, readFromAddress, pollMailTrigger, imapHeaderSource |
-| `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, applyUnsubscribePlan, defaultPostOneClick |
+| `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, UNSUBSCRIBE_MAIL_BODY, readMailto, applyUnsubscribePlan, defaultPostOneClick |
 | `backend/src/lib/accounts/morningNote.ts` | morningNoteChecks |
 | `backend/src/lib/accounts/muteFromAlert.ts` | muteSenderFromAlert, muteThreadFromAlert |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
@@ -687,7 +692,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/replySummary.ts` | summarizeReply |
 | `backend/src/lib/accounts/replyWorth.ts` | replyExcerpt, replyWorth |
 | `backend/src/lib/accounts/restoreRecipes.ts` | RestoreConflictError, buildRestoreRunners, recipeToJournalRestore, isRestoreConflict |
-| `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, setOAuthDepsForTests, oauthDepsInUse, accountsRoutes, reportAccountFailure |
+| `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, setOAuthDepsForTests, oauthDepsInUse, accountsRoutes, setMailViewSessionForTests |
 | `backend/src/lib/accounts/runMemory.ts` | sharedKeyFor, __resetRunMemoryForTests |
 | `backend/src/lib/accounts/scheduledJobsPanel.ts` | SCHEDULABLE_KINDS, canSchedule, listScheduledJobs, pauseJob, deleteJob, householdJobCounts |
 | `backend/src/lib/accounts/scheduledJobsRegistry.ts` | registerJobSource, jobSources, __resetJobSourcesForTests |
@@ -1161,6 +1166,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/followUpSuggestions.ts` | canGenerateFollowUpSuggestions, generateFollowUpSuggestions |
 | `backend/src/lib/forgetCommand.ts` | FORGET_COMMAND_ID, parseForgetCommand, forgetFromConversation |
 | `backend/src/lib/fpcalcPath.ts` | findFpcalc |
+| `backend/src/lib/fuzzyMatch.ts` | foldFuzzyText, damerauLevenshtein, typoAllowance, fuzzyWordMatch, fuzzyWords |
 | `backend/src/lib/gate/decide.ts` | approverFor, assertGated, registeredCapabilities, decide |
 | `backend/src/lib/gate/pendingAskMigration.ts` | decidePendingAsk, migratePendingAsksThroughGate |
 | `backend/src/lib/gate/retention.ts` | mayRetain, RETENTION_POINTS, RETENTION_TABLES |
@@ -2193,6 +2199,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnEnd.ts` | scoreEdgePartial, UNFINISHED_BELOW, SENTENCE_END_COMMIT_S, isFinishedSentence, predictTurnEnd |
 | `backend/src/lib/turnErrorDetail.ts` | canReadErrorDetail, turnOwnerId, turnErrorDetail, turnErrorDetailFrom, missingTurnErrorDetail, statsForViewer |
 | `backend/src/lib/turnGate.ts` | RATE_LIMIT_RESPONSE, gateTurnBudget, gateTemporaryTurn, gateExternalTurn, gateTurnRequest |
+| `backend/src/lib/turnMachine/accountReadFollowup.ts` | isSuccessfulAccountRead, hasSuccessfulAccountRead, accountReadFollowupMustEnd, mailSearchFields, isAllowedAccountReadCall, isAllowedFollowupCall |
 | `backend/src/lib/turnMachine/backbone.ts` | BACKBONE_CHARS, EXTRA_READ_CHARS, __setBackboneWriterForTests, choosePrompt, parseChosen, overlapChoice |
 | `backend/src/lib/turnMachine/bareCompare.ts` | startBareCompare |
 | `backend/src/lib/turnMachine/blockEvents.ts` | acceptPackageBlocks, blockEventsFor |
@@ -2200,8 +2207,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/deadline.ts` | nodeSignal, replyIsUncapped, modelNodeDeadlineMs, turnTotalWaitMs, streamWatchdog, retryDeadlineMs |
 | `backend/src/lib/turnMachine/deepCheck.ts` | interimUncovered |
 | `backend/src/lib/turnMachine/documents.ts` | attachDocuments |
-| `backend/src/lib/turnMachine/effectClaim.ts` | effectPrompt, receiptEffects, checkEffects, writeClaimPrompt, checkWriteClaims |
-| `backend/src/lib/turnMachine/effectNothingLines.ts` | EFFECT_NOTHING_LINES |
+| `backend/src/lib/turnMachine/effectClaim.ts` | EFFECTS, effectPrompt, receiptEffects, checkEffects, writeClaimPrompt, checkWriteClaims |
+| `backend/src/lib/turnMachine/effectNothingLines.ts` | EFFECT_NOTHING_LINES, MAIL_SEARCH_CAP_LINE |
 | `backend/src/lib/turnMachine/entityPin.ts` | __setEntityPinForTests, articleFromBlocks, articleFromExtract, defaultCandidateFinder, pickPrompt, parsePickDetail |
 | `backend/src/lib/turnMachine/fabrication.ts` | NOT_IN_SOURCES, withoutLabels, SENTENCE_BREAK, SENTENCE_OR_LINE_BREAK, squashText, namesIn |
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, translationLineFor |

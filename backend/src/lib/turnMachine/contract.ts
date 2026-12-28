@@ -337,6 +337,7 @@ export interface TurnState {
   assistantAllowed?: boolean;
   /** MAIL-READ-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked mail_read account. */
   mailAllowed?: boolean;
+  mailListsAllowed?: boolean;
   /** CAL-TOOL-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked calendar_read account. */
   calendarAllowed?: boolean;
   /** PC-CHATCODE-01: the `code` tool is offered this turn. */

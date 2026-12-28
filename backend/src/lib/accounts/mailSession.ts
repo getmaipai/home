@@ -36,9 +36,26 @@ export interface MailRow {
   subject: string;
   date: string;
   unread: boolean;
+  /** True when this row was included by the recent sender/subject header fallback. */
+  headerMatch?: boolean;
   /** Short, plain-text body preview from a bounded provider fetch. Untrusted mail text. */
   preview?: string;
+  /** Set by an adapter when a local fuzzy sender match found this row. */
+  matchedName?: string;
+  /** Typed subject words locally matched to header words, stated for transparency. */
+  matchedSubject?: string;
+  /** Search coverage note, present when a sender search returned no rows. */
+  searchNote?: string;
+  /** Local index typo corrections, stated alongside the result. */
+  corrections?: string[];
+  /** The text query included this row by meeting its minimum word threshold. */
+  partialMatch?: boolean;
+  /** Newest indexed message date for the sender, across the complete sender result set. */
+  newestSenderDate?: string;
 }
+
+/** Search result envelope keeps coverage metadata even when there are no rows. */
+export type MailSearchRows = MailRow[] & { searchNote?: string };
 
 export interface MailCreds {
   user: string;
@@ -89,9 +106,16 @@ export interface MailAttachment {
   type: string;
 }
 
+/** Where a mail rule moved a message (see mailRules.ts). */
+type MovedTo = import("./mailRules").MovedTo;
+
 export interface MailSession {
+  /** Start a background refresh of the local mail index, when supported. */
+  refreshIndex?(): void;
+  /** The Message-ID header of one of this session's message ids, for writes that need an id a move does not change. */
+  messageId?(id: string): Promise<string | undefined>;
   /** At most 10 rows, newest first. */
-  search(q: MailSearch): Promise<MailRow[]>;
+  search(q: MailSearch): Promise<MailSearchRows>;
   /** Send one outgoing mail. Never retries: an unclear failure is "unknown_outcome". */
   send(mail: OutgoingMail): Promise<MailSendResult>;
   /** Save a draft to the drafts folder. draftId is the fixed Message-ID string of the saved draft. */
@@ -99,11 +123,18 @@ export interface MailSession {
   /** Delete a saved draft by its Message-ID draftId. A missing draft is a quiet success. */
   deleteDraft(draftId: string): Promise<void>;
   /** Text capped at maxBytes (default 20000), output at 6000 chars from offset (default 0). */
-  read(id: string, opts?: { maxBytes?: number; offset?: number }): Promise<{ text: string; truncated: boolean }>;
+  read(id: string, opts?: { maxBytes?: number; offset?: number }): Promise<{ text: string; truncated: boolean; messageIdHeader?: string; unsubscribable?: boolean }>;
   /** List attachments for one of this session's own message ids. Optional: adapters without support omit it. */
   attachments?(id: string): Promise<MailAttachment[]>;
   /** Fetch one attachment's bytes by part number, for one of this session's own message ids. Must stop reading at maxBytes. Optional like attachments. */
   readAttachment?(id: string, part: number, opts?: { maxBytes?: number }): Promise<{ bytes: Uint8Array; type: string; name: string }>;
+  /** Optional local IMAP organization operations used by approved Home mail rules and their Undo. */
+  ruleLabel?(id: string, label: string): Promise<void>;
+  ruleUnlabel?(id: string, label: string, movedTo?: MovedTo): Promise<void>;
+  ruleMove?(id: string, folder: string): Promise<void>;
+  ruleArchive?(id: string): Promise<void>;
+  ruleRestoreMove?(id: string, folder?: string, movedTo?: MovedTo): Promise<void>;
+  ruleUnarchive?(id: string, movedTo?: MovedTo): Promise<void>;
   close(): Promise<void>;
 }
 

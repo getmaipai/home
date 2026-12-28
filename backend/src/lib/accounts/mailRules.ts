@@ -10,7 +10,10 @@ export interface MailRule {
   id: string;
   name: string;
   when: { from?: string; to?: string; subject?: string; listId?: string };
-  then: { moveTo?: string; markRead?: boolean; trash?: boolean; label?: string; forwardTo?: never };
+  then: { moveTo?: string; markRead?: boolean; trash?: boolean; archive?: boolean; label?: string; forwardTo?: never };
+  status?: "proposed" | "approved";
+  approvedAt?: string;
+  approvedBy?: string;
 }
 
 /** Gmail filter payload: criteria plus label ids. Empty keys are left out entirely. */
@@ -165,14 +168,25 @@ export interface MessageFacts {
   to: string;
   subject: string;
   listId?: string;
+  receivedAt?: string;
+  /** The Message-ID header: it stays the same when a message is moved and gets a new row id. */
+  rfcMessageId?: string;
 }
 
 /** One recorded firing of a local rule. */
 export interface RuleLogEntry {
+  id?: string;
   ruleId: string;
   messageId: string;
   at: string;
+  actions?: MailRule["then"];
+  previousFolder?: string;
+  /** Where a move or archive put the message, so Undo can find it again. */
+  movedTo?: MovedTo;
+  undone?: boolean;
 }
+
+export interface MovedTo { folder: string; messageId?: string; uid?: number }
 
 /** Home's local standing rule set: the rules, the on/off switch and the firing log. */
 export interface RuleStore {
@@ -181,6 +195,10 @@ export interface RuleStore {
   setEnabled(on: boolean): void;
   log(): RuleLogEntry[];
   record(entry: RuleLogEntry): void;
+  replace?(rule: MailRule): void;
+  add?(rule: MailRule): void;
+  remove?(ruleId: string): void;
+  updateLog?(entry: RuleLogEntry): void;
 }
 
 const copyRule = (rule: MailRule): MailRule => ({ ...rule, when: { ...rule.when }, then: { ...rule.then } });
@@ -200,6 +218,10 @@ export function memoryRuleStore(initial: MailRule[] = []): RuleStore & RuleAdapt
     record: (entry: RuleLogEntry) => {
       logEntries.push({ ...entry });
     },
+    replace: (rule: MailRule) => { rules = rules.map((r) => r.id === rule.id ? copyRule(rule) : r); },
+    add: (rule: MailRule) => { rules.push(copyRule(rule)); },
+    remove: (ruleId: string) => { rules = rules.filter((r) => r.id !== ruleId); },
+    updateLog: (entry: RuleLogEntry) => { logEntries = logEntries.map((e) => e.id === entry.id ? { ...entry } : e); },
     async listRules() {
       return rules.map(copyRule);
     },
@@ -210,6 +232,56 @@ export function memoryRuleStore(initial: MailRule[] = []): RuleStore & RuleAdapt
       rules = (next as MailRule[]).map(copyRule);
     },
   };
+}
+
+export function createLocalRule(store: RuleStore, rule: MailRule): MailRule {
+  const proposed: MailRule = { ...copyRule(rule), status: "proposed", approvedAt: undefined, approvedBy: undefined };
+  if (store.rules().some((r) => r.id === rule.id)) throw new Error("rule already exists");
+  if (store.add) store.add(proposed);
+  else if (store.replace) store.replace(proposed);
+  else throw new Error("rule store cannot create proposed rules");
+  // replace is an upsert for the memory and persistent implementations; create from absence is represented there.
+  return copyRule(proposed);
+}
+
+export function approveLocalRule(
+  store: RuleStore,
+  ruleId: string,
+  by: string,
+  ownerPersonId: string,
+  recentMessages: readonly MessageFacts[],
+  now: Date = new Date(),
+): { rule: MailRule; samples: MessageFacts[] } {
+  if (by !== ownerPersonId) throw new Error("only the owner can approve a mail rule");
+  const rule = store.rules().find((r) => r.id === ruleId);
+  if (!rule) throw new Error("rule not found");
+  const approved = { ...rule, status: "approved" as const, approvedAt: now.toISOString(), approvedBy: by };
+  if (!store.replace) throw new Error("rule store cannot update rules");
+  store.replace(approved);
+  return { rule: copyRule(approved), samples: recentMessages.filter((m) => ruleMatches(rule, m)).slice(0, 5).map((m) => ({ ...m })) };
+}
+
+export interface MailRuleActions {
+  label(messageId: string, label: string): Promise<void>;
+  move(messageId: string, folder: string): Promise<void>;
+  archive(messageId: string): Promise<void>;
+  markRead?(messageId: string): Promise<void>;
+  unmarkRead?(messageId: string): Promise<void>;
+  unlabel(messageId: string, label: string, movedTo?: MovedTo): Promise<void>;
+  restoreMove(messageId: string, folder: string | undefined, movedTo?: MovedTo): Promise<void>;
+  unarchive(messageId: string, movedTo?: MovedTo): Promise<void>;
+}
+
+export async function undoLocalRuleFiring(store: RuleStore, firingId: string, mail: MailRuleActions): Promise<boolean> {
+  const firing = store.log().find((e) => e.id === firingId);
+  if (!firing || firing.undone || !firing.actions) return false;
+  if (firing.actions.label) await mail.unlabel(firing.messageId, firing.actions.label, firing.movedTo);
+  // A rule with both moved the message once, to moveTo.
+  if (firing.actions.moveTo) await mail.restoreMove(firing.messageId, firing.previousFolder, firing.movedTo);
+  else if (firing.actions.archive) await mail.unarchive(firing.messageId, firing.movedTo);
+  if (firing.actions.markRead) await mail.unmarkRead?.(firing.messageId);
+  store.updateLog?.({ ...firing, undone: true });
+  return true;
 }
 
 /** True when every present "when" field matches the message: case-insensitive substring, except listId which is exact. */
@@ -229,13 +301,27 @@ export function applyLocalRules(
   store: RuleStore,
   message: MessageFacts,
   now: Date = new Date(),
+  recordSuccess = true,
 ): { ruleId: string; messageId: string; actions: MailRule["then"] }[] {
   if (!store.enabled()) return [];
   const fired: { ruleId: string; messageId: string; actions: MailRule["then"] }[] = [];
   for (const rule of store.rules()) {
     if (!ruleMatches(rule, message)) continue;
-    store.record({ ruleId: rule.id, messageId: message.id, at: now.toISOString() });
+    // Legacy stored rules predate lifecycle metadata and remain active for compatibility.
+    if (rule.status === "proposed" || (rule.status === "approved" && (!rule.approvedAt || new Date(message.receivedAt ?? now.toISOString()) <= new Date(rule.approvedAt)))) continue;
+    if (store.log().some((e) => e.ruleId === rule.id && (e.messageId === message.id || (!!message.rfcMessageId && e.movedTo?.messageId === message.rfcMessageId)))) continue;
+    const entry: RuleLogEntry = { id: `firing-${crypto.randomUUID()}`, ruleId: rule.id, messageId: message.id, at: now.toISOString(), actions: { ...rule.then }, ...(rule.then.moveTo || rule.then.archive ? { previousFolder: "inbox" } : {}) };
+    if (recordSuccess) store.record(entry);
     fired.push({ ruleId: rule.id, messageId: message.id, actions: rule.then });
   }
   return fired;
+}
+
+/** Builds an unapproved, Home-owned rule from chat fields. Actions intentionally exclude deletion and forwarding. */
+export function proposedRule(input: { id: string; name: string; when: MailRule["when"]; then: MailRule["then"] }): MailRule {
+  if (!input.name.trim() || !Object.values(input.when).some((value) => typeof value === "string" && value.trim()) ||
+      !Object.values(input.then).some((value) => value === true || (typeof value === "string" && value.trim()))) {
+    throw new Error("a rule needs a name, a match, and a label, move, or archive action");
+  }
+  return { id: input.id, name: input.name.trim().slice(0, 80), when: { ...input.when }, then: { ...input.then }, status: "proposed" };
 }

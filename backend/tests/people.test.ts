@@ -18,6 +18,9 @@ import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { PersonRow } from "@/types";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { openLocalRuleStore } from "@/lib/accounts/mailRulesStore";
+import { MAIL_VIPS_KEY } from "@/settings/mailSendKeys";
+import { mailLocalRules } from "@/db/schema";
 
 /** The real PersonRow for someone already created through the API, so
  * these tests drive lib functions the same way a request would rather
@@ -796,6 +799,8 @@ describe("deleting a person erases what the household held about them", () => {
       turn_id: "turn-testfixture",
     });
     setValue(toPersonRow(person.id), `person:${person.id}`, "tts.voice_id", "alba");
+    setValue(toPersonRow(person.id), `person:${person.id}`, MAIL_VIPS_KEY, '{"vips":["vip@example.com"]}');
+    await openLocalRuleStore(person.id, "person-mail-account").createRule({ id: "r1", name: "R", when: { from: "x" }, then: { label: "news" } });
     scheduleJob(toPersonRow(person.id), "joke", "tell", "every:1d", {});
     expect((await client.get("/api/auth/me")).status).toBe(200);
 
@@ -835,6 +840,8 @@ describe("deleting a person erases what the household held about them", () => {
     expect(countRows("scheduled_jobs", "person_id", person.id)).toBe(0);
     expect(countRows("person_credentials", "person_id", person.id)).toBe(0);
     expect(countRows("episodes", "person_id", person.id)).toBe(0); // episodes deleted with turns
+    expect(db.select().from(mailLocalRules).all().filter((row) => row.personId === person.id)).toEqual([]);
+    expect(sqlite.query("SELECT COUNT(*) AS n FROM settings_values WHERE scope = ? AND key = ?").get(`person:${person.id}`, MAIL_VIPS_KEY)).toMatchObject({ n: 0 });
   });
 
   // getmaipai/home#214: an artifact on one of their turns, or a job tied to
@@ -924,6 +931,8 @@ describe("deleting a person erases what the household held about them", () => {
     });
     resolveOrCreateConversation(toPersonRow(person.id), "chat");
     setValue(toPersonRow(person.id), `person:${person.id}`, "tts.voice_id", "alba");
+    setValue(toPersonRow(person.id), `person:${person.id}`, MAIL_VIPS_KEY, '{"vips":["vip@example.com"]}');
+    await openLocalRuleStore(person.id, "person-mail-account").createRule({ id: "r1", name: "R", when: { from: "x" }, then: { label: "news" } });
     // PROJECTS-01a: a project (chat folder) with a chat in it.
     const folderRes = await personClient.post("/api/chat-folders", { name: "Trains" });
     expect(folderRes.status).toBe(201);

@@ -290,7 +290,7 @@ describe("mail send policy", () => {
 
   test("budget", () => {
     const run = {};
-    expect(MAIL_WRITE_BUDGET).toBe(3);
+    expect(MAIL_WRITE_BUDGET).toBe(4);
     expect(mailWriteBudgetFor(run)).toEqual({ used: 0 });
     expect(mailWriteBudgetFor(run)).toBe(mailWriteBudgetFor(run));
     expect(mailWriteBudgetFor({}) === mailWriteBudgetFor(run)).toBe(false);
@@ -367,9 +367,9 @@ describe("mail send policy", () => {
     expect(result).toEqual({ kind: "allow", args: rewritten });
   });
 
-  test("planMailWrite: a 4th write in one run (parked 3) is refused for budget", () => {
+  test("planMailWrite: a 5th write in one run (parked 4) is refused for budget", () => {
     const run = {};
-    parkedFor(run).n = 3;
+    parkedFor(run).n = 4;
     const result = planMailWrite(plan({ run }));
     expect(result).toEqual({ kind: "refuse", reason: "budget" });
   });

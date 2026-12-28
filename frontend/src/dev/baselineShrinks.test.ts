@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { baselineGrowth, type BaselineValue } from "./baselineShrinks";
+import { baselineGrowth, withoutNewKitFiles, type BaselineValue } from "./baselineShrinks";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const FRONTEND_DEV = fileURLToPath(new URL("./", import.meta.url));
@@ -51,6 +51,16 @@ describe("lint baselines only shrink", () => {
     expect(baselineGrowth({ nested: { count: 3 } }, { nested: { count: 3 } })).toEqual([]);
   });
 
+  test("a kit pin's new files are not growth, but a changed entry still is", () => {
+    const before = { kitTag: "ui-v1", items: [{ file: "a.tsx", verdict: "wire-now" }] };
+    const added = { kitTag: "ui-v2", items: [{ file: "a.tsx", verdict: "wire-now" }, { file: "b.tsx", verdict: "later" }] };
+    expect(baselineGrowth(before, withoutNewKitFiles(before, added))).toEqual([]);
+    const changed = { kitTag: "ui-v2", items: [{ file: "a.tsx", verdict: "later" }] };
+    expect(baselineGrowth(before, withoutNewKitFiles(before, changed))).not.toEqual([]);
+    const samePin = { ...added, kitTag: "ui-v1" };
+    expect(baselineGrowth(before, withoutNewKitFiles(before, samePin))).not.toEqual([]);
+  });
+
   test("all current lint baselines are clean against the origin/main merge-base", () => {
     const base = mergeBase();
     const files = [
@@ -65,7 +75,7 @@ describe("lint baselines only shrink", () => {
       const prior = atBase(base, relative);
       if (prior === null) return [];
       const current = JSON.parse(readFileSync(`${ROOT}/${relative}`, "utf8")) as BaselineValue;
-      return baselineGrowth(prior, current).map((path) => `${relative}:${path}`);
+      return baselineGrowth(prior, withoutNewKitFiles(prior, current)).map((path) => `${relative}:${path}`);
     });
     expect(growth, "lint baselines and allowlists may only shrink").toEqual([]);
   });

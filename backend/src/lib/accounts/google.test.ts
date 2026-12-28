@@ -104,6 +104,7 @@ function linkedExpiredAccess(a: { id: string }): string {
 /** Fake imap client (imap.test.ts style) recording the search criteria and appends. */
 interface ImapCapture {
   searchCriteria: unknown;
+  searchCriteriaHistory?: unknown[];
   appends: { path: string; content: string | Buffer; flags?: string[] }[];
 }
 
@@ -119,6 +120,7 @@ function makeFakeImap(capture: ImapCapture): ImapLike {
     },
     async search(_name, criteria) {
       capture.searchCriteria = criteria;
+      capture.searchCriteriaHistory?.push(criteria);
       return [];
     },
     async fetch(_name, uids) {
@@ -167,6 +169,7 @@ test("a token refreshes before a call", async () => {
   const accountId = linkedExpiredAccess(a);
   const d = deps({ fetch: idp(), now: () => Date.now() });
   const capture: ImapCapture = { searchCriteria: undefined, appends: [] };
+  capture.searchCriteriaHistory = [];
   let seenAuth: Record<string, unknown> | undefined;
   const session = await openImapSession(
     { user: "sage@example.com", secret: "" },
@@ -195,6 +198,7 @@ test("search uses Gmail's dialect", async () => {
   expect(gmailRawQuery({ from: 'bo"b' })).toBe('from:"bob"'); // inner quotes removed, value quoted
 
   const capture: ImapCapture = { searchCriteria: undefined, appends: [] };
+  capture.searchCriteriaHistory = [];
   const gmail = await openImapSession({ user: "sage@example.com", secret: "s" }, GOOGLE_IMAP_PRESET, {
     createClient: () => makeFakeImap(capture),
   });
@@ -206,7 +210,7 @@ test("search uses Gmail's dialect", async () => {
     createClient: () => makeFakeImap(capture),
   });
   await icloud.search(q);
-  expect(capture.searchCriteria).toEqual(searchCriteria(q));
+  expect(capture.searchCriteriaHistory?.[1]).toEqual(searchCriteria(q));
   await icloud.close();
 });
 

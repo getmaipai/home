@@ -184,6 +184,19 @@ describe("draft save and delete", () => {
     await session.close();
   });
 
+  test("saveDraft returns the stable Message-ID that deleteDraft can find", async () => {
+    const { fake, state } = makeFake({ uids: [23] });
+    const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });
+    const saved = await session.saveDraft(MAIL);
+    await session.deleteDraft(saved.draftId);
+
+    expect(state.appends).toHaveLength(1);
+    expect(state.appends[0]!.content.toString()).toContain(saved.draftId);
+    expect(state.searches).toEqual([{ path: "Drafts", criteria: { header: { "message-id": saved.draftId } }, opts: { all: true } }]);
+    expect(state.deletes).toEqual([{ path: "Drafts", uids: [23], opts: { uid: true } }]);
+    await session.close();
+  });
+
   test("deleteDraft with no match resolves and does not call messageDelete", async () => {
     const { fake, state } = makeFake({ uids: [] });
     const session = await openImapSession(CREDS, ICLOUD_PRESET, { createClient: () => fake });

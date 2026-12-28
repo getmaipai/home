@@ -9,9 +9,14 @@ import { linkedAccounts, notificationDeliveries, people, sessions } from "@/db/s
 import { nextHlc } from "@/lib/hlc";
 import { newPersonId } from "@/lib/id";
 import { listAccounts, secretFor } from "./store";
-import { accountsRoutes, reportAccountFailure, setAccountVerifierForTests, type AccountVerifier } from "./routes";
+import { accountsRoutes, reportAccountFailure, setAccountVerifierForTests, setMailViewSessionForTests, type AccountVerifier } from "./routes";
 import { resetDb } from "../../../tests/reset-db";
 import type { PersonRow } from "@/types";
+import { existsSync } from "node:fs";
+import { dataDir } from "@/lib/paths";
+import { mailIndexPath, openMailIndex } from "./mailIndex";
+import { openLocalRuleStore } from "./mailRulesStore";
+import { mailLocalRules } from "@/db/schema";
 
 const SECRET = "blue-harvest-77"; // gitleaks:allow
 const app = new OpenAPIHono();
@@ -174,19 +179,34 @@ test("patch refuses an empty list, a repeated verb, a revoked row and a non-pass
 test("disconnect deletes the ciphertext: the column is empty and the row is revoked", async () => {
   const p = person();
   const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const ix = openMailIndex({ dataDir, personId: p.id, accountId: id }); ix.close();
+  await openLocalRuleStore(p.id, id).createRule({ id: "r1", name: "R", when: { from: "x" }, then: { label: "news" } });
   const gone = await del(`/${id}`, p);
   expect(gone.status).toBe(200);
   expect(await gone.json()).toEqual({ success: true });
   expect(stored(id).secretEncrypted).toBe("");
   expect(stored(id).status).toBe("revoked");
+  expect(existsSync(mailIndexPath({ dataDir, personId: p.id, accountId: id }))).toBe(false);
+  expect(openLocalRuleStore(p.id, id).rules()).toEqual([]);
+  expect(db.select().from(mailLocalRules).where(eq(mailLocalRules.accountId, id)).all()).toEqual([]);
+});
+
+test("turning off Read mail deletes its local search copy", async () => {
+  const p = person(); const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const ix = openMailIndex({ dataDir, personId: p.id, accountId: id }); ix.close();
+  const res = await patch(`/${id}`, p, { verbs: ["mail_send"] });
+  expect(res.status).toBe(200);
+  expect(existsSync(mailIndexPath({ dataDir, personId: p.id, accountId: id }))).toBe(false);
 });
 
 test("reportAccountFailure turns the row failing once and notifies the owner once", async () => {
   const p = person();
   const id = await linkedId(await post("/", p, { provider: "imap", account: "marlow@example.com", secret: SECRET }));
+  const index = openMailIndex({ dataDir, personId: p.id, accountId: id }); index.close();
   await reportAccountFailure(p.id, id);
   await settle();
   expect(stored(id).status).toBe("failing");
+  expect(existsSync(mailIndexPath({ dataDir, personId: p.id, accountId: id }))).toBe(false);
   const rows = deliveries(p);
   expect(rows).toHaveLength(1);
   expect(rows[0]!.typeId).toBe("account.failing");
@@ -194,4 +214,22 @@ test("reportAccountFailure turns the row failing once and notifies the owner onc
   await reportAccountFailure(p.id, id);
   await settle();
   expect(deliveries(p)).toHaveLength(1);
+});
+
+test("View in Home returns the text to the account's owner only", async () => {
+  const owner = person();
+  const other = person("adult");
+  const id = await linkedId(await post("/", owner, { provider: "imap", account: "sage@example.com", secret: SECRET, verbs: ["mail_read"] }));
+  const reads: string[] = [];
+  setMailViewSessionForTests((async () => ({ read: async (messageId: string) => { reads.push(messageId); return { text: "Hello from the message.", truncated: false }; }, close: async () => {} })) as never);
+  try {
+    const mine = await get(`/${id}/mail-message?message_id=u1`, owner);
+    expect(mine.status).toBe(200);
+    expect(await mine.json()).toEqual({ text: "Hello from the message.", truncated: false });
+    const theirs = await get(`/${id}/mail-message?message_id=u1`, other);
+    expect(theirs.status).toBe(404);
+    expect(reads).toEqual(["u1"]);
+  } finally {
+    setMailViewSessionForTests(null);
+  }
 });

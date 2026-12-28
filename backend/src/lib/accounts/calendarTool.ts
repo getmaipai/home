@@ -23,6 +23,7 @@ import { sharedKeyFor } from "./runMemory";
 import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
 import { accountState, notConnectedWords } from "./integrationReady";
+import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
 import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 
 /** The tool id the model calls and the audit row names. */
@@ -188,7 +189,7 @@ function isoLocal(d: Date): string {
 }
 /** "Wed" for a local date, so the model never has to guess the weekday of a bare date. */
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-function weekdayOf(d: Date): string {
+export function weekdayOf(d: Date): string {
   return WEEKDAY[d.getDay()] ?? "";
 }
 /** Local midnight instant of a YYYY-MM-DD day (a date-only string would be read as UTC). */
@@ -379,11 +380,18 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         // Both taint bits come set from the account source alone; stored conversation taint is OR-ed in unchanged.
         const taint = runTaint([{ source: "account" }], deps.conversationTaint);
         if (found.length === 0) return done(success(callId, "Nothing scheduled in that time.", safeAction, { rows: [], taint }), true, 0);
+        const requestedTitle = input.title?.trim();
+        const titleCandidates = requestedTitle ? found.flatMap((event) => {
+          const wanted = fuzzyWords(requestedTitle); const available = fuzzyWords(event.title);
+          const corrections = wanted.flatMap((word) => { if (available.includes(word)) return []; const value = available.find((candidate) => fuzzyWordMatch(word, candidate)); return value ? [`${word} → ${value}`] : ["!"]; });
+          return wanted.length && !corrections.includes("!") ? [{ event, corrections }] : [];
+        }) : [];
         const lines = found.map((event, index) => [
           `e${index + 1}`,
           span(event.start, event.end),
           cell(redactor, event.title),
           cell(redactor, event.location ?? ""),
+          ...(titleCandidates.some((candidate) => candidate.event.id === event.id) ? [`Title match: ${titleCandidates.find((candidate) => candidate.event.id === event.id)!.corrections.join(", ")}`] : []),
         ].join(" | "));
         // Data rows reach the prompt as JSON, so title and location go through the redactor here too;
         // the short-id map keeps the real events for later actions.

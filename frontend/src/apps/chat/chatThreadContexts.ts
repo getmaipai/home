@@ -58,6 +58,9 @@ export const ReloadMainThreadContext = createContext<() => void>(() => {});
 // voice-session hook instead receives the runtime's thread composer.
 export const ConfirmAskAnswerContext = createContext<(turnId: string, approved: boolean, edit?: Record<string, string | number>) => void>(() => {});
 
+// MAIL-CARD-01: a card button that sends an ordinary chat message as the person, from the same thread-level composer.
+export const SendChatLineContext = createContext<(line: string) => void>(() => {});
+
 // FORM-CHAT-WEB-01: a typed form's Submit. Same lifted shape as ConfirmAskAnswerContext: the closure
 // arms the one-shot `ask_answer { turn_id, values }` and sends a new turn from the thread-level
 // composer. `onSettled` hears whether the hub accepted the send or refused it (the form shows that).

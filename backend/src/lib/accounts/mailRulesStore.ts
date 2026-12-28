@@ -132,6 +132,35 @@ export function openLocalRuleStore(personId: string, accountId: string): RuleSto
       writeRow({ logJson: JSON.stringify(entries.slice(-RULE_LOG_LIMIT)) });
     },
 
+    replace(rule: MailRule): void {
+      const row = ensureRow();
+      const rules = parseRules(row.rulesJson);
+      const index = rules.findIndex((r) => r.id === rule.id);
+      if (index < 0) rules.push(copyRule(rule));
+      else rules[index] = copyRule(rule);
+      writeRow({ rulesJson: JSON.stringify(rules) });
+    },
+
+    add(rule: MailRule): void {
+      const row = ensureRow();
+      const rules = parseRules(row.rulesJson);
+      if (rules.some((r) => r.id === rule.id)) throw new Error("rule already exists");
+      rules.push(copyRule(rule));
+      writeRow({ rulesJson: JSON.stringify(rules) });
+    },
+
+    remove(ruleId: string): void {
+      const row = ensureRow();
+      const rules = parseRules(row.rulesJson);
+      writeRow({ rulesJson: JSON.stringify(rules.filter((r) => r.id !== ruleId)) });
+    },
+
+    updateLog(entry: RuleLogEntry): void {
+      const row = ensureRow();
+      const entries = parseLog(row.logJson).map((e) => e.id === entry.id ? { ...entry } : e);
+      writeRow({ logJson: JSON.stringify(entries.slice(-RULE_LOG_LIMIT)) });
+    },
+
     listRules(): Promise<unknown> {
       return Promise.resolve(currentRules());
     },
@@ -158,4 +187,9 @@ export function openLocalRuleStore(personId: string, accountId: string): RuleSto
 /** Remove one account's stored rules for good (revoking the linked account deletes them outright). */
 export function deleteLocalRules(personId: string, accountId: string): void {
   db.delete(mailLocalRules).where(and(eq(mailLocalRules.personId, personId), eq(mailLocalRules.accountId, accountId))).run();
+}
+
+/** Remove every local mail rule and firing for an erased person. */
+export function deleteLocalRulesForPerson(personId: string): void {
+  db.delete(mailLocalRules).where(eq(mailLocalRules.personId, personId)).run();
 }

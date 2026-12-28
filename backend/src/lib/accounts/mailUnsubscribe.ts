@@ -5,6 +5,7 @@
 
 import { approvedItems, planHash, type PlanApproval } from "./mailPlan";
 import { checkAddress } from "./mailSession";
+import { guardedFetch, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 
 /** Body posted to a one-click target; also the value List-Unsubscribe-Post carries. */
 const ONE_CLICK_BODY = "List-Unsubscribe=One-Click";
@@ -166,11 +167,14 @@ function isPrivateHost(url: URL): boolean {
   return isPrivateIpv4(host) || isPrivateIpv6(host);
 }
 
-/** Splits a mailto target into a bare address and a subject (default "unsubscribe"). */
-function readMailto(target: string): { to: string; subject: string } {
+/** The whole body of every unsubscribe mail: nothing from the list's own header goes in it. */
+export const UNSUBSCRIBE_MAIL_BODY = "Please unsubscribe this address from your mailing list.";
+
+/** Splits a mailto target into a bare address and a one-line subject (default "unsubscribe"). The approval card shows both. */
+export function readMailto(target: string): { to: string; subject: string } {
   const url = new URL(target);
   const rawTo = decodeURIComponent(url.pathname.replace(/^\/+/, ""));
-  const subject = url.searchParams.get("subject")?.trim() || "unsubscribe";
+  const subject = url.searchParams.get("subject")?.replace(/[\r\n\0]+/g, " ").trim() || "unsubscribe";
   return { to: rawTo, subject };
 }
 
@@ -194,7 +198,8 @@ export async function applyUnsubscribePlan(
       if (item.target === undefined) continue;
       let privateTarget = false;
       try {
-        privateTarget = isPrivateHost(new URL(item.target));
+        const url = new URL(item.target);
+        privateTarget = url.protocol !== "https:" || url.username !== "" || url.password !== "" || isPrivateHost(url);
       } catch {
         privateTarget = true;
       }
@@ -224,8 +229,11 @@ export async function applyUnsubscribePlan(
       try {
         await deps.sendUnsubscribeMail(to, subject);
         done.push(item.id);
-      } catch {
-        refused.push({ id: item.id, reason: "that sender did not accept the request" });
+      } catch (err) {
+        const reason = err instanceof Error && ["mail_send is not permitted", "address is not on the send list", "mail_send unavailable", "mail_send policy did not permit this request"].includes(err.message)
+          ? err.message
+          : "that sender did not accept the request";
+        refused.push({ id: item.id, reason });
       }
     }
   }
@@ -237,8 +245,8 @@ export async function applyUnsubscribePlan(
  * followed, no credentials are sent, and a non-2xx status throws short text
  * with no server body in it.
  */
-export async function defaultPostOneClick(url: string, body: string): Promise<void> {
-  const res = await fetch(url, {
+export async function defaultPostOneClick(url: string, body: string, dnsLookup?: DnsLookup): Promise<void> {
+  const res = await guardedFetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -246,9 +254,9 @@ export async function defaultPostOneClick(url: string, body: string): Promise<vo
     },
     body,
     redirect: "manual",
-    credentials: "omit",
     signal: AbortSignal.timeout(ONE_CLICK_TIMEOUT_MS),
-  });
+    maxRedirects: 0,
+  }, dnsLookup);
   if (!res.ok) {
     throw new Error(`one-click POST failed with status ${res.status}`);
   }

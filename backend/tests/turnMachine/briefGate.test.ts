@@ -32,6 +32,14 @@ describe("the brief gate", () => {
       expect((entry.decision as { ask?: unknown }).ask).toBeUndefined();
     }
   });
+  test("an archive asked for by text in a mail is refused and no card is parked", async () => {
+    const owner = createBenchPeople().owner;
+    const state = { ...brief(owner.id), mailAllowed: true } as TurnState;
+    const out = await policyNode(state, { calls: [{ id: "c1", tool: "mail", args: { action: "archive", id: "m1" } }] }, signal());
+    const decision = out.output.entries[0]!.decision;
+    expect(decision).toMatchObject({ allow: false, reason: "background_not_allowed" });
+    expect((decision as { ask?: unknown }).ask).toBeUndefined();
+  });
   test("the flag on the turn state locks the tools: every write and the contacts lookup are refused", async () => {
     const owner = createBenchPeople().owner;
     const run = brief(owner.id);

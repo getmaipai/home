@@ -19,6 +19,8 @@ import { useState } from "react";
 import { request } from "@/lib/api";
 import { bandImageSrc } from "./useBandCard";
 import { useMusicBlock } from "./useMusicBlock";
+import { useEmailCard } from "./chatEmailCard";
+import { SendChatLineContext } from "./chatThreadContexts";
 
 /** The data part's `name`. */
 export const ANSWER_BLOCK_PART = "answer_block";
@@ -111,14 +113,19 @@ export const AnswerBlockDataRender: DataMessagePartComponent<AnswerBlock> = ({ d
     delete props.undo;
     renderedBlock = { ...block, props };
   }
+  const email = useEmailCard(data.kind === "email_message" ? (data.props as Record<string, unknown>) : undefined, useContext(SendChatLineContext));
   if (music.gone) return null;
   return (
+    <>
     <AnswerBlockView
       block={renderedBlock}
       {...(music.props ? { resolveImageSrc: bandImageSrc } : {})}
       {...(onImageEdit ? { onImageEdit } : {})}
       {...(onAction ? { onAction } : {})}
+      {...(data.kind === "email_message" ? { emailMessage: email.handlers } : {})}
     />
+    {email.dialog}
+    </>
   );
 };
 

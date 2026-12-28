@@ -32,6 +32,7 @@ import { fireHubDeviceTask } from "@/lib/schedules/executor";
 import { runDueErrands } from "@/lib/errands/errand";
 import { checkDueWatches } from "@/lib/priceWatch/watch";
 import { checkDuePersonalWatches } from "@/lib/personalWatches";
+import { checkMailRules } from "@/lib/accounts/mailRulesCheck";
 import { reconcileAllInstances } from "@/lib/schedules/reconcile";
 import { sweepLiveViews } from "@/lib/liveView";
 import { dispatchRobotOffers, sweepRobotOffers } from "@/lib/robotOffers";
@@ -450,6 +451,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   "journal.purge": async () => { purgeExpiredJournal(); },
   // MAIL-ANALYZE-01 part D: weekly mirror of the public scam-site blocklists; no-op unless the household setting is on.
   "mail.blocklist_refresh": async () => { await runBlocklistRefreshJob(); },
+  // MAIL-ANALYZE-06: approved local mail rules run on the mail that arrived since the last sync.
+  "mail.rules_check": async () => { await checkMailRules(); },
   "storage.check_disk_full": async () => {
     await checkDiskFull();
     await checkMissingModelFiles();
@@ -690,7 +693,7 @@ let inFlight: Promise<{ ran: number; errors: number }> | null = null;
  * a companion's daily life, engine updates) or reaches outside the hub (devices through Home Assistant, the Tailscale certificate,
  * the update check). Everything a person starts by hand still works. */
 export const WORKBENCH_SKIPPED_JOBS = ["packages.warm", "stack.updates.maintenance", "talent.life.tick", "talent.history.refresh", "talent.shows.due",
-  "schedules.device.fire", "schedules.reconcile", "tailscale.renew_certificate", "updates.check", "voice.whisper_samples", "watch.check", "errand.tick"] as const;
+  "schedules.device.fire", "schedules.reconcile", "tailscale.renew_certificate", "updates.check", "voice.whisper_samples", "watch.check", "errand.tick", "mail.rules_check"] as const;
 export function isWorkbench(env: Record<string, string | undefined> = process.env): boolean {
   return env.MAIPAI_WORKBENCH === "1";
 }

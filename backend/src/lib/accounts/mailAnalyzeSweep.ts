@@ -21,6 +21,7 @@ export interface HeaderRecord {
 		authResults?: string;
 		autoSubmitted?: string;
 		replyTo?: string;
+		to?: string;
 	};
 	snippet: string; // at most 300 characters
 }

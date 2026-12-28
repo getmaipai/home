@@ -8,6 +8,7 @@ import { AnswerBlockDataRender, drawableBlocks } from "@/apps/chat/chatAnswerBlo
 import * as api from "@/lib/api";
 import bandFixture from "@maipai/spec/fixtures/answer-block/valid-band.json";
 import newsFeedFixture from "@maipai/spec/fixtures/answer-block/valid-story_feed.json";
+import emailMessageFixture from "@maipai/spec/fixtures/answer-block/valid-email_message.json";
 
 afterEach(cleanup);
 
@@ -88,5 +89,11 @@ describe("the answer_block part draws the kit Element, not the alt sentence", ()
     const { container, getByText } = render(<Render data={accepted} />);
     expect(container.querySelector('[data-slot="story-feed"]')).not.toBeNull();
     expect(getByText("Headline 5")).toBeTruthy();
+  });
+
+  test("the email message block is accepted and rendered by the shared card", () => {
+    const [email] = drawableBlocks([emailMessageFixture]);
+    expect(email?.kind).toBe("email_message");
+    expect(email?.props).toMatchObject({ messageId: "msg-123", providerKind: "imap" });
   });
 });

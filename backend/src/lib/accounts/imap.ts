@@ -15,6 +15,7 @@ import {
   MailFailureKind,
   MailRow,
   MailSearch,
+  MailSearchRows,
   MailSendResult,
   MailSession,
   OutgoingMail,
@@ -26,6 +27,13 @@ import {
 } from "./mailSession";
 import { gmailRawQuery } from "./google";
 import { imapFlowClient } from "./imapFlowClient";
+import { applyLocalRules, type MailRule, type MovedTo } from "./mailRules";
+import { openLocalRuleStore } from "./mailRulesStore";
+import { listAccounts } from "./store";
+import { mailIndexComplete, mailIndexPath, mailIndexTextComplete, openMailIndex, searchMailIndex, syncMailIndex, type MailIndexKey } from "./mailIndex";
+import { existsSync } from "node:fs";
+
+const activeMailIndexSyncs = new Map<string, Promise<void>>();
 
 export interface ImapPreset {
   host: string;
@@ -124,6 +132,7 @@ export interface ImapEnvelope {
   from?: unknown;
   subject?: unknown;
   date?: unknown;
+  messageId?: unknown;
 }
 
 export interface ImapFetchedMessage {
@@ -131,6 +140,7 @@ export interface ImapFetchedMessage {
   envelope?: ImapEnvelope;
   flags?: readonly string[];
   bodyStructure?: ImapBodyNode[];
+  bodyParts?: Map<string, Buffer>;
   /** Raw bytes of a BODY.PEEK[HEADER.FIELDS (...)] fetch; absent unless headers were fetched. */
   headers?: Buffer | string;
 }
@@ -149,6 +159,9 @@ export interface ImapLike {
   append?(path: string, content: string | Buffer, flags?: string[]): Promise<unknown>;
   // Optional so read-only fakes stay valid; deleteDraft treats a missing messageDelete as failed.
   messageDelete?(path: string, uids: number[], opts?: { uid?: boolean }): Promise<unknown>;
+  messageMove?(path: string, uids: number[], destination: string, opts?: { uid?: boolean }): Promise<unknown>;
+  messageFlagsAdd?(path: string, uids: number[], flags: string[], opts?: { uid?: boolean }): Promise<unknown>;
+  messageFlagsRemove?(path: string, uids: number[], flags: string[], opts?: { uid?: boolean }): Promise<unknown>;
   logout(): Promise<void>;
 }
 
@@ -235,6 +248,44 @@ function envelopeDate(date: unknown): string {
 
 function contentToString(content: Buffer): string {
   return content.toString("utf8");
+}
+
+/** IMAP ids are self-contained so a later mail tool session can resolve them. Base 36 fits every
+ * unsigned 32-bit UID in seven characters including the prefix, within the model's 8-char id schema. */
+function encodeImapRowId(uid: number): string {
+  if (!Number.isInteger(uid) || uid < 1 || uid > 0xffff_ffff) throw new MailError("failed");
+  return `u${uid.toString(36)}`;
+}
+
+/** Moves one inbox message and remembers how to find it again: its Message-ID, else the UID the server gave it. */
+async function moveAndTrack(client: ImapLike, uid: number, messageId: string, destination: string): Promise<MovedTo> {
+  if (!client.messageMove) throw new Error("move unsupported");
+  const moved = await client.messageMove("INBOX", [uid], destination, { uid: true });
+  const newUid = (moved as { uidMap?: Map<number, number> } | undefined)?.uidMap?.get(uid);
+  return { folder: destination, ...(messageId ? { messageId } : {}), ...(newUid ? { uid: newUid } : {}) };
+}
+
+/** Where a rule's message is now. Throws rather than guess: a UID only means something in the folder that gave it. */
+async function locateRuleMessage(client: ImapLike, id: string, at?: MovedTo): Promise<{ folder: string; uid: number }> {
+  if (!at) {
+    const uid = decodeImapRowId(id);
+    if (uid === undefined) throw new MailError("failed");
+    return { folder: "INBOX", uid };
+  }
+  const uid = at.messageId ? (await client.search(at.folder, { header: { "message-id": at.messageId } }, { all: true }))[0] : at.uid;
+  if (uid === undefined) throw new MailError("failed");
+  return { folder: at.folder, uid };
+}
+
+/** Resolves once no background index sync is running. */
+export async function mailSyncsSettled(): Promise<void> {
+  await Promise.all([...activeMailIndexSyncs.values()]);
+}
+
+function decodeImapRowId(id: string): number | undefined {
+  if (!/^u[0-9a-z]{1,7}$/.test(id)) return undefined;
+  const uid = Number.parseInt(id.slice(1), 36);
+  return Number.isInteger(uid) && uid > 0 && uid <= 0xffff_ffff ? uid : undefined;
 }
 
 const MAX_ROW_COUNT = 50;
@@ -367,6 +418,7 @@ export function openImapSession(
     createClient?: (opts: { host: string; port: number; secure: boolean; auth: ImapConnectAuth }) => ImapLike;
     /** Called before connect and before every send; failures map to MailError kinds. */
     tokenSource?: TokenSource;
+    mailIndex?: MailIndexKey;
   },
   smtp?: SmtpSessionConfig,
 ): Promise<MailSession> {
@@ -419,60 +471,95 @@ export function openImapSession(
       throw toMailError(err);
     }
 
-    // uid remembered per short id; ids are assigned at search time.
-    const uidById = new Map<string, number>();
     const draftsFolder = preset.draftsFolder ?? DEFAULT_DRAFTS_FOLDER;
     let closed = false;
+    const mailIndex = deps?.mailIndex ? openMailIndex(deps.mailIndex) : undefined;
+    const indexKey = deps?.mailIndex ? mailIndexPath(deps.mailIndex) : undefined;
+    const startBackgroundSync = (): void => {
+      if (!mailIndex || !deps?.mailIndex || !indexKey || activeMailIndexSyncs.has(indexKey)) return;
+      const syncKey = deps.mailIndex;
+      const syncClient = deps?.createClient?.(connectOpts) ?? imapFlowClient(new ImapFlow({ ...connectOpts, logger: false }));
+      const started = Date.now();
+      console.info(`[mail] sync start account=${deps.mailIndex.accountId}`);
+      const backgroundSync = (async () => {
+        let syncIndex: ReturnType<typeof openMailIndex> | undefined;
+        let indexed = 0;
+        try {
+          await syncClient.connect();
+          if (!existsSync(mailIndexPath(syncKey))) return;
+          // A disconnect, permission change, person removal or account failure may delete the
+          // cache while the provider connection is opening. Do not reopen/create it afterward.
+          syncIndex = openMailIndex(syncKey);
+          const prior = new Set((syncIndex.db.query("SELECT uid FROM mail").all() as Array<{uid:number}>).map((row) => row.uid));
+          const result = await syncMailIndex(syncIndex, syncClient);
+          indexed = result.indexed;
+          const linked = listAccounts(syncKey.personId).find((account) => account.id === syncKey.accountId && account.person_id === syncKey.personId && account.status === "active");
+          if (linked?.verbs.includes("mail_send")) {
+            const current = syncIndex.db.query("SELECT uid,message_id AS messageId,from_address AS fromAddress,to_addresses AS toAddresses,subject,list_id AS listId,date FROM mail ORDER BY date DESC").all() as Array<{uid:number;messageId:string;fromAddress:string;toAddresses:string;subject:string;listId:string;date:string}>;
+            const rules = openLocalRuleStore(linked.person_id, linked.id);
+            // Retry actions for the newest 100 messages; a failed provider write is never recorded as success.
+            for (const message of current.slice(0, 100)) {
+              const fired = applyLocalRules(rules, { id: encodeImapRowId(message.uid), rfcMessageId: message.messageId, from: message.fromAddress, to: message.toAddresses, subject: message.subject, listId: message.listId, receivedAt: message.date }, new Date(), false);
+              for (const entry of fired) {
+                const actions = entry.actions;
+                try {
+                  if (actions.label) { if (!syncClient.messageFlagsAdd) throw new Error("label unsupported"); await syncClient.messageFlagsAdd("INBOX", [message.uid], [actions.label], { uid: true }); }
+                  const destination = actions.moveTo ?? (actions.archive ? "Archive" : undefined);
+                  const movedTo = destination === undefined ? undefined : await moveAndTrack(syncClient, message.uid, message.messageId, destination);
+                  rules.record({ id: `firing-${crypto.randomUUID()}`, ruleId: entry.ruleId, messageId: entry.messageId, at: new Date().toISOString(), actions: { ...actions }, ...(movedTo ? { previousFolder: "inbox", movedTo } : {}) });
+                } catch { /* a provider write failure never fails the mail refresh; it is retried on the next sync */ }
+              }
+            }
+          }
+          console.info(`[mail] sync done account=${deps.mailIndex!.accountId} indexed=${indexed} complete=${result.complete} seconds=${((Date.now() - started) / 1000).toFixed(1)}`);
+        } catch (err) {
+          const kind = err instanceof MailError ? err.kind : toMailError(err).kind;
+          console.info(`[mail] sync failed account=${deps.mailIndex!.accountId} kind=${kind} indexed=${indexed} seconds=${((Date.now() - started) / 1000).toFixed(1)}`);
+        }
+        finally { syncIndex?.close(); try { await syncClient.logout(); } catch { /* disconnected */ } }
+      })();
+      activeMailIndexSyncs.set(indexKey, backgroundSync);
+      void backgroundSync.finally(() => { if (activeMailIndexSyncs.get(indexKey) === backgroundSync) activeMailIndexSyncs.delete(indexKey); });
+    };
     const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
 
     const session: MailSession = {
+      refreshIndex(): void {
+        startBackgroundSync();
+      },
       async search(q: MailSearch): Promise<MailRow[]> {
         if (closed) throw new MailError("not_connected");
         try {
-          const uids = await client.search(
-            "INBOX",
-            preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q),
-            { all: true },
-          );
-          if (!uids.length) return [];
-          const newestFirst = [...uids].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
-          const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
-          const rows: MailRow[] = [];
-          for (const [i, uid] of newestFirst.entries()) {
-            const id = `m${i + 1}`;
-            const msg = fetched.get(uid);
-            const env = msg?.envelope ?? {};
-            const row: MailRow = {
-              id,
-              from: envelopeFrom(env.from),
-              subject: envelopeSubject(env.subject),
-              date: envelopeDate(env.date),
-              unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")),
-            };
-            const firstFrom = Array.isArray(env.from) ? env.from[0] : undefined;
-            const rawAddress =
-              firstFrom && typeof firstFrom === "object"
-                ? (firstFrom as { address?: unknown }).address
-                : undefined;
-            if (typeof rawAddress === "string") {
-              try {
-                row.address = checkAddress(rawAddress);
-              } catch {
-                // a bad address leaves row.address unset entirely
-              }
+          const cutoff = Date.now() - 90 * 86400000;
+          const oldRange = (q.since !== undefined && Date.parse(q.since) < cutoff) || (q.before !== undefined && Date.parse(q.before) < cutoff);
+          let copyBuilding = false;
+          let textBuilding = false;
+          if (mailIndex && !oldRange) {
+            copyBuilding = !mailIndexComplete(mailIndex);
+            textBuilding = !!q.text && mailIndexComplete(mailIndex) && !mailIndexTextComplete(mailIndex);
+            // Every search also refreshes the copy behind it: new mail, read flags and mail rules.
+            startBackgroundSync();
+            if (mailIndexComplete(mailIndex) && !textBuilding) {
+              const found = searchMailIndex(mailIndex, q);
+              const indexedRows = found.rows.map((row) => ({ id: encodeImapRowId(row.uid), from: row.fromName ? `${row.fromName} <${row.fromAddress}>` : row.fromAddress, ...(row.fromAddress ? { address: row.fromAddress } : {}), subject: row.subject, date: row.date, unread: row.unread, ...(row.text ? { preview: row.text.slice(0, 120) } : {}), ...(row.partialMatch ? { searchNote: "Partial text match." } : {}), ...(found.newestSenderDate ? { newestSenderDate: found.newestSenderDate } : {}), ...(found.corrections.length ? { corrections: found.corrections, searchNote: `Corrected ${found.corrections.join(", ")}.` } : {}) }));
+              return Object.assign(indexedRows, { searchNote: found.corrections.length ? `Corrected ${found.corrections.join(", ")}.` : undefined });
             }
-            try {
-              const part = pickTextPart(msg?.bodyStructure);
-              if (part !== undefined) {
-                const downloaded = await client.download("INBOX", uid, part.part, { maxBytes: 2048 });
-                const preview = part.subtype === "html" ? stripTags(contentToString(downloaded.content)) : contentToString(downloaded.content);
-                row.preview = preview.replace(/\s+/g, " ").trim().slice(0, 120);
-              }
-            } catch { /* a preview is optional; the message remains searchable */ }
-            rows.push(row);
-            uidById.set(id, uid);
           }
-          return rows;
+          const uids = await client.search("INBOX", preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q), { all: true });
+          const newestFirst = [...new Set(uids)].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
+          const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS", "BODYSTRUCTURE"], { uid: true });
+          const rows: MailSearchRows = [] as unknown as MailSearchRows;
+          if (copyBuilding || textBuilding) rows.searchNote = textBuilding ? "The local mail copy is still adding message text; this search used the server." : "The local mail copy is still building; this search used the server.";
+          for (const uid of newestFirst) {
+            const msg = fetched.get(uid); const env = msg?.envelope ?? {}; const first = Array.isArray(env.from) ? env.from[0] : env.from;
+            const rawAddress = first && typeof first === "object" ? (first as { address?: unknown }).address : undefined;
+            const row: MailRow = { id: encodeImapRowId(uid), from: envelopeFrom(env.from), subject: envelopeSubject(env.subject), date: envelopeDate(env.date), unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")) };
+            if (typeof rawAddress === "string") { try { row.address = checkAddress(rawAddress); } catch { /* omit invalid address */ } }
+            try { const part = pickTextPart(msg?.bodyStructure); if (part) { const body = await client.download("INBOX", uid, part.part, { maxBytes: 2048 }); row.preview = (part.subtype === "html" ? stripTags(contentToString(body.content)) : contentToString(body.content)).replace(/\s+/g, " ").trim().slice(0, 120); } } catch { /* optional preview */ }
+            if (copyBuilding) row.searchNote = rows.searchNote;
+            rows.push(row);
+          }
+          return rows.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, MAX_ROW_COUNT);
         } catch (err) {
           if (err instanceof MailError) throw err;
           throw toMailError(err);
@@ -481,27 +568,54 @@ export function openImapSession(
 
       async read(id: string, opts?: { maxBytes?: number; offset?: number }): Promise<{ text: string; truncated: boolean }> {
         if (closed) throw new MailError("not_connected");
-        const uid = uidById.get(id);
+        const uid = decodeImapRowId(id);
         if (uid === undefined) throw new MailError("failed");
         const maxBytes = opts?.maxBytes ?? 20000;
         const offset = opts?.offset ?? 0;
         try {
-          const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE"], { uid: true });
+          const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE", "BODY.PEEK[HEADER.FIELDS (Message-ID List-Unsubscribe)]"], { uid: true });
+          const header = msg.headers === undefined ? "" : msg.headers.toString("utf8");
           const part = pickTextPart(msg.bodyStructure);
           if (!part) throw new MailError("failed");
           const downloaded = await client.download("INBOX", uid, part.part, { maxBytes });
           let text = contentToString(downloaded.content);
           if (part.type === "text" && part.subtype === "html") text = stripTags(text);
-          return capOutput(text, offset);
+          const messageIdHeader = messageIdOf(header);
+          return { ...capOutput(text, offset), ...(messageIdHeader ? { messageIdHeader } : {}), ...(/^list-unsubscribe:/im.test(header) ? { unsubscribable: true } : {}) };
         } catch (err) {
           if (err instanceof MailError) throw err;
           throw toMailError(err);
         }
       },
 
+      async messageId(id: string): Promise<string | undefined> {
+        if (closed) throw new MailError("not_connected");
+        const uid = decodeImapRowId(id);
+        if (uid === undefined) throw new MailError("failed");
+        try {
+          const value = (await client.fetchOne("INBOX", uid, ["ENVELOPE"], { uid: true })).envelope?.messageId;
+          return typeof value === "string" && value !== "" ? value : undefined;
+        } catch (err) {
+          throw toMailError(err);
+        }
+      },
+
+      async ruleLabel(id: string, label: string): Promise<void> { const uid = decodeImapRowId(id); if (uid === undefined || !client.messageFlagsAdd) throw new MailError("failed"); await client.messageFlagsAdd("INBOX", [uid], [label], { uid: true }); },
+      async ruleUnlabel(id: string, label: string, at?: MovedTo): Promise<void> { const found = await locateRuleMessage(client, id, at); if (!client.messageFlagsRemove) throw new MailError("failed"); await client.messageFlagsRemove(found.folder, [found.uid], [label], { uid: true }); },
+      async ruleMove(id: string, folder: string): Promise<void> { const uid = decodeImapRowId(id); if (uid === undefined || !client.messageMove) throw new MailError("failed"); await client.messageMove("INBOX", [uid], folder, { uid: true }); },
+      async ruleArchive(id: string): Promise<void> { await session.ruleMove!(id, "Archive"); },
+      async ruleRestoreMove(id: string, folder?: string, at?: MovedTo): Promise<void> {
+        // The rule moved the message out of the inbox, so its old UID names nothing: find it where it went.
+        if (!at) throw new MailError("failed");
+        const found = await locateRuleMessage(client, id, at);
+        if (!client.messageMove) throw new MailError("failed");
+        await client.messageMove(found.folder, [found.uid], !folder || folder.toLowerCase() === "inbox" ? "INBOX" : folder, { uid: true });
+      },
+      async ruleUnarchive(id: string, at?: MovedTo): Promise<void> { await session.ruleRestoreMove!(id, "INBOX", at); },
+
       async attachments(id: string): Promise<MailAttachment[]> {
         if (closed) throw new MailError("not_connected");
-        const uid = uidById.get(id);
+        const uid = decodeImapRowId(id);
         if (uid === undefined) throw new MailError("failed");
         try {
           const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE"], { uid: true });
@@ -514,7 +628,7 @@ export function openImapSession(
 
       async readAttachment(id: string, part: number, opts?: { maxBytes?: number }): Promise<{ bytes: Uint8Array; type: string; name: string }> {
         if (closed) throw new MailError("not_connected");
-        const uid = uidById.get(id);
+        const uid = decodeImapRowId(id);
         if (uid === undefined) throw new MailError("failed");
         try {
           const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE"], { uid: true });

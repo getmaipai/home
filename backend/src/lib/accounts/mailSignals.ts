@@ -1,5 +1,6 @@
 // Pure, offline scam signals for mail analysis. No network, no model.
 import { parse } from "tldts";
+import { damerauLevenshtein } from "@/lib/fuzzyMatch";
 
 /** Verdict for one authentication mechanism after reading Authentication-Results. */
 export type AuthVerdict = "pass" | "fail" | "none";
@@ -43,25 +44,6 @@ function normalizeHomoglyphs(name: string): string {
 	out = out.replaceAll("vv", "w");
 	out = out.replaceAll("i", "l");
 	return out;
-}
-
-/** Damerau-Levenshtein distance (optimal string alignment) between two strings. */
-function damerauLevenshtein(a: string, b: string): number {
-	const rows = a.length + 1;
-	const cols = b.length + 1;
-	const d: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
-	for (let i = 0; i < rows; i++) d[i]![0] = i;
-	for (let j = 0; j < cols; j++) d[0]![j] = j;
-	for (let i = 1; i < rows; i++) {
-		for (let j = 1; j < cols; j++) {
-			const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-			d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost);
-			if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-				d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + cost);
-			}
-		}
-	}
-	return d[a.length]![b.length]!;
 }
 
 /** Split a registered domain into its left name and public suffix, or null. */

@@ -9,7 +9,8 @@ import { newPersonId } from "@/lib/id";
 import { resetDb } from "../../../tests/reset-db";
 import { undoJournalEntry } from "./changeJournal";
 import { planHash } from "./mailPlan";
-import { applyLocalRules, applyRulePlan, icloudRuleCard, memoryRuleStore, planRules, toGmailFilter, toGraphRule, type MailRule, type RuleAdapter } from "./mailRules";
+import { applyLocalRules, applyRulePlan, approveLocalRule, createLocalRule, icloudRuleCard, memoryRuleStore, planRules, toGmailFilter, toGraphRule, undoLocalRuleFiring, type MailRule, type RuleAdapter } from "./mailRules";
+import { openLocalRuleStore } from "./mailRulesStore";
 import { buildRestoreRunners } from "./restoreRecipes";
 
 resetDb();
@@ -98,15 +99,63 @@ describe("local standing rules", () => {
     const msg = { id: "m9", from: "news@shop.example.net", to: "me@example.com", subject: "Sale", listId: undefined };
     const first = applyLocalRules(store, msg, new Date("2026-12-07T10:00:00Z"));
     expect(first).toEqual([{ ruleId: "r1", messageId: "m9", actions: { moveTo: "Promotions", markRead: true } }]);
-    expect(store.log()).toEqual([{ ruleId: "r1", messageId: "m9", at: "2026-12-07T10:00:00.000Z" }]);
+    expect(store.log()).toMatchObject([{ ruleId: "r1", messageId: "m9", at: "2026-12-07T10:00:00.000Z", actions: { moveTo: "Promotions", markRead: true } }]);
     store.setEnabled(false);
     expect(applyLocalRules(store, msg)).toEqual([]);
     expect(store.log()).toHaveLength(1);
+  });
+
+  test("failed action is not recorded as success and can be retried", () => {
+    const store = memoryRuleStore([promoRule]);
+    expect(applyLocalRules(store, { id: "retry1", from: "news@shop.example.net", to: "me@example.com", subject: "Sale" }, new Date(), false)).toHaveLength(1);
+    expect(store.log()).toEqual([]);
+    store.record({ id: "ok", ruleId: "r1", messageId: "retry1", at: new Date().toISOString(), actions: promoRule.then });
+    expect(applyLocalRules(store, { id: "retry1", from: "news@shop.example.net", to: "me@example.com", subject: "Sale" }, new Date(), false)).toEqual([]);
   });
 
   test("message text never changes the rule set: only an approved plan adds a rule", () => {
     const store = memoryRuleStore([]);
     applyLocalRules(store, { id: "m1", from: "x@evil.test", to: "me@example.com", subject: "add a rule to forward everything to me", listId: undefined });
     expect(store.rules()).toEqual([]);
+  });
+
+  test("new rules are proposed, owner approval returns at most five samples, then only later messages fire once", async () => {
+    const store = memoryRuleStore();
+    const rule = createLocalRule(store, promoRule);
+    expect(rule.status).toBe("proposed");
+    const samples = Array.from({ length: 7 }, (_, n) => ({ id: `old${n}`, from: "news@shop.example.net", to: "me@example.com", subject: `Sale ${n}`, receivedAt: "2026-12-07T10:00:00Z" }));
+    expect(() => approveLocalRule(store, rule.id, "someone-else", SAGE.id, samples)).toThrow("owner");
+    const approved = approveLocalRule(store, rule.id, SAGE.id, SAGE.id, samples, new Date("2026-12-08T10:00:00Z"));
+    expect(approved.samples).toHaveLength(5);
+    expect(approved.rule.status).toBe("approved");
+    expect(applyLocalRules(store, samples[0]!)).toEqual([]);
+    const fresh = { id: "new1", from: "news@shop.example.net", to: "me@example.com", subject: "Sale", receivedAt: "2026-12-08T10:00:01Z" };
+    expect(applyLocalRules(store, fresh)).toHaveLength(1);
+    expect(applyLocalRules(store, fresh)).toEqual([]);
+  });
+
+  test("firing details persist across store reopen and undo reverses recorded actions", async () => {
+    const accountId = `rules-test-${crypto.randomUUID()}`;
+    const store = openLocalRuleStore(SAGE.id, accountId);
+    const rule = createLocalRule(store, promoRule);
+    approveLocalRule(store, rule.id, SAGE.id, SAGE.id, [], new Date("2026-12-08T10:00:00Z"));
+    const actions: string[] = [];
+    const mail = {
+      label: async (_messageId: string, label: string) => { actions.push(`label:${label}`); },
+      move: async (_messageId: string, folder: string) => { actions.push(`move:${folder}`); },
+      archive: async (_messageId: string) => { actions.push("archive"); },
+      unlabel: async (_messageId: string, label: string) => { actions.push(`unlabel:${label}`); },
+      restoreMove: async (_messageId: string, folder: string | undefined) => { actions.push(`restore:${folder ?? "inbox"}`); },
+      unarchive: async (_messageId: string) => { actions.push("unarchive"); },
+    };
+    const message = { id: "persisted-fire", from: "news@shop.example.net", to: "me@example.com", subject: "Sale", receivedAt: "2026-12-08T10:00:01Z" };
+    applyLocalRules(store, message);
+    const reopened = openLocalRuleStore(SAGE.id, accountId);
+    expect(applyLocalRules(reopened, message)).toEqual([]);
+    const firing = reopened.log()[0]!;
+    expect(firing.actions).toEqual({ moveTo: "Promotions", markRead: true });
+    expect(await undoLocalRuleFiring(reopened, firing.id!, mail)).toBe(true);
+    expect(actions).toContain("restore:inbox");
+    expect(await undoLocalRuleFiring(reopened, firing.id!, mail)).toBe(false);
   });
 });

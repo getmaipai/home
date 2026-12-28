@@ -5960,6 +5960,23 @@
       "batch": null,
       "replacesHandBuilt": [],
       "realTurnToday": null
+    },
+    {
+      "file": "email-message-card.tsx",
+      "name": "email-message-card",
+      "group": "email",
+      "verdict": "wire-now",
+      "verdictReason": "Draws a mail result in chat through the kit answer block (kind email_message, MAIL-CARD-01).",
+      "backendNeeded": null,
+      "effort": null,
+      "specTagNeeded": false,
+      "newDependency": false,
+      "bindings": [],
+      "size": "S",
+      "showcaseScenario": null,
+      "batch": null,
+      "replacesHandBuilt": [],
+      "realTurnToday": null
     }
   ]
 }

@@ -54,7 +54,7 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { Kbd } from "@maipai/ui/src/dashboard/components/ui/kbd";
 import { useSurface } from "@maipai/ui/src/useSurface";
 import { api, type StructuredPart, type TurnStats, type ProjectView } from "@/lib/api";
-import { ArtifactOpenContext, ReloadMainThreadContext, ConfirmAskAnswerContext, AskFormSubmitContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { ArtifactOpenContext, ReloadMainThreadContext, ConfirmAskAnswerContext, AskFormSubmitContext, SendChatLineContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { parseTurnAsk, ASK_FORM_SUBMIT_TEXT, type AskAnswerArm, type AskFormValues, type AskSettled } from "@/apps/chat/chatAsk";
 import { faviconUrl } from "@/apps/chat/chatThreadSlots";
 import { formatTime, formatUnit } from "@/lib/format";
@@ -453,9 +453,18 @@ export function ConfirmAskAnswerProvider({ askAnswerRef, children }: { askAnswer
     },
     [aui, askAnswerRef],
   );
+  // MAIL-CARD-01: a card's button says its own line, so nothing typed in the composer is lost or sent with it.
+  const sendLine = useCallback(
+    (line: string) => {
+      aui.thread.append(line);
+    },
+    [aui],
+  );
   return (
     <ConfirmAskAnswerContext.Provider value={respond}>
-      <AskFormSubmitContext.Provider value={submitForm}>{children}</AskFormSubmitContext.Provider>
+      <AskFormSubmitContext.Provider value={submitForm}>
+        <SendChatLineContext.Provider value={sendLine}>{children}</SendChatLineContext.Provider>
+      </AskFormSubmitContext.Provider>
     </ConfirmAskAnswerContext.Provider>
   );
 }

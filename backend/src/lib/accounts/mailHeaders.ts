@@ -11,6 +11,7 @@ import type { HeaderRecord } from "./mailAnalyzeSweep";
 /** Fields for an imapflow `BODY.PEEK[HEADER.FIELDS (...)]` fetch: headers only, no body, no Received. */
 export const HEADER_FIELDS: readonly string[] = [
 	"From",
+	"To",
 	"Subject",
 	"Date",
 	"List-Id",
@@ -107,6 +108,9 @@ export async function parseHeaderBlock(raw: string, id: string, snippet: string)
 	put("authResults", "Authentication-Results");
 	put("autoSubmitted", "Auto-Submitted");
 	put("replyTo", "Reply-To");
+	const toObjects = Array.isArray(parsed.to) ? parsed.to.flatMap((group) => group.value ?? []) : parsed.to?.value ?? [];
+	const toAddresses = toObjects.flatMap((address) => address.address ? [address.address.toLowerCase()] : []);
+	if (toAddresses.length) headers.to = toAddresses.join(", ");
 
 	return {
 		id,

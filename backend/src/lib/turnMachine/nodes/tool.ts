@@ -30,6 +30,7 @@ import { SELF_KNOWLEDGE_TOOL_ID, runSelfKnowledgeTool } from "@/lib/selfKnowledg
 import { NOTES_TOOL_IDS, runNotesTool } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID, runGuidedStepTool } from "@/lib/guidedSessionTool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
+import { MAIL_LISTS_TOOL_ID, runMailListsTool } from "@/lib/accounts/mailListsTool";
 import { wasGranted } from "@/lib/taskGrants";
 import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -764,6 +765,21 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const outcome = await runMailTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, write: { approved: callId.startsWith("resumed:") || wasGranted(state, callId), context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId } });
       // ACCT-TAINT-02: a mail read stamps the chat, so the bits outlive this run
       // and the next turn's brake sees account text still in view.
+      if (state.conversationId) {
+        stampAccountRead(state.conversationId, outcome);
+        state.conversationTaint = getConversationTaint(state.conversationId);
+      }
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") {
+        toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
+      }
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      return;
+    }
+
+    if (tool === MAIL_LISTS_TOOL_ID) {
+      const outcome = await runMailListsTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, allowed: state.mailListsAllowed === true, approved: callId.startsWith("resumed:") || wasGranted(state, callId), context: state.context, conversationTaint: state.conversationTaint });
       if (state.conversationId) {
         stampAccountRead(state.conversationId, outcome);
         state.conversationTaint = getConversationTaint(state.conversationId);

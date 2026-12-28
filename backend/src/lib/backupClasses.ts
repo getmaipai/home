@@ -276,13 +276,14 @@ export async function backupClassFiles(dir: string, previous: BackupManifest | n
     const skip = otherClassFolders(cls.id);
     if (mode === "library") {
       const listed: Array<{ p: string; n: number }> = [];
-      for await (const f of walk(folder, skip)) if (!f.unreadable) listed.push({ p: f.rel, n: f.size });
+      for await (const f of walk(folder, skip)) if (!f.unreadable && !isMailIndexPath(f.path)) listed.push({ p: f.rel, n: f.size });
       out.push({ id: cls.id, mode, state: "listed", path: folder, bytes: listed.reduce((s, f) => s + f.n, 0), listed });
       continue;
     }
     const files: ManifestFile[] = [];
     const skipped: Array<{ p: string; reason: string }> = [];
     for await (const f of walk(folder, skip)) {
+      if (isMailIndexPath(f.path)) continue;
       if (f.unreadable) {
         skipped.push({ p: f.rel, reason: f.unreadable });
         continue;
@@ -309,6 +310,8 @@ export async function backupClassFiles(dir: string, previous: BackupManifest | n
   }
   return out;
 }
+
+function isMailIndexPath(path: string): boolean { return /(^|[\\/])mail-index([\\/]|$)/.test(path); }
 
 // ── Removing what no backup needs ────────────────────────────────────────
 

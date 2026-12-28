@@ -23,6 +23,8 @@ function fetchQuery(tokens: readonly string[]): Record<string, unknown> {
         query.bodyStructure = true;
         break;
       default: {
+        const body = /^BODY:([^:]+):(\d+)$/.exec(token);
+        if (body) { const bodyParts = (query.bodyParts ??= []) as Array<{ key: string; maxLength: number }>; bodyParts.push({ key: body[1]!, maxLength: Number(body[2]) }); break; }
         const fields = /^BODY\.PEEK\[HEADER\.FIELDS \(([^)]*)\)\]$/.exec(token)?.[1];
         // An unknown token would come back empty and read as "no such header": fail instead.
         if (!fields) throw new Error(`unsupported fetch item ${token}`);
@@ -57,6 +59,7 @@ function toMessage(msg: FetchMessageObject): ImapFetchedMessage {
   if (msg.envelope !== undefined) out.envelope = msg.envelope;
   if (msg.flags !== undefined) out.flags = [...msg.flags];
   if (msg.bodyStructure !== undefined) out.bodyStructure = [toBodyNode(msg.bodyStructure)];
+  if (msg.bodyParts !== undefined) out.bodyParts = new Map([...msg.bodyParts].map(([key, value]) => [key, Buffer.from(value)]));
   if (msg.headers !== undefined) out.headers = msg.headers;
   return out;
 }
@@ -66,6 +69,11 @@ async function readAll(stream: Readable): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk as Uint8Array));
   return Buffer.concat(chunks);
+}
+
+function done<T>(result: T | false, what: string): T {
+  if (result === false) throw new Error(`the server refused the ${what}`);
+  return result;
 }
 
 /** Wrap a live ImapFlow connection in the ImapLike surface imap.ts drives. */
@@ -130,7 +138,24 @@ export function imapFlowClient(flow: ImapFlow): ImapLike {
     },
 
     async messageDelete(path: string, uids: number[]) {
+      await select(path);
       return flow.messageDelete(uids.join(","), { uid: true });
+    },
+
+    // imapflow answers a refused move or flag change with `false` instead of throwing; a caller would record it as done.
+    async messageMove(path: string, uids: number[], destination: string) {
+      await select(path);
+      return done(await flow.messageMove(uids.join(","), destination, { uid: true }), "move");
+    },
+
+    async messageFlagsAdd(path: string, uids: number[], flags: string[]) {
+      await select(path);
+      return done(await flow.messageFlagsAdd(uids.join(","), flags, { uid: true }), "flag");
+    },
+
+    async messageFlagsRemove(path: string, uids: number[], flags: string[]) {
+      await select(path);
+      return done(await flow.messageFlagsRemove(uids.join(","), flags, { uid: true }), "flag");
     },
 
     async logout() {

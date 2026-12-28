@@ -56,7 +56,7 @@ const VERB: Record<"mail" | "calendar" | "contacts", LinkedAccountVerb> = {
 /** Fixed words per state, keyed by display name. No template beyond the account name in needs_reconnect. */
 const WORDS: Record<IntegrationKind, { not_set_up: string; needs_reconnect: string }> = {
   mail: {
-    not_set_up: "Mail is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
+    not_set_up: "Mail is not set up for you yet. Each person links their own account to their own profile. Open Settings, Account, Connected accounts to add it.",
     needs_reconnect: "Your Mail account expired. Open Settings, Account, Connected accounts and reconnect it, and do not try again.",
   },
   calendar: {
@@ -311,6 +311,16 @@ export function capabilityNote(input: ReadyInput, deps: ReadyDeps = {}): string 
       const words = r.words === "" ? WORDS[kind].not_set_up : r.words;
       lines.push(`- ${DISPLAY_NAME[kind]}: ${sanitizeOneLine(words, 300)}`);
     }
+  }
+  // Reading and sending are separate account permissions. A person whose mail account is
+  // readable but not sendable gets a concrete Settings path, without changing read-only copy.
+  if (lines.some((line) => line.startsWith("- Mail:")) === false && roleAllowedFor("mail", input, deps)) {
+    try {
+      const rows = (deps.accounts ?? defaultAccounts)(input.actor.id);
+      if (stateOfRows(rows, "mail_read").state === "READY" && stateOfRows(rows, "mail_send").state !== "READY") {
+        lines.push("- Send mail: Turn on Send mail for this account in Settings, Account, Connected accounts.");
+      }
+    } catch { /* unreadable linked-account state has no extra capability line */ }
   }
   if (lines.length === 0) return "";
   return [`Integrations not ready for this person:`, ...lines, NOTE_CLOSING].join("\n");

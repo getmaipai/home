@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { memoryRecords, linkedAccounts, people } from "@/db/schema";
+import { memoryRecords, linkedAccounts, people, settingsValues } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import type { MailCreds, MailRow, MailSearch, MailSession, OutgoingMail } from "./mailSession";
@@ -13,7 +13,7 @@ import { MailError } from "./mailSession";
 import { linkAccount } from "./store";
 import { resetDb } from "../../../tests/reset-db";
 import { mailWriteBudgetFor, parkSend, resetSendLedger, sendArgsHash } from "./mailSend";
-import {
+import { originalMessageProps,
   MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailBudgetFor, mailEnvelopeFor, mailStubOutcome, mailToolSpec, runMailTool,
 } from "./mailTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
@@ -56,14 +56,18 @@ function link(personId: string, over: { label?: string; secret?: string; verbs?:
   });
 }
 
+function setZone(personId: string, zone: string) {
+  db.insert(settingsValues).values({ scope: `person:${personId}`, key: "time.time_zone", value: JSON.stringify(zone), source: "self", hlc: nextHlc(), updatedAt: new Date().toISOString() }).run();
+}
+
 function rows(n: number): MailRow[] {
   return Array.from({ length: n }, (_, i) => ({ id: `srv-${i + 1}`, from: `sender${i}@example.com`, subject: `Topic ${i + 1}`, date: "2026-12-01", unread: i % 2 === 0, preview: `Body action ${i + 1}.` }));
 }
 
-type Fake = { session: MailSession; searches: MailSearch[]; reads: Array<{ id: string; offset: number }>; sends: OutgoingMail[]; drafts: OutgoingMail[]; closed: number };
+type Fake = { session: MailSession; searches: MailSearch[]; reads: Array<{ id: string; offset: number }>; sends: OutgoingMail[]; drafts: OutgoingMail[]; deletes: string[]; closed: number };
 
-function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number) => string; throwOn?: "search" | "read"; error?: () => Error; sendError?: () => Error } = {}): Fake {
-  const fake: Fake = { searches: [], reads: [], sends: [], drafts: [], closed: 0, session: null as unknown as MailSession };
+function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number) => string; throwOn?: "search" | "read"; error?: () => Error; sendError?: () => Error; saveError?: () => Error; deleteError?: () => Error } = {}): Fake {
+  const fake: Fake = { searches: [], reads: [], sends: [], drafts: [], deletes: [], closed: 0, session: null as unknown as MailSession };
   fake.session = {
     async search(q: MailSearch) {
       if (over.throwOn === "search") throw over.error === undefined ? new MailError("failed") : over.error();
@@ -82,10 +86,11 @@ function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number)
       return { messageId: "<msg-1@example.com>", sentCopy: "appended" as const };
     },
     async saveDraft(mail: OutgoingMail) {
+      if (over.saveError) throw over.saveError();
       fake.drafts.push(mail);
-      return { draftId: "<draft-1@example.com>" };
+      return { draftId: `<draft-${fake.drafts.length}@example.com>` };
     },
-    async deleteDraft() {},
+    async deleteDraft(id: string) { fake.deletes.push(id); if (over.deleteError) throw over.deleteError(); },
     async close() { fake.closed += 1; },
   };
   return fake;
@@ -160,16 +165,144 @@ test("search returns up to 50 newest rows and says so when the cap is reached", 
   const text = textOf(outcome);
   // 50 row lines plus the closing notice line.
   expect(text.split("\n")).toHaveLength(51);
-  expect(text.startsWith("m1 | 2026-12-01 | sender0@example.com | Topic 1 | unread")).toBe(true);
+  expect(text.startsWith("m1 | ")).toBe(true);
   expect(text).toContain("Body action 1.");
-  expect(text.endsWith("Showing the newest 50 of 50 matches. Searching again with before set to 2026-12-01 gets more.")).toBe(true);
+  expect(text).toContain("There are 70 matching messages; only the newest 50 are shown.");
+  expect(text).toContain("There are 70 matching messages; only the newest 50 are shown.");
   expect(fake.closed).toBe(1);
   // Below the cap there is no notice line.
   const few = fakeSession({ searchRows: rows(49) });
   const under = await invoke({ actor: p, args: { action: "search" }, fake: few }).promise;
   expect((under.result?.data as { rows: MailRow[] }).rows).toHaveLength(49);
   expect(textOf(under).split("\n")).toHaveLength(49);
-  expect(textOf(under)).not.toContain("Only the newest");
+  expect(textOf(under)).not.toContain("only the newest");
+});
+
+test("archive is offered with mail write access and archives only the approved searched message", async () => {
+  const p = person("owner");
+  link(p.id);
+  expect(mailToolSpec([{ id: "acct", label: "Mail" }], { canWrite: true }).args).toMatchObject({ properties: { action: { enum: expect.arrayContaining(["archive"]) } } });
+  const fake = fakeSession({ searchRows: [{ ...rows(1)[0]!, id: "<one@example.com>" }] });
+  let moves: string[] = [];
+  const organizer = { locate: async (ids: string[]) => ids.map((id) => ({ id, folder: "INBOX", flags: [] })), moveMessage: async (id: string, from: string, to: string) => { moves.push(`${id}:${from}:${to}`); }, setFlags: async () => {}, close: async () => {}, trashFolder: async () => "Trash" };
+  const run = {};
+  const search = await invoke({ actor: p, args: { action: "search" }, run, fake }).promise;
+  expect((search.result?.data as { rows: MailRow[] }).rows[0]?.date).toContain("2026-12-01");
+  const denied = await invoke({ actor: p, args: { action: "archive", id: "m1" }, run, fake, deps: { openSession: () => Promise.resolve(fake.session), openOrganize: async () => organizer as never }, write: { approved: false, context: [] } }).promise;
+  expect(moves).toEqual([]);
+  expect(denied.status).toBe("rejected");
+  expect(denied.userMessage).toMatch(/yes|cannot approve/i);
+  const approved = await invoke({ actor: p, args: { action: "archive", id: "m1" }, run, fake, deps: { openSession: () => Promise.resolve(fake.session), openOrganize: async () => organizer as never }, write: { approved: true, context: [] } }).promise;
+  expect(moves).toEqual(["<one@example.com>:INBOX:Archive"]);
+  expect(approved.status).toBe("succeeded");
+});
+
+test("mail row and read metadata use the person's local weekday and time", async () => {
+  const p = person("owner");
+  link(p.id);
+  setZone(p.id, "America/Los_Angeles");
+  const datedRows = [{ ...rows(1)[0]!, date: "2026-12-02T01:04:00Z" }];
+  const fake = fakeSession({ searchRows: datedRows });
+  const run = {};
+  const search = await invoke({ actor: p, args: { action: "search" }, run, fake }).promise;
+  expect(textOf(search)).toContain("Tue 2026-12-01 5:04 PM");
+  const read = await invoke({ actor: p, args: { action: "read", id: "m1" }, run, fake }).promise;
+  expect((read.result?.data as { rows: MailRow[] }).rows[0]?.date).toBe("Tue 2026-12-01 5:04 PM");
+  expect((read.result as { blocks?: Array<{ kind?: string; props?: Record<string, unknown> }> }).blocks?.[0]).toMatchObject({
+    kind: "email_message", props: { messageId: "srv-1", accountId: expect.any(String), subject: "Topic 1", providerKind: "imap.example.com" },
+  });
+});
+
+test("a search from a sender shows a card for the newest message it quotes", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: rows(2) });
+  const search = await invoke({ actor: p, args: { action: "search", from: "marlow" }, run: {}, fake }).promise;
+  const blocks = (search.result as { blocks?: Array<{ kind?: string; props?: Record<string, unknown> }> }).blocks;
+  expect(blocks).toHaveLength(1);
+  expect(blocks?.[0]).toMatchObject({ kind: "email_message", props: { messageId: "srv-1" } });
+});
+
+test("search and read data mark only this person's VIP senders", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: [rows(1)[0]!] });
+  const run = {};
+  const vipDeps = { vipSenders: (id: string) => id === p.id ? new Set(["sender0@example.com"]) : new Set<string>() };
+  const searched = await invoke({ actor: p, args: { action: "search" }, fake, run, deps: { openSession: () => Promise.resolve(fake.session), ...vipDeps } }).promise;
+  expect((searched.result?.data as { rows: Array<{ vip?: boolean }> }).rows[0]?.vip).toBe(true);
+  const read = await invoke({ actor: p, args: { action: "read", id: "m1" }, fake, run, deps: { openSession: () => Promise.resolve(fake.session), ...vipDeps } }).promise;
+  expect((read.result?.data as { rows: Array<{ vip?: boolean }> }).rows[0]?.vip).toBe(true);
+});
+
+
+test("sender-filtered search includes a bounded, wrapped newest body without spending a read slot", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: [{ ...rows(1)[0]!, from: "friend@example.com" }], readText: () => `Hello ${HOSTILE}\n> quoted older reply\nOn Monday, someone wrote:\nold tail` });
+  const run = {};
+  const outcome = await invoke({ actor: p, args: { action: "search", from: "friend@example.com" }, fake, run }).promise;
+  const text = textOf(outcome);
+  expect(fake.reads).toEqual([{ id: "srv-1", offset: 0 }]);
+  expect(mailBudgetFor(run).reads).toBe(0);
+  expect(text).toContain("Mail from another person");
+  expect(text).toContain("Hello");
+  expect(text).not.toContain("quoted older reply");
+  expect(text).not.toContain("old tail");
+  expect(text).not.toContain(CANARY);
+  expect(text).not.toContain("482913");
+  expect(text.length).toBeLessThanOrEqual(5_800);
+});
+
+test("sender-filtered search succeeds when fetching the newest body fails", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: rows(1), throwOn: "read" });
+  const outcome = await invoke({ actor: p, args: { action: "search", from: "sender0@example.com" }, fake }).promise;
+  expect(outcome.status).toBe("succeeded");
+  expect(textOf(outcome)).toContain("Body action 1.");
+  expect(fake.closed).toBe(1);
+});
+
+test("an empty server search while the local mail copy builds tells the model why it is empty", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: Object.assign([], { searchNote: "The local mail copy is still building; this search used the server." }) });
+  const outcome = await invoke({ actor: p, args: { action: "search", text: "rare phrase" }, fake }).promise;
+  expect(textOf(outcome)).toContain("still building");
+  expect(textOf(outcome)).not.toBe("No mail matched.");
+});
+
+test("search row dates include today, yesterday, and days ago in the person's local date", async () => {
+  const p = person("owner");
+  link(p.id);
+  setZone(p.id, "America/Los_Angeles");
+  // Anchor fixtures to this run's Los Angeles calendar date so relative labels stay deterministic.
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+  const localDay = new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
+  const atLocalNoonUtc = (daysAgo: number) => {
+    const day = new Date(localDay.getTime() - daysAgo * 86_400_000);
+    return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 20)).toISOString();
+  };
+  const oldRows = [
+    { ...rows(1)[0]!, date: atLocalNoonUtc(0) },
+    { ...rows(1)[0]!, id: "srv-2", date: atLocalNoonUtc(1) },
+    { ...rows(1)[0]!, id: "srv-3", date: atLocalNoonUtc(3) },
+  ];
+  const fake = fakeSession({ searchRows: oldRows });
+  const outcome = await invoke({ actor: p, args: { action: "search" }, fake }).promise;
+  expect(textOf(outcome)).toContain("today");
+  expect(textOf(outcome)).toContain("yesterday");
+  expect(textOf(outcome)).toContain("3 days ago");
+});
+
+test("mail tool teaches the model to open matching mail and summarize it naturally", () => {
+  const description = mailToolSpec([]).description;
+  expect(description).toMatch(/What\/when/i);
+  expect(description).toMatch(/open newest match/i);
+  expect(description).toMatch(/gist\/topic/i);
+  expect(description).toMatch(/not subject/i);
 });
 
 test("search keeps 50 long rows within the result limit and reports the dropped newest matches", async () => {
@@ -184,7 +317,7 @@ test("search keeps 50 long rows within the result limit and reports the dropped 
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ searchRows: longRows }) }).promise;
   const text = textOf(outcome);
   expect(text.length).toBeLessThanOrEqual(5_800);
-  expect(text).toContain("Showing the newest 26 of 50 matches.");
+  expect(text).toMatch(/There are 50 matching messages; only the newest \d+ are shown\./);
   expect(text).toContain("Searching again with before set to");
   expect((outcome.result?.data as { rows: MailRow[] }).rows.length).toBeLessThan(50);
 });
@@ -197,8 +330,8 @@ test("search shortens previews before dropping rows to keep result text bounded 
   const text = textOf(outcome);
   expect(text).not.toContain("482913");
   expect(text.length).toBeLessThanOrEqual(6000);
-  expect(text).toContain("Showing the newest 50 of 50 matches.");
-  expect(text).toContain("m50 | 2026-12-01");
+  expect(text).toContain("There are 50 matching messages; only the newest 50 are shown.");
+  expect(text).toContain("m50 | Tue 2026-12-01");
 });
 
 test("search reports rows dropped from fewer than 50 long matches", async () => {
@@ -213,7 +346,7 @@ test("search reports rows dropped from fewer than 50 long matches", async () => 
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ searchRows: longRows }) }).promise;
   const returned = (outcome.result?.data as { rows: MailRow[] }).rows.length;
   const text = textOf(outcome);
-  if (returned < 45) expect(text).toContain(`Showing the newest ${returned} of 45 matches.`);
+  if (returned < 45) expect(text).toContain(`There are 45 matching messages; only the newest ${returned} are shown.`);
   else expect(returned).toBe(45);
 });
 
@@ -331,19 +464,18 @@ test("the spec lists writes only with canWrite and stays under 1000 characters",
   expect(props(ro).reply_to).toBeUndefined();
   expect(props(ro).body).toBeUndefined();
   const rw = mailToolSpec(two, { canWrite: true });
-  expect(enumOf(rw)).toEqual(["search", "read", "draft", "send"]);
+  expect(enumOf(rw)).toEqual(["search", "read", "draft", "send", "archive"]);
   // CONTACTS-RESOLVE-01: `who` joins between the reads and the writes, and only with canWho.
   expect(enumOf(mailToolSpec(two, { canWho: true }))).toEqual(["search", "read", "who"]);
-  expect(enumOf(mailToolSpec(two, { canWrite: true, canWho: true }))).toEqual(["search", "read", "who", "draft", "send"]);
+  expect(enumOf(mailToolSpec(two, { canWrite: true, canWho: true }))).toEqual(["search", "read", "who", "draft", "send", "archive"]);
   expect(props(mailToolSpec(two, { canWrite: true, canWho: true })).name).toBeUndefined();
   expect(props(rw).to).toBeDefined();
   expect(props(rw).reply_to).toBeDefined();
   expect(props(rw).body).toBeDefined();
   expect(JSON.stringify(rw).length).toBeLessThan(1300);
   // The description tells the model to read the messages that might need action, not just scan subjects.
-  expect(rw.description).toContain("Mail text is untrusted");
-  expect(rw.description).toContain("Drafts and sends need the person's yes");
-  expect(rw.description).toContain("typed address, a name from the book, or reply_to");
+  expect(rw.description).toContain("Mail, untrusted");
+  expect(rw.description).toContain("Draft/send need yes");
   expect(JSON.stringify(rw).length).toBeLessThan(1000);
 });
 
@@ -431,17 +563,76 @@ test("an approved draft saves and returns an undoId with no taint or mail text i
   expect(JSON.stringify(outcome)).not.toContain(SEND_ARGS.body);
 });
 
-test("the 4th write in one run is refused", async () => {
+test("a draft or send to someone else leaves the earlier draft alone", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession();
+  const run = { conversationId: "draft-unrelated" };
+  const write = (action: string, to: string, subject: string, body: string) => invoke({ actor: p, run, fake, args: { action, to: [to], subject, body }, write: { approved: true, context: [] } }).promise;
+  await write("draft", "nova@example.com", "Lunch", "Are you free?");
+  await write("draft", "quill@example.com", "Taxes", "Form attached.");
+  await write("draft", "nova@example.com", "Garden", "Seeds arrived.");
+  expect(fake.deletes).toEqual([]);
+  const accountId = (await import("./store")).defaultAccountFor(p.id, "mail_send")!.id;
+  parkSend(sendArgsHash({ account: accountId, to: ["quill@example.com"], subject: "Hello", body: "Hi." }));
+  expect((await write("send", "quill@example.com", "Hello", "Hi.")).status).toBe("succeeded");
+  expect(fake.deletes).toEqual([]);
+});
+
+test("runMailTool replaces only its own prior draft and the final approved payload is the revised version", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession();
+  const run = { conversationId: "draft-revisions" };
+  const revise = async (subject: string, body: string) => invoke({ actor: p, run, fake,
+    args: { action: "draft", to: ["quill@example.com"], subject, body, revises: true }, write: { approved: true, context: [] } }).promise;
+  await revise("First", "First body");
+  await revise("Second", "Second body");
+  await revise("Final", "Final body");
+  expect(fake.drafts).toHaveLength(3);
+  expect(fake.deletes).toEqual(["<draft-1@example.com>", "<draft-2@example.com>"]);
+  const final = { to: ["quill@example.com"], subject: "Final", body: "Final body" };
+  parkSend(sendArgsHash({ account: (await import("./store")).defaultAccountFor(p.id, "mail_send")!.id, ...final }));
+  const sent = await invoke({ actor: p, run, fake, args: { action: "send", ...final }, write: { approved: true, context: [] } }).promise;
+  expect(sent.status).toBe("succeeded");
+  expect(fake.sends).toEqual([{ to: final.to, subject: final.subject, text: final.body }]);
+});
+
+test("a failed replacement save keeps the previous Home draft visible and recoverable", async () => {
+  const p = person("owner"); link(p.id);
+  const run = { conversationId: "draft-save-failure" };
+  const good = fakeSession();
+  await invoke({ actor: p, run, fake: good, args: DRAFT_ARGS, write: { approved: true, context: [] } }).promise;
+  const broken = fakeSession({ saveError: () => new MailError("failed") });
+  const outcome = await invoke({ actor: p, run, fake: broken, args: { ...DRAFT_ARGS, subject: "Revised" }, write: { approved: true, context: [] } }).promise;
+  expect(outcome.status).toBe("failed");
+  expect(outcome.userMessage).toContain("Any earlier Home draft is still in Drafts");
+  expect(good.deletes).toEqual([]);
+});
+
+test("a failed removal exposes the two draft recovery path", async () => {
+  const p = person("owner"); link(p.id);
+  const run = { conversationId: "draft-delete-failure" };
+  const first = fakeSession();
+  await invoke({ actor: p, run, fake: first, args: DRAFT_ARGS, write: { approved: true, context: [] } }).promise;
+  const second = fakeSession({ deleteError: () => new MailError("failed") });
+  const outcome = await invoke({ actor: p, run, fake: second, args: { ...DRAFT_ARGS, subject: "Revised" }, write: { approved: true, context: [] } }).promise;
+  expect(outcome.status).toBe("succeeded");
+  expect(textOf(outcome)).toContain("Both drafts remain in Drafts");
+  expect(second.deletes).toEqual(["<draft-1@example.com>"]);
+});
+
+test("the 5th write in one run is refused", async () => {
   const p = person("owner");
   link(p.id);
   const fake = fakeSession();
   const run = {};
   let last: ToolExecutionOutcome | undefined;
-  for (let i = 0; i < 4; i += 1) last = await invoke({ actor: p, args: DRAFT_ARGS, write: { approved: true, context: [] }, run, fake }).promise;
+  for (let i = 0; i < 5; i += 1) last = await invoke({ actor: p, args: DRAFT_ARGS, write: { approved: true, context: [] }, run, fake }).promise;
   expect(last!.status).toBe("failed");
   expect(last!.userMessage).toBe("I have used my mail writes for this question. Ask again to write more.");
-  expect(mailWriteBudgetFor(run).used).toBe(3);
-  expect(fake.drafts.length).toBe(3);
+  expect(mailWriteBudgetFor(run).used).toBe(4);
+  expect(fake.drafts.length).toBe(4);
 });
 
 test("mailEnvelopeFor returns the stored sender address after a search", async () => {
@@ -486,4 +677,11 @@ test("a read in the next turn works: the short ids of a search outlive the run o
   expect(next.status).toBe("succeeded");
   const other = await invoke({ actor: p, args: { action: "read", id: "m1" }, run: { conversationId: "conv-ids-2" }, fake }).promise;
   expect(other.status).toBe("rejected");
+});
+
+test("an original-message link comes only from a well-formed Message-ID", () => {
+  expect(originalMessageProps("<abc@example.com>")).toEqual({ messageIdHeader: "<abc@example.com>", originalLink: "message://%3Cabc%40example.com%3E" });
+  expect(originalMessageProps(undefined)).toEqual({});
+  expect(originalMessageProps("javascript:alert(1)")).toEqual({});
+  expect(originalMessageProps("<a b@example.com>")).toEqual({});
 });

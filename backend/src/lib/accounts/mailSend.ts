@@ -17,15 +17,38 @@ import { runTaint, type RunTaint } from "./taint";
 import { CANNOT_UNDO_LABEL } from "./changeJournal";
 import { checkAddress, MailError, type MailFailureKind, type MailSession, type SendIntentStore } from "./mailSession";
 import type { LinkedAccountWire } from "./store";
+import { sharedKeyFor } from "./runMemory";
 
 const MINOR_ROLES = new Set(["child", "teen"]);
 
 /** Per run object: at most this many mail writes (drafts or sends) for one question. */
-export const MAIL_WRITE_BUDGET = 3;
+// One initial draft, two revisions, then one final send in a single assistant turn.
+export const MAIL_WRITE_BUDGET = 4;
 /** One send takes at most this many recipients; more than that is refused before any prompt. */
 export const MAIL_MAX_RECIPIENTS = 5;
 
 const writeBudgets = new WeakMap<object, { used: number }>();
+type OwnedDraft = { draftId: string; undoId: string; to: string[]; subject: string; body: string };
+const ownedDrafts = new WeakMap<object, Map<string, OwnedDraft[]>>();
+/** The drafts a new one replaces: same recipients and the same subject or body, plus the latest to those recipients when the
+ * caller says it revises it. Anything else is another draft, and Home never removes it. */
+function replacedDrafts(kept: readonly OwnedDraft[], next: { to: string[]; subject: string; body: string; revises?: boolean }): OwnedDraft[] {
+  const latest = next.revises === true ? [...kept].reverse().find((draft) => sameRecipients(draft.to, next.to)) : undefined;
+  return kept.filter((draft) => draft === latest || isRevisionOf(draft, next));
+}
+function sameRecipients(a: string[], b: string[]): boolean {
+  const key = (to: string[]) => to.map((address) => address.toLowerCase()).sort().join("\n");
+  return key(a) === key(b);
+}
+function isRevisionOf(draft: OwnedDraft, next: { to: string[]; subject: string; body: string }): boolean {
+  return sameRecipients(draft.to, next.to) && (draft.subject.trim().toLowerCase() === next.subject.trim().toLowerCase() || draft.body.trim() === next.body.trim());
+}
+function ownedDraftMap(run: object): Map<string, OwnedDraft[]> {
+  const key = sharedKeyFor(run);
+  let drafts = ownedDrafts.get(key);
+  if (!drafts) { drafts = new Map(); ownedDrafts.set(key, drafts); }
+  return drafts;
+}
 
 /** This run's write counter, created on first use; keyed by the run object itself, like mailBudgetFor. */
 export function mailWriteBudgetFor(run: object): { used: number } {
@@ -360,7 +383,7 @@ export function planMailWrite(i: PlanMailWriteInput): PlanMailWriteResult {
   // SENSITIVE-02: a card, bank or ID number in the text is refused on a tainted turn and otherwise always asks, draft or send.
   const sensitive = guardOutboundText({ text: `${subject}\n${body}`, tainted: runTaint(i.context, i.conversationTaint).untrusted });
   if (sensitive.decision === "never") return { kind: "never", reason: SENSITIVE_REFUSED_REASON };
-  const rewritten: Record<string, unknown> = { action, account: account.id, to: resolved.to, subject, body };
+  const rewritten: Record<string, unknown> = { action, account: account.id, to: resolved.to, subject, body, ...(action === "draft" && raw.revises === true ? { revises: true } : {}) };
   if (action === "draft" && decided.decision === "do" && sensitive.decision === "pass") return { kind: "allow", args: rewritten };
   parkedFor(i.run).n += 1;
   if (action === "send") parkSend(sendArgsHash({ account: account.id, to: resolved.to, subject, body }));
@@ -388,20 +411,23 @@ export type PerformMailWriteInput = {
   to: string[];
   subject: string;
   body: string;
+  /** The model says this draft replaces the one it just saved. */
+  revises?: boolean;
   decision: "do" | "ask" | "never";
   approved?: boolean;
   claimedHash?: string;
   temporary?: boolean;
+  run?: object;
 };
 
 export type PerformMailWriteOutcome =
   | { status: "never" }
   | { status: "needs_approval" }
   | { status: "refused"; reason: "already_used" }
-  | { status: "sent"; messageId: string; sentCopy: string }
+  | { status: "sent"; messageId: string; sentCopy: string; recovery?: string }
   | { status: "unknown" }
   | { status: "failed"; kind: MailFailureKind }
-  | { status: "drafted"; draftId: string; undoId: string };
+  | { status: "drafted"; draftId: string; undoId: string; recovery?: string };
 
 /** One write path for both actions. A send that needs a card never touches the session, an approved send claims
  * its hash and calls the transport exactly once, and an unclear failure is reported as "unknown" without a resend. */
@@ -434,7 +460,20 @@ export async function performMailWrite(i: PerformMailWriteInput): Promise<Perfor
       return { status: "failed", kind: "failed" };
     }
     recordToolResult({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
-    return { status: "sent", messageId: result.messageId, sentCopy: result.sentCopy };
+    const drafts = i.run ? ownedDraftMap(i.run) : undefined;
+    const ownershipKey = `${i.personId}\u0000${i.accountId}`;
+    let kept = drafts?.get(ownershipKey) ?? [];
+    let recovery: string | undefined;
+    for (const owned of kept.filter((draft) => isRevisionOf(draft, i))) {
+      try {
+        await i.session.deleteDraft(owned.draftId);
+        kept = kept.filter((draft) => draft !== owned);
+      } catch {
+        recovery = "The email was sent, but Home could not remove its saved draft. The draft remains in Drafts; delete it there.";
+      }
+    }
+    drafts?.set(ownershipKey, kept);
+    return { status: "sent", messageId: result.messageId, sentCopy: result.sentCopy, ...(recovery ? { recovery } : {}) };
   }
   recordToolIntent({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
   let saved: { draftId: string };
@@ -453,7 +492,20 @@ export async function performMailWrite(i: PerformMailWriteInput): Promise<Perfor
     action: "draft",
     inverse: { kind: "mail_draft_undo", accountId: i.accountId, draftId: saved.draftId },
   });
-  return { status: "drafted", draftId: saved.draftId, undoId: receipt.id };
+  const drafts = i.run ? ownedDraftMap(i.run) : undefined;
+  const ownershipKey = `${i.personId}\u0000${i.accountId}`;
+  let kept = drafts?.get(ownershipKey) ?? [];
+  let recovery: string | undefined;
+  for (const previous of replacedDrafts(kept, i)) {
+    try {
+      await i.session.deleteDraft(previous.draftId);
+    } catch {
+      recovery = "The new draft was saved, but the earlier Home draft could not be removed. Both drafts remain in Drafts; keep the newer one and delete the earlier one there.";
+    }
+    kept = kept.filter((draft) => draft !== previous);
+  }
+  drafts?.set(ownershipKey, [...kept, { draftId: saved.draftId, undoId: receipt.id, to: [...i.to], subject: i.subject, body: i.body }]);
+  return { status: "drafted", draftId: saved.draftId, undoId: receipt.id, ...(recovery ? { recovery } : {}) };
 }
 
 export type MailUndoResult = { ok: true } | { ok: false; status: 404 | 409; error: string };

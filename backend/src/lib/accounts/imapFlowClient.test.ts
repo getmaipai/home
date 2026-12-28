@@ -141,6 +141,15 @@ interface ImapFlowFake {
 }
 
 describe("imapFlowClient", () => {
+  test("a refused move or flag change throws instead of reading as done", async () => {
+    const { flow } = makeFake();
+    Object.assign(flow, { messageMove: async () => false, messageFlagsAdd: async () => false, messageFlagsRemove: async () => false });
+    const client = imapFlowClient(flow as never as Parameters<typeof imapFlowClient>[0]);
+    await expect(client.messageMove!("INBOX", [1], "Nowhere")).rejects.toThrow();
+    await expect(client.messageFlagsAdd!("INBOX", [1], ["news"])).rejects.toThrow();
+    await expect(client.messageFlagsRemove!("INBOX", [1], ["news"])).rejects.toThrow();
+  });
+
   test("select opens the mailbox once and reuses the selection", async () => {
     const { flow, state } = makeFake();
     const client = imapFlowClient(flow as never as Parameters<typeof imapFlowClient>[0]);
@@ -318,22 +327,22 @@ describe("MailSession over imapFlowClient", () => {
       downloadContent: "the body of the mail",
     });
     const rows = await session.search({ from: "example.com" });
-    expect(rows.map((r) => r.id)).toEqual(["m1", "m2"]);
+    expect(rows.map((r) => r.id)).toEqual(["um", "ul"]);
     // newest first, so m1 is the higher uid
     expect(rows[0]).toMatchObject({ from: "Sage <sage@example.com>", address: "sage@example.com", subject: "second", unread: true });
     expect(rows[1]).toMatchObject({ from: "Nova <nova@example.com>", subject: "first", unread: false });
     expect(state.opened).toEqual(["INBOX"]);
-    const read = await session.read("m2");
+    const read = await session.read(rows[1]!.id);
     expect(read.text).toBe("the body of the mail");
     expect(state.downloads[0]).toMatchObject({ range: "21", part: "1" });
   });
 
   test("attachments and readAttachment walk the parsed tree", async () => {
     const { session } = await openSession({ searchResult: [31], messages: { 31: { flags: new Set([]) } }, downloadContent: "%PDF-1.4" });
-    await session.search({});
-    const attachments = await session.attachments?.("m1");
+    const [row] = await session.search({});
+    const attachments = await session.attachments?.(row!.id);
     expect(attachments).toEqual([{ part: 1, name: "nova-report.pdf", size: 300, type: "application/pdf" }]);
-    const bytes = await session.readAttachment?.("m1", 1);
+    const bytes = await session.readAttachment?.(row!.id, 1);
     expect(Buffer.from(bytes?.bytes ?? []).toString()).toBe("%PDF-1.4");
     expect(bytes?.name).toBe("nova-report.pdf");
   });

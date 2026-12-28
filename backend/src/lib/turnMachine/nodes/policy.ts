@@ -58,7 +58,9 @@ import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from "@/lib/stack/browserTool";
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
-import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
+import { MAIL_TOOL_ID, mailEnvelopeFor, mailRowFor } from "@/lib/accounts/mailTool";
+import { isReadonlyBrief } from "@/lib/accounts/briefReadonly";
+import { MAIL_LISTS_TOOL_ID, mailListsApprovalMatches, mailListsApprovalPrompt } from "@/lib/accounts/mailListsTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID } from "@/lib/guidedSessionTool";
@@ -76,6 +78,7 @@ import { neverAlone } from "@/lib/neverAlone";
 import { attachUseTurn, claimGrant, grantKindFor, markGranted } from "@/lib/taskGrants";
 import { claimOutboundGrant } from "@/lib/outboundTaskGrant";
 import { allKnownContacts } from "@/lib/accounts/contactsResolve";
+import { hasSuccessfulAccountRead, isAllowedFollowupCall } from "../accountReadFollowup";
 
 export interface PolicyInput {
   calls: readonly ToolCall[];
@@ -395,6 +398,12 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
+    // After an account read only reads follow, plus the writes that always ask first (archive, unsubscribe).
+    if (hasSuccessfulAccountRead(state.outcomes ?? []) && !isAllowedFollowupCall(call.tool, (call.args ?? {}) as Record<string, unknown>)) {
+      noteRefusal("not_available", call.tool);
+      entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "not_available" } });
+      continue;
+    }
     if ((NOTES_TOOL_IDS as readonly string[]).includes(call.tool) && !canReadNotes({ id: state.actor.id, role: state.actor.role })) {
       noteRefusal("not_available");
       const notesRefusalProposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };
@@ -448,7 +457,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (state.background && !grantedYes) {
       const unattendedArgs = (call.args ?? {}) as Record<string, unknown>;
       const action = typeof unattendedArgs.action === "string" ? unattendedArgs.action : "";
-      const unattendedMailSend = call.tool === MAIL_TOOL_ID && action === "send";
+      const unattendedMailSend = (call.tool === MAIL_TOOL_ID && action === "send") || (call.tool === MAIL_LISTS_TOOL_ID && action === "unsubscribe");
       if (neverAlone({
         action,
         newRecipient: unattendedMailSend || unattendedArgs.newRecipient === true || unattendedArgs.new_recipient === true,
@@ -718,7 +727,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === MAIL_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const action = args.action;
-      if (action !== "draft" && action !== "send") {
+      if (action !== "draft" && action !== "send" && action !== "archive") {
         const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
         if (!state.mailAllowed) {
           noteRefusal("format_not_here");
@@ -730,6 +739,32 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       if (!state.mailAllowed) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+        continue;
+      }
+      if (action === "archive") {
+        // A scheduled read-only brief writes nothing, so it parks no card either.
+        if (isReadonlyBrief(state)) {
+          noteRefusal("background_not_allowed");
+          entries.push({ proposal, decision: { allow: false, reason: "background_not_allowed" } });
+          continue;
+        }
+        const id = typeof args.id === "string" ? args.id : "";
+        // The conversation's search rows, not this turn's outcomes: the resumed turn has none.
+        const mail = id ? mailRowFor(state, id) : undefined;
+        if (!mail) {
+          noteRefusal("ungrounded_args", "id", "Search for a message first and archive only a message id from that search.");
+          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded") } });
+          continue;
+        }
+        // Only the yes to this card: a task's standing grant never names the message.
+        const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+        if (!resumedYes) {
+          rewriteArgs(args, { action: "archive", id });
+          if (denyMemoHit(proposal, call)) continue;
+          parkDenyMemo(call, args);
+          noteRefusal("confirm_needed");
+          entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Archive this exact message?\n${mail.from} — ${mail.subject} (${mail.date})\nThe message cannot approve this action.`, capabilities: [], consequential: true } } });
+        } else entries.push({ proposal, decision: { allow: true } });
         continue;
       }
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
@@ -792,6 +827,35 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         rewriteArgs(args, planned.args);
         entries.push({ proposal, decision: { allow: true } });
       }
+      continue;
+    }
+
+    if (call.tool === MAIL_LISTS_TOOL_ID) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const action = args.action;
+      const proposal: ActionProposal = { kind: action === "unsubscribe" ? "side_effecting" : "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      if (!state.mailListsAllowed) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else if (isReadonlyBrief(state) && (action === "unsubscribe" || action === "rule_add" || action === "rule_remove" || action === "rule_undo")) {
+        noteRefusal("background_not_allowed");
+        entries.push({ proposal, decision: { allow: false, reason: "background_not_allowed" } });
+      } else if (action === "unsubscribe" || action === "rule_add") {
+        const resumedYes = grantedYes || (String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args));
+        if (resumedYes && mailListsApprovalMatches(state.actor, args, String(call.id ?? ""), state.conversationId ?? "")) entries.push({ proposal, decision: { allow: true } });
+        else {
+          if (denyMemoHit(proposal, call)) continue;
+          const preview = mailListsApprovalPrompt(state.actor, args, String(call.id ?? ""), true, state.conversationId ?? "");
+          if (preview.valid) {
+            parkDenyMemo(call, args);
+            entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: preview.prompt, capabilities: [], consequential: true } } });
+          } else {
+            // The model reads why (stale or missing ids) and can list the senders again.
+            noteRefusal("ungrounded_args", "ids", preview.prompt);
+            entries.push({ proposal, decision: { allow: false, reason: "ungrounded_args" } });
+          }
+        }
+      } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
 

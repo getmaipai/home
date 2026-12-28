@@ -4,13 +4,20 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { listAccounts, linkAccount, replaceSecret, setVerbs, revokeAccount, markAccountFailing, AccountStoreError, type LinkedAccountVerb } from "./store";
+import { listAccounts, linkAccount, replaceSecret, setVerbs, revokeAccount, AccountStoreError, type LinkedAccountVerb } from "./store";
 import { revokeAtProvider, type OAuthDeps } from "./oauth";
 import { createLinkVerifier } from "./linkVerify";
-import { trigger } from "@/lib/notifications";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { mailRoleOverride, calendarRoleOverride } from "@/lib/turnMachine/toolGates";
 import { INTEGRATION_ORDER, readinessRows, type ReadyInput } from "./integrationReady";
+import { dataDir } from "@/lib/paths";
+import { deleteMailIndex } from "./mailIndex";
+import { deleteLocalRules } from "./mailRulesStore";
+import { mailAllowed } from "./mailTool";
+import { openMailSessionFor } from "./sessions";
+import { secretFor } from "./store";
+import type { MailSession } from "./mailSession";
+export { reportAccountFailure } from "./accountFailure";
 
 /** Whether a provider accepts these credentials, checked before anything is stored. The result is yes/no only: no server text
  * rides back, so a provider's own error string can never reach a person unreviewed. */
@@ -163,6 +170,7 @@ accountsRoutes.openapi(createRoute({
   try {
     const updated = setVerbs(actorId, id, verbs as LinkedAccountVerb[]);
     if (!updated) return c.json({ error: "No such account. Reload the list and try again." }, 404);
+    if (!updated.verbs.includes("mail_read")) deleteMailIndex({ dataDir, personId: actorId, accountId: id });
     return c.json({ account: updated }, 200);
   } catch (e) {
     return c.json({ error: e instanceof AccountStoreError ? e.message : "The permissions could not be saved. Check the list and try again." }, 400);
@@ -184,6 +192,8 @@ accountsRoutes.openapi(createRoute({
   const verb = row && row.auth === "oauth" ? row.verbs[0] : undefined;
   const outcome = verb ? await revokeAtProvider({ id: actorId }, id, verb, oauthDepsInUse()) : undefined;
   if (!revokeAccount(actorId, id)) return c.json({ error: "No such account. Reload the list and try again." }, 404);
+  deleteMailIndex({ dataDir, personId: actorId, accountId: id });
+  deleteLocalRules(actorId, id);
   return c.json({ success: true as const, ...(outcome ? { note: revokeNote(outcome) } : {}) }, 200);
 });
 
@@ -195,14 +205,35 @@ function revokeNote(outcome: "revoked" | "unsupported" | "failed"): string {
   return "We could not reach the provider. Remove MaiPai from the provider's account page to be sure.";
 }
 
-/** Called by whatever uses an account when the provider refuses its secret: the row turns failing (once) and the OWNER gets
- * the declared notification - the person, never Repairs. Fire-and-forget like shares.ts: this must never fail or gain
- * latency because a notification attempt did, and the log line stays plain, without the secret. */
-export async function reportAccountFailure(personId: string, id: string): Promise<void> {
-  if (!markAccountFailing(personId, id)) return;
-  const row = listAccounts(personId).find((a) => a.id === id);
-  const label = row?.label ?? row?.account ?? "A linked account";
-  void trigger("account.failing", { label }, { personId }).catch((err: unknown) =>
-    console.error(`[accounts] account.failing notification failed: ${(err as Error).message}`),
-  );
+// MAIL-CARD-01: "View in Home" on an email card. The text goes to the account's owner only, never through the model.
+type OpenViewSession = typeof openMailSessionFor;
+let openViewSession: OpenViewSession = openMailSessionFor;
+export function setMailViewSessionForTests(open: OpenViewSession | null): void {
+  openViewSession = open ?? openMailSessionFor;
 }
+
+accountsRoutes.openapi(createRoute({
+  method: "get", path: "/{id}/mail-message", tags: ["Accounts"],
+  summary: "The text of one message in the signed-in person's own mail account",
+  middleware: [requireAuth] as const,
+  request: { params: idParam, query: z.object({ message_id: z.string().min(1).max(200) }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ text: z.string(), truncated: z.boolean() }) } }, description: "The message text." },
+    ...errorResponses({ 401: "Not signed in", 404: "No such message", 502: "The mail server could not be read" }) },
+}), async (c) => {
+  const person = c.get("person");
+  const account = listAccounts(person.id).find((a) => a.id === c.req.valid("param").id && a.status === "active" && a.verbs.includes("mail_read"));
+  const gate = { actor: { id: person.id, role: person.role }, band: speakerAgeBand(person, new Date()), surfaceClass: "written" as const, spoken: false, bare: false };
+  const secret = account && mailAllowed(gate) ? secretFor(person, account.id, "mail_read") : null;
+  if (!account || secret === null) return c.json({ error: "That message is not available. Ask about it again in chat." }, 404);
+  let session: MailSession | undefined;
+  try {
+    session = await openViewSession(person, account, "mail_read");
+    const page = await session.read(c.req.valid("query").message_id, { maxBytes: 100_000 });
+    c.header("Cache-Control", "no-store");
+    return c.json({ text: page.text, truncated: page.truncated }, 200);
+  } catch {
+    return c.json({ error: "The message could not be read just now. Try again in a minute." }, 502);
+  } finally {
+    await session?.close().catch(() => {});
+  }
+});
