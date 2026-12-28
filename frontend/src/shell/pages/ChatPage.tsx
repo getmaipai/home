@@ -134,7 +134,7 @@ import { chatShellHeaderMode } from "@/apps/chat/chatShellHeaderMode";
 import { useCompanionHeader } from "@/apps/chat/useCompanionHeader";
 import { ArtifactOpenContext, AdminContext, ChatAgeBandContext, type CompareTarget, CompareOpenContext, SourcesOpenContext, DetailsOpenContext, ThinkingModeContext, ThinkingModeCapabilityContext, BareModeContext, TemporaryChatContext, DraftConversationContext, WakeWordPersonContext, ConnectionStateContext, ChatComposerNoticeContext, CompanionSpeechContext, type ConnectionState } from "@/apps/chat/chatThreadContexts";
 import { ConfirmAskAnswerProvider, ReloadMainThreadProvider } from "@/apps/chat/chatToolUis";
-import { CompareIcon, toolCallPartFromMessage } from "@/apps/chat/chatThreadSlots";
+import { CompareIcon, toolCallPartFromMessage, WelcomeGreetingContext } from "@/apps/chat/chatThreadSlots";
 import { discardDraft } from "@/apps/chat/draftStore";
 import { chatFoldersQueryKey, useChatProjects } from "@/apps/chat/chatProjects";
 import { projectConversationRows, projectSourcesVisible } from "@/shell/pages/chatProjectPageModel";
@@ -2108,6 +2108,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   </p>
                 ) : null}
                 {embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
+                  <WelcomeGreetingContext.Provider value={greeting}>
                   <ChatThread
                     personId={person.id}
                     temporary={temporaryNext}
@@ -2120,10 +2121,11 @@ export function ChatPage({ person }: { person: Roster }) {
                     originTurnId={requestedTurnId ?? searchOrigin?.turnId}
                     originMessageRole={requestedTurnId ? originMessageRole : searchOrigin?.role}
                     originNonce={requestedTurnId ? 0 : searchOrigin?.nonce}
-                    pageSlots={projectPage?.slots ?? (greeting ? { welcomeGreeting: greeting } : undefined)}
+                    pageSlots={projectPage?.slots}
                     projectFolderId={projectPage?.folderId}
                     focusKey={`${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`}
                   />
+                  </WelcomeGreetingContext.Provider>
                 )}
                 </CompanionSpeechContext.Provider>
                 </PageContext.Provider>

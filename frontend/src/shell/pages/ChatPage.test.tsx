@@ -1,3 +1,4 @@
+import { firstNameOf, GREETING_POOL_FOR_TESTS } from "@/apps/chat/starterGreeting";
 import { readFileSync } from "node:fs";
 import { flushPendingChatDeletes } from "@/apps/chat/chatDeleteUndo";
 import { afterEach, beforeEach, describe, expect, jest, mock, test } from "bun:test";
@@ -289,7 +290,9 @@ describe("ChatPage (SHELL-02's first slice)", () => {
           <ChatPage person={makePerson()} />
         </MemoryRouter>,
       );
-      expect(await view.findByText("What are we doing?")).toBeVisible();
+      const { ANYTIME, BY_TIME } = GREETING_POOL_FOR_TESTS;
+      const lines: string[] = [...ANYTIME, ...Object.values(BY_TIME).flat()].map((line) => line.replaceAll("{name}", firstNameOf(makePerson().display_name)));
+      expect(await view.findByText((text) => lines.includes(text))).toBeVisible();
       expect(view.queryByText("How can I help you today?")).toBeNull();
       expect(view.queryByRole("button", { name: "Explain how rainbows form" })).toBeNull();
       expect(view.container.querySelector('[data-slot="empty-state-suggestions"]')).toBeNull();
