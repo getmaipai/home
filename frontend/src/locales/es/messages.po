@@ -1151,7 +1151,7 @@ msgstr "{n, plural, one {# minuto} other {# minutos}}"
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:42
 msgid "{n} commands failed"
-msgstr ""
+msgstr "Fallaron {n} comandos"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/statusHistoryFormat.ts:10
@@ -1183,7 +1183,7 @@ msgstr "{n} segundos"
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:43
 msgid "{n} steps failed"
-msgstr ""
+msgstr "Fallaron {n} pasos"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeActivity.ts:7
@@ -2395,7 +2395,7 @@ msgstr "Un clip de hasta 10 segundos con sonido y voz, hecho a partir de palabra
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:42
 msgid "A command failed"
-msgstr ""
+msgstr "Falló un comando"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1261
@@ -2935,7 +2935,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:43
 msgid "A step failed"
-msgstr ""
+msgstr "Falló un paso"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:93
@@ -17827,7 +17827,7 @@ msgstr "Registro de hábitos"
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:160
 msgid "Handed to {agent}"
-msgstr ""
+msgstr "Ahora lo lleva {agent}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2026
@@ -21095,7 +21095,7 @@ msgstr "Reemplaza la imagen de inicio actual, y las animaciones hechas con la an
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:84
 msgid "It runs in its folder."
-msgstr ""
+msgstr "Se ejecuta en su carpeta."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:18
@@ -42360,7 +42360,7 @@ msgstr "La dirección de tu instancia de Home Assistant, p. ej. http://homeassis
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:160
 msgid "the agent"
-msgstr ""
+msgstr "el agente"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:257
@@ -42431,7 +42431,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:84
 msgid "The agent wants to run a command"
-msgstr ""
+msgstr "El agente quiere ejecutar un comando"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:80
