@@ -106,7 +106,7 @@ export function createComputerCodingAgent(sessionKey: (input: { personId: string
     /** The same Pi loop as in the sandbox, with this computer's grant deciding every ask: read again for each one, written to the audit, a yes counted only while the person may still work here. */
     runTurn: async (input) => {
       // The restore point around the turn is taken on the computer; a stopped or failed turn keeps one too.
-      const before = input.signal.aborted ? null : await beforeTurn(input.sessionId);
+      const before = await beforeTurn(input.sessionId, input.signal);
       let finished = false; let refused = false;
       /** A no to something named or to a card counts; the up-front question for a whole turn, which only says it will be asked later, does not. */
       const permit = async (request: PermissionRequest): Promise<PermissionAnswer> => {
@@ -116,7 +116,7 @@ export function createComputerCodingAgent(sessionKey: (input: { personId: string
         return answer;
       };
       try { const result = await agent.runTurn({ ...input, host: { ...input.host, permit } }); finished = true; return result; }
-      finally { await afterTurn(input.sessionId, newCodingCheckpointId(), before, finished && !refused && !input.signal.aborted); }
+      finally { await afterTurn(input.sessionId, newCodingCheckpointId(), before, finished && !refused && !input.signal.aborted, input.signal); }
     },
     ready: (sessionId) => {
       if (getHouseholdSettingValue("coding.api.enabled") === false) return "A paired computer needs the coding API, which is turned off. Ask an admin to turn it on in Settings, AI and media, Coding.";

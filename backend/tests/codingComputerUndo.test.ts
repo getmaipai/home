@@ -12,6 +12,7 @@ import { sessions } from "@/db/schema";
 import { __resetComputersForTests, computerById, createPairingCode, pairComputer } from "@/lib/codingComputers";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { grantAccess } from "@/lib/computerAccess";
+import { historyAsksOpen as afterTurnsRunning } from "@/lib/codingComputerHistory";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { createCodingSession, getCodingSession, updateSession } from "@/lib/codingSessions";
 import { previewUndo, setCodingRuntime, stopCodingSession, submitTurn, turnFinished, undoToCheckpoint } from "@/lib/codingTurns";
@@ -42,7 +43,7 @@ const plain = async (argv: string[], opts: { cwd: string; env: Record<string, st
 const cookie = (personId: string) => { const token = `t-${crypto.randomUUID()}`; db.insert(sessions).values({ id: token, personId, tokenHash: createHash("sha256").update(token).digest("hex"), createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString() }).run(); return `session=${token}`; };
 
 /** A repository with the person's own file, and a computer whose turn runs `work` in it. */
-type Opts = { approval?: "ask_each" | "no_ask"; hold?: boolean; blocked?: string; silentTest?: boolean };
+type Opts = { approval?: "ask_each" | "no_ask"; hold?: boolean; blocked?: string; silent?: "snapshot" | "test" };
 async function setup(work: (dir: string) => void, opts: Opts = {}) {
   const dir = mkdtempSync(join(tmpdir(), "mph-undo-")); temps.push(dir);
   git(dir, "init", "-q");
@@ -68,7 +69,7 @@ async function setup(work: (dir: string) => void, opts: Opts = {}) {
       blocked = undefined;
       if (!opts.hold) ws.send(JSON.stringify({ t: "done", session_id: frame.session_id, exit: 0 }));
     }
-    if (frame.t === "folder" && opts.silentTest && frame.op === "test") return;
+    if (frame.t === "folder" && frame.op === opts.silent) return;
     if (frame.t === "folder") ws.send(JSON.stringify({ t: "folder_result", id: frame.id, session_id: frame.session_id, ...(await folderOp(dir, frame as FolderAsk, plain)) }));
   };
   await new Promise<void>((resolve) => { ws.onopen = () => resolve(); });
@@ -123,6 +124,17 @@ describe("a session on a paired computer can be reviewed and undone", () => {
     expect(getCodingSession(p, s.id)!.checkpoints).toHaveLength(1);
     expect(tested(frames)).toBe(0);
   });
+  for (const silent of ["snapshot", "test"] as const) {
+    test(`Stop ends the wait for a computer that does not answer the ${silent} ask`, async () => {
+      const { p, s, frames } = await setup(write, { silent });
+      const { turn_id } = submitTurn(p, s.id, "go");
+      await until(() => frames.some((f) => f.t === "folder" && f.op === silent));
+      stopCodingSession(p, s.id, { keepQueue: false });
+      await turnFinished(turn_id);
+      await until(() => !afterTurnsRunning());
+      expect(frames.filter((f) => f.t === "folder" && f.op === "test")).toHaveLength(silent === "test" ? 1 : 0);
+    }, 3000);
+  }
   test("undo shows what would change, then takes back only the session's files", async () => {
     const { p, s, dir, turn, point } = await setup((d) => { writeFileSync(join(d, "app.txt"), "two\n"); writeFileSync(join(d, "new.txt"), "new\n"); });
     writeFileSync(join(dir, "mine.txt"), "my own edit before\n");

@@ -20,6 +20,8 @@ import type { FolderAnswer, FolderAsk, Turn } from "../../../helper/src/history"
 export const HISTORY_PROTOCOL = 3;
 export const historyWait = { ms: 60_000, testMs: (AGENT_COMMAND_TIMEOUT_SECONDS + 30) * 1000 };
 const pending = new Map<string, { computerId: string; done: (answer: FolderAnswer) => void }>();
+/** Folder asks still waiting on a computer. */
+export const historyAsksOpen = (): number => pending.size;
 /** A `folder_result` frame: taken only from the computer that was asked. */
 export function folderResult(computerId: string, frame: Record<string, unknown>): void {
   const held = typeof frame.id === "string" ? pending.get(frame.id) : undefined;
@@ -36,19 +38,23 @@ function reach(sessionId: string): { channel: Channel; folder: string; level: st
   return channel && access && channel.protocol >= HISTORY_PROTOCOL && folder && access.folders.includes(folder) && channel.folders.includes(folder) ? { channel, folder, level: access.level, approval: access.approval } : null;
 }
 
-async function ask(sessionId: string, request: Omit<FolderAsk, "session_id">): Promise<FolderAnswer | null> {
+/** `signal` ends the wait (and sends nothing once aborted). */
+async function ask(sessionId: string, request: Omit<FolderAsk, "session_id">, signal?: AbortSignal): Promise<FolderAnswer | null> {
   const at = reach(sessionId);
-  if (!at) return null;
+  if (!at || signal?.aborted) return null;
   const id = newCodingCheckpointId();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stop: (() => void) | undefined;
   try {
     return await new Promise<FolderAnswer | null>((resolve) => {
       pending.set(id, { computerId: at.channel.computerId, done: resolve });
+      stop = () => resolve(null);
+      signal?.addEventListener("abort", stop, { once: true });
       timer = setTimeout(() => resolve(null), request.op === "test" ? historyWait.testMs : historyWait.ms);
       timer.unref?.();
       at.channel.send({ t: "folder", id, session_id: sessionId, folder: at.folder, level: at.level, ...request });
     });
-  } finally { clearTimeout(timer); pending.delete(id); }
+  } finally { clearTimeout(timer); pending.delete(id); if (stop) signal?.removeEventListener("abort", stop); }
 }
 
 type Entry = NonNullable<NonNullable<ReturnType<typeof rowOf>>["checkpoints"]>[number];
@@ -64,12 +70,12 @@ function save(sessionId: string, label: string, turnId: string, before: string, 
 }
 
 /** The state before a turn; null when there is nothing to take it with (offline, an older helper, look only, no repository). */
-export const beforeTurn = async (sessionId: string): Promise<string | null> => (await ask(sessionId, { op: "snapshot" }))?.tree ?? null;
+export const beforeTurn = async (sessionId: string, signal: AbortSignal): Promise<string | null> => (await ask(sessionId, { op: "snapshot" }, signal))?.tree ?? null;
 
 /** After a turn: the restore point, the Changes count and card, and the project's test result. Never fails the turn.
  * The test is a command on the person's computer that nobody was asked about, so it runs only for a turn that ended cleanly (`clean`: not stopped, nothing
  * refused) under a grant that lets commands run without asking. Otherwise the session reports no test result, not an older one. */
-export async function afterTurn(sessionId: string, turnId: string, before: string | null, clean: boolean): Promise<void> {
+export async function afterTurn(sessionId: string, turnId: string, before: string | null, clean: boolean, signal: AbortSignal): Promise<void> {
   try {
     if (!before) return;
     const after = (await ask(sessionId, { op: "snapshot" }))?.tree;
@@ -84,7 +90,7 @@ export async function afterTurn(sessionId: string, turnId: string, before: strin
       showCounts(sessionId, all.changes);
       appendCodingMessage({ sessionId, personId: row.personId, role: "agent", parts: [{ type: "changes", files: all.changes.slice(0, 20).map(({ path, additions, deletions }) => ({ path, additions, deletions })), total: all.changes.length }] });
     }
-    const tested = clean && reach(sessionId)?.approval === "no_ask" ? (await ask(sessionId, { op: "test" }))?.test : undefined;
+    const tested = clean && reach(sessionId)?.approval === "no_ask" ? (await ask(sessionId, { op: "test" }, signal))?.test : undefined;
     if (!tested) updateSession(sessionId, { tests: null });
     else {
       const counts = tested.output.split("\n").map((l) => l.trim()).filter((l) => /\d+\s*(pass|passed|fail|failed)/i.test(l));
