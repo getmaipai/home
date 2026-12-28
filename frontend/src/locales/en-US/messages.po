@@ -46173,11 +46173,6 @@ msgid "Calendar"
 msgstr "Calendar"
 
 #. js-lingui-explicit-id
-#: src/apps/calendar/CalendarPage.tsx:47
-msgid "Later"
-msgstr "Later"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2411
 msgid "setting.tools.money.enabled.help"
 msgstr "Lets the assistant read your budgets and log an expense after you confirm it. Everything stays on this hub; no bank is connected."

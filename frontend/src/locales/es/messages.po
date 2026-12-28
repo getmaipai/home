@@ -19867,9 +19867,9 @@ msgid "Lasts"
 msgstr "Duración"
 
 #. js-lingui-explicit-id
-#: src/apps/familyCalendar/FamilyCalendarPage.tsx:71
+#: src/apps/calendar/CalendarPage.tsx:47
 msgid "Later"
-msgstr ""
+msgstr "Después"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1923
@@ -46165,11 +46165,6 @@ msgstr ""
 #: src/apps/calendar/CalendarPage.tsx:43 src/shell/coreLabels.ts:23
 msgid "Calendar"
 msgstr "Calendario"
-
-#. js-lingui-explicit-id
-#: src/apps/calendar/CalendarPage.tsx:47
-msgid "Later"
-msgstr "Después"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2411

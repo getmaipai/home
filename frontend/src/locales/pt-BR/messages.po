@@ -46158,11 +46158,6 @@ msgid "Calendar"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/calendar/CalendarPage.tsx:47
-msgid "Later"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2411
 msgid "setting.tools.money.enabled.help"
 msgstr ""
