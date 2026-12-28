@@ -10154,10 +10154,15 @@
                   "properties": {
                     "robotsEnabled": {
                       "type": "boolean"
+                    },
+                    "familyCalendar": {
+                      "type": "boolean",
+                      "description": "The signed-in person may use the family calendar"
                     }
                   },
                   "required": [
-                    "robotsEnabled"
+                    "robotsEnabled",
+                    "familyCalendar"
                   ]
                 }
               }

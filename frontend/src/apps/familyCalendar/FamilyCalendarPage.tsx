@@ -53,14 +53,14 @@ export function FamilyCalendarPage({ person }: { person: Roster }) {
   const query = useQuery({ queryKey: ["family-calendar", person.id, from], queryFn: () => api.familyCalendarFree(from, to), enabled: access === true, retry: false });
   const title = i18n._({ id: "Family calendar", message: "Family calendar" });
   // No entry leads here for anyone else, and a typed address says nothing about why (C10).
-  if (access === false) return <Page title={title}><EmptyState icon="calendar" text={i18n._({ id: "There is nothing here.", message: "There is nothing here." })} /></Page>;
+  if (access === false) return <Page title={title} hideTitle><EmptyState icon="calendar" text={i18n._({ id: "There is nothing here.", message: "There is nothing here." })} /></Page>;
 
   const members = query.data?.members ?? [];
   const unchecked = members.filter((m) => m.status === "unknown");
   const readable = members.filter((m) => m.status === "ok");
   const basedOn = query.data?.everyone.basedOn ?? [];
   return (
-    <Page title={title}>
+    <Page title={title} hideTitle>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
         <p className="m-0 text-muted-foreground">
           {i18n._({ id: "Free times from 8 AM to 8 PM. Main calendar only for Google and Outlook.", message: "Free times from 8 AM to 8 PM. Main calendar only for Google and Outlook." })}{" "}
