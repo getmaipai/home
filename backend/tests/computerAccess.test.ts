@@ -239,15 +239,15 @@ describe("per-command cards (slice 2)", () => {
   }
   test("a command gives a card with the computer, level, folder and whole command; a yes is once and nothing is remembered", async () => {
     const r = await running();
-    r.ask("rm -rf build && make");
+    r.ask("make clean && make");
     await until(() => r.cards().length === 1);
-    expect(r.cards()[0]).toMatchObject({ detail: "rm -rf build && make", where: { computer: "Studio", level: "folders", folder: "site" } });
+    expect(r.cards()[0]).toMatchObject({ detail: "make clean && make", where: { computer: "Studio", level: "folders", folder: "site" } });
     expect(r.cards()[0]).not.toHaveProperty("session_scope");
     answerHostRequest(r.adult, r.s.id, pendingRequestsFor(r.adult.id, r.s.id)[0]!.request_id, "allow", "session");
     await until(() => r.rounds() === 2);
     expect(r.answers()).toEqual(["1 once"]);
     // The next command is asked on its own; the first grant was for that one command.
-    r.ask("rm -rf build");
+    r.ask("make clean");
     await until(() => r.cards().length === 2);
     expect(listAllowances(r.s.id)).toEqual([]);
     answerHostRequest(r.adult, r.s.id, pendingRequestsFor(r.adult.id, r.s.id)[0]!.request_id, "deny");

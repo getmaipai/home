@@ -31,7 +31,15 @@ The chat then shows the session's cards. You can answer questions, allow or deny
 
 On the **Code** screen, after a reply, an adult may see a suggested next message in grey inside the empty message box. Press the right arrow key to use it, or tap it on a phone. It goes away when you start typing.
 
-The list above the message box also shows a session that is waiting for you, with **Allow once** and **Deny** beside the request. Owners and admins see each computer with work running there, and can tap **Stop all** to end it.
+The list above the message box also shows a session that is waiting for you, with **Allow once** and **Deny** beside a command. A file change or a delete is answered on its card, where you can see it. Owners and admins see each computer with work running there, and can tap **Stop all** to end it.
+
+## Before you say yes
+
+The card shows what would change. For an edit you see the old text and the new text. For a delete you see how many files go, and which ones are not saved in git.
+
+If Code cannot show the whole change, there is no allow button. Press **No, do this instead** and type what you want.
+
+The buttons wake up a moment after the card appears. Look-alike and hidden characters in a command are marked. In Ask mode, commands that only read files run without a card.
 
 ## Go back to an earlier point
 

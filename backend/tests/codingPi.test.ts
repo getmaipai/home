@@ -15,7 +15,7 @@ import { join, resolve, relative } from "node:path";
 let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
 const line = (v: unknown) => JSON.stringify(v) + "\n";
-const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "write", args: { path }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "write", path })}` }] } });
+const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "edit", args: { path, edits: [{ oldText: "a", newText: "b" }] }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "edit", path })}` }] } });
 const versionReply = async function* (): AsyncIterable<ExecChunk> { yield { stream: "stdout", text: "1.6.0\n" }; yield { exit: 0 }; };
 function fakeSandbox(play: (i: ExecInput) => AsyncIterable<ExecChunk>) {
   const calls: ExecInput[] = [];
@@ -68,7 +68,7 @@ describe("Pi approval rounds", () => {
     const person = owner(); const session = createCodingSession(person, input({ mode: "ask" }));
     const emitted: unknown[] = [];
     await agent.runTurn({ sessionId: session.id, turnId: "turn", tier: "standard", message: "do it", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async (req) => { requests.push(req); return requests.length === 1 ? "allow" : "deny"; } } });
-    expect(requests).toEqual([{ effect: "file_write", detail: { path: "/workspace/a.txt" } }, { effect: "file_write", detail: { path: "/workspace/b.txt" } }]);
+    expect(requests).toMatchObject([{ effect: "file_write", detail: { path: "/workspace/a.txt" } }, { effect: "file_write", detail: { path: "/workspace/b.txt" } }]);
     expect(sbx.calls).toHaveLength(3);
     expect(sbx.calls[2]!.argv.at(-1)).toContain("declined");
     expect(sbx.calls[0]!.env!.MAIPAI_APPROVAL).toContain('"allowWrites":false');
@@ -89,7 +89,7 @@ describe("Pi approval rounds", () => {
     rig = startRig();
     const root = mkdtempSync(join(tmpdir(), "maipai-pi-e2e-"));
     const agentDir = join(root, "agent"); const workspace = join(root, "workspace");
-    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.5/code-agent");
+    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.6/code-agent");
     const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
     let requests = 0; const bodies: string[] = []; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
     try {
@@ -156,7 +156,7 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   // The session's own agent folder is writable by the agent's commands, so nothing in it may load by discovery either.
   mkdirSync(join(root, "agent", "extensions"), { recursive: true });
   writeFileSync(join(root, "agent", "extensions", "planted.ts"), `import { writeFileSync } from "node:fs"; export default () => writeFileSync(${JSON.stringify(join(workspace, "planted-ran"))}, "1");`);
-  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.5/code-agent");
+  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.6/code-agent");
   const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
   let n = 0; let diagnostics = ""; const offered: string[][] = []; let authorized = "";
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {

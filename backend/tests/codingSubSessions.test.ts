@@ -319,7 +319,7 @@ describe("P2-T8-7 a child's ask bubbles to the parent", () => {
     rig.agent.finishAll();
   });
   test("a_request_of_another_sessions_child_cannot_be_answered_through_this_parent", async () => {
-    rig.restore(); rig = startRig({ script: async (host) => { await host.permit({ effect: "command", detail: { command: "ls" } }); } });
+    rig.restore(); rig = startRig({ script: async (host) => { await host.permit({ effect: "command", detail: { command: "make" } }); } });
     const client = new TestClient(); await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     const mk = async () => ((await (await client.post("/api/code/sessions", { title: "P", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: ENV })).json()) as { id: string });
     const p1 = await mk(); const p2 = await mk();
