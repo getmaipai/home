@@ -365,6 +365,7 @@ export function blocksForRecipeRun(
             "Reminder set",
             text(result.data?.task),
             text(result.data?.when_text),
+            alarmCadence(text(result.data?.when_text)),
           )
         : [];
       const undoId = text(result.data?.undo_id);

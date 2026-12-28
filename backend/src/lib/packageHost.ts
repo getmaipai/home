@@ -52,6 +52,7 @@
 // other real method here already follows. See spec/llm/README.md and
 // docs/dev.md's Package Host section for everything else deferred and
 // why.
+import { createRepeatingReminder } from "@/lib/repeatReminders";
 import { toolWriteEvidence } from "./memoryEvidence";
 import { nameTheSpeaker } from "@/lib/memoryWording";
 import { RESEARCH_PAGES_PER_SEARCH, RESEARCH_PAGE_STEP_MS, RESEARCH_PAGE_TEXT_CHARS, currentResearchBudget, isUnreadableHost, noteDeclined, notePageRead, researchPageAllowed, waitForHostPace } from "@/lib/researchBudget";
@@ -97,9 +98,9 @@ import { NOT_SAVED } from "@/lib/writeReadBack";
 import { lastListContextFor } from "@/lib/listContext";
 import { ALARM_ACTION_NAMES, runAlarmAction, type AlarmActionName } from "@/lib/alarmActions";
 import { recordToolAudit } from "@/lib/toolAudit";
-import { parseReminder, parseTimerDuration } from "@/lib/reminderParsing";
+import { parseReminder, parseTimerDuration, parseRepeatingReminder } from "@/lib/reminderParsing";
 import { recordListContext, recordUndo, undoLatest, type UndoInverse } from "@/lib/toolUndo";
-import { handleAlarmChat } from "@/lib/alarmChat";
+import { handleAlarmChat, clockText, daysPhrase } from "@/lib/alarmChat";
 import { parseAlarmCall, parseListCall, parseReminderPayload, type AlarmCall, type ListCall } from "@/lib/alarmCalls";
 import { lastReminderIdFor, runReminderAction } from "@/lib/reminderActions";
 import type { BlockCapture } from "@/lib/packageBlocks";
@@ -3056,10 +3057,23 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           }
         }
         requirePermission("reminders:write");
-        const parsed = parseReminder(text);
-        const result = scheduleCoreJob(actor, "reminders.fire", parsed.when, { task: parsed.task });
-        if (!result.ok) mapWriteFailure(result.status, result.error);
-        const jobId = result.value.id;
+        const repeating = parseRepeatingReminder(text);
+        const parsed = repeating ?? parseReminder(text);
+        let jobId: string;
+        let whenTextOfSet = parsed.when_text;
+        if (repeating) {
+          // The same hub clock the one-time path reads the words in.
+          const first = new Date(repeating.when);
+          const time = `${String(first.getHours()).padStart(2, "0")}:${String(first.getMinutes()).padStart(2, "0")}`;
+          const made = createRepeatingReminder(actor.id, repeating.task, { time, days: repeating.days, zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
+          if (!made) throw new HostError("invalid_input", "The reminder could not be saved. Please try again.");
+          jobId = made.jobId;
+          whenTextOfSet = `${daysPhrase(repeating.days)} at ${clockText(time)}`;
+        } else {
+          const result = scheduleCoreJob(actor, "reminders.fire", parsed.when, { task: parsed.task });
+          if (!result.ok) mapWriteFailure(result.status, result.error);
+          jobId = result.value.id;
+        }
         if (!db.select().from(scheduledJobs).where(eq(scheduledJobs.id, jobId)).get()) {
           throw new HostError("invalid_input", "The reminder could not be saved. Please try again.");
         }
@@ -3070,7 +3084,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           action: "remind",
           inverse: { kind: "cancel_reminder", id: jobId },
         });
-        return { task: parsed.task, when_text: parsed.when_text, action: "set", undo_id: receipt.id };
+        return { task: parsed.task, when_text: whenTextOfSet, action: "set", undo_id: receipt.id };
       },
     },
     timers: {

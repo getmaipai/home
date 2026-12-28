@@ -2,6 +2,7 @@
 // `reminders.fire` core scheduled job. Which reminder a person means is decided here, in code, from their own pending
 // reminders only; the model never picks an id. One definition per operation: the old `reminder:cancel:` and
 // `reminder:list:` folds map to delete and show.
+import { endReminderSeries, queueNextReminder, reminderInputsOf, reviveReminderSeries, updateReminderSeries } from "@/lib/repeatReminders";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { scheduledJobs, toolUndo } from "@/db/schema";
@@ -45,7 +46,15 @@ export function resolveReminder(
   words: string,
   options: { lastReminderId?: string } = {},
 ): ReminderResolution {
-  const pending = pendingReminders(actor);
+  const series = new Set<string>();
+  // A series with two waiting jobs (one nagging, one next) is one reminder to the person: the soonest stands for it.
+  const pending = pendingReminders(actor).filter((job) => {
+    const taskId = reminderInputsOf(job).taskId;
+    if (!taskId) return true;
+    if (series.has(taskId)) return false;
+    series.add(taskId);
+    return true;
+  });
   const text = words.trim().toLowerCase();
   const exact = pending.filter((job) => jobLabel(job.inputs).trim().toLowerCase() === text);
   if (text && exact.length === 1) return { ok: true, job: exact[0]! };
@@ -126,6 +135,8 @@ export function restoreReminder(actor: Pick<PersonRow, "id">, id: string): boole
   const found = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, id)).get();
   const row = found && found.personId === actor.id && (found.job === "reminders.fire" || found.job === "alarms.fire") ? found : undefined;
   if (!row || row.status === "pending") return false;
+  const series = reminderInputsOf(row).taskId;
+  if (series) reviveReminderSeries(series);
   db.update(scheduledJobs).set({ status: "pending", lastRunAt: null }).where(eq(scheduledJobs.id, id)).run();
   return true;
 }
@@ -175,12 +186,16 @@ export function runReminderAction(
 
   if (action === "delete_reminder" || action === "cancel_reminder") {
     close(job, "cancelled");
+    const series = reminderInputsOf(job).taskId;
+    if (series) endReminderSeries(series);
     const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
     const tail = !row || row.status === "pending" ? STILL_IN_REMINDERS : "";
     return { reply: `Reminder cancelled: ${task}.${tail}`, action: "cancel", when_text: "", schedule_task: task, undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };
   }
   if (action === "complete_reminder") {
     close(job, "done");
+    const series = reminderInputsOf(job).taskId;
+    if (series) queueNextReminder(series, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))));
     const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
     const tail = !row || row.status === "pending" ? STILL_IN_REMINDERS : "";
     return { reply: `Marked done: ${task}.${tail}`, action: "complete", when_text: "", undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };
@@ -226,6 +241,14 @@ function editReminder(
   }
   const task = newTask || oldTask;
   rescheduleReminder(actor, job.id, nextRunAt, task);
+  const series = reminderInputsOf(job).taskId;
+  if (series) {
+    const moved = new Date(nextRunAt);
+    updateReminderSeries(series, {
+      ...(newTask ? { task: newTask } : {}),
+      ...(payload.when ? { time: `${String(moved.getHours()).padStart(2, "0")}:${String(moved.getMinutes()).padStart(2, "0")}` } : {}),
+    });
+  }
   const when = whenText(new Date(nextRunAt));
   const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
   const saved = !!row && row.nextRunAt === nextRunAt && (!newTask || jobLabel(row.inputs) === newTask);

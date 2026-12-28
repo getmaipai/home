@@ -110,6 +110,26 @@ export function parseReminder(text: string, now: Date = new Date()): ParsedRemin
   return { task, when: date.toISOString(), when_text: formatWhenText(date) };
 }
 
+/** REMIND-REPEAT-01: the repeating form of "remind me ...": daily, weekdays, weekends or named days. Null when the words
+ * ask for no repeat, so the one-time path reads them. A bare "daily" counts only beside the time, never inside the task
+ * ("buy the daily paper"). Monthly, yearly and every-other are refused. */
+export function parseRepeatingReminder(text: string, now: Date = new Date()): (ParsedReminder & { days: number[] }) | null {
+  if (/\b(?:every|each)\s+(?:other|month|year|week\b(?!\s*(?:day|end))|hour|minute|\d+|two|three)|\b(?:monthly|yearly|annually|weekly|fortnightly)\b(?=\s+at\b)/i.test(text)) {
+    throw new HostError("invalid_input", "I can repeat a reminder every day, on weekdays, on weekends or on named days. Try \"remind me every Tuesday at 6 to take the bins out\".");
+  }
+  const REPEAT_WORDS = `(?:day|weekday|weekend|morning|afternoon|evening|night|${DAY_WORD}(?:\\s*(?:,|and|&)\\s*${DAY_WORD})*)`;
+  const found = new RegExp(`\\b(?:(?:on\\s+)?(?:every|each)\\s+${REPEAT_WORDS}|on\\s+(?:weekdays|weekends|${DAY_WORD.slice(0, -1)}(?:\\s*(?:,|and|&)\\s*${DAY_WORD})*)|(?:daily|weekdays|weekends)(?=\\s+at\\b)|(?<=\\bat\\s+\\d{1,2}(?::\\d{2})?(?:\\s*[ap]\\.?m\\.?)?\\s+)(?:daily|weekdays|every\\s*day))\\b`, "i").exec(text);
+  if (!found) return null;
+  const phrase = found[0];
+  const part = /\b(morning|afternoon|evening|night)\b/i.exec(phrase)?.[1];
+  const days = part ? [1, 2, 3, 4, 5, 6, 7] : takeRepeatDays(/\bevery\b|\beach\b/i.test(phrase) ? phrase.replace(/\beach\b/i, "every") : `every ${phrase.replace(/^on\s+/i, "")}`).days;
+  if (days.length === 0) return null;
+  let rest = text.replace(phrase, " ").replace(/\s{2,}/g, " ").trim();
+  // "every morning at 8" keeps the part of the day, so a bare 8 is read as the morning.
+  if (part) rest = rest.replace(/\bat\s+(\d{1,2}(?::\d{2})?)(?!\s*[:\d]|\s*[ap]\.?m)/i, `at $1 ${part.toLowerCase() === "morning" ? "am" : "pm"}`);
+  return { ...parseReminder(rest, now), days };
+}
+
 /** Quick add treats a bare hour on tomorrow's item as an afternoon time,
  * matching the Lists composer example "milk tomorrow at 5". All other
  * date extraction and refusal behavior stays on parseReminder. */

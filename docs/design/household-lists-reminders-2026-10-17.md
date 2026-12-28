@@ -90,6 +90,10 @@ Reminders and Google Keep are the shapes copied; the kit's `sidebar` and `checkb
 
 ## Supersedes
 
+**REMIND-REPEAT-01 (2026-12-28):** "a reminder is one-shot" above is superseded. A reminder may repeat daily, on weekdays, weekends or named days, stored as a `remind` scheduled-task record; monthly and yearly are not offered.
+
+**REMIND-REPEAT-01 (2026-12-28):** "a reminder is one-shot" above is superseded. A reminder may repeat daily, on weekdays, weekends or named days, stored as a `remind` scheduled-task record; monthly and yearly are not offered.
+
 Nothing at first (2026-10-17). It gives the four bundled plugins and GENUI-05 a home; it changes no chat behaviour, no plugin, no gate.
 
 **Owner ruling, 2026-10-29: the one Household app is split in two, as Apple does.** **Reminders** (`/reminders`, rail name

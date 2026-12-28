@@ -1,4 +1,5 @@
 import { retentionWithSweep } from "@/lib/codingTurnPartsErase";
+import { endReminderSeries, queueNextReminder, reminderInputsOf } from "@/lib/repeatReminders";
 import { runNewsSummaryTick } from "@/lib/news/summary";
 import { recomputeNightlyMixes, pruneReads } from "@/lib/news/records";
 // The durable scheduler (platform plan 4.7): "one-shot and recurring
@@ -315,6 +316,8 @@ export function cancelJob(actor: PersonRow, id: string): SchedulerOpResult<true>
     return { ok: false, status: 400, error: `job ${id} is already ${row.status}, not pending` };
   }
   db.update(scheduledJobs).set({ status: "cancelled" }).where(eq(scheduledJobs.id, id)).run();
+  const series = row.job === "reminders.fire" ? reminderInputsOf(row).taskId : undefined;
+  if (series) endReminderSeries(series);
   return { ok: true, value: true };
 }
 
@@ -614,8 +617,10 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   // has no conditional step). `row.personId` is always set:
   // scheduleCoreJob's own only caller path.
   "reminders.fire": async (row) => {
-    const { task } = JSON.parse(row.inputs) as { task: string };
-    await trigger("remind.due", { task }, { personId: row.personId ?? undefined });
+    const { task, taskId } = reminderInputsOf(row);
+    // The next occurrence is queued before the alert, so a failed send never ends a series.
+    if (taskId) queueNextReminder(taskId, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
+    await trigger("remind.due", { task: task ?? "" }, { personId: row.personId ?? undefined });
   },
   "alarms.fire": async (row) => {
     const { task, alarmId } = JSON.parse(row.inputs) as { task: string; alarmId?: string };

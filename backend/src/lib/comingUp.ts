@@ -1,4 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { queueNextReminder, reminderInputsOf } from "@/lib/repeatReminders";
 import { db } from "@/db";
 import { scheduledJobs } from "@/db/schema";
 import type { PersonRow } from "@/types";
@@ -118,6 +119,12 @@ export function doneComingUp(actor: PersonRow, id: string) {
     return refusal(row ? 403 as const : 404 as const, "coming_up_item_missing");
   }
 
+  const series = row.job === "reminders.fire" ? reminderInputsOf(row).taskId : undefined;
+  if (series && row.status === "pending") {
+    db.update(scheduledJobs).set({ status: "done", lastRunAt: new Date().toISOString() }).where(eq(scheduledJobs.id, id)).run();
+    queueNextReminder(series, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
+    return { ok: true as const, value: true };
+  }
   const cancelled = cancelJob(actor, id);
   if (!cancelled.ok) return cancelled;
   return { ok: true as const, value: true };
