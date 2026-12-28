@@ -535,6 +535,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
   { id: "task.finished", link: "/chat", level: "passive", audience: "person", template: "A task you scheduled has run.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // PRICEWATCH-01: the two things a price watch tells its owner.
+  { id: "task.failed", link: "/scheduled", level: "passive", audience: "person", template: "A scheduled task did not run. Open Scheduled to check it.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.triggered", link: "/scheduled", level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.stuck", link: "/scheduled", level: "passive", audience: "person", template: "The price of {label} could not be read three times in a row.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "personal_watch.found", link: "/chat", level: "passive", audience: "person", template: "Your watch found a match: {finding}", configurable: false, defaultChannels: ["in_app"], toast: true },

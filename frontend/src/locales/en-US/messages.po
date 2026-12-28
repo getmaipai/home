@@ -871,7 +871,7 @@ msgid "{label} did not load. Check your connection, then try again."
 msgstr "{label} did not load. Check your connection, then try again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:32
+#: ../backend/src/lib/notificationCopy.ts:33
 msgid "notification.watch.triggered"
 msgstr "{label} is now {price}."
 
@@ -2170,17 +2170,17 @@ msgid "A fact used here has been forgotten or replaced since."
 msgstr "A fact used here has been forgotten or replaced since."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:37
+#: ../backend/src/lib/notificationCopy.ts:38
 msgid "notification.errand.household_question"
 msgstr "A family task has a question for you."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:38
+#: ../backend/src/lib/notificationCopy.ts:39
 msgid "notification.errand.household_done"
 msgstr "A family task is finished."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:39
+#: ../backend/src/lib/notificationCopy.ts:40
 msgid "notification.errand.household_stopped"
 msgstr "A family task stopped before it finished."
 
@@ -2514,6 +2514,11 @@ msgstr "A reply came in to a message you sent."
 #: src/shell/pages/MakeSongPage.tsx:162
 msgid "A saved sound to start from. Pick it again to clear it."
 msgstr "A saved sound to start from. Pick it again to clear it."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:32
+msgid "notification.task.failed"
+msgstr "A scheduled task did not run. Open Scheduled to check it."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/RoutineDraftView.tsx:78
@@ -4366,17 +4371,17 @@ msgid "An episode you asked for is ready. Use Play without ads when you want to 
 msgstr "An episode you asked for is ready. Use Play without ads when you want to listen."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:34
+#: ../backend/src/lib/notificationCopy.ts:35
 msgid "notification.errand.question"
 msgstr "An errand has a question for you."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:35
+#: ../backend/src/lib/notificationCopy.ts:36
 msgid "notification.errand.done"
 msgstr "An errand is finished."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:36
+#: ../backend/src/lib/notificationCopy.ts:37
 msgid "notification.errand.stopped"
 msgstr "An errand stopped before it finished."
 
@@ -16986,7 +16991,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr "Home could not change this download. Check the Home connection, then try again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:41
+#: ../backend/src/lib/notificationCopy.ts:42
 msgid "notification.proactive.check_failed"
 msgstr "Home could not check {mailbox}. Open Settings, Account, Connected accounts, and sign in to it again."
 
@@ -39746,7 +39751,7 @@ msgid "setting.engines.stack.remote.local_port.help"
 msgstr "The port on this computer where the engine computer's connection appears. Change it only if another program already uses it. Only an admin can change this. Shown only while the engine runs on another computer."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:33
+#: ../backend/src/lib/notificationCopy.ts:34
 msgid "notification.watch.stuck"
 msgstr "The price of {label} could not be read three times in a row."
 
@@ -42092,7 +42097,7 @@ msgid "Two computers"
 msgstr "Two computers"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:40
+#: ../backend/src/lib/notificationCopy.ts:41
 msgid "notification.calendar.clash"
 msgstr "Two things on your calendar overlap."
 

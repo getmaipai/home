@@ -962,7 +962,7 @@ msgid "{label} did not load. Check your connection, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:32
+#: ../backend/src/lib/notificationCopy.ts:33
 msgid "notification.watch.triggered"
 msgstr ""
 
@@ -2420,17 +2420,17 @@ msgid "A fact used here has been forgotten or replaced since."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:37
+#: ../backend/src/lib/notificationCopy.ts:38
 msgid "notification.errand.household_question"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:38
+#: ../backend/src/lib/notificationCopy.ts:39
 msgid "notification.errand.household_done"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:39
+#: ../backend/src/lib/notificationCopy.ts:40
 msgid "notification.errand.household_stopped"
 msgstr ""
 
@@ -2791,6 +2791,11 @@ msgstr "Llegó una respuesta a un mensaje que enviaste."
 #, needs-review
 msgid "A saved sound to start from. Pick it again to clear it."
 msgstr "Un sonido guardado para empezar. Tócalo de nuevo para quitarlo."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:32
+msgid "notification.task.failed"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/RoutineDraftView.tsx:78
@@ -4786,17 +4791,17 @@ msgid "An episode you asked for is ready. Use Play without ads when you want to 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:34
+#: ../backend/src/lib/notificationCopy.ts:35
 msgid "notification.errand.question"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:35
+#: ../backend/src/lib/notificationCopy.ts:36
 msgid "notification.errand.done"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:36
+#: ../backend/src/lib/notificationCopy.ts:37
 msgid "notification.errand.stopped"
 msgstr ""
 
@@ -18591,7 +18596,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr "Home no pudo cambiar esta descarga. Comprueba la conexión de Home e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:41
+#: ../backend/src/lib/notificationCopy.ts:42
 msgid "notification.proactive.check_failed"
 msgstr ""
 
@@ -43405,7 +43410,7 @@ msgid "setting.engines.stack.remote.local_port.help"
 msgstr "El puerto en este ordenador donde aparece la conexión del ordenador del motor. Cámbialo solo si otro programa ya lo usa. Solo un administrador puede cambiarlo. Se muestra solo mientras el motor funciona en otro ordenador."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:33
+#: ../backend/src/lib/notificationCopy.ts:34
 msgid "notification.watch.stuck"
 msgstr ""
 
@@ -45968,7 +45973,7 @@ msgid "Two computers"
 msgstr "Dos ordenadores"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:40
+#: ../backend/src/lib/notificationCopy.ts:41
 msgid "notification.calendar.clash"
 msgstr ""
 

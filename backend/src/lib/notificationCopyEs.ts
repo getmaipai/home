@@ -24,6 +24,7 @@ export const NOTIFICATION_ES: Readonly<Record<string, string>> = {
   "remind.due": "Recordatorio: {task}",
   "timer.done": "Tu temporizador de {duration_text} terminó.",
   "task.finished": "Se ejecutó una tarea que programaste.",
+  "task.failed": "Una tarea programada no se ejecutó. Abre Programadas para revisarla.",
   "mail.reply_arrived": "Llegó una respuesta a un mensaje que enviaste.",
   "errand.question": "Un encargo tiene una pregunta para ti.",
   "errand.done": "Un encargo ha terminado.",

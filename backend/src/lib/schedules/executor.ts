@@ -65,12 +65,18 @@ export function pauseTask(taskId: string, reason: "grant_revoked" | "scene_chang
   db.update(scheduledTasks).set({ state: "paused", pausedReason: reason, externalRef: null, updatedAt: now.toISOString(), hlc: nextHlc() }).where(eq(scheduledTasks.id, taskId)).run();
 }
 
+/** A run that did not happen is said, in fixed words and once per task per day (rule 6a: no text or id in the words). */
+async function tellFailed(row: TaskRow, now: Date): Promise<void> {
+  await trigger("task.failed", {}, { personId: row.person, repeatKey: `task-failed:${row.id}:${now.toISOString().slice(0, 10)}` });
+}
+
 function inputOf(name: string, value: number | undefined): HouseActionInput { return { name, ...(value !== undefined ? { value } : {}) } as HouseActionInput; }
 
-/** A one-shot is done only once it has fired. A skipped run keeps it active and tries again in five minutes, until 30 minutes after its time; then it is done with no action. */
-function retryOnce(row: TaskRow, now: Date): void {
-  if (now.getTime() > Date.parse(row.onceAt!) + ONCE_GRACE_MS) markDone(row.id, now);
-  else insertFireJob(row, new Date(now.getTime() + RETRY_MS), now);
+/** A one-shot is done only once it has fired. A skipped run keeps it active and tries again in five minutes, until 30 minutes after its time; then it has failed and the person is told. */
+async function retryOnce(row: TaskRow, now: Date): Promise<void> {
+  if (now.getTime() <= Date.parse(row.onceAt!) + ONCE_GRACE_MS) { insertFireJob(row, new Date(now.getTime() + RETRY_MS), now); return; }
+  markFailed(row.id, now);
+  await tellFailed(row, now);
 }
 function markFailed(taskId: string, now: Date): void {
   db.update(scheduledTasks).set({ state: "failed", updatedAt: now.toISOString(), hlc: nextHlc() }).where(eq(scheduledTasks.id, taskId)).run();
@@ -96,22 +102,24 @@ export async function fireHubDeviceTask(job: JobRow, deps: ExecutorDeps = {}): P
   // Queue the following run first, so a failed run never ends a repeating schedule. A one-shot is marked done only after it fires.
   const once = row.onceAt !== null;
   if (!once) queueHubRun(row, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))));
-  if (once && now.getTime() > Date.parse(row.onceAt!) + ONCE_GRACE_MS) { markDone(row.id, now); return; }
+  if (once && now.getTime() > Date.parse(row.onceAt!) + ONCE_GRACE_MS) { markFailed(row.id, now); await tellFailed(row, now); return; }
 
   const person = db.select({ id: people.id, role: people.role, deletedAt: people.deletedAt, enabled: people.enabled }).from(people).where(eq(people.id, row.person)).get();
   const actor = person && person.deletedAt === null && person.enabled ? scheduleActor(person) : null;
-  if (!actor) { pauseTask(row.id, "grant_revoked", now); return; }
+  if (!actor) { pauseTask(row.id, "grant_revoked", now); await tellFailed(row, now); return; }
   const what = JSON.parse(row.what) as { targets: string[]; action: string; value?: number };
   const registry = await (deps.loadRegistry ?? (() => loadScheduleRegistry(instancesOf(what.targets))))();
   if (!registry.ok) {
-    if (once) retryOnce(row, now);
+    if (once) await retryOnce(row, now);
+    else await tellFailed(row, now);
     throw new Error("Home Assistant did not answer, so a scheduled home action was skipped.");
   }
   const checked = checkTargets({ actor, permissions: (deps.permissionsOf ?? effectivePermissions)(row.person), entities: registry.entities, targets: what.targets });
   // A target the registry could not show (a partial read, Home Assistant restarting) skips this run; only a real denial pauses.
   if (!checked.ok) {
-    if (!isUnknownReason(checked.reason)) pauseTask(row.id, checked.reason === "scene_changed" ? "scene_changed" : "grant_revoked", now);
-    else if (once) retryOnce(row, now);
+    if (!isUnknownReason(checked.reason)) { pauseTask(row.id, checked.reason === "scene_changed" ? "scene_changed" : "grant_revoked", now); await tellFailed(row, now); }
+    else if (once) await retryOnce(row, now);
+    else await tellFailed(row, now);
     return;
   }
 
@@ -129,10 +137,12 @@ export async function fireHubDeviceTask(job: JobRow, deps: ExecutorDeps = {}): P
     }
   } catch {
     if (once) { markFailed(row.id, now); cancelOtherFires(row.id, job.id); }
+    await tellFailed(row, now);
     throw new Error("A scheduled home action could not run.");
   }
   if (failed > 0) {
     if (once) { markFailed(row.id, now); cancelOtherFires(row.id, job.id); }
+    await tellFailed(row, now);
     throw new Error("A scheduled home action could not reach every device.");
   }
 }
@@ -146,16 +156,17 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
 
   const once = row.onceAt !== null;
   if (!once) queueHubRun(row, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))));
-  if (once && now.getTime() > Date.parse(row.onceAt!) + ONCE_GRACE_MS) { markDone(row.id, now); return; }
+  if (once && now.getTime() > Date.parse(row.onceAt!) + ONCE_GRACE_MS) { markFailed(row.id, now); await tellFailed(row, now); return; }
 
   const person = db.select().from(people).where(eq(people.id, row.person)).get();
-  if (!person || person.deletedAt !== null || !person.enabled) { pauseTask(row.id, "grant_revoked", now); return; }
+  if (!person || person.deletedAt !== null || !person.enabled) { pauseTask(row.id, "grant_revoked", now); await tellFailed(row, now); return; }
   const what = JSON.parse(row.what) as { text: string };
-  if (capReached(person.id)) { if (once) markFailed(row.id, now); throw new Error(UNATTENDED_LIMIT_LINE); }
+  if (capReached(person.id)) { if (once) markFailed(row.id, now); await tellFailed(row, now); throw new Error(UNATTENDED_LIMIT_LINE); }
 
   // A one-shot that can not run is marked failed, so it never stays "active" with no job left to fire it.
   if (!(await (deps.allowsBackground ?? modelAllowsBackgroundTurns)())) {
     if (once) markFailed(row.id, now);
+    await tellFailed(row, now);
     throw new Error("This model is not marked for unattended turns, so the scheduled message did not run.");
   }
 
@@ -186,11 +197,21 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
   const { resolvePersona } = await import("@/lib/persona");
   const resolved = row.companionId ? resolvePersona(row.companionId) : null;
   const savedCompanion = row.companionId === null ? undefined : resolved?.id === row.companionId ? row.companionId : null;
-  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), backgroundCompanionId: savedCompanion, background: { grants: () => [], taskId: row.id, ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
-  recordSpend(person.id, { modelCalls: 1 });
-  if (!result.ok) {
+  const turnFailed = async () => {
     recordRun("failed");
     if (once) markFailed(row.id, now);
+    await tellFailed(row, now);
+  };
+  let result: TurnImmediateResult;
+  try {
+    result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { ...(folderChat ?? {}), backgroundCompanionId: savedCompanion, background: { grants: () => [], taskId: row.id, ...(previousResult !== undefined ? { scheduledPreviousResult: previousResult } : {}) } });
+  } catch (error) {
+    await turnFailed();
+    throw error;
+  }
+  recordSpend(person.id, { modelCalls: 1 });
+  if (!result.ok) {
+    await turnFailed();
     throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");
   }
   const replyText = result.kind === "immediate" && typeof result.value?.reply?.text === "string" ? result.value.reply.text.trim() : "";

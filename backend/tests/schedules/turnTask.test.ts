@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people, scheduledJobs, scheduledTasks } from "@/db/schema";
+import { notificationDeliveries, people, scheduledJobs, scheduledTasks } from "@/db/schema";
 import type { JobRow } from "@/lib/scheduler";
 import { fireHubDeviceTask, fireHubTurnTask } from "@/lib/schedules/executor";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
@@ -114,6 +114,35 @@ describe("a scheduled turn task fires as the person with no one present", () => 
     expect(db.select().from(scheduledTasks).where(eq(scheduledTasks.id, taskId)).get()!.state).toBe("done");
     await fireHubTurnTask(job, { now: () => new Date("2026-11-06T20:31:00.000Z"), allowsBackground: () => true, runTurn });
     expect(calls).toEqual(["ran"]);
+  });
+
+  const failedNotices = () => db.select().from(notificationDeliveries).where(eq(notificationDeliveries.typeId, "task.failed")).all();
+  const stateOf = (id: string) => db.select().from(scheduledTasks).where(eq(scheduledTasks.id, id)).get()!.state;
+  const ran = async () => ({ ok: true, kind: "immediate", value: {} }) as unknown as TurnImmediateResult;
+  const once = () => turnTask({ onceAt: "2026-11-06T20:30:00.000Z", time: undefined, days: undefined });
+
+  test("a run that was not allowed is marked failed and told once", async () => {
+    const taskId = once();
+    const job = fireJob(taskId, "2026-11-06T20:30:00.000Z");
+    const deps = { now: () => new Date("2026-11-06T20:30:10.000Z"), allowsBackground: () => false, runTurn: ran };
+    await expect(fireHubTurnTask(job, deps)).rejects.toThrow("not marked");
+    expect(stateOf(taskId)).toBe("failed");
+    expect(failedNotices()).toHaveLength(1);
+  });
+
+  test("a one-shot an hour late is failed and told, not silently done", async () => {
+    const taskId = once();
+    await fireHubTurnTask(fireJob(taskId, "2026-11-06T20:30:00.000Z"), { now: () => new Date("2026-11-06T21:30:00.000Z"), allowsBackground: () => true, runTurn: ran });
+    expect(stateOf(taskId)).toBe("failed");
+    expect(failedNotices()).toHaveLength(1);
+  });
+
+  test("a turn that throws is failed and told", async () => {
+    const taskId = once();
+    const runTurn = async (): Promise<TurnImmediateResult> => { throw new Error("engine gone"); };
+    await expect(fireHubTurnTask(fireJob(taskId, "2026-11-06T20:30:00.000Z"), { now: () => new Date("2026-11-06T20:30:10.000Z"), allowsBackground: () => true, runTurn })).rejects.toThrow("engine gone");
+    expect(stateOf(taskId)).toBe("failed");
+    expect(failedNotices()).toHaveLength(1);
   });
 
   test("a turn that did not finish is an error, and a one-shot is marked failed", async () => {

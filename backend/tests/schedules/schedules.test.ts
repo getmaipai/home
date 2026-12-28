@@ -644,7 +644,7 @@ describe("a hub one-shot is done only after it fires", () => {
     expect(db.select().from(scheduledTasks).where(eq(scheduledTasks.id, id)).get()!.state).toBe("done");
   });
 
-  test("an unknown target keeps it active inside the grace and ends it with no action after 30 minutes", async () => {
+  test("an unknown target keeps it active inside the grace and fails it with no action after 30 minutes", async () => {
     const { id, job } = await hubOnce();
     entities = [HALL];
     const performed: string[] = [];
@@ -652,7 +652,7 @@ describe("a hub one-shot is done only after it fires", () => {
     await fireHubDeviceTask(job, { ...deps({ now: () => new Date("2026-11-06T20:35:00.000Z") }), perform });
     expect(db.select().from(scheduledTasks).where(eq(scheduledTasks.id, id)).get()!.state).toBe("active");
     await fireHubDeviceTask(job, { ...deps({ now: () => new Date("2026-11-06T21:01:00.000Z") }), perform });
-    expect(db.select().from(scheduledTasks).where(eq(scheduledTasks.id, id)).get()!.state).toBe("done");
+    expect(db.select().from(scheduledTasks).where(eq(scheduledTasks.id, id)).get()!.state).toBe("failed");
     expect(performed).toEqual([]);
   });
 

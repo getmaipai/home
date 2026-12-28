@@ -61,6 +61,7 @@ export const QUIET_HOLD_CLASS: Readonly<Record<string, QuietHoldClass>> = {
   "coding.needs_you": "rings",
   "coding.session_done": "hold",
   "task.finished": "hold",
+  "task.failed": "hold",
   "watch.triggered": "hold",
   "watch.stuck": "hold",
   "personal_watch.found": "hold",

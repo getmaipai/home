@@ -29,6 +29,7 @@ export const NOTIFICATION_COPY: Readonly<Record<string, NotificationLine>> = {
   "timer.done": /*i18n*/ { id: "notification.timer.done", message: "Your {duration_text} timer is up." },
   "task.finished": /*i18n*/ { id: "notification.task.finished", message: "A task you scheduled has run." },
   "mail.reply_arrived": /*i18n*/ { id: "notification.mail.reply_arrived", message: "A reply came in to a message you sent." },
+  "task.failed": /*i18n*/ { id: "notification.task.failed", message: "A scheduled task did not run. Open Scheduled to check it." },
   "watch.triggered": /*i18n*/ { id: "notification.watch.triggered", message: "{label} is now {price}." },
   "watch.stuck": /*i18n*/ { id: "notification.watch.stuck", message: "The price of {label} could not be read three times in a row." },
   "errand.question": /*i18n*/ { id: "notification.errand.question", message: "An errand has a question for you." },
