@@ -852,7 +852,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           } else {
             // The model reads why (stale or missing ids) and can list the senders again.
             noteRefusal("ungrounded_args", "ids", preview.prompt);
-            entries.push({ proposal, decision: { allow: false, reason: "ungrounded_args" } });
+            entries.push({ proposal, decision: { allow: false, reason: "ungrounded_args", say: preview.prompt } });
           }
         }
       } else entries.push({ proposal, decision: { allow: true } });

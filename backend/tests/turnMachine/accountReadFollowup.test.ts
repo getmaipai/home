@@ -72,6 +72,18 @@ describe("account read follow-up through the turn machine", () => {
     });
   });
 
+  test("an unsubscribe with a wrong id says why", async () => {
+    __setSessionDepsForBench({ openImap: async () => ({ async search() { return []; }, async close() {} }) as unknown as MailSession });
+    let step = 0;
+    await withStub({
+      calls: (request) => request.tool_choice !== "none" && step++ === 0 ? [call("u", "mail_lists", "unsubscribe", { ids: ["l000000"] })] : undefined,
+      reply: () => "Done.",
+    }, async () => {
+      const result = await runTurnNext(people.owner, "chat", "Unsubscribe me from the Nova Garden Club mailing list");
+      expect(result.ok && result.value.reply.text).toContain("The mailing list ids changed. List the senders again.");
+    });
+  });
+
   test("the first yes to an unsubscribe card is enough", async () => {
     const account = listAccounts(people.owner.id).find((item) => item.verbs.includes("mail_read"))!;
     const index = openMailIndex({ dataDir, personId: people.owner.id, accountId: account.id });

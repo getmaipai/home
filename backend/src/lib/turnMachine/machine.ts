@@ -767,6 +767,8 @@ function answerInputFrom(context: MachineContext): AnswerInput {
     const p = step as PolicyOutput;
     const refused: PolicyEntry | undefined = p.entries.find((e) => !e.decision.allow);
     const reason = refused && !refused.decision.allow ? refused.decision.reason : "min_role";
+    // A refusal that knows what was wrong says so: a draft written beside the call may claim the action ran.
+    if (refused && !refused.decision.allow && refused.decision.say) return { kind: "model_text", text: refused.decision.say };
     // SEARCH-ANSWER-06: a failed tool never fails the answer. When the model wrote text beside
     // a call policy found ungrounded or unknown, that text is the answer and the call is
     // dropped; the refusal line is for a generation that produced none. Every other reason
