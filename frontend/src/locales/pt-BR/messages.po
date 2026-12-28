@@ -1641,6 +1641,11 @@ msgid "{sourceKind, select, video {The new voice is {amount} seconds longer than
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:55
+msgid "{spent} of {limit} spent this month"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/statusBoardFormat.ts:42
 #: src/shell/pages/status/statusBoardFormat.ts:43
 msgid "{start} to {end}"
@@ -2414,7 +2419,7 @@ msgid "setting.person.voice_print.enrollment.consent_child_parent"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:44
+#: src/shell/coreLabels.ts:46
 #, needs-review
 msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
 msgstr "Um navegador privado que roda no seu hub. Assista ou assuma o controle para entrar na conta."
@@ -3158,6 +3163,11 @@ msgid "Add at least one column with a name."
 msgstr "Adicione pelo menos uma coluna com nome."
 
 #. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:29
+msgid "Add budget"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:414
 msgid "Add companion"
 msgstr ""
@@ -3844,7 +3854,7 @@ msgid "area.Alarms"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:40
+#: src/shell/coreLabels.ts:42
 msgid "Alarms, timers and things to remember."
 msgstr ""
 
@@ -4988,7 +4998,7 @@ msgid "Ask, give a task, or start on code"
 msgstr "Pergunte, dê uma tarefa ou comece com código"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:36
+#: src/shell/coreLabels.ts:38
 msgid "Ask, think, and talk things through."
 msgstr ""
 
@@ -5460,7 +5470,7 @@ msgstr ""
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:210
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:325
+#: src/shell/Routes.tsx:328
 msgid "Backups"
 msgstr ""
 
@@ -6142,6 +6152,11 @@ msgid "setting.tools.money.enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:46
+msgid "Budgets are not turned on for you. They are for adults, after an admin turns them on in Settings."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/GlobalMiniPlayer.tsx:162
 msgid "Buffering"
 msgstr ""
@@ -6379,6 +6394,7 @@ msgstr ""
 #: src/apps/goals/GoalForm.tsx:33
 #: src/apps/memory/LearnedFacts.tsx:71
 #: src/apps/memory/PersonMemories.tsx:121
+#: src/apps/money/MoneyPage.tsx:30
 #: src/apps/notes/NoteHistory.tsx:56
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
@@ -6647,6 +6663,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastCategoriesPage.tsx:17
 msgid "Categories"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:27
+msgid "Category"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -6933,7 +6954,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:741
+#: src/shell/Routes.tsx:744
 #: src/shell/sidebar/sidebarRows.ts:149
 msgid "Chat"
 msgstr ""
@@ -7139,7 +7160,7 @@ msgstr ""
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:328
+#: src/shell/Routes.tsx:331
 msgid "Chat showcase"
 msgstr ""
 
@@ -8578,7 +8599,7 @@ msgid "Close other big jobs, then choose Try again."
 msgstr "Feche outras tarefas grandes e depois escolha «Tentar de novo»."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:684
+#: src/shell/Routes.tsx:687
 msgid "Close pane"
 msgstr "Fechar painel"
 
@@ -8892,7 +8913,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:108
-#: src/shell/Routes.tsx:326
+#: src/shell/Routes.tsx:329
 msgid "Commands"
 msgstr ""
 
@@ -9575,7 +9596,12 @@ msgid "Could not add that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:55
+#: src/lib/hubMutationVerbs.ts:12
+msgid "Could not add the budget."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:57
 msgid "Could not add the row."
 msgstr ""
 
@@ -9605,7 +9631,7 @@ msgid "Could not add this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:45
+#: src/lib/hubMutationVerbs.ts:47
 msgid "Could not answer that errand."
 msgstr ""
 
@@ -9646,12 +9672,12 @@ msgid "Could not be made"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:61
+#: src/lib/hubMutationVerbs.ts:63
 msgid "Could not bring the goal back."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:58
+#: src/lib/hubMutationVerbs.ts:60
 msgid "Could not bring the row back."
 msgstr ""
 
@@ -9671,12 +9697,12 @@ msgid "Could not cancel the restore."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:20
+#: src/lib/hubMutationVerbs.ts:22
 msgid "Could not cancel the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:17
+#: src/lib/hubMutationVerbs.ts:19
 msgid "Could not cancel the task."
 msgstr ""
 
@@ -9701,7 +9727,7 @@ msgid "Could not change developer tools for {name}. Check that Home is running, 
 msgstr "Não foi possível alterar as ferramentas de desenvolvedor de {name}. Verifique se o Home está em execução e tente de novo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:44
+#: src/lib/hubMutationVerbs.ts:46
 msgid "Could not change that errand."
 msgstr ""
 
@@ -9716,7 +9742,7 @@ msgid "Could not change the companion. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:65
+#: src/lib/hubMutationVerbs.ts:67
 msgid "Could not change the goal."
 msgstr ""
 
@@ -9741,7 +9767,7 @@ msgid "Could not change the pause setting."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:72
+#: src/lib/hubMutationVerbs.ts:74
 msgid "Could not change the price watch."
 msgstr ""
 
@@ -9751,17 +9777,17 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:71
+#: src/lib/hubMutationVerbs.ts:73
 msgid "Could not change the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:21
+#: src/lib/hubMutationVerbs.ts:23
 msgid "Could not change the timer."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:22
+#: src/lib/hubMutationVerbs.ts:24
 msgid "Could not change this chat's companion."
 msgstr ""
 
@@ -9801,7 +9827,7 @@ msgid "Could not check the newer version of this note."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:76
+#: src/lib/hubMutationVerbs.ts:78
 msgid "Could not check the price watch."
 msgstr ""
 
@@ -9821,7 +9847,7 @@ msgid "Could not clear the note."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:23
+#: src/lib/hubMutationVerbs.ts:25
 msgid "Could not complete engine setup."
 msgstr ""
 
@@ -9860,47 +9886,47 @@ msgid "Could not delete that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:28
+#: src/lib/hubMutationVerbs.ts:30
 msgid "Could not delete the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:60
+#: src/lib/hubMutationVerbs.ts:62
 msgid "Could not delete the goal."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:73
+#: src/lib/hubMutationVerbs.ts:75
 msgid "Could not delete the price watch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:29
+#: src/lib/hubMutationVerbs.ts:31
 msgid "Could not delete the quick timer."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:74
+#: src/lib/hubMutationVerbs.ts:76
 msgid "Could not delete the reminder."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:46
+#: src/lib/hubMutationVerbs.ts:48
 msgid "Could not delete the routine."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:57
+#: src/lib/hubMutationVerbs.ts:59
 msgid "Could not delete the row."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:70
+#: src/lib/hubMutationVerbs.ts:72
 msgid "Could not delete the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:54
+#: src/lib/hubMutationVerbs.ts:56
 msgid "Could not delete the tracker."
 msgstr ""
 
@@ -9920,7 +9946,7 @@ msgid "Could not delete this chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:26
+#: src/lib/hubMutationVerbs.ts:28
 msgid "Could not delete this job."
 msgstr ""
 
@@ -9940,7 +9966,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:726
+#: src/shell/Routes.tsx:729
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -9955,12 +9981,12 @@ msgid "Could not dismiss that repair."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:18
+#: src/lib/hubMutationVerbs.ts:20
 msgid "Could not download this session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:12
+#: src/lib/hubMutationVerbs.ts:14
 msgid "Could not draft the routine."
 msgstr ""
 
@@ -10045,7 +10071,7 @@ msgid "Could not import this key. Check it and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:41
+#: src/lib/hubMutationVerbs.ts:43
 msgid "Could not let that task use those devices."
 msgstr "Não foi possível deixar essa tarefa usar esses dispositivos."
 
@@ -10404,6 +10430,11 @@ msgid "Could not load your away sessions."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:47
+msgid "Could not load your budgets. Check your connection and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingComputers.tsx:29
 msgid "Could not load your computers."
 msgstr ""
@@ -10505,7 +10536,7 @@ msgid "Could not log out. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:38
+#: src/lib/hubMutationVerbs.ts:40
 msgid "Could not make a code."
 msgstr ""
 
@@ -10521,7 +10552,7 @@ msgid "Could not make that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:52
+#: src/lib/hubMutationVerbs.ts:54
 msgid "Could not make the tracker."
 msgstr ""
 
@@ -10546,7 +10577,7 @@ msgid "Could not make this your companion. Try again from the Synths list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:62
+#: src/lib/hubMutationVerbs.ts:64
 msgid "Could not mark today done."
 msgstr ""
 
@@ -10611,12 +10642,12 @@ msgid "Could not open your library. Check that Home is running, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:51
+#: src/lib/hubMutationVerbs.ts:53
 msgid "Could not pause or resume the watch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:27
+#: src/lib/hubMutationVerbs.ts:29
 msgid "Could not pause or resume this job."
 msgstr ""
 
@@ -10648,7 +10679,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:368
-#: src/shell/Routes.tsx:555
+#: src/shell/Routes.tsx:558
 msgid "Could not reach {name}. Try again."
 msgstr ""
 
@@ -10665,7 +10696,7 @@ msgid "failure.tool.unavailable.verb"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:49
+#: src/lib/hubMutationVerbs.ts:51
 msgid "Could not read that watch."
 msgstr ""
 
@@ -10721,7 +10752,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr "Não foi possível remover o modelo de voz. Tente de novo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:66
+#: src/lib/hubMutationVerbs.ts:68
 msgid "Could not remove the watch."
 msgstr ""
 
@@ -10757,7 +10788,7 @@ msgid "Could not rename that place."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:53
+#: src/lib/hubMutationVerbs.ts:55
 msgid "Could not rename the tracker."
 msgstr ""
 
@@ -10832,7 +10863,7 @@ msgid "Could not revoke that."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:30
+#: src/lib/hubMutationVerbs.ts:32
 msgid "Could not revoke the link key."
 msgstr ""
 
@@ -10857,7 +10888,7 @@ msgid "Could not run a backup."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:75
+#: src/lib/hubMutationVerbs.ts:77
 msgid "Could not run the schedule."
 msgstr ""
 
@@ -10872,7 +10903,7 @@ msgid "Could not save {key}. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:31
+#: src/lib/hubMutationVerbs.ts:33
 msgid "Could not save access."
 msgstr ""
 
@@ -10882,7 +10913,7 @@ msgid "Could not save Home's default voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:32
+#: src/lib/hubMutationVerbs.ts:34
 msgid "Could not save how the call went."
 msgstr ""
 
@@ -10893,7 +10924,7 @@ msgid "Could not save that answer. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:56
+#: src/lib/hubMutationVerbs.ts:58
 msgid "Could not save that cell."
 msgstr ""
 
@@ -10937,13 +10968,18 @@ msgid "Could not save the AI companions setting. Check your connection and try a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:33
+#: src/lib/hubMutationVerbs.ts:35
 msgid "Could not save the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:24
+#: src/lib/hubMutationVerbs.ts:26
 msgid "Could not save the Bark settings."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:13
+msgid "Could not save the budget."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10957,12 +10993,12 @@ msgid "Could not save the enrollment."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:59
+#: src/lib/hubMutationVerbs.ts:61
 msgid "Could not save the goal."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:16
+#: src/lib/hubMutationVerbs.ts:18
 msgid "Could not save the permission."
 msgstr ""
 
@@ -10973,17 +11009,17 @@ msgid "Could not save the pronunciations. Try again."
 msgstr "Não foi possível salvar as pronúncias. Tente de novo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:34
+#: src/lib/hubMutationVerbs.ts:36
 msgid "Could not save the quick timer."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:13
+#: src/lib/hubMutationVerbs.ts:15
 msgid "Could not save the routine."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:19
+#: src/lib/hubMutationVerbs.ts:21
 msgid "Could not save the task."
 msgstr ""
 
@@ -10993,7 +11029,7 @@ msgid "Could not save the voice matching setting. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:50
+#: src/lib/hubMutationVerbs.ts:52
 msgid "Could not save the watch."
 msgstr ""
 
@@ -11052,7 +11088,7 @@ msgid "Could not save those changes. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:35
+#: src/lib/hubMutationVerbs.ts:37
 msgid "Could not save your appearance."
 msgstr ""
 
@@ -11108,7 +11144,7 @@ msgid "Could not send that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:25
+#: src/lib/hubMutationVerbs.ts:27
 msgid "Could not send the Bark test."
 msgstr ""
 
@@ -11118,7 +11154,7 @@ msgid "Could not send your answer. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:43
+#: src/lib/hubMutationVerbs.ts:45
 msgid "Could not send your choice."
 msgstr ""
 
@@ -11143,7 +11179,7 @@ msgid "Could not sign out that device."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:36
+#: src/lib/hubMutationVerbs.ts:38
 msgid "Could not skip the next alarm."
 msgstr ""
 
@@ -11168,7 +11204,7 @@ msgid "Could not start setup. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:40
+#: src/lib/hubMutationVerbs.ts:42
 msgid "Could not start that errand."
 msgstr ""
 
@@ -11178,7 +11214,7 @@ msgid "Could not start the camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:64
+#: src/lib/hubMutationVerbs.ts:66
 msgid "Could not start the review."
 msgstr ""
 
@@ -11198,7 +11234,7 @@ msgid "Could not start the training. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:48
+#: src/lib/hubMutationVerbs.ts:50
 msgid "Could not start watching."
 msgstr ""
 
@@ -11208,7 +11244,7 @@ msgid "Could not stop {name}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:42
+#: src/lib/hubMutationVerbs.ts:44
 msgid "Could not stop allowing that."
 msgstr ""
 
@@ -11229,12 +11265,12 @@ msgid "Could not stop. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:14
+#: src/lib/hubMutationVerbs.ts:16
 msgid "Could not take back the permission."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:63
+#: src/lib/hubMutationVerbs.ts:65
 msgid "Could not take back today's mark."
 msgstr ""
 
@@ -11244,7 +11280,7 @@ msgid "Could not test that part. Reload the page and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:37
+#: src/lib/hubMutationVerbs.ts:39
 msgid "Could not test the connection."
 msgstr ""
 
@@ -11254,7 +11290,7 @@ msgid "Could not unarchive this session. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:15
+#: src/lib/hubMutationVerbs.ts:17
 msgid "Could not undo that."
 msgstr ""
 
@@ -11264,12 +11300,12 @@ msgid "Could not undo that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:39
+#: src/lib/hubMutationVerbs.ts:41
 msgid "Could not unlink Telegram."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:67
+#: src/lib/hubMutationVerbs.ts:69
 msgid "Could not update reminders."
 msgstr ""
 
@@ -11282,12 +11318,12 @@ msgid "Could not update that project. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:68
+#: src/lib/hubMutationVerbs.ts:70
 msgid "Could not update the alarm."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:69
+#: src/lib/hubMutationVerbs.ts:71
 msgid "Could not update the reminder."
 msgstr ""
 
@@ -11297,7 +11333,7 @@ msgid "api.error.passkey_verify_failed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:47
+#: src/lib/hubMutationVerbs.ts:49
 msgid "Could not watch that price."
 msgstr ""
 
@@ -13304,6 +13340,7 @@ msgstr ""
 #: src/apps/goals/GoalItem.tsx:53
 #: src/apps/memory/LearnedFacts.tsx:86
 #: src/apps/memory/PersonMemories.tsx:122
+#: src/apps/money/MoneyPage.tsx:56
 #: src/apps/scheduled/PersonalWatchRows.tsx:58
 #: src/apps/settings/CameraAlertsSettings.tsx:48
 #: src/apps/settings/VoiceManagerSection.tsx:126
@@ -13355,6 +13392,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:234
 msgid "Edit and play with the full player"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:56
+msgid "Edit budget: {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14012,7 +14054,7 @@ msgid "setting.tools.mail.roles.option_label.everyone_known"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:39
+#: src/shell/coreLabels.ts:41
 msgid "Everyone who shares your home."
 msgstr ""
 
@@ -14063,7 +14105,7 @@ msgid "Everything MaiPai remembers about them, every conversation they had, thei
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:33
+#: src/shell/coreLabels.ts:35
 #, needs-review
 msgid "Everything set to run later: schedules, watches, routines and reminders."
 msgstr "Tudo que está programado para depois: horários, monitoramentos, rotinas e lembretes."
@@ -14642,7 +14684,7 @@ msgstr "Buscar nesta sessão"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:313
-#: src/shell/Routes.tsx:555
+#: src/shell/Routes.tsx:558
 msgid "Find me"
 msgstr ""
 
@@ -16155,7 +16197,7 @@ msgstr "Meta excluída."
 
 #. js-lingui-explicit-id
 #: src/apps/goals/GoalsPage.tsx:41
-#: src/shell/coreLabels.ts:25
+#: src/shell/coreLabels.ts:26
 #, needs-review
 msgid "Goals"
 msgstr "Metas"
@@ -16747,8 +16789,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:740
-#: src/shell/Routes.tsx:801
+#: src/shell/Routes.tsx:743
+#: src/shell/Routes.tsx:804
 msgid "Home"
 msgstr ""
 
@@ -17424,7 +17466,7 @@ msgid "Home did not answer in time, so the last words may be missing. Check the 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/api.ts:1043
+#: src/lib/api.ts:1045
 msgid "Home did not answer in time. Try again in a moment."
 msgstr ""
 
@@ -19447,13 +19489,13 @@ msgid "Keep {role}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:34
+#: src/shell/coreLabels.ts:36
 #, needs-review
 msgid "Keep a chore chart, a habit tracker or any small table, for the household or just you."
 msgstr "Mantenha uma lista de tarefas, um controle de hábitos ou qualquer tabela pequena, para a casa ou só para você."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:35
+#: src/shell/coreLabels.ts:37
 #, needs-review
 msgid "Keep a goal and why it matters, review it with a guide, and mark a daily practice."
 msgstr "Guarde uma meta e por que ela importa, revise com um guia e marque uma prática diária."
@@ -20808,7 +20850,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:743
+#: src/shell/Routes.tsx:746
 msgid "Library"
 msgstr ""
 
@@ -21730,6 +21772,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:134
 msgid "Loading your {noun}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:45
+msgid "Loading your budgets."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22709,7 +22756,7 @@ msgid "Make key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:47
+#: src/shell/coreLabels.ts:49
 msgid "Make MaiPai feel like yours."
 msgstr ""
 
@@ -23356,8 +23403,8 @@ msgstr "Mede, corrige e comprova."
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:742
-#: src/shell/Routes.tsx:801
+#: src/shell/Routes.tsx:745
+#: src/shell/Routes.tsx:804
 msgid "Media"
 msgstr ""
 
@@ -23467,7 +23514,7 @@ msgid "Meet your assistant. What would you like to call it?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:38
+#: src/shell/coreLabels.ts:40
 msgid "Meet your household's synths and pick who is your companion."
 msgstr ""
 
@@ -23871,6 +23918,8 @@ msgstr "Segunda-feira"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/MemoryReview.tsx:17
+#: src/apps/money/MoneyPage.tsx:44
+#: src/shell/coreLabels.ts:24
 msgid "Money"
 msgstr ""
 
@@ -23878,6 +23927,11 @@ msgstr ""
 #: src/shell/pages/status/StatusBoard.tsx:111
 #: src/shell/pages/status/StatusBoard.tsx:111
 msgid "Monthly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:28
+msgid "Monthly limit"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24802,7 +24856,7 @@ msgstr ""
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1738
 #: src/shell/pages/ChatPage.tsx:1742
-#: src/shell/Routes.tsx:592
+#: src/shell/Routes.tsx:595
 msgid "New chat"
 msgstr ""
 
@@ -25259,6 +25313,11 @@ msgstr "Ainda não há branches para mostrar."
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "No breaks were found in this episode."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:50
+msgid "No budgets yet. Add one above."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27779,8 +27838,8 @@ msgid "Open {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:596
-#: src/shell/Routes.tsx:597
+#: src/shell/Routes.tsx:599
+#: src/shell/Routes.tsx:600
 msgid "Open a clip in the Studio first"
 msgstr ""
 
@@ -27795,7 +27854,7 @@ msgid "Open a song from your list, then choose Studio."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:594
+#: src/shell/Routes.tsx:597
 msgid "Open Activity"
 msgstr ""
 
@@ -27895,7 +27954,7 @@ msgid "Open in Studio"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:593
+#: src/shell/Routes.tsx:596
 msgid "Open Library"
 msgstr ""
 
@@ -27958,7 +28017,7 @@ msgstr "Abrir a fonte escolhida"
 #. js-lingui-explicit-id
 #: src/apps/calendar/CalendarPage.tsx:53
 #: src/shell/pages/HousePage.tsx:46
-#: src/shell/Routes.tsx:595
+#: src/shell/Routes.tsx:598
 msgid "Open Settings"
 msgstr ""
 
@@ -28711,7 +28770,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/PerformancePage.tsx:56
-#: src/shell/Routes.tsx:321
+#: src/shell/Routes.tsx:324
 msgid "Performance"
 msgstr ""
 
@@ -29398,7 +29457,7 @@ msgid "PIN or password (required for {role})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:683
+#: src/shell/Routes.tsx:686
 msgid "Pin pane"
 msgstr "Fixar painel"
 
@@ -30672,7 +30731,7 @@ msgid "setting.news.reader_open.option.reader"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:43
+#: src/shell/coreLabels.ts:45
 msgid "Read Wikipedia from your own library, no internet needed."
 msgstr ""
 
@@ -30933,7 +30992,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
 #: src/shell/pages/MusicStudioView.tsx:201
-#: src/shell/Routes.tsx:597
+#: src/shell/Routes.tsx:600
 msgid "Redo"
 msgstr ""
 
@@ -31483,7 +31542,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:61
-#: src/shell/Routes.tsx:323
+#: src/shell/Routes.tsx:326
 msgid "Repairs"
 msgstr ""
 
@@ -31973,6 +32032,7 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:336
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/goals/GoalsPage.tsx:55
+#: src/apps/money/MoneyPage.tsx:47
 #: src/apps/reminders/RemindersPage.tsx:203
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -32850,6 +32910,7 @@ msgstr "Sábado"
 #: src/apps/clock/TimersTab.tsx:180
 #: src/apps/memory/LearnedFacts.tsx:70
 #: src/apps/memory/PersonMemories.tsx:120
+#: src/apps/money/MoneyPage.tsx:29
 #: src/apps/people/ProfileForm.tsx:194
 #: src/apps/people/ProfileForm.tsx:199
 #: src/apps/reminders/ListMenu.tsx:46
@@ -34585,7 +34646,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:55
-#: src/shell/Routes.tsx:801
+#: src/shell/Routes.tsx:804
 msgid "Settings"
 msgstr ""
 
@@ -34870,7 +34931,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:702
+#: src/shell/Routes.tsx:705
 msgid "Show me around"
 msgstr ""
 
@@ -36811,7 +36872,7 @@ msgstr "Estado"
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:68
 #: src/shell/pages/StatusPage.tsx:38
-#: src/shell/Routes.tsx:324
+#: src/shell/Routes.tsx:327
 msgid "Status"
 msgstr ""
 
@@ -37191,7 +37252,7 @@ msgstr ""
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:320
+#: src/shell/Routes.tsx:323
 msgid "Storage"
 msgstr ""
 
@@ -38287,6 +38348,7 @@ msgstr ""
 #: src/apps/memory/MemoryReview.tsx:52
 #: src/apps/memory/PersonMemories.tsx:242
 #: src/apps/memory/PersonMemories.tsx:430
+#: src/apps/money/MoneyPage.tsx:47
 #: src/apps/people/FaceEnrollmentPage.tsx:781
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
@@ -38404,7 +38466,7 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:270
 #: src/shell/pages/UpdatesPage.tsx:303
 #: src/shell/pages/UpdatesPage.tsx:306
-#: src/shell/Routes.tsx:555
+#: src/shell/Routes.tsx:558
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "Isso não funcionou"
@@ -39156,7 +39218,7 @@ msgid "setting.person.quiet_hours.days.help"
 msgstr "Os dias em que começam suas próprias horas de silêncio. Um horário que passa da meia-noite pertence ao dia em que começou. As horas da casa não mudam."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:37
+#: src/shell/coreLabels.ts:39
 msgid "The details you want MaiPai to remember."
 msgstr ""
 
@@ -40284,7 +40346,7 @@ msgid "setting.person.study_mode.from.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:42
+#: src/shell/coreLabels.ts:44
 msgid "The time, alarms and timers."
 msgstr ""
 
@@ -41576,7 +41638,7 @@ msgstr "Nome do registro"
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:80
-#: src/shell/coreLabels.ts:24
+#: src/shell/coreLabels.ts:25
 msgid "Trackers"
 msgstr "Registros"
 
@@ -42027,7 +42089,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:422
-#: src/shell/Routes.tsx:372
+#: src/shell/Routes.tsx:375
 msgid "Turn trace"
 msgstr ""
 
@@ -42315,7 +42377,7 @@ msgid "Under maintenance for {time}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:46
+#: src/shell/coreLabels.ts:48
 msgid "Understand and control what you share."
 msgstr ""
 
@@ -42347,7 +42409,7 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:189
 #: src/shell/pages/MusicStudioView.tsx:148
 #: src/shell/pages/MusicStudioView.tsx:200
-#: src/shell/Routes.tsx:596
+#: src/shell/Routes.tsx:599
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
 msgstr "Desfazer"
@@ -42664,7 +42726,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:234
-#: src/shell/Routes.tsx:801
+#: src/shell/Routes.tsx:804
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -42710,7 +42772,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:104
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:91
-#: src/shell/Routes.tsx:322
+#: src/shell/Routes.tsx:325
 msgid "Updates"
 msgstr ""
 
@@ -43114,7 +43176,7 @@ msgstr ""
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:110
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:327
+#: src/shell/Routes.tsx:330
 msgid "Users"
 msgstr ""
 
@@ -44180,7 +44242,7 @@ msgid "What Incognito does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:45
+#: src/shell/coreLabels.ts:47
 #, needs-review
 msgid "What is being made, what finished and what needs a look."
 msgstr "O que está sendo feito, o que terminou e o que precisa de uma olhada."
@@ -45317,8 +45379,8 @@ msgstr "Trabalha sozinho, para se falhar."
 
 #. js-lingui-explicit-id
 #: src/shell/Routes.tsx:134
-#: src/shell/Routes.tsx:677
-#: src/shell/Routes.tsx:685
+#: src/shell/Routes.tsx:680
+#: src/shell/Routes.tsx:688
 msgid "Workspace"
 msgstr "Espaço de trabalho"
 
@@ -45426,7 +45488,7 @@ msgid "Write your own words with [Verse] and [Chorus] tags, or leave this empty 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:41
+#: src/shell/coreLabels.ts:43
 #, needs-review
 msgid "Write, search and keep your notes, privately on your hub."
 msgstr "Escreva, pesquise e guarde suas notas, em privado no seu hub."
@@ -46084,7 +46146,7 @@ msgid "Your coding sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:32
+#: src/shell/coreLabels.ts:34
 msgid "Your coming events, from the calendar you linked."
 msgstr ""
 
@@ -46305,6 +46367,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:192
 msgid "failure.composer.paused.teen"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:33
+msgid "Your monthly budgets, kept on your hub."
 msgstr ""
 
 #. js-lingui-explicit-id

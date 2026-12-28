@@ -29,6 +29,8 @@ export const APP_CATALOG: readonly AppEntry[] = [
   { to: "/reminders", icon: "layout-list", label: "Reminders", description: "Alarms, timers and things to remember.", category: "Everyday", keywords: ["alarm", "timer", "to do", "list", "remind"] },
   // ACTIVITY-PAGE-01: the viewer's own jobs and status messages across apps (RULES.md S6, the Activity row). A guest has no entry.
   { to: "/activity", icon: "activity", label: "Activity", description: "What is being made, what finished and what needs a look.", category: "Everyday", keywords: ["jobs", "progress", "making", "status", "finished", "videos", "pictures", "songs", "history"] },
+  // MONEY-02: the person's own budgets.
+  { to: "/money", icon: "layout-list", label: "Money", description: "Your monthly budgets, kept on your hub.", category: "Everyday", keywords: ["budget", "budgets", "spending", "expense"] },
   // CAL-SCREEN-01: the person's own linked calendar.
   { to: "/calendar", icon: "calendar", label: "Calendar", description: "Your coming events, from the calendar you linked.", category: "Everyday", keywords: ["agenda", "events", "appointments", "schedule", "today", "week"] },
   { to: "/scheduled", icon: "calendar", label: "Scheduled", description: "Everything set to run later: schedules, watches, routines and reminders.", category: "Everyday", keywords: ["schedule", "routine", "watch", "repeat", "automation"] },
