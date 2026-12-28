@@ -2232,6 +2232,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/pageNotes.ts` | NOTE_EXCERPT_CHARS, NOTES_PER_PAGE, NOTE_QUOTE_MAX, NOTE_TEXT_MAX, NOTE_CONCURRENCY, NOTES_WAIT_MS |
 | `backend/src/lib/turnMachine/promptBudget.ts` | SCENARIOS, assembleScenario, measureScenario |
 | `backend/src/lib/turnMachine/promptModules.ts` | promptIntentFor, estimateTokens, CONTEXT_ITEM_MODULES, INSTRUCTION_MODULES, PROTECTED_PREFIXES, selectModules |
+| `backend/src/lib/turnMachine/repeatedWrite.ts` | REPEATED_WRITE_NOTE |
 | `backend/src/lib/turnMachine/replyLinks.ts` | cleanReplyLinks |
 | `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, __setAutoDeepPromoteForTests, deepEligible, promoteToDeep |
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
@@ -2243,6 +2244,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/turnNext.ts` | isTypedRefusal, reportedServedModel, answeredByFor, conversationPersona, mentionedConversationPersona, runTurnNext |
 | `backend/src/lib/turnMachine/warmup.ts` | turnWarmupPrompt, turnWarmupRequest |
 | `backend/src/lib/turnMachine/whisperLine.ts` | WHISPER_LINE, WHISPER_MODE_LINE, whisperLineFor |
+| `backend/src/lib/turnMachine/writeConfirm.ts` | confirmWrites |
 | `backend/src/lib/turnRequest.ts` | evidenceSchema, presentSchema, askAnswerSchema, parseTurnExtras, parseSourceDirection, turnRequestSchema |
 | `backend/src/lib/turnShape.ts` | buildTurnShape |
 | `backend/src/lib/turnShared.ts` | generatedCompanionPromptOn, validateTurnInput, judgeStatusAtInsert, deriveCrisisResources, identityLine, PRIVACY_SENTENCE |
@@ -2393,6 +2395,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/workspace/saveDecision.ts` | decideSave, decideUndo |
 | `backend/src/lib/workspaceFs.ts` | WorkspacePathError, resolveInsideWorkspace, __setWorkspaceReadHooksForTests, readWorkspaceFile, listWorkspaceDir |
 | `backend/src/lib/worldPlaces.ts` | listWorldPlaces, createWorldPlace, updateWorldPlace, deleteWorldPlace |
+| `backend/src/lib/writeReadBack.ts` | NOT_SAVED, STILL_ON_LIST, STILL_IN_REMINDERS, STILL_IN_ALARMS |
 | `backend/src/lib/writingFormats.ts` | WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, writingFormatsFor, writingFormatsAvailable, writingFormatToolSpec |
 | `backend/src/lib/wyoming.ts` | encodeWyomingMessage, WyomingFramer, readWavPcm |
 | `backend/src/lib/wyomingServer.ts` | startWyomingServer |
