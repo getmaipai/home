@@ -52,7 +52,7 @@ import { EDIT_TOOL_ROWS } from "./editToolTiles";
 import { madeFiles, registerMadeFileView, registerMediaAppData } from "./appHost";
 
 /** Why Boost sits disabled when this person's pass or lane does not allow it (the make action refuses it the same way). */
-const BOOST_NOT_ALLOWED_REASON = "Boost needs the optional video engine. Ask an admin to enable it in Settings, AI and media, AI and models.";
+const BOOST_NOT_ALLOWED_REASON = "Boost needs a video engine. Ask an admin to enable it in Settings, AI and media, AI and models.";
 /** Why Max sits disabled for an adult whose pass lacks Max (an admin turns the grant on). */
 const MAX_NOT_FOR_THIS_ACCOUNT_REASON = "Max needs an admin's OK for your account. Ask an admin to turn it on in Settings, AI and media, AI and models.";
 /** Why Max sits disabled when this computer's video maker has no Max engine at all. */
@@ -86,7 +86,7 @@ export function videoTierSegment(person: PersonRow): Record<string, unknown> {
   const tiers = [
     { id: "standard", label: "Standard", hint: ltx25 ? `Fast · sound · up to ${maxSecondsFor("quick", "ltx25", engine)} seconds` : engine === null ? "Fast · sound · up to 10 seconds when available" : `Silent · up to ${QUICK_MAX_SECONDS} seconds · fastest` },
     ...(boostOffered
-      ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: "Boost's sharper picture and sound require an optional video engine. Ask an admin to enable it in Settings, AI and media, AI and models." } : {}) }]
+      ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: BOOST_NOT_ALLOWED_REASON } : {}) }]
       : [{ id: "boost", label: "Boost", disabled_reason: BOOST_NOT_ALLOWED_REASON }]),
     maxTierEntry(person, engine),
   ];
