@@ -28,6 +28,8 @@ export function useStoppedRun() {
   const text = messageText(message);
   return {
     words: text.split(/\s+/).filter(Boolean),
+    // The message above already shows the partial reply.
+    hideWords: true,
     reason: STOP_REASON[band],
     onContinue: () => {
       setPendingContinuation({ assistantText: text, ...(typeof turnId === "string" ? { fromTurnId: turnId } : {}) });
