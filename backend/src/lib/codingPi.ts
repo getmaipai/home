@@ -24,6 +24,9 @@ import type { Tier } from "@/lib/tiers";
 import { mapLocalCompaction, observeLocal } from "@/lib/codingLocalContext";
 import { beat, idleWatched } from "@/lib/codingLocalWatch";
 import { isLocalCompactRequest, LOCAL_COMPACT_COMMAND, markLocalCoder, withLocalCompact } from "@/lib/codingLocalCompact";
+import { spawnChild, SpawnChildInput } from "@/lib/codingChildren";
+import { isOutsideAgentAudience } from "@/lib/audience";
+import { z } from "zod";
 
 export const MAX_ARG_CHARS = 100_000;
 export const MAX_APPROVAL_ASKS = 30;
@@ -60,6 +63,8 @@ const manifestPath = join(dirname(require.resolve("@maipai/code-agent/package.js
 export const CODE_AGENT_MANIFEST = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
 
 type Blocked = { tool: "bash" | "write" | "edit"; key: string; effect: "command" | "file_write"; detail: { command?: string; path?: string } };
+const PiHelperRequest = z.object({ type: z.literal("helper_request"), marker: z.literal("MAIPAI_START_HELPER"), brief: z.string().trim().min(1).max(20_000), title: z.string().trim().min(1).max(120).optional() }).strict();
+type PiHelper = z.infer<typeof PiHelperRequest>;
 const resultText = (result: any): string => Array.isArray(result?.content) ? result.content.filter((p: any) => p?.type === "text").map((p: any) => String(p.text ?? "")).join("\n") : "";
 function parseBlocked(raw: string): Blocked | undefined {
   const marker = raw.match(/MAIPAI_NEEDS_APPROVAL\s+(\{[^\n]*\})/);
@@ -118,6 +123,11 @@ export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: Agen
   return { events: [] };
 }
 
+function parsePiHelper(raw: unknown): PiHelper | undefined {
+  const parsed = PiHelperRequest.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+}
+
 export const APP_TOOLS = ["ask_person", "request_review", "save_project_note"];
 /** The pinned code agent's approval.mjs accepts only ask, auto_edit and plan. Home modes it does not know (measure_first, unattended) run as `ask`: each edit and command is blocked there and comes back to Home, which decides it on the spot
  * (an unattended run's adult owner gets an answer with no card unless the session read outside content, the person is no longer an adult who may use Code, or the file is one an unattended run never edits). */
@@ -167,6 +177,16 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         ? { ...input.host, emit(event) { input.host.emit(event); if (event.kind === "command") input.host.emit({ kind: "external_read" }); } }
         : input.host;
       const runRound: PiExec = deps.exec ?? ((round) => deps.sandbox!.exec({ sessionId: round.sessionId, argv: round.argv, cwd: round.cwd, env: round.env, signal: round.signal }));
+      if (!deps.exec) {
+        let version = ""; let exit: number | null = null;
+        try {
+          for await (const chunk of deps.sandbox!.exec({ sessionId: row.id, argv: ["pi", "--version"], cwd: "/workspace", signal: input.signal })) {
+            if ("exit" in chunk) exit = chunk.exit;
+            else if (chunk.stream === "stdout") version += chunk.text;
+          }
+        } catch { throw new CodingTurnError("agent_unverified"); }
+        if (exit !== 0 || version.trim().replace(/^v/, "") !== CODE_AGENT_MANIFEST.pi) throw new CodingTurnError("agent_unverified");
+      }
       const maxAsks = unattended ? MAX_UNATTENDED_APPROVAL_ASKS : MAX_APPROVAL_ASKS;
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier }); if (!key) throw new Error("no_session_key");
       const hasPrior = readCodingTranscriptForTurn(row.personId, row.id).filter((m) => m.role === "user").length > 1;
@@ -183,18 +203,27 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         const approval = localApprovalJson({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
-        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
+        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let helper: PiHelper | undefined; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
         for await (const chunk of runRound({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal, message, continued })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
           beat(host); // any output at all means the agent is alive (lib/codingLocalWatch.ts)
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
           while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; if (!full) full = fullFolderInLine(line); let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
-            observeLocal(row.id, raw); const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
+            observeLocal(row.id, raw); helper ??= parsePiHelper(raw); const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
-        if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer), calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
+        if (buffer.trim()) { try { const raw = JSON.parse(buffer); helper ??= parsePiHelper(raw); const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
         if (input.signal.aborted) return {};
+        if (helper && row.mode !== "plan" && (row.worker === "local" || row.worker == null) && person && isOutsideAgentAudience(person)) {
+          const requested = SpawnChildInput.safeParse({ worker: "local", brief: helper.brief, ...(helper.title ? { title: helper.title } : {}) });
+          if (requested.success && host.helper) {
+            const answer = await host.helper({ brief: requested.data.brief, ...(requested.data.title ? { title: requested.data.title } : {}) });
+            continued = true;
+            message = answer ? JSON.stringify({ child_session_id: answer.child_session_id, state: answer.state }) : JSON.stringify({ state: "denied" });
+            continue;
+          }
+        }
         if (blocked && row.mode !== "plan" && !close) {
           if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
           const detail = unattended && deps.sandbox && blocked.effect === "file_write" && blocked.detail.path ? { path: await editTargetInSandbox(deps.sandbox!, row.id, blocked.detail.path, input.signal) } : blocked.detail;

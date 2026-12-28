@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { codingWorkspace } from "@/lib/codingShare";
+import { spawnChild } from "@/lib/codingChildren";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { codingQueuedMessages, codingSessions, people } from "@/db/schema";
@@ -437,7 +438,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     if (!sessionRowExists(turn.sessionId)) return; // purged while the turn was ending: nothing to attach a message or an event to
     const reason = turn.stopReason ?? "user";
     // The watchdog's own reasons are stored as an error with its code, so the person reads the plain sentence for that code (lib/codingFailureCopy.ts).
-    const part = reason === "quiet_stop" || reason === "session_max_time" || reason === "session_idle_stop" ? { type: "stopped" as const, reason: "error" as const, code: reason } : { type: "stopped" as const, reason };
+    const part = reason === "quiet_stop" || reason === "session_max_time" || reason === "session_idle_stop" ? { type: "stopped" as const, reason: "error" as const, code: reason } : reason === "wall_clock" ? { type: "stopped" as const, reason: "error" as const, code: "timed_out" } : { type: "stopped" as const, reason };
     appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [part] });
     recordCodingEvent({ sessionId: turn.sessionId, personId: turn.personId, kind: "stopped", detail: part.type === "stopped" && "code" in part ? { reason: part.reason, code: part.code } : { reason } });
     log("turn_stopped", turn, `reason=${reason}`);
@@ -484,6 +485,18 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     const host: CodingHost = { ...inner, alive: () => { quiet.touch(); sessionActive(turn.sessionId); },
       // The clock restarts when an ask is answered: the time spent waiting for the person is not silence from the agent.
       permit: async (request) => { if (abandoned || !sessionRowExists(turn.sessionId)) return "deny"; quiet.touch(); try { return await inner.permit(request); } finally { quiet.touch(); sessionActive(turn.sessionId); } },
+      helper: async (request) => {
+        if (abandoned || !sessionRowExists(turn.sessionId)) return null;
+        const row = getSessionRow(turn.personId, turn.sessionId);
+        const person = db.select().from(people).where(eq(people.id, turn.personId)).get() as PersonRow | undefined;
+        if (!row || row.worker !== "local" || row.mode === "plan" || !person || !isOutsideAgentAudience(person)) return null;
+        quiet.touch(); sessionActive(turn.sessionId);
+        try {
+          const made = await spawnChild(person, row.id, { worker: "local", brief: request.brief, ...(request.title ? { title: request.title } : {}) }, { via: "agent" });
+          return { child_session_id: made.child.id, state: made.child.state };
+        } catch { return null; }
+        finally { quiet.touch(); sessionActive(turn.sessionId); }
+      },
       ...(inner.stream ? { stream(event: CodingStreamEvent) {
         if (abandoned || !sessionRowExists(turn.sessionId)) return; // purged while the agent still runs: nothing to attach its reports to
         quiet.touch(); sessionActive(turn.sessionId);
@@ -583,7 +596,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     if (e instanceof StopGraceExpired) { abandoned = true; log("turn_abandoned", turn, `reason=${turn.stopReason ?? "user"}`); }
     // Reason code only: the error text can hold a path or a repository name (rule 6a).
 const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown }).name ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "error";
-    updateSession(turn.sessionId, { state: turn.abort.signal.aborted ? "idle" : "failed", lastActivityAt: new Date().toISOString() });
+    if (sessionRowExists(turn.sessionId)) updateSession(turn.sessionId, { state: turn.abort.signal.aborted ? "idle" : "failed", lastActivityAt: new Date().toISOString() });
     if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); if (sessionRowExists(turn.sessionId)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); }
     settle(turn, turn.abort.signal.aborted ? "cancelled" : "failed");
   } finally {

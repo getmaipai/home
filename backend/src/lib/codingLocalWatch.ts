@@ -67,6 +67,7 @@ export async function runWithIdleWatch<T>(input: IdleWatchInput<T>): Promise<T> 
     beat() { arm(); },
     emit(event) { arm(); input.host.emit(event); },
     async permit(request) { holds++; cancel(); try { return await input.host.permit(request); } finally { holds--; arm(); } },
+    ...(input.host.helper ? { async helper(request) { holds++; cancel(); try { return await input.host.helper!(request); } finally { holds--; arm(); } } } : {}),
   };
   arm();
   const running = input.run(watched.signal, host); running.catch(() => undefined);

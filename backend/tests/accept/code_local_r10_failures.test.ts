@@ -54,7 +54,7 @@ function clientFor(who: PersonRow): TestClient {
 }
 const nd = (v: unknown) => `${JSON.stringify(v)}\n`;
 const say = (delta: string) => nd({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta } });
-interface Round { lines?: string[]; stderr?: string; exit?: number; hang?: boolean; run?: (sessionId: string) => void }
+interface Round { lines?: string[]; stderr?: string; exit?: number; hang?: boolean; version?: string; run?: (sessionId: string) => void }
 function fakeStack(rounds: Round[]) {
   const queue = [...rounds]; let execs = 0;
   const json = (status: number, value: unknown) => new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } });
@@ -68,6 +68,10 @@ function fakeStack(rounds: Round[]) {
     if (path.endsWith("/snapshots")) return json(201, { id: "snap-1", files: 0 });
     if (path.endsWith("/exec")) {
       const sessionId = decodeURIComponent(path.split("/")[4]!);
+      if (parsed.argv.includes("--version")) {
+        const round = queue[0] ?? {};
+        return new Response(`${JSON.stringify({ stream: "stdout", text: `${round.version ?? "1.6.0"}\n` })}\n${JSON.stringify({ exit: 0 })}\n`, { status: 200, headers: { "content-type": "application/x-ndjson" } });
+      }
       if (parsed.argv[3] !== "pi") return new Response(`${JSON.stringify({ exit: 0 })}\n`, { status: 200 });
       execs += 1; const round = queue.shift() ?? { hang: true };
       round.run?.(sessionId);
@@ -170,7 +174,7 @@ describe("R10: a model that never answers", () => {
     await turnFinished(turn);
     expect(closed).toBe(true);
     const parts = listCodingMessages(boss.id, id).flatMap((m) => m.parts);
-    expect(parts.at(-1)).toEqual({ type: "stopped", reason: "wall_clock" });
+    expect(parts.at(-1)).toEqual({ type: "stopped", reason: "error", code: "timed_out" });
     const seen = await failureOf(client, id);
     expect(seen.state).toBe("idle");
   });
@@ -178,13 +182,29 @@ describe("R10: a model that never answers", () => {
   // what-and-what-next sentence. Needed: in lib/codingFailureCopy.ts add
   //   timed_out: "The model took too long to answer, so the work was stopped. Tap Retry, or ask an admin to check the AI engine."
   // and make lib/codingTurns.ts:478 write { type: "stopped", reason: "error", code: "timed_out" } when stopReason is "wall_clock".
-  test.todo("a stalled model reads as a plain sentence with the next step through GET /api/code/sessions/{id}", () => undefined);
+  test("a stalled model reads as a plain sentence with the next step through GET /api/code/sessions/{id}", async () => {
+    const boss = owner(); const client = clientFor(boss); wire(fakeStack([{ lines: [say("thinking")], hang: true }]));
+    const id = await make(client); __setBudgetMsForTests(80);
+    const sent = await send(client, id); const turn = ((await sent.json()) as { turn_id: string }).turn_id;
+    await turnFinished(turn);
+    const seen = await failureOf(client, id);
+    expect(seen.state).toBe("idle");
+    expect(seen.failure).toBe("The model took too long to answer, so the work was stopped. Tap Retry, or ask an admin to check the AI engine.");
+    expect(barProblems(seen.failure!)).toEqual([]);
+  });
 });
 
 describe("R10: the agent's version and the work folder", () => {
   // The hub sandbox runs whatever Pi the image holds: no version check exists on that path (nothing reads CODE_AGENT_MANIFEST.pi against the machine). Needed in
   // lib/codingPi.ts before the first round: run `pi --version` once per machine and throw new CodingTurnError("agent_unverified") on a mismatch; the copy line already exists.
-  test.todo("the hub sandbox refuses a Pi of the wrong version with the agent_unverified sentence", () => undefined);
+  test("the hub sandbox refuses a Pi of the wrong version with the agent_unverified sentence", async () => {
+    const boss = owner(); const client = clientFor(boss); wire(fakeStack([{ version: "9.9.9", exit: 0 }]));
+    const id = await make(client); const sent = await send(client, id);
+    await turnFinished(((await sent.json()) as { turn_id: string }).turn_id);
+    const seen = await failureOf(client, id);
+    expect(seen).toMatchObject({ state: "failed", failure: CODING_FAILURE_COPY.agent_unverified });
+    expect(barProblems(seen.failure!)).toEqual([]);
+  });
   // Disk full: lib/codingLocalFailureCopy.ts finds "No space left on device" in the agent's output and gives it its own sentence (more cases in code_local_r10_more.test.ts).
   test("a full work folder reads as a plain sentence with the next step, not as the agent quitting", async () => {
     const seen = await failedTurn({ stderr: "ENOSPC: no space left on device", exit: 1 });

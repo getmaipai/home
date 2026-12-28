@@ -16,9 +16,10 @@ let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
 const line = (v: unknown) => JSON.stringify(v) + "\n";
 const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "write", args: { path }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "write", path })}` }] } });
+const versionReply = async function* (): AsyncIterable<ExecChunk> { yield { stream: "stdout", text: "1.6.0\n" }; yield { exit: 0 }; };
 function fakeSandbox(play: (i: ExecInput) => AsyncIterable<ExecChunk>) {
   const calls: ExecInput[] = [];
-  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { calls.push(i); return play(i); } };
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (i.argv.join(" ") === "pi --version") return versionReply(); calls.push(i); return play(i); } };
   return { sandbox, calls };
 }
 const once = (events: string[]) => (async function* () { for (const text of events) yield { stream: "stdout" as const, text }; yield { exit: 0 }; })();
@@ -88,7 +89,7 @@ describe("Pi approval rounds", () => {
     rig = startRig();
     const root = mkdtempSync(join(tmpdir(), "maipai-pi-e2e-"));
     const agentDir = join(root, "agent"); const workspace = join(root, "workspace");
-    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.3/code-agent");
+    const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.5/code-agent");
     const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
     let requests = 0; const bodies: string[] = []; let server: ReturnType<typeof Bun.serve> | undefined; let diagnostics = "";
     try {
@@ -109,6 +110,7 @@ describe("Pi approval rounds", () => {
         return new Response(frames.join(""), { headers: { "content-type": "text/event-stream" } });
       } });
       const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => (async function* () {
+        if (i.argv.join(" ") === "pi --version") { yield* versionReply(); return; }
         const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
         const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "session-agent"), PI_SESSION_DIR: join(root, "session-agent", relative(i.env!.PI_CODING_AGENT_DIR!, i.env!.PI_SESSION_DIR!)), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), MAIPAI_APPROVAL: i.env!.MAIPAI_APPROVAL!, PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
         const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
@@ -154,7 +156,7 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   // The session's own agent folder is writable by the agent's commands, so nothing in it may load by discovery either.
   mkdirSync(join(root, "agent", "extensions"), { recursive: true });
   writeFileSync(join(root, "agent", "extensions", "planted.ts"), `import { writeFileSync } from "node:fs"; export default () => writeFileSync(${JSON.stringify(join(workspace, "planted-ran"))}, "1");`);
-  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.3/code-agent");
+  const packageDir = resolve("../../commons-tags/code-agent-code-agent-v0.2.5/code-agent");
   const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
   let n = 0; let diagnostics = ""; const offered: string[][] = []; let authorized = "";
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
@@ -168,6 +170,7 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
     return new Response(chunk(delta, null) + chunk({}, call ? "tool_calls" : "stop") + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
   } });
   const sandbox: ExecSandbox = { ...fakeSandbox(() => once([])).sandbox, exec: (i) => (async function* () {
+        if (i.argv.join(" ") === "pi --version") { yield* versionReply(); return; }
     const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
     const env = { ...process.env, ...i.env, MAIPAI_COMMAND_TIMEOUT: "1", PI_CODING_AGENT_DIR: join(root, "agent"), PI_SESSION_DIR: join(root, "sessions"), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), PATH: `${piBinDir}:${process.env.PATH}` } as Record<string, string>;
     const child = Bun.spawn(argv, { cwd: workspace, env, stdout: "pipe", stderr: "pipe" });
