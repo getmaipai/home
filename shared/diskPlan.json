@@ -847,7 +847,7 @@
         {
           "id": "voice-voxcpm2-reduced",
           "label": "VoxCPM2 (smaller)",
-          "note": "The same voice in a smaller version that needs less memory and disk. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Assistant, Voice engine.",
+          "note": "The same voice in a smaller version that needs less memory and disk. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Voice engine.",
           "kind": "model",
           "need": "optional",
           "selectable": true,
@@ -1688,7 +1688,7 @@
         {
           "id": "voice-voxcpm2",
           "label": "VoxCPM2",
-          "note": "An optional, very natural speaking voice that can copy a voice from a short recording. The full-size version, for larger computers. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Assistant, Voice engine.",
+          "note": "An optional, very natural speaking voice that can copy a voice from a short recording. The full-size version, for larger computers. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Voice engine.",
           "kind": "model",
           "need": "optional",
           "selectable": true,
@@ -1720,7 +1720,7 @@
         {
           "id": "voice-voxcpm2-reduced",
           "label": "VoxCPM2 (smaller)",
-          "note": "The same voice in a smaller version that needs less memory and disk. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Assistant, Voice engine.",
+          "note": "The same voice in a smaller version that needs less memory and disk. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Voice engine.",
           "kind": "model",
           "need": "optional",
           "selectable": true,
@@ -1750,7 +1750,7 @@
         {
           "id": "voice-higgs-v3",
           "label": "Higgs Audio v3",
-          "note": "An optional speaking voice that copies a voice from a short recording and its words. Closest to the original voice in listening tests; needs about 10 GB of memory. Install it, then choose it in Settings, Assistant, Voice engine.",
+          "note": "An optional speaking voice that copies a voice from a short recording and its words. Closest to the original voice in listening tests; needs about 10 GB of memory. Install it, then choose it in Settings, Voice engine.",
           "kind": "model",
           "need": "optional",
           "selectable": true,
@@ -2965,7 +2965,7 @@
         {
           "id": "voice-voxcpm2-reduced",
           "label": "VoxCPM2 (smaller)",
-          "note": "The same voice in a smaller version that needs less memory and disk. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Assistant, Voice engine.",
+          "note": "The same voice in a smaller version that needs less memory and disk. Apache-2.0 licence; its listening helper is CC-BY-4.0. Install it, then choose it in Settings, Voice engine.",
           "kind": "model",
           "need": "optional",
           "selectable": true,
@@ -2995,7 +2995,7 @@
         {
           "id": "voice-higgs-v3",
           "label": "Higgs Audio v3",
-          "note": "An optional speaking voice that copies a voice from a short recording and its words. Closest to the original voice in listening tests; needs about 10 GB of memory. Install it, then choose it in Settings, Assistant, Voice engine.",
+          "note": "An optional speaking voice that copies a voice from a short recording and its words. Closest to the original voice in listening tests; needs about 10 GB of memory. Install it, then choose it in Settings, Voice engine.",
           "kind": "model",
           "need": "optional",
           "selectable": true,
