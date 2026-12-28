@@ -19,10 +19,12 @@ import { compareTurnParts } from "@/lib/codingTurnPartsShadow";
 import { transcriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { writeThroughCodingMessage } from "@/lib/codingTurnPartsWriteThrough";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
+import { codeTranscriptShadow } from "@/lib/codingTranscriptImport";
 import { appendLogLine } from "@/lib/log";
 
 export const PARTS_SWEEP_ISSUE_SOURCE = "code.turn_parts_divergence";
 const ISSUE_KEY = "copy";
+const UNCOPIED_ISSUE_KEY = "uncopied";
 export const SWEEP_SESSION_CAP = 20;
 export const SWEEP_MESSAGE_CAP = 5000;
 export const SWEEP_BUDGET_MS = 100;
@@ -132,6 +134,17 @@ const sum = (into: Record<string, number>, from: Record<string, number>) => { fo
 async function finishPass(done: SweepPass, log: (l: string) => void): Promise<void> {
   cleanAt = done.sessionsDiverged === 0 && !hot ? passStart : null;
   passes++; lastPass = done; lastPassAt = new Date().toISOString(); equal = done.remaining === 0;
+  // A message with no turn row, or too large to copy, is not a difference a rerun can fix; it is still reported, never passed over in silence.
+  const uncopied = done.unplaced + done.skippedTooLarge;
+  if (uncopied > 0 && codeTranscriptShadow()) {
+    log(`coding turn_parts_sweep uncopied unplaced=${done.unplaced} tooLarge=${done.skippedTooLarge}`);
+    await raiseIssue({
+      source: PARTS_SWEEP_ISSUE_SOURCE, key: UNCOPIED_ISSUE_KEY, severity: "warning",
+      title: "Some Code messages are not in the saved copy",
+      detail: `${uncopied} ${uncopied === 1 ? "message is" : "messages are"} only in Code's own record: ${done.unplaced} not placed in a chat turn yet, ${done.skippedTooLarge} too large to copy. Code still shows them. Keep the old record until this clears; ask the person who looks after Home if it stays.`,
+      suppressNotification: true,
+    });
+  } else resolveIssue(PARTS_SWEEP_ISSUE_SOURCE, UNCOPIED_ISSUE_KEY, { suppressNotification: true });
   if (done.sessionsDiverged > 0) {
     const kinds = Object.entries(done.differences).map(([k, v]) => `${k}=${v}`).join(" ");
     log(`coding turn_parts_sweep sessions=${done.sessionsChecked} diverged=${done.sessionsDiverged} repaired=${done.repaired} remaining=${done.remaining} unplaced=${done.unplaced} ${kinds}`.trim());

@@ -102,6 +102,23 @@ describe("the divergence sweep", () => {
     appendCodingMessage({ sessionId: s.id, personId: a.id, role: "user", parts: [text("not imported yet")] });
     const r = await runPartsSweep();
     expect(r).toMatchObject({ sessionsDiverged: 0, unplaced: 1 });
+    expect(issues().filter((i) => !i.resolved_at && !i.title.includes("not in the saved copy"))).toEqual([]);
+  });
+
+  test("messages the copy does not hold are reported, not silently skipped, and the report clears once they are copied", async () => {
+    const a = actor();
+    const s = createCodingSession(a, input()); ensureWorkspaceConversation(a, s.id);
+    appendCodingMessage({ sessionId: s.id, personId: a.id, role: "user", parts: [text("secret words")] });
+    const logs: string[] = [];
+    await runPartsSweep({ log: (l) => logs.push(l) });
+    const open = issues().filter((i) => !i.resolved_at);
+    expect(open.map((i) => i.title)).toEqual(["Some Code messages are not in the saved copy"]);
+    expect(open[0]!.detail).toContain("1 message");
+    expect(logs.join("\n")).toContain("unplaced=1");
+    expect(logs.join("\n") + open[0]!.detail).not.toContain("secret");
+    importCodingTranscript(a, s.id);
+    for (const m of db.select().from(codingMessages).all()) writeThroughCodingMessage(m.id);
+    await runPartsSweep();
     expect(issues().filter((i) => !i.resolved_at)).toEqual([]);
   });
 
