@@ -149,7 +149,7 @@ describe("Stop, the wall-clock budget and the message queue", () => {
     const a = owner(); const s = createCodingSession(a, input());
     const t = submitTurn(a, s.id, "slow"); await settled(); await turnFinished(t.turn_id);
     expect(turnState(t.turn_id)).toBe("cancelled");
-    expect(listCodingMessages(a.id, s.id).at(-1)!.parts[0]).toEqual({ type: "stopped", reason: "wall_clock" });
+    expect(listCodingMessages(a.id, s.id).at(-1)!.parts[0]).toEqual({ type: "stopped", reason: "error", code: "timed_out" });
     expect(listCodingEvents(a.id, s.id).at(-1)!.detail).toEqual({ reason: "wall_clock" });
     expect(getCodingSession(a, s.id)!.state).toBe("idle");
   });
