@@ -7,7 +7,7 @@ import { createPiAgent, MAX_APPROVAL_ASKS } from "@/lib/codingPi";
 import { createCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
-import { input, owner, startRig } from "./codingRig";
+import { input, owner, startRig, isVersionCheck, versionReply } from "./codingRig";
 
 let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
@@ -24,7 +24,7 @@ async function turn(mode: "ask" | "auto_edit", play: (i: ExecInput, key: string)
   const session = createCodingSession(person, input({ mode, confirm: "allow" }));
   const rounds: ExecInput[] = [];
   const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "s", files: 0 }), restoreCheckpoint: async () => undefined,
-    exec: (i) => { if (i.argv[0] !== "sh") return (async function* () { yield { stream: "stdout" as const, text: "old text" }; yield { exit: 0 }; })(); rounds.push(i); return play(i, i.env!.MAIPAI_KEY!); } };
+    exec: (i) => { if (isVersionCheck(i)) return versionReply(); if (i.argv[0] !== "sh") return (async function* () { yield { stream: "stdout" as const, text: "old text" }; yield { exit: 0 }; })(); rounds.push(i); return play(i, i.env!.MAIPAI_KEY!); } };
   const agent = createPiAgent({ sandbox, gatewayUrl: () => "http://192.0.2.1:8888/code/v1", canMintKeys: () => true, sessionKey: async () => createSessionKey(person, session.id, 60_000) });
   const signal = new AbortController().signal;
   const done = agent.runTurn({ sessionId: session.id, turnId: "t", tier: "standard", message: "go", signal, host: createTurnHost({ sessionId: session.id, personId: person.id, signal }) });

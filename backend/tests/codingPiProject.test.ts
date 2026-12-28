@@ -6,7 +6,7 @@ import { createPiAgent, PROJECT_FILE_CAP } from "@/lib/codingPi";
 import { codingWorkspace } from "@/lib/codingShare";
 import { createCodingSession } from "@/lib/codingSessions";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
-import { input, owner, startRig } from "./codingRig";
+import { input, owner, startRig, isVersionCheck, versionReply } from "./codingRig";
 
 let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
@@ -26,6 +26,7 @@ async function turn(files: Record<string, string>, opts: { testExits?: number[];
   const sandbox: ExecSandbox = {
     start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }),
     exec: (i) => (async function* (): AsyncIterable<ExecChunk> {
+      if (isVersionCheck(i)) { yield* versionReply(); return; }
       if (i.argv[0] === "bun") { tests++; yield { stream: "stdout", text: "1 pass\n2 fail: thermostat\n" }; yield { exit: exits.shift() ?? 0 }; return; }
       rounds.push(i);
       for (const text of (rounds.length > 1 ? opts.later : undefined) ?? opts.agent ?? [wrote, said]) yield { stream: "stdout", text };
