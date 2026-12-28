@@ -203,10 +203,10 @@ export function codexContextLine(meter: { used: number; size: number } | null): 
 /** What the worker picker shows for Codex: the adapter's own models and effort levels and the current limits. Starting the adapter and opening a session sends no prompt and uses no quota. */
 export interface CodexOffer { options: CodexOptions; limits: CodexLimits | null; state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version" | "not_responding"; line: string | null }
 const OFFER_LINES = {
-  not_signed_in: "Codex is not signed in on this home's computer. Sign in to Codex there (Settings, Accounts shows how), then try again.",
+  not_signed_in: "Codex is not signed in on this home's computer. Sign in to Codex there (Settings, Account, Connected accounts shows how), then try again.",
   offline: "Home could not reach Codex's online service. Check the internet connection, then try again.",
   not_installed: CODING_COMPONENT_MISSING_LINE,
-  not_responding: "Codex did not answer in time. Try again in a moment. If it keeps happening, ask an admin to check the setup in Settings, Accounts.",
+  not_responding: "Codex did not answer in time. Try again in a moment. If it keeps happening, ask an admin to check the setup in Settings, Account, Connected accounts.",
   wrong_version: "The installed Codex program does not match what Home expects. Ask an admin to update the coding component with the Stack, then try again.",
 } as const;
 const NO_OPTIONS: CodexOptions = { models: [], efforts: [], modes: [], speeds: [], current: { model: null, effort: null, mode: null, speed: null } };

@@ -63,7 +63,7 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
   const cap = maxChildrenPerSession();
   const live = childIdsOf(person.id, parent.id).length;
   if (live >= cap) {
-    throw new CodingSessionError("busy", `A session can have at most ${cap} ${plural(cap, "helper", "helpers")} at once. Delete one you are done with, or ask an admin to raise the limit in Settings, Coding.`);
+    throw new CodingSessionError("busy", `A session can have at most ${cap} ${plural(cap, "helper", "helpers")} at once. Delete one you are done with, or ask an admin to raise the limit in Settings, AI and media, Coding.`);
   }
   const title = body.title ?? `Helper: ${body.brief.replace(/\s+/g, " ").slice(0, 80)}`;
   // The child asks before it edits or runs (mode ask; a review child is read-only, mode plan), whatever the parent's mode: a parent's "do it alone" is not handed down.

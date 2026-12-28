@@ -165,7 +165,7 @@ describe("R1: who the server refuses", () => {
   });
   test("every adult is refused with the household's own line when Coding is off", async () => {
     setHouseholdSettingValue("coding.enabled", false);
-    await refused(person("adult"), "Coding is turned off for this household. Ask an admin to turn it on in Settings, Coding.");
+    await refused(person("adult"), "Coding is turned off for this household. Ask an admin to turn it on in Settings, AI and media, Coding.");
   });
   test("a refused person has no session afterwards and cannot send into someone else's", async () => {
     const boss = owner(); const made = await (await clientFor(boss).post("/api/code/sessions", body())).json() as { id: string };

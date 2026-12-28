@@ -114,16 +114,16 @@ describe("R10: the model", () => {
   });
   test("a gateway the agent cannot reach reads as a wait-then-retry sentence", async () => {
     const seen = await failedTurn({ stderr: "fetch failed: ECONNREFUSED", exit: 1 });
-    expect(seen.failure).toBe("The coding gateway is not ready. Wait a minute, then tap Retry. If it keeps happening, ask an admin to check Settings, Coding.");
+    expect(seen.failure).toBe("The coding gateway is not ready. Wait a minute, then tap Retry. If it keeps happening, ask an admin to check Settings, AI and media, Coding.");
     expect(barProblems(seen.failure!)).toEqual([]);
   });
   test("a model that is not installed refuses the session and the message with the admin step", async () => {
-    __setMissingCodingPieceForTests("The coding model is not installed. An admin can install it in Settings, Coding.");
+    __setMissingCodingPieceForTests("The coding model is not installed. An admin can install it in Settings, AI and media, Coding.");
     const kid = person("adult"); const client = clientFor(kid);
     const created = await client.post("/api/code/sessions", { title: "x", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default" });
     expect(created.status).toBe(403);
     const said = (await created.json() as { error: string }).error;
-    expect(said).toBe("The coding model is not installed. An admin can install it in Settings, Coding.");
+    expect(said).toBe("The coding model is not installed. An admin can install it in Settings, AI and media, Coding.");
     expect(barProblems(said)).toEqual([]);
   });
   test("when the engine cannot be checked at create, an admin reads the detail and everyone else reads who to ask", async () => {
@@ -136,7 +136,7 @@ describe("R10: the model", () => {
     const other = await clientFor(person("adult")).post("/api/code/sessions", body);
     expect(other.status).toBe(409);
     const otherLine = (await other.json() as { error: string }).error;
-    expect(otherLine).toBe("Code is not ready. Ask an admin to check it in Settings, Coding.");
+    expect(otherLine).toBe("Code is not ready. Ask an admin to check it in Settings, AI and media, Coding.");
     // The adult reads that the model cannot be checked and not what is wrong with it: both still say what to do.
     expect(barProblems(otherLine)).toEqual([]);
   });
@@ -282,7 +282,7 @@ describe("R10: a paired computer", () => {
 describe("R10: every sentence a failed turn can show meets the bar", () => {
   const entries = Object.entries(CODING_FAILURE_COPY) as Array<[string, string]>;
   test("the unknown-code line reads as a plain sentence too", () => {
-    expect(codingFailureLine("not_a_code")).toBe("The agent stopped because of a problem on this computer. Tap Retry, or ask an admin to check Settings, Coding.");
+    expect(codingFailureLine("not_a_code")).toBe("The agent stopped because of a problem on this computer. Tap Retry, or ask an admin to check Settings, AI and media, Coding.");
     expect(barProblems(codingFailureLine("not_a_code"))).toEqual([]);
   });
   for (const [code, sentence] of entries) {

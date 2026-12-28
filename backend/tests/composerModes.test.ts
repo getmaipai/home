@@ -121,7 +121,7 @@ describe("composer modes readiness", () => {
     const { row } = await owner();
     const picture = (await composerModesFor(row as PersonRow)).modes.find((m) => m.id === "picture")!;
     expect(picture.availability).toBe("unavailable");
-    expect(picture.disabledReason).toBe("Picture making isn't set up on this computer yet. An owner can add it in Settings, AI and media, AI and models.");
+    expect(picture.disabledReason).toBe("Picture making isn't set up on this computer yet. An owner can add it in Settings, AI and media, Pictures and styles.");
   });
 
   test("music and voices readiness are roleHealth reasons with their own lines", async () => {

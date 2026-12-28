@@ -309,7 +309,7 @@ function makingNoticeFor(kind: MakingKind, cause: MakingCause | "starting" | "un
       repairs_link: null,
     };
     case "not_installed": return {
-      adult: `${Thing} making isn't set up on this computer yet. An owner can add it in Settings, AI and media, AI and models.`,
+      adult: `${Thing} making isn't set up on this computer yet. An owner can add it in Settings, AI and media, ${kind === "video" ? "Videos" : kind === "image" ? "Pictures and styles" : "AI and models"}.`,
       teen: `${Thing} making isn't set up on this computer yet. Ask an owner to add it.`,
       child: `${things} aren't ready yet. Ask a grown-up.`,
       repairs_link: null,

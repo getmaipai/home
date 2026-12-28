@@ -46,7 +46,7 @@ describe("Codex routes", () => {
     expect((await signedIn(child())("/options")).status).toBe(403);
     setOutsideCredentialCheck(() => false);
     const res = await signedIn(owner())("/options"); expect(res.status).toBe(403);
-    expect(((await res.json()) as any).error).toContain("Settings, Accounts");
+    expect(((await res.json()) as any).error).toContain("Settings, Account, Connected accounts");
   }, 30_000);
   test("not signed in to Codex: the state says so with what to do", async () => {
     __setCodexOfferSourceForTests({ launch: () => replayLaunch("failure-signed-out"), cwd: mkdtempSync(join(tmpdir(), "codex-offer-")) });

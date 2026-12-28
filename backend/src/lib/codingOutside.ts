@@ -31,7 +31,7 @@ let policyCheck: OutsidePolicyCheck | null = null;
 export function setOutsidePolicyCheck(next: OutsidePolicyCheck | null): void { policyCheck = next; }
 export const outsidePolicyRefusal = (personId: string, worker: CodingWorker, mode?: string | null): string | null => (worker === "local" || !policyCheck ? null : policyCheck(personId, worker, mode));
 const NAME: Record<Exclude<CodingWorker, "local">, string> = { "claude-code": "Claude Code", codex: "Codex", "claude-api": "the Claude API" };
-export const outsideSetupLine = (worker: CodingWorker): string => fenceLine(worker) ?? `Not connected. Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Accounts: connect your own account first. Nothing is sent to it until you do.`;
+export const outsideSetupLine = (worker: CodingWorker): string => fenceLine(worker) ?? `Not connected. Set up ${NAME[worker as Exclude<CodingWorker, "local">] ?? "this agent"} in Settings, Account, Connected accounts: connect your own account first. Nothing is sent to it until you do.`;
 
 /** The adapter's last context-window reading for a session (`usage_update {used, size}`): memory only, shown as the context meter. */
 const meters = new Map<string, { used: number; size: number }>();
