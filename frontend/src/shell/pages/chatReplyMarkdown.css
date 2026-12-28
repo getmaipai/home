@@ -32,6 +32,14 @@ html[data-pro-look] [data-slot="chat-pane"] {
   --composer-compact-text-size: 0.875rem;
 }
 
+/* At phone width the composer is nearly as wide as the screen: a full pill
+   draws its focus border as an oval, so it takes the card radius there. */
+@media (max-width: 639px) {
+  html[data-pro-look] [data-slot="chat-pane"] {
+    --composer-compact-radius: var(--radius-card);
+  }
+}
+
 html.dark[data-pro-look] [data-slot="chat-pane"] {
   --shell-user-bubble: color-mix(in oklab, var(--foreground) 13%, var(--background));
 }
