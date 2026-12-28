@@ -23,7 +23,7 @@ import { __resetCodingTurnsForTests, queuedMessages, setCodingRuntime } from "@/
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import type { PersonRow } from "@/types";
-import { input, person, settled, startRig } from "../codingRig";
+import { input, person, settled, startRig, isVersionCheck, versionReply } from "../codingRig";
 
 const SAGE = "sage-marker-4417";
 const MARLOW = "marlow-marker-9052";
@@ -89,7 +89,7 @@ async function* play(i: ExecInput): AsyncGenerator<ExecChunk> {
   yield { exit: 0 };
 }
 function piSandbox(): ExecSandbox {
-  return { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => play(i) };
+  return { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => (isVersionCheck(i) ? versionReply() : play(i)) };
 }
 function usePi(): void {
   const sandbox = piSandbox();

@@ -13,6 +13,7 @@ import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import type { PersonRow } from "@/types";
 import { resetDb } from "../reset-db";
 import { TestClient } from "../client";
+import { isVersionCheck, versionReply } from "../codingRig";
 
 export const line = (v: unknown) => JSON.stringify(v) + "\n";
 export const blockedCommand = (command: string) => line({ type: "tool_execution_end", toolName: "bash", args: { command }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "bash", command })}` }] } });
@@ -28,6 +29,7 @@ export function scriptedSandbox(play: (round: Round, n: number) => string[]) {
   const sandbox: ExecSandbox = {
     start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined,
     exec: (i) => (async function* (): AsyncIterable<ExecChunk> {
+      if (isVersionCheck(i)) { yield* versionReply(); return; }
       if (isPiRound(i)) {
         const env = (i.env ?? {}) as Record<string, string>;
         const round: Round = { message: i.argv[4] ?? "", env, grants: (JSON.parse(env.MAIPAI_APPROVAL ?? "{}").grants ?? []) as Round["grants"] };

@@ -15,7 +15,7 @@ import { __setWorkspaceRootForTests, codingWorkspace, setSecretScanner } from "@
 import { setCodingRuntime, turnFinished } from "@/lib/codingTurns";
 import { createStackClient } from "@/lib/stack/client";
 import { TestClient } from "../client";
-import { owner, startRig } from "../codingRig";
+import { owner, startRig, isVersionCheck, versionResponse } from "../codingRig";
 import type { PersonRow } from "@/types";
 
 let rig: ReturnType<typeof startRig>; let root = "";
@@ -45,6 +45,7 @@ function fakeStack(opts: { pi: (sessionId: string) => string[]; numstat: () => s
     if (path.endsWith("/snapshots")) return json(201, { id: "snap-1", files: 0 });
     if (path.endsWith("/exec")) {
       const sessionId = decodeURIComponent(path.split("/")[4]!);
+      if (isVersionCheck(parsed)) return versionResponse();
       const out = parsed.argv[3] === "pi" ? opts.pi(sessionId).join("") : opts.numstat();
       return new Response(`${JSON.stringify({ stream: "stdout", text: out })}\n${JSON.stringify({ exit: 0 })}\n`, { status: 200, headers: { "content-type": "application/x-ndjson" } });
     }

@@ -6,7 +6,7 @@ import { getProjectNote } from "@/lib/codingProjectNotes";
 import { createCodingSession } from "@/lib/codingSessions";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
-import { owner, person, settled, startRig } from "./codingRig";
+import { owner, person, settled, startRig, isVersionCheck, versionReply } from "./codingRig";
 
 let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
@@ -18,7 +18,7 @@ function execSandbox(script: (i: ExecInput) => AsyncIterable<ExecChunk>) {
     start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
     snapshot: async () => ({ id: "snap-1", files: 2 }), restoreCheckpoint: async () => undefined,
     // The Changes read after a turn (codingChanges.ts) is not an agent run: it runs `sh`, so it is not recorded here.
-    exec: (i) => { if (i.argv[0] === "sh" && i.argv[3] !== "pi") return (async function* () { yield { exit: 1 }; })(); execs.push(i); return script(i); },
+    exec: (i) => { if (isVersionCheck(i)) return versionReply(); if (i.argv[0] === "sh" && i.argv[3] !== "pi") return (async function* () { yield { exit: 1 }; })(); execs.push(i); return script(i); },
   };
   return { sandbox, execs };
 }

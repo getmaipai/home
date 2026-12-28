@@ -12,7 +12,7 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { activeTurnOf, setCodingRuntime, turnFinished } from "@/lib/codingTurns";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import { TestClient } from "../client";
-import { ENV, settled, startRig } from "../codingRig";
+import { ENV, settled, startRig, isVersionCheck, versionReply } from "../codingRig";
 
 let calls0 = () => 0;
 let rig: ReturnType<typeof startRig>; let client: TestClient; let actor: { id: string };
@@ -25,7 +25,7 @@ const round = (events: string[], gate?: Promise<void>) => (async function* (): A
 async function fresh(play: (n: number, i: ExecInput) => string[], gate?: Promise<void> | Promise<void>[]) {
   rig = startRig();
   const calls: ExecInput[] = []; let rounds = 0; // only Pi rounds; the sandbox is also used for change counts and test runs after a turn
-  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (!i.env?.MAIPAI_APPROVAL) return round([]); calls.push(i); const n = rounds++; return round(play(n, i), Array.isArray(gate) ? gate[n] : n === 0 ? gate : undefined); } };
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (isVersionCheck(i)) return versionReply(); if (!i.env?.MAIPAI_APPROVAL) return round([]); calls.push(i); const n = rounds++; return round(play(n, i), Array.isArray(gate) ? gate[n] : n === 0 ? gate : undefined); } };
   setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => "http://127.0.0.1:1/v1", canMintKeys: () => true, sessionKey: async () => "session-secret" }), sandbox });
   client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });

@@ -16,7 +16,7 @@ import type { ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import { createHouseholdCompanion, householdCompanionFolder, setHouseholdCompanionAudience, setHouseholdCompanionStatus } from "@/lib/householdCompanions";
 import { __reloadPersonasForTests, DEFAULT_PERSONA, PERSONAS, resolvePersona, type Persona } from "@/lib/persona";
 import { getHouseholdSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
-import { input, owner, person, settled, startRig } from "./codingRig";
+import { input, owner, person, settled, startRig, isVersionCheck, versionReply } from "./codingRig";
 import type { PersonRow } from "@/types";
 
 let rig: ReturnType<typeof startRig> | null = null;
@@ -36,7 +36,7 @@ const base = { gatewayUrl: "http://192.0.2.1:3000/code/v1", key: "k", tier: "sta
 /** The system prompt the Pi driver hands one exec for this person (the env value Pi reads as --system-prompt). */
 async function promptFor(person: PersonRow): Promise<string> {
   const execs: ExecInput[] = [];
-  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { execs.push(i); return (async function* () { yield { exit: 0 }; })(); } };
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (isVersionCheck(i)) return versionReply(); execs.push(i); return (async function* () { yield { exit: 0 }; })(); } };
   const agent = createPiAgent({ sandbox, gatewayUrl: () => base.gatewayUrl, canMintKeys: () => true, sessionKey: async () => "k" });
   const s = createCodingSession(person, input({ mode: "plan" }));
   await agent.runTurn({ sessionId: s.id, turnId: "t", tier: "standard", message: "look", signal: new AbortController().signal, host: { emit: () => undefined, permit: async () => "deny" } });
@@ -135,7 +135,7 @@ describe("the household setting", () => {
     const sandbox: ExecSandbox = {
       start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
       snapshot: async () => ({ id: "snap-1", files: 0 }), restoreCheckpoint: async () => undefined,
-      exec: (i) => (async function* () { execs.push(i); if (round++ === 0) yield { stream: "stdout" as const, text: refused }; yield { exit: 0 }; })(),
+      exec: (i) => (async function* () { if (isVersionCheck(i)) { yield* versionReply(); return; } execs.push(i); if (round++ === 0) yield { stream: "stdout" as const, text: refused }; yield { exit: 0 }; })(),
     };
     setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => base.gatewayUrl, canMintKeys: () => true, sessionKey: async () => "k" }), sandbox });
     const a = owner(); pick(a, named().id);

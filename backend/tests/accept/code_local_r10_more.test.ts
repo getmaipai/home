@@ -15,7 +15,7 @@ import { setCodingRuntime, submitTurn, turnFinished, turnState } from "@/lib/cod
 import { idleWatched } from "@/lib/codingLocalWatch";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { fakeAgent } from "../codingFakes";
-import { input, owner, settled, startRig } from "../codingRig";
+import { input, owner, settled, startRig, versionResponse } from "../codingRig";
 
 let rig: ReturnType<typeof startRig>; let root = "";
 beforeEach(() => { rig = startRig(); root = mkdtempSync(join(tmpdir(), "code-r10-")); __setWorkspaceRootForTests(join(root, "coding")); __resetNetworkRepliesForTests(); });
@@ -55,8 +55,8 @@ describe("a stalled agent, through the session's own failure line", () => {
 });
 
 describe("a full work folder is its own failure, not 'the agent quit'", () => {
-  const stackWith = (exec: string) => createStackSandbox(() => ({ sandboxCall: async (method: string, path: string) => {
-    if (path.endsWith("/exec")) return new Response(exec, { status: 200 });
+  const stackWith = (exec: string) => createStackSandbox(() => ({ sandboxCall: async (method: string, path: string, init?: { body?: unknown }) => {
+    if (path.endsWith("/exec")) return String(JSON.stringify(init)).includes("--version") ? versionResponse() : new Response(exec, { status: 200 });
     if (path.endsWith("/snapshots")) return new Response(JSON.stringify({ id: "snap-1", files: 0 }), { status: 201 });
     if (method === "GET") return new Response("{}", { status: 404 });
     if (method === "POST" && path === "/stack/v1/sandboxes") return new Response('{"state":"running","network":{"policy":"none","state":"enforced","hosts":[]}}', { status: 201 });

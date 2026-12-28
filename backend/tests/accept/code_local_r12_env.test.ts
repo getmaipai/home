@@ -22,7 +22,7 @@ import { grantAccess } from "@/lib/computerAccess";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { HUB_ENV } from "../../../helper/src/agent";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
-import { input, owner, person, startRig } from "../codingRig";
+import { input, owner, person, startRig, isVersionCheck, versionReply } from "../codingRig";
 
 const GATEWAY = "http://192.0.2.1:3000/code/v1";
 /** The decoy login and provider setup of whoever runs Home. The value says what it is, so a leak names itself. */
@@ -56,7 +56,7 @@ const say = (text: string) => out({ type: "message_update", assistantMessageEven
 
 async function oneRound(): Promise<{ call: ExecInput; sessionId: string; personId: string }> {
   const calls: ExecInput[] = [];
-  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "s", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { calls.push(i); return (async function* () { yield say("done"); yield { exit: 0 } as ExecChunk; })(); } };
+  const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "s", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => { if (isVersionCheck(i)) return versionReply(); calls.push(i); return (async function* () { yield say("done"); yield { exit: 0 } as ExecChunk; })(); } };
   setCodingRuntime({ agent: createPiAgent({ sandbox, gatewayUrl: () => GATEWAY, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) }), sandbox });
   const who = owner(); const s = createCodingSession(who, input({ mode: "auto_edit", confirm: "allow" }));
   await turnFinished(submitTurn(who, s.id, "go").turn_id);
@@ -152,6 +152,7 @@ describe("4. the real pinned Pi answers through the hub gateway and nowhere else
     const piBinDir = resolve("../node_modules/.bun/@earendil-works+pi-coding-agent@1.6.0+637dcc1192f1054b/node_modules/.bin");
     let diagnostics = ""; let childEnvSeen: Record<string, string> = {};
     const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "s", files: 0 }), restoreCheckpoint: async () => undefined, exec: (i) => (async function* () {
+      if (isVersionCheck(i)) { yield* versionReply(); return; }
       const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
       // What an inheriting parent would hand down: Home's decoys and a login home with a Pi config in it, then the round's own variables on top. Pi's own folders move into the temp root.
       const env = { ...process.env, ...i.env, HOME: decoyHome, PI_CODING_AGENT_DIR: join(root, "agent"), PI_SESSION_DIR: join(root, "sessions"),

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { db } from "@/db";
 import { sessions } from "@/db/schema";
 import { __resetBridgeForTests, pendingRequestsFor } from "@/lib/codingBridge";
-import { CODE_AGENT_MANIFEST, createPiAgent } from "@/lib/codingPi";
+import { createPiAgent } from "@/lib/codingPi";
 import { createStackSandbox } from "@/lib/codingSandbox";
 import { __setWorkspaceRootForTests } from "@/lib/codingShare";
 import { listCodingMessages } from "@/lib/codingTranscript";
@@ -17,7 +17,7 @@ import { settleSessionsAtStartup } from "@/lib/codingSessions";
 import { __resetCodingTurnsForTests, __setSessionCapForTests, codingQueueProvider, destroySandboxForPurge, setCodingRuntime, turnFinished, turnState } from "@/lib/codingTurns";
 import { createStackClient } from "@/lib/stack/client";
 import { TestClient } from "../client";
-import { owner, person, settled, startRig } from "../codingRig";
+import { owner, person, settled, startRig, isVersionCheck, versionResponse } from "../codingRig";
 import type { PersonRow } from "@/types";
 
 let rig: ReturnType<typeof startRig>; let root = "";
@@ -51,8 +51,7 @@ function fakeStack(opts: { rounds: Round[]; deleteStatus?: number }) {
     if (path.endsWith("/stop")) return json(200, { ok: true });
     if (path.endsWith("/exec")) {
       const sessionId = decodeURIComponent(path.split("/")[4]!);
-      // The once-per-run version check comes first and must name the Pi this Home ships (agent_unverified otherwise).
-      if (parsed.argv.join(" ") === "pi --version") return new Response(`${JSON.stringify({ stream: "stdout", text: `${CODE_AGENT_MANIFEST.pi}\n` })}\n${JSON.stringify({ exit: 0 })}\n`, { status: 200 });
+      if (isVersionCheck(parsed)) return versionResponse();
       if (parsed.argv[3] !== "pi") return new Response(`${JSON.stringify({ exit: 0 })}\n`, { status: 200 }); // Home's own Changes read
       const round = rounds.shift() ?? { lines: [], hang: true };
       const exec: Exec = { sessionId, aborted: false, cancelled: false, sawAbortEvent: false }; execs.push(exec);

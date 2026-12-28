@@ -1,4 +1,5 @@
 // R8: the context meter from Pi's own usage, and compaction with Pi's own compaction as an ordinary queued round.
+import { isVersionCheck, versionReply } from "../codingRig";
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -100,6 +101,7 @@ describe("R8 real Pi compaction", () => {
     const real: ExecSandbox = {
       start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "snap", files: 0 }), restoreCheckpoint: async () => undefined,
       exec: (i: ExecInput) => (async function* (): AsyncIterable<ExecChunk> {
+        if (isVersionCheck(i)) { yield* versionReply(); return; }
         if (!isPiRound(i)) { yield { exit: 0 }; return; }
         const argv = [...i.argv]; argv[2] = argv[2]!.replaceAll("/opt/maipai-code", packageDir);
         const env = { ...process.env, ...i.env, PI_CODING_AGENT_DIR: join(root, "agent"), PI_SESSION_DIR: join(root, "sessions"), PI_TODO_EXTENSION: (i.env!.PI_TODO_EXTENSION ?? "").replaceAll("/opt/maipai-code", packageDir), PATH: `${piBinDir}:${process.env.PATH}` };

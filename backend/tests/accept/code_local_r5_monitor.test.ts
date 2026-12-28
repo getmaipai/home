@@ -18,7 +18,7 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { __resetCodingTurnsForTests, __setSessionCapForTests, RESUME_MESSAGE, setCodingRuntime, turnFinished, turnState } from "@/lib/codingTurns";
 import { createStackClient } from "@/lib/stack/client";
 import { TestClient } from "../client";
-import { owner, person, settled, startRig } from "../codingRig";
+import { owner, person, settled, startRig, isVersionCheck, versionResponse } from "../codingRig";
 import type { PersonRow } from "@/types";
 
 let rig: ReturnType<typeof startRig>; let root = "";
@@ -49,6 +49,7 @@ function fakeStack(rounds: Round[]) {
     if (path.endsWith("/snapshots")) return json(201, { id: "snap-1", files: 0 });
     if (path.endsWith("/exec")) {
       const sessionId = decodeURIComponent(path.split("/")[4]!);
+      if (isVersionCheck(parsed)) return versionResponse();
       if (parsed.argv[3] !== "pi") return new Response(`${JSON.stringify({ exit: 0 })}\n`, { status: 200 });
       const round = queue.shift() ?? { lines: [], hang: true };
       const exec: Exec = { sessionId, message: String(parsed.argv[4] ?? ""), cancelled: false }; execs.push(exec);

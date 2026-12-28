@@ -6,7 +6,7 @@ import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { createPiAgent } from "@/lib/codingPi";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
-import { input, owner, startRig } from "./codingRig";
+import { input, owner, startRig, isVersionCheck, versionReply } from "./codingRig";
 
 let rig: ReturnType<typeof startRig>;
 afterEach(() => rig?.restore());
@@ -31,7 +31,7 @@ function sandboxWith(numstat: () => string): ExecSandbox {
   return {
     start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
     snapshot: async () => ({ id: "snap-1", files: 0 }), restoreCheckpoint: async () => undefined,
-    exec: (i: ExecInput) => (i.argv[0] === "sh" && i.argv[3] !== "pi" ? play([{ stream: "stdout", text: numstat() }, { exit: 0 }]) : play([{ stream: "stdout", text: JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "Done." } }) + "\n" }, { exit: 0 }])),
+    exec: (i: ExecInput) => (isVersionCheck(i) ? versionReply() : i.argv[0] === "sh" && i.argv[3] !== "pi" ? play([{ stream: "stdout", text: numstat() }, { exit: 0 }]) : play([{ stream: "stdout", text: JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "Done." } }) + "\n" }, { exit: 0 }])),
   };
 }
 const deps = (sandbox: ExecSandbox) => ({ sandbox, gatewayUrl: () => "http://192.0.2.1:3000/code/v1", canMintKeys: () => true, sessionKey: async () => "k" });
