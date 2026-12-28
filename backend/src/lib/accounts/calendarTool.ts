@@ -25,6 +25,10 @@ import { isBlocked, markBlocked, withFix } from "./toolFix";
 import { accountState, notConnectedWords } from "./integrationReady";
 import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
 import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
+import { getPersonSettingValue } from "@/lib/settings";
+import { holidayEvents, type HolidayKind } from "./calendarExtras";
+import { openContactsSessionFor } from "./sessions";
+import type { ContactsSession, ContactBirthday } from "./contactsSession";
 
 /** The tool id the model calls and the audit row names. */
 export const CALENDAR_TOOL_ID = "calendar";
@@ -48,6 +52,29 @@ const NO_RSVP_SENTENCE = "That calendar cannot reply to invitations.";
 /** Open slots per answer, keeping one answer short. */
 const FREE_SLOT_LIMIT = 30;
 
+/** The day this birthday falls on inside the window, or null. The card's birth year is never the event year. */
+function birthdayDate(birthday: ContactBirthday, from: string, to: string): string | null {
+  const match = /^(?:\d{4}-)?(\d{2})-(\d{2})$/.exec(birthday.date);
+  if (!match) return null;
+  const month = Number(match[1]); const day = Number(match[2]);
+  // 2000 is a leap year, so this rejects impossible dates and keeps Feb 29.
+  const check = new Date(Date.UTC(2000, month - 1, day));
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+  for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year += 1) {
+    // In a year without Feb 29 the birthday is listed on Feb 28.
+    const leap = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;
+    const date = `${year}-${match[1]}-${month === 2 && day === 29 && !leap ? "28" : match[2]}`;
+    if (date >= from && date <= to) return date;
+  }
+  return null;
+}
+
+function birthdayEvent(name: string, date: string): CalendarEvent {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return { id: "", calendar: "contacts", title: `${name} birthday`, start: date, end: next.toISOString().slice(0, 10), allDay: true, readOnly: true };
+}
+
 /** What a caller may replace: the calendar session, the write runner, the audit writer, the role setting, the account lookup. */
 export type CalendarToolDeps = {
   openSession?: (creds: CalendarCreds, account: LinkedAccountWire) => Promise<CalendarSession>;
@@ -56,6 +83,7 @@ export type CalendarToolDeps = {
   roleAllowed?: (role: string) => boolean | undefined;
   hasAccount?: (personId: string) => boolean;
   accounts?: () => LinkedAccountWire[];
+  openContacts?: (account: LinkedAccountWire) => Promise<ContactsSession>;
   mode?: BrakeMode;
   context?: readonly { source: string }[];
   conversationTaint?: RunTaint;
@@ -373,20 +401,42 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         nextDay.setDate(nextDay.getDate() + 1);
         const endDay = isoDay(nextDay);
         const found = (await session.list({ from: isoLocalMidnight(from), to: isoLocalMidnight(endDay) })).slice(0, EVENT_LIMIT);
+        let extras: CalendarEvent[] = [];
+        const pref = getPersonSettingValue(actor as PersonRow, "calendar.holidays");
+        if (typeof pref === "string" && pref.trim()) {
+          try {
+            const cfg = JSON.parse(pref) as { country?: string; subdivision?: string; kinds?: HolidayKind[] };
+            if (typeof cfg.country === "string" && Array.isArray(cfg.kinds)) extras = holidayEvents({ country: cfg.country, ...(cfg.subdivision ? { subdivision: cfg.subdivision } : {}), kinds: cfg.kinds, from, to });
+          } catch { /* An invalid preference leaves the connected calendar answer intact. */ }
+        }
+        const birthdays: CalendarEvent[] = [];
+        const contactsAccounts = owned.filter((item) => item.status === "active" && item.verbs.includes("contacts_read"));
+        for (const contactsAccount of contactsAccounts) {
+          let contacts: ContactsSession | undefined;
+          try {
+            contacts = await (deps.openContacts ?? ((acct) => openContactsSessionFor(actor, acct, "contacts_read")))(contactsAccount);
+            for (const birthday of await contacts.birthdays?.() ?? []) {
+              const date = birthdayDate(birthday, from, to);
+              if (date) birthdays.push(birthdayEvent(birthday.name, date));
+            }
+          } catch { /* A contacts outage never fails the calendar answer. */ }
+          finally { await contacts?.close().catch(() => {}); }
+        }
+        const combined = [...found, ...extras, ...birthdays].slice(0, EVENT_LIMIT);
         // Every fresh list replaces the short-id map, so stale ids can never aim at an old event.
         const fresh = new Map<string, CalendarEvent>();
-        for (const [index, event] of found.entries()) fresh.set(`e${index + 1}`, event);
+        for (const [index, event] of combined.entries()) fresh.set(`e${index + 1}`, event);
         eventMaps.set(sharedKeyFor(run), fresh);
         // Both taint bits come set from the account source alone; stored conversation taint is OR-ed in unchanged.
         const taint = runTaint([{ source: "account" }], deps.conversationTaint);
-        if (found.length === 0) return done(success(callId, "Nothing scheduled in that time.", safeAction, { rows: [], taint }), true, 0);
+        if (combined.length === 0) return done(success(callId, "Nothing scheduled in that time.", safeAction, { rows: [], taint }), true, 0);
         const requestedTitle = input.title?.trim();
-        const titleCandidates = requestedTitle ? found.flatMap((event) => {
+        const titleCandidates = requestedTitle ? combined.flatMap((event) => {
           const wanted = fuzzyWords(requestedTitle); const available = fuzzyWords(event.title);
           const corrections = wanted.flatMap((word) => { if (available.includes(word)) return []; const value = available.find((candidate) => fuzzyWordMatch(word, candidate)); return value ? [`${word} → ${value}`] : ["!"]; });
           return wanted.length && !corrections.includes("!") ? [{ event, corrections }] : [];
         }) : [];
-        const lines = found.map((event, index) => [
+        const lines = combined.map((event, index) => [
           `e${index + 1}`,
           span(event.start, event.end),
           cell(redactor, event.title),
@@ -395,12 +445,12 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         ].join(" | "));
         // Data rows reach the prompt as JSON, so title and location go through the redactor here too;
         // the short-id map keeps the real events for later actions.
-        const dataRows = found.map((event) => {
+        const dataRows = combined.map((event) => {
           const row: CalendarEvent = { ...event, title: cell(redactor, event.title) };
           if (event.location !== undefined) row.location = cell(redactor, event.location);
           return row;
         });
-        return done(success(callId, lines.join("\n"), safeAction, { rows: dataRows, taint }), true, found.length);
+        return done(success(callId, lines.join("\n"), safeAction, { rows: dataRows, taint }), true, combined.length);
       }
 
       // ACTION-UNDO-03 part B: "undo that" reverses this person's newest undoable calendar journal entry. It runs

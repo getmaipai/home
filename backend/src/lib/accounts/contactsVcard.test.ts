@@ -6,6 +6,7 @@ import {
   buildVcard,
   parseContactCard,
 } from "./contactsVcard";
+import { parseVCard } from "./contactsDav";
 
 /** Apple-style export: itemN property groups, a folded NOTE with an escaped
  * comma and an escaped newline, two TELs with types, a multipart ORG,
@@ -61,6 +62,13 @@ test("parseContactCard reads an Apple-style card", () => {
   expect(card.categories).toEqual(["team, alpha", "vip"]);
   expect(card.kind).toBe("individual");
   expect(card.members).toEqual([]);
+});
+
+test("the contacts reader extracts full and iCloud yearless BDAY values", () => {
+  const full = parseVCard("BEGIN:VCARD\nFN:Alex Example\nEMAIL:a@example.com\nBDAY:1984-07-09\nEND:VCARD");
+  const yearless = parseVCard("BEGIN:VCARD\nFN:Sam Example\nEMAIL:s@example.com\nBDAY;VALUE=date:--12-31\nEND:VCARD");
+  expect(full?.birthday).toBe("1984-07-09");
+  expect(yearless?.birthday).toBe("12-31");
 });
 
 test("applyPatch with note only keeps PHOTO and the emails byte for byte", () => {

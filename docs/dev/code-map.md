@@ -626,6 +626,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/calWrite.ts` | calendarEffect, decideCalendarWrite, decideCalendarRsvp, performCalendarRsvp, performCalendarWrite, undoCalendar |
 | `backend/src/lib/accounts/caldav.ts` | ICLOUD_CALDAV_PRESET, isReadOnly, expandEvents, classifyError, toCalendarError, buildEventIcs |
 | `backend/src/lib/accounts/calendarClash.ts` | calendarClashChecks |
+| `backend/src/lib/accounts/calendarExtras.ts` | birthdayEvents, holidayEvents |
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
 | `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, calendarAllowed, calendarToolSpec |
 | `backend/src/lib/accounts/changeJournal.ts` | journalRetentionDays, JournalError, withJournal, readJournalEntry, undoJournalEntry, listJournal |

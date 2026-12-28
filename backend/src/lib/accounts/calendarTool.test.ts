@@ -8,12 +8,13 @@ import { linkedAccounts, memoryRecords, people } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { CalendarError, type CalendarEvent, type CalendarEventInput, type CalendarEventPatch, type CalendarEventRef, type CalendarInfo, type CalendarSession, type CalendarUndo } from "./calendarSession";
-import { linkAccount } from "./store";
+import { linkAccount, listAccounts } from "./store";
 import { resetDb } from "../../../tests/reset-db";
 import {
   CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, __resetParkedForTests, calendarAllowed, calendarBudgetFor, calendarStubOutcome, calendarToolSpec, runCalendarTool,
 } from "./calendarTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
+import { holidayEvents } from "./calendarExtras";
 
 const CANARY = "canary-pw-7f3a91";
 
@@ -45,7 +46,7 @@ function person(role: string): { id: string; role: string } {
   return { id, role };
 }
 
-function link(personId: string, over: { verbs?: ("calendar_read" | "calendar_write")[] } = {}) {
+function link(personId: string, over: { verbs?: ("calendar_read" | "calendar_write" | "contacts_read")[] } = {}) {
   return linkAccount(personId, {
     provider: "caldav.example.com", account: "sage@example.com", label: "Calendar", auth: "password",
     verbs: over.verbs ?? ["calendar_read", "calendar_write"], secret: CANARY, provenance: "Linked in Settings",
@@ -101,6 +102,13 @@ const audits: Array<Record<string, unknown>> = [];
 const textOf = (outcome: ToolExecutionOutcome): string => outcome.result?.reply?.text ?? "";
 const logs: string[] = [];
 const native = { log: console.log, error: console.error, warn: console.warn };
+
+test("holidayEvents makes local all-day public and bank holidays, and skips unsupported market data", () => {
+  const rows = holidayEvents({ country: "US", subdivision: "CA", kinds: ["public", "bank", "market"], from: "2026-01-01", to: "2026-01-02" });
+  expect(rows.some((row) => row.title.includes("New Year") && row.allDay)).toBe(true);
+  expect(rows.every((row) => row.start.length === 10 && row.end.length === 10)).toBe(true);
+  expect(rows.some((row) => row.title.toLowerCase().includes("market"))).toBe(false);
+});
 
 beforeEach(() => {
   db.delete(linkedAccounts).run();
@@ -222,6 +230,27 @@ test("every date the model sees carries its local weekday", async () => {
   expect(rsvpAsk.parked?.prompt).toContain("Wed 2026-12-09 18:00-22:00");
 });
 
+test("calendar list adds birthdays from only the actor's active contacts_read account as all-day rows", async () => {
+  const p = person("owner");
+  link(p.id);
+  const other = person("owner");
+  link(other.id, { verbs: ["contacts_read"] });
+  link(p.id, { verbs: ["contacts_read"] });
+  const called: string[] = [];
+  const result = await invoke({ actor: p, args: { action: "list", from: "2026-12-08", to: "2026-12-10" }, deps: {
+    openSession: async () => fakeSession({ events: [] }).session,
+    accounts: () => listAccounts(p.id),
+    openContacts: async (account: { id: string }) => {
+      called.push(account.id);
+      return { birthdays: async () => [{ name: "Ada Lovelace", date: "2026-12-09" }], close: async () => {} };
+    },
+    audit: (row: unknown) => { audits.push(row as Record<string, unknown>); },
+  } as never }).promise;
+  const rows = result.outcome.result?.data as { rows: CalendarEvent[] };
+  expect(called).toHaveLength(1);
+  expect(rows.rows).toContainEqual(expect.objectContaining({ title: "Ada Lovelace birthday", start: "2026-12-09", end: "2026-12-10", allDay: true }));
+});
+
 test("list ends the window at local midnight of the next calendar day across a fall-back clock change", async () => {
   const p = person("owner");
   link(p.id);
@@ -332,4 +361,23 @@ test("a remove in the next turn finds the event: the short ids of a list outlive
   expect(next.parked?.prompt).toContain("Topic 1");
   const other = await invoke({ actor: p, args: { action: "remove", id: "e1" }, callId: "call-10", run: { conversationId: "conv-ids-2" }, fake }).promise;
   expect(other.outcome.userMessage).toBe("I do not have that event. List the calendar again first.");
+});
+
+test("birthdays use the listed window's year, not the birth year, across new year and on Feb 29", async () => {
+  const p = person("owner");
+  link(p.id);
+  link(p.id, { verbs: ["contacts_read"] });
+  const listed = async (from: string, to: string) => {
+    const result = await invoke({ actor: p, args: { action: "list", from, to }, deps: {
+      openSession: async () => fakeSession({ events: [] }).session,
+      accounts: () => listAccounts(p.id),
+      openContacts: async () => ({ close: async () => {}, birthdays: async () => [
+        { name: "Full", date: "1984-12-25" }, { name: "January", date: "01-05" }, { name: "Leap", date: "2000-02-29" },
+      ] }),
+    } as never }).promise;
+    return (result.outcome.result?.data as { rows: CalendarEvent[] }).rows.map((row) => `${row.title} ${row.start}`);
+  };
+  expect(await listed("2026-12-20", "2027-01-10")).toEqual(["Full birthday 2026-12-25", "January birthday 2027-01-05"]);
+  expect(await listed("2027-02-20", "2027-03-05")).toEqual(["Leap birthday 2027-02-28"]);
+  expect(await listed("2028-02-20", "2028-03-05")).toEqual(["Leap birthday 2028-02-29"]);
 });

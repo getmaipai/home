@@ -727,3 +727,11 @@ describe("contacts resolve", () => {
     }
   });
 });
+
+test("a card with a birthday and no email still gives its birthday, and find still skips it", async () => {
+  const session = await openCarddavSession(CREDS, PRESET, {
+    createClient: fakeDavClient({ cardsByBook: { [BOOK.url]: [vcard(["FN:Nova", "BDAY:2015-03-09"])] } }, []),
+  });
+  expect(await session.birthdays!()).toEqual([{ name: "Nova", date: "2015-03-09" }]);
+  expect(await session.find("Nova")).toEqual([]);
+});

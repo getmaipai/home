@@ -24,9 +24,12 @@ export interface ContactRow {
   org?: string;
 }
 
+export interface ContactBirthday { name: string; date: string }
+
 export interface ContactsSession {
   /** At most CONTACTS_FIND_MAX raw matches for a name; an empty query returns []. */
   find(name: string): Promise<ContactRow[]>;
+  birthdays?(): Promise<ContactBirthday[]>;
   close(): Promise<void>;
 }
 

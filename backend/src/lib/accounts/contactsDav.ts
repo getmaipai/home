@@ -8,6 +8,7 @@ import { DAVClient } from "tsdav";
 
 import {
   CONTACTS_FIND_MAX,
+  type ContactBirthday,
   ContactRow,
   ContactsError,
   ContactsFailureKind,
@@ -45,6 +46,7 @@ export interface ParsedVCard {
   name: string;
   emails: string[];
   org?: string;
+  birthday?: string;
 }
 
 /** Split raw vCard text into unfolded property lines (RFC 6350 folding: a line
@@ -86,11 +88,12 @@ function nameFromN(value: string): string {
 }
 
 /** Plain vCard reader: FN (falling back to N), every EMAIL value, ORG's first part.
- * NOTE, URL, X- and every other property are ignored. Null when there is no name or no email. */
+ * NOTE, URL, X- and every other property are ignored. Null when there is no name, or neither an email nor a birthday. */
 export function parseVCard(text: string): ParsedVCard | null {
   let fn = "";
   let n = "";
   let org = "";
+  let birthday = "";
   const emails: string[] = [];
   for (const line of unfoldLines(text)) {
     const prop = parseLine(line);
@@ -104,11 +107,14 @@ export function parseVCard(text: string): ParsedVCard | null {
     } else if (prop.name === "ORG") {
       const [first = ""] = prop.value.split(";");
       if (!org) org = first.trim();
+    } else if (prop.name === "BDAY" && !birthday) {
+      const match = /^(?:(\d{4})-?)?(?:--)?(\d{2})-?(\d{2})$/.exec(prop.value);
+      if (match) birthday = `${match[1] ? `${match[1]}-` : ""}${match[2]}-${match[3]}`;
     }
   }
   const name = fn || nameFromN(n);
-  if (!name || emails.length === 0) return null;
-  return { name, emails, ...(org ? { org } : {}) };
+  if (!name || (emails.length === 0 && !birthday)) return null;
+  return { name, emails, ...(org ? { org } : {}), ...(birthday ? { birthday } : {}) };
 }
 
 function dataToText(data: unknown): string | undefined {
@@ -237,6 +243,25 @@ export function openCarddavSession(
     };
 
     const session: ContactsSession = {
+      async birthdays(): Promise<ContactBirthday[]> {
+        try {
+          await ensureLogin();
+          const books = await client.fetchAddressBooks();
+          const rows: ContactBirthday[] = [];
+          let parsed = 0;
+          for (const book of books) {
+            if (parsed >= MAX_PARSED_CARDS) break;
+            for (const card of await client.fetchVCards({ addressBook: { url: book.url } })) {
+              if (parsed++ >= MAX_PARSED_CARDS) break;
+              const text = dataToText(card.data);
+              if (text === undefined) continue;
+              const row = parseVCard(text);
+              if (row?.birthday) rows.push({ name: row.name, date: row.birthday });
+            }
+          }
+          return rows;
+        } catch (err) { throw toContactsError(err); }
+      },
       async find(name: string): Promise<ContactRow[]> {
         try {
           if (!name.trim()) return [];
@@ -253,7 +278,7 @@ export function openCarddavSession(
               const text = dataToText(card.data);
               if (text === undefined) continue;
               const card_ = parseVCard(text);
-              if (!card_ || !matchesName(name, card_.name)) continue;
+              if (!card_ || card_.emails.length === 0 || !matchesName(name, card_.name)) continue;
               rows.push({
                 id: "",
                 name: card_.name,
