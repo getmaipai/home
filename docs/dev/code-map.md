@@ -617,7 +617,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 
 | File | Exported names |
 |---|---|
-| `backend/src/lib/access.ts` | isOwnerOrAdmin, COMPANION_BAND_LINE, canMakeCompanion, canHaveTemporaryChat, mayUseClipVoices, rolesById |
+| `backend/src/lib/access.ts` | isOwnerOrAdmin, COMPANION_BAND_LINE, canMakeCompanion, canHaveTemporaryChat, mayUseClipVoices, mayAskWhereThings |
 | `backend/src/lib/accessView.ts` | personAccessView |
 | `backend/src/lib/accounts/accountFailure.ts` | reportAccountFailure |
 | `backend/src/lib/accounts/briefQuiet.ts` | BRIEF_TOOLS, parseBriefOutput, needsYouLines, scrubNote, replyOffers, deliverBrief |
@@ -1918,7 +1918,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotDemoMode.ts` | parseDemoCommand, demoModeOn, setDemoMode, noteRobotActivity, runDemoCommand, __resetDemoModeForTests |
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
 | `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, stillNameable, __setFaceModelForTests |
-| `backend/src/lib/robotGeometry.ts` | rememberGeometry, geometryOf, __resetRobotGeometryForTests |
+| `backend/src/lib/robotGeometry.ts` | DEFAULT_ROBOT_GEOMETRY, rememberGeometry, geometryOf, __resetRobotGeometryForTests |
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |
 | `backend/src/lib/robotHoldingLine.ts` | HOLDING_LINE_MS, HOLDING_LINE_MODEL_MS, HOLDING_LINE_POOLS, holdingSystemPrompt, fixedHoldingLine, acceptableHoldingLine |
