@@ -169,3 +169,27 @@ describe("which budget", () => {
     expect(miss.parked?.prompt).toContain("It counts against no budget.");
   });
 });
+
+describe("expenses over a range", () => {
+  test("since and until bound the list, the total covers the whole period, and a cut list says so", async () => {
+    on();
+    const adult = person();
+    for (let n = 1; n <= 25; n++) addExpense(adult.id, { category: "Fun", amountCents: 100, spentOn: `2026-03-${String(n).padStart(2, "0")}` });
+    addExpense(adult.id, { category: "Fun", amountCents: 5000, spentOn: "2026-04-02" });
+    const march = said(await run(adult, { action: "expenses", since: "2026-03-01", until: "2026-03-31" }));
+    expect(march).toContain("Total $25.00 from 25 expenses, 2026-03-01 to 2026-03-31.");
+    expect(march).toContain("Showing 20 of 25.");
+    expect(march).not.toContain("$50.00");
+    const two = said(await run(adult, { action: "expenses", since: "2026-03-24", until: "2026-03-25" }));
+    expect(two).toContain("Total $2.00 from 2 expenses");
+    expect(two).not.toContain("Showing");
+  });
+
+  test("a range that is not real days is refused", async () => {
+    on();
+    const adult = person();
+    for (const range of [{ since: "2026-02-30" }, { since: "2026-03-02", until: "2026-03-01" }]) {
+      expect((await run(adult, { action: "expenses", ...range })).outcome.status).toBe("rejected");
+    }
+  });
+});

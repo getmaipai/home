@@ -25,6 +25,8 @@ const Args = z.object({
   category: z.string().trim().min(1).max(40).optional(),
   note: z.string().trim().max(120).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).strict();
 
 export function moneyToolSpec(input?: { actor: { id: string } }): ToolSpec {
@@ -39,6 +41,8 @@ export function moneyToolSpec(input?: { actor: { id: string } }): ToolSpec {
       category: { type: "string", maxLength: 40 },
       note: { type: "string", maxLength: 120 },
       date: { type: "string", maxLength: 10, description: "YYYY-MM-DD, default today" },
+      since: { type: "string", maxLength: 10, description: "first day of the range for expenses, YYYY-MM-DD" },
+      until: { type: "string", maxLength: 10, description: "last day of the range for expenses, YYYY-MM-DD" },
     }, additionalProperties: false },
   };
 }
@@ -96,8 +100,15 @@ export async function runMoneyTool(input: HouseholdRunInput, now = new Date()): 
     return ok(lines.length === 0 ? "No budgets or spending yet this month." : lines.join("\n"), rows, rows.length);
   }
   if (args.action === "expenses") {
-    const found = listExpenses(personId).slice(0, ROWS);
-    const text = found.length === 0 ? "No expenses logged yet." : found.map((row) => `${row.spentOn} ${money(row.amountCents)} ${householdCell(row.category, 40)}${row.note ? ` (${householdCell(row.note, 120)})` : ""}`).join("\n");
+    const { since, until } = args;
+    if ([since, until].some((day) => day !== undefined && !realDay(day)) || (since !== undefined && until !== undefined && since > until)) return refuse("Those dates were not a valid range. Say the first and last day you mean.", "bad_arguments");
+    const all = listExpenses(personId, since, until);
+    const found = all.slice(0, ROWS);
+    const period = since !== undefined && until !== undefined ? `, ${since} to ${until}` : since !== undefined ? `, since ${since}` : until !== undefined ? `, up to ${until}` : "";
+    const summary = [`Total ${money(all.reduce((sum, row) => sum + row.amountCents, 0))} from ${all.length} ${all.length === 1 ? "expense" : "expenses"}${period}.`, ...(all.length > found.length ? [`Showing ${found.length} of ${all.length}.`] : [])];
+    const lines = found.map((row) => `${row.spentOn} ${money(row.amountCents)} ${householdCell(row.category, 40)}${row.note ? ` (${householdCell(row.note, 120)})` : ""}`);
+    const empty = period ? "No expenses logged in that period." : "No expenses logged yet.";
+    const text = found.length === 0 ? empty : [...summary, ...lines].join("\n");
     return ok(text, found.map((row) => ({ date: row.spentOn, amount: row.amountCents / 100, category: row.category })), found.length);
   }
 
