@@ -122,7 +122,10 @@ const TRANSPORT_FAILURE_KINDS = new Set(["unreachable", "offline", "not_configur
 // idle second look (hindsight, on the chat model) takes it. It never retries forever unseen.
 const SLOW_FAILURE_KINDS = new Set(["timeout", "stalled"]);
 const MAX_SLOW_ATTEMPTS = 12;
-const MAX_FACTS_PER_TURN = 12;
+const MAX_FACTS_PER_TURN = 4;
+// SAVE-BAR: the model says what each candidate is; only these two kinds are saved. No word list decides it.
+const SAVED_WORTH = ["lasting", "standing_rule"] as const;
+const WORTH_VALUES = [...SAVED_WORTH, "command", "task_detail", "date", "question"] as const;
 // One core-job tick processes a bounded batch, not the whole backlog at
 // once - the same "amortize over ticks, never monopolize the model"
 // discipline legacy's own consolidate.ts used (MAX_MERGES_PER_RUN).
@@ -243,6 +246,7 @@ export const EXTRACTION_SCHEMA = {
           properties: {
             text: { type: "string" },
             quote: { type: "string", maxLength: 300 },
+            worth: { type: "string", enum: WORTH_VALUES as unknown as string[] },
             category: { type: "string", enum: CATEGORY_VALUES as unknown as string[] },
             scope: { type: "string", enum: ["person", "household"] },
             sensitive: { type: "boolean" },
@@ -274,7 +278,7 @@ export const EXTRACTION_SCHEMA = {
               required: ["type", "name", "stated"],
             },
           },
-          required: ["text", "quote", "category", "scope", "importance", "robot_memory", "sensitive", "offer_withheld"],
+          required: ["worth", "text", "quote", "category", "scope", "importance", "robot_memory", "sensitive", "offer_withheld"],
         },
       },
     },
@@ -399,6 +403,15 @@ WHAT COUNTS:
 - A health fact (a medication, allergy or condition): write the kind in the text so it can be found later, for example "${speakerName} takes lisinopril, a blood pressure medication, 20mg every morning" or "${speakerName} has a penicillin allergy".
 - An instruction about how this assistant should behave for ${speakerName} ("stop saying that", "keep spoken replies short", "check the weather when I say it is cold", "don't call me buddy"): category "instruction", written as a standing rule in the third person ("${speakerName} wants spoken replies kept short"), importance 0.8.
 - An explicit "make a note that ...", "remember that ..." or "keep in mind ..." is always a fact; never drop it.
+
+THE SAVE BAR: save little. Most exchanges hold nothing worth keeping. Set "worth" on every candidate, judging by what the person meant:
+- "lasting": still true and useful about them weeks from now.
+- "standing_rule": how this assistant should behave from now on, every time.
+- "command": something they told the assistant to do this once.
+- "task_detail": a detail that only matters to the job at hand (the wording, values or settings of this one request).
+- "date": only a day or a time, with nothing lasting about a person, place or event of theirs.
+- "question": something they asked, not something they stated.
+Only "lasting" and "standing_rule" are kept, so leave the rest out. An explicit "remember that ..." or "make a note ..." is "lasting".
 
 WHAT NEVER COUNTS: a one-off question or lookup; a passing mood ("I'm tired today"); trivia about the world that says nothing about ${speakerName}; small talk ("${speakerName} said hi"); a password, key or token (the household keeps those in Credentials); anything only the Assistant said.
 
@@ -1313,7 +1326,12 @@ async function extractFacts(speakerName: string, turn: ConversationTurnRow, opts
     return { facts: null, failureKind: "no_facts_array" };
   }
   const facts: ExtractedFact[] = [];
-  for (const raw of parsed.facts.slice(0, MAX_FACTS_PER_TURN)) {
+  // A candidate with no label (an engine that ignored the grammar) is kept for the later rejectors to judge.
+  const worthSaving = parsed.facts.filter((raw) => {
+    const worth = (raw as { worth?: unknown } | null)?.worth;
+    return worth === undefined || (SAVED_WORTH as readonly unknown[]).includes(worth);
+  });
+  for (const raw of worthSaving) {
     const fact = normalizeFact(raw);
     if (fact) facts.push(fact);
     else if (raw && typeof raw === "object" && typeof (raw as Record<string, unknown>).text === "string") {
@@ -1823,6 +1841,8 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     for (const d of dropped) counts[d.reason] = (counts[d.reason] ?? 0) + 1;
     console.log(`[memory.judge] turn ${turn.id}: dropped ${dropped.length} extracted candidate(s) ${JSON.stringify(counts)}`);
   }
+  // SAVE-BAR: at most this many per turn, the most important first, counted after the rejectors so junk takes no slot.
+  const saving = [...shaped].sort((a, b) => b.importance - a.importance).slice(0, MAX_FACTS_PER_TURN);
   // #88, the race: the edit may have landed while the model extracted
   // (seconds), after archiveByProvenance() found nothing to retire; a
   // second look before any write, so the replaced statement's facts are
@@ -1842,7 +1862,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   const writtenIds: string[] = [];
   // Each companion keeps its own memories: every duplicate check below looks only at this chat's companion.
   const turnCompanion = companionOfSource(turn.id);
-  for (const fact of shaped) {
+  for (const fact of saving) {
     const robotBound = robotDeviceId !== null && fact.robot_memory !== "shared";
     // PI-MEM-00: turn-derived facts are personal until a household confirmation
     // exists, so the extractor cannot create shared household writes. The one

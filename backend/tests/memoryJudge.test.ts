@@ -1086,9 +1086,9 @@ describe("the judge drops its own prompt's examples, placeholders and credential
     );
   });
 
-  test("a real record that shares no anchor with an example stands on any turn: a trip in the prompt's short form, a dislike, a relationship, a filled template", async () => {
+  test("a real record that shares no anchor with an example stands on any turn: a trip in the prompt's short form, two relationships, a filled template", async () => {
     const { actor } = await owner();
-    const turn = makeTurn(actor, "we were in Ohio; I can't stand broccoli; my brother Marlow loves westerns; Willow and I are getting married in October", "Noted.");
+    const turn = makeTurn(actor, "we were in Ohio; my brother Marlow loves westerns; Willow and I are getting married in October", "Noted.");
     const { turnDateFor } = await import("@/lib/memoryJudge");
     const date = turnDateFor(turn.createdAt);
     await withScriptedJudge(
@@ -1097,7 +1097,6 @@ describe("the judge drops its own prompt's examples, placeholders and credential
           ? {
               facts: [
                 { text: `${actor.displayName} was in Ohio, ${date}`, quote: "we were in Ohio", category: "state", scope: "person", importance: 0.5 },
-                { text: `${actor.displayName} dislikes broccoli`, quote: "can't stand broccoli", category: "preference", scope: "person", importance: 0.7 },
                 { text: `Marlow loves westerns, ${actor.displayName}'s brother`, quote: "my brother Marlow loves westerns", category: "relationship", scope: "person", importance: 0.7 },
                 { text: `Willow is ${actor.displayName}'s wife`, quote: "Willow and I are getting married", category: "relationship", scope: "person", importance: 0.9 },
                 { text: `${actor.displayName} is getting married in October 2026`, quote: "getting married in October", category: "state", scope: "person", importance: 0.8 },
@@ -1106,7 +1105,7 @@ describe("the judge drops its own prompt's examples, placeholders and credential
           : undefined,
       () => judgeTurn(turn),
     );
-    expect(db.select().from(memoryRecords).all().length).toBe(5);
+    expect(db.select().from(memoryRecords).all().length).toBe(4);
   });
 
   test("the review's cases: a first-person trip resolved to 'his', a wedding said as 'wedding', a confirmation of the assistant's line, all kept", async () => {
