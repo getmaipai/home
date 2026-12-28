@@ -37,7 +37,7 @@ describe("workspace controls in the pane header", () => {
     const { view } = mount();
     const pane = view.getByRole("complementary", { name: "Side pane" });
     const header = pane.querySelector("header")!;
-    await within(header).findByRole("button", { name: "Rename workspace" });
+    await within(header).findByRole("button", { name: "Rename session" });
     expect(within(header).getByRole("button", { name: "Mode" })).toBeTruthy();
   });
   test("the header keeps the title, the state and Stop while coding is not ready (the pane never falls back to a bare Workspace)", async () => {
@@ -45,15 +45,15 @@ describe("workspace controls in the pane header", () => {
     codeApi.view = mock(async () => ({ session: { ...session, state: "working" }, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
     const { view } = mount();
     const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
-    await within(header).findByRole("button", { name: "Rename workspace" });
+    await within(header).findByRole("button", { name: "Rename session" });
     expect(within(header).getByText("Working")).toBeTruthy();
     expect(within(header).getByRole("button", { name: "Stop" })).toBeTruthy();
   });
   test("renaming is an inline field and the pane stays mounted", async () => {
     const { view, onOpenChange } = mount();
     const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
-    fireEvent.click(await within(header).findByRole("button", { name: "Rename workspace" }));
-    const field = await within(header).findByRole("textbox", { name: "Workspace title" });
+    fireEvent.click(await within(header).findByRole("button", { name: "Rename session" }));
+    const field = await within(header).findByRole("textbox", { name: "Session title" });
     fireEvent.keyDown(field, { key: "Escape" });
     await waitFor(() => expect(within(header).queryByRole("textbox")).toBeNull());
     expect(view.queryByRole("complementary", { name: "Side pane" })).not.toBeNull();
@@ -62,8 +62,8 @@ describe("workspace controls in the pane header", () => {
   test("Escape in the title field cancels the edit without closing the pane", async () => {
     const { view, onOpenChange } = mount();
     const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
-    fireEvent.click(await within(header).findByRole("button", { name: "Rename workspace" }));
-    const field = await within(header).findByRole("textbox", { name: "Workspace title" });
+    fireEvent.click(await within(header).findByRole("button", { name: "Rename session" }));
+    const field = await within(header).findByRole("textbox", { name: "Session title" });
     field.focus();
     await act(async () => { field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -76,7 +76,7 @@ describe("the title in the pane header", () => {
     codeApi.view = mock(async () => ({ session: { ...session, title: longTitle }, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] })) as never;
     const { view } = mount();
     const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
-    const button = await within(header).findByRole("button", { name: "Rename workspace" });
+    const button = await within(header).findByRole("button", { name: "Rename session" });
     expect(button.firstElementChild!.className).toContain("truncate");
     expect(button.parentElement!.className).toContain("overflow-hidden");
     expect(button.parentElement!.className).toContain("w-full");
@@ -84,8 +84,8 @@ describe("the title in the pane header", () => {
   test("the inline edit field takes the free width of the title slot", async () => {
     const { view } = mount();
     const header = view.getByRole("complementary", { name: "Side pane" }).querySelector("header")!;
-    fireEvent.click(await within(header).findByRole("button", { name: "Rename workspace" }));
-    const field = await within(header).findByRole("textbox", { name: "Workspace title" });
+    fireEvent.click(await within(header).findByRole("button", { name: "Rename session" }));
+    const field = await within(header).findByRole("textbox", { name: "Session title" });
     expect(field.parentElement!.className).toContain("w-full");
     expect(field.parentElement!.className).toContain("min-w-24");
   });
@@ -99,7 +99,7 @@ describe("the title in the phone drawer", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { ChatWorkspaceControls } = await import("@/shell/ChatWorkspaceControls");
     const view = render(<QueryClientProvider client={client}><div style={{ width: 375 }}><div className="flex flex-wrap items-center gap-2"><ChatWorkspaceControls /></div></div></QueryClientProvider>);
-    const button = await view.findByRole("button", { name: "Rename workspace" });
+    const button = await view.findByRole("button", { name: "Rename session" });
     expect(button.firstElementChild!.className).toContain("truncate");
     expect(button.firstElementChild!.className).toContain("max-w-[100cqw]");
     const slot = button.parentElement!;

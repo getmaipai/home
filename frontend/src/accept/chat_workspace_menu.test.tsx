@@ -28,27 +28,29 @@ async function setup(overrides: Partial<ChatHeaderData> = {}) {
 describe("chat workspace menu", () => {
   test("adult with sessions sees Attach and picking one calls the helper", async () => {
     const { body } = await setup();
-    fireEvent.click(await body.findByText("Attach a workspace"));
-    await waitFor(() => expect(body.getByText("Choose a workspace")).toBeVisible());
+    fireEvent.click(await body.findByText("Work in a folder"));
+    await waitFor(() => expect(body.getByText("Choose a folder")).toBeVisible());
     fireEvent.click(body.getByText("Garden"));
     await waitFor(() => expect(setWorkspace).toHaveBeenCalledWith("session-1"));
   });
   test("attached workspace shows Change and Detach; Detach sends null", async () => {
     const { body } = await setup({ codingSessionId: "session-1" });
-    expect(await body.findByText("Change workspace")).toBeVisible();
-    fireEvent.click(body.getByText("Detach workspace"));
+    expect(await body.findByText("Change folder")).toBeVisible();
+    fireEvent.click(body.getByText("Remove folder"));
     await waitFor(() => expect(setWorkspace).toHaveBeenCalledWith(null));
   });
   test.each(["teen", "child"] as const)("%s does not see workspace items", async (age_band) => {
     const { view } = await setup({ person: { id: "p1", role: age_band, age_band } as never });
-    await waitFor(() => expect(view.queryByText("Attach a workspace")).toBeNull());
+    await waitFor(() => expect(view.queryByText("Work in a folder")).toBeNull());
   });
   test("temporary chat has no workspace item", async () => {
     const { view } = await setup({ pinnable: false, conversationExists: false });
-    await waitFor(() => expect(view.queryByText("Attach a workspace")).toBeNull());
+    await waitFor(() => expect(view.queryByText("Work in a folder")).toBeNull());
   });
-  test("adult with no sessions has no workspace item", async () => {
-    const { view } = await setup({ codingSessions: [] });
-    await waitFor(() => expect(view.queryByText("Attach a workspace")).toBeNull());
+  test("adult with no sessions gets one folder item, off until Home says it can start one", async () => {
+    const { body } = await setup({ codingSessions: [] });
+    const items = await body.findAllByRole("menuitem", { name: "Work in a folder" });
+    expect(items).toHaveLength(1);
+    expect(items[0]!.getAttribute("aria-disabled")).toBe("true");
   });
 });

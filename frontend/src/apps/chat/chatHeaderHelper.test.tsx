@@ -23,14 +23,14 @@ test("a coding chat has a Start a helper menu with the four worker kinds; a plai
   for (const kind of ["Local", "Claude Code", "Codex", "Claude API"]) expect(await view.findByRole("menuitem", { name: kind })).toBeTruthy();
 });
 
-test("Show workspace sits in the header action row of a coding chat, and goes away while the pane is open", async () => {
+test("Show folder sits in the header action row of a coding chat, and goes away while the pane is open", async () => {
   const { setWorkspacePaneOpen, OPEN_WORKSPACE_PANE_EVENT } = await import("@/shell/workspacePaneSignal");
   setWorkspacePaneOpen(false);
   const plain = show(base);
-  expect(plain.queryByRole("button", { name: "Show workspace" })).toBeNull();
+  expect(plain.queryByRole("button", { name: "Show folder" })).toBeNull();
   plain.unmount();
   const view = show({ ...base, codingSessionId: "s1" });
-  const button = await view.findByRole("button", { name: "Show workspace" });
+  const button = await view.findByRole("button", { name: "Show folder" });
   const row = button.parentElement!;
   expect(row.contains(view.getByRole("button", { name: "Start a helper" }))).toBe(true);
   let asked = 0;
@@ -38,7 +38,7 @@ test("Show workspace sits in the header action row of a coding chat, and goes aw
   fireEvent.click(button);
   expect(asked).toBe(1);
   act(() => setWorkspacePaneOpen(true));
-  expect(view.queryByRole("button", { name: "Show workspace" })).toBeNull();
+  expect(view.queryByRole("button", { name: "Show folder" })).toBeNull();
   act(() => setWorkspacePaneOpen(false));
 });
 

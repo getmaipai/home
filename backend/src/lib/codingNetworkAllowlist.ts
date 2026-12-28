@@ -10,7 +10,7 @@ import type { RuntimeReading } from "@/lib/codeReady";
 
 export const NETWORK_ALLOWLIST_KEY = "coding.network_allowlist";
 export const MAX_ALLOWED_HOSTS = 20;
-export const DEFAULT_MODE_WARNING = "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off.";
+export const DEFAULT_MODE_WARNING = "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off.";
 
 export type AllowlistParse = { ok: true; hosts: string[] } | { ok: false; error: string };
 
