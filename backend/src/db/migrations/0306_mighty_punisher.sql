@@ -1,0 +1,1 @@
+ALTER TABLE `lists` ADD `shared_with` text DEFAULT '[]' NOT NULL;

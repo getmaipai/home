@@ -23,6 +23,10 @@ Say one of these.
 
 You'll know it worked when MaiPai says it added the item, or reads your list back.
 
+## Share your own list
+
+Open your list, press the three dots and pick **Share**. Choose who may use it. They can see it, add to it, tick items and edit them. It shows for them under **Shared with me**. Only you can rename it, delete it or remove items. Nobody else can open it, an owner or admin included. Children can't share a list.
+
 ## Hear when something is checked off
 
 Turn on **Checked-off items** in **Settings** to hear when someone else checks something off a list for the home. It names the list, not the item, and comes at most once an hour for each list. It is off until you turn it on.

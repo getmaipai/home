@@ -21,6 +21,7 @@ import {
   clearList,
   clearDoneItems,
   findOrCreateStandingList,
+  shareList,
 } from "@/lib/lists";
 import { List } from "@maipai/spec/gen/ts/list.js";
 import { parseQuickAddReminder } from "@/lib/reminderParsing";
@@ -127,14 +128,35 @@ const patchRoute = createRoute({
   },
   responses: {
     200: { content: { "application/json": { schema: List } }, description: "Updated." },
-    ...errorResponses({ 400: "Invalid edit", 401: "Not signed in", 404: "No such list" }),
+    ...errorResponses({ 403: "Not your list", 400: "Invalid edit", 401: "Not signed in", 404: "No such list" }),
   },
 });
 listsRoutes.openapi(patchRoute, (c) => {
   const actor = c.get("person");
   const { id } = c.req.valid("param");
   const result = updateList(actor, id, c.req.valid("json"));
-  if (!result.ok) return c.json(refusalBody(result), statusFor(result.status));
+  if (!result.ok) return c.json(refusalBody(result), result.status === 403 ? 403 : statusFor(result.status));
+  return c.json(result.value, 200);
+});
+
+const shareRoute = createRoute({
+  method: "put",
+  path: "/{id}/shared-with",
+  tags: ["Lists"],
+  summary: "Choose who else may use my own list",
+  middleware: [requireAuth] as const,
+  request: {
+    params: idParamSchema("id", "list-a1b2c3"),
+    body: { content: { "application/json": { schema: z.object({ people: z.array(z.string()).max(50) }) } } },
+  },
+  responses: {
+    200: { content: { "application/json": { schema: List } }, description: "Shared." },
+    ...errorResponses({ 400: "Invalid sharing", 401: "Not signed in", 403: "Not your list", 404: "No such list" }),
+  },
+});
+listsRoutes.openapi(shareRoute, (c) => {
+  const result = shareList(c.get("person"), c.req.valid("param").id, c.req.valid("json").people);
+  if (!result.ok) return c.json(refusalBody(result), result.status === 403 ? 403 : statusFor(result.status));
   return c.json(result.value, 200);
 });
 
@@ -242,14 +264,14 @@ const removeItemRoute = createRoute({
   },
   responses: {
     200: { content: { "application/json": { schema: List } }, description: "Removed." },
-    ...errorResponses({ 401: "Not signed in", 404: "No such list or item" }),
+    ...errorResponses({ 403: "Not your list", 401: "Not signed in", 404: "No such list or item" }),
   },
 });
 listsRoutes.openapi(removeItemRoute, (c) => {
   const actor = c.get("person");
   const { id, itemId } = c.req.valid("param");
   const result = removeItem(actor, id, itemId);
-  if (!result.ok) return c.json(refusalBody(result), 404);
+  if (!result.ok) return c.json(refusalBody(result), result.status === 403 ? 403 : 404);
   return c.json(result.value, 200);
 });
 
@@ -262,13 +284,13 @@ const clearRoute = createRoute({
   request: { params: idParamSchema("id", "list-a1b2c3") },
   responses: {
     200: { content: { "application/json": { schema: List } }, description: "Cleared." },
-    ...errorResponses({ 401: "Not signed in", 404: "No such list" }),
+    ...errorResponses({ 403: "Not your list", 401: "Not signed in", 404: "No such list" }),
   },
 });
 listsRoutes.openapi(clearRoute, (c) => {
   const actor = c.get("person");
   const result = clearList(actor, c.req.valid("param").id);
-  if (!result.ok) return c.json(refusalBody(result), 404);
+  if (!result.ok) return c.json(refusalBody(result), result.status === 403 ? 403 : 404);
   return c.json(result.value, 200);
 });
 
@@ -281,12 +303,12 @@ const clearDoneRoute = createRoute({
   request: { params: idParamSchema("id", "list-a1b2c3") },
   responses: {
     200: { content: { "application/json": { schema: List } }, description: "Completed items cleared." },
-    ...errorResponses({ 401: "Not signed in", 404: "No such list" }),
+    ...errorResponses({ 403: "Not your list", 401: "Not signed in", 404: "No such list" }),
   },
 });
 listsRoutes.openapi(clearDoneRoute, (c) => {
   const actor = c.get("person");
   const result = clearDoneItems(actor, c.req.valid("param").id);
-  if (!result.ok) return c.json(refusalBody(result), 404);
+  if (!result.ok) return c.json(refusalBody(result), result.status === 403 ? 403 : 404);
   return c.json(result.value, 200);
 });

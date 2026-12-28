@@ -12,6 +12,8 @@ const DevicesIcon = getIcon("cpu");
 
 type Props = {
   lists: ListRecord[];
+  /** The signed-in person, to set apart the lists others shared with them. */
+  personId?: string;
   view: ReminderView;
   todayCount: number;
   scheduledCount: number;
@@ -25,7 +27,24 @@ type Props = {
   onSelect: (view: ReminderView) => void;
 };
 
-export function ListColumn({ lists, view, todayCount, scheduledCount, deviceCount, taskCount, showPrices, onCreate, onSelect }: Props) {
+export function ListColumn({ lists, personId, view, todayCount, scheduledCount, deviceCount, taskCount, showPrices, onCreate, onSelect }: Props) {
+  const sharedWithMe = (list: ListRecord) => list.scope === "person" && !!personId && list.person !== personId;
+  const own = lists.filter((list) => !sharedWithMe(list));
+  const shared = lists.filter(sharedWithMe);
+  function listButton(list: ListRecord, index: number) {
+    const name = iconFor(list);
+    const Icon = getIcon(name === "cart" ? "box" : name === "sparkle" ? "sparkles" : name);
+    const active = view.kind === "list" && view.id === list.id;
+    const token = (index % 5) + 1;
+    return <Button key={list.id} variant={active ? "secondary" : "ghost"} onClick={() => onSelect({ kind: "list", id: list.id })}>
+      <span className={`flex size-9 items-center justify-center rounded-md bg-chart-${token}/15 text-chart-${token}`}>
+        <Icon aria-hidden className="size-5" />
+      </span>
+      <span className="flex-1 text-left">{labelFor(list)}</span>
+      {itemCount(list) > 0 ? <span className="text-muted-foreground">{itemCount(list)}</span> : null}
+    </Button>;
+  }
+
   return <aside className="flex w-full shrink-0 flex-col border-r p-3 sm:w-72" aria-label={i18n._({ id: "Reminder lists", message: "Reminder lists" })}>
     <div className="flex items-center justify-between px-3 py-2">
       <h2 className="text-lg font-semibold">{i18n._({ id: "Lists", message: "Lists" })}</h2>
@@ -51,19 +70,11 @@ export function ListColumn({ lists, view, todayCount, scheduledCount, deviceCoun
         <ScheduledIcon aria-hidden /><span className="flex-1 text-left">{i18n._({ id: "Errands", message: "Errands" })}</span>
       </Button> : null}
       <hr className="my-2" />
-      {lists.map((list, index) => {
-        const name = iconFor(list);
-        const Icon = getIcon(name === "cart" ? "box" : name === "sparkle" ? "sparkles" : name);
-        const active = view.kind === "list" && view.id === list.id;
-        const token = (index % 5) + 1;
-        return <Button key={list.id} variant={active ? "secondary" : "ghost"} onClick={() => onSelect({ kind: "list", id: list.id })}>
-          <span className={`flex size-9 items-center justify-center rounded-md bg-chart-${token}/15 text-chart-${token}`}>
-            <Icon aria-hidden className="size-5" />
-          </span>
-          <span className="flex-1 text-left">{labelFor(list)}</span>
-          {itemCount(list) > 0 ? <span className="text-muted-foreground">{itemCount(list)}</span> : null}
-        </Button>;
-      })}
+      {own.map(listButton)}
+      {shared.length ? <>
+        <h3 className="m-0 px-3 pt-3 text-supporting text-muted-foreground">{i18n._({ id: "Shared with me", message: "Shared with me" })}</h3>
+        {shared.map((list, index) => listButton(list, own.length + index))}
+      </> : null}
     </div>
     <p className="mt-auto border-t px-2 pt-4 text-sm text-muted-foreground">{i18n._({ id: "Keep the little things somewhere safe, so you can stay with the moment.", message: "Keep the little things somewhere safe, so you can stay with the moment." })}</p>
   </aside>;

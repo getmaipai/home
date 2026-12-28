@@ -452,7 +452,7 @@ msgid "{count, plural, one {Forget # memory? This cannot be undone.} other {Forg
 msgstr "{count, plural, one {Forget # memory? This cannot be undone.} other {Forget # memories? This cannot be undone.}}"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:195
+#: src/apps/reminders/RemindersPage.tsx:199
 msgid "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 msgstr "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 
@@ -2206,7 +2206,7 @@ msgid "A few things reach the internet, because you asked them to. Every one is 
 msgstr "A few things reach the internet, because you asked them to. Every one is listed below, in full. If it is not on this list, it does not happen."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:31
+#: src/apps/reminders/ListMain.tsx:34
 msgid "A few things to pick up"
 msgstr "A few things to pick up"
 
@@ -3014,7 +3014,7 @@ msgstr "Ad time could not be loaded. Check your connection and reload to try aga
 #: src/apps/chat/composerAddMenu.tsx:327
 #: src/apps/chat/composerAddMenu.tsx:338
 #: src/apps/chat/composerAddMenu.tsx:347
-#: src/apps/reminders/ListMain.tsx:77
+#: src/apps/reminders/ListMain.tsx:80
 #: src/apps/settings/PronunciationsEditor.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:188
 #: src/shell/pages/CompanionsPage.tsx:361
@@ -3174,8 +3174,8 @@ msgid "Add an audio or video file with the plus button, then pick the new voice.
 msgstr "Add an audio or video file with the plus button, then pick the new voice."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:76
-#: src/apps/reminders/ListMain.tsx:76
+#: src/apps/reminders/ListMain.tsx:79
+#: src/apps/reminders/ListMain.tsx:79
 msgid "Add an item"
 msgstr "Add an item"
 
@@ -3274,7 +3274,7 @@ msgid "Add speaker"
 msgstr "Add speaker"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:58
+#: src/apps/reminders/ListMain.tsx:61
 msgid "Add the first thing and we'll keep it here for you."
 msgstr "Add the first thing and we'll keep it here for you."
 
@@ -6414,7 +6414,7 @@ msgstr "Can use it now"
 #: src/apps/projects/WorktreeRow.tsx:67
 #: src/apps/projects/WorktreeRow.tsx:76
 #: src/apps/reminders/ErrandsView.tsx:88
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:202
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
 #: src/apps/scheduled/PersonalWatchRows.tsx:107
 #: src/apps/settings/AddRobotSection.tsx:301
@@ -6741,8 +6741,8 @@ msgid "Change how this voice sounds. You can leave a box empty to keep it as it 
 msgstr "Change how this voice sounds. You can leave a box empty to keep it as it is."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMenu.tsx:37
-#: src/apps/reminders/ListMenu.tsx:52
+#: src/apps/reminders/ListMenu.tsx:51
+#: src/apps/reminders/ListMenu.tsx:67
 msgid "Change icon"
 msgstr "Change icon"
 
@@ -7340,7 +7340,7 @@ msgid "Check the engine is ready"
 msgstr "Check the engine is ready"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:127
+#: ../backend/src/lib/apiErrorCopy.ts:128
 msgid "api.next.invalid_input"
 msgstr "Check the fields named and send it again."
 
@@ -7634,7 +7634,7 @@ msgid "Choose a different folder"
 msgstr "Choose a different folder"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:79
+#: ../backend/src/lib/apiErrorCopy.ts:80
 msgid "api.error.list_move_same"
 msgstr "Choose a different list to move these items to."
 
@@ -7644,7 +7644,7 @@ msgid "Choose a file first."
 msgstr "Choose a file first."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:119
+#: ../backend/src/lib/apiErrorCopy.ts:120
 msgid "api.error.upload_choose_file"
 msgstr "Choose a file to add."
 
@@ -7680,7 +7680,7 @@ msgid "Choose a name and duration."
 msgstr "Choose a name and duration."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMenu.tsx:43
+#: src/apps/reminders/ListMenu.tsx:58
 msgid "Choose a name for this list."
 msgstr "Choose a name for this list."
 
@@ -7803,7 +7803,7 @@ msgid "Choose an EQ preset"
 msgstr "Choose an EQ preset"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMenu.tsx:52
+#: src/apps/reminders/ListMenu.tsx:67
 msgid "Choose an icon for {title}."
 msgstr "Choose an icon for {title}."
 
@@ -8430,7 +8430,7 @@ msgid "Clear automatic locks"
 msgstr "Clear automatic locks"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:72
+#: src/apps/reminders/ListMain.tsx:75
 msgid "Clear done"
 msgstr "Clear done"
 
@@ -10188,7 +10188,7 @@ msgid "Could not load quick timers. Check your connection and try again."
 msgstr "Could not load quick timers. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:203
+#: src/apps/reminders/RemindersPage.tsx:207
 msgid "Could not load reminders. Check your connection and try again."
 msgstr "Could not load reminders. Check your connection and try again."
 
@@ -10308,6 +10308,11 @@ msgstr "Could not load the household's robots."
 #: src/apps/settings/CodingSettings.tsx:48
 msgid "Could not load the pause setting."
 msgstr "Could not load the pause setting."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ListMenu.tsx:79
+msgid "Could not load the people at home. Close this and try again."
+msgstr "Could not load the people at home. Close this and try again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PlacesSection.tsx:90
@@ -11484,7 +11489,7 @@ msgstr "Create key"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/CreateListSheet.tsx:41
-#: src/apps/reminders/ListColumn.tsx:32
+#: src/apps/reminders/ListColumn.tsx:51
 #: src/apps/reminders/RemindersPage.tsx:35
 msgid "Create list"
 msgstr "Create list"
@@ -12089,7 +12094,7 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/apps/code/SessionRow.tsx:125
 #: src/apps/goals/GoalItem.tsx:57
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
-#: src/apps/reminders/ListMenu.tsx:38
+#: src/apps/reminders/ListMenu.tsx:53
 #: src/apps/scheduled/PersonalWatchRows.tsx:60
 #: src/apps/scheduled/ScheduledPage.tsx:45
 #: src/apps/scheduled/ScheduledPage.tsx:46
@@ -12121,7 +12126,7 @@ msgstr "Delete ‘{name}’?"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/reminders/RemindersPage.tsx:194
+#: src/apps/reminders/RemindersPage.tsx:198
 #: src/shell/pages/CompanionsPage.tsx:197
 msgid "Delete {name}?"
 msgstr "Delete {name}?"
@@ -12166,7 +12171,7 @@ msgid "Delete forever?"
 msgstr "Delete forever?"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:199
+#: src/apps/reminders/RemindersPage.tsx:203
 msgid "Delete list"
 msgstr "Delete list"
 
@@ -12519,7 +12524,7 @@ msgstr "Developer tools are on for {name}. Its program is restarting and will be
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:18
-#: src/apps/reminders/ListColumn.tsx:42
+#: src/apps/reminders/ListColumn.tsx:61
 msgid "Device schedules"
 msgstr "Device schedules"
 
@@ -12869,7 +12874,7 @@ msgid "Done"
 msgstr "Done"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:67
+#: src/apps/reminders/ListMain.tsx:70
 msgid "Done ({count})"
 msgstr "Done ({count})"
 
@@ -13833,7 +13838,7 @@ msgstr "Ernie"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ErrandsView.tsx:62
-#: src/apps/reminders/ListColumn.tsx:51
+#: src/apps/reminders/ListColumn.tsx:70
 msgid "Errands"
 msgstr "Errands"
 
@@ -14467,7 +14472,7 @@ msgid "File"
 msgstr "File"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:94
+#: ../backend/src/lib/apiErrorCopy.ts:95
 msgid "api.error.file_unavailable_to_share"
 msgstr "File unavailable. Ask the owner to share a suitable file."
 
@@ -14494,7 +14499,7 @@ msgid "Files in Trash"
 msgstr "Files in Trash"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:91
+#: ../backend/src/lib/apiErrorCopy.ts:92
 msgid "api.error.file_stays_until_deleted"
 msgstr "Files you added stay until you delete them."
 
@@ -16520,7 +16525,7 @@ msgid "Hide details"
 msgstr "Hide details"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:67
+#: src/apps/reminders/ListMain.tsx:70
 msgid "Hide done"
 msgstr "Hide done"
 
@@ -17474,7 +17479,7 @@ msgid "Home highlight"
 msgstr "Home highlight"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:124
+#: ../backend/src/lib/apiErrorCopy.ts:125
 msgid "api.error.internal"
 msgstr "Home hit a problem it did not expect."
 
@@ -19625,7 +19630,7 @@ msgid "Keep the defaults or pick your own."
 msgstr "Keep the defaults or pick your own."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:68
+#: src/apps/reminders/ListColumn.tsx:79
 msgid "Keep the little things somewhere safe, so you can stay with the moment."
 msgstr "Keep the little things somewhere safe, so you can stay with the moment."
 
@@ -21078,7 +21083,7 @@ msgid "Link your own mail and calendar so Home can answer questions about them. 
 msgstr "Link your own mail and calendar so Home can answer questions about them. Home keeps no copy of your mail. Your password is stored encrypted and is never shown again."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:194
+#: src/apps/reminders/RemindersPage.tsx:198
 msgid "list"
 msgstr "list"
 
@@ -21088,7 +21093,7 @@ msgid "setting.tools.lists.mode.label"
 msgstr "List actions"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMenu.tsx:34
+#: src/apps/reminders/ListMenu.tsx:48
 msgid "List options"
 msgstr "List options"
 
@@ -21151,8 +21156,8 @@ msgid "setting.stack.engines.stt.smart_turn.does"
 msgstr "Listens to the tone of a pause, so a mid-sentence \"um\" does not cut the speaker off."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:31
-#: src/apps/reminders/ListMain.tsx:51
+#: src/apps/reminders/ListColumn.tsx:50
+#: src/apps/reminders/ListMain.tsx:54
 msgid "Lists"
 msgstr "Lists"
 
@@ -24369,7 +24374,7 @@ msgstr "My styles"
 #: src/apps/people/NewPersonForm.tsx:102
 #: src/apps/people/ProfileForm.tsx:172
 #: src/apps/reminders/CreateListSheet.tsx:33
-#: src/apps/reminders/ListMenu.tsx:45
+#: src/apps/reminders/ListMenu.tsx:60
 #: src/apps/settings/AddVoiceForm.tsx:115
 #: src/apps/settings/AssistantKeysSettings.tsx:87
 #: src/apps/settings/CameraAlertsSettings.tsx:53
@@ -26123,7 +26128,7 @@ msgid "setting.synths.real_people.option.off"
 msgstr "None are shown."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:80
+#: ../backend/src/lib/apiErrorCopy.ts:81
 msgid "api.error.list_move_none"
 msgstr "None of those items are on the list any more. Refresh the list and try again."
 
@@ -26564,7 +26569,7 @@ msgid "Nothing new to apply."
 msgstr "Nothing new to apply."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:57
+#: src/apps/reminders/ListMain.tsx:60
 msgid "Nothing on the list yet"
 msgstr "Nothing on the list yet"
 
@@ -27670,14 +27675,19 @@ msgid "Only the owner or an admin can set up away access."
 msgstr "Only the owner or an admin can set up away access."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:86
+#: ../backend/src/lib/apiErrorCopy.ts:87
 msgid "api.error.file_change_owner_only"
 msgstr "Only the person who added this file can change it."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:85
+#: ../backend/src/lib/apiErrorCopy.ts:86
 msgid "api.error.file_delete_owner_only"
 msgstr "Only the person who added this file can delete it. You can stop seeing it by asking them to unshare."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/apiErrorCopy.ts:78
+msgid "api.error.list_owner_only"
+msgstr "Only the person who made this list can do that. Ask them, or make your own copy."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatEmailCard.tsx:58
@@ -30033,7 +30043,7 @@ msgid "Previous version {version}"
 msgstr "Previous version {version}"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:48
+#: src/apps/reminders/ListColumn.tsx:67
 #: src/apps/reminders/PriceWatchesView.tsx:39
 msgid "Prices"
 msgstr "Prices"
@@ -31106,7 +31116,7 @@ msgid "setting.tools.remind.mode.label"
 msgstr "Reminder actions"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:29
+#: src/apps/reminders/ListColumn.tsx:48
 msgid "Reminder lists"
 msgstr "Reminder lists"
 
@@ -31409,7 +31419,7 @@ msgstr "Removing…"
 #: src/apps/chat/chatHeaderBar.tsx:471
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
-#: src/apps/reminders/ListMenu.tsx:36
+#: src/apps/reminders/ListMenu.tsx:50
 #: src/apps/settings/CodingSettings.tsx:143
 #: src/apps/settings/PlacesSection.tsx:147
 #: src/apps/settings/VoiceManagerSection.tsx:127
@@ -31447,7 +31457,7 @@ msgid "Rename key"
 msgstr "Rename key"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMenu.tsx:43
+#: src/apps/reminders/ListMenu.tsx:58
 msgid "Rename list"
 msgstr "Rename list"
 
@@ -31989,7 +31999,7 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
-#: src/apps/reminders/RemindersPage.tsx:203
+#: src/apps/reminders/RemindersPage.tsx:207
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
@@ -32856,7 +32866,8 @@ msgstr "Saturday"
 #: src/apps/memory/PersonMemories.tsx:120
 #: src/apps/people/ProfileForm.tsx:194
 #: src/apps/people/ProfileForm.tsx:199
-#: src/apps/reminders/ListMenu.tsx:46
+#: src/apps/reminders/ListMenu.tsx:61
+#: src/apps/reminders/ListMenu.tsx:86
 #: src/apps/scheduled/PersonalWatchRows.tsx:67
 #: src/apps/settings/AiLevelAccess.tsx:68
 #: src/apps/settings/CodingSettings.tsx:152
@@ -33059,17 +33070,17 @@ msgid "Saved in Sounds"
 msgstr "Saved in Sounds"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:87
+#: ../backend/src/lib/apiErrorCopy.ts:88
 msgid "api.error.file_edit_in_app"
 msgstr "Saved media belongs to its app. Change it there."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:88
+#: ../backend/src/lib/apiErrorCopy.ts:89
 msgid "api.error.file_remove_in_app"
 msgstr "Saved media belongs to its app. Remove it there."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:98
+#: ../backend/src/lib/apiErrorCopy.ts:99
 msgid "api.error.share_media_in_app"
 msgstr "Saved media files cannot be shared through Files. Change the show's audience in Podcasts instead."
 
@@ -33359,7 +33370,7 @@ msgid "Schedule maintenance"
 msgstr "Schedule maintenance"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:39
+#: src/apps/reminders/ListColumn.tsx:58
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/apps/scheduled/ScheduledPage.tsx:43
 #: src/shell/coreLabels.ts:23
@@ -33941,7 +33952,7 @@ msgid "Send"
 msgstr "Send"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:92
+#: ../backend/src/lib/apiErrorCopy.ts:93
 msgid "api.error.file_edit_nothing"
 msgstr "Send a new name or a keep setting, then save again."
 
@@ -34673,6 +34684,7 @@ msgid "setting.music.eq_preset.help"
 msgstr "Shapes the music sound. Flat leaves it as recorded; the others lift bass, treble or voices."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ListMenu.tsx:52
 #: src/shell/library/LibraryItems.tsx:47
 #: src/shell/library/LibraryItems.tsx:48
 #: src/shell/library/LibraryViewer.tsx:209
@@ -34684,6 +34696,7 @@ msgid "Share"
 msgstr "Share"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ListMenu.tsx:78
 #: src/shell/pages/MusicLibrary.tsx:110
 msgid "Share {title}"
 msgstr "Share {title}"
@@ -34712,6 +34725,16 @@ msgstr "Shared by people no longer here"
 #: src/shell/library/libraryModel.ts:121
 msgid "shared with {count, plural, one {# person} other {# people}}"
 msgstr "shared with {count, plural, one {# person} other {# people}}"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ListColumn.tsx:75
+msgid "Shared with me"
+msgstr "Shared with me"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ListMain.tsx:34
+msgid "Shared with you"
+msgstr "Shared with you"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/WithoutAsking.tsx:70
@@ -37764,7 +37787,7 @@ msgid "Task not found"
 msgstr "Task not found"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:45
+#: src/apps/reminders/ListColumn.tsx:64
 #: src/apps/reminders/TaskSchedulesView.tsx:49
 #: src/shell/AmbientCompanionPane.tsx:390
 #: src/shell/pages/CompanionsPage.tsx:344
@@ -38231,17 +38254,17 @@ msgid "That change was not undone"
 msgstr "That change was not undone"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:114
+#: ../backend/src/lib/apiErrorCopy.ts:115
 msgid "api.error.upload_chunk_too_big"
 msgstr "That chunk is bigger than 8 MB. Add the file again using smaller chunks."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:112
+#: ../backend/src/lib/apiErrorCopy.ts:113
 msgid "api.error.upload_chunk_empty"
 msgstr "That chunk is empty. Add the file again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:111
+#: ../backend/src/lib/apiErrorCopy.ts:112
 msgid "api.error.upload_chunk_order"
 msgstr "That chunk is out of order. Send the next chunk at the returned offset."
 
@@ -38333,7 +38356,7 @@ msgstr "That did not send. Try again."
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
-#: src/apps/reminders/RemindersPage.tsx:203
+#: src/apps/reminders/RemindersPage.tsx:207
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/AddVoiceForm.tsx:106
 #: src/apps/settings/AddVoiceForm.tsx:154
@@ -38475,22 +38498,22 @@ msgid "That didn't work. Try again."
 msgstr "That didn't work. Try again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:118
+#: ../backend/src/lib/apiErrorCopy.ts:119
 msgid "api.error.upload_unreadable"
 msgstr "That file could not be read. Save it in a supported format and add it again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:99
+#: ../backend/src/lib/apiErrorCopy.ts:100
 msgid "api.error.share_adult_only"
 msgstr "That file is adult only, so it cannot be shared with the whole home or with a child or teen. Share it with an adult instead."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:113
+#: ../backend/src/lib/apiErrorCopy.ts:114
 msgid "api.error.upload_too_big"
 msgstr "That file is bigger than 500 MB. Choose a smaller file."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:117
+#: ../backend/src/lib/apiErrorCopy.ts:118
 msgid "api.error.upload_file_empty"
 msgstr "That file is empty. Choose a file with something in it."
 
@@ -38500,7 +38523,7 @@ msgid "That file is not available to you. Ask the person who added it to share i
 msgstr "That file is not available to you. Ask the person who added it to share it again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:84
+#: ../backend/src/lib/apiErrorCopy.ts:85
 msgid "api.error.file_not_in_library"
 msgstr "That file is not in your Library. Refresh the page and try again."
 
@@ -38510,7 +38533,7 @@ msgid "That file is not yours to delete. Ask the person who added it."
 msgstr "That file is not yours to delete. Ask the person who added it."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:116
+#: ../backend/src/lib/apiErrorCopy.ts:117
 msgid "api.error.upload_unsupported"
 msgstr "That file type is not supported. Use a picture, video, song or document."
 
@@ -38530,7 +38553,7 @@ msgid "api.error.coming_up_item_not_pending"
 msgstr "That item has already finished. Refresh Coming up to see what is next."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:78
+#: ../backend/src/lib/apiErrorCopy.ts:79
 msgid "api.error.list_item_missing"
 msgstr "That item is not on this list any more. Refresh the list and try again."
 
@@ -38580,7 +38603,7 @@ msgid "That motor"
 msgstr "That motor"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:90
+#: ../backend/src/lib/apiErrorCopy.ts:91
 msgid "api.error.file_name_too_long"
 msgstr "That name is too long. Use a shorter name for this file."
 
@@ -38595,12 +38618,12 @@ msgid "api.minor.list_child_delete_household"
 msgstr "That one isn't available here. Try something else."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:97
+#: ../backend/src/lib/apiErrorCopy.ts:98
 msgid "api.minor.share_children_off"
 msgstr "That one isn't available here. Try something else."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:107
+#: ../backend/src/lib/apiErrorCopy.ts:108
 msgid "api.minor.upload_not_allowed_minor"
 msgstr "That one isn't available here. Try something else."
 
@@ -38635,12 +38658,12 @@ msgid "That picture could not be added. Try again."
 msgstr "That picture could not be added. Try again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:104
+#: ../backend/src/lib/apiErrorCopy.ts:105
 msgid "api.error.recheck_unconfirmed"
 msgstr "That picture could not be confirmed as safe for everyone. It stays adult-only. Try again later or choose another picture to share."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:102
+#: ../backend/src/lib/apiErrorCopy.ts:103
 msgid "api.error.recheck_not_available"
 msgstr "That picture is not available for rechecking. Open one of your own adult-only pictures."
 
@@ -38660,7 +38683,7 @@ msgid "That project is not on this list."
 msgstr "That project is not on this list."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:82
+#: ../backend/src/lib/apiErrorCopy.ts:83
 msgid "api.error.project_missing"
 msgstr "That project was not found. Refresh Projects and try again."
 
@@ -38695,7 +38718,7 @@ msgid "That session was not found. It may have been deleted."
 msgstr "That session was not found. It may have been deleted."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:100
+#: ../backend/src/lib/apiErrorCopy.ts:101
 msgid "api.error.share_missing"
 msgstr "That share is not there any more. Refresh the list and try again."
 
@@ -38757,17 +38780,17 @@ msgid "That tool is in the Studio. Open this picture in Images, then choose Stud
 msgstr "That tool is in the Studio. Open this picture in Images, then choose Studio."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:120
+#: ../backend/src/lib/apiErrorCopy.ts:121
 msgid "api.error.upload_request_unreadable"
 msgstr "That upload could not be read. Choose one file and add it again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:109
+#: ../backend/src/lib/apiErrorCopy.ts:110
 msgid "api.error.upload_gone"
 msgstr "That upload is no longer available. Add the file again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:110
+#: ../backend/src/lib/apiErrorCopy.ts:111
 msgid "api.error.upload_busy"
 msgstr "That upload is still working. Wait for it to finish, then try again."
 
@@ -39384,7 +39407,7 @@ msgid "setting.coding.person.outside_max_mode.help"
 msgstr "The highest permission mode this person may give an outside agent. A session can use this mode or any below it."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:96
+#: ../backend/src/lib/apiErrorCopy.ts:97
 msgid "api.error.share_person_missing"
 msgstr "The household does not have that person. Choose someone from the list."
 
@@ -39824,7 +39847,7 @@ msgid "The owner is always an admin."
 msgstr "The owner is always an admin."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:105
+#: ../backend/src/lib/apiErrorCopy.ts:106
 msgid "api.error.library_cursor_invalid"
 msgstr "The page address is invalid. Open the Library again."
 
@@ -39837,6 +39860,11 @@ msgstr "The page did not load"
 #: src/apps/reminders/PriceWatchesView.tsx:61
 msgid "The page gave no price Home can read. Open it and check the address."
 msgstr "The page gave no price Home can read. Open it and check the address."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ListMenu.tsx:78
+msgid "The people you pick can see this list, add to it, tick items and edit them. Only you can rename it, delete it or remove items."
+msgstr "The people you pick can see this list, add to it, tick items and edit them. Only you can rename it, delete it or remove items."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:283
@@ -40392,7 +40420,7 @@ msgid "The update did not finish"
 msgstr "The update did not finish"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:115
+#: ../backend/src/lib/apiErrorCopy.ts:116
 msgid "api.error.upload_interrupted"
 msgstr "The upload stopped before it finished. Add the file again."
 
@@ -40562,7 +40590,7 @@ msgid "There is nothing here."
 msgstr "There is nothing here."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:81
+#: ../backend/src/lib/apiErrorCopy.ts:82
 msgid "api.error.list_restore_none"
 msgstr "There is nothing left to restore. Refresh the list and try again."
 
@@ -40840,7 +40868,7 @@ msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
 msgstr "This example is too long to pin. Shorten it to 60 characters or fewer."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:93
+#: ../backend/src/lib/apiErrorCopy.ts:94
 msgid "api.error.file_belongs_to_item"
 msgstr "This file belongs to another item. Delete that item instead."
 
@@ -41025,7 +41053,7 @@ msgid "this project"
 msgstr "this project"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:83
+#: ../backend/src/lib/apiErrorCopy.ts:84
 msgid "api.error.project_finished"
 msgstr "This project already finished, so there is no live run to cancel."
 
@@ -41454,7 +41482,7 @@ msgstr "To skip SearXNG, leave the address empty and press Continue. That turns 
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:50
-#: src/apps/reminders/ListColumn.tsx:36
+#: src/apps/reminders/ListColumn.tsx:55
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/i18n.chain.test.tsx:96
 #: src/i18n.test.tsx:53
@@ -41928,7 +41956,7 @@ msgid "Try again."
 msgstr "Try again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:125
+#: ../backend/src/lib/apiErrorCopy.ts:126
 msgid "api.next.internal"
 msgstr "Try again. If it keeps happening, open Repairs."
 
@@ -42267,7 +42295,7 @@ msgid "setting.music.lyrics_translate.help"
 msgstr "Type a language name, such as Spanish or French, and each lyric line also shows in that language under the original, translated on this computer. Leave it empty to show the original only."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:89
+#: ../backend/src/lib/apiErrorCopy.ts:90
 msgid "api.error.file_name_required"
 msgstr "Type a name for this file."
 
@@ -44343,7 +44371,7 @@ msgid "What MaiPai says back"
 msgstr "What MaiPai says back"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:31
+#: src/apps/reminders/ListMain.tsx:34
 msgid "What needs doing"
 msgstr "What needs doing"
 
@@ -45737,7 +45765,7 @@ msgid "You already have a song being made. Wait for it to finish, or stop it fir
 msgstr "You already have a song being made. Wait for it to finish, or stop it first."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:108
+#: ../backend/src/lib/apiErrorCopy.ts:109
 msgid "api.error.upload_too_many"
 msgstr "You already have three uploads running. Finish or cancel one, then try again."
 
@@ -45842,12 +45870,12 @@ msgid "you chose"
 msgstr "you chose"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:95
+#: ../backend/src/lib/apiErrorCopy.ts:96
 msgid "api.error.share_no_access"
 msgstr "You do not have access to this file. Ask the owner to share it with you."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:103
+#: ../backend/src/lib/apiErrorCopy.ts:104
 msgid "api.error.recheck_too_many"
 msgstr "You have checked too many pictures. Wait an hour and try again."
 
@@ -45907,7 +45935,7 @@ msgid "You manage this Home, its people, files, and backups. Nobody can remove t
 msgstr "You manage this Home, its people, files, and backups. Nobody can remove the owner."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:101
+#: ../backend/src/lib/apiErrorCopy.ts:102
 msgid "api.error.share_remove_forbidden"
 msgstr "You may not remove this share. Ask the person who shared it."
 
@@ -46329,7 +46357,7 @@ msgid "Your library"
 msgstr "Your library"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:46
+#: src/apps/reminders/ListMain.tsx:49
 msgid "YOUR LIST"
 msgstr "YOUR LIST"
 
@@ -46400,7 +46428,7 @@ msgid "Your own filler, like \"so yeah,\" (optional)"
 msgstr "Your own filler, like \"so yeah,\" (optional)"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:31
+#: src/apps/reminders/ListMain.tsx:34
 msgid "Your own list"
 msgstr "Your own list"
 
@@ -46505,7 +46533,7 @@ msgid "setting.person.plex.token.label"
 msgstr "Your Plex token"
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/apiErrorCopy.ts:106
+#: ../backend/src/lib/apiErrorCopy.ts:107
 msgid "api.error.upload_profile_gone"
 msgstr "Your profile is no longer available. Sign in again."
 

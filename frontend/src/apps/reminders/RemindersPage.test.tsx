@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 const stamp = "2026-10-29T12:00:00.000Z";
 function list(kind: "shopping" | "todo" | "custom", items: Array<{ id: string; text: string; done: boolean }> = []): ListRecord {
-  return { id: `list-${kind}123456`, scope: kind === "custom" ? "person" : "household", person: kind === "custom" ? "person-a" : null, kind, title: kind === "shopping" ? "Shopping List" : kind === "todo" ? "To-Do List" : "Personal", icon: null, items: items.map((item) => ({ ...item, due_at: null, created_at: stamp })), source: "hub", created_at: stamp, updated_at: stamp, deleted_at: null, hlc: "1:0:household1" };
+  return { id: `list-${kind}123456`, scope: kind === "custom" ? "person" : "household", person: kind === "custom" ? "person-a" : null, shared_with: [], kind, title: kind === "shopping" ? "Shopping List" : kind === "todo" ? "To-Do List" : "Personal", icon: null, items: items.map((item) => ({ ...item, due_at: null, created_at: stamp })), source: "hub", created_at: stamp, updated_at: stamp, deleted_at: null, hlc: "1:0:household1" };
 }
 
 function withLists() {
@@ -347,5 +347,25 @@ describe("RemindersPage failures", () => {
       expect(await view.findByText("Could not load reminders. Check your connection and try again.")).toBeInTheDocument();
       expect(view.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     } finally { restore(); }
+  });
+});
+
+describe("sharing a list (HOUSEHOLD-02)", () => {
+  const me = { id: "person-a", role: "adult" } as unknown as Roster;
+  const theirs: ListRecord = { ...list("custom"), id: "list-theirs1234", person: "person-b", title: "Gifts", shared_with: ["person-a"], items: [{ id: "item-sock123", text: "Socks", done: true, due_at: null, created_at: stamp }] };
+
+  test("a list shared with me sits under Shared with me and offers no menu or clear", async () => {
+    const restore = withLists();
+    const base = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith("/api/lists") ? Promise.resolve(Response.json([list("shopping"), theirs])) : base(input, init)) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<MemoryRouter><WakeWordPersonContext.Provider value={me}><RemindersPage /></WakeWordPersonContext.Provider></MemoryRouter>);
+      await waitFor(() => expect(view.getByText("Shared with me")).toBeTruthy());
+      fireEvent.click(view.getByRole("button", { name: /Gifts/ }));
+      expect(view.getByText("Shared with you")).toBeTruthy();
+      expect(view.queryByRole("button", { name: "List options" })).toBeNull();
+      fireEvent.click(view.getByRole("button", { name: "Done (1)" }));
+      expect(view.queryByRole("button", { name: "Clear done" })).toBeNull();
+    } finally { globalThis.fetch = base; restore(); }
   });
 });

@@ -11,10 +11,13 @@ import { ListMenu } from "./ListMenu";
 import type { ListIcon } from "./reminderTypes";
 import { formatDate } from "@/lib/format";
 
-export function ListMain({ list, isPhone, canManage, onBack, onAdd, onToggle, onClearDone, onRename, onChangeIcon, onDelete }: {
+export function ListMain({ list, isPhone, canManage, sharedWithMe, onBack, onAdd, onToggle, onClearDone, onRename, onChangeIcon, onDelete, share }: {
   list: ListRecord;
   isPhone: boolean;
   canManage: boolean;
+  /** Someone else's list shared with this person: add, tick and edit only. */
+  sharedWithMe: boolean;
+  share?: Parameters<typeof ListMenu>[0]["share"];
   onBack: () => void;
   onAdd: (text: string) => Promise<boolean | undefined>;
   onToggle: (itemId: string, done: boolean) => Promise<unknown>;
@@ -28,7 +31,7 @@ export function ListMain({ list, isPhone, canManage, onBack, onAdd, onToggle, on
   const openItems = list.items.filter((item) => !item.done);
   const doneItems = list.items.filter((item) => item.done);
   const EmptyIcon = getIcon("sparkles");
-  const tagline = list.kind === "shopping" ? i18n._({ id: "A few things to pick up", message: "A few things to pick up" }) : list.kind === "todo" ? i18n._({ id: "What needs doing", message: "What needs doing" }) : i18n._({ id: "Your own list", message: "Your own list" });
+  const tagline = sharedWithMe ? i18n._({ id: "Shared with you", message: "Shared with you" }) : list.kind === "shopping" ? i18n._({ id: "A few things to pick up", message: "A few things to pick up" }) : list.kind === "todo" ? i18n._({ id: "What needs doing", message: "What needs doing" }) : i18n._({ id: "Your own list", message: "Your own list" });
   const date = formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -49,7 +52,7 @@ export function ListMain({ list, isPhone, canManage, onBack, onAdd, onToggle, on
       </div>
       <p className="m-0 text-sm text-muted-foreground">{date}</p>
       {isPhone ? <Button variant="ghost" onClick={onBack}>{i18n._({ id: "Lists", message: "Lists" })}</Button> : null}
-      {canManage ? <ListMenu title={list.title} onRename={onRename} onChangeIcon={onChangeIcon} onDelete={onDelete} /> : null}
+      {canManage ? <ListMenu title={list.title} onRename={onRename} onChangeIcon={onChangeIcon} onDelete={onDelete} share={share} /> : null}
     </header>
     <section className="min-h-0 flex-1 overflow-y-auto px-4" aria-label={labelFor(list)}>
       {openItems.length === 0 && doneItems.length === 0 ? <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
@@ -69,7 +72,7 @@ export function ListMain({ list, isPhone, canManage, onBack, onAdd, onToggle, on
           <Checkbox checked onCheckedChange={(checked) => void onToggle(item.id, checked === true)} aria-label={item.text} />
           <span className="line-through">{item.text}</span>
         </li>)}</ul> : null}
-        <Button variant="ghost" onClick={() => void onClearDone()}>{i18n._({ id: "Clear done", message: "Clear done" })}</Button>
+        {sharedWithMe ? null : <Button variant="ghost" onClick={() => void onClearDone()}>{i18n._({ id: "Clear done", message: "Clear done" })}</Button>}
       </> : null}
     </section>
     <form className="mt-auto flex items-center gap-2 p-4" onSubmit={(event) => void submit(event)}>

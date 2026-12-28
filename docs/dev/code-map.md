@@ -1357,7 +1357,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/listActions.ts` | PARENT_CAN_DO_THAT, runListAction |
 | `backend/src/lib/listContext.ts` | lastListContextFor |
 | `backend/src/lib/listResolver.ts` | similarity, fuzzy, visibleListById, resolveList, resolveItems, isListPronoun |
-| `backend/src/lib/lists.ts` | listLists, getList, createList, findOrCreateStandingList, updateList, deleteList |
+| `backend/src/lib/lists.ts` | canSeeList, listLists, getList, shareList, createList, findOrCreateStandingList |
 | `backend/src/lib/liveDataGuard.ts` | liveDataRefusal |
 | `backend/src/lib/liveView.ts` | LIVE_VIEW_MAX_MS, LIVE_VIEW_ATTACH_GRACE_MS, LIVE_VIEW_MAX_FRAME_BYTES, liveViewAdmits, getLiveView, startLiveView |
 | `backend/src/lib/llm.ts` | PERSON_TURN_BUDGET, EPHEMERAL_TURN_BUDGET, personWithinTurnBudget, personWithinEphemeralBudget, toToolDefinition, toolDefinitionsFor |

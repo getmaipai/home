@@ -80,7 +80,7 @@ describe("GET /api/lists", () => {
     expect(rows.filter((row) => row.scope === "household").map((row) => row.kind).sort()).toEqual(["shopping", "todo"]);
   });
 
-  test("a person-scoped list is invisible to someone else, visible to owner/admin", async () => {
+  test("a person-scoped list is invisible to everyone else, the owner and admins included", async () => {
     const owner = await ownerSession();
     const adultRes = await owner.post("/api/people", { displayName: "Marlow", role: "adult", secret: "0000" });
     const adult = (await adultRes.json()) as { id: string };
@@ -99,7 +99,8 @@ describe("GET /api/lists", () => {
     expect(listAsOther.some((l) => l.id === list.id)).toBe(false);
 
     const listAsOwner = (await (await owner.get("/api/lists")).json()) as Array<{ id: string }>;
-    expect(listAsOwner.some((l) => l.id === list.id)).toBe(true);
+    expect(listAsOwner.some((l) => l.id === list.id)).toBe(false);
+    expect((await owner.get(`/api/lists/${list.id}`)).status).toBe(404);
   });
 });
 

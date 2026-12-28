@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { lists } from "@/db/schema";
 import { isNull } from "drizzle-orm";
 import { tokenize } from "@/lib/text";
+import { canSeeList } from "@/lib/lists";
 
 type Resolution<T> = { ok: true; value: T } | { ok: false; reason: "none" | "ambiguous"; candidates: number };
 const pronouns = new Set(["that", "those", "it", "this list", "them"]);
@@ -21,11 +22,11 @@ export function fuzzy<T>(rows: T[], words: string, label: (row: T) => string): R
   return winners.length === 1 ? { ok: true, value: winners[0]!.row } : { ok: false, reason: "ambiguous", candidates: winners.length };
 }
 export type ListResolution = { ok: true; list: ListT } | { ok: false; reason: "none" | "ambiguous"; candidates: number };
-/** The lists this person may see: their own and the household's, never anyone else's, whatever their role. */
+/** The lists this person may see: their own, ones shared with them and the household's, whatever their role. */
 function visibleLists(actor: Pick<PersonRow, "id" | "role">): ListT[] {
-  return db.select().from(lists).where(isNull(lists.deletedAt)).all().filter((row) => row.scope === "household" || row.person === actor.id).map((row) => ({
+  return db.select().from(lists).where(isNull(lists.deletedAt)).all().filter((row) => canSeeList(actor.id, row)).map((row) => ({
     id: row.id, scope: row.scope, person: row.person, kind: row.kind, title: row.title, icon: row.icon ?? undefined,
-    items: JSON.parse(row.items), source: row.source, created_at: row.createdAt, updated_at: row.updatedAt, deleted_at: row.deletedAt, hlc: row.hlc,
+    items: JSON.parse(row.items), shared_with: JSON.parse(row.sharedWith), source: row.source, created_at: row.createdAt, updated_at: row.updatedAt, deleted_at: row.deletedAt, hlc: row.hlc,
   })) as ListT[];
 }
 /** One visible list by its id (a fresh read), or null. Ids are matched exactly, never as words. */

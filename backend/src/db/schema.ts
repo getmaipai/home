@@ -2410,6 +2410,7 @@ export const lists = sqliteTable("lists", {
   title: text("title").notNull(),
   icon: text("icon"),
   items: text("items").notNull().default("[]"), // JSON ListItem[]
+  sharedWith: text("shared_with").notNull().default("[]"), // JSON person id[]; only a person's own custom list
   source: text("source").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),

@@ -143,7 +143,8 @@ export function RemindersPage() {
     void action.run(async () => { await api.deleteList(selected.id); setConfirmDelete(false); setView({ kind: "list", id: "" }); });
   }
 
-  const canManage = selected?.kind === "custom" && person?.role !== "child";
+  const sharedWithMe = !!selected && selected.scope === "person" && !!person?.id && selected.person !== person.id;
+  const canManage = selected?.kind === "custom" && person?.role !== "child" && !sharedWithMe;
   const showColumn = !isPhone || !phoneShowingList;
   const todayCount = todayJobs.length + todayItems.length;
   const scheduledCount = jobs.length + dueItems.length;
@@ -153,6 +154,7 @@ export function RemindersPage() {
     <div className="flex min-h-0 flex-1">
       {showColumn ? <ListColumn
         lists={lists}
+        personId={person?.id}
         view={view}
         todayCount={todayCount}
         scheduledCount={scheduledCount}
@@ -169,6 +171,8 @@ export function RemindersPage() {
         list={selected}
         isPhone={isPhone}
         canManage={canManage}
+        sharedWithMe={sharedWithMe}
+        share={canManage && person && selected.scope === "person" ? { ownerId: person.id, sharedWith: selected.shared_with ?? [], onSave: (people) => action.run(async () => { await api.shareList(selected.id, people); return true; }) } : undefined}
         onBack={() => setPhoneShowingList(false)}
         onAdd={addItem}
         onToggle={toggleItem}

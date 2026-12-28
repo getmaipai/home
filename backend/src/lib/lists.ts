@@ -43,6 +43,7 @@ function toList(row: ListRow): ListT {
     title: row.title,
     icon: row.icon ?? undefined,
     items: JSON.parse(row.items),
+    shared_with: JSON.parse(row.sharedWith),
     source: row.source,
     created_at: row.createdAt,
     updated_at: row.updatedAt,
@@ -60,6 +61,7 @@ function toRow(list: ListT) {
     title: list.title,
     icon: list.icon ?? null,
     items: JSON.stringify(list.items),
+    sharedWith: JSON.stringify(list.shared_with ?? []),
     source: list.source,
     createdAt: list.created_at,
     updatedAt: list.updated_at,
@@ -73,28 +75,39 @@ const DEFAULT_TITLE: Record<"shopping" | "todo", string> = {
   todo: "To-Do List",
 };
 
-/** A person-scoped list is visible only to the person it belongs to (and
- * owner/admin, the same reach they already have over everything else in
- * the household) - the same rule lib/entities.ts's listEntities() takes. */
+/** HOUSEHOLD-02 (rule 6a): a person's own list is seen by that person and whoever they shared it with, and by no one else, whatever their role. */
+export function canSeeList(actorId: string, row: Pick<ListRow, "scope" | "person" | "sharedWith">): boolean {
+  return row.scope === "household" || row.person === actorId || (JSON.parse(row.sharedWith) as string[]).includes(actorId);
+}
+
+/** Renaming, deleting, sharing and removing items on a person's own list are its owner's alone. */
+const ownedByAnother = (actorId: string, list: ListT): boolean => list.scope === "person" && list.person !== actorId;
+
 export function listLists(actor: { id: string; role: string }): ListT[] {
-  const canSeeAll = isOwnerOrAdmin(actor);
-  const rows = db
-    .select()
-    .from(lists)
-    .where(isNull(lists.deletedAt))
-    .all()
-    .filter((r) => r.scope === "household" || canSeeAll || r.person === actor.id);
-  return rows.map(toList);
+  return db.select().from(lists).where(isNull(lists.deletedAt)).all().filter((row) => canSeeList(actor.id, row)).map(toList);
 }
 
 export function getList(actor: { id: string; role: string }, id: string): OpResult<ListT> {
   const row = db.select().from(lists).where(and(eq(lists.id, id), isNull(lists.deletedAt))).get();
-  if (!row) return refusal(404, "list_missing");
-  const canSeeAll = isOwnerOrAdmin(actor);
-  if (row.scope === "person" && row.person !== actor.id && !canSeeAll) {
-    return refusal(404, "list_missing");
-  }
+  if (!row || !canSeeList(actor.id, row)) return refusal(404, "list_missing");
   return { ok: true, status: 200, value: toList(row) };
+}
+
+/** Sets who else may use a person's own custom list. A child's list is shared by nobody. */
+export function shareList(actor: { id: string; role: string }, id: string, personIds: string[]): OpResult<ListT> {
+  const existing = getList(actor, id);
+  if (!existing.ok) return existing;
+  const target = existing.value;
+  if (ownedByAnother(actor.id, target) || actor.role === "child") return refusal(403, "list_owner_only");
+  const wanted = [...new Set(personIds)];
+  const known = new Set(db.select({ id: people.id }).from(people).where(isNull(people.deletedAt)).all().map((row) => row.id));
+  if (wanted.some((person) => !known.has(person))) return refusal(400, "list_person_missing");
+  const candidate = List.safeParse({ ...target, shared_with: wanted, updated_at: new Date().toISOString(), hlc: nextHlc() });
+  if (!candidate.success) return { ok: false, status: 400, error: candidate.error.issues.map((i) => i.message).join("; ") };
+  const problems = validateList(candidate.data);
+  if (problems.length > 0) return { ok: false, status: 400, error: problems.join("; ") };
+  db.update(lists).set(toRow(candidate.data)).where(eq(lists.id, id)).run();
+  return { ok: true, status: 200, value: candidate.data };
 }
 
 export interface ListCreate {
@@ -106,6 +119,8 @@ export interface ListCreate {
 }
 
 export function createList(actor: { id: string }, input: ListCreate): OpResult<ListT> {
+  // A list made under another person's name would be one the maker can not see.
+  if (input.scope === "person" && input.person && input.person !== actor.id) return refusal(400, "list_person_missing");
   const now = new Date().toISOString();
   const title = input.title ?? (input.kind === "custom" ? null : DEFAULT_TITLE[input.kind]);
   if (!title) return refusal(400, "list_needs_title");
@@ -184,6 +199,7 @@ export interface ListEdit {
 export function updateList(actor: { id: string; role: string }, id: string, edit: ListEdit): OpResult<ListT> {
   const existing = getList(actor, id);
   if (!existing.ok || !existing.value) return existing;
+  if (ownedByAnother(actor.id, existing.value!)) return refusal(403, "list_owner_only");
   const target = existing.value;
 
   const candidate = List.safeParse({
@@ -205,6 +221,7 @@ export function updateList(actor: { id: string; role: string }, id: string, edit
 export function deleteList(actor: { id: string; role: string }, id: string): OpResult<{ id: string }> {
   const existing = getList(actor, id);
   if (!existing.ok) return existing;
+  if (ownedByAnother(actor.id, existing.value!)) return refusal(403, "list_owner_only");
   if (actor.role === "child" && existing.value.scope === "household") {
     return refusal(403, "list_child_delete_household");
   }
@@ -285,6 +302,7 @@ async function tellCheckedOff(actorId: string, list: ListT): Promise<void> {
 export function removeItem(actor: { id: string; role: string }, listId: string, itemId: string): OpResult<ListT> {
   const existing = getList(actor, listId);
   if (!existing.ok || !existing.value) return existing;
+  if (ownedByAnother(actor.id, existing.value!)) return refusal(403, "list_owner_only");
   const target = existing.value;
   if (!target.items.some((i) => i.id === itemId)) return refusal(404, "list_item_missing");
 
@@ -306,6 +324,7 @@ export function removeItem(actor: { id: string; role: string }, listId: string, 
 export function clearList(actor: { id: string; role: string }, id: string): OpResult<ListT> {
   const existing = getList(actor, id);
   if (!existing.ok || !existing.value) return existing;
+  if (ownedByAnother(actor.id, existing.value!)) return refusal(403, "list_owner_only");
   const now = new Date().toISOString();
   const candidate = List.parse({ ...existing.value, items: [], updated_at: now, hlc: nextHlc() });
   db.update(lists).set(toRow(candidate)).where(eq(lists.id, id)).run();
@@ -316,6 +335,7 @@ export function clearList(actor: { id: string; role: string }, id: string): OpRe
 export function clearDoneItems(actor: { id: string; role: string }, id: string): OpResult<ListT> {
   const existing = getList(actor, id);
   if (!existing.ok || !existing.value) return existing;
+  if (ownedByAnother(actor.id, existing.value!)) return refusal(403, "list_owner_only");
   const now = new Date().toISOString();
   const candidate = List.parse({
     ...existing.value,
@@ -331,6 +351,7 @@ export function clearDoneItems(actor: { id: string; role: string }, id: string):
 export function moveItems(actor: { id: string; role: string }, fromListId: string, toListId: string, itemIds: string[]): OpResult<{ from: ListT; to: ListT }> {
   const source = getList(actor, fromListId);
   if (!source.ok) return source;
+  if (ownedByAnother(actor.id, source.value!)) return refusal(403, "list_owner_only");
   const target = getList(actor, toListId);
   if (!target.ok) return target;
   if (fromListId === toListId) return refusal(400, "list_move_same");
@@ -353,7 +374,7 @@ export function copyList(actor: { id: string; role: string }, listId: string, in
   const now = new Date().toISOString();
   const excluded = new Set(input.excludeItemIds ?? []);
   const copied = existing.value.items.filter((item) => !excluded.has(item.id)).map((item) => ({ ...item, id: newListItemId(), created_at: now }));
-  const candidate = List.safeParse({ ...existing.value, id: newListId(), scope: "person", person: actor.id, kind: "custom", title: input.name, items: copied, source: "hub", created_at: now, updated_at: now, deleted_at: null, hlc: nextHlc() });
+  const candidate = List.safeParse({ ...existing.value, id: newListId(), scope: "person", person: actor.id, shared_with: [], kind: "custom", title: input.name, items: copied, source: "hub", created_at: now, updated_at: now, deleted_at: null, hlc: nextHlc() });
   if (!candidate.success) return { ok: false, status: 400, error: candidate.error.issues.map((i) => i.message).join("; ") };
   const issues = validateList(candidate.data);
   if (issues.length) return { ok: false, status: 400, error: issues.join("; ") };

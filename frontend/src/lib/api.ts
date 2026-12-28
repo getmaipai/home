@@ -1495,6 +1495,7 @@ export const api = {
   addListItem: (listId: string, text: string, parseDue = false) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/items`, { method: "POST", body: JSON.stringify({ text, ...(parseDue ? { parse_due: true } : {}) }) }),
   createList: (input: { kind: "custom"; scope: "person"; title: string; icon: NonNullable<ListRecord["icon"]> }) => request<ListRecord>("/api/lists", { method: "POST", body: JSON.stringify(input) }),
   updateList: (listId: string, input: { title?: string; icon?: NonNullable<ListRecord["icon"]> }) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}`, { method: "PATCH", body: JSON.stringify(input) }),
+  shareList: (listId: string, people: string[]) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/shared-with`, { method: "PUT", body: JSON.stringify({ people }) }),
   deleteList: (listId: string) => request<{ id: string }>(`/api/lists/${encodeURIComponent(listId)}`, { method: "DELETE" }),
   editListItem: (listId: string, itemId: string, done: boolean) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ done }) }),
   clearDoneListItems: (listId: string) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/clear-done`, { method: "POST" }),

@@ -75,6 +75,7 @@ export const API_ERROR_LINES = {
   list_needs_title: { error: /*i18n*/ { id: "api.error.list_needs_title", message: "Give this list a title, then try again." } },
   list_person_missing: { error: /*i18n*/ { id: "api.error.list_person_missing", message: "That person is not in this household. Choose someone from the list." } },
   list_child_delete_household: { minor: true, error: /*i18n*/ { id: "api.minor.list_child_delete_household", message: "That one isn't available here. Try something else." } },
+  list_owner_only: { error: /*i18n*/ { id: "api.error.list_owner_only", message: "Only the person who made this list can do that. Ask them, or make your own copy." } },
   list_item_missing: { error: /*i18n*/ { id: "api.error.list_item_missing", message: "That item is not on this list any more. Refresh the list and try again." } },
   list_move_same: { error: /*i18n*/ { id: "api.error.list_move_same", message: "Choose a different list to move these items to." } },
   list_move_none: { error: /*i18n*/ { id: "api.error.list_move_none", message: "None of those items are on the list any more. Refresh the list and try again." } },
