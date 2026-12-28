@@ -485,6 +485,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM coding_queued_messages WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM api_keys WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM coding_events WHERE person_id = ?").run(personId);
+  sqlite.query("DELETE FROM coding_commands WHERE person_id = ?").run(personId); // stored command answers hold what the person typed and saw
   bumpTranscriptGeneration();
   sqlite.query("DELETE FROM coding_messages WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_sessions WHERE person_id = ?").run(personId);

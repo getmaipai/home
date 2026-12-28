@@ -3,11 +3,18 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { db, sqlite } from "@/db";
-import { sessions } from "@/db/schema";
+import { codingCommands, people, sessions } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { invalidatePass } from "@/lib/filter/passCache";
+import { invalidateSessionCacheForPerson } from "@/middleware/auth";
+import { deletePerson } from "@/lib/personLifecycle";
+import { deleteCodingSession } from "@/lib/codingTurns";
+import "@/lib/trash/codingSessions";
+import { trashProvider } from "@/lib/trash/registry";
 import { createCodingSession, updateSession } from "@/lib/codingSessions";
 import { codingCommandOnce } from "@/middleware/codingCommandOnce";
 import { codingSessionsRoutes } from "@/routes/codingSessions";
-import { input, owner, startRig } from "./codingRig";
+import { input, owner, person, startRig } from "./codingRig";
 import type { PersonRow } from "@/types";
 
 const app = new OpenAPIHono(); app.use("/api/code/*", codingCommandOnce); app.route("/api/code/sessions", codingSessionsRoutes);
@@ -62,5 +69,40 @@ describe("a Code command id", () => {
     const [x, y] = await Promise.all([send(cookie, session.id, { text: "race" }, "cmd-00000004"), send(cookie, session.id, { text: "race" }, "cmd-00000004")]);
     expect([x.status, y.status].filter((s) => s === 202).length).toBeGreaterThanOrEqual(1);
     expect(stored()).toBe(1);
+  });
+
+  test("an unanswered command says so, so the client keeps its id", async () => {
+    const { actor, session, cookie } = seed();
+    await send(cookie, session.id, { text: "go" }, "cmd-00000005");
+    sqlite.query("UPDATE coding_commands SET status = NULL, body = NULL WHERE person_id = ?").run(actor.id);
+    const again = await send(cookie, session.id, { text: "go" }, "cmd-00000005");
+    expect([again.status, again.headers.get("x-command-pending")]).toEqual([409, "1"]);
+  });
+
+  test("a stored answer is not replayed to a person who lost Code access", async () => {
+    const { actor, session, cookie } = seed();
+    await send(cookie, session.id, { text: "go" }, "cmd-00000006");
+    db.update(people).set({ role: "child" }).where(eq(people.id, actor.id)).run(); invalidatePass(actor.id); invalidateSessionCacheForPerson(actor.id);
+    expect((await send(cookie, session.id, { text: "go" }, "cmd-00000006")).status).toBe(403);
+  });
+});
+
+const held = (personId: string) => (sqlite.query("SELECT COUNT(*) AS n FROM coding_commands WHERE person_id = ?").get(personId) as { n: number }).n;
+
+describe("stored command answers go with the data", () => {
+  test("erasing a person deletes their rows", async () => {
+    const admin = owner(); const actor = person("adult"); const session = createCodingSession(admin, input()); updateSession(session.id, { state: "working" });
+    db.insert(codingCommands).values({ personId: actor.id, id: "cmd-00000007", fingerprint: "f", status: 202, body: "{}", createdAt: new Date().toISOString() }).run();
+    expect(deletePerson(admin, actor.id).ok).toBe(true);
+    expect(held(actor.id)).toBe(0);
+  });
+
+  test("purging a session deletes its owner's rows", async () => {
+    const { actor, session, cookie } = seed();
+    await send(cookie, session.id, { text: "go" }, "cmd-00000008");
+    expect(held(actor.id)).toBe(1);
+    await deleteCodingSession(actor, session.id);
+    expect(trashProvider("coding_session")!.purge(actor, session.id)).toBe(true);
+    expect(held(actor.id)).toBe(0);
   });
 });

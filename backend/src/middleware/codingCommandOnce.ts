@@ -6,6 +6,7 @@ import { and, eq, lt } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
 import { db } from "@/db";
 import { codingCommands } from "@/db/schema";
+import { codingSessionRefusal } from "@/lib/codingSessions";
 import { requireAuth } from "@/middleware/auth";
 import type { AppEnv } from "@/types";
 
@@ -27,9 +28,12 @@ export const codingCommandOnce = createMiddleware<AppEnv>(async (c, next) => {
     db.delete(codingCommands).where(and(eq(codingCommands.personId, personId), lt(codingCommands.createdAt, new Date(Date.now() - KEEP_MS).toISOString()))).run();
     const claimed = db.insert(codingCommands).values({ personId, id, fingerprint, createdAt: new Date().toISOString() }).onConflictDoNothing().returning().all().length === 1;
     if (!claimed) {
+      // A stored answer is the command's own data: a person who may no longer use Code does not get it back.
+      const refusal = codingSessionRefusal(c.get("person"));
+      if (refusal) { c.res = c.json({ error: refusal }, 403); return; }
       const held = db.select().from(codingCommands).where(mine).get();
       if (held && held.fingerprint !== fingerprint) c.res = c.json({ error: "That command id was already used for something else. Reload the page and try again." }, 422);
-      else if (!held || held.status === null) c.res = c.json({ error: "Home already has this command and has not answered it yet. Look at the session before sending it again." }, 409);
+      else if (!held || held.status === null) c.res = c.json({ error: "Home already has this command and has not answered it yet. Look at the session before sending it again." }, 409, { "x-command-pending": "1" });
       else c.res = new Response(held.body, { status: held.status, headers: { "content-type": "application/json" } });
       return;
     }

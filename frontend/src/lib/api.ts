@@ -1090,6 +1090,13 @@ function jsonHeaders(given?: HeadersInit): Headers {
   return headers;
 }
 
+// A Headers object spreads to nothing, so the id is set on a copy of it.
+function withCommandId(given: HeadersInit | undefined, extra: Record<string, string>): Headers {
+  const headers = new Headers(given);
+  for (const [name, value] of Object.entries(extra)) headers.set(name, value);
+  return headers;
+}
+
 function tryParseJson(text: string): { value: unknown } | undefined {
   try { return { value: JSON.parse(text) as unknown }; } catch { return undefined; }
 }
@@ -1118,7 +1125,7 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
     const res = await fetch(path, {
       ...rest,
       credentials: "include",
-      headers: command ? { ...(headers as Record<string, string> | undefined), ...command.headers } : headers,
+      headers: command ? withCommandId(headers, command.headers) : headers,
       // A code review (2026-09-04) found this unconditionally overwrote
       // whatever `signal` a caller passed via `init` - harmless today
       // (no call site passes its own signal), but silently discarding a
@@ -1135,6 +1142,8 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
     if (!res.ok) {
       if (isDeviceRevoked(res.status, body)) await removeAllOfflineMedia();
       if (res.status === 401 && !isSignInCall(path)) handleSignedOut();
+      // Home has this command and has not answered it: the same command sent again keeps its id.
+      if (res.headers.get("x-command-pending")) command?.lost();
       throw new ApiError(typeof body.error === "string" ? body.error : res.statusText, res.status, typeof body.code === "string" ? body.code : undefined, typeof body.next === "string" ? body.next : undefined, typeof body.retryAfter === "number" ? body.retryAfter : undefined, body.fields && typeof body.fields === "object" ? body.fields as Record<string, string> : undefined, Array.isArray(body.reasons) ? (body.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, Array.isArray(body.missing_keyframes) ? (body.missing_keyframes as unknown[]).filter((state): state is string => typeof state === "string") : undefined, body.go_back_to === "look" || body.go_back_to === "animations" ? body.go_back_to : undefined, typeof body.existing_id === "string" ? body.existing_id : undefined, typeof body.reason_code === "string" ? body.reason_code : undefined, body.answer_state === "answered" || body.answer_state === "expired" ? body.answer_state : undefined);
     }
     if (parsed === undefined) {

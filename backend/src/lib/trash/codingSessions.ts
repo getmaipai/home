@@ -6,7 +6,7 @@ import { rmSync } from "node:fs";
 import path from "node:path";
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversations } from "@/db/schema";
+import { codingCommands, codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversations } from "@/db/schema";
 import { erasePartsForSessions, messageIdsOfSessions } from "@/lib/codingTurnPartsErase";
 import { destroySandboxForPurge } from "@/lib/codingTurns";
 import { forgetSessionAttachments } from "@/lib/codingAttachmentStore";
@@ -60,6 +60,8 @@ function purge(id: string): void {
     db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, id)).run();
     db.delete(codingEvents).where(eq(codingEvents.sessionId, id)).run();
     db.delete(codingSessions).where(eq(codingSessions.id, id)).run();
+    // A stored command answer may repeat this session's content; rows are not tied to a session, so the owner's all go (they only stop a resend).
+    if (owner) db.delete(codingCommands).where(eq(codingCommands.personId, owner)).run();
   });
   removeWorkspaceFolder(owner, id); // CODE-09: the files go with the record, so the person's storage cap is free again
   appendLogLine(`coding session_purged session=${id}`);
