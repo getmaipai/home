@@ -284,8 +284,10 @@ export async function openGraphCalendarSession(
         const firstCalendarId = cals[0]?.id ?? "";
         const mapped = rowsRaw.map((ev) => {
           const evCalendar = calendar || str(ev.calendarId) || str(ev.calendar?.id) || firstCalendarId;
-          const start = toUtcIso(ev.start?.dateTime);
-          const end = toUtcIso(ev.end?.dateTime);
+          // An all-day event is a day, not an instant: a UTC midnight would show as the evening before, west of UTC.
+          const at = (value: unknown) => (ev.isAllDay === true ? toUtcIso(value).slice(0, 10) : toUtcIso(value));
+          const start = at(ev.start?.dateTime);
+          const end = at(ev.end?.dateTime);
           if (!start || !end) throw new CalendarError("failed");
           const displayName = str(ev.location?.displayName);
           return {
