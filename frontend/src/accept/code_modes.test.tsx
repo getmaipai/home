@@ -27,7 +27,7 @@ test("edits-by-itself takes a second yes, the other modes do not", () => {
   fireEvent.click(view.getByText("self"));
   expect(apply).toHaveBeenCalledTimes(1);
   expect(view.getByText("Allow edits by itself?")).toBeTruthy();
-  expect(view.getByText("Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time.")).toBeTruthy();
+  expect(view.getByText("Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off. Your Allow is recorded. You can switch back at any time.")).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: "Allow" }));
   expect(apply).toHaveBeenLastCalledWith("auto_edit");
 });
@@ -51,10 +51,10 @@ test("picking edits-by-itself on the New session card asks before it takes", () 
 
 // CODE-03: the card names the allowed sites only when the hub's mode list says so; an empty or failed reply keeps the plain text.
 function stubModes(reply: () => Promise<Response>) { const original = globalThis.fetch; globalThis.fetch = mock(reply) as unknown as typeof fetch; return () => { globalThis.fetch = original; }; }
-const DEFAULT_CARD = "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time.";
+const DEFAULT_CARD = "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off. Your Allow is recorded. You can switch back at any time.";
 
 test("with sites allowed and enforced, the card names them", async () => {
-  const warning = "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off except these sites an admin allowed: pypi.org.";
+  const warning = "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off except these sites an admin allowed: pypi.org.";
   const restore = stubModes(() => Promise.resolve(Response.json({ modes: [{ id: "auto_edit", warning }] })));
   try {
     const view = render(<Picker apply={mock(() => {})} />);

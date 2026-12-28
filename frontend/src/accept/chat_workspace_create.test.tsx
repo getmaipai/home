@@ -45,7 +45,7 @@ async function setup(overrides: Partial<ChatHeaderData> = {}) {
 describe("create workspace from chat", () => {
   test("opens Code new session form and submits once with this conversation and form values", async () => {
     const { body } = await setup();
-    fireEvent.click(await body.findByText("Start a workspace"));
+    fireEvent.click(await body.findByText("Work in a folder"));
     expect(await body.findByText("What should we build?")).toBeVisible();
     const composer = document.querySelector("textarea") as HTMLTextAreaElement;
     await act(async () => {
@@ -61,19 +61,19 @@ describe("create workspace from chat", () => {
     ["shared conversation", { person: { id: "p1", role: "adult", age_band: "adult" } as never, conversationExists: false }],
   ] as const)("does not show for %s", async (_label, overrides) => {
     const { view } = await setup(overrides);
-    await waitFor(() => expect(view.queryByText("Start a workspace")).toBeNull());
+    await waitFor(() => expect(view.queryByText("Work in a folder")).toBeNull());
   });
   test("does not show when Coding is not ready", async () => {
     ready = false;
     const { view } = await setup();
-    await waitFor(() => expect(view.queryByText("Start a workspace")).toBeNull());
+    await waitFor(() => expect(view.queryByText("Work in a folder")).toBeNull());
   });
   test("is listed but disabled while readiness is still loading, then opens the form", async () => {
     holdReadiness = true;
     const { body } = await setup();
-    const item = await body.findByRole("menuitem", { name: "Start a workspace" });
+    const item = await body.findByRole("menuitem", { name: "Work in a folder" });
     expect(item.getAttribute("aria-disabled")).toBe("true");
     await act(async () => { releaseReadiness?.(); });
-    await waitFor(() => expect(body.getByRole("menuitem", { name: "Start a workspace" }).getAttribute("aria-disabled")).toBeNull());
+    await waitFor(() => expect(body.getByRole("menuitem", { name: "Work in a folder" }).getAttribute("aria-disabled")).toBeNull());
   });
 });

@@ -134,7 +134,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
     return [
       { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: async () => { try { const result = await codeApi.compact(workspaceSessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", workspaceSessionId] }); } catch { setCommandNotice(compactFailureLine()); } } },
       { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => setTodoVisible((shown) => !shown) },
-      { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: async () => { try { const [view, context] = await Promise.all([codeApi.view(workspaceSessionId), codeApi.context(workspaceSessionId)]); setCommandNotice(codeStatusLine(view.session, context.model_name)); } catch { setCommandNotice(i18n._({ id: "Workspace status is unavailable.", message: "Workspace status is unavailable." })); } } },
+      { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: async () => { try { const [view, context] = await Promise.all([codeApi.view(workspaceSessionId), codeApi.context(workspaceSessionId)]); setCommandNotice(codeStatusLine(view.session, context.model_name)); } catch { setCommandNotice(i18n._({ id: "Folder status is unavailable.", message: "Folder status is unavailable." })); } } },
     ];
   }, [adultBand, queryClient, temporary, workspaceSessionId]);
   const codingOn = useCodingOn();

@@ -33,15 +33,15 @@ describe("workspace tabs on a phone", () => {
     let asked = 0;
     const listener = () => { asked += 1; };
     window.addEventListener("maipai:open-workspace-pane", listener);
-    try { fireEvent.click(await body.findByText("Workspace tabs")); } finally { window.removeEventListener("maipai:open-workspace-pane", listener); }
+    try { fireEvent.click(await body.findByText("Folder tabs")); } finally { window.removeEventListener("maipai:open-workspace-pane", listener); }
     expect(asked).toBe(1);
   });
   test("with no tab published the menu has no such item", async () => {
     const { view } = await openMenu(true, false);
-    await waitFor(() => expect(view.queryByText("Workspace tabs")).toBeNull());
+    await waitFor(() => expect(view.queryByText("Folder tabs")).toBeNull());
   });
   test("past a phone the side pane holds the tabs, so the menu leaves the item out", async () => {
     const { view } = await openMenu(false, true);
-    await waitFor(() => expect(view.queryByText("Workspace tabs")).toBeNull());
+    await waitFor(() => expect(view.queryByText("Folder tabs")).toBeNull());
   });
 });
