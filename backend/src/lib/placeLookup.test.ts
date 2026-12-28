@@ -33,7 +33,7 @@ beforeEach(async () => {
   __setPlaceLookupDepsForTests(null);
   db.insert(people).values({ id: "person-sage-lookup", displayName: "Sage", role: "owner", avatarSeed: "sage", source: "local", createdAt: new Date(START).toISOString(), updatedAt: new Date(START).toISOString(), hlc: "1:0:test" }).run();
   const device = createDevice("robot", "StackChan", "person-sage-lookup");
-  personId = (device as unknown as { personId?: string }).personId ?? "";
+  personId = device.personId;
 });
 
 afterEach(() => {
@@ -159,6 +159,7 @@ test("a survey frame masks person and screen boxes before the vision role reads 
 
 test("finishSurvey queues lookups that use only sanitized words and store a guess", async () => {
   const admin = { id: "admin-1", role: "admin" } as never;
+  void admin;
   setHouseholdSettingValue("search.searxng_url", "http://127.0.0.1:8080");
   setHouseholdSettingValue("search.source_mode.web", "mix");
   expect(webSearchAllowed()).toBe(true);
@@ -180,7 +181,8 @@ test("finishSurvey queues lookups that use only sanitized words and store a gues
       { label: "printer", brand: "Bambu Lab", model: "P1S", box: [0.1, 0.6, 0.35, 0.9] },
       { label: "safe", brand: "Vault R8", model: null, box: [0.5, 0.5, 0.8, 0.9] },
     ] }), model: "stub", prompt_n: 0, cache_n: 0 } }),
-    search: async (args: unknown) => {
+    search: async (actor: { id: string }, args: unknown) => {
+      expect(actor.id).toBe("person-sage-lookup");
       queries.push((args as { query: string }).query);
       return { text: "1. Bambu Lab (https://example.com/bambu)", rows: [{ title: "Bambu Lab", url: "https://example.com/bambu" }] };
     },
@@ -188,10 +190,10 @@ test("finishSurvey queues lookups that use only sanitized words and store a gues
   let finished: Awaited<ReturnType<typeof finishSurvey>> | undefined;
   for (const surveyId of ["sv-2a", "sv-2b"]) {
     for (const yawDeg of [0, 45, 90]) {
-      const outcome = await acceptSurveyFrame({ deviceId: "dev-2", surveyId, jpeg: await frame(), yawDeg, pitchDeg: 0, light: "bright" });
+      const outcome = await acceptSurveyFrame({ deviceId: (await import("@/lib/devices")).listDevicesForPerson("person-sage-lookup")[0]!.id, surveyId, jpeg: await frame(), yawDeg, pitchDeg: 0, light: "bright" });
       expect(outcome.ok).toBe(true);
     }
-    finished = await finishSurvey({ deviceId: "dev-2", surveyId, now: new Date(START).toISOString() });
+    finished = await finishSurvey({ deviceId: (await import("@/lib/devices")).listDevicesForPerson("person-sage-lookup")[0]!.id, surveyId, now: new Date(START).toISOString() });
     expect(finished.ok).toBe(true);
   }
   if (!finished?.ok) throw new Error("The second survey did not finish.");

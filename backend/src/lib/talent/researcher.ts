@@ -14,9 +14,6 @@ import { checkText } from "@/lib/talent/writer";
 import { updateSynth, synthById, type SynthRecord } from "@/lib/synths";
 import { listHouseholdCompanionIds } from "@/lib/householdCompanions";
 import { synthFloor } from "@/lib/synths";
-import { resolveSafeSearchLevel } from "@/lib/safeSearch";
-import { searchAudienceFor } from "@/lib/retrieval/minorRowFloor";
-import { passFor } from "@/lib/filter/pass";
 import type { PersonRow } from "@/types";
 import { searchReference } from "@/lib/referenceSearch";
 import { loadArticleFor } from "@/lib/reference/article";
@@ -45,10 +42,10 @@ type ResearchData = z.infer<typeof RESEARCH_SCHEMA>;
 type Reference = { search: typeof searchReference; load: typeof loadArticleFor };
 type Complete = typeof completeBackground;
 type SearchResult = { text: string; rows: Array<{ title: string; url: string | null; snippet: string | null }>; pages?: Array<{ url: string; title: string; text: string }> };
-type ResearchSearchInput = { args: unknown; band: "adult"; role: string; spoken: false; temporary: false; searxOpts: Record<string, unknown>; deadlineAt: number };
+type ResearchSearchInput = { actor: PersonRow; args: unknown; deadlineAt: number };
 async function searchPicked(input: ResearchSearchInput): Promise<SearchResult> {
   const host = await import("@/lib/packageHost");
-  return host.searchPickedWebSources(input);
+  return host.householdSearch({ actor: input.actor, args: input.args, kind: "general", runtime: { spoken: false, band: "adult", deadlineAt: input.deadlineAt } }) as Promise<SearchResult>;
 }
 let completeOverride: Complete | null = null;
 let searchOverride: ((input: ResearchSearchInput) => Promise<SearchResult>) | null = null;
@@ -115,8 +112,7 @@ export async function researchSynth(synth: SynthRecord, actor: PersonRow, opts: 
 
   const name = synth.based_on.name;
   const query = (q: string) => (searchOverride ?? opts.search ?? searchPicked)({
-    args: { query: q, read_page: true }, band: "adult", role: actor.role, spoken: false, temporary: false,
-    searxOpts: { safeSearchLevel: resolveSafeSearchLevel(passFor(actor.id).settings["search.safe_search"], searchAudienceFor("adult", actor)), speakerBand: "adult", deadlineAt: Date.now() + 20_000 },
+    actor, args: { query: q, read_page: true, kind: "general" },
     deadlineAt: Date.now() + 20_000,
   });
   let web: SearchResult[] = [];

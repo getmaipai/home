@@ -6,6 +6,7 @@ import { getStackClient } from "@/lib/stackEngine";
 import sharp from "sharp";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { getDeviceById } from "@/lib/devices";
 import { ACCEPT_SCORE, rankPlaces } from "@/lib/placeMatch";
 import { noteFinishedSurvey } from "@/lib/placeRoom";
 import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings, type ReadThing } from "@/lib/placeLookup";
@@ -167,7 +168,7 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
     setRobotBearingOffset(input.deviceId, counts.offsetDeg);
     if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
     // PLACE-05 step 2: queue the after-survey lookups in the background; the response below is never delayed by them.
-    queueLookups(match.placeId, pending.things);
+    queueLookups(match.placeId, pending.things, getDeviceById(input.deviceId)?.personId ?? null);
     // PLACE-04: this robot is in that place from now on, so its next turn knows where it stands.
     const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "known", placeId: match.placeId, placeName: nameOf(match.placeId), seenAgain: counts.seen_again, added: counts.added, dropped: counts.dropped, survey });
     return { ok: true, verdict: "known", place_id: match.placeId, place_name: nameOf(match.placeId), ...counts, repeated: noted.repeated };
@@ -203,7 +204,7 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   const id = createPlace({ name: nameFor(combined.things), views: combined.views, things: combined.things, now: input.now });
   if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
   // PLACE-05 step 2: a new place gets its lookups queued too, once its records exist.
-  queueLookups(id, combined.things);
+  queueLookups(id, combined.things, getDeviceById(input.deviceId)?.personId ?? null);
   const added = combined.things.filter((one) => one.class === "object").length;
   const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "new", placeId: id, placeName: nameOf(id), seenAgain: 0, added, dropped: 0, survey: combined });
   return { ok: true, verdict: "new", place_id: id, place_name: nameOf(id), seen_again: 0, added, dropped: 0, repeated: noted.repeated };

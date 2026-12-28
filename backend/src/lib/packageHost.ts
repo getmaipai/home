@@ -2310,7 +2310,7 @@ export function userClauseFor(modelText: string, userText: string): string {
 /** The household's one search: every gate (role, age band, safe search, minor detail check, site blocks, offline, temporary chat) and then
  * the sources. The websearch tool reaches it through `createHost`; other callers go through here too, so no path searches around a gate.
  * `kind` is the model-supplied subject kind (screen, music, book, product, general); source choice by kind lands next. */
-export async function householdSearch({ actor, args, turn, runtime = {} }: { actor: PersonRow; args: unknown; kind?: string; turn?: { id: string; conversationId?: string; userText?: string }; runtime?: { signal?: AbortSignal; deadlineAt?: number; spoken?: boolean; band?: AgeBand } }): Promise<unknown> {
+export async function householdSearch({ actor, args, kind, webOnly = false, noLibraryLead = false, turn, runtime = {} }: { actor: PersonRow; args: unknown; kind?: string; webOnly?: boolean; noLibraryLead?: boolean; turn?: { id: string; conversationId?: string; userText?: string }; runtime?: { signal?: AbortSignal; deadlineAt?: number; spoken?: boolean; band?: AgeBand } }): Promise<unknown> {
   // SEARCH-SAFE-01: the real speaker's own person-scope setting,
   // resolved against their own band when it is "default" -
   // createHost's own actor is the one source of truth for who is
@@ -2342,17 +2342,17 @@ export async function householdSearch({ actor, args, turn, runtime = {} }: { act
     // tool node from the planned surface class), never from the model-visible args alone. A caller
     // that does not say (a direct API run) counts as spoken, so a minor stays on SearXNG there; the args flag is a second signal.
     const spokenTurn = runtime.spoken !== false || wantsSpoken(args as { spoken?: unknown } | undefined);
-    return searchPickedWebSources({ args, band, role: actor.role, spoken: spokenTurn, temporary, searxOpts, signal: runtime.signal, deadlineAt: runtime.deadlineAt, imagesOrVideos: input?.category === "images" || input?.category === "videos" });
+    return searchPickedWebSources({ args: webOnly ? { ...(args as object), read_page: false } : args, band, role: actor.role, spoken: spokenTurn, temporary, searxOpts: { ...searxOpts, ...(noLibraryLead ? { allowWikipediaFallback: false } : {}) }, signal: runtime.signal, deadlineAt: runtime.deadlineAt, imagesOrVideos: input?.category === "images" || input?.category === "videos" });
   };
   // KS-02: the model's `scope` argument. An image search, or a call with no query, is the
   // old single path: the library has no pictures and nothing to look up.
   const scopeArg = (args as { scope?: unknown } | undefined)?.scope;
-  if (typeof input?.query !== "string" || input.query.length === 0 || input.category === "images") {
+  if (webOnly || typeof input?.query !== "string" || input.query.length === 0 || input.category === "images") {
     // KS-MODE-01: with web search switched off for the household, an image or bare search is a policy refusal.
     if (webSideOff(band, temporary)) return { text: refuseWeb(band, temporary), rows: [] };
     return webSide({ kMatched: false, timeRange: undefined });
   }
-  return federatedLookup({ query: input.query, band, scope: parseScope(scopeArg), kind: input.kind, temporary, actor, web: webSide,
+  return federatedLookup({ query: input.query, band, scope: parseScope(scopeArg), kind: kind ?? input.kind, temporary, actor, web: webSide,
     }, { typedSources: { actor }, filterTyped: (result, resultBand, resultActor) => floorSearchResult(result as never, resultBand, { actor: resultActor }) });
 }
 

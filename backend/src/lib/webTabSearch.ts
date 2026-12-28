@@ -14,7 +14,7 @@ import { bandSwitchOff, webSideOff } from "@/lib/retrieval/sourceMode";
 import { websearchGateAllows } from "@/lib/searchAssist/minorGate";
 import { runAsBlockViewer } from "@/lib/blocklists/blockViewer";
 import { WEB_TAB_GETTING_READY, WEB_TAB_NOT_ALLOWED, WEB_TAB_NOT_ANSWERING, WEB_TAB_OFF_ADULT, WEB_TAB_OFF_MINOR } from "@/lib/failureCopy";
-import { searchPickedWebSources } from "@/lib/packageHost";
+import { householdSearch } from "@/lib/packageHost";
 import type { Role } from "@/middleware/auth";
 
 export const WEB_TAB_MAX_RESULTS = 10;
@@ -37,6 +37,10 @@ function hostOf(url: string): string | null {
   }
 }
 
+function resolveSafeSearchLevelFromActor(actor: PersonRow, band: ReturnType<typeof speakerAgeBand>) {
+  return resolveSafeSearchLevel(passFor(actor.id).settings["search.safe_search"], searchAudienceFor(band, actor));
+}
+
 export async function webTabSearch(actor: PersonRow, rawQuery: string, signal?: AbortSignal): Promise<WebTabAnswer> {
   const query = rawQuery.trim().slice(0, WEB_TAB_QUERY_MAX);
   if (query.length === 0) return { results: [] };
@@ -49,18 +53,10 @@ export async function webTabSearch(actor: PersonRow, rawQuery: string, signal?: 
   }
   // A closed personal detail in a child's or teen's words never leaves the house.
   if (minorQueryHit(query, band)) return { results: [], note: MINOR_QUERY_PERSONAL_NOTE };
-  const safeSearchLevel = resolveSafeSearchLevel(passFor(actor.id).settings["search.safe_search"], searchAudienceFor(band, actor));
+  const safeSearchLevel = resolveSafeSearchLevelFromActor(actor, band);
   try {
     const found = await runAsBlockViewer(actor.id, () =>
-      searchPickedWebSources({
-        args: { query, read_page: false },
-        band,
-        role: actor.role,
-        spoken: false,
-        temporary: false,
-        searxOpts: { safeSearchLevel, signal, speakerBand: band, actor, ...(band === "adult" ? {} : { minorBand: band }), allowWikipediaFallback: false },
-        signal,
-      }),
+      householdSearch({ actor, args: { query, read_page: false }, kind: "general", webOnly: true, noLibraryLead: true, runtime: { spoken: false, band, signal } }) as Promise<{ text: string; rows: Array<{ title: string; url: string | null; snippet?: string | null }> }>,
     );
     if (found.text === NO_SOURCE_FOR_BAND_TEXT && found.rows.length === 0) return { results: [], note: NO_SOURCE_FOR_BAND_TEXT };
     const results: SearchResult[] = [];
@@ -70,7 +66,7 @@ export async function webTabSearch(actor: PersonRow, rawQuery: string, signal?: 
     const audience = filtered ? searchAudienceFor(band, actor) : undefined;
     for (const row of found.rows) {
       if (!row.url || !row.title) continue;
-      if (audience && !minorRowAllowed(band, row, { mode: safeSearchLevel, actor, audience })) continue;
+      if (audience && !minorRowAllowed(band, row, { mode: resolveSafeSearchLevelFromActor(actor, band), actor, audience })) continue;
       const host = hostOf(row.url);
       if (!host) continue;
       results.push({

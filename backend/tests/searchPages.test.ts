@@ -4,7 +4,7 @@
 // uses), so these stay offline and deterministic.
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 import { resetDb } from "./reset-db";
-import { searxngSearch, SEARCH_PAGES_BACKFILL, __setPageReaderForTests, __setSearchPagesBudgetForTests, dedupeRows, __resetSearchCacheForTests, __resetSearchRotationForTests, __resetSearxngEnginesCacheForTests, SEARCH_PAGES_MAX, type PageReadResult } from "@/lib/packageHost";
+import { searxngSearch, SEARCH_PAGES_BACKFILL, __setPageReaderForTests, __setSearchPagesBudgetForTests, dedupeRows, __resetSearchCacheForTests, __resetSearchRotationForTests, __resetSearxngEnginesCacheForTests, householdSearch, SEARCH_PAGES_MAX, type PageReadResult } from "@/lib/packageHost";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { toolResultContent, searchEvidenceMaxChars } from "@/lib/composer";
@@ -27,6 +27,13 @@ beforeEach(() => {
 afterEach(() => {
   __setPageReaderForTests(null);
 });
+
+async function adultActor() {
+  await new (await import("./client")).TestClient().post("/api/auth/setup", { displayName: "Marlow", secret: "correcthorse" });
+  const { db } = await import("@/db");
+  const { people } = await import("@/db/schema");
+  return db.select().from(people).get()!;
+}
 
 function page(url: string, text: string): PageReadResult {
   return { type: "document", file_id: "file-1", url, title: `Title of ${url}`, text, chunks: [], links: [], sections: [] };
@@ -66,6 +73,18 @@ describe("search reads the result pages (THIN-4A)", () => {
     const server = fakeSearxng(FIVE_ROWS);
     try {
       const result = await searxngSearch({ query: "juniper", read_page: "true", category: "{category}" });
+      expect(result.pages).toHaveLength(3);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("the household search keeps the recipe's string read_page", async () => {
+    __setPageReaderForTests(async (url) => page(url, `Body of ${url}`));
+    const server = fakeSearxng(FIVE_ROWS);
+    try {
+      const actor = await adultActor();
+      const result = await householdSearch({ actor, args: { query: "juniper", read_page: "true", scope: "web" }, runtime: { spoken: false, band: "adult" } }) as { pages?: unknown[] };
       expect(result.pages).toHaveLength(3);
     } finally {
       server.stop(true);

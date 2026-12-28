@@ -120,7 +120,7 @@ async function errandMessages(personId: string, messages: Parameters<typeof topi
 export const realDeps: ErrandDeps = {
   allowed: async () => await modelAllowsBackgroundTurns(),
   search: async (goal, person) => {
-    const result = await runPlugin("websearch", person, { expression: goal });
+    const result = await runPlugin("websearch", person, { expression: goal, kind: "general" });
     if (!result.ok) throw new Error("the search did not work");
     const rows = (result.value.data as { rows?: unknown } | undefined)?.rows;
     return (Array.isArray(rows) ? rows as Record<string, unknown>[] : [])
