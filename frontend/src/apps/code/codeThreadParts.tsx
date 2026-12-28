@@ -68,8 +68,8 @@ export function CodeToolGroup({ group, children }: { group: { indices: readonly 
 }
 
 /** The running line under the thread while the agent works: glyph, the stage word and a ticking timer. */
-export function runningNode(label: string, startedAt?: number): ReactNode {
-  return <RunningLine word={label} {...(startedAt !== undefined ? { startedAt } : {})} />;
+export function runningNode(label: string, startedAt?: number, action?: string): ReactNode {
+  return <RunningLine word={label} {...(action ? { action } : {})} {...(startedAt !== undefined ? { startedAt } : {})} />;
 }
 
 /** The session's one quiet activity fact (Working 1:53, or turns, tokens and when it was last active). It lives in a status row, never as a line in the footer's middle and never floating. */
