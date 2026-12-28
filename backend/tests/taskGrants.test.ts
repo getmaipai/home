@@ -87,7 +87,7 @@ describe("using a grant", () => {
   });
   test("cancelling the task revokes its grants", async () => {
     createGrant({ person: owner(), taskId, grant: { kind: "set_reminder" } });
-    expect(cancelTurnSchedule(ownerId, taskId)).toBe(true);
+    expect(cancelTurnSchedule(ownerId, taskId)).toBe("stopped");
     expect((await claim("remind", {})).ok).toBe(false);
     expect(db.select().from(taskGrants).where(eq(taskGrants.taskId, taskId)).all()[0]!.revokedAt).not.toBeNull();
   });

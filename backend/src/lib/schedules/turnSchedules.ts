@@ -174,12 +174,14 @@ export function listTurnSchedules(personId: string, now: Date = new Date()): Tur
   return db.select().from(scheduledTasks).where(ownLive(personId)).all().map((row) => viewOf(row, now));
 }
 
-export function cancelTurnSchedule(personId: string, taskId: string, now: Date = new Date()): boolean {
+/** The stop is confirmed only after the row reads back as gone. */
+export function cancelTurnSchedule(personId: string, taskId: string, now: Date = new Date()): "stopped" | "not_found" | "not_saved" {
   const row = db.select().from(scheduledTasks).where(and(ownLive(personId), eq(scheduledTasks.id, taskId))).get();
-  if (!row) return false;
+  if (!row) return "not_found";
   const stamp = now.toISOString();
   db.update(scheduledTasks).set({ deletedAt: stamp, enabled: false, updatedAt: stamp, hlc: nextHlc() }).where(eq(scheduledTasks.id, taskId)).run();
+  if (ownRow(personId, taskId)) return "not_saved";
   revokeGrantsForTask(taskId, now);
   clearPendingFires(taskId);
-  return true;
+  return "stopped";
 }

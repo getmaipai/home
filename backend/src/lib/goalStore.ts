@@ -139,8 +139,8 @@ function syncNudge(actor: Actor, row: GoalRow, now: Date): GoalRow {
   const wanted = row.status === "active" && !row.deletedAt && !!row.practice && !!row.practiceTime;
   let taskId = liveTask(actor.id, row.practiceTaskId) ? row.practiceTaskId : null;
   if (!wanted) {
-    if (taskId) cancelTurnSchedule(actor.id, taskId, now);
-    taskId = null;
+    // A stop that did not save keeps the link, so the next change tries again.
+    if (!taskId || cancelTurnSchedule(actor.id, taskId, now) !== "not_saved") taskId = null;
   } else if (taskId) {
     const updated = updateTurnSchedule(actor.id, taskId, { text: nudgeText(row), time: row.practiceTime!, days: [1, 2, 3, 4, 5, 6, 7], alwaysNotify: true }, now);
     if (updated.ok) setTurnSchedulePaused(actor.id, taskId, false, now);

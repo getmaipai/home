@@ -226,7 +226,7 @@ function refusalFor(reason: TargetReason): CreateScheduleResult {
   return { ok: false, reason: refusal.reason, text: refusal.text, offerReminder: refusal.offerReminder };
 }
 
-export type CancelScheduleResult = { ok: true; automationRemoved: boolean } | { ok: false; reason: "not_found" };
+export type CancelScheduleResult = { ok: true; automationRemoved: boolean } | { ok: false; reason: "not_found" | "not_saved" };
 
 export async function setSchedulePaused(personId: string, taskId: string, paused: boolean, deps: ScheduleDeps = {}): Promise<{ ok: true } | { ok: false }> {
   const row = db.select().from(scheduledTasks).where(and(eq(scheduledTasks.id, taskId), eq(scheduledTasks.person, personId), isNull(scheduledTasks.deletedAt), notInArray(scheduledTasks.kind, ["turn", "remind"]))).get();
@@ -258,6 +258,8 @@ export async function cancelSchedule(personId: string, taskId: string, deps: Sch
   const stamp = (deps.now ?? (() => new Date()))().toISOString();
   // If the automation could not be deleted now it is an orphan, and the next reconcile removes it.
   db.update(scheduledTasks).set({ deletedAt: stamp, enabled: false, updatedAt: stamp, hlc: nextHlc() }).where(eq(scheduledTasks.id, taskId)).run();
+  // Confirmed only when the row reads back as gone.
+  if (db.select({ deletedAt: scheduledTasks.deletedAt }).from(scheduledTasks).where(eq(scheduledTasks.id, taskId)).get()?.deletedAt !== stamp) return { ok: false, reason: "not_saved" };
   return { ok: true, automationRemoved: removed };
 }
 

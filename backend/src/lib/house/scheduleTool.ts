@@ -239,6 +239,7 @@ export async function runScheduleAction(ctx: {
     const rows = ownMatching(personId, ctx.matches, ctx.args.when);
     if (rows.length !== 1) return { ok: false, kind: rows.length === 0 ? "found_nothing" : "bad_arguments", text: rows.length === 0 ? "You have no schedule for that." : "More than one schedule matches. Say which time to cancel." };
     const result = await cancelSchedule(personId, rows[0]!.id, ctx.deps);
+    if (!result.ok && result.reason === "not_saved") return { ok: false, kind: "unavailable", text: "I could not confirm that schedule was cancelled. Try again." };
     return result.ok ? { ok: true, text: `Cancelled: ${listLine(rows[0]!, names, zone)}.` } : { ok: false, kind: "found_nothing", text: "You have no schedule for that." };
   }
 

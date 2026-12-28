@@ -315,7 +315,11 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       const now = findOwnTurnSchedule(actor.id, { id: found.task.id });
       return now.kind === "one" ? `Done. ${scheduleLine(now.task)}` : "Done.";
     }
-    case "task_stop": return cancelTurnSchedule(actor.id, args.id ?? "") ? "Stopped that scheduled task." : fail("there is no scheduled task like that");
+    case "task_stop": {
+      const stopped = cancelTurnSchedule(actor.id, args.id ?? "");
+      if (stopped === "not_saved") return fail("I could not confirm that task was stopped. Check Scheduled, then try again.");
+      return stopped === "stopped" ? "Stopped that scheduled task." : fail("there is no scheduled task like that");
+    }
     case "watch_add": {
       if (!args.url?.startsWith("https://") || !(Number(args.below) > 0)) return fail("a watch needs an https address and a price to wait for");
       const row = await createWatch(actor.id, { url: args.url, below: Number(args.below), ...(args.label ? { label: args.label.slice(0, 120) } : {}) }, undefined, companionId);

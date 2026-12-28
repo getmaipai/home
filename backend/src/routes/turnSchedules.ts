@@ -123,7 +123,9 @@ turnSchedulesRoutes.openapi(createRouteDef, (c) => {
 turnSchedulesRoutes.openapi(cancelRoute, (c) => {
   const person = c.get("person");
   if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
-  return cancelTurnSchedule(person.id, c.req.valid("param").id) ? c.json({ ok: true as const }, 200) : c.json({ error: "That task is not there any more. Refresh the list and try again." }, 404);
+  const stopped = cancelTurnSchedule(person.id, c.req.valid("param").id);
+  if (stopped === "stopped") return c.json({ ok: true as const }, 200);
+  return c.json({ error: stopped === "not_saved" ? "I could not confirm that task was stopped. Refresh the list and try again." : "That task is not there any more. Refresh the list and try again." }, 404);
 });
 turnSchedulesRoutes.openapi(pauseRoute, (c) => {
   const person = c.get("person");

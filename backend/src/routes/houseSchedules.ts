@@ -69,7 +69,8 @@ houseSchedulesRoutes.openapi(cancelRoute, async (c) => {
   const person = c.get("person");
   if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
   const result = await cancelSchedule(person.id, c.req.valid("param").id, deps().schedule);
-  return result.ok ? c.json({ ok: true as const }, 200) : c.json({ error: "That schedule is not there any more. Refresh the list and try again." }, 404);
+  if (result.ok) return c.json({ ok: true as const }, 200);
+  return c.json({ error: result.reason === "not_saved" ? "I could not confirm that schedule was cancelled. Refresh the list and try again." : "That schedule is not there any more. Refresh the list and try again." }, 404);
 });
 houseSchedulesRoutes.openapi(pauseRoute, async (c) => {
   const person = c.get("person");
