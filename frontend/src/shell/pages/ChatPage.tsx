@@ -81,6 +81,7 @@ import { ChatActorContext } from "@/apps/chat/chatMemoryActions";
 import { useMemoryStatusPoll } from "@/apps/chat/chatMemoryState";
 import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
 import { createChatSuggestionAdapter } from "@/apps/chat/chatSuggestionAdapter";
+import { consumeSkillPick, setSkillPick } from "@/apps/chat/skillPick";
 import { AudioUploadsContext, PackageScopeContext, PhotoUploadsContext } from "@/apps/chat/composerAddMenu";
 import "@/shell/pages/chatTouchTargets.css";
 import "@/shell/pages/chatReplyMarkdown.css";
@@ -459,6 +460,8 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   // Send hold ChatThread keeps while that chat is opening.
   const [unopenableConversationId, setUnopenableConversationId] = useState<string | undefined>(undefined);
   const forgetUnopenableConversation = useCallback(() => setUnopenableConversationId(undefined), []);
+  // A skill picked but not sent never follows another person.
+  useEffect(() => () => setSkillPick(null), [person.id]);
   const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.id, person.display_name, temporaryNext, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onConversationSettingsLoaded]);
   // SHELL-02 slice 6: the same real adapters ChatPage.tsx's composer
   // already uses - images plus, new here, text/Markdown files through
@@ -602,6 +605,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
             setPackageScope(null);
             return value;
           },
+          consumeSkill: consumeSkillPick,
           consumeTemporary: () => {
             return temporaryModeRef.current || undefined;
           },

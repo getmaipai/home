@@ -45,6 +45,8 @@ Some answers include small numbered markers such as **[1]** in the reply. Tap a 
 
 Open **Settings**, **Chat and AI**, then the **Skills** tab to see the skills MaiPai has, like the weather, timers and reminders. Each one says **Used in chat** when MaiPai can use it in your chats today. Skills added to your home from the MaiPai Catalog show up under **Added to this home**. Children do not have this section.
 
+To use a skill you wrote for one message, open the **+** button next to the message box and pick it under **Skills**, or type `/` and its name. **Skill: name** shows under the box until you send; press it to take the skill off. The reply shows which skill it used.
+
 A skill you write can use another one: put `@` and its name in the instructions, with dashes for spaces, such as `@calm-tone`. MaiPai then reads both. It only reads skills the person asking may use. If there is no skill by that name, saving tells you so.
 
 ## Save a draft

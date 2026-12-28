@@ -147,6 +147,8 @@ export interface ChatModelAdapterDeps {
   // test can assert the outgoing payload without the flag it's gated
   // behind changing how a real send behaves today.
   consumePackageScope?(): string | undefined;
+  /** The skill picked for this message (skillPick.ts), single-shot; a spoken or bare turn leaves it waiting. */
+  consumeSkill?(): string | undefined;
   // CHAT-HEADER-01: reads AND resets the "start temporary chat" choice
   // made from the header menu, the same single-shot shape as
   // `consumeSupersedes()`/`consumePackageScope()` - only meaningful on
@@ -539,6 +541,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
             turnId: resumeTurnId ?? photoTurnId,
             resumeFrom: resumeToken ? lastAcknowledgedSequence : undefined,
             packageScope: reconnectAttempts === 0 ? deps.consumePackageScope?.() : undefined,
+            skillId: reconnectAttempts === 0 && !spokenTurn && !bare ? deps.consumeSkill?.() : undefined,
             temporary: reconnectAttempts === 0 ? temporary : undefined,
             spoken: spokenTurn,
             sttMs: spokenTurn ? spokenTurnTiming : undefined,

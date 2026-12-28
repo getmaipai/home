@@ -14,6 +14,8 @@ import { AdminToolFallback, DATA_BINDINGS, MODEL_TRAILING_SLOT, THREAD_SLOTS, TO
 import { ChatConnectionBanner } from "@/apps/chat/chatConnectionBanner";
 import { ComposerModeOverrideContext, type ComposerModeOverrides } from "@/apps/chat/composerAddMenu";
 import { useCodingOn } from "@/shell/composer/useCodingOn";
+import { setSkillPick } from "@/apps/chat/skillPick";
+import { useUsableSkills } from "@/apps/chat/useUsableSkills";
 import { useComposerSlashCommands } from "@/shell/composer/ComposerSlot";
 import { ChatThreadExtras } from "@/apps/chat/ChatThreadExtras";
 import { ChatAvailabilityContext, engineDownReason } from "@/apps/chat/useChatAvailability";
@@ -137,7 +139,9 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   }, [adultBand, queryClient, temporary, workspaceSessionId]);
   const codingOn = useCodingOn();
   const composerCommands = useComposerSlashCommands();
-  const allSlashCommands = useMemo(() => (workspaceCommands || composerCommands ? [...(workspaceCommands ?? []), ...(composerCommands ?? [])] : undefined), [workspaceCommands, composerCommands]);
+  const usableSkills = useUsableSkills();
+  const skillCommands = useMemo<ThreadSlashCommand[]>(() => usableSkills.map((skill) => ({ id: skill.id, label: `/${skill.name.toLowerCase().replace(/\s+/g, "-")}`, description: skill.when_to_use, execute: () => setSkillPick({ id: skill.id, name: skill.name }) })), [usableSkills]);
+  const allSlashCommands = useMemo(() => (workspaceCommands || composerCommands || skillCommands.length ? [...(workspaceCommands ?? []), ...(composerCommands ?? []), ...skillCommands] : undefined), [workspaceCommands, composerCommands, skillCommands]);
   const replyFace = useReplyFace();
   // A new or switched chat (also from a menu item, which closes after the click) is an arrival too.
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);

@@ -54,6 +54,18 @@ describe("a skill picked in the composer", () => {
     });
   }, 30000);
 
+  test("the pick list holds only what the person's chat may use", async () => {
+    const { client, skill } = await setup();
+    const list = async () => ((await (await client.get("/api/runtime-skills/usable")).json()) as { skills: { id: string }[] }).skills.map((item) => item.id);
+    expect(await list()).toEqual([skill.id]);
+  });
+
+  test("a child's pick list leaves out a skill nobody allowed for children", async () => {
+    const { client } = await setup();
+    db.update(people).set({ role: "child", birthdate: `${new Date().getFullYear() - 8}-01-01` }).run();
+    expect((await (await client.get("/api/runtime-skills/usable")).json()) as unknown).toEqual({ skills: [] });
+  });
+
   test("a skill the person may not use, or an id no skill has, is ignored", async () => {
     const { client, skill } = await setup();
     db.update(people).set({ role: "child", birthdate: `${new Date().getFullYear() - 8}-01-01` }).run();
