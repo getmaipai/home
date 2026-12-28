@@ -1,7 +1,7 @@
 /** CAL-FREEBUSY-01: open-slot computation over a CalendarSession. computeFree is pure;
  * freeSlots pulls busy data from the session (schedule where offered, else listed events). */
 
-import type { CalendarEvent, CalendarSession } from "./calendarSession";
+import { CalendarError, type CalendarEvent, type CalendarSession } from "./calendarSession";
 
 /** One open slot, local naive "YYYY-MM-DDTHH:MM". */
 export type FreeSlot = { start: string; end: string };
@@ -22,6 +22,11 @@ const MAX_SLOTS = 100;
 function dayStartMs(day: string): number {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(y!, (m ?? 1) - 1, d ?? 1).getTime();
+}
+
+/** The instant a local day begins, for provider bounds: a bare date would be read as UTC. */
+export function localMidnightIso(day: string): string {
+  return new Date(dayStartMs(day)).toISOString();
 }
 
 /** Next calendar day of a YYYY-MM-DD string (DST-safe). */
@@ -76,6 +81,10 @@ export function computeFree(events: readonly EvLike[], opts: FreeOptions): FreeS
   const dayEnd = opts.dayEnd ?? "20:00";
   const minMs = (opts.minMinutes ?? 30) * 60_000;
   const slots: FreeSlot[] = [];
+  // Busy time that cannot be read is never counted as free.
+  for (const ev of events) {
+    if (eventTimeMs(ev.start) === null || eventTimeMs(ev.end) === null) throw new CalendarError("failed");
+  }
 
   let day = opts.from;
   for (let n = 0; n < MAX_DAYS && day <= opts.to; n += 1) {
@@ -92,9 +101,8 @@ export function computeFree(events: readonly EvLike[], opts: FreeOptions): FreeS
         }
         continue;
       }
-      const s = eventTimeMs(ev.start);
-      const e = eventTimeMs(ev.end);
-      if (s === null || e === null) continue;
+      const s = eventTimeMs(ev.start)!;
+      const e = eventTimeMs(ev.end)!;
       // Clip to this day's window; a multi-day timed event contributes one piece per day.
       const cs = Math.max(s, ws);
       const ce = Math.min(e, we);
@@ -132,6 +140,6 @@ export async function freeSlots(session: CalendarSession, opts: FreeOptions & { 
     const busy = await session.schedule({ from: opts.from, to });
     return computeFree(busy.map((b) => ({ start: b.start, end: b.end, allDay: false })), opts);
   }
-  const events: CalendarEvent[] = await session.list({ from: opts.from, to, calendar: opts.calendar });
+  const events: CalendarEvent[] = await session.list({ from: localMidnightIso(opts.from), to: localMidnightIso(to), calendar: opts.calendar });
   return computeFree(events, opts);
 }

@@ -17,6 +17,7 @@ import {
   CalendarWriteResult,
   EVENT_LIMIT,
 } from "./calendarSession";
+import { localMidnightIso } from "./calFreebusy";
 import type { TokenSource } from "./mailSession";
 
 export const GRAPH_HOST = "https://graph.microsoft.com";
@@ -418,21 +419,23 @@ export async function openGraphCalendarSession(
     const user = deps.user;
     session.schedule = async (q: { from: string; to: string }): Promise<Array<{ start: string; end: string }>> => {
       try {
+        const utc = (day: string) => ({ dateTime: localMidnightIso(day).slice(0, 19), timeZone: "UTC" });
         const json = await request("POST", "/me/calendar/getSchedule", {
-          body: {
-            schedules: [user],
-            startTime: { dateTime: `${q.from}T00:00:00`, timeZone: "UTC" },
-            endTime: { dateTime: `${q.to}T00:00:00`, timeZone: "UTC" },
-            availabilityViewInterval: 30,
-          },
+          body: { schedules: [user], startTime: utc(q.from), endTime: utc(q.to), availabilityViewInterval: 30 },
         });
         const value = (json as { value?: unknown })?.value;
-        const first = Array.isArray(value) ? (value as Array<{ scheduleItems?: unknown }>)[0] : undefined;
-        const items = Array.isArray(first?.scheduleItems) ? (first!.scheduleItems as Array<{ status?: unknown; start?: GraphDateTime; end?: GraphDateTime }>) : [];
-        return items
-          .filter((item) => typeof item.status === "string" && BUSY_STATUSES.has(item.status))
-          .map((item) => ({ start: str(item.start?.dateTime), end: str(item.end?.dateTime) }))
-          .filter((item) => item.start !== "" && item.end !== "");
+        const first = Array.isArray(value) ? (value as Array<{ scheduleItems?: unknown; error?: unknown }>)[0] : undefined;
+        // A 200 can still carry a per-schedule error; either way there is no busy data to call free.
+        if (!first || first.error || !Array.isArray(first.scheduleItems)) throw new CalendarError("failed");
+        return (first.scheduleItems as Array<{ status?: unknown; start?: GraphDateTime; end?: GraphDateTime }>).flatMap((item) => {
+          if (typeof item.status !== "string") throw new CalendarError("failed");
+          if (!BUSY_STATUSES.has(item.status)) return [];
+          // Graph answers in UTC with no Z, which would otherwise be read as hub-local.
+          const start = toUtcIso(item.start?.dateTime);
+          const end = toUtcIso(item.end?.dateTime);
+          if (!start || !end) throw new CalendarError("failed");
+          return [{ start, end }];
+        });
       } catch (err) {
         throw err instanceof CalendarError ? err : new CalendarError("failed");
       }

@@ -235,8 +235,8 @@ test("graph: schedule posts getSchedule for the user and returns busy, oof and t
   expect(calls[0]!.method).toBe("POST");
   expect(calls[0]!.url).toContain("/me/calendar/getSchedule");
   expect(calls[0]!.body).toContain("sage@example.com");
-  expect(busy.map((b) => b.start.slice(0, 16))).toEqual([`${D}T09:00`, `${D}T13:00`]);
-  expect(busy.map((b) => b.end.slice(0, 16))).toEqual([`${D}T10:00`, `${D}T14:00`]);
+  expect(busy.map((b) => b.start)).toEqual([`${D}T09:00:00.000Z`, `${D}T13:00:00.000Z`]);
+  expect(busy.map((b) => b.end)).toEqual([`${D}T10:00:00.000Z`, `${D}T14:00:00.000Z`]);
   const noUser = await openGraphCalendarSession({ tokenSource: async () => "TOKEN", fetch: fn });
   expect(noUser.schedule).toBeUndefined();
 });
@@ -252,4 +252,61 @@ test("graph: rsvp posts accept, decline or tentativelyAccept with sendResponse a
   expect(calls.every((c) => c.method === "POST" && c.url.includes("/events/evt-1/"))).toBe(true);
   expect(calls[0]!.body).toContain("\"sendResponse\":true");
   expect(JSON.stringify(calls)).not.toContain("TOKEN-CANARY");
+});
+
+/** Run a test body with the hub in another time zone. */
+async function inZone(zone: string, body: () => Promise<void> | void): Promise<void> {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    await body();
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+}
+
+function scheduleReply(first: Record<string, unknown>) {
+  return graphFetch([{ json: { value: [{ scheduleId: "sage@example.com", ...first }] } }]);
+}
+
+test("graph schedule: UTC times without a Z are not read as hub-local, and the range is local midnight to local midnight", async () => {
+  await inZone("America/New_York", async () => {
+    // 14:00-15:00 UTC is 09:00-10:00 in New York.
+    const { calls, fn } = scheduleReply({ scheduleItems: [
+      { status: "busy", start: { dateTime: `${D}T14:00:00.0000000`, timeZone: "UTC" }, end: { dateTime: `${D}T15:00:00.0000000`, timeZone: "UTC" } },
+    ] });
+    const session = await openGraphCalendarSession({ tokenSource: async () => "TOKEN", fetch: fn, user: "sage@example.com" });
+    expect(await freeSlots(session, { from: D, to: D })).toEqual([{ start: `${D}T08:00`, end: `${D}T09:00` }, { start: `${D}T10:00`, end: `${D}T20:00` }]);
+    const body = JSON.parse(calls[0]!.body!) as { startTime: { dateTime: string }; endTime: { dateTime: string } };
+    expect(body.startTime.dateTime).toStartWith(`${D}T05:00`);
+    expect(body.endTime.dateTime).toStartWith("2026-12-10T05:00");
+  });
+});
+
+test("graph schedule: a per-schedule error, missing items or an unreadable time fails instead of reading as a free day", async () => {
+  for (const first of [
+    { error: { responseCode: "ErrorMailRecipientNotFound" }, scheduleItems: [] },
+    {},
+    { scheduleItems: [{ status: "busy", start: { dateTime: "soon" }, end: { dateTime: `${D}T15:00:00` } }] },
+  ]) {
+    const { fn } = scheduleReply(first);
+    const session = await openGraphCalendarSession({ tokenSource: async () => "TOKEN", fetch: fn, user: "sage@example.com" });
+    await expect(freeSlots(session, { from: D, to: D })).rejects.toThrow("failed");
+  }
+});
+
+test("computeFree: an event whose time cannot be read fails instead of being counted as free", () => {
+  expect(() => computeFree([ev("soon", `${D}T10:00:00`)], { from: D, to: D })).toThrow("failed");
+  expect(() => computeFree([ev(`${D}T09:00:00`, "")], { from: D, to: D })).toThrow("failed");
+  expect(() => computeFree([ev("", "", { allDay: true })], { from: D, to: D })).toThrow("failed");
+});
+
+test("freeSlots: the list bounds are local-midnight instants, so the last local evening is read", async () => {
+  await inZone("America/New_York", async () => {
+    const asked: Array<{ from: string; to: string }> = [];
+    const { session } = sessionOf({ list: async (q) => { asked.push(q); return []; } });
+    await freeSlots(session, { from: D, to: D });
+    expect(asked[0]).toMatchObject({ from: `${D}T05:00:00.000Z`, to: "2026-12-10T05:00:00.000Z" });
+  });
 });
