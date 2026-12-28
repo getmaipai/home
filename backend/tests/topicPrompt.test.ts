@@ -174,6 +174,7 @@ const CARRIES: Record<string, RegExp> = {
 
 const EXEMPT: Record<string, string> = {
   "lib/picturedRegions.ts": "returns JSON boxes around screens and framed pictures so they can be painted black before face matching; it names nothing and no text reaches a person",
+  "lib/placeLabels.ts": "asks where an object word usually sits (strict JSON: a height and nearby object words) to aim the robot's search; no person details go in and no text reaches a person",
   "lib/placeLookup.ts": "reads labels, brands and models from a masked survey frame as strict JSON, sanitized and stored as background data; never a reply, and a turn that reads it carries the topic block and passes the output gate",
   "lib/turnMachine/bareCompare.ts": "bare mode is owner and admin only and refused for a minor (routes/turn.ts)",
   "lib/longform/stages.ts": "writes the treatment, bible and outline of an adult's own long production (make_production is offered to adults on their own written screen only); shown only to that adult, nothing is searched or looked up",

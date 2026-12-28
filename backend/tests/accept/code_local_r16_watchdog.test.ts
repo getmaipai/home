@@ -134,7 +134,7 @@ describe("R16a: the idle watchdog", () => {
 });
 
 describe("R16b: the wall-clock cap (already worked)", () => {
-  test("the cap per turn stops the turn cleanly: stopped as wall_clock, exec cut, slot freed, idle state", async () => {
+  test("the cap per turn stops the turn cleanly: stopped as timed_out, exec cut, slot freed, idle state", async () => {
     __setSessionCapForTests(1);
     const s = await sage(); const a = await s.open("Long one"); const b = await s.open("Next one");
     __setBudgetMsForTests(40);
@@ -144,7 +144,7 @@ describe("R16b: the wall-clock cap (already worked)", () => {
     await turnFinished(ta); await settled();
     expect(turnState(ta)).toBe("cancelled"); expect(aborted.has(a)).toBe(true);
     expect((await s.view(a)).session.state).toBe("idle");
-    expect(stoppedOf(await s.messages(a)).at(-1)).toEqual({ type: "stopped", reason: "wall_clock" });
+    expect(stoppedOf(await s.messages(a)).at(-1)).toEqual({ type: "stopped", reason: "error", code: "timed_out" }); // the card for the cap since a42fdf8a: the sentence with a next step
     expect(turnState(tb)).toBe("running");
     __setBudgetMsForTests(null); release.get(b)?.(); await turnFinished(tb);
   });
