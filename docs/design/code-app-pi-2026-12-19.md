@@ -1,7 +1,5 @@
 ---
 title: "The Code app runs Pi, the same agent as the command line"
-type: design
-audience: developer
 status: accepted
 created: 2026-12-19
 ---

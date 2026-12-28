@@ -1,7 +1,5 @@
 ---
 title: "Code app screens: one design from four sources"
-type: explanation
-audience: developer
 status: building (CODE-UI-04)
 date: 2026-12-16
 ---

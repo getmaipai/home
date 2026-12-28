@@ -1,7 +1,5 @@
 ---
 title: "One generated companion prompt for every surface, sized by measurement"
-type: decision
-audience: developer
 status: accepted
 date: 2026-12-25
 ---
