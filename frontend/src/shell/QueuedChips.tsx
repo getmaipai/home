@@ -34,10 +34,10 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
                   {onSendNow ? <DropdownMenuItem onSelect={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</DropdownMenuItem> : null}
                   <DropdownMenuItem onSelect={() => onCancel(q.id)}>{i18n._({ id: "Take back", message: "Take back" })}</DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu> : <>
+              </DropdownMenu> : <div className="flex shrink-0 items-center gap-4">
                 {onSendNow ? <Button variant="outline" size="xs" onClick={() => onSendNow(q.id)}>{i18n._({ id: "Send now", message: "Send now" })}</Button> : null}
                 <Button variant="ghost" size="icon-xs" aria-label={i18n._({ id: "Remove \"{text}\" from the queue", message: "Remove \"{text}\" from the queue", values: { text: words } })} onClick={() => onCancel(q.id)}><X /></Button>
-              </>}
+              </div>}
             </li>
           );
         })}
