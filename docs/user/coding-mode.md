@@ -55,6 +55,12 @@ If the session's folder has an `AGENTS.md` file at the top (or else `CLAUDE.md`)
 
 If the project has a test script and it fails after the agent's edits, the agent gets the output and tries again, twice at most.
 
+## Use your voice
+
+On the Code page, tap the microphone, say what you want, then send it. When the work ends, Home says how many files changed and how the tests went.
+
+When one approval card is waiting, you can tap the microphone and say "approve" or "deny". Any other words stay in the message box. Typing "approve" does not answer a card. Home does not check whose voice it is, so anyone at your signed-in screen can answer, just as they could by clicking.
+
 ## Coding on another computer
 
 An owner or admin decides who can use each paired computer. Open **Settings**, then **Computers**. Nobody has access until you give it.

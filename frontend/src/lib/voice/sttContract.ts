@@ -23,6 +23,8 @@
 // cadence partials and from older hubs), so the client can begin a speculative turn on it before the final lands.
 export type SttServerMessage =
   | import("@maipai/spec/voice/ts/sttTypes.js").SttWireEvent
+  // A final that answered a coding approval card (spoken approval); additive.
+  | { t: "final"; v: string; approval: "allow" | "deny" }
   | { t: "ready" }
   | { t: "no_speech"; heard_sound: true; line?: string }
   | { t: "partial"; v: string; edge: true; end?: { unfinished: boolean } }

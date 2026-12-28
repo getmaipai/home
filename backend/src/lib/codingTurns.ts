@@ -344,6 +344,7 @@ async function recordChanges(rt: CodingRuntime, sessionId: string, personId: str
   if (!summary) return;
   const { counts, files } = summary;
   updateSession(sessionId, { changes: counts });
+  noteTurnFacts(sessionId, { filesChanged: counts.files });
   if (counts.files <= 0) return;
   const strip = (fs: { path: string; additions: number; deletions: number }[]): string => JSON.stringify(fs.map((f) => [f.path, f.additions, f.deletions]));
   const next = files.slice(0, 20);
@@ -355,13 +356,18 @@ async function recordChanges(rt: CodingRuntime, sessionId: string, personId: str
   appendCodingMessage({ sessionId, personId, role: "agent", parts: [{ type: "changes", files: next, total: counts.files }] });
 }
 
+/** What Home itself checked in the session's latest turn: null means it did not check, never "nothing". */
+const turnFacts = new Map<string, { filesChanged: number | null; tests: { exit: number } | null }>();
+export const turnFactsFor = (sessionId: string): { filesChanged: number | null; tests: { exit: number } | null } => turnFacts.get(sessionId) ?? { filesChanged: null, tests: null };
+const noteTurnFacts = (sessionId: string, patch: { filesChanged?: number; tests?: { exit: number } }): void => { turnFacts.set(sessionId, { ...turnFactsFor(sessionId), ...patch }); };
+
 async function recordTests(rt: CodingRuntime, sessionId: string, personId: string, wroteFile: boolean, known?: TestRun): Promise<void> {
   if (!wroteFile) return;
   const exec = (rt.sandbox as { exec?: (input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }) => AsyncIterable<ExecChunk> }).exec?.bind(rt.sandbox);
   if (!exec) return;
   // The hub agent already ran them to feed failures back; running them again would say the same thing.
   const run = known ?? await runProjectTests(exec, { sessionId, workspace: codingWorkspace(personId, sessionId) });
-  if (run) updateSession(sessionId, { tests: { exit: run.exit, summary: run.summary, command: run.command } });
+  if (run) { updateSession(sessionId, { tests: { exit: run.exit, summary: run.summary, command: run.command } }); noteTurnFacts(sessionId, { tests: { exit: run.exit } }); }
 }
 
 async function unattendedGitOut(rt: CodingRuntime, sessionId: string, argv: string[]): Promise<{ exit: number; out: string }> {
@@ -526,6 +532,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       }
     },
     };
+    turnFacts.delete(turn.sessionId);
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.

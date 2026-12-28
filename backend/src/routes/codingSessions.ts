@@ -1,3 +1,4 @@
+import { spokenLineFor } from "@/lib/codingSpokenApproval";
 import { FULL_ACCESS_WARNING, fullAccessOffered } from "@/lib/codingFullAccess";
 import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNetworkReading } from "@/lib/codingNetworkAllowlist";
 import { sandboxNetworkReply } from "@/lib/codingSandbox";
@@ -341,6 +342,18 @@ codingSessionsRoutes.openapi(messageR, async (c) => {
     const sent = sendMessage(person, id, body.text, attachments);
     return c.json(attachments ? { ...sent, attachment_notice: attachmentNoticeFor(getSessionRow(person.id, id)?.worker) } : sent, 202);
   } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const spokenLineR = createRoute({
+  method: "get", path: "/{id}/spoken-line", tags: ["Code"], summary: "The line spoken when a turn the person started by voice ends, built from what Home checked", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ line: z.string() }) } }, description: "The line." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(spokenLineR, async (c) => {
+  const person = c.get("person");
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  const line = await spokenLineFor(person, c.req.valid("param").id);
+  return line === null ? c.json({ error: "That session was not found. It may have been deleted." }, 404) : c.json({ line }, 200);
 });
 
 // P2-T9: the person's own pick on a companion answer. The server reads the text from the thread; the client only names the message.
