@@ -2946,7 +2946,7 @@ msgid "Active just now"
 msgstr "Ativo agora mesmo"
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:34
+#: src/apps/code/useCodingPanel.tsx:36
 #: src/shell/AmbientCompanionPane.tsx:405
 #: src/shell/coreLabels.ts:21
 #: src/shell/InstallDock.tsx:263
@@ -4712,7 +4712,7 @@ msgid "Applied."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:69
+#: src/shell/ChatWorkspaceFooter.tsx:70
 msgid "Applies from the next step"
 msgstr "Vale a partir do próximo passo"
 
@@ -6861,7 +6861,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:43
 #: src/apps/code/SessionView.tsx:235
-#: src/apps/code/useCodingPanel.tsx:32
+#: src/apps/code/useCodingPanel.tsx:34
 msgid "Changes"
 msgstr ""
 
@@ -10626,7 +10626,7 @@ msgid "Could not open the live view of {name}. Check that it is switched on, the
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:32
+#: src/apps/code/useCodingPanel.tsx:34
 msgid "Could not open the pull request. Try again."
 msgstr ""
 
@@ -10682,7 +10682,7 @@ msgid "Could not prepare these recordings. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:32
+#: src/apps/code/useCodingPanel.tsx:34
 msgid "Could not push. Try again."
 msgstr ""
 
@@ -11295,7 +11295,7 @@ msgid "Could not undo that."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:28
+#: src/apps/code/useCodingPanel.tsx:30
 msgid "Could not undo that. Try again."
 msgstr ""
 
@@ -14518,7 +14518,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:409
-#: src/apps/code/useCodingPanel.tsx:33
+#: src/apps/code/useCodingPanel.tsx:35
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
 msgstr ""
@@ -16597,7 +16597,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:28
+#: src/shell/ChatWorkspaceFooter.tsx:29
 msgid "Hide status"
 msgstr "Ocultar status"
 
@@ -20851,8 +20851,8 @@ msgstr ""
 #: src/apps/code/CodeThread.tsx:457
 #: src/apps/code/SessionView.tsx:243
 #: src/apps/settings/ComputersAdmin.tsx:143
-#: src/shell/ChatWorkspaceControls.tsx:53
-#: src/shell/ChatWorkspaceControls.tsx:63
+#: src/shell/ChatWorkspaceControls.tsx:54
+#: src/shell/ChatWorkspaceControls.tsx:64
 #: src/shell/composer/composerPickerGroups.ts:42
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -23342,7 +23342,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:244
-#: src/shell/ChatWorkspaceControls.tsx:70
+#: src/shell/ChatWorkspaceControls.tsx:71
 msgid "Max from the next message"
 msgstr ""
 
@@ -23889,7 +23889,7 @@ msgid "Mixes the new voice with a voice already made at home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:56
+#: src/shell/ChatWorkspaceControls.tsx:57
 msgid "Mode"
 msgstr ""
 
@@ -26482,7 +26482,7 @@ msgid "Noted."
 msgstr "Anotado."
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:36
+#: src/apps/code/useCodingPanel.tsx:38
 #: src/apps/notes/NotesPage.tsx:30
 #: src/apps/notes/NotesPage.tsx:149
 #: src/apps/notes/NotesPage.tsx:204
@@ -29595,7 +29595,7 @@ msgstr ""
 #: src/apps/chat/ChatThread.tsx:431
 #: src/apps/code/CodeThread.tsx:593
 #: src/apps/code/SessionTabs.tsx:132
-#: src/apps/code/useCodingPanel.tsx:35
+#: src/apps/code/useCodingPanel.tsx:37
 #: src/apps/reminders/ErrandTaskPage.tsx:80
 #: src/shell/composer/composerPick.ts:65
 msgid "Plan"
@@ -31537,7 +31537,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:87
-#: src/shell/ChatWorkspaceControls.tsx:54
+#: src/shell/ChatWorkspaceControls.tsx:55
 msgid "Rename session"
 msgstr ""
 
@@ -34239,7 +34239,7 @@ msgid "setting.coding.session_max_hours.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceControls.tsx:54
+#: src/shell/ChatWorkspaceControls.tsx:55
 msgid "Session title"
 msgstr ""
 
@@ -35066,7 +35066,7 @@ msgid "Show sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:28
+#: src/shell/ChatWorkspaceFooter.tsx:29
 msgid "Show status"
 msgstr "Mostrar status"
 
@@ -37069,7 +37069,7 @@ msgstr ""
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:124
-#: src/shell/ChatWorkspaceControls.tsx:69
+#: src/shell/ChatWorkspaceControls.tsx:70
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:34
 #: src/shell/pages/ActivityPage.tsx:265

@@ -13,6 +13,7 @@ import { useChatWorkspace } from "./chatWorkspacePane";
 import { useCodingOn } from "./composer/useCodingOn";
 import { PhoneMetaRow } from "./composer/PhoneMetaRow";
 import { setPick, requestMenu, useComposerPick, markedMode, PERMISSION_MODES, type PermissionMode } from "./composer/composerPick";
+import { threadContext } from "@/apps/code/threadContext";
 import { useWorkerLocked } from "./composer/ComposerSlot";
 import { setPickerHost } from "./composer/pickerHost";
 import { modeName } from "@/apps/code/codeWords";
@@ -60,7 +61,7 @@ export function ChatWorkspaceFooter({ activity }: { activity?: string | null | u
   const level = view.data?.session.agent_kind === "local" && offered.length > 1 ? { value: view.data.session.tier ?? "standard", tiers: offered, onChange: (next: CodeTier) => { void codeApi.setTier(sessionId!, next).then(() => queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }), () => undefined); } } : undefined;
   const hint = useModeChangeHint(sessionId, view.data?.session.state === "working");
   if (!sessionId || !view.data) return null;
-  const facts = workspaceFooterFacts(view.data, context.data);
+  const facts = workspaceFooterFacts(view.data, threadContext(view.data, context.data));
   const sessionMode = view.data.session.mode as PermissionMode;
   // S11: the session's own mode wins. A mode the menu does not list (measures first, works alone) is named as it is, never replaced by the stored pick.
   const listed = PERMISSION_MODES.includes(sessionMode);
@@ -68,7 +69,7 @@ export function ChatWorkspaceFooter({ activity }: { activity?: string | null | u
   const modeLabel = listed ? undefined : modeName(sessionMode);
   const hintLine = hint ? <p role="status" data-slot="mode-hint" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "Applies from the next step", message: "Applies from the next step" })}</p> : null;
   const onMode = (next: PermissionMode) => next === "full_access" ? apply(next as CodeSession["mode"]) : confirm.pick(next as CodeSession["mode"]);
-  const fullAccessWarning = modes.data?.modes.find((entry) => entry.id === "full_access")?.warning;
+  const fullAccessWarning = modes.data?.modes?.find((entry) => entry.id === "full_access")?.warning;
   // On a phone the footer and the composer's meta become one quiet row; a person with coding off gets none of it.
   if (phone) return codingOn ? <div data-slot="chat-workspace-footer" className="flex flex-col">{confirm.dialog}{hintLine}<PhoneMetaRow facts={facts} mode={shown} modeLabel={modeLabel} onMode={onMode} fullAccessWarning={fullAccessWarning} workerLocked={workerLocked} onWorker={() => requestMenu("pick")} allowedCount={Array.isArray(allowances.data) ? allowances.data.length : undefined} activity={activity} level={level} /></div> : null;
   return <div data-slot="chat-workspace-footer" className="relative flex flex-col">{hintLine}{codingOn ? <div data-slot="composer-picker-host" ref={setPickerHost} className="flex min-h-7 min-w-0 items-center px-3" /> : null}<ChatWorkspaceFooterView facts={facts} activity={activity} /></div>;

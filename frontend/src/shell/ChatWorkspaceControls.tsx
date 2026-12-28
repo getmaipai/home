@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { threadContext } from "@/apps/code/threadContext";
 import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
@@ -63,7 +64,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
       {compact ? <><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel>{i18n._({ id: "Level", message: "Level" })}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={session.tier ?? "standard"} onValueChange={(next) => { if (next && (tiers.data?.tiers.length ?? 0) > 1) void changeTier(next as TierId); }}>
           {(tiers.data?.tiers.length ?? 0) > 1 ? tiers.data!.tiers.map((id) => <DropdownMenuRadioItem key={id} value={id}>{tierWord(id)}</DropdownMenuRadioItem>) : <DropdownMenuRadioItem value={session.tier ?? "standard"}>{tierWord(session.tier ?? "standard")}</DropdownMenuRadioItem>}
-        </DropdownMenuRadioGroup></DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel><ContextRing context={context.data} storage={storage.data} labelled /></DropdownMenuLabel></DropdownMenuGroup></> : null}
+        </DropdownMenuRadioGroup></DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel><ContextRing context={threadContext(view.data, context.data)} storage={storage.data} labelled /></DropdownMenuLabel></DropdownMenuGroup></> : null}
     </DropdownMenuContent>
   </DropdownMenu>;
   const stop = isBusy(session.state) ? <Button variant="outline" size="sm" onClick={() => void codeApi.stop(session.id).then(refresh)}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null;
@@ -82,7 +83,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
     {compact ? null : tierControl}
     {maxChip}
     {modeMenu}
-    <ContextRing context={context.data} storage={storage.data} labelled />
+    <ContextRing context={threadContext(view.data, context.data)} storage={storage.data} labelled />
     {tail}
   </>;
 }

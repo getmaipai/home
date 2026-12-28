@@ -46,6 +46,8 @@ export interface CodeSession {
 export interface CodeView {
   session: CodeSession;
   coding_notice: string | null;
+  /** An outside agent's own report of how full its context is; null until it says. */
+  context_meter?: { used: number; size: number } | null;
   waiting: { turn_id: string; line: string | null; offers_standard: boolean } | null;
   requests: { request_id: string; effect: string }[];
   queued_messages: string[];
