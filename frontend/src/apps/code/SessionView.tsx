@@ -191,6 +191,8 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
     setProblem(""); setScreenBusy(true);
     try { await action(); await refresh(); } catch (error) { setProblem(codeErrorLine(error, fallback)); await refresh(); } finally { setScreenBusy(false); }
   };
+  const send = (message: string) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
+              return run(async () => { try { const picked = pickChangeForSend(getPick(), session!); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); };
 
   if (view.isError) {
     const gone = view.error instanceof ApiError && view.error.status === 404;
@@ -251,8 +253,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
-            onSend={(message) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
-              return run(async () => { try { const picked = pickChangeForSend(getPick(), session); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); }}
+            onSend={send}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
             state={{ session, context: panel.context, statusLine, busy: busyNow || screenBusy, problem, notices: quietNotices, activity, onCompact: async () => { const answer = await codeApi.compact(id); await refresh(); return answer.message; }, held: useStandard, speaker: view.data.speaker,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())), startedAt: stageStart(list, now) } : null,
@@ -262,13 +263,14 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               failure: failed ? `${session.failure ?? stopWords("error", stoppedCode)}${ready.data && !ready.data.ready && ready.data.first_missing ? ` ${ready.data.first_missing.say} ${i18n._({ id: "Who can fix this: {who}.", message: "Who can fix this: {who}.", values: { who: ready.data.first_missing.who } })}` : ""}` : null,
               retryAllowed: session.state !== "blocked",
               onMode: confirmMode.pick,
-              onAnswer: (rid, answer, scope) => void run(() => codeApi.answer(id, rid, answer, scope ?? "once"), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })),
+              onInstead: (rid, text) => void run(() => codeApi.answer(id, rid, "deny", "once"), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })).then(() => send(text)),
+              onAnswer: (rid, answer, scope) => run(() => codeApi.answer(id, rid, answer, scope ?? "once"), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })),
               onCancelQueued: (qid) => void run(() => codeApi.cancelQueued(id, qid), i18n._({ id: "That message is not waiting any more.", message: "That message is not waiting any more." })),
               onSendNow: (qid) => void run(() => codeApi.sendNow(id, qid), i18n._({ id: "Could not send that message now. Try again.", message: "Could not send that message now. Try again." })),
               canResume: canResume(session.state, list),
               restarted: stoppedCode === "restarted",
               onResume: () => void run(() => codeApi.resume(id), i18n._({ id: "Could not resume. Try again.", message: "Could not resume. Try again." })),
-              onOpenChanges: (path) => { setPaneTab(openChanges(path)); setPaneOpen(true); } }} />
+              onOpenChanges: (path) => { setPaneTab(openChanges(path)); setPaneOpen(true); }, ...(view.data.terminal_allowed ? { onShowScreen: () => setSurface("terminal") } : {}) }} />
           </ChatComposerNoticeContext.Provider>
           {/* The chat page draws its own status footer under the composer; in a coding chat that is this one (the chat thread is not drawn here). */}
           {embedded ? <ChatWorkspaceFooter activity={activity} /> : null}

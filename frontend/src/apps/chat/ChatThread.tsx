@@ -110,7 +110,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   originNonce?: number;
   originMessageRole?: "user" | "assistant";
   /** Project-home content supplied through the shipped Thread page slots. */
-  pageSlots?: Pick<ThreadComponents, "Welcome" | "WelcomeContent" | "BelowComposer" | "BelowComposerContent" | "emptyLayout" | "composerDensity" | "composerPlaceholder">;
+  pageSlots?: Pick<ThreadComponents, "Welcome" | "WelcomeContent" | "BelowComposer" | "BelowComposerContent" | "emptyLayout" | "welcomeGreeting" | "composerDensity" | "composerPlaceholder">;
   /** Route scope to start a fresh conversation in this project. */
   projectFolderId?: string;
   /** Changes each time the person arrives on Chat (the rail's Chat, New chat); the composer takes focus on each. */
