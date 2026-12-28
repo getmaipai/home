@@ -223,7 +223,7 @@ export function platformConnections(): PrivacyConnection[] {
       id: "platform:searxng-search", source: "MaiPai Home", sourceKind: "platform" as const,
       destination: "The public search engines your SearXNG is set to use",
       when: "when someone in the house asks something that needs a web search, or while Look up things people mention is on and the small model identifies a published work or product in chat. A child's or teen's search is checked first and uses safe search.",
-      what: "the words searched. For a background mention lookup, only the title or product name and its kind are sent, never the sentence. SearXNG sends words on to the public search engines it is set to use, from its own internet address, with no name, cookie or device ID.",
+      what: "the words searched. For a background mention lookup, only the title or product name and its kind are sent, never the sentence. SearXNG sends words on to the public search engines it is set to use, from its own internet address, with no name, cookie or device ID. Nothing else anyone in the house said or saved goes with it.",
       who: "the search engines your SearXNG is set to use",
       optIn: true,
       retention: "Home keeps nothing from the search but the answer. The engines follow their own policies.",

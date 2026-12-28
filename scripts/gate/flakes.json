@@ -4,6 +4,10 @@
   "serial": {
     "backend": [
       {
+        "file": "tests/accept/voice_face_rules.test.ts",
+        "reason": "Spawns a real Home and waits on real speech and camera windows; it failed in a full loaded run and passes alone (133 s)."
+      },
+      {
         "file": "tests/answerImageFetch.test.ts",
         "reason": "The real deadline assertions read process-global Date.now while other files in the worker can move the clock with setSystemTime."
       },
@@ -25,6 +29,10 @@
       }
     ],
     "frontend": [
+      {
+        "file": "src/apps/code/CodeThreadComposerPicker.test.tsx",
+        "reason": "Its fetch mock is process-global; it failed only beside other files in one worker and passes alone and on a rerun."
+      },
       {
         "file": "src/shell/pages/status/StatusComponents.test.tsx",
         "reason": "Its service restart fetch mock is process-global and can be replaced before the async status query resolves."

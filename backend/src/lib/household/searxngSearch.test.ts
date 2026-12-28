@@ -25,7 +25,7 @@ describe("the SearXNG privacy row", () => {
     expect(entry!.direction).toBe("outbound");
     expect(entry!.destination).toContain("public search engines");
     expect(entry!.what).toContain("the words searched");
-    expect(entry!.what).toContain("Nothing anyone in the house said or saved goes with it");
+    expect(entry!.what).toContain("Nothing else anyone in the house said or saved goes with it");
     expect(entry!.who).toContain("SearXNG");
     expect(entry!.optIn).toBe(true);
   });
