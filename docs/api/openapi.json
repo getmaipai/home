@@ -24476,6 +24476,196 @@
         }
       }
     },
+    "/api/family-calendar/free": {
+      "get": {
+        "tags": [
+          "Family calendar"
+        ],
+        "summary": "When family members who share are free",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "First day, YYYY-MM-DD"
+            },
+            "required": true,
+            "description": "First day, YYYY-MM-DD",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Last day, included, YYYY-MM-DD"
+            },
+            "required": true,
+            "description": "Last day, included, YYYY-MM-DD",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Free times only, never event details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "personId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "unknown"
+                            ],
+                            "description": "unknown: this calendar could not be read completely"
+                          },
+                          "days": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "date": {
+                                  "type": "string"
+                                },
+                                "free": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "start": {
+                                        "type": "string",
+                                        "description": "Local start, YYYY-MM-DDTHH:MM"
+                                      },
+                                      "end": {
+                                        "type": "string",
+                                        "description": "Local end, YYYY-MM-DDTHH:MM"
+                                      }
+                                    },
+                                    "required": [
+                                      "start",
+                                      "end"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "date",
+                                "free"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "personId",
+                          "name",
+                          "status",
+                          "days"
+                        ]
+                      },
+                      "description": "The people who share their own busy times"
+                    },
+                    "everyone": {
+                      "type": "object",
+                      "properties": {
+                        "basedOn": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "personId": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "personId",
+                              "name"
+                            ]
+                          }
+                        },
+                        "free": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "start": {
+                                "type": "string",
+                                "description": "Local start, YYYY-MM-DDTHH:MM"
+                              },
+                              "end": {
+                                "type": "string",
+                                "description": "Local end, YYYY-MM-DDTHH:MM"
+                              }
+                            },
+                            "required": [
+                              "start",
+                              "end"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "basedOn",
+                        "free"
+                      ],
+                      "description": "Time everyone in basedOn is free; empty with fewer than two"
+                    }
+                  },
+                  "required": [
+                    "members",
+                    "everyone"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The dates are not usable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat-folders": {
       "get": {
         "tags": [
