@@ -1,3 +1,4 @@
+import { commandTicket } from "@/lib/codeCommandId";
 import { clearChatDrafts } from "@/apps/chat/chatDrafts";
 import { isDeviceRevoked, removeAllOfflineMedia } from "@/lib/offlineMedia";
 import { isLongRunningPath } from "@/lib/longRunningPaths";
@@ -1111,11 +1112,13 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
   const { timeoutMs: askedTimeoutMs, ...rest } = init ?? {};
   const timeoutMs = effectiveTimeout(path, askedTimeoutMs, rest);
   const { signal, clear } = withTimeout(timeoutMs);
+  const command = commandTicket(path, rest);
   try {
+    const headers = rest.body instanceof FormData ? rest.headers : jsonHeaders(rest.headers);
     const res = await fetch(path, {
       ...rest,
       credentials: "include",
-      headers: rest.body instanceof FormData ? rest.headers : jsonHeaders(rest.headers),
+      headers: command ? { ...(headers as Record<string, string> | undefined), ...command.headers } : headers,
       // A code review (2026-09-04) found this unconditionally overwrote
       // whatever `signal` a caller passed via `init` - harmless today
       // (no call site passes its own signal), but silently discarding a
@@ -1141,6 +1144,8 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
     }
     return parsed.value as T;
   } catch (err) {
+    // No answer at all (not an HTTP error): the same command sent again keeps its id.
+    if (!(err instanceof ApiError)) command?.lost();
     if (isAbortError(err)) {
       throw new ApiError(HOME_DID_NOT_ANSWER(), 0, "timeout");
     }
