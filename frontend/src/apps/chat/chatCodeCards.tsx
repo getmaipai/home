@@ -20,6 +20,7 @@ import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { codeApi, type CodeMessage, type CodePart, type CodeState } from "@/apps/code/codeApi";
 import { errorLine } from "@/lib/hubReachability";
 import { useCodeSessionLive } from "@/apps/code/useCodeSessionLive";
+import { approvalAnswer } from "@/apps/code/approvalAnswer";
 import { approvalWords, computerWords, isBusy, questionChoices, stateWord } from "@/apps/code/codeTranscript";
 
 export type CodeSessionPart = { session_id: string };
@@ -80,9 +81,9 @@ export const CodeRequestRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   if (!held) return null;
   const { approval } = held;
   const words = approvalWords(held.effect);
-  return <ApprovalCard state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={approval.where ? computerWords(approval.where) : words.subtitle} {...(approval.detail ? { detail: approval.detail } : {})} numbered
+  return <ApprovalCard key={held.requestId} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={approval.where ? computerWords(approval.where) : words.subtitle} {...(approval.detail ? { detail: approval.detail } : {})} {...(approval.change ? { change: approval.change } : {})} numbered
     scopes={approval.session_scope === true && !approval.where ? ["once", "session"] : ["once"]}
-    onDecide={(decision, scope) => { void codeApi.answer(data.session_id, held.requestId, decision, scope).then(refresh, failed); }} />;
+    {...approvalAnswer(data.session_id, held.requestId, refresh, failed)} />;
 };
 
 export const CodeQuestionRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
@@ -155,10 +156,9 @@ export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ d
     // The request the session is waiting on: the transcript's own pending approval, so the card never depends on a second lookup.
     const part = parts(texts[at]?.data).find((p) => p.type === "approval" && p.status === "pending");
     if (part?.type !== "approval") return undefined;
-    const held = { request_id: part.request_id, effect: part.effect };
-    const words = approvalWords(held.effect);
-    return <ApprovalCard state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={part.where ? computerWords(part.where) : words.subtitle} {...(part.detail ? { detail: part.detail } : {})} numbered scopes={["once"]}
-      onDecide={(decision, scope) => { void codeApi.answer(id, held.request_id, decision, scope).then(() => Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-sessions-list"] })]), failed); }} />;
+    const words = approvalWords(part.effect);
+    return <ApprovalCard key={part.request_id} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={part.where ? computerWords(part.where) : words.subtitle} {...(part.detail ? { detail: part.detail } : {})} {...(part.change ? { change: part.change } : {})} numbered scopes={["once"]}
+      {...approvalAnswer(id, part.request_id, () => Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-sessions-list"] })]), failed)} />;
   };
   return <HelpersList cards={helpers.map((h) => ({
     helper: { id: h.id, title: h.title, state: h.state, worker: workerWords(h.agent_kind), model: h.model, effort: h.effort, branch: h.repo.work_branch },

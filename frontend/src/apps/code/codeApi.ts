@@ -1,4 +1,5 @@
 // CODE-APP-01: the Code app's calls to /api/code/sessions (backend/src/routes/codingSessions.ts). Thin: every rule lives on the hub.
+import type { ApprovalChange } from "@maipai/ui/src/elements/approval-card";
 import { request } from "@/lib/api";
 
 export type CodeTier = "standard" | "boost" | "max";
@@ -70,7 +71,7 @@ export type CodePart =
   | { type: "search"; pattern: string; matches: number }
   | { type: "subagent"; task: string; ok: boolean; steps: number }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string } }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; change?: ApprovalChange; instead?: string; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string } }
   /** W2-A: one numbered question from the agent; `answered` holds the person's words once they answer. AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string; suggested?: number }
   /** W2-I: a look the agent asked for while it kept working; `done` is set once the owner marks it reviewed. */
@@ -216,7 +217,7 @@ export const codeApi = {
   startHelper: (id: string, worker: string, brief: string) => request<{ session_id?: string }>(`${base}/${id}/children`, json({ worker, brief })),
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
   /** W2-G: `scope` "session" keeps an allow for commands and file writes for the rest of this session. */
-  answer: (id: string, requestId: string, answer: "allow" | "deny", scope: "once" | "session" = "once") => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer, scope })),
+  answer: (id: string, requestId: string, answer: "allow" | "deny", scope: "once" | "session" = "once", instead?: string) => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer, scope, ...(instead ? { instead } : {}) })),
   /** W3-G: what this session already allows for commands and file writes, oldest first. */
   allowances: (id: string) => request<CodeAllowance[]>(`${base}/${id}/allowances`),
   /** W3-G: take one allowance back, so the same ask shows a card again. */

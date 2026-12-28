@@ -49,6 +49,7 @@ test("a held command shows the command and key 2 allows it for the session", asy
   const calls: unknown[][] = [];
   const view = open([held(true)], (...a: unknown[]) => { calls.push(a); });
   expect(view.container.textContent).toContain("bun test ./tests/example.test.ts");
+  await waitFor(() => expect((view.getByRole("button", { name: "Deny" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.keyDown(document, { key: "2" });
   await waitFor(() => expect(calls).toEqual([["creq-a", "allow", "session"]]));
 });
@@ -56,6 +57,7 @@ test("a held command shows the command and key 2 allows it for the session", asy
 test("without session scope key 2 says no and key 1 allows once", async () => {
   const calls: unknown[][] = [];
   const view = open([held(false)], (...a: unknown[]) => { calls.push(a); });
+  await waitFor(() => expect((view.getByRole("button", { name: "Deny" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.keyDown(document, { key: "2" });
   await waitFor(() => expect(calls).toEqual([["creq-a", "deny", "once"]]));
   view.unmount();

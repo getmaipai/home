@@ -534,12 +534,12 @@ codingSessionsRoutes.openapi(removeAllowanceR, (c) => {
 const answerR = createRoute({
   method: "post", path: "/{id}/requests/{request}", tags: ["Code"], summary: "Answer a held request from the agent (allow or deny), and how long an allow lasts",
   middleware: [requireAuth] as const,
-  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ answer: z.enum(["allow", "deny"]), scope: z.enum(["once", "session"]).default("once") }).strict() } } } },
+  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ answer: z.enum(["allow", "deny"]), scope: z.enum(["once", "session"]).default("once"), instead: z.string().trim().max(2000).optional() }).strict() } } } },
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Answered." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(answerR, (c) => {
   const p = c.req.valid("param");
-  try { answerHostRequest(c.get("person"), p.id, p.request, c.req.valid("json").answer, c.req.valid("json").scope); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { answerHostRequest(c.get("person"), p.id, p.request, c.req.valid("json").answer, c.req.valid("json").scope, c.req.valid("json").instead); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 /** W2-A: the person answers one of the agent's numbered questions. The answer goes out as the next message, so queueing and limits apply. */

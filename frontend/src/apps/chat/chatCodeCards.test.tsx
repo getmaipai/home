@@ -51,6 +51,7 @@ describe("the chat's code cards", () => {
     await waitFor(() => ui.getByText("rm -r build"));
     const names = ui.getAllByRole("button").map((b) => b.textContent ?? "");
     expect(names.join(" ")).not.toMatch(/always|session/i);
+    await waitFor(() => expect((ui.getByRole("button", { name: "Deny" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(ui.getByRole("button", { name: /^(allow|yes)/i }));
     await waitFor(() => expect(posts).toEqual([{ url: `${base}/requests/creq-1`, body: { answer: "allow", scope: "once" } }]));
   });

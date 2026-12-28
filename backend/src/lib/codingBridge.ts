@@ -26,6 +26,8 @@ import { askExpireMs, watchClear, watchTimer } from "@/lib/codingWatchdog";
 import { askTimeoutOverride, noteAskTimedOut } from "@/lib/codingLocalAskTimeout";
 import { fullAccessBrake, fullAccessRefusal } from "@/lib/codingFullAccess";
 import { codingWorkspace } from "@/lib/codingShare";
+import type { ApprovalChange } from "@/lib/codingApprovalChange";
+import { isReadOnlyCommand } from "@/lib/codingReadOnlyCommand";
 import type { PersonRow } from "@/types";
 
 /** What the agent reports while it works. The Pi adapter maps its own event stream onto these. */
@@ -53,7 +55,13 @@ const tailOf = (text: string): string => (text.length > OUTPUT_KEEP ? `[earlier 
 
 /** PC-GRANTS-01: an action on a paired computer. `approval` is the grant's; the rest names where it would happen, on the card. */
 export interface ComputerAsk { approval: "ask_each" | "no_ask"; name: string; level: "look" | "folders" | "machine"; folder: string }
-export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk }
+export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk;
+  /** What the card shows of the change; one that is not complete can only be refused. */
+  change?: ApprovalChange;
+  /** Aborted when whoever asked stopped waiting. */
+  signal?: AbortSignal;
+  /** Called before the answer when the person said what to do instead. */
+  onInstead?: (words: string) => void }
 /** A card about a computer that nobody answers is a no. */
 export const COMPUTER_ASK_TIMEOUT_MS = 10 * 60_000;
 let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
@@ -69,7 +77,7 @@ export interface CodingHost { emit(event: AgentEvent): void; permit(request: Per
   /** P2 gap C: any sign of life from the agent (a raw protocol update that maps to no event, a heartbeat). It only tells the quiet-turn watchdog the agent is not stuck. */
   alive?(): void }
 
-interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean; timedOut?: boolean }
+interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean; timedOut?: boolean; change?: ApprovalChange; onInstead?: (words: string) => void; instead?: string }
 const pending = new Map<string, Pending>();
 /** Edits an unattended session has made without a card (capped by UNATTENDED_EDIT_CAP). */
 const aloneEdits = new Map<string, number>();
@@ -147,9 +155,9 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
   const at = p.parts.findIndex((part) => part.type === "approval" && part.request_id === p.requestId);
   if (at >= 0) {
     const card = p.parts[at]!;
-    if (card.type === "approval") p.parts[at] = { ...card, status };
+    if (card.type === "approval") p.parts[at] = { ...card, status, ...(p.instead ? { instead: p.instead } : {}) };
   }
-  replaceCodingMessageParts(p.personId, p.messageId, p.parts.map((part) => (part.type === "approval" && part.request_id === p.requestId ? { ...part, status } : part)));
+  replaceCodingMessageParts(p.personId, p.messageId, p.parts);
   recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer: p.timedOut ? "timed_out" : answer, scope, ...(detailOf(p.detail) ? { target: detailOf(p.detail) } : {}) } });
   if (p.effect === "host_new" && p.detail?.host) recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: answer === "allow" ? "host_allowed" : "host_blocked", detail: { host: p.detail.host } });
   if (getSessionRow(p.personId, p.sessionId)?.state === "needs_you" && ![...pending.values()].some((other) => other.sessionId === p.sessionId)) updateSession(p.sessionId, { state: "working" });
@@ -158,11 +166,13 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
 }
 
 /** The person answers a held request (their click). Only the owner of the session can. `scope` "session" keeps the allowance for commands and file writes in this session. */
-export function answerHostRequest(person: PersonRow, sessionId: string, requestId: string, answer: PermissionAnswer, scope: "once" | "session" = "once"): void {
+export function answerHostRequest(person: PersonRow, sessionId: string, requestId: string, answer: PermissionAnswer, scope: "once" | "session" = "once", instead?: string): void {
   requireCodingAccess(person);
   const p = pending.get(requestId);
   // The owner may answer on the session that asked, or on its parent (P2-T8: a child's ask bubbles up).
   if (!p || p.personId !== person.id || (p.sessionId !== sessionId && parentIdOf(p.sessionId) !== sessionId)) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
+  if (answer === "allow" && p.change?.complete === false) throw new CodingSessionError("bad_input", "This change cannot be shown in full, so it cannot be allowed. Say no, or say what to do instead.");
+  if (answer === "deny" && instead?.trim()) { p.instead = instead.trim(); p.onInstead?.(p.instead); }
   const detail = detailOf(p.detail);
   const kept = answer === "allow" && scope === "session" && !p.once && SESSION_SCOPED.includes(p.effect) && !!detail;
   settleRequest(p, answer, kept ? "session" : "once");
@@ -327,7 +337,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
     },
     async permit(request) {
       const person = owner(); const session = getSessionRow(personId, sessionId);
-      if (!person || !session || signal.aborted) return "deny";
+      if (!person || !session || signal.aborted || request.signal?.aborted) return "deny";
       // Full access holds only while every gate holds (adult owner, outside worker, admin switch on, fence passing): otherwise the session falls back to asking, now and stored.
       let level = session.mode;
       if (level === "full_access") {
@@ -354,8 +364,14 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
+      // Ask mode does not stop for a command that only reads (a paired computer's grant still asks).
+      if (!computer && level === "ask" && request.effect === "command" && request.detail?.command && isReadOnlyCommand(request.detail.command)) return "allow";
+      // A change holding a credential would be shown with parts blanked out, which is not whole.
+      const change = request.change && redactDeep(request.change).found > 0 ? { kind: request.change.kind, complete: false } : request.change;
+      const whole = change?.complete !== false;
+      const sessionScope = !computer && SESSION_SCOPED.includes(request.effect) && !!detail && !isSessionTainted(sessionId) && whole;
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope ? { session_scope: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
@@ -371,9 +387,11 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         if (!computer && session.mode === "unattended") stopTimer = () => undefined;
         else if (override !== null && !computer) { const t = setTimeout(expire, override); stopTimer = () => clearTimeout(t); }
         else { const t = watchTimer(expire, computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs()); stopTimer = () => watchClear(t); }
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer ? { once: true } : {}) };
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer ? { once: true } : {}), ...(change ? { change } : {}), ...(request.onInstead ? { onInstead: request.onInstead } : {}) };
         pending.set(requestId, held);
-        signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });
+        const drop = (): void => { if (pending.has(requestId)) settleRequest(held, "deny"); };
+        signal.addEventListener("abort", drop, { once: true });
+        request.signal?.addEventListener("abort", drop, { once: true });
       });
     },
   };

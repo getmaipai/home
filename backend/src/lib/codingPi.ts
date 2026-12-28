@@ -12,6 +12,8 @@ import { codingInstructions } from "@/lib/codingInstructions";
 import { codingVoiceFor } from "@/lib/codingVoice";
 import { agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, AGENT_COMMAND_TIMEOUT_SECONDS, guardPrompt } from "@/lib/codingAgentDefaults";
 import { PI_EXTENSION } from "@/lib/codingPiLaunch";
+import { CHANGE_TEXT_LIMIT, deletesFiles, editsOfArgs, wholeChange, type ApprovalChange } from "@/lib/codingApprovalChange";
+import { openAskRound } from "@/lib/codingApprovalWait";
 import { noteForNewSession } from "@/lib/codingProjectNotes";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { db } from "@/db";
@@ -43,6 +45,19 @@ async function realPathInSandbox(sandbox: ExecSandbox, sessionId: string, path: 
   const real = out.trim();
   return exit === 0 && real.startsWith("/") ? real : "/unresolved";
 }
+/** The text a whole-file write would replace, read where the agent works: "" for a new file, null when it cannot be read whole. */
+async function textInSandbox(sandbox: ExecSandbox, sessionId: string, path: string, signal: AbortSignal): Promise<string | null> {
+  const run = async (argv: string[]): Promise<{ exit: number; out: string }> => {
+    let out = ""; let exit = -1;
+    for await (const chunk of sandbox.exec({ sessionId, argv, cwd: "/workspace", signal })) { if ("exit" in chunk) exit = chunk.exit; else if (chunk.stream === "stdout") out += chunk.text; }
+    return { exit, out };
+  };
+  try {
+    const read = await run(["head", "-c", String(CHANGE_TEXT_LIMIT + 1), "--", path]);
+    if (read.exit === 0) return read.out.length > CHANGE_TEXT_LIMIT || read.out.includes("\u0000") ? null : read.out;
+    return (await run(["test", "-e", path])).exit === 1 ? "" : null;
+  } catch { return null; }
+}
 export const SANDBOX_PROMPT = codingInstructions();
 /** One Pi round: the sandbox's exec, or a paired computer's channel (lib/codingComputerAgent.ts). `message` and `continued` repeat what `argv` and `env` carry, for a runner that does not run a shell script. */
 export type PiExec = (input: { sessionId: string; argv: string[]; cwd: string; env: Record<string, string>; signal: AbortSignal; message: string; continued: boolean }) => AsyncIterable<ExecChunk>;
@@ -59,7 +74,7 @@ const require = createRequire(import.meta.url);
 const manifestPath = join(dirname(require.resolve("@maipai/code-agent/package.json")), "manifest.json");
 export const CODE_AGENT_MANIFEST = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
 
-type Blocked = { tool: "bash" | "write" | "edit"; key: string; effect: "command" | "file_write"; detail: { command?: string; path?: string } };
+type Blocked = { tool: "bash" | "write" | "edit"; key: string; effect: "command" | "file_write"; detail: { command?: string; path?: string }; args?: any };
 const resultText = (result: any): string => Array.isArray(result?.content) ? result.content.filter((p: any) => p?.type === "text").map((p: any) => String(p.text ?? "")).join("\n") : "";
 function parseBlocked(raw: string): Blocked | undefined {
   const marker = raw.match(/MAIPAI_NEEDS_APPROVAL\s+(\{[^\n]*\})/);
@@ -97,7 +112,7 @@ export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: Agen
   const name = String(raw.toolName ?? ""); const result = raw.result ?? {}; const output = resultText(result);
   if (raw.isError) {
     const blocked = parseBlocked(output);
-    if (blocked) return { events: [], blocked };
+    if (blocked) return { events: [], blocked: { ...blocked, args } };
   }
   if (["bash", "write", "edit"].includes(name)) {
     if (name === "bash") {
@@ -176,6 +191,16 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       let allowWrites = false; let allowCommands = false; let allowedFor: string | null = null;
       let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = !deps.exec && isLocalCompactRequest(input.message) ? LOCAL_COMPACT_COMMAND : guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
       let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false;
+      /** What an older agent's blocked call would change, from the call's own arguments. */
+      const changeOf = async (call: Blocked): Promise<ApprovalChange | undefined> => {
+        if (call.tool === "bash") return deletesFiles(call.key) ? { kind: "delete", complete: false } : undefined;
+        if (call.tool === "edit") return editsOfArgs(call.args);
+        const before = deps.sandbox && typeof call.args?.content === "string" ? await textInSandbox(deps.sandbox, row.id, call.key, input.signal) : null;
+        return before === null ? { kind: "write", complete: false } : wholeChange("write", [{ before, after: call.args.content }]);
+      };
+      /** The path the decision is made on: an unattended run's edit is judged on where it really lands. */
+      const decidedOn = async (effect: Blocked["effect"], detail: Blocked["detail"]): Promise<Blocked["detail"]> =>
+        unattended && deps.sandbox && effect === "file_write" && detail.path ? { path: await editTargetInSandbox(deps.sandbox, row.id, detail.path, input.signal) } : detail;
       for (let pass = 0; pass <= maxAsks + 1; pass++) {
         row.mode = currentRoundMode(row.id, row.mode) as typeof row.mode; // R15: a mode switch applies from this round
         if (row.mode !== allowedFor) { ({ allowWrites, allowCommands } = await roundAllowances(host, row.mode)); allowedFor = row.mode; if (input.signal.aborted) return {}; } // asked once per mode, again only when the mode changed
@@ -184,6 +209,16 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
+        const closeAsks = openAskRound(row.id, async (ask, signal) => {
+          if (row.mode === "plan" || ++asks > maxAsks) return { answer: "deny" };
+          const effect = ask.tool === "bash" ? "command" as const : "file_write" as const;
+          const detail = await decidedOn(effect, ask.tool === "bash" ? { command: ask.command! } : { path: ask.path! });
+          const change = ask.change ?? (ask.command && deletesFiles(ask.command) ? { kind: "delete" as const, complete: false } : undefined);
+          let instead: string | undefined;
+          const answer = await host.permit({ effect, detail, ...(change ? { change } : {}), signal, onInstead: (words) => { instead = words; } });
+          return { answer, ...(instead ? { instead } : {}) };
+        });
+        try {
         for await (const chunk of runRound({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal, message, continued })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
           beat(host); // any output at all means the agent is alive (lib/codingLocalWatch.ts)
@@ -194,13 +229,17 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           }
         }
         if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer), calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
+        } finally { closeAsks(); }
         if (input.signal.aborted) return {};
         if (blocked && row.mode !== "plan" && !close) {
           if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
-          const detail = unattended && deps.sandbox && blocked.effect === "file_write" && blocked.detail.path ? { path: await editTargetInSandbox(deps.sandbox!, row.id, blocked.detail.path, input.signal) } : blocked.detail;
-          const answer = await host.permit({ effect: blocked.effect, detail });
+          const change = await changeOf(blocked);
+          let instead: string | undefined;
+          const answer = await host.permit({ effect: blocked.effect, detail: await decidedOn(blocked.effect, blocked.detail), ...(change ? { change } : {}), onInstead: (words) => { instead = words; } });
           // A refusal still gets one more round, so the person reads what happened instead of silence.
-          if (answer !== "allow") { close = true; continued = true; message = "The person declined that action. Do not try it again. Tell me briefly what happened and what remains. Do not run anything."; continue; }
+          if (answer !== "allow") { close = true; continued = true; message = "The person declined that action. Do not try it again. Tell me briefly what happened and what remains. Do not run anything.";
+            if (instead) { close = false; message = `The person declined that action and asked you to do this instead: ${instead}`; }
+            continue; }
           grants.push({ tool: blocked.tool, key: blocked.key }); continued = true;
           message = `The exact action you requested is now permitted once. Continue the task and do that action: ${blocked.effect === "command" ? `run ${blocked.key}` : `write ${blocked.key}`}.`;
           continue;

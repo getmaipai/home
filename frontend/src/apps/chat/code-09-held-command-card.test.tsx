@@ -32,6 +32,7 @@ test("the held command card in chat shows the command and key 2 allows it for th
   sessionScope = true;
   const view = open();
   await within(view.container).findByText(command);
+  await waitFor(() => expect((within(view.container).getByRole("button", { name: "Deny" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.keyDown(document, { key: "2" });
   await waitFor(() => expect(posts).toEqual([{ url: `${base}/requests/creq-9`, body: { answer: "allow", scope: "session" } }]));
 });
@@ -40,12 +41,14 @@ test("without a session scope key 2 denies, and key 1 allows once", async () => 
   sessionScope = false;
   const view = open();
   await within(view.container).findByText(command);
+  await waitFor(() => expect((within(view.container).getByRole("button", { name: "Deny" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.keyDown(document, { key: "2" });
   await waitFor(() => expect(posts).toEqual([{ url: `${base}/requests/creq-9`, body: { answer: "deny", scope: "once" } }]));
   cleanup();
   posts = [];
   const again = open();
   await within(again.container).findByText(command);
+  await waitFor(() => expect((within(again.container).getByRole("button", { name: "Deny" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.keyDown(document, { key: "1" });
   await waitFor(() => expect(posts).toEqual([{ url: `${base}/requests/creq-9`, body: { answer: "allow", scope: "once" } }]));
 });
