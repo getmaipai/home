@@ -206,13 +206,14 @@ settingsRoutes.openapi(attentionRoute, async (c) => {
   await source(() => cachedRoleHealth("chat"), (health) => {
     if (health?.availability === "unavailable") items.push({ id: "engine-health", kind: "problem", area: "ai", title: attentionCopy("healthTitle"), line: attentionCopy("healthLine"), action: { label: attentionCopy("repairsOpen"), href: "/repairs" } });
   });
-  await source(() => ({ backups: listBackups(), saved: getHouseholdSettingValue("backups.emergency_kit_saved_at") }), ({ backups, saved }) => {
-    if (backups.length === 0) items.push({ id: "backups-empty", kind: "missing", area: "backups", title: attentionCopy("backupsEmptyTitle"), line: attentionCopy("backupsEmptyLine"), action: { label: attentionCopy("backupsOpen"), href: "/settings/system/storage" } });
-    areas.backups = { state: backups.length ? "ok" : "missing", summary: backups.length ? `${backups.length === 1 ? attentionCopy("backupsOne") : attentionCopy("backupsMany", { count: backups.length })}${saved ? attentionCopy("backupsKeySaved") : attentionCopy("backupsKeyMissing")}` : attentionCopy("backupsEmptySummary") };
-  });
   await source(() => backupCardState(), (card) => {
     if (card?.state === "none") items.push({ id: "backup-offmachine", kind: "missing", area: "backups", title: attentionCopy("backupCardNoneTitle"), line: attentionCopy("backupCardNoneLine"), action: { label: attentionCopy("backupCardNoneAction"), href: "/settings/system/storage" } });
     if (card?.state === "overdue") items.push({ id: "backup-offmachine", kind: "problem", area: "backups", title: attentionCopy("backupCardOldTitle", { days: card.days }), line: attentionCopy("backupCardOldLine"), action: { label: attentionCopy("backupCardOldAction"), href: "/settings/system/storage" } });
+  });
+  await source(() => ({ backups: listBackups(), saved: getHouseholdSettingValue("backups.emergency_kit_saved_at") }), ({ backups, saved }) => {
+    // SAFE-04: one backup card. The off-machine card already says there is nothing safe to restore from.
+    if (backups.length === 0 && !items.some((item) => item.id === "backup-offmachine")) items.push({ id: "backups-empty", kind: "missing", area: "backups", title: attentionCopy("backupsEmptyTitle"), line: attentionCopy("backupsEmptyLine"), action: { label: attentionCopy("backupsOpen"), href: "/settings/system/storage" } });
+    areas.backups = { state: backups.length ? "ok" : "missing", summary: backups.length ? `${backups.length === 1 ? attentionCopy("backupsOne") : attentionCopy("backupsMany", { count: backups.length })}${saved ? attentionCopy("backupsKeySaved") : attentionCopy("backupsKeyMissing")}` : attentionCopy("backupsEmptySummary") };
   });
   await source(() => restoreCheckConcern(), (concern) => {
     if (!concern) return;
