@@ -35,6 +35,8 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const navigate = useNavigate();
   const breakpoint = useBreakpoint();
   const phone = breakpoint.under(720);
+  // The shell hides its content pane below the kit's `lg` (1024 px) here, so the warnings move into the menu column.
+  const belowLg = breakpoint.under(1024);
   const [query, setQuery] = useState("");
   const [showAllAttention, setShowAllAttention] = useState(false);
   const [, setSnoozeTick] = useState(0);
@@ -61,7 +63,33 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const attentionItems = (summary?.items ?? []).filter((item) => !isAttentionSnoozed(item.id));
   const visibleAttentionItems = showAllAttention ? attentionItems : attentionItems.slice(0, 3);
   const hiddenAttentionCount = attentionItems.length - visibleAttentionItems.length;
+  const attentionList = (
+    <section aria-labelledby="settings-attention" className="flex flex-col gap-2">
+      <PageHeading level={2}>{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: attentionItems.length } })}</PageHeading>
+      <ItemGroup variant="card">
+        {attention.isLoading ? null : attentionItems.length === 0
+          ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Everything is fine.", message: "Everything is fine." })}</ItemTitle><ItemDescription>{i18n._({ id: "Checked just now.", message: "Checked just now." })}</ItemDescription></ItemContent></Item>
+          : visibleAttentionItems.map((item, index) => <Fragment key={item.id}>
+            {index > 0 ? <ItemSeparator variant="inset" /> : null}
+            <Item size="setting">
+              <ItemContent>
+                <ItemTitle>{item.title}</ItemTitle>
+                <ItemDescription clamp={false}>{item.since ? `${item.line} · ${i18n._({ id: "Since {date}", message: "Since {date}", values: { date: formatDate(item.since, { month: "short", day: "numeric" }) } })}` : item.line}</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                {SNOOZABLE_ATTENTION_IDS.has(item.id) ? <Button variant="ghost" size="row" onClick={() => { snoozeAttention(item.id); setSnoozeTick((tick) => tick + 1); }}>{i18n._({ id: "Hide for a day", message: "Hide for a day" })}</Button> : null}
+                <Button variant="outline" size="row" onClick={() => navigate(item.action.href)}>{item.action.label}</Button>
+              </ItemActions>
+            </Item>
+          </Fragment>)}
+      </ItemGroup>
+      {hiddenAttentionCount > 0 || showAllAttention ? <Button variant="link" size="row" onClick={() => setShowAllAttention((shown) => !shown)}>{showAllAttention
+        ? i18n._({ id: "Show fewer", message: "Show fewer" })
+        : i18n._({ id: "Show {n} more", message: "Show {n} more", values: { n: hiddenAttentionCount } })}</Button> : null}
+    </section>
+  );
   return <SettingsShell
+    phoneLead={belowLg && !searching ? attentionList : undefined}
     layout={phone ? "default" : "docked"}
     area={{ ...area, title: i18n._({ id: "Overview", message: "Overview" }) }}
     viewer={viewer}
@@ -74,29 +102,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   >
     <div className="flex flex-col gap-6">
       {searching ? null : <header><p className="text-supporting text-muted-foreground">{isOwnerOrAdminRole(person.role) ? i18n._({ id: "{name}, {role} · checked just now", message: "{name}, {role} · checked just now", values: { name: person.display_name, role: person.role } }) : i18n._({ id: "{name} · checked just now", message: "{name} · checked just now", values: { name: person.display_name } })}</p></header>}
-      {searching ? null : <section aria-labelledby="settings-attention" className="flex flex-col gap-2">
-        <PageHeading level={2}>{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: attentionItems.length } })}</PageHeading>
-        <ItemGroup variant="card">
-          {attention.isLoading ? null : attentionItems.length === 0
-            ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Everything is fine.", message: "Everything is fine." })}</ItemTitle><ItemDescription>{i18n._({ id: "Checked just now.", message: "Checked just now." })}</ItemDescription></ItemContent></Item>
-            : visibleAttentionItems.map((item, index) => <Fragment key={item.id}>
-              {index > 0 ? <ItemSeparator variant="inset" /> : null}
-              <Item size="setting">
-                <ItemContent>
-                  <ItemTitle>{item.title}</ItemTitle>
-                  <ItemDescription clamp={false}>{item.since ? `${item.line} · ${i18n._({ id: "Since {date}", message: "Since {date}", values: { date: formatDate(item.since, { month: "short", day: "numeric" }) } })}` : item.line}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  {SNOOZABLE_ATTENTION_IDS.has(item.id) ? <Button variant="ghost" size="row" onClick={() => { snoozeAttention(item.id); setSnoozeTick((tick) => tick + 1); }}>{i18n._({ id: "Hide for a day", message: "Hide for a day" })}</Button> : null}
-                  <Button variant="outline" size="row" onClick={() => navigate(item.action.href)}>{item.action.label}</Button>
-                </ItemActions>
-              </Item>
-            </Fragment>)}
-        </ItemGroup>
-        {hiddenAttentionCount > 0 || showAllAttention ? <Button variant="link" size="row" onClick={() => setShowAllAttention((shown) => !shown)}>{showAllAttention
-          ? i18n._({ id: "Show fewer", message: "Show fewer" })
-          : i18n._({ id: "Show {n} more", message: "Show {n} more", values: { n: hiddenAttentionCount } })}</Button> : null}
-      </section>}
+      {searching || belowLg ? null : attentionList}
       {shownGroups.map(([title, sections]) => sections.length ? <section key={title} className="flex flex-col gap-2"><PageHeading level={2}>{title}</PageHeading><ItemGroup variant="card" role="list" aria-label={title}>
         {sections.map((section, index) => {
           const states = [section.id, ...(ATTENTION_ROWS[section.id] ?? [])].flatMap((id) => rows[id] ?? []);
