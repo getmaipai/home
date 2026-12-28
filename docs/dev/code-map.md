@@ -1824,6 +1824,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/proactive/propose.ts` | WAKE_SETTLE_MS, __setProposeSleepForTests, proactiveCounts, __resetProactiveCountsForTests, propose, acknowledgeItem |
 | `backend/src/lib/proactive/stateGate.ts` | STATE_REMARKS_ALLOWED |
 | `backend/src/lib/proactive/stateLadder.ts` | DANGER, stateStep, STATE_SOURCES |
+| `backend/src/lib/proactivePause.ts` | proactivePaused, unpromptedLevelOf |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
 | `backend/src/lib/projects/gate.ts` | gateText |
