@@ -49,7 +49,7 @@ function installed(state: ReturnType<typeof openState>) {
   const bytes = readFileSync(AGENT); const file = join(temp("dl"), "pi"); writeFileSync(file, bytes);
   const dir = temp("ext"); for (const [name, text] of Object.entries(BODY)) writeFileSync(join(dir, name), text);
   const hashes = Object.fromEntries(Object.entries(BODY).map(([name, text]) => [name, createHash("sha256").update(text).digest("hex")]));
-  const signed = { type: "helper-release" as const, kind: "agent" as const, version: "1.0.0", expires: new Date(Date.now() + 86_400_000).toISOString(), length: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), extensions: hashes };
+  const signed = { type: "helper-release" as const, kind: "agent" as const, version: "1.0.0", expires: new Date(Date.now() + 86_400_000).toISOString(), length: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), files: hashes };
   const envelope = { signed, signatures: [{ keyid: "test", sig: sign(null, Buffer.from(JSON.stringify(sorted(signed))), rootPair.privateKey).toString("base64") }] } as unknown as ReleaseEnvelope;
   installAgent(state, envelope, file, [rootPem], dir);
 }
