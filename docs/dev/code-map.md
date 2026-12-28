@@ -219,8 +219,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/SessionView.tsx` | leadingMessages, stageStart, SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
 | `frontend/src/apps/code/UnattendedTab.tsx` | UnattendedTab |
+| `frontend/src/apps/code/WaitingLine.tsx` | WaitingLine |
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
-| `frontend/src/apps/code/codeThreadParts.tsx` | authorOf, diffOf, fileDiffNode, toolBurstNode, CodeToolGroup, runningNode |
+| `frontend/src/apps/code/codeThreadParts.tsx` | authorOf, diffOf, fileDiffNode, toolBurstNode, agentStoppedNode, CodeToolGroup |
 | `frontend/src/apps/code/codingSessionDialogs.tsx` | START_HELPER_EVENT, CodingSessionDialogs |
 | `frontend/src/apps/code/layout.tsx` | Stack |
 | `frontend/src/apps/code/newStart.tsx` | projectRows, ProjectList, recentProjectRows, NewProjects |
@@ -2062,7 +2063,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/speechStyle.ts` | resolveSpeechStyle, effectiveRate, pickWeighted, noteSpeechRule, speechRuleCounts, __resetSpeechRuleCountsForTests |
 | `backend/src/lib/spendCap.ts` | overSpendCap, minutesSpent, addSpend |
 | `backend/src/lib/spokenArg.ts` | wantsSpoken |
-| `backend/src/lib/spokenText.ts` | toSpokenText |
+| `backend/src/lib/spokenText.ts` | sayCode, toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
 | `backend/src/lib/stack/browserAgent.ts` | BrowserAgentError, isLiveVideoHost, createBrowserAgent, stackBrowserHttp |
 | `backend/src/lib/stack/browserEvents.ts` | BrowserNeedsPersonSchema, browserEventFrom, rememberBrowserSessionPerson, browserSessionPerson, forgetBrowserSessionPerson, __resetBrowserOwnersForTests |
