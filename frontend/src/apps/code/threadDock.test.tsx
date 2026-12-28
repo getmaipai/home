@@ -36,6 +36,6 @@ test("beside the workspace status footer the timer shares the footer's one row, 
   const view = plainRender(<ChatWorkspaceFooterView facts={{ filesChanged: 2, model: "Local coder" }} activity="Working 1:53" />);
   const timer = view.getByText("Working 1:53");
   const slot = timer.closest('[data-slot="status-activity"]')!;
-  expect(slot.className).toMatch(/top-0/);
+  expect(slot.className).toMatch(/bottom-0/);
   expect(slot.className).toMatch(/min-h-6/);
 });
