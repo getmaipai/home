@@ -9,14 +9,14 @@ import type { WorkspaceFooterFacts } from "../chatWorkspaceFacts";
 import { requestOpenSessionAllowances, requestOpenWorkspaceChanges } from "../workspacePaneSignal";
 
 /** Phone only: the coding meta as one quiet row under the composer (mode chooser, changed files, worker, context), the folder on a muted line below. Muted tones only; the accent stays on send and "needs you". */
-export function PhoneMetaRow({ facts, mode, modeLabel, onMode, workerLocked, onWorker, allowedCount, activity, level }: { facts: WorkspaceFooterFacts; mode: PermissionMode; modeLabel?: string; onMode: (mode: PermissionMode) => void; workerLocked: boolean; onWorker: () => void; allowedCount?: number | undefined; activity?: string | null | undefined; level?: { value: CodeTier; tiers: readonly CodeTier[]; onChange: (tier: CodeTier) => void } | undefined }) {
+export function PhoneMetaRow({ facts, mode, modeLabel, onMode, fullAccessWarning, workerLocked, onWorker, allowedCount, activity, level }: { facts: WorkspaceFooterFacts; mode: PermissionMode; modeLabel?: string; onMode: (mode: PermissionMode) => void; fullAccessWarning?: string; workerLocked: boolean; onWorker: () => void; allowedCount?: number | undefined; activity?: string | null | undefined; level?: { value: CodeTier; tiers: readonly CodeTier[]; onChange: (tier: CodeTier) => void } | undefined }) {
   const files = facts.filesChanged;
   const percent = facts.contextPercent === undefined ? undefined : Math.round(Math.max(0, Math.min(100, facts.contextPercent)));
   const filesLabel = files === undefined ? "" : files === 1 ? i18n._({ id: "1 file changed", message: "1 file changed" }) : i18n._({ id: "{count} files changed", message: "{count} files changed", values: { count: files } });
   return <div data-slot="phone-meta" className="flex flex-col gap-0.5 px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] [html[data-keyboard=open]_&]:pb-1 text-supporting text-muted-foreground">
     {/* One line, facts in priority order: a fact that does not fit wraps below the clipped row and is dropped whole, never cut mid-word. */}
     <div data-slot="phone-meta-row" className="flex min-h-6 max-h-6 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden whitespace-nowrap">
-        <ModeControl mode={mode} {...(modeLabel ? { label: modeLabel } : {})} onMode={onMode} />
+        <ModeControl mode={mode} {...(modeLabel ? { label: modeLabel } : {})} onMode={onMode} fullAccessWarning={fullAccessWarning} />
         {level ? <LevelControl value={level.value} tiers={level.tiers} onChange={level.onChange} /> : null}
         {files !== undefined && files > 0 ? <Button variant="ghost" size="xs" data-fact="files" aria-label={filesLabel} className="text-muted-foreground" onClick={requestOpenWorkspaceChanges}><span className="tabular-nums">{filesLabel}</span></Button> : null}
         {activity ? <span data-slot="status-activity"><ActivityFact text={activity} /></span> : null}

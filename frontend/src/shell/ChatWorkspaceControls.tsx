@@ -32,11 +32,14 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, enabled: !!sessionId, retry: false });
   const context = useQuery({ queryKey: ["code-context", session?.id], queryFn: () => codeApi.context(session!.id), enabled: !!session, retry: false });
   const storage = useQuery({ queryKey: ["code-storage"], queryFn: codeApi.storage, enabled: !!session, retry: false });
+  // The hub lists Full access only for a person it may be offered to.
+  const modes = useQuery({ queryKey: ["code-modes"], queryFn: codeApi.modes, enabled: !!session, retry: false, refetchInterval: false });
+  const offered = ["ask", "auto_edit", "plan", "measure_first", ...(modes.data?.modes?.some((mode) => mode.id === "full_access") ? ["full_access" as const] : [])] as CodeSession["mode"][];
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState("");
   const [maxNext, setMaxNext] = useState(false);
   const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: ["code-session", session?.id] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]); };
-  const changeMode = async (mode: CodeSession["mode"]) => { if (!session) return; await codeApi.setMode(session.id, mode, mode === "auto_edit"); noteModeChange(session.id, session.state === "working"); await refresh(); };
+  const changeMode = async (mode: CodeSession["mode"]) => { if (!session) return; await codeApi.setMode(session.id, mode, mode === "auto_edit" || mode === "full_access"); noteModeChange(session.id, session.state === "working"); await refresh(); };
   const confirm = useSelfEditConfirm((mode) => { void changeMode(mode); });
   // The docked pane's header always names the session and its state (and Stop while it works), even before coding is ready or while paused; the full controls need a ready session.
   const paneHeader = part === "pane-title" || part === "pane-actions" || part === "title" || part === "actions";
@@ -53,7 +56,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
     <DropdownMenuTrigger asChild><Button variant="ghost" size={compact ? "xs" : "sm"} aria-label={i18n._({ id: "Mode", message: "Mode" })}>{modeName(session.mode)}<ChevronDownIcon aria-hidden /></Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" width="content">
       <DropdownMenuRadioGroup value={session.mode} onValueChange={(mode) => { if (mode) confirm.pick(mode as CodeSession["mode"]); }}>
-        {(["ask", "auto_edit", "plan", "measure_first"] as const).map((m) => <DropdownMenuRadioItem key={m} value={m}>
+        {offered.map((m) => <DropdownMenuRadioItem key={m} value={m}>
           <span className="flex flex-col"><span>{modeName(m)}</span><span className="text-muted-foreground text-supporting">{modeHelp(m)}</span></span>
         </DropdownMenuRadioItem>)}
       </DropdownMenuRadioGroup>

@@ -28,3 +28,10 @@ test("an empty ledger says nothing was measured", () => {
   const view = renderWithQueryClient(<MeasureLedger ledger={{ entries: [] }} notVerified={[]} />);
   expect(within(view.container).getByText(/Nothing was measured/)).toBeTruthy();
 });
+
+test("the message box's mode pill offers Full access only when the hub lists it", () => {
+  const base = { mode: "ask" as const, onMode: () => undefined, tier: "standard" as const, tiers: ["standard" as const], onTier: () => undefined };
+  expect(codeComposerModes(base).modes.map((m) => m.id)).not.toContain("full_access");
+  expect(codeComposerModes({ ...base, fullAccess: true }).modes.map((m) => m.id)).toContain("full_access");
+  expect(codeComposerModes({ ...base, mode: "full_access" }).modes.map((m) => m.id)).toContain("full_access");
+});

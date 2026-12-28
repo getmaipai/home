@@ -266,6 +266,7 @@ export function modeHelp(mode: CodeSession["mode"]): string {
   switch (mode) {
     case "ask": return i18n._({ id: "Asks before edits or commands.", message: "Asks before edits or commands." });
     case "auto_edit": return i18n._({ id: "Edits and runs commands alone.", message: "Edits and runs commands alone." });
+    case "full_access": return i18n._({ id: "Does everything without asking.", message: "Does everything without asking." });
     case "unattended": return i18n._({ id: "Works alone, stops on failures.", message: "Works alone, stops on failures." });
     case "measure_first": return i18n._({ id: "Measures, fixes, then proves.", message: "Measures, fixes, then proves." });
     default: return i18n._({ id: "Plans only. Changes nothing.", message: "Plans only. Changes nothing." });

@@ -2,13 +2,13 @@ import { i18n } from "@lingui/core";
 import { useState } from "react";
 import { Button } from "@maipai/ui/src/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
-import { FULL_ACCESS_AVAILABLE, permissionDefs, permissionWords, type PermissionMode } from "./composerPick";
+import { permissionDefs, permissionWords, type PermissionMode } from "./composerPick";
 
 /** The session mode for a coding session, one quiet select. A change applies to the next turn. A mode with a warning (Full access) shows it in
  * the menu and applies only after a second tap on "Allow". Muted tones only; the accent stays on send and "needs you". */
-export function ModeControl({ mode, label, onMode, fullAccess = FULL_ACCESS_AVAILABLE }: { mode: PermissionMode; label?: string; onMode: (mode: PermissionMode) => void; fullAccess?: boolean }) {
+export function ModeControl({ mode, label, onMode, fullAccessWarning }: { mode: PermissionMode; label?: string; onMode: (mode: PermissionMode) => void; fullAccessWarning?: string }) {
   const [confirming, setConfirming] = useState<{ id: PermissionMode; warning: string } | null>(null);
-  const defs = permissionDefs(fullAccess);
+  const defs = permissionDefs(fullAccessWarning);
   return (
     <span data-slot="mode-control" className="inline-flex"><DropdownMenu onOpenChange={(open) => { if (!open) setConfirming(null); }}>
       <DropdownMenuTrigger asChild><Button variant="ghost" size="xs" data-fact="mode" aria-label={i18n._({ id: "Session mode", message: "Session mode" })} className="text-muted-foreground">{label ?? permissionWords(mode)}</Button></DropdownMenuTrigger>

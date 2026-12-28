@@ -25,6 +25,7 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { isMinor } from "@/lib/audience";
 import { CodingComputers } from "@/apps/settings/CodingComputers";
 import { CodingNetworkLine } from "@/apps/settings/CodingNetworkLine";
+import { CodingAgentsLine } from "@/apps/settings/CodingAgentsLine";
 
 const KEYS = ["coding.enabled", "coding.paused", "coding.adults_by_default", "coding.max_streams_per_person", "coding.requests_per_minute_per_key", "coding.daily_tokens_per_person", "coding.keep_warm_minutes", "coding.thinking_budget", "coding.thinking_budget_ceiling", "coding.companion_tone", "coding.network_allowlist", "coding.api.enabled", "coding.api.away"];
 const codingKeysQuery = (personId?: string) => ["coding-api-keys", personId ?? "self"] as const;
@@ -77,6 +78,7 @@ export function CodingSetup() {
     } finally { setModeActionBusy(null); }
   };
   return <div className="flex flex-col gap-4">
+    <CodingAgentsLine />
     <Card><CardHeader><CardTitle>{i18n._({ id: "Coding setup checklist", message: "Coding setup checklist" })}</CardTitle><CardDescription>{i18n._({ id: "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out.", message: "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out." })}</CardDescription></CardHeader><CardContent>
       <AsyncState data={mode.data?.readiness.items} error={mode.isError} isFetching={mode.isFetching} onRetry={() => void mode.refetch()} errorMessage={i18n._({ id: "Could not load the coding checklist.", message: "Could not load the coding checklist." })} loadingLabel={i18n._({ id: "Loading coding checklist", message: "Loading coding checklist" })}>
         {(rows) => <ItemGroup variant="card" aria-label={i18n._({ id: "Coding checklist", message: "Coding checklist" })}>{rows.map((item, index) => <Item key={item.id}>

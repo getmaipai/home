@@ -427,7 +427,7 @@ export function threadComponents(embedded: boolean, phone = false): typeof THREA
 }
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
-export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false, line }: { answering?: boolean; line?: string; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
+export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false, line, fullAccess = false }: { fullAccess?: boolean; answering?: boolean; line?: string; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
   const placeholder = i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   // W2-B: with a speaker the placeholder names the companion; without one the plain line stands.
   // CODE-UI-04: while a question waits above the box, the box is where the person types an answer of their own.
@@ -438,6 +438,8 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
     { id: "auto_edit", label: modeName("auto_edit"), icon: "pencil", placeholder: opening, description: modeHelp("auto_edit"), tone: "risky" },
     { id: "plan", label: modeName("plan"), icon: "square-pen", placeholder: opening, description: modeHelp("plan") },
     { id: "measure_first", label: modeName("measure_first"), icon: "gauge", placeholder: opening, description: modeHelp("measure_first") },
+    // Offered only when the hub lists it for this person; a session already on it still shows its name.
+    ...(fullAccess || mode === "full_access" ? [{ id: "full_access", label: modeName("full_access"), icon: "pencil" as const, placeholder: opening, description: modeHelp("full_access"), tone: "risky" as const }] : []),
   ];
   const quality: ComposerQualityData = { value: tier, onValueChange: (v) => onTier(v as CodeTier), options: tiers.map((t) => ({ value: t, label: tierWord(t) })), band: "adult", label: i18n._({ id: "Level", message: "Level" }) };
   // CODE-UI-04: the row spans the box; one tier on offer shows as plain words (the kit draws it), never hidden.
@@ -512,7 +514,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },
   });
   const [fitLine, setFitLine] = useState<string | undefined>(undefined);
-  const composerModes = codeComposerModes({ ...(fitLine !== undefined ? { line: fitLine } : {}), mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
+  const hubModes = useQuery({ queryKey: ["code-modes"], queryFn: codeApi.modes, retry: false, refetchInterval: false });
+  const fullAccess = hubModes.data?.modes?.some((entry) => entry.id === "full_access") === true;
+  const composerModes = codeComposerModes({ fullAccess, ...(fitLine !== undefined ? { line: fitLine } : {}), mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
   const mentions = useMemo(() => mentionItems(tree), [tree]);
   // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over the transcript; Escape closes it and
   // leaves the turn running, since stopping takes its own double Escape here.

@@ -16,7 +16,7 @@ export interface CodeSession {
   environment_id?: string;
   title: string;
   repo: { kind: "github" | "gitea" | "hub_folder" | "none"; full_name?: string; path?: string; base_branch: string; work_branch: string };
-  mode: "plan" | "ask" | "auto_edit" | "unattended" | "measure_first";
+  mode: "plan" | "ask" | "auto_edit" | "full_access" | "unattended" | "measure_first";
   state: CodeState;
   tier?: CodeTier;
   changes: { files: number; additions: number; deletions: number };
@@ -112,7 +112,7 @@ export interface CodeAllowance { id: string; effect: string; detail: string }
 /** CODE-09: `checks` names the engine and model, the workspace folder and the sandbox; `line` on a check is the fix, for an owner or admin only. Absent from an older Home. */
 export interface CodeReadinessCheck { id: "engine_model" | "workspace" | "sandbox"; ok: boolean; line: string | null }
 export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean; checks?: CodeReadinessCheck[]; computer?: string; model_name?: string | null }
-export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null; /** CODE-03: additive; absent from an older Home. */ network_allowlist?: { hosts: string[]; state: "none" | "enforced" | "not_enforced" | "unknown"; say: string } }
+export interface CodeReady { items?: { id: string; ok: boolean; say: string }[]; ready: boolean; first_missing: { id: string; say: string; who: string } | null; /** CODE-03: additive; absent from an older Home. */ network_allowlist?: { hosts: string[]; state: "none" | "enforced" | "not_enforced" | "unknown"; say: string } }
 
 /** CODE-UX-02 (N1): one coding environment a session may start in, and the computer it runs on. A list, so a paired computer's environments can join later. */
 export interface CodeEnvironment { id: string; name: string; computer: string; folders?: string[]; online?: boolean; level?: "look" | "folders" | "machine" }

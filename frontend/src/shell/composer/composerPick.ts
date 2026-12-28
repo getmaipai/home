@@ -58,24 +58,25 @@ export function codeAgentFixtures(): readonly CodeAgentFixture[] {
   ];
 }
 
-/** Full access waits on the hub (Phase 2): its mode-set route accepts only plan, ask, auto_edit and measure_first. While this is false the
- * control does not offer it. The warning and second-tap path below stay, tested, behind this one constant. */
-export const FULL_ACCESS_AVAILABLE = false;
-
 /** The one list of session modes. plan, ask and auto_edit keep the hub's wire names. Each line says what the hub really does. */
 export interface PermissionDef { id: PermissionMode; label: string; line: string; warning?: string }
-export function permissionDefs(fullAccess: boolean = FULL_ACCESS_AVAILABLE): readonly PermissionDef[] {
+export function permissionDefs(fullAccessWarning?: string): readonly PermissionDef[] {
   const all: PermissionDef[] = [
     { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), line: i18n._({ id: "Plans only. No edits.", message: "Plans only. No edits." }) },
     { id: "ask", label: i18n._({ id: "Asks first", message: "Asks first" }), line: i18n._({ id: "Asks before edits or commands.", message: "Asks before edits or commands." }) },
     { id: "auto_edit", label: i18n._({ id: "Auto-accept edits", message: "Auto-accept edits" }), line: i18n._({ id: "Edits, runs commands, no asking.", message: "Edits, runs commands, no asking." }) },
-    { id: "full_access", label: i18n._({ id: "Full access", message: "Full access" }), line: i18n._({ id: "Does everything without asking.", message: "Does everything without asking." }),
-      warning: i18n._({ id: "Full access lets the agent run any command without asking.", message: "Full access lets the agent run any command without asking." }) },
+    ...(fullAccessWarning ? [{ id: "full_access" as const, label: i18n._({ id: "Full access", message: "Full access" }), line: i18n._({ id: "Does everything without asking.", message: "Does everything without asking." }), warning: fullAccessWarning }] : []),
   ];
-  return fullAccess ? all : all.filter((def) => def.id !== "full_access");
+  return all;
 }
-export function permissionWords(mode: PermissionMode): string { return (permissionDefs(true).find((def) => def.id === mode) ?? permissionDefs(true)[1]!).label; }
-export const PERMISSION_MODES: readonly PermissionMode[] = permissionDefs().map((def) => def.id);
+export function permissionWords(mode: PermissionMode): string { return (permissionDefs(" ").find((def) => def.id === mode) ?? permissionDefs()[1]!).label; }
+export const PERMISSION_MODES: readonly PermissionMode[] = ["plan", "ask", "auto_edit"];
+/** The row a session's mode menu marks. The session's own mode wins. A remembered Full access pick is never marked on a session that is not in it:
+ * a marked row is taken as already allowed, so tapping it would skip the second yes. */
+export function markedMode(sessionMode: string, pick: PermissionMode): PermissionMode {
+  if (sessionMode === "full_access" || PERMISSION_MODES.includes(sessionMode as PermissionMode)) return sessionMode as PermissionMode;
+  return pick === "full_access" ? "ask" : pick;
+}
 
 /** What a worker's options route reported (same shape for every worker); the local coder's levels are the tier names the hub returns. */
 export interface LiveWorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string }[]; current: { model: string | null; effort: string | null } }
