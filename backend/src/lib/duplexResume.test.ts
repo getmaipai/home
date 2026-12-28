@@ -1,7 +1,8 @@
 // DUPLEX-06: a barge-in only pauses a reply until the heard line is judged. A verdict that is not a turn sends the rest again, from the start
 // of the sentence that was cut, under a new audio generation and with no new model turn; only a real request ends it.
 import { partnerNameFor } from "@/lib/duplexDeps";
-import { afterEach, describe, expect, test } from "bun:test";
+import * as duplexDeps from "@/lib/duplexDeps";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { makeRig, type Rig, type SttEvent } from "@/lib/duplexSpokenRig";
 
 const six = ["First sentence ends here.", "Second sentence ends here.", "Third sentence ends here.", "Fourth sentence ends here.", "Fifth sentence ends here.", "Sixth sentence ends here."];
@@ -56,6 +57,24 @@ describe("duplex resume after a barge-in that was nothing", () => {
     await rig.say("", talked("something over there", [{ type: "speechEnd" }, { type: "unheard" }]));
     expect(generations(rig)).toEqual([1, 2]);
     expect(await bytesOf(rig, 2)).toBe(5 * SENTENCE_BYTES);
+  });
+
+  test("a gate-dropped side line does not report listening before the reply finishes", async () => {
+    const line = "tonight on channel nine the weather turns cold";
+    const original = duplexDeps.makeDuplexDeps;
+    const gateSpy = spyOn(duplexDeps, "makeDuplexDeps").mockImplementation(((...args: Parameters<typeof original>) => {
+      const deps = original(...args);
+      return { ...deps, safetyFirstGate: async ({ text }: { text: string }) => text === line ? "drop" : "allow" };
+    }) as typeof original);
+    try {
+      const rig = await talkingRig();
+      await rig.say(line, bargeIn(line));
+      expect(of(rig, "transcript").some((m) => (m as { text?: string }).text === line)).toBe(true);
+      const states = () => of(rig, "state").map((m) => (m as { value: string }).value);
+      expect(states()).not.toContain("listening");
+      expect(await bytesOf(rig, 2)).toBe(5 * SENTENCE_BYTES);
+      expect(states().at(-1)).toBe("listening");
+    } finally { gateSpy.mockRestore(); }
   });
 
   test("a partial with no final sends the rest again after three quiet seconds", async () => {
