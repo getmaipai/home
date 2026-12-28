@@ -1,34 +1,48 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { cleanup, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AgentAccountsSettings } from "@/apps/settings/AgentAccounts";
 import { AgentUsageSettings } from "@/apps/settings/AgentUsage";
-import { AGENT_ACCOUNTS, AGENT_USAGE } from "@/apps/settings/agentAccountsFixture";
+import { AGENT_ACCOUNTS } from "@/apps/settings/agentList";
 import { settingsArea } from "@/shell/pages/settings/settingsAreas";
 import { visibleGroups, visiblePages, type SettingsViewer } from "@maipai/ui/src/settings/settingsAudience";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
-afterEach(cleanup);
+const realFetch = globalThis.fetch;
+const sum = (agent: string, tokens: number, cost: number | null) => ({ agent, input_tokens: tokens, output_tokens: 0, cached_tokens: 0, cost_usd: cost });
+const window_ = (used_percent: number) => ({ used_percent, resets_at: "2030-01-07T09:00:00.000Z" });
+beforeEach(() => {
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const url = new URL(String(input), "http://hub.test");
+    if (url.pathname === "/api/code/accounts") return Promise.resolve(Response.json({ allowed: true, agents: [
+      { id: "claude_code", kind: "login", state: "ready" }, { id: "codex", kind: "login", state: "ready" }, { id: "claude_api", kind: "api_key", state: "not_set_up" },
+    ] }));
+    if (url.pathname.endsWith("/usage")) return Promise.resolve(Response.json({ totals: sum("", 0, null), agents: [sum("local", 1000, null), sum("claude_code", 500, 0.5), sum("codex", 200, null)] }));
+    if (url.pathname.endsWith("/limits")) return Promise.resolve(Response.json({ claude_code: { five_hour: null, seven_day: window_(23) }, codex: { windows: [{ ...window_(41), window_minutes: 300 }, { ...window_(18), window_minutes: 10_080 }] } }));
+    return Promise.resolve(Response.json({}));
+  }) as unknown as typeof fetch;
+});
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 
 const sage = { id: "p-sage", display_name: "Sage", role: "adult" } as never;
 const open = (node: React.ReactNode) => renderWithQueryClient(<MemoryRouter>{node}</MemoryRouter>);
 
-describe("Accounts page (fixture data, no credentials)", () => {
-  test("lists the four agents with status and where each one runs", () => {
+describe("Accounts page (states from the hub, no credentials)", () => {
+  test("lists the four agents with status and where each one runs", async () => {
     const view = open(<AgentAccountsSettings person={sage} />);
     const rows = [...view.container.querySelectorAll<HTMLElement>("[data-agent]")];
     expect(rows.map((row) => row.querySelector("[data-slot=item-title]")?.textContent)).toEqual(["Local coder", "Claude Code", "Codex", "Claude API"]);
     expect(within(rows[1]!).getByText("Runs on Anthropic")).toBeTruthy();
     expect(view.getByText("Runs on OpenAI")).toBeTruthy();
     expect(view.getByText("Runs in your home")).toBeTruthy();
-    expect(view.getAllByText("Connected").length).toBe(2);
+    await waitFor(() => expect(view.getAllByText("Connected").length).toBe(2));
     expect(view.getAllByText("Set up").length).toBeGreaterThan(0);
   });
 
-  test("Claude Code and Codex use the sign-in on that computer; Home never holds the token", () => {
+  test("Claude Code and Codex use the sign-in on that computer; Home never holds the token", async () => {
     const view = open(<AgentAccountsSettings person={sage} />);
-    expect(view.getByText(/uses the sign-in on that computer/i)).toBeTruthy();
-    expect(view.getByText(/ChatGPT sign-in on that computer/i)).toBeTruthy();
+    expect(await view.findByText(/Uses the Claude Code sign-in\./)).toBeTruthy();
+    expect(view.getByText(/Uses your ChatGPT sign-in\./)).toBeTruthy();
     expect(view.getAllByText(/Home never holds the token/i).length).toBe(2);
   });
 
@@ -47,19 +61,20 @@ describe("Accounts page (fixture data, no credentials)", () => {
   });
 });
 
-describe("Usage page (fixture data)", () => {
-  test("shows tokens per agent for the week and a meter only where the agent reports a limit", () => {
+describe("Usage page (recorded by the hub)", () => {
+  test("shows tokens per agent for the week and a meter only where the agent reports a limit", async () => {
     const view = open(<AgentUsageSettings person={sage} />);
-    expect(view.getAllByRole("region").length).toBe(AGENT_USAGE.length);
+    expect((await view.findAllByRole("region")).length).toBe(AGENT_ACCOUNTS.length);
     const meters = (name: string) => within(view.getByRole("region", { name })).queryAllByRole("progressbar");
-    expect(meters("Claude Code").length).toBe(1);
+    await waitFor(() => expect(meters("Claude Code").length).toBe(1));
     expect(meters("Codex").length).toBe(2);
     expect(meters("Local coder").length).toBe(0);
     expect(meters("Claude API").length).toBe(0);
   });
 
-  test("each agent card is one padded block: chart, cost and meters sit in the card's content, the intro stays above the cards", () => {
+  test("each agent card is one padded block: chart, cost and meters sit in the card's content, the intro stays above the cards", async () => {
     const view = open(<AgentUsageSettings person={sage} />);
+    await view.findAllByRole("progressbar");
     for (const name of ["Claude Code", "Codex"]) {
       const card = view.getByRole("region", { name });
       const content = card.querySelector('[data-slot="card-content"]');
@@ -71,8 +86,10 @@ describe("Usage page (fixture data)", () => {
     expect(view.container.querySelector('[data-slot="agent-usage"]')?.className).toMatch(/\bgap-/);
   });
 
-  test("cost shows only where an agent reports it, and a missing agent says it is not set up", () => {
+  test("cost shows only where an agent reports it, and a missing agent says it is not set up", async () => {
+    globalThis.fetch = ((original) => mock((input: RequestInfo | URL) => String(input).includes("/usage") ? Promise.resolve(Response.json({ agents: [sum("claude_code", 500, 0.5)] })) : original(input)) as unknown as typeof fetch)(globalThis.fetch);
     const view = open(<AgentUsageSettings person={sage} />);
+    await view.findByText(/not set up/i);
     expect(within(view.getByRole("region", { name: "Claude Code" })).getByText(/\$\d/)).toBeTruthy();
     expect(within(view.getByRole("region", { name: "Local coder" })).queryByText(/\$\d/)).toBeNull();
     expect(within(view.getByRole("region", { name: "Claude API" })).getByText(/not set up/i)).toBeTruthy();

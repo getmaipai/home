@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AgentAdminStatus } from "@/apps/settings/AgentAdminStatus";
-import { adminConnectionsApi, fixturePeople } from "@/apps/settings/agentAdminApi";
+import { adminConnectionsApi } from "@/apps/settings/agentAdminApi";
 import { ApiError, type Roster } from "@/lib/api";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
@@ -17,7 +17,10 @@ const roster = [
 ] as Roster[];
 const boss = roster[0]!;
 
-function hub() { globalThis.fetch = mock(() => Promise.resolve(Response.json(roster))) as unknown as typeof fetch; }
+const connected = [{ person_id: "p-sage", claude_code: true, codex: true }, { person_id: "p-nova", claude_code: false, codex: true }, { person_id: "p-willow", claude_code: true, codex: false }];
+function hub(rows: unknown = connected) {
+  globalThis.fetch = mock((input: RequestInfo | URL) => Promise.resolve(Response.json(String(input).includes("/api/code/accounts/people") ? { people: rows } : roster))) as unknown as typeof fetch;
+}
 const draw = (person: Roster) => renderWithQueryClient(<MemoryRouter><AgentAdminStatus person={person} /></MemoryRouter>);
 
 describe("Settings, Who is connected", () => {
@@ -72,11 +75,10 @@ describe("Settings, Who is connected", () => {
     } finally { adminConnectionsApi.list = list; }
   });
 
-  test("the fixture has exactly the route's shape: person_id and two booleans", () => {
-    for (const row of fixturePeople(roster)) {
-      expect(Object.keys(row).sort()).toEqual(["claude_code", "codex", "person_id"]);
-      expect(typeof row.claude_code).toBe("boolean");
-      expect(typeof row.codex).toBe("boolean");
-    }
+  test("a sign-in the hub could not check reads as not checked, never as not connected", async () => {
+    hub([{ person_id: "p-sage", claude_code: null, codex: false }]);
+    const sage = within(await draw(boss).findByTestId("agent-status-sage"));
+    expect(sage.getByText("Claude Code: Not checked")).toBeTruthy();
+    expect(sage.getByText("Codex: Not connected")).toBeTruthy();
   });
 });

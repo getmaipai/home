@@ -1,21 +1,16 @@
-// The admin "Who is connected" view's one fetch. The hub route (GET /api/code/accounts/people, owners and admins only) is not on main yet, so this
-// module answers from a fixture of exactly its shape. Swapping to the route is one line in `list`. Only a yes or no per person, never usage (RULES 6a).
-import { isOwnerOrAdminRole, type Roster } from "@/lib/api";
+// The admin "Who is connected" view's one fetch (owners and admins only, checked on the hub). Only a yes or no per person, never usage (RULES 6a).
+import { isOwnerOrAdminRole, request, type Roster } from "@/lib/api";
 import { isAdultRole } from "@/lib/audience";
 
-export interface AdminPersonConnection { person_id: string; claude_code: boolean; codex: boolean }
-
-const ROUTE = "/api/code/accounts/people";
-void ROUTE;
-
-/** The fixture: every adult on the household list, with a spread of yes and no, in the route's shape. */
-export function fixturePeople(roster: readonly Pick<Roster, "id" | "role">[]): AdminPersonConnection[] {
-  return roster
-    .filter((p) => isOwnerOrAdminRole(p.role) || isAdultRole(p.role))
-    .map((p, index) => ({ person_id: p.id, claude_code: index % 2 === 0, codex: index % 3 !== 2 }));
-}
+/** null: the hub could not check that sign-in, which is not the same as "not connected". */
+export interface AdminPersonConnection { person_id: string; claude_code: boolean | null; codex: boolean | null }
 
 export const adminConnectionsApi = {
-  // Swap: `request<{ people: AdminPersonConnection[] }>(ROUTE).then((r) => r.people)`.
-  list: (roster: readonly Pick<Roster, "id" | "role">[]): Promise<AdminPersonConnection[]> => Promise.resolve(fixturePeople(roster)),
+  list: (): Promise<AdminPersonConnection[]> => request<{ people: AdminPersonConnection[] }>("/api/code/accounts/people").then((r) => r.people),
 };
+
+/** The hub lists adults only; a row for anyone else is dropped here too, so a child or teen is never drawn. */
+export function adultRows(rows: readonly AdminPersonConnection[], roster: readonly Pick<Roster, "id" | "role">[]): AdminPersonConnection[] {
+  const adults = new Set(roster.filter((p) => isOwnerOrAdminRole(p.role) || isAdultRole(p.role)).map((p) => p.id));
+  return rows.filter((r) => adults.has(r.person_id));
+}
