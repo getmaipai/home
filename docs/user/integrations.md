@@ -35,7 +35,7 @@ If the test fails, you see one of these messages with a next step:
 
 ## Frigate
 
-Use a Frigate user with the viewer role, on port 8971. This works whether Frigate sign-in is on or off. Viewers can see events and cameras but can't change anything.
+Use a Frigate account with the viewer role, on port 8971. This works whether Frigate sign-in is on or off. Viewers can see events and cameras but can't change anything.
 
 If you give an address that ends in `:5000`, Test shows a warning. That port has no sign-in and gives full control to anyone who reaches it, so move to port 8971. Self-signed certificates show a fingerprint to pin. If the address starts with `http`, there is nothing to pin.
 
@@ -43,7 +43,7 @@ Face names come from Frigate's own labels. Home reports what Frigate matched ("F
 
 ## Home Assistant
 
-Choose **Sign in with Home Assistant**. Home opens Home Assistant's sign-in page, the same one its phone app uses. Sign in as a separate non-admin user. A non-admin user can read states and run devices, and can't change Home Assistant's settings.
+Choose **Sign in with Home Assistant**. Home opens Home Assistant's sign-in page, the same one its phone app uses. Sign in with a separate account that is not an admin. That account can read states and run devices, and can't change Home Assistant's settings.
 
 If you prefer, paste a long-lived token instead. Test warns when the account is an admin. Because a non-admin account can't read Home Assistant's voice-exposure list, you pick which rooms and devices Home may use yourself.
 
@@ -58,7 +58,7 @@ Each adult links their own Plex account, so Plex's own sharing rules decide what
 For a Synology or another NAS, try this order:
 
 1. **SNMPv3, read-only.** Turn it on in the NAS settings. Home reads volumes, drives, temperature and status without any NAS sign-in.
-2. **An admin account.** A non-admin DSM user can't read storage health, so Home shows the message "this account cannot read storage health". Use an admin account only if you accept the standing warning on the Test line. Home never restarts or shuts down the NAS.
+2. **An admin account.** A DSM account that is not an admin can't read storage health, so Home shows the message "this account cannot read storage health". Use an admin account only if you accept the standing warning on the Test line. Home never restarts or shuts down the NAS.
 
 Each NAS is its own entry with its own label.
 

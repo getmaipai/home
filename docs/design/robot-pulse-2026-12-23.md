@@ -1,7 +1,5 @@
 ---
 title: "One small pulse record carries every robot's status, and Home keeps its history"
-type: decision
-audience: developer
 status: proposed
 date: 2026-12-23
 ---
