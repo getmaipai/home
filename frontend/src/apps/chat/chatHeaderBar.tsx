@@ -202,7 +202,7 @@ function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { dat
   const handoff = useHandoffAction();
   return <>
     <DropdownMenuSeparator />
-    {data.codingSessionId ? <><DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(FIND_IN_SESSION_EVENT))}>{i18n._({ id: "Find in session", message: "Find in session" })}</DropdownMenuItem>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Workspace tabs", message: "Workspace tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change workspace", message: "Change workspace" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Detach workspace", message: "Detach workspace" })}</DropdownMenuItem></> : <>{data.codingSessions?.length ? <DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Attach a workspace", message: "Attach a workspace" })}</DropdownMenuItem> : null}{readiness.ready !== false ? <DropdownMenuItem disabled={readiness.ready === null} onSelect={onStart}>{i18n._({ id: "Start a workspace", message: "Start a workspace" })}</DropdownMenuItem> : null}</>}
+    {data.codingSessionId ? <><DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(FIND_IN_SESSION_EVENT))}>{i18n._({ id: "Find in session", message: "Find in session" })}</DropdownMenuItem>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Folder tabs", message: "Folder tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change folder", message: "Change folder" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Remove folder", message: "Remove folder" })}</DropdownMenuItem></> : <>{data.codingSessions?.length || readiness.ready !== false ? <DropdownMenuItem disabled={!data.codingSessions?.length && readiness.ready === null} onSelect={data.codingSessions?.length ? onAttach : onStart}>{i18n._({ id: "Work in a folder", message: "Work in a folder" })}</DropdownMenuItem> : null}</>}
   </>;
 }
 
@@ -230,6 +230,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
   const [sessionAction, setSessionAction] = useState<SessionAction>(null);
+  // Asked only while the picker is open: whether it can offer a new session beside the existing ones.
+  const pickerReadiness = useCodeReadiness(workspacePickerOpen);
   const [startWorkspaceOpen, setStartWorkspaceOpen] = useState(false);
   const workspace = useChatWorkspace();
 
@@ -275,11 +277,12 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     <Dialog open={workspacePickerOpen} onOpenChange={setWorkspacePickerOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{i18n._({ id: "Choose a workspace", message: "Choose a workspace" })}</DialogTitle>
-          <DialogDescription>{i18n._({ id: "Attach a coding session.", message: "Attach a coding session." })}</DialogDescription>
+          <DialogTitle>{i18n._({ id: "Choose a folder", message: "Choose a folder" })}</DialogTitle>
+          <DialogDescription>{i18n._({ id: "Pick one to work in.", message: "Pick one to work in." })}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1">
           {data.codingSessions?.map((session) => <Button key={session.id} type="button" variant="ghost" onClick={() => void selectWorkspace(session.id)}>{session.title}</Button>)}
+          {!data.codingSessionId && pickerReadiness.ready === true ? <Button type="button" variant="outline" onClick={() => { setWorkspacePickerOpen(false); setStartWorkspaceOpen(true); }}>{i18n._({ id: "Start a new session", message: "Start a new session" })}</Button> : null}
         </div>
       </DialogContent>
     </Dialog>
@@ -305,7 +308,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const settingsButton = <Button asChild variant="ghost" size="icon" className="text-muted-foreground"><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><SettingsGlyph className="size-[18px]" aria-hidden="true" /></Link></Button>;
   const overflowItems = room.overflow.length ? <>
     {room.overflow.includes("helper") ? <DropdownMenuSub><DropdownMenuSubTrigger><PlusGlyph className="size-4" />{i18n._({ id: "Start a helper", message: "Start a helper" })}</DropdownMenuSubTrigger><DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent></DropdownMenuSub> : null}
-    {room.overflow.includes("workspace") ? <DropdownMenuItem onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" />{i18n._({ id: "Show workspace", message: "Show workspace" })}</DropdownMenuItem> : null}
+    {room.overflow.includes("workspace") ? <DropdownMenuItem onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" />{i18n._({ id: "Show folder", message: "Show folder" })}</DropdownMenuItem> : null}
     {room.overflow.includes("settings") ? <DropdownMenuItem asChild><Link to={CHAT_SETTINGS_PATH}><SettingsGlyph className="size-4" />{i18n._({ id: "Chat settings", message: "Chat settings" })}</Link></DropdownMenuItem> : null}
     <DropdownMenuSeparator />
   </> : null;
@@ -319,7 +322,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
       {trailing}
       {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
       {data.companionRing === "working" || data.companionRing === "thinking" ? <ActivityGlyph variant="dots" label={data.companionActivityLine} /> : null}
-      {room.inline.includes("workspace") ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Show workspace", message: "Show workspace" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show workspace", message: "Show workspace" })}</span></Button> : null}
+      {room.inline.includes("workspace") ? <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Show folder", message: "Show folder" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show folder", message: "Show folder" })}</span></Button> : null}
       {room.inline.includes("helper") ? <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-label={i18n._({ id: "Start a helper", message: "Start a helper" })}><PlusGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Helper", message: "Helper" })}</span></Button>

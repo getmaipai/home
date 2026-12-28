@@ -985,7 +985,7 @@ describe("coding chat right pane", () => {
       fireEvent.click(await view.findByRole("button", { name: "Close pane" }));
       await waitFor(() => expect(view.queryByRole("tab", { name: "Changes" })).toBeNull());
       expect(window.localStorage.getItem("maipai.coding.pane")).toBe("closed");
-      // The "Show workspace" control now lives in the chat header's action row (chatHeaderHelper.test.tsx); the shell publishes the closed state it reads.
+      // The "Show folder" control now lives in the chat header's action row (chatHeaderHelper.test.tsx); the shell publishes the closed state it reads.
       expect(isWorkspacePaneOpen()).toBe(false);
       // ...and opens the pane again when the header asks.
       act(() => requestOpenWorkspacePane());
@@ -998,7 +998,7 @@ describe("coding chat right pane", () => {
     try {
       await waitFor(() => expect(document.querySelector('[data-slot="rail-workspace"]')).not.toBeNull());
       expect(view.queryByRole("tab", { name: "Changes" })).toBeNull();
-      expect(view.queryByRole("button", { name: "Show workspace" })).toBeNull();
+      expect(view.queryByRole("button", { name: "Show folder" })).toBeNull();
     } finally { restore(); }
   });
 });
@@ -1025,7 +1025,7 @@ describe("coding pane below 1024 wide", () => {
     try {
       await waitFor(() => expect(document.querySelector('[data-slot="rail-workspace"]')).not.toBeNull());
       expect(document.querySelector('[data-slot="right-pane"]')).toBeNull();
-      // The chat header's Show workspace asks for the pane by this event.
+      // The chat header's Show folder asks for the pane by this event.
       act(() => { window.dispatchEvent(new Event("maipai:open-workspace-pane")); });
       expect(await view.findByRole("tab", { name: "Changes" })).toBeTruthy();
       expect(document.querySelector('[data-slot="right-pane"][data-pinned]')).toBeNull();

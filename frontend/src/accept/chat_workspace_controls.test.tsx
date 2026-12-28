@@ -7,7 +7,7 @@ import { codeApi } from "@/apps/code/codeApi";
 import { api } from "@/lib/api";
 import type { CodeSession } from "@/apps/code/codeApi";
 
-const session = { id: "session-a", title: "Workspace title", repo: { kind: "hub_folder" as const, path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask" as const, tier: "standard" as const, state: "idle" as const, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-22T00:00:00Z" };
+const session = { id: "session-a", title: "Session title", repo: { kind: "hub_folder" as const, path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask" as const, tier: "standard" as const, state: "idle" as const, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-22T00:00:00Z" };
 const original = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness, setMode: codeApi.setMode, setTier: codeApi.setTier, stop: codeApi.stop, rename: codeApi.rename, renameConversation: api.renameConversation };
 let state: CodeSession["state"] = session.state;
 let view: ReturnType<typeof render>;
@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); act(() => setChatWorkspace(null)); Object.assign(co
 describe("chat workspace controls", () => {
   test("mode change calls its endpoint once", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     fireEvent.click(await v.findByRole("menuitemradio", { name: /Plans only/ }));
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledTimes(1));
@@ -43,7 +43,7 @@ describe("chat workspace controls", () => {
 
   test("Measures first is offered in the mode menu and sets that mode", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     fireEvent.click(await v.findByRole("menuitemradio", { name: /Measures first/ }));
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledWith("session-a", "measure_first", false));
@@ -51,7 +51,7 @@ describe("chat workspace controls", () => {
 
   test("each mode shows a plain-words line under its name", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     expect(await v.findByText("Asks before edits or commands.")).toBeInTheDocument();
     expect(v.getByText("Edits and runs commands alone.")).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("chat workspace controls", () => {
 
   test("edit by itself shows the card and Keep asking changes nothing", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
     expect(await v.findByText("Allow edits by itself?")).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe("chat workspace controls", () => {
 
   test("Allow sends the second yes with the mode change", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
     fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
     fireEvent.click(await v.findByRole("button", { name: "Allow" }));
@@ -88,7 +88,7 @@ describe("chat workspace controls", () => {
 
   test("tier change calls tier endpoint", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     fireEvent.click(v.getAllByRole("radio")[1]!);
     await waitFor(() => expect(codeApi.setTier).toHaveBeenCalledTimes(1));
   });
@@ -102,9 +102,9 @@ describe("chat workspace controls", () => {
 
   test("rename goes through the session title endpoint once (the session mirrors the title to its chat)", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
-    fireEvent.click(v.getByRole("button", { name: "Rename workspace" }));
-    const input = v.getByRole("textbox", { name: "Workspace title" });
+    await v.findByText("Session title");
+    fireEvent.click(v.getByRole("button", { name: "Rename session" }));
+    const input = v.getByRole("textbox", { name: "Session title" });
     fireEvent.change(input, { target: { value: "Renamed" } });
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(codeApi.rename).toHaveBeenCalledTimes(1));
@@ -113,23 +113,23 @@ describe("chat workspace controls", () => {
 
   test("child and teen audiences, and not ready, render nothing", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     act(() => publishChatWorkspaceForAudience("child", false, "session-a"));
-    expect(v.queryByText("Workspace title")).toBeNull();
+    expect(v.queryByText("Session title")).toBeNull();
     act(() => publishChatWorkspaceForAudience("teen", false, "session-a"));
-    expect(v.queryByText("Workspace title")).toBeNull();
+    expect(v.queryByText("Session title")).toBeNull();
     act(() => setChatWorkspace("session-a"));
     codeApi.readiness = mock(async () => ({ ready: false, line: "Not ready", can_fix: false })) as never;
     cleanup();
     const notReady = mount();
-    await waitFor(() => expect(notReady.queryByText("Workspace title")).toBeNull());
+    await waitFor(() => expect(notReady.queryByText("Session title")).toBeNull());
   });
 });
 
 describe("the mode menu width", () => {
   test("the menu asks the kit for a content-sized panel so the help text wraps to about two lines", async () => {
     const v = mount();
-    await v.findByText("Workspace title");
+    await v.findByText("Session title");
     const t = v.getByRole("button", { name: "Mode" });
     fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 });
     fireEvent.click(t);

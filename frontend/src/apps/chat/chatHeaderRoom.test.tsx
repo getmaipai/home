@@ -8,7 +8,7 @@ import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } fro
 import { headerRoom, TITLE_FLOOR_CHARS, type HeaderAction } from "@/apps/chat/chatHeaderRoom";
 
 // The desktop chat header: the title always wins over the secondary actions. When the centre column is narrow the actions move into the "..." menu,
-// Helper first, then Show workspace, then Chat settings; the bell and the activity dot are the shell's and stay. The sub-line drops whole segments, never a cut word.
+// Helper first, then Show folder, then Chat settings; the bell and the activity dot are the shell's and stay. The sub-line drops whole segments, never a cut word.
 const FULL: HeaderAction[] = ["helper", "workspace", "settings"];
 const WIDTHS = [420, 520, 640, 760];
 const TITLE = "Sort the notes newest first";
@@ -55,7 +55,7 @@ afterEach(() => { cleanup(); window.matchMedia = original; globalThis.ResizeObse
 
 function Bridge({ data }: { data: ChatHeaderData }) { useSetChatHeaderData(data); return null; }
 const base: ChatHeaderData = { title: TITLE, ttsAvailable: false, autoReadReplies: false, onAutoReadRepliesChange: () => {}, onRename: async () => {}, onDelete: async () => {}, pinnable: false, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {}, conversationExists: true, conversationId: "c1", codingSessionId: "s1", phoneSubline: "Local coder · Needs you" };
-const NAMES: Record<HeaderAction, string> = { helper: "Start a helper", workspace: "Show workspace", settings: "Chat settings" };
+const NAMES: Record<HeaderAction, string> = { helper: "Start a helper", workspace: "Show folder", settings: "Chat settings" };
 
 describe("the rendered header follows the plan", () => {
   test.each(WIDTHS)("at %ipx the inline actions match the plan and every hidden one is in the overflow menu", async (w) => {
