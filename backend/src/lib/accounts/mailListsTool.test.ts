@@ -74,10 +74,22 @@ describe("mailing lists unsubscribe", () => {
   test("unsubscribe with missing or empty ids asks which senders", async () => {
     const missing = await invoke({ action: "unsubscribe" });
     const empty = await invoke({ action: "unsubscribe", ids: [] });
-    expect(missing.userMessage).toContain("Which senders");
-    expect(empty.userMessage).toContain("Which senders");
+    expect(missing.userMessage).toContain("Which mailing list");
+    expect(empty.userMessage).toContain("Which mailing list");
     expect(sent).toEqual([]);
   });
+  test("a sender address names the list when there are no ids, and still waits for a yes", async () => {
+    const address = rows[0]!.address;
+    const asked = await invoke({ action: "unsubscribe", address: address.toUpperCase() });
+    expect(asked.errorCode).toBe("confirm_needed");
+    expect(asked.userMessage).toContain(address);
+    expect(sent).toEqual([]);
+    const asFrom = await invoke({ action: "unsubscribe", from: address });
+    expect(asFrom.errorCode).toBe("confirm_needed");
+    const unknown = await invoke({ action: "unsubscribe", address: "nobody@example.com" });
+    expect(unknown.userMessage).toContain("Which mailing list");
+  });
+
   test("sender listing starts the normal session sync and closes the session", async () => {
     let opened = 0; let refreshed = 0; let closed = 0;
     const result = await runMailListsTool({ actor: { id: "person-a", role: "adult" }, band: "adult", args: { action: "senders" }, callId: "sync", run: {}, allowed: true, deps: { ...deps, openSession: async () => { opened++; return { refreshIndex() { refreshed++; }, async close() { closed++; } } as never; } } });

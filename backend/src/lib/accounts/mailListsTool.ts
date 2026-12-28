@@ -63,6 +63,17 @@ function chosenRows(rows: MailingListRow[], ids: readonly string[]): MailingList
   const chosen = ids.map((id) => byId.get(id));
   return chosen.some((row) => row === undefined) || new Set(ids).size !== ids.length ? null : chosen as MailingListRow[];
 }
+/** The lists a request names: by the ids from a listing, or by one sender address (the card's button names that). */
+function namedRows(rows: MailingListRow[], args: { ids?: string[]; address?: string; from?: string }): MailingListRow[] | null {
+  // Models put the sender in `from` as often as in `address`; only an exact address ever matches.
+  const sender = args.address ?? args.from;
+  if (args.ids?.length || !sender) return chosenRows(rows, args.ids ?? []);
+  const wanted = sender.trim().toLowerCase();
+  const match = rows.filter((row) => row.address.toLowerCase() === wanted);
+  return match.length ? match : null;
+}
+const NO_LIST = "Which mailing list should I unsubscribe you from? Tell me the sender's address, or ask me to list your mailing lists.";
+const STALE_LIST = "Your mailing lists changed since they were listed. Ask me to list them again.";
 function targetWhere(item: { method: string; target?: string }): string {
   if (item.method === "one_click" && item.target) { try { return new URL(item.target).host; } catch { return "the listed host"; } }
   if (item.method === "mailto" && item.target) { try { return decodeURIComponent(new URL(item.target).pathname.replace(/^\/+/, "")); } catch { return "the listed address"; } }
@@ -115,8 +126,8 @@ export function mailListsApprovalPrompt(actor: { id: string }, args: Record<stri
   let rows: MailingListRow[];
   try { rows = defaultRows(account); } catch { return { prompt: "Mailing list information could not be read. Nothing was sent.", valid: false }; }
   const selected = parsed.data.ids ?? [];
-  const chosen = chosenRows(rows, selected);
-  if (!chosen) return { prompt: selected.length ? "The mailing list ids changed. List the senders again." : "Which senders should I unsubscribe? List the senders and choose at least one id.", valid: false };
+  const chosen = namedRows(rows, parsed.data);
+  if (!chosen) return { prompt: selected.length ? STALE_LIST : NO_LIST, valid: false };
   const plan = planUnsubscribe(candidates(chosen));
   const rowById = new Map(plan.items.map((item, i) => [item.id, chosen[i]]));
   const hash = approvalHash(account.id, plan);
@@ -138,7 +149,7 @@ export function mailListsApprovalMatches(actor: { id: string }, args: Record<str
   return true;
 }
 export function mailListsToolSpec(): ToolSpec {
-  return { id: MAIL_LISTS_TOOL_ID, description: "List senders and rules, manage VIP addresses, propose or remove local mail rules, undo rule firings, or request unsubscribes with approval.", args: { type: "object", required: ["action"], properties: { action: { type: "string", enum: [...MAIL_LISTS_ACTIONS] }, ids: { type: "array", items: { type: "string", maxLength: 8 }, maxItems: 50 }, address: { type: "string", maxLength: 254, format: "email" }, id: { type: "string", maxLength: 100 }, name: { type: "string", maxLength: 80 }, from: { type: "string", maxLength: 200 }, to: { type: "string", maxLength: 200 }, subject: { type: "string", maxLength: 200 }, listId: { type: "string", maxLength: 200 }, moveTo: { type: "string", maxLength: 120 }, label: { type: "string", maxLength: 120 }, archive: { type: "boolean" } }, additionalProperties: false } };
+  return { id: MAIL_LISTS_TOOL_ID, description: "List senders and rules, manage VIP addresses, propose or remove local mail rules, undo rule firings, or request unsubscribes with approval (ids from senders, or one sender address).", args: { type: "object", required: ["action"], properties: { action: { type: "string", enum: [...MAIL_LISTS_ACTIONS] }, ids: { type: "array", items: { type: "string", maxLength: 8 }, maxItems: 50 }, address: { type: "string", maxLength: 254, format: "email" }, id: { type: "string", maxLength: 100 }, name: { type: "string", maxLength: 80 }, from: { type: "string", maxLength: 200 }, to: { type: "string", maxLength: 200 }, subject: { type: "string", maxLength: 200 }, listId: { type: "string", maxLength: 200 }, moveTo: { type: "string", maxLength: 120 }, label: { type: "string", maxLength: 120 }, archive: { type: "boolean" } }, additionalProperties: false } };
 }
 export async function runMailListsTool(input: { actor: { id: string; role: string }; band: string; args: Record<string, unknown>; callId: string; run: object; allowed: boolean; approved?: boolean; context?: readonly { source: string; text: string }[]; conversationTaint?: { untrusted: boolean; private: boolean }; deps?: Deps }): Promise<ToolExecutionOutcome> {
   const { actor, band, callId, run } = input; const deps = input.deps ?? {}; const audit = deps.audit ?? recordToolAudit;
@@ -237,8 +248,8 @@ export async function runMailListsTool(input: { actor: { id: string; role: strin
     return done(`${listing}${building ? `${listing ? "\n" : ""}This is a partial sender list; the mail copy is still being built and may be missing senders.` : ""}`);
   }
   const selected = parsed.data.ids ?? [];
-  const chosen = chosenRows(rows, selected);
-  if (!chosen) { emit("never"); return fail(selected.length ? "I could not match every mailing list id. List the senders again." : "Which senders should I unsubscribe? List the senders and choose at least one id.", "bad_arguments"); }
+  const chosen = namedRows(rows, parsed.data);
+  if (!chosen) { emit("never"); return fail(selected.length ? STALE_LIST : NO_LIST, "bad_arguments"); }
   const plan = planUnsubscribe(candidates(chosen));
   const rowById = new Map(plan.items.map((item, i) => [item.id, chosen[i]]));
   const validTargets = plan.items.filter((x) => x.method === "one_click" || x.method === "mailto");

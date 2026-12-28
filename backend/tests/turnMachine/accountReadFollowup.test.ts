@@ -80,7 +80,7 @@ describe("account read follow-up through the turn machine", () => {
       reply: () => "Done.",
     }, async () => {
       const result = await runTurnNext(people.owner, "chat", "Unsubscribe me from the Nova Garden Club mailing list");
-      expect(result.ok && result.value.reply.text).toContain("The mailing list ids changed. List the senders again.");
+      expect(result.ok && result.value.reply.text).toContain("Your mailing lists changed since they were listed.");
     });
   });
 
