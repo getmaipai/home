@@ -75,7 +75,7 @@ function fakeSession(over: { events?: CalendarEvent[]; calendars?: CalendarInfo[
   const written = () => ({ ref: { calendar: "cal-1", uid: "uid-new" }, undo: { kind: "delete_created", calendar: "cal-1", uid: "uid-new" } as CalendarUndo });
   fake.session = {
     async calendars() { return over.calendars ?? [{ id: "cal-1", name: "Personal", readOnly: false }]; },
-    async list(q) { fake.lists.push(q); return over.events ?? events(3); },
+    async list(q) { fake.lists.push(q); return (over.events ?? events(3)).filter((e) => !fake.removes.some((r) => r.uid === e.uid)); },
     async add(input) {
       if (over.throwOn === "add") throw new CalendarError("failed");
       fake.adds.push(input);
@@ -278,6 +278,17 @@ test("short ids resolve to real refs; an unknown id fails closed with no write",
   expect(unknown.outcome.status).toBe("rejected");
   expect(unknown.outcome.userMessage).toBe("I do not have that event. List the calendar again first.");
   expect(fake.removes).toHaveLength(1);
+});
+
+test("a removed event the calendar still lists is said, not confirmed", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ events: events(2) });
+  fake.session.remove = async () => ({ ref: { calendar: "cal-1", uid: "uid-1" }, undo: { kind: "delete_created", calendar: "cal-1", uid: "uid-1" } });
+  const run = {};
+  await invoke({ actor: p, args: { action: "list" }, run, fake }).promise;
+  const { outcome } = await invoke({ actor: p, args: { action: "remove", id: "e1" }, callId: "resumed:1", run, fake }).promise;
+  expect(textOf(outcome)).toBe("Removed it. It is still showing on the calendar.");
 });
 
 test("a remove without approval parks with the exact event and performs nothing", async () => {

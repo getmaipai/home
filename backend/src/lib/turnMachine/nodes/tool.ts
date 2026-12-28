@@ -1,4 +1,5 @@
 import { MAKE_BAND_TOOL_ID, runMakeBand } from "@/lib/music/band";
+import { REPEATED_WRITE_NOTE } from "../repeatedWrite";
 import { isAdultBand, isTeenBand } from "@/lib/audience";
 import { isStudioTool, runStudioTool } from "@/lib/music/studioTools";
 import { GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, runGenerateMusic, runEditMusic } from "@/lib/music/tool";
@@ -334,7 +335,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     const isReminderOrTimerWrite = isReminderOrTimerWriteCall(tool, proposal.request.args);
     if (isReminderOrTimerWrite && [...(state.outcomes ?? []), ...allOutcomes, ...finishedOutcomes, ...(outcomes ?? [])].some((prior) =>
       prior.status === "succeeded" && prior.packageId === tool && sameStructuredValue(modelFacingArgs(prior.packageId, prior.args ?? {}), writeArgs))) {
-      const outcome = outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: proposal.request.args, durationMs: 0, result: { reply: { text: "This identical action was already done earlier in this turn." }, actions: [] } });
+      const outcome = outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args: proposal.request.args, durationMs: 0, result: { reply: { text: REPEATED_WRITE_NOTE }, actions: [] } });
       outcomes.push(outcome);
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       return;

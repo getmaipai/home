@@ -522,7 +522,19 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         if (result.status === "done") {
           used.writes += 1;
           let sentence = op.kind === "add" ? `Added "${cell(redactor, op.input.title)}".` : op.kind === "change" ? "Changed it." : "Removed it.";
-          if (op.kind !== "remove") {
+          if (op.kind === "remove") {
+            // Read back: the removed event must no longer be listed around its old day.
+            const bounds = events.get(input.id ?? "");
+            if (bounds) {
+              try {
+                const shiftDay = (value: string, amount: number) => isoDay(new Date(new Date(`${value.slice(0, 10)}T00:00:00`).getTime() + amount * 86_400_000));
+                const left = await session.list({ from: shiftDay(bounds.start, -1), to: shiftDay(bounds.end ?? bounds.start, 1), calendar: op.ref.calendar });
+                if (left.some((event) => event.uid === op.ref.uid && sameCalendarTime(event.start, bounds.start))) sentence += " It is still showing on the calendar.";
+              } catch {
+                sentence += " I could not confirm it is gone.";
+              }
+            }
+          } else {
             try {
               const day = (value: string) => value.slice(0, 10);
               const expected = op.kind === "add" ? op.input : op.patch;
