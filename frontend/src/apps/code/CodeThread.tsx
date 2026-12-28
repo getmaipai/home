@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
-import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent, useAuiState } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { InThreadTop } from "./InThreadTop";
@@ -87,7 +87,7 @@ export interface CodeThreadState {
   onWhere?: () => void;
   /** CODE-UI-04: the computer the session runs on and its workspace branch, for the row under the box. */
   runsOn?: { computer: string; branch: string | null };
-  onAnswer: (requestId: string, answer: "allow" | "deny", scope?: "once" | "session") => void;
+  onAnswer: (requestId: string, answer: "allow" | "deny", scope?: "once" | "session") => void | Promise<unknown>;
   onCancelQueued: (id: string) => void;
   /** W2-F: send a waiting message now: it moves to the front of the queue and runs after the current tool step. */
   onSendNow?: (id: string) => void;
@@ -99,6 +99,10 @@ export interface CodeThreadState {
   restarted: boolean;
   /** W1-E: a row of the files-changed strip was pressed, or its "All N files" button with a null path. */
   onOpenChanges: (path: string | null) => void;
+  /** "Show the agent's screen" on a permission card; unset when this person has no terminal view. */
+  onShowScreen?: (() => void) | undefined;
+  /** "Say what to do instead": says no to the request and sends these words. */
+  onInstead?: ((requestId: string, text: string) => void) | undefined;
   /** S7: compact the conversation; resolves to the hub's one-line answer, which is drawn as a quiet line. */
   onCompact?: () => Promise<string | void>;
   /** S5: the one quiet activity line (Working 2:40, or turns, tokens, time and when it was last active). */
@@ -288,7 +292,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
         {...(detail ? { detail } : {})} numbered
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
-        {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope) } : {})} />;
+        {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope), ...(where ? { reason: words.subtitle } : {}), ...(s.onInstead ? { onInstead: (text: string) => s.onInstead?.(String(args.request_id), text) } : {}), ...(s.onShowScreen ? { onShowScreen: s.onShowScreen } : {}) } : {})} />;
       // CODE-NOTIFY-01: a held request is a waiting card, so the screen that opens from the alert can bring it to the middle.
       return status === "pending" ? <div data-waiting="true">{card}</div> : card;
     }
@@ -323,6 +327,12 @@ const Queue = () => {
   const waiting = useContext(WaitingContext);
   const jumpBand = useJumpBand();
   const aui = useAui();
+  // What the agent is doing right now: the newest tool call with no result yet.
+  const action = useAuiState((state) => {
+    let summary = "";
+    for (const part of state.thread.messages.at(-1)?.content ?? []) if (part.type === "tool-call" && part.result === undefined) summary = String((part.args as { summary?: unknown }).summary ?? "");
+    return summary;
+  });
   return <>
     {jumpBand}
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
@@ -330,7 +340,7 @@ const Queue = () => {
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
     {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
-    {s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt) : null}
+    {s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <QueuedChips queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} onEdit={(item) => { s.onCancelQueued(item.id); aui.composer().setText(item.text); }} /> : null}
     {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : s.retryAllowed === false ? undefined : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}

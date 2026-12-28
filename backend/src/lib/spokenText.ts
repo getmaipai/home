@@ -68,6 +68,13 @@ function clockWords(hour: number, minute: number, meridiem?: string): string {
   return `${timeHour(hour)}${minute ? ` ${timeMinute(minute)}` : ""}`;
 }
 
+/** What read-aloud does with code: a block is named, not spelled out, and a path is said by its file name. */
+export function sayCode(text: string): string {
+  return text
+    .replace(/```[\s\S]*?(```|$)/g, " Code block. ")
+    .replace(/`([^`\n]+)`/g, (_m, code: string) => (/^\S*\/\S*$/.test(code) ? code.replace(/\/+$/, "").split("/").pop() ?? code : code));
+}
+
 export function toSpokenText(text: string, opts: { locale?: string } = {}): string {
   // I18N-B1: Spanish has its own path (spokenTextEs.ts); every other non-English locale is left as written.
   const spanish = !!opts.locale && /^es(?:-|$)/i.test(opts.locale);
