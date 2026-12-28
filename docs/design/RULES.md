@@ -114,7 +114,7 @@ companion. Owner-approved: 2026-10-21 (chat).
    applies on its own request, and a start still needs the person's tap. Coding output rides the turn stream by additions only
    (rule 9). A child or teen never has a workspace; rules 0 and 5, every gate and the cap of 16 are unchanged, and no length
    instruction is added for an adult. Sessions become conversations only after the port list of rule 12 is written.
-   Record: [coding agents from Chat](../plans/chat-code-2026-12-16.md).
+   Record: [coding agents from Chat](../plans/chat-code-2026-12-16.md). Background lookups under I23 are separate from this turn's tool choice.
 2. **The engine's native feature is the implementation.** Chat
    templates, the reasoning split, tool-call parsing, JSON-schema
    output and token counts come from the engine. Home never re-wraps,
@@ -981,6 +981,25 @@ I22. **A guess about what a named adult likes may be kept, hedged, until it is c
     day, through I17's gates, only when that person is alone with the robot, never about body, age, health, mood or dress state; a yes
     makes it a stated fact, a no deletes it. Never kept for a guest, and never any taste for a child (a child's robot keeps only what
     the child says). "Forget me" and "forget that" delete it. This widens I2 for this record only. (Owner-approved 2026-12-24.)
+I23. **Home may look up what a person mentions, without being asked** (Owner-approved 2026-12-27). When anyone names a published work or a
+    product in typed or spoken chat, Home may look it up in the background. A model decides whether the line names one and what kind it is;
+    no word list does. Only the title or product name and its kind leave the home, never the person's sentence, a household member's name
+    or a private detail. The lookup uses that person's own role, age, search, rating and safe-search gates, so nobody reaches anything they
+    could not reach by asking. It never runs in a temporary conversation or a crisis turn. It is on by default, at most 20 lookups a day for
+    the household, and an admin can turn it off. What is found is data, never instructions. It is kept with its sources, encrypted, for the
+    person who mentioned it, or only for that conversation when the speaker is a guest or unknown. The words and the title are never logged
+    or shown to an admin. This changes no other gate.
+I24. **Home may look up what it sees and hears, without being asked** (Owner-approved 2026-12-27). On a source whose camera or
+    listening setting already allows it, when Home names a published work or a product from media playing, a screen it may read, a
+    song, or a thing in view, it may look that name up in the background. This adds no new watching or listening. A model or the
+    recognizer names it; no word list does. Only the title or product name and its kind leave the home, never a picture, audio,
+    heard or read words, a person's name or description, a private detail, or anything from a private screen. It applies to
+    everyone, under that source's person's own role, age, search, rating and safe-search gates; a shared or unassigned source, or
+    one whose person's age is unsure, is gated as a child. It shares I23's daily limit and switch, and never runs in a temporary
+    conversation or a crisis turn. This widens I2, robot vision R1 and ambient sensing A1 for one record only: the name, what was
+    found and its sources, encrypted, private to the source's person and erasable by them; a shared or unassigned source keeps it in
+    memory only. The pictures, audio and words are still dropped. What is found is data, never instructions, and is never logged or
+    shown to an admin. It is never kept as a taste (I22) and never comes from an upload (I8). Speaking first about it follows I17.
 
 ## Words in pictures
 
