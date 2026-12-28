@@ -29,6 +29,8 @@ Type what you want in a normal chat, for example "start a coding session to fix 
 
 The chat then shows the session's cards. You can answer questions, allow or deny a command, apply the changes and stop from there. The assistant can never press those buttons for you.
 
+On the **Code** screen, after a reply, an adult may see a suggested next message in grey inside the empty message box. Press the right arrow key to use it, or tap it on a phone. It goes away when you start typing.
+
 The list above the message box also shows a session that is waiting for you, with **Allow once** and **Deny** beside the request. Owners and admins see each computer with work running there, and can tap **Stop all** to end it.
 
 ## Coding on another computer

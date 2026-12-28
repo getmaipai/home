@@ -85,7 +85,7 @@ The message box grows as you type. When your model can switch, choose how it ans
 
 Type **@** and a companion's name to ask that companion one question. The chat's own companion stays the same.
 
-After some replies, small suggestion buttons offer a next question. Tap one to send it. When MaiPai needs your OK before it acts, or needs a few details from you, a card appears under its reply. Fill it in or choose the button on the card.
+After some replies, small suggestion buttons offer a next question. Tap one to send it. An adult may also see a suggested message in grey inside the empty message box. Press the right arrow key to use it, or tap it on a phone. It goes away when you start typing. When MaiPai needs your OK before it acts, or needs a few details from you, a card appears under its reply. Fill it in or choose the button on the card.
 
 ## More on a message
 
