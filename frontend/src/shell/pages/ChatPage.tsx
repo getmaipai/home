@@ -25,6 +25,7 @@ import { SidebarProvider } from "@maipai/ui/src/dashboard/components/ui/sidebar"
 import type { ProjectSettingsValue } from "@maipai/ui/src/elements/project-settings";
 import { MarkdownDocument } from "@/shell/pages/MarkdownDocument";
 import { SessionView, leadingMessages } from "@/apps/code/SessionView";
+import { usePrefetchCodingChats } from "@/apps/code/usePrefetchCodingChats";
 import { codeApi } from "@/apps/code/codeApi";
 import { NewSession } from "@/apps/code/NewSession";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
@@ -1666,6 +1667,8 @@ export function ChatPage({ person }: { person: Roster }) {
   // One plain list (decisions 19, 23 to 25): row details, the Needs you count and the filter icon's narrowing, for people with coding on.
   const codingOn = !temporaryNext && startAccess.data?.allowed === true;
   const [rowFilter, setRowFilter] = useState<RowFilter>({});
+  // I12: the newest coding chats are fetched ahead, so a first opening is not blank.
+  usePrefetchCodingChats(codingOn ? threadListState.threadIds.flatMap((id) => (threadListState.threadItems[id]?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id ?? []) : []);
   const { rows: sidebarRows, facets: sidebarFacets } = useSidebarRows({ state: threadListState, codingOn, folders: projects?.folders ?? [] });
   const switcher = useMemo<SwitcherData>(() => ({ items: recentSwitcherItems(threadListState, sidebarRows), onSelect: (id) => { void runtime.threads.switchToThread(id); } }), [threadListState, sidebarRows, runtime]);
   const visibleIds = useMemo(() => (codingOn && (rowFilter.kind || rowFilter.project || rowFilter.state) ? visibleThreadIds(sidebarFacets, rowFilter) : null), [codingOn, rowFilter, sidebarFacets]);
@@ -1822,10 +1825,16 @@ export function ChatPage({ person }: { person: Roster }) {
   const openingConversationId = requestedConversationId !== unopenableConversationId ? requestedConversationId : undefined;
   // Decision 19: a conversation linked to a coding session draws that session's thread (the chat turns before the hand-off first, then the work), in place of the plain thread.
   const embeddedAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: isAdultBand(person.age_band), retry: false });
-  const embeddedConversation = useQuery({ queryKey: ["conversation", openingConversationId], queryFn: () => api.conversation(openingConversationId!), enabled: Boolean(openingConversationId) });
-  const embeddedSessionId = isAdultBand(person.age_band) && embeddedAccess.data?.allowed === true && openingConversationId ? embeddedConversation.data?.coding_session_id ?? null : null;
+  // I12: the runtime switches threads before the address catches up, and the chat list already knows which chats have a workspace. Reading
+  // the runtime's own thread first means a coding chat never paints as an empty plain thread while the address and the conversation load.
+  const mainItem = threadListState.threadItems[threadListState.mainThreadId];
+  const shownConversationId = mainItem?.remoteId ?? openingConversationId;
+  const listedSessionId = (mainItem?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id;
+  const embeddedConversation = useQuery({ queryKey: ["conversation", shownConversationId], queryFn: () => api.conversation(shownConversationId!), enabled: Boolean(shownConversationId) });
+  const shownSessionId = embeddedConversation.data ? embeddedConversation.data.coding_session_id ?? null : listedSessionId ?? null;
+  const embeddedSessionId = isAdultBand(person.age_band) && embeddedAccess.data?.allowed === true && shownConversationId ? shownSessionId : null;
   useChatSeenMark(embeddedSessionId);
-  const leadTurns = useQuery({ queryKey: ["chat-lead-turns", openingConversationId], queryFn: () => api.conversationTurns(openingConversationId!), enabled: embeddedSessionId !== null, retry: false });
+  const leadTurns = useQuery({ queryKey: ["chat-lead-turns", shownConversationId], queryFn: () => api.conversationTurns(shownConversationId!), enabled: embeddedSessionId !== null, retry: false });
   const lead = useMemo(() => leadingMessages(leadTurns.data ?? [], "companion"), [leadTurns.data]);
   // A failed open only counts for that visit: going anywhere else forgets
   // it, so the same chat reached again later is held while it opens.
