@@ -135,7 +135,6 @@ export function RewindHost({ sessionId }: { sessionId: string }) {
 }
 
 // The kit's own menu item look, the same string the kit gives its Export item (no size, padding or text class of Home's own).
-// eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
 const ITEM = "aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none select-none";
 
 /** The "..." menu on the person's own message (the kit's UserMoreItems slot): the two actions, acting on that message.
