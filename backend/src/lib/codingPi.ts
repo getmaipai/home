@@ -236,6 +236,8 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       let allowWrites = false; let allowCommands = false; let allowedFor: string | null = null;
       let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = !deps.exec && isLocalCompactRequest(input.message) ? LOCAL_COMPACT_COMMAND : guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
       let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false;
+      /** One more approval card for this turn; false once it has had its share. */
+      const onCard = (): boolean => asks < maxAsks && ++asks > 0;
       /** What an older agent's blocked call would change, from the call's own arguments. */
       const changeOf = async (call: Blocked): Promise<ApprovalChange | undefined> => {
         if (call.tool === "bash") return deletesFiles(call.key) ? { kind: "delete", complete: false } : undefined;
@@ -257,12 +259,12 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; const helpers: PiHelper[] = []; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
         const closeAsks = openAskRound(row.id, async (ask, signal) => {
-          if (row.mode === "plan" || ++asks > maxAsks) return { answer: "deny" };
+          if (row.mode === "plan") return { answer: "deny" };
           const effect = ask.tool === "bash" ? "command" as const : "file_write" as const;
           const detail = await decidedOn(effect, ask.tool === "bash" ? { command: ask.command! } : { path: ask.path! });
           const change = ask.change ?? (ask.command && deletesFiles(ask.command) ? { kind: "delete" as const, complete: false } : undefined);
           let instead: string | undefined;
-          const answer = await host.permit({ effect, detail, ...(change ? { change } : {}), signal, onInstead: (words) => { instead = words; } });
+          const answer = await host.permit({ effect, detail, ...(change ? { change } : {}), signal, onCard, onInstead: (words) => { instead = words; } });
           return { answer, ...(instead ? { instead } : {}) };
         });
         try {
@@ -291,10 +293,11 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           continue;
         }
         if (blocked && row.mode !== "plan" && !close) {
-          if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
+          let overLimit = false;
           const change = await changeOf(blocked);
           let instead: string | undefined;
-          const answer = await host.permit({ effect: blocked.effect, detail: await decidedOn(blocked.effect, blocked.detail), ...(change ? { change } : {}), onInstead: (words) => { instead = words; } });
+          const answer = await host.permit({ effect: blocked.effect, detail: await decidedOn(blocked.effect, blocked.detail), ...(change ? { change } : {}), onCard: () => !(overLimit = !onCard()), onInstead: (words) => { instead = words; } });
+          if (overLimit) throw new CodingTurnError("agent_exit");
           // A refusal still gets one more round, so the person reads what happened instead of silence.
           if (answer !== "allow") { close = true; continued = true; message = "The person declined that action. Do not try it again. Tell me briefly what happened and what remains. Do not run anything.";
             if (instead) { close = false; message = `The person declined that action and asked you to do this instead: ${instead}`; }

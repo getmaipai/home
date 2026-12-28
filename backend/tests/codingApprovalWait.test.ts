@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { app } from "@/app";
 import { createSessionKey } from "@/lib/apiKeys";
 import { answerHostRequest, createTurnHost } from "@/lib/codingBridge";
-import { createPiAgent } from "@/lib/codingPi";
+import { createPiAgent, MAX_APPROVAL_ASKS } from "@/lib/codingPi";
 import { createCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
@@ -80,6 +80,34 @@ describe("the agent's own call waits for the answer", () => {
     const session = createCodingSession(person, input());
     const res = await ask(createSessionKey(person, session.id, 60_000), { id: "a1", tool: "bash", command: "make" });
     expect(res.status).toBe(409);
+  });
+
+  test("asks that make no card do not use up the turn's card limit", async () => {
+    let reply: any;
+    const run = await turn("ask", async function* (_i, key) {
+      for (let n = 0; n <= MAX_APPROVAL_ASKS; n++) await ask(key, { id: `r${n}`, tool: "bash", command: "ls" });
+      do reply = await (await ask(key, { id: "w", tool: "bash", command: "make" })).json(); while (reply.state === "pending");
+      yield { exit: 0 };
+    });
+    const held = await until(() => card(run.person.id, run.session.id));
+    answerHostRequest(run.person, run.session.id, held.request_id, "allow");
+    await run.done;
+    expect(reply).toEqual({ state: "answered", answer: "allow" });
+  });
+
+  test("past the card limit no more cards are made, and a read-only command still runs", async () => {
+    const replies: any[] = [];
+    const run = await turn("ask", async function* (_i, key) {
+      for (let n = 0; n <= MAX_APPROVAL_ASKS; n++) { let reply: any; do reply = await (await ask(key, { id: `w${n}`, tool: "bash", command: `make t${n}` })).json(); while (reply.state === "pending"); replies.push(reply); }
+      replies.push(await (await ask(key, { id: "r", tool: "bash", command: "ls" })).json());
+      yield { exit: 0 };
+    });
+    const cards = () => listCodingMessages(run.person.id, run.session.id).flatMap((m) => m.parts).filter((p) => p.type === "approval") as any[];
+    for (let n = 0; n < MAX_APPROVAL_ASKS; n++) { const open = await until(() => cards().find((c) => c.status === "pending")); answerHostRequest(run.person, run.session.id, open.request_id, "deny"); }
+    await run.done;
+    expect(cards()).toHaveLength(MAX_APPROVAL_ASKS);
+    expect(replies.at(-2).answer).toBe("deny");
+    expect(replies.at(-1).answer).toBe("allow");
   });
 
   test("Ask mode runs a read-only command with no card", async () => {

@@ -63,7 +63,9 @@ export interface PermissionRequest { effect: CodeEffect; detail?: { host?: strin
   /** This answer covers this one time: no "for the session" choice and no earlier allowance stands in. */
   once?: boolean;
   /** Called before the answer when the person said what to do instead. */
-  onInstead?: (words: string) => void }
+  onInstead?: (words: string) => void;
+  /** Called only when the ask is about to make a card, so a limit counts cards and not asks answered without one. False refuses it. */
+  onCard?: () => boolean }
 /** A card about a computer that nobody answers is a no. */
 export const COMPUTER_ASK_TIMEOUT_MS = 10 * 60_000;
 let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
@@ -373,6 +375,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       const change = request.change && redactDeep(request.change).found > 0 ? { kind: request.change.kind, complete: false } : request.change;
       const whole = change?.complete !== false;
       const sessionScope = !computer && SESSION_SCOPED.includes(request.effect) && !!detail && !isSessionTainted(sessionId) && whole;
+      if (request.onCard && !request.onCard()) return "deny";
       const requestId = newCodingRequestId();
       write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once ? { session_scope: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
