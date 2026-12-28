@@ -39,16 +39,16 @@ export async function uploadToWorkspace(person: PersonRow, sessionId: string, ra
   const root = codingWorkspace(person.id, sessionId);
   const rootInfo = await fs.lstat(root).catch(() => null);
   if (!rootInfo) {
-    if ((row.repo as { kind?: string }).kind !== "none") throw new CodingSessionError("bad_input", "The workspace is not ready yet. Send your first message, then add the file.");
+    if ((row.repo as { kind?: string }).kind !== "none") throw new CodingSessionError("bad_input", "The folder is not ready yet. Send your first message, then add the file.");
     await makeDirAsync(root, { recursive: true });
-  } else if (!rootInfo.isDirectory()) throw new CodingSessionError("bad_input", "The session's workspace is not available. Reopen the session and try again.");
+  } else if (!rootInfo.isDirectory()) throw new CodingSessionError("bad_input", "The session's folder is not available. Reopen the session and try again.");
   const realRoot = await fs.realpath(root);
   const dir = path.join(realRoot, "uploads");
   const dirInfo = await fs.lstat(dir).catch(() => null);
   if (!dirInfo) await makeDirAsync(dir);
-  else if (!dirInfo.isDirectory()) throw new CodingSessionError("bad_input", "The uploads folder in this workspace is a link, so Home did not use it. Remove the link and try again.");
+  else if (!dirInfo.isDirectory()) throw new CodingSessionError("bad_input", "The uploads folder in this folder is a link, so Home did not use it. Remove the link and try again.");
   const realDir = await fs.realpath(dir);
-  if (path.dirname(realDir) !== realRoot) throw new CodingSessionError("bad_input", "The uploads folder leaves the workspace, so Home did not use it.");
+  if (path.dirname(realDir) !== realRoot) throw new CodingSessionError("bad_input", "The uploads folder leaves the session's folder, so Home did not use it.");
   if ((await fs.readdir(realDir)).length >= UPLOAD_MAX_FILES) throw new CodingSessionError("bad_input", `This session already has ${UPLOAD_MAX_FILES} uploaded files. Delete some or start a new session.`);
   const dot = name.lastIndexOf(".");
   for (let n = 0; n < 100; n++) {

@@ -6,7 +6,7 @@ import { setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { codeApi } from "@/apps/code/codeApi";
 
 // The rename goes out through the real api layer; only the network is replaced, and it records every URL.
-const session = { id: "session-a", title: "Workspace title", repo: { kind: "hub_folder", path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask", tier: "standard", state: "idle", changes: { files: 0, additions: 0, deletions: 0 }, usage: { input_tokens: 0, output_tokens: 0 } };
+const session = { id: "session-a", title: "Session title", repo: { kind: "hub_folder", path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask", tier: "standard", state: "idle", changes: { files: 0, additions: 0, deletions: 0 }, usage: { input_tokens: 0, output_tokens: 0 } };
 const original = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness };
 const realFetch = globalThis.fetch;
 let seen: { method: string; url: string }[] = [];
@@ -28,9 +28,9 @@ afterEach(() => { cleanup(); act(() => setChatWorkspace(null)); Object.assign(co
 test("renaming a coding workspace calls the coding session's title endpoint and never the conversations endpoint with a session id", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const v = render(<QueryClientProvider client={client}><ChatWorkspaceControls /></QueryClientProvider>);
-  await v.findByText("Workspace title");
-  fireEvent.click(v.getByRole("button", { name: "Rename workspace" }));
-  const input = v.getByRole("textbox", { name: "Workspace title" });
+  await v.findByText("Session title");
+  fireEvent.click(v.getByRole("button", { name: "Rename session" }));
+  const input = v.getByRole("textbox", { name: "Session title" });
   fireEvent.change(input, { target: { value: "Renamed" } });
   fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(seen.some((call) => call.method === "PUT")).toBe(true));

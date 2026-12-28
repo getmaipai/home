@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { codeApi, type CodeSession } from "./codeApi";
 
-const DEFAULT_WARNING = "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off.";
+const DEFAULT_WARNING = "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off.";
 
 /** Picks a composer mode: "ask" and "plan" land right away, "auto_edit" and "full_access" wait for the person's yes in a confirm dialog. */
 export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => void): { pick: (mode: CodeSession["mode"]) => void; dialog: ReactNode } {
@@ -35,7 +35,7 @@ export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => void): 
               ? `${warning} ${i18n._({ id: "Your Allow is recorded. You can switch back at any time.", message: "Your Allow is recorded. You can switch back at any time." })}`
               : asking === "full_access"
               ? i18n._({ id: "Full access lets the agent run any command without asking.", message: "Full access lets the agent run any command without asking." })
-              : i18n._({ id: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time.", message: "Edit files and run commands in this workspace without asking each time. It cannot leave the workspace folder, and the network stays off. Your Allow is recorded. You can switch back at any time." })}</AlertDialogDescription>
+              : i18n._({ id: "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off. Your Allow is recorded. You can switch back at any time.", message: "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off. Your Allow is recorded. You can switch back at any time." })}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{i18n._({ id: "Keep asking", message: "Keep asking" })}</AlertDialogCancel>

@@ -90,7 +90,7 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
   const tree = useQuery({ queryKey: ["code-tree", session.id, session.last_activity_at], queryFn: () => codeApi.tree(session.id), retry: false });
   const file = useQuery({ queryKey: ["code-file", session.id, selected, session.last_activity_at], queryFn: () => codeApi.file(session.id, selected!), enabled: selected !== undefined, retry: false });
   const nodes: FileTreeNode[] = tree.data && tree.data.entries.length > 0 ? tree.data.entries : fileTreeOf(activity.files);
-  if (nodes.length === 0) return empty("file-text", i18n._({ id: "The files in the workspace show here.", message: "The files in the workspace show here." }));
+  if (nodes.length === 0) return empty("file-text", i18n._({ id: "The files in the folder show here.", message: "The files in the folder show here." }));
   return <Stack data-slot="code-files">
     <FileTree nodes={nodes} live selectedPath={selected} onSelect={(path) => setSelected(nodes.find((n) => n.path === path)?.kind === "file" ? path : undefined)} totalAdditions={session.changes.additions} totalDeletions={session.changes.deletions} />
     {tree.data?.truncated ? <p className="text-body text-muted-foreground">{i18n._({ id: "Only the first files are listed.", message: "Only the first files are listed." })}</p> : null}

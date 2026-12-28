@@ -8,7 +8,7 @@ import { setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { codeApi } from "@/apps/code/codeApi";
 
 const GB = 1024 * 1024 * 1024;
-const session = { id: "session-a", title: "Workspace title", repo: { kind: "hub_folder" as const, path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask" as const, tier: "standard" as const, state: "idle" as const, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-22T00:00:00Z" };
+const session = { id: "session-a", title: "Session title", repo: { kind: "hub_folder" as const, path: "demo", base_branch: "main", work_branch: "work" }, mode: "ask" as const, tier: "standard" as const, state: "idle" as const, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-22T00:00:00Z" };
 const original = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness, storage: codeApi.storage };
 let storage: () => Promise<{ held_bytes: number; cap_bytes: number }>;
 beforeEach(() => {
