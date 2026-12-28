@@ -137,7 +137,7 @@
   "backend/src/lib/voiceCues.ts": 1,
   "backend/src/lib/voiceMatch.ts": 2,
   "backend/src/lib/webSearchBudget.ts": 1,
-  "backend/src/lib/webTabSearch.ts": 3,
+  "backend/src/lib/webTabSearch.ts": 2,
   "backend/src/routes/codeGateway.ts": 1,
   "backend/src/routes/companions.ts": 3,
   "backend/src/routes/devices.ts": 5,

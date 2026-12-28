@@ -14,9 +14,9 @@ import { completeViaStackRequest } from "@/lib/llm";
 import { transcribeAudioClip } from "@/lib/stt";
 import { encodeWav } from "@/lib/sttSession";
 import { getStackClient } from "@/lib/stackEngine";
-import { answerImageSearch } from "@/lib/packageHost";
+import { answerImageSearch, householdSearch } from "@/lib/packageHost";
+import { mayUse } from "@/lib/filter/pass";
 import { fetchAnswerImages } from "@/lib/answerImages/fetch";
-import { runPlugin } from "@/lib/plugins";
 import { requestDialogueClip, type DialogueClip } from "@/lib/music/dialogueClips";
 import { latestPictureId } from "@/lib/pictures/editTool";
 import { lookAtScreen, screenEvidence, type ScreenVerdict } from "@/lib/perception/privateScreen";
@@ -189,9 +189,10 @@ export function defaultDeps(actor: PersonRow, band: AgeBand): InvestigateDeps {
       return titles.slice(0, 2);
     },
     search: async (query) => {
-      const result = await runPlugin("websearch", actor, { expression: query });
-      if (!result.ok) return [];
-      const rows = (result.value.data as { rows?: unknown } | undefined)?.rows;
+      // A person who may not use web search gets none here either. Web only: the query is heard or seen text, not a title.
+      if (!mayUse(actor, "websearch")) return [];
+      const result = await householdSearch({ actor, args: { query }, webOnly: true, runtime: { band } }) as { rows?: unknown };
+      const rows = result.rows;
       return (Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [])
         .map((row) => ({ title: String(row.title ?? ""), url: String(row.url ?? ""), text: String(row.snippet ?? row.content ?? row.text ?? "").slice(0, 400) }))
         .filter((row) => row.url.startsWith("http"));

@@ -43,6 +43,8 @@ export interface ReferenceLookup {
   /** The model-facing block: numbered sources as data, then the snapshot line. */
   text: string;
   unavailableReason?: ReferenceUnavailableReason;
+  /** No title matched: the rows only mention the words somewhere, so they never stand in for a web search. */
+  loose?: boolean;
 }
 
 export interface ReferenceLookupInput {
@@ -346,7 +348,8 @@ export async function lookupReference(input: ReferenceLookupInput, deps: Referen
     // One source, one row: the first readable book of each source that
     // title-matches, in the band's reading order.
     const { picks, suggestFailure } = await pickByTitle(ctx, books, query, { maxRows, band: input.band });
-    if (picks.length === 0) {
+    const loose = picks.length === 0;
+    if (loose) {
       for (const rb of books.slice(0, 2)) {
         const hit = await fullText(ctx, rb.book, query);
         if (hit) {
@@ -382,7 +385,7 @@ export async function lookupReference(input: ReferenceLookupInput, deps: Referen
     }
     const disambiguation = rows.some((r) => r.disambiguation);
     if (disambiguation) bumpReferenceCounter("disambiguation", input.band);
-    return { outcome: disambiguation && rows.every((r) => r.disambiguation) ? "disambiguation" : "found", rows, text: renderReferenceText(rows) };
+    return { outcome: disambiguation && rows.every((r) => r.disambiguation) ? "disambiguation" : "found", rows, text: renderReferenceText(rows), ...(loose ? { loose } : {}) };
   } catch (err) {
     if (err instanceof Unavailable) {
       bumpReferenceCounter("unavailable", input.band);

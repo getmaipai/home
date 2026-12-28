@@ -184,6 +184,17 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
+    key: "chat.mention_lookup",
+    scope: "household",
+    selector: "boolean",
+    default: true,
+    label: "Look up things people mention",
+    help: "Home may look up a title or product mentioned in chat, using only its name and kind. The lookup is private to the person who mentioned it.",
+    level: "advanced",
+    lives_in: "household.notice_learning",
+    honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
     key: "learning.lookups",
     scope: "household",
     selector: "boolean",

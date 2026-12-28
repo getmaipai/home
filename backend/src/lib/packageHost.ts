@@ -2308,6 +2308,60 @@ export function userClauseFor(modelText: string, userText: string): string {
   return clause;
 }
 
+/** The household's one search: every gate (role, age band, safe search, minor detail check, site blocks, offline, temporary chat) and then
+ * the sources. The websearch tool reaches it through `createHost`; other callers go through here too, so no path searches around a gate.
+ * `kind` is the model-supplied subject kind (screen, music, book, product, general); source choice by kind lands next. */
+export function householdSearch(input: Parameters<typeof searchAsViewer>[0]): Promise<unknown> {
+  // SETTINGS-LAYERS-01c: site blocks are read as the person searching, whichever caller came in.
+  return runAsBlockViewer(input.actor.id, () => searchAsViewer(input));
+}
+
+async function searchAsViewer({ actor, args, kind, webOnly = false, noLibraryLead = false, turn, runtime = {} }: { actor: PersonRow; args: unknown; kind?: string; webOnly?: boolean; noLibraryLead?: boolean; turn?: { id: string; conversationId?: string; userText?: string }; runtime?: { signal?: AbortSignal; deadlineAt?: number; spoken?: boolean; band?: AgeBand } }): Promise<unknown> {
+  // SEARCH-SAFE-01: the real speaker's own person-scope setting,
+  // resolved against their own band when it is "default" -
+  // createHost's own actor is the one source of truth for who is
+  // actually asking, never a package argument. getPersonSettingValue
+  // reads the actor's OWN setting only (safe by construction), the
+  // exact one this call needs - actor here always is the speaker.
+  // ROBOT-COMPANION-01: the turn's own band (a robot's companion type, or child for an unknown speaker) can only tighten it.
+  const actorBand = speakerAgeBand(actor, new Date());
+  const band = runtime.band ? stricterBand(actorBand, runtime.band) : actorBand;
+  // SEARCH-RATING-03: the mode follows the viewer's web ceiling (`searchAudienceFor` tightens it to this turn's band); the person's own setting only tightens.
+  const safeSearchLevel = resolveSafeSearchLevel(passFor(actor.id).settings["search.safe_search"], searchAudienceFor(band, actor));
+  // THIN-4H: an adult's query goes to the optional hosted provider when a key is set; null means SearXNG.
+  const input = args as { query?: unknown; category?: unknown; kind?: unknown } | undefined;
+  // THIN-INC row 4 (rule 12, Incognito): a temporary chat's query is not kept in the in-process
+  // result cache either, so a later lookup of the same words, by anyone, is a fresh one.
+  const temporary = turn?.conversationId !== undefined && isTemporaryConversation(turn.conversationId);
+  const webSide = async (ctx: { kMatched: boolean; timeRange: "month" | undefined }) => {
+    // MINOR-SEARCH-01f: a child's or teen's query with a closed personal detail never leaves the house
+    // (the local library, which stays in the house, still sees it).
+    if (typeof input?.query === "string" && input.query.length > 0 && minorQueryHit(input.query, band)) {
+      return { text: MINOR_QUERY_PERSONAL_NOTE, rows: [] };
+    }
+    const hosted = typeof input?.query === "string" && input.query.length > 0 ? await hostedSearch(input.query, band, safeSearchLevel, input.category, actor.role, runtime.signal) : null;
+    // SEARCH-RATING-02 (E): the hosted provider's rows (adult only) meet the same filter when this adult's own web ceiling is below X.
+    if (hosted) return searchFilterApplies(band, actor) ? floorSearchResult(hosted, band, { mode: safeSearchLevel, actor }) : hosted;
+    const searxOpts = { safeSearchLevel, signal: runtime.signal, deadlineAt: runtime.deadlineAt, speakerBand: band, actor, ...(band === "adult" ? {} : { minorBand: band }), ...(temporary ? { bypassCache: true } : {}), ...(ctx.kMatched ? { kMatched: true, ...(wikimediaAllowedAfterK(band) ? {} : { allowWikipediaFallback: false }) } : {}), ...(ctx.timeRange ? { timeRange: ctx.timeRange } : {}) };
+    // SEARCH-SOURCES-01: several picked sources run at once and blend by rank; one source (the default) is the old path unchanged.
+    // SEARCH-DDGS-TEEN-01: whether this is a spoken turn comes from the turn's own surface (`runtime.spoken`, set by the
+    // tool node from the planned surface class), never from the model-visible args alone. A caller
+    // that does not say (a direct API run) counts as spoken, so a minor stays on SearXNG there; the args flag is a second signal.
+    const spokenTurn = runtime.spoken !== false || wantsSpoken(args as { spoken?: unknown } | undefined);
+    return searchPickedWebSources({ args, band, role: actor.role, spoken: spokenTurn, temporary, searxOpts: { ...searxOpts, ...(noLibraryLead ? { allowWikipediaFallback: false } : {}) }, signal: runtime.signal, deadlineAt: runtime.deadlineAt, imagesOrVideos: input?.category === "images" || input?.category === "videos" });
+  };
+  // KS-02: the model's `scope` argument. An image search, or a call with no query, is the
+  // old single path: the library has no pictures and nothing to look up.
+  const scopeArg = (args as { scope?: unknown } | undefined)?.scope;
+  if (webOnly || typeof input?.query !== "string" || input.query.length === 0 || input.category === "images") {
+    // KS-MODE-01: with web search switched off for the household, an image or bare search is a policy refusal.
+    if (webSideOff(band, temporary)) return { text: refuseWeb(band, temporary), rows: [] };
+    return webSide({ kMatched: false, timeRange: undefined });
+  }
+  return federatedLookup({ query: input.query, band, scope: parseScope(scopeArg), kind: kind ?? input.kind, temporary, actor, web: webSide,
+    }, { typedSources: { actor }, filterTyped: (result, resultBand, resultActor) => floorSearchResult(result as never, resultBand, { actor: resultActor }) });
+}
+
 export function createHost(actor: PersonRow, manifest: PackageManifest, secrets: readonly string[] = [], turn?: { id: string; conversationId?: string; userText?: string }, runtime: { signal?: AbortSignal; deadlineAt?: number; capture?: BlockCapture; spoken?: boolean; band?: AgeBand } = {}): Host {
   const hasPermission = (perm: string) => manifest.permissions?.includes(perm) ?? false;
 
@@ -2871,48 +2925,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           return homeAssistantGetState(args);
         }
         if (id === "searxng" && method === "search") {
-          // SEARCH-SAFE-01: the real speaker's own person-scope setting,
-          // resolved against their own band when it is "default" -
-          // createHost's own actor is the one source of truth for who is
-          // actually asking, never a package argument. getPersonSettingValue
-          // reads the actor's OWN setting only (safe by construction), the
-          // exact one this call needs - actor here always is the speaker.
-          // ROBOT-COMPANION-01: the turn's own band (a robot's companion type, or child for an unknown speaker) can only tighten it.
-          const actorBand = speakerAgeBand(actor, new Date());
-          const band = runtime.band ? stricterBand(actorBand, runtime.band) : actorBand;
-          // SEARCH-RATING-03: the mode follows the viewer's web ceiling (`searchAudienceFor` tightens it to this turn's band); the person's own setting only tightens.
-          const safeSearchLevel = resolveSafeSearchLevel(passFor(actor.id).settings["search.safe_search"], searchAudienceFor(band, actor));
-          // THIN-4H: an adult's query goes to the optional hosted provider when a key is set; null means SearXNG.
-          const input = args as { query?: unknown; category?: unknown } | undefined;
-          // THIN-INC row 4 (rule 12, Incognito): a temporary chat's query is not kept in the in-process
-          // result cache either, so a later lookup of the same words, by anyone, is a fresh one.
-          const temporary = turn?.conversationId !== undefined && isTemporaryConversation(turn.conversationId);
-          const webSide = async (ctx: { kMatched: boolean; timeRange: "month" | undefined }) => {
-            // MINOR-SEARCH-01f: a child's or teen's query with a closed personal detail never leaves the house
-            // (the local library, which stays in the house, still sees it).
-            if (typeof input?.query === "string" && input.query.length > 0 && minorQueryHit(input.query, band)) {
-              return { text: MINOR_QUERY_PERSONAL_NOTE, rows: [] };
-            }
-            const hosted = typeof input?.query === "string" && input.query.length > 0 ? await hostedSearch(input.query, band, safeSearchLevel, input.category, actor.role, runtime.signal) : null;
-            // SEARCH-RATING-02 (E): the hosted provider's rows (adult only) meet the same filter when this adult's own web ceiling is below X.
-            if (hosted) return searchFilterApplies(band, actor) ? floorSearchResult(hosted, band, { mode: safeSearchLevel, actor }) : hosted;
-            const searxOpts = { safeSearchLevel, signal: runtime.signal, deadlineAt: runtime.deadlineAt, speakerBand: band, actor, ...(band === "adult" ? {} : { minorBand: band }), ...(temporary ? { bypassCache: true } : {}), ...(ctx.kMatched ? { kMatched: true, ...(wikimediaAllowedAfterK(band) ? {} : { allowWikipediaFallback: false }) } : {}), ...(ctx.timeRange ? { timeRange: ctx.timeRange } : {}) };
-            // SEARCH-SOURCES-01: several picked sources run at once and blend by rank; one source (the default) is the old path unchanged.
-            // SEARCH-DDGS-TEEN-01: whether this is a spoken turn comes from the turn's own surface (`runtime.spoken`, set by the
-            // tool node from the planned surface class), never from the model-visible args alone. A caller
-            // that does not say (a direct API run) counts as spoken, so a minor stays on SearXNG there; the args flag is a second signal.
-            const spokenTurn = runtime.spoken !== false || wantsSpoken(args as { spoken?: unknown } | undefined);
-            return searchPickedWebSources({ args, band, role: actor.role, spoken: spokenTurn, temporary, searxOpts, signal: runtime.signal, deadlineAt: runtime.deadlineAt, imagesOrVideos: input?.category === "images" || input?.category === "videos" });
-          };
-          // KS-02: the model's `scope` argument. An image search, or a call with no query, is the
-          // old single path: the library has no pictures and nothing to look up.
-          const scopeArg = (args as { scope?: unknown } | undefined)?.scope;
-          if (typeof input?.query !== "string" || input.query.length === 0 || input.category === "images") {
-            // KS-MODE-01: with web search switched off for the household, an image or bare search is a policy refusal.
-            if (webSideOff(band, temporary)) return { text: refuseWeb(band, temporary), rows: [] };
-            return webSide({ kMatched: false, timeRange: undefined });
-          }
-          return federatedLookup({ query: input.query, band, scope: parseScope(scopeArg), temporary, web: webSide });
+          return householdSearch({ actor, args, turn, runtime });
         }
         if (id === "searxng" && method === "page.read") {
           // KS-MODE-01: `search.source_mode.web = offline` turns page reads off with web search.

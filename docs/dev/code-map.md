@@ -1325,6 +1325,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/learning/fastLoop.ts` | REVERSIBLE_MIN, STATEMENT_MIN, LANGUAGE_MIN_SECONDS, LANGUAGE_MIN_SCORE, ENCOUNTER_MS, workingBeliefs |
 | `backend/src/lib/learning/fitting.ts` | loadHouseholdFixtures, standingAtEnd, fitHouseholds |
 | `backend/src/lib/learning/markers.ts` | OPPOSITE_MARK, REPLAY_MARK, isMarker, realEvidence, markerAt, withMarker |
+| `backend/src/lib/learning/mentionLookup.ts` | setMentionLookupSearchForTests, setMentionLookupJudgeForTests, __resetMentionLookupForTests, mentionLookupPrompt, scheduleMentionLookup |
 | `backend/src/lib/learning/promotion.ts` | NEVER_INFERRED, CONFIRM_MIN, confirmMin, CUE_PREFIX, IN_PROGRAM_PREFIX, isCue |
 | `backend/src/lib/learning/retraction.ts` | retractCascade |
 | `backend/src/lib/learning/rowStore.ts` | lastEvidenceAt, saveRow, tombstone |
@@ -1898,6 +1899,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/searchBackends.ts` | reportBackendOutcome, backendAvailable, rowsRelevant, rotateSearch, pageCacheGet, pageCachePut |
 | `backend/src/lib/retrieval/sourceMode.ts` | SOURCE_MODES, SOURCE_MODE_KEY, SOURCE_MODE_OVERRIDE_KEYS, DEFAULT_SOURCE_MODE, WEB_OFF_NOTE, LISTS_LOADING_NOTE |
 | `backend/src/lib/retrieval/sourceModeMigration.ts` | RETIRED_WIKIPEDIA_FALLBACK_KEY, migrateWikipediaFallbackToSourceMode |
+| `backend/src/lib/retrieval/typedSources.ts` | parseSearchKind, lookupTypedSource |
 | `backend/src/lib/retrieval/wayback.ts` | WAYBACK_FALLBACK_KEY, WAYBACK_AVAILABILITY_URL, WAYBACK_HOST, waybackAllowed, waybackCopy |
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
 | `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, FOLLOW_UP_MAX_WORDS, nameVariants, nameUse, isDismissal |

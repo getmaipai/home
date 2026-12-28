@@ -178,6 +178,7 @@ const EXEMPT: Record<string, string> = {
   "lib/turnMachine/bareCompare.ts": "bare mode is owner and admin only and refused for a minor (routes/turn.ts)",
   "lib/longform/stages.ts": "writes the treatment, bible and outline of an adult's own long production (make_production is offered to adults on their own written screen only); shown only to that adult, nothing is searched or looked up",
   "lib/films/plan.ts": "writes a JSON shot list for an adult's own film (make_film is offered to adults on their own written screen only); the plan is shown only to that adult, and every picture, clip and the finished film made from it passes the delivery checks before anyone sees it",
+  "lib/learning/mentionLookup.ts": "reads one line only to name a published work or product in it, as JSON; it writes no reply, and its search runs through the household search gates",
   "lib/judgeFallback.ts": "transport helper for the Talent briefing writer; its caller (lib/talent/shows.ts) runs the show text through the same output gate as any spoken show before anyone hears it; gives no advice",
   "lib/investigateScreen.ts": "adults only (investigateScreenGate); its JSON answers are a tool result for the turn's own model, not a reply of their own",
   "lib/followUpSuggestions.ts": "suggestions are generated for an adult's own chat only (canGenerateFollowUpSuggestions)",

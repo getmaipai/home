@@ -22,6 +22,7 @@ import { KIWIX_SIDECAR_ID } from "@/lib/kiwixSidecar";
 import { __resetReferenceCountersForTests, referenceCounters } from "@/lib/retrieval/referenceCounters";
 import { __resetReferenceReaderCachesForTests } from "@/lib/retrieval/referenceReader";
 import { federatedLookup, parseScope, referenceUrl, webTimeRange } from "@/lib/retrieval/lookup";
+import type { TypedSourceDeps } from "@/lib/retrieval/typedSources";
 import { articleHtml, startFakeKiwix, type FakeBook, type FakeKiwix } from "./support/fakeKiwix";
 
 const WIKI = "wikipedia_en_all_mini_2026-09";
@@ -113,6 +114,57 @@ type Row = { title: string; url: string | null; kind?: string; licence?: string;
 type Result = { text: string; rows: Row[]; pages?: Array<{ url: string; text: string }> };
 
 describe("the scope argument", () => {
+  test("in mix mode a loose full-text library hit does not keep a search off the web", async () => {
+    const k = startKiwix([book(WIKI, { "Juniper Falls": falls() })]);
+    setHouseholdSettingValue("search.source_mode", "mix");
+    let webCalls = 0;
+    const web = async () => { webCalls++; return { text: "web", rows: [{ title: "News", url: "https://example.com/news", snippet: "today" }] }; };
+    const out = await federatedLookup({ query: "county of Alder", band: "adult", scope: "both", web }, { reference: { baseUrl: k.baseUrl, db: null } });
+    expect(webCalls).toBe(1);
+    expect(out.rows.map((row) => row.title)).toEqual(["News"]);
+  });
+
+  test("screen kind checks the typed fixture after a comic library hit and before web", async () => {
+    const k = startKiwix([book(WIKI, { Thunderbolts: falls() })]);
+    let webCalls = 0;
+    const typedSources: TypedSourceDeps = { media: async () => ({ title: "Thunderbolts", cast: ["Florence Pugh"], source: "wikidata" }) };
+    const out = await federatedLookup({ query: "Thunderbolts", band: "adult", scope: "both", kind: "screen", web: async () => { webCalls++; return { text: "web", rows: [] }; } }, { reference: { baseUrl: k.baseUrl, db: null }, typedSources });
+    expect(out.rows.some((row) => row.snippet?.includes("Florence Pugh"))).toBe(true);
+    expect(webCalls).toBe(0);
+  });
+
+  test("screen kind reads the real package result shape", async () => {
+    const runPackage = (async () => ({ ok: true, value: { reply: { text: "Thunderbolts (2025)." }, actions: [], data: { title: "Thunderbolts", cast: ["Florence Pugh"], director: "Jake Schreier", source: "wikidata" } } })) as never;
+    const out = await federatedLookup({ query: "Thunderbolts", band: "adult", scope: "both", kind: "screen", actor: { id: "p" } as never, web: async () => ({ text: "web", rows: [] }) }, { lookupReference: async () => ({ outcome: "no_match", text: "No article in the library matched.", rows: [] }), typedSources: { runPackage } });
+    expect(out.rows[0]?.snippet).toBe("Cast: Florence Pugh");
+  });
+
+  test("music kind calls MusicBrainz for an adult", async () => {
+    let musicCalls = 0;
+    const out = await federatedLookup({ query: "Blue Train", band: "adult", scope: "both", kind: "music", web: async () => ({ text: "web", rows: [] }) }, { lookupReference: async () => ({ outcome: "no_match", text: "No article in the library matched.", rows: [] }), typedSources: { music: async () => { musicCalls++; return [{ title: "Blue Train", artist: "John Coltrane", url: "https://musicbrainz.org/recording/test", snippet: "Recording" }]; } } });
+    expect(musicCalls).toBe(1);
+    expect(out.rows[0]?.title).toBe("Blue Train");
+  });
+
+  test("children and offline mode do not call a typed live source", async () => {
+    let calls = 0;
+    const typedSources: TypedSourceDeps = { media: async () => { calls++; return { title: "Film", cast: [], source: "wikidata" }; } };
+    await federatedLookup({ query: "Film", band: "child", scope: "both", kind: "screen", web: async () => ({ text: "web", rows: [] }) }, { lookupReference: async () => ({ outcome: "no_match", text: "No article in the library matched.", rows: [] }), typedSources });
+    setHouseholdSettingValue("search.source_mode.wikimedia", "offline");
+    await federatedLookup({ query: "Film", band: "adult", scope: "both", kind: "screen", web: async () => ({ text: "web", rows: [] }) }, { lookupReference: async () => ({ outcome: "no_match", text: "No article in the library matched.", rows: [] }), typedSources });
+    expect(calls).toBe(0);
+  });
+
+  test("missing or invalid kind keeps the general source behavior", async () => {
+    let typedCalls = 0;
+    let webCalls = 0;
+    const base = { lookupReference: async () => ({ outcome: "no_match" as const, text: "No article in the library matched.", rows: [] }), typedSources: { media: async () => { typedCalls++; return null; } } };
+    await federatedLookup({ query: "thing", band: "adult", scope: "both", web: async () => { webCalls++; return { text: "web", rows: [] }; } }, base);
+    await federatedLookup({ query: "thing", band: "adult", scope: "both", kind: "nope" as "screen", web: async () => { webCalls++; return { text: "web", rows: [] }; } }, base);
+    expect(typedCalls).toBe(0);
+    expect(webCalls).toBe(2);
+  });
+
   test("parseScope accepts only the two named values; anything else means both", () => {
     expect(parseScope("reference")).toBe("reference");
     expect(parseScope("web")).toBe("web");

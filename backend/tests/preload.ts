@@ -48,6 +48,8 @@ process.env.MAIPAI_IMGQ09_REASK ??= "0";
 process.env.MAIPAI_FOCAL_DOWNLOAD ??= "0";
 // Song naming asks Shazam over the network; a test run must never reach it (a test that injects its own fetch still can).
 process.env.MAIPAI_SHAZAM_OFFLINE ??= "1";
+// The background mention lookup makes its own model call on a chat turn; the tests of it turn it on.
+process.env.MAIPAI_MENTION_LOOKUP ??= "off";
 
 // Tests never inherit a developer's live engine endpoints. A deliberate
 // bench may opt into those endpoints with MAIPAI_BENCH=1.

@@ -1,6 +1,6 @@
 {
   "id": "websearch",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "kind": "plugin",
   "category": "Utilities",
   "display": "Web Search",
@@ -50,6 +50,17 @@
           "web"
         ],
         "description": "reference: the home's own offline library (Wikipedia and other reference sets, instant, works without internet). Use it for people, places, things, works, words, science, history and how things work, and to confirm a date, number or spelling you are not sure of. web: the live web and today's news. Use it for anything that may have changed, such as news, prices, releases, scores, schedules, hours, versions, or anything after your training. Leave scope out when you want both."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "screen",
+          "music",
+          "book",
+          "product",
+          "general"
+        ],
+        "description": "What is being looked up, so the right source is asked first: screen for a film or show, music for a song, album or artist, book for a book or author, product for something sold. Leave it out for anything else."
       },
       "read_page": {
         "type": "boolean",

@@ -58,20 +58,21 @@ export interface MediaResult {
   source: "wikidata";
 }
 
-/** CHAT-16's deliberately small projection: no cast list or page text. */
+/** CHAT-16's deliberately small projection: no cast list or page text, unless the host asks for the lead cast. */
 export interface MediaLookupData {
   title: string;
   year: number | null;
   kind: "film" | "tv";
   director: string | null;
+  cast?: string[];
   runtime_min: number | null;
   rating: string | null;
   source: "wikidata";
 }
 
-export function mediaLookupData(result: MediaResult): MediaLookupData {
+export function mediaLookupData(result: MediaResult, withCast = false): MediaLookupData {
   return { title: result.title, year: result.year, kind: result.kind, director: result.director,
-    runtime_min: result.runtime_min, rating: result.rating, source: result.source };
+    ...(withCast ? { cast: result.cast } : {}), runtime_min: result.runtime_min, rating: result.rating, source: result.source };
 }
 
 /** A person typing or speaking a title sometimes tacks a release year onto
@@ -199,7 +200,7 @@ export function composeReply(result: MediaResult): { text: string; speech: strin
 }
 
 export async function handleMedia(
-  { title: rawTitle }: { title: string },
+  { title: rawTitle, with_cast: withCast }: { title: string; with_cast?: boolean },
   extra: { sendRequest: (req: unknown, schema: unknown) => Promise<{ value: unknown }> },
 ) {
   try {
@@ -256,7 +257,7 @@ export async function handleMedia(
 
     const result = shapeMediaResult(labels[candidate.id] ?? title, candidate.kind, entity, labels, synopsis);
     const reply = composeReply(result);
-    return { content: [{ type: "text" as const, text: JSON.stringify({ reply, actions: [], result, data: mediaLookupData(result) }) }] };
+    return { content: [{ type: "text" as const, text: JSON.stringify({ reply, actions: [], result, data: mediaLookupData(result, withCast === true) }) }] };
   } catch (err) {
     const data = (err as { data?: { code?: unknown } }).data;
     const code = typeof data?.code === "string" ? data.code : "network_unreachable";
@@ -269,7 +270,8 @@ if (import.meta.main) {
   const server = new McpServer({ name: "media-lookup", version: "0.1.0" });
   server.registerTool(
     "handle",
-    { inputSchema: { title: z.string().min(1) } },
+    // with_cast is for Home's own search; it is not in the manifest, so no model is offered it.
+    { inputSchema: { title: z.string().min(1), with_cast: z.boolean().optional() } },
     handleMedia,
   );
 

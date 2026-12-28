@@ -6,14 +6,14 @@
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
-import { placeLandmarks } from "@/db/schema";
+import { people, placeLandmarks } from "@/db/schema";
 import { complete, type LlmImagePart, type LlmMessage } from "@/lib/llm";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { listActivePeople } from "@/lib/access";
+import { mayUse } from "@/lib/filter/pass";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { nextHlc } from "@/lib/hlc";
-import { SEARXNG_ATTEMPT_LIMIT_MS, webSearchToolDeadlineMs } from "@/lib/webSearchBudget";
 import type { Guess, SurveyThing } from "@/lib/placeMemory";
 import type { ThingClass } from "@/lib/placeMatch";
 
@@ -40,7 +40,7 @@ export interface ReadThing {
 }
 
 type CompleteFn = typeof import("@/lib/llm").complete;
-type SearchFn = (args: unknown, opts?: Record<string, unknown>) => Promise<{ text: string; rows: Array<{ title: string; url: string | null }> }>;
+type SearchFn = (actor: import("@/types").PersonRow, args: unknown) => Promise<{ text: string; rows: Array<{ title: string; url: string | null }> }>;
 
 interface LookupDeps {
   complete: CompleteFn;
@@ -249,7 +249,7 @@ export function guessFromRows(query: string, rows: Array<{ title: string; url: s
 
 /** Queue the after-survey lookups in the background (never delays the response): at most three per survey, one ever per thing, only
  * where web search is allowed for the household. The answer is stored on the thing as a guess. */
-export function queueLookups(placeId: string, things: SurveyThing[], deps?: LookupDeps): void {
+export function queueLookups(placeId: string, things: SurveyThing[], personId: string | null, deps?: LookupDeps): void {
   const candidates = things
     .filter((thing) => thing.class === "object" && thing.brand && thing.brand.trim().length > 0 && !(thing.guesses?.length))
     .slice(0, MAX_LOOKUPS_PER_SURVEY);
@@ -257,7 +257,9 @@ export function queueLookups(placeId: string, things: SurveyThing[], deps?: Look
   const started = Date.now();
   const job = trackBackgroundWork((async () => {
     if (!webSearchAllowed()) return;
-    const run = deps?.search ?? depsForTests?.search ?? (await import("@/lib/packageHost")).searxngSearch;
+    const actor = personId ? db.select().from(people).where(eq(people.id, personId)).get() : null;
+    if (!actor || !mayUse(actor, "websearch")) return;
+    const run = deps?.search ?? depsForTests?.search ?? (async (person, args) => await (await import("@/lib/packageHost")).householdSearch({ actor: person, args, webOnly: true }) as { text: string; rows: Array<{ title: string; url: string | null }> });
     let done = 0;
     for (const thing of candidates) {
       const rows = db.select({ id: placeLandmarks.id, detailEncrypted: placeLandmarks.detailEncrypted }).from(placeLandmarks).where(eq(placeLandmarks.placeId, placeId)).all();
@@ -267,7 +269,7 @@ export function queueLookups(placeId: string, things: SurveyThing[], deps?: Look
       const query = buildQuery(thing);
       if (!query) continue;
       try {
-        const found = await run({ query }, { deadlineAt: Date.now() + webSearchToolDeadlineMs("adult", undefined, SEARXNG_ATTEMPT_LIMIT_MS) });
+        const found = await run(actor, { query, kind: "product" });
         const guess = guessFromRows(query, found.rows ?? [], thing);
         if (!guess) continue;
         const stored = match.detail!;
