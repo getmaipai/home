@@ -8,7 +8,8 @@ export interface StreamState { cursor: number; generation: number | null; sent: 
 export const newStreamState = (cursor: number): StreamState => ({ cursor, generation: null, sent: new Map() });
 
 /** `generation` is the change generation read BEFORE this call; `initial` is a first read the caller already made (the replay source). */
-export function streamDelta(person: PersonRow, sessionId: string, state: StreamState, generation: number, initial?: CodingMessageWire[]): { frames: unknown[]; rowsRead: number } {
+/** `journaled` are ids the durable journal says changed: one at or below the cursor is compared even when this connection never sent it. */
+export function streamDelta(person: PersonRow, sessionId: string, state: StreamState, generation: number, initial?: CodingMessageWire[], journaled: string[] = []): { frames: unknown[]; rowsRead: number } {
   const frames: unknown[] = []; let rowsRead = 0;
   let messages: CodingMessageWire[]; let changed: CodingMessageWire[] = [];
   const since = state.generation === null ? null : codingChangesSince(sessionId, state.generation);
@@ -20,6 +21,10 @@ export function streamDelta(person: PersonRow, sessionId: string, state: StreamS
   } else if (state.generation === null) {
     messages = listCodingMessagesAfter(person.id, sessionId, state.cursor); rowsRead = messages.length;
   } else { messages = listCodingMessages(person.id, sessionId); rowsRead = messages.length; changed = messages; }
+  const held = journaled.length ? listCodingMessagesByIds(person.id, sessionId, journaled).filter((m) => m.seq <= state.cursor) : [];
+  rowsRead += held.length;
+  for (const message of held) if (!state.sent.has(message.id)) state.sent.set(message.id, { seq: message.seq, parts: "" });
+  changed = [...held, ...changed];
   for (const frame of framesAfter(messages, state.cursor)) {
     frames.push(frame); state.cursor = frame.seq; state.sent.set(frame.data.id, { seq: frame.seq, parts: JSON.stringify(frame.data.parts) });
   }

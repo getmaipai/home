@@ -5,7 +5,10 @@ import type { QueryClient } from "@tanstack/react-query";
 import { codeApi, type CodeMessage } from "./codeApi";
 import { mergeMessages, type TranscriptWindow } from "./transcriptWindow";
 
-export type SessionStreamFrame = { seq: number; type: "coding_message" | "coding_message_update"; data: CodeMessage } | { type: "heartbeat" | "end" };
+export type SessionStreamFrame = { seq: number; type: "coding_message" | "coding_message_update"; data: CodeMessage } | { type: "cursor"; rev: number } | { type: "heartbeat" | "end" };
+
+/** CODE-08: where each session's change journal stood when this page last heard from it, so a reopened stream asks only for what changed since. */
+const journalCursors = new WeakMap<QueryClient, Map<string, number>>();
 
 /** Parse complete newline-delimited frames, retaining a partial final line for the next chunk. */
 export function parseSessionFrames(buffer: string, chunk: string): { frames: SessionStreamFrame[]; rest: string } {
@@ -17,6 +20,7 @@ export function parseSessionFrames(buffer: string, chunk: string): { frames: Ses
     try {
       const value = JSON.parse(line) as Partial<SessionStreamFrame>;
       if (value.type === "heartbeat" || value.type === "end") frames.push(value as SessionStreamFrame);
+      else if (value.type === "cursor") { if (typeof (value as { rev?: unknown }).rev === "number") frames.push(value as SessionStreamFrame); }
       else if ((value.type === "coding_message" || value.type === "coding_message_update") && typeof value.seq === "number" && value.data) frames.push(value as SessionStreamFrame);
       // S8: a frame type this screen does not know is never lost: one that carries a message is kept as a message, one that does not still asks for a refresh.
       else if (typeof value.type === "string") {
@@ -70,6 +74,8 @@ function run(id: string, client: QueryClient, startCursor: number, entry: Entry)
   let lastRefresh = 0;
   let failures = 0;
   let cursor = startCursor;
+  const revs = journalCursors.get(client) ?? new Map<string, number>();
+  journalCursors.set(client, revs);
   const setFallback = (on: boolean) => { if (entry.fallback === on) return; entry.fallback = on; entry.listeners.forEach((l) => l.onFallback?.(on)); };
   const refreshNow = () => { lastRefresh = Date.now(); refreshTimer = null; void client.invalidateQueries({ queryKey: ["code-session", id] }); void client.invalidateQueries({ queryKey: ["code-context", id] }); void client.invalidateQueries({ queryKey: ["code-chat-messages", id] }); void client.invalidateQueries({ queryKey: ["code-sessions"] }); void client.invalidateQueries({ queryKey: ["code-sessions-list"] }); void client.invalidateQueries({ queryKey: ["code-filtered-list"] }); };
   // A frame (or a heartbeat) asks for one refresh; frames inside the gap share it. This is a one-shot timer started by an event, never a poll.
@@ -83,10 +89,15 @@ function run(id: string, client: QueryClient, startCursor: number, entry: Entry)
     client.setQueryData<CodeMessage[]>(["code-messages", id, "tail"], (old) => old ? mergeTail(old, message) : old);
     entry.listeners.forEach((l) => l.onMessage?.(message));
   };
+  const holds = (message: CodeMessage) => {
+    const window = client.getQueryData<TranscriptWindow>(["code-messages", id]);
+    const first = window && !Array.isArray(window) ? window.messages[0]?.seq : undefined;
+    return first === undefined || message.seq >= first;
+  };
   const connect = async () => {
     controller = new AbortController();
     try {
-      const response = await fetch(`/api/code/sessions/${encodeURIComponent(id)}/stream?after=${cursor}`, { credentials: "include", signal: controller.signal });
+      const response = await fetch(`/api/code/sessions/${encodeURIComponent(id)}/stream?after=${cursor}&since=${revs.get(id) ?? 0}`, { credentials: "include", signal: controller.signal });
       // Not allowed or not found (a session that is someone else's, or Code off for this person): nothing to follow, so no retry.
       if (response.status === 403 || response.status === 404) { stopped = true; return; }
       if (!response.ok || !response.body) throw new Error("Stream unavailable");
@@ -100,9 +111,11 @@ function run(id: string, client: QueryClient, startCursor: number, entry: Entry)
         const parsed = parseSessionFrames(buffer, decoder.decode(value, { stream: true }));
         buffer = parsed.rest;
         for (const frame of parsed.frames) {
+          if (frame.type === "cursor") { revs.set(id, frame.rev); continue; }
           if (!("data" in frame)) { requestRefresh(); if (frame.type === "end") { stopped = true; return; } continue; }
           cursor = Math.max(cursor, frame.seq);
-          accept(frame.data);
+          // An update replayed for a message older than the held window would show it with a hole after it.
+          if (frame.type === "coding_message" || holds(frame.data)) accept(frame.data);
           requestRefresh();
         }
       }
