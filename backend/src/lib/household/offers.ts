@@ -10,4 +10,5 @@ export const HOUSEHOLD_OFFERS: readonly { id: string; benchRow: string }[] = [
   { id: "places", benchRow: "places-tool" },
   { id: "printer", benchRow: "printer-tool" },
   { id: "storage", benchRow: "storage-tool" },
+  { id: "money", benchRow: "money-tool" },
 ];
