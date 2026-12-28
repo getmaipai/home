@@ -31,6 +31,13 @@ describe("QueuedChips", () => {
     fireEvent.click(v.getAllByRole("button", { name: /send now/i })[0]!);
     expect(onSendNow).toHaveBeenCalledWith("q1");
   });
+  test("leaves room between Send now and the X, whose 48px hit area would otherwise cover Send now's edge", () => {
+    const v = render(<QueuedChips queued={items(1)} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
+    const send = v.getByRole("button", { name: /send now/i });
+    expect(v.getByRole("button", { name: /from the queue/ }).parentElement).toBe(send.parentElement);
+    // The 24px X reaches 13px past each side; gap-4 keeps that clear of Send now.
+    expect(send.parentElement!.className).toContain("gap-4");
+  });
   test("shows three chips in one column and counts the rest", () => {
     const v = render(<QueuedChips queued={items(5)} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
     expect(v.getAllByRole("listitem")).toHaveLength(3);
