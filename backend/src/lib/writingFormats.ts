@@ -105,11 +105,11 @@ function ownsASkill(actor: PersonRow): boolean {
 /** Saves a correction and says what happened, for the model to tell the person. A turn that may not save (temporary, or one that has read
  * outside text, which must never rewrite a skill) changes nothing. */
 function applyCorrection(actor: PersonRow | undefined, id: string, correction: string, canCorrect: boolean): string {
-  if (!actor || !canCorrect || id === TRY_SKILL_ID) return "The skill was not changed: a correction cannot be saved from this chat. Tell the person they can edit it under Settings, Skills.";
+  if (!actor || !canCorrect || id === TRY_SKILL_ID) return "The skill was not changed: a correction cannot be saved from this chat. Tell the person they can edit it under Settings, Assistant, Skills.";
   try {
     const saved = correctRuntimeSkill(actor, id, correction);
     return saved.ok
-      ? "The skill now includes this correction. Tell the person in one short sentence that you updated the skill and that they can undo it under Settings, Skills."
+      ? "The skill now includes this correction. Tell the person in one short sentence that you updated the skill and that they can undo it under Settings, Assistant, Skills."
       : `The skill was not changed: ${saved.error}`;
   } catch {
     return "The skill was not changed: it could not be saved. Tell the person so.";

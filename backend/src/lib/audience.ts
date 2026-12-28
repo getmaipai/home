@@ -44,6 +44,11 @@ export function isGuestRole(role: string): boolean {
   return role === "guest";
 }
 
+/** A child by role (not by age band): for rules written about the role. */
+export function isChildRole(role: string): boolean {
+  return role === "child";
+}
+
 /** Voice prints are unavailable to children and guests, regardless of guest controls. */
 export function isVoicePrintRoleAllowed(role: string): boolean {
   return role !== "child" && !isGuestRole(role);

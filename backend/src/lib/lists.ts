@@ -12,6 +12,7 @@
 // second one - the REST surface below still lets a person create as
 // many kind: custom lists as they like, since only shopping/todo have
 // that "exactly one" rule.
+import { isChildRole } from "@/lib/audience";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { lists, people } from "@/db/schema";
@@ -222,7 +223,7 @@ export function deleteList(actor: { id: string; role: string }, id: string): OpR
   const existing = getList(actor, id);
   if (!existing.ok) return existing;
   if (ownedByAnother(actor.id, existing.value!)) return refusal(403, "list_owner_only");
-  if (actor.role === "child" && existing.value.scope === "household") {
+  if (isChildRole(actor.role) && existing.value.scope === "household") {
     return refusal(403, "list_child_delete_household");
   }
   const now = new Date().toISOString();

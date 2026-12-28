@@ -75,14 +75,14 @@ describe("composer in Home (ELT-COMPOSER-KIT-01)", () => {
 
 describe("chat history projects match the chat rows (COMPACT-03)", () => {
   test("project rows use the chat row size through the kit's row tokens", () => {
-    expect(tokens).toContain("--aui-thread-list-row-min-height: 36px;");
-    expect(tokens).toContain("--aui-thread-list-row-font-size: 0.84375rem;");
-    expect(tokens).toContain("--aui-thread-list-row-padding-x: 0.5625rem;");
+    expect(tokens).toContain("--aui-thread-list-row-min-height: 44px;");
+    expect(tokens).toContain("--aui-thread-list-row-font-size: 0.875rem;");
+    expect(tokens).toContain("--aui-thread-list-row-padding-x: 0.75rem;");
   });
   test("no per-row chevron (projects start open), and chats nest under the project name", () => {
     expect(tokens).toContain("--aui-thread-list-project-chevron-display: none;");
-    expect(tokens).toContain("--aui-thread-list-project-items-indent: 1.5rem;");
-    expect(tokens).toContain("--aui-thread-list-project-show-more-height: 2.25rem;");
+    expect(tokens).toContain("--aui-thread-list-project-items-indent: 1.75rem;");
+    expect(tokens).toContain("--aui-thread-list-project-show-more-height: 2.75rem;");
     expect(tokens).toContain("--aui-assistant-action-bar-min-height: 1.75rem;");
   });
 });

@@ -111,7 +111,7 @@ describe("mail index", () => {
     expect((ix.db.query("SELECT count(*) AS n FROM mail").get() as { n: number }).n).toBe(10000);
     expect((ix.db.query("SELECT min(uid) AS uid FROM mail").get() as { uid: number }).uid).toBe(2);
     ix.close();
-  }, 15000);
+  }, 90000); // 10001 inserts: about 8 s on an idle machine, over 30 s beside a full run
   test("corrects sender, domain, subject and text words; plural words match", () => {
     const ix = openMailIndex({ dataDir: root(), personId: "alice", accountId: "acct" });
     ix.upsert({ uid: 1, date: "2026-12-27T10:00:00Z", fromName: "Cloudflare Alerts", fromAddress: "alerts@cloudflare.com", subject: "Operation limits", unread: true, text: "Database operation limit reached" });

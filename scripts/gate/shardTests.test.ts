@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test, beforeAll, afterAll } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -164,6 +164,15 @@ describe("run: the gate's pass/fail meaning", () => {
     const deadline = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10);
     return { version: 2, flakes: [{ workspace: dir.split("/").at(-1)!, file, test: testName, owner: "codex-a", date_added: today, deadline, cause: "unknown", log: "/tmp/flake.log", issue: 1 }], serial: {}, skipped: [] };
   }
+
+  // These cases drive their own probes and clock: the real "a person is using the hub" and "a landing is running" signals of this
+  // machine stay out (a case that needs one sets its own).
+  const inherited = { family: process.env.MAIPAI_GATE_FAMILY_YIELD, landing: process.env.MAIPAI_GATE_YIELD_FILE };
+  beforeAll(() => { process.env.MAIPAI_GATE_FAMILY_YIELD = "off"; delete process.env.MAIPAI_GATE_YIELD_FILE; });
+  afterAll(() => {
+    if (inherited.family === undefined) delete process.env.MAIPAI_GATE_FAMILY_YIELD; else process.env.MAIPAI_GATE_FAMILY_YIELD = inherited.family;
+    if (inherited.landing !== undefined) process.env.MAIPAI_GATE_YIELD_FILE = inherited.landing;
+  });
 
   async function quietRun(options: Parameters<typeof run>[0]): Promise<number> {
     const stdout = process.stdout.write;
@@ -617,7 +626,7 @@ describe("job launcher wrap (DEV-BUDGET-01)", () => {
     try {
       mkdirSync(join(ws, "tests"), { recursive: true });
       writeFileSync(join(ws, "tests", "a.test.ts"), 'import { test, expect } from "bun:test"; test("a", () => expect(1).toBe(1));');
-      const r = Bun.spawnSync(["bun", join(import.meta.dir, "shardTests.ts"), "--dir", ws, "--root", "tests", "--shards", "1"], { env: { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_JOBS_DIR: state, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_HOST_GUARD_STATE_DIR: state, MAIPAI_JOBS_MIN_DISK_GB: "0", MAIPAI_TEST_NO_PORTS: "1" }, stdout: "pipe", stderr: "pipe" });
+      const r = Bun.spawnSync(["bun", join(import.meta.dir, "shardTests.ts"), "--dir", ws, "--root", "tests", "--shards", "1"], { env: { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_GATE_FAMILY_YIELD: "off", MAIPAI_JOBS_DIR: state, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_HOST_GUARD_STATE_DIR: state, MAIPAI_JOBS_MIN_DISK_GB: "0", MAIPAI_TEST_NO_PORTS: "1" }, stdout: "pipe", stderr: "pipe" });
       const audit = readFileSync(join(state, "audit.jsonl"), "utf-8");
       expect(audit).toContain('"action":"launched"'); expect(audit).toContain('"action":"finished"'); expect(audit).toContain("shardTests.ts");
       expect(r.exitCode).toBe(0);
