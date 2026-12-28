@@ -60,7 +60,7 @@ export function CalendarPage() {
         <p className="m-0 text-supporting text-muted-foreground">{[timeLine(event), event.location, event.calendar].filter(Boolean).join(" · ")}</p>
       </li>)}</ul>
     </div>)}
-      {data.more ? <p className="m-0 pt-3 text-supporting text-muted-foreground">{i18n._({ id: "Only the first events of these two weeks are shown.", message: "Only the first events of these two weeks are shown." })}</p> : null}
+      {data.more ? <p className="m-0 pt-3 text-supporting text-muted-foreground">{i18n._({ id: "A very busy day shows only its first events.", message: "A very busy day shows only its first events." })}</p> : null}
     </div> : null}
   </section>;
 }

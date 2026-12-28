@@ -5,7 +5,7 @@ import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { calendarAllowed } from "@/lib/accounts/calendarTool";
-import { CalendarError, EVENT_LIMIT } from "@/lib/accounts/calendarSession";
+import { CalendarError, EVENT_LIMIT, type CalendarEvent, type CalendarSession } from "@/lib/accounts/calendarSession";
 import { openCalendarSessionFor } from "@/lib/accounts/sessions";
 import { defaultAccountFor, listAccounts } from "@/lib/accounts/store";
 import { calendarRoleOverride } from "@/lib/turnMachine/toolGates";
@@ -15,6 +15,20 @@ const realDay = (day: string): boolean => {
   const at = new Date(`${day}T00:00:00Z`);
   return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
 };
+
+/** Every event in [from, from + days). A provider read is cut at EVENT_LIMIT, so a full window is split in two and read
+ * again, down to one day. An event running across windows comes back once. `more` is true only when one day alone is full. */
+async function readWindow(session: CalendarSession, from: Date, days: number, found: Map<string, CalendarEvent>): Promise<boolean> {
+  const after = (count: number): Date => { const next = new Date(from); next.setDate(next.getDate() + count); return next; };
+  const events = await session.list({ from: from.toISOString(), to: after(days).toISOString() });
+  for (const event of events) found.set(`${event.calendar}|${event.uid ?? event.title}|${event.start}`, event);
+  if (events.length < EVENT_LIMIT) return false;
+  if (days === 1) return true;
+  const half = Math.floor(days / 2);
+  const first = await readWindow(session, from, half, found);
+  const second = await readWindow(session, after(half), days - half, found);
+  return first || second;
+}
 
 export const calendarRoutes = apiRouter();
 
@@ -36,14 +50,14 @@ calendarRoutes.openapi(createRoute({
   // A linked account that stopped working is not the same as none: the person has to sign in again, not link one.
   if (account === null) return none(listAccounts(person.id).some((row) => row.verbs.includes("calendar_read") && (row.status === "expired" || row.status === "failing")));
   const start = from ? new Date(`${from}T00:00:00`) : new Date(new Date().setHours(0, 0, 0, 0));
-  const end = new Date(start);
-  end.setDate(end.getDate() + days);
   try {
     const session = await openCalendarSessionFor(person, account, "calendar_read");
     try {
       const names = new Map((await session.calendars()).map((item) => [item.id, item.name]));
-      const found = await session.list({ from: start.toISOString(), to: end.toISOString() });
-      return context.json({ connected: true, reconnect: false, more: found.length >= EVENT_LIMIT, events: found.slice(0, EVENT_LIMIT).map((event) => ({ title: event.title, start: event.start, end: event.end, all_day: event.allDay, location: event.location ?? null, calendar: names.get(event.calendar) ?? "" })) }, 200);
+      const byKey = new Map<string, CalendarEvent>();
+      const more = await readWindow(session, start, days, byKey);
+      const found = [...byKey.values()].sort((a, b) => a.start.localeCompare(b.start));
+      return context.json({ connected: true, reconnect: false, more, events: found.map((event) => ({ title: event.title, start: event.start, end: event.end, all_day: event.allDay, location: event.location ?? null, calendar: names.get(event.calendar) ?? "" })) }, 200);
     } finally {
       await session.close();
     }

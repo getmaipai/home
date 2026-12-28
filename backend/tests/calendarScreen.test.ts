@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { linkAccount, markExpired } from "@/lib/accounts/store";
 import { __setSessionDepsForBench } from "@/lib/accounts/sessions";
-import { CalendarError } from "@/lib/accounts/calendarSession";
+import { CalendarError, EVENT_LIMIT } from "@/lib/accounts/calendarSession";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -68,4 +68,21 @@ test("a day that is not on the calendar is a 400", async () => {
   link(person.id);
   fake();
   for (const from of ["2026-13-45", "2026-02-30", "yesterday"]) expect([from, (await client.get(`/api/calendar/events?from=${from}`)).status]).toEqual([from, 400]);
+});
+
+test("a busy fortnight is read in smaller windows and merged, nothing cut at 20", async () => {
+  const { client, person } = await sage();
+  link(person.id);
+  // Two events a day for 14 days, plus one long trip that every window overlaps; each call is capped like a real provider.
+  const at = (day: number, hour: number) => new Date(2026, 11, 27 + day, hour).toISOString();
+  const all = [{ uid: "trip", start: at(0, 0), end: at(14, 0) }, ...Array.from({ length: 28 }, (_, n) => ({ uid: `e${n}`, start: at(Math.floor(n / 2), 9 + (n % 2)), end: at(Math.floor(n / 2), 10 + (n % 2)) }))];
+  __setSessionDepsForBench({ openCaldav: async () => ({
+    calendars: async () => [{ id: "c1", name: "Home", readOnly: false }],
+    list: async (q: { from: string; to: string }) => all.filter((e) => e.start < q.to && e.end > q.from).slice(0, EVENT_LIMIT).map((e, i) => ({ ...e, id: `e${i + 1}`, calendar: "c1", title: e.uid, allDay: false, readOnly: false })),
+    close: async () => {},
+  }) } as never);
+  const body = await (await client.get("/api/calendar/events?from=2026-12-27&days=14")).json() as { more: boolean; events: { title: string }[] };
+  expect(body.events.length).toBe(29);
+  expect(new Set(body.events.map((e) => e.title)).size).toBe(29);
+  expect(body.more).toBe(false);
 });
