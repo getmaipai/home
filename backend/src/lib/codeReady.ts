@@ -124,7 +124,10 @@ export async function sandboxRuntimeCached(now = Date.now()): Promise<RuntimeRea
 }
 export const __resetSandboxRuntimeCacheForTests = (): void => { runtimeCache = null; };
 
-export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeReady> {
+/** The pieces an outside agent needs. It brings its own model and runs inside the Home fence, so the engine, model, engine sandbox and gateway rows do not stop it. */
+const OUTSIDE_NEEDS: ReadonlySet<CodeReadyId> = new Set<CodeReadyId>(["coding_on", "not_paused", "folder", "agents"]);
+
+export async function codeReady(deps: CodeReadyDeps = realDeps, worker = "local"): Promise<CodeReady> {
   const items: CodeReadyItem[] = [];
   const add = (id: CodeReadyId, ok: boolean, say: string, who: CodeReadyItem["who"] = "an admin") => items.push({ id, ok, say, who: ok ? "nobody" : who });
 
@@ -182,7 +185,7 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
   // The workbench's replay agent serves every turn itself: the pieces a real engine needs are not missing, they are not used.
   if (deps.replayServes?.() === true) for (const item of items) if (!item.ok) { item.ok = true; item.say = "The demo agent plays this turn, so nothing here is needed."; item.who = "nobody"; }
 
-  const firstBad = items.find((item) => !item.ok && item.optional !== true);
+  const firstBad = items.find((item) => !item.ok && item.optional !== true && (worker === "local" || OUTSIDE_NEEDS.has(item.id)));
   return {
     ready: !firstBad,
     first_missing: firstBad ? { id: firstBad.id, say: firstBad.say, who: firstBad.who } : null,

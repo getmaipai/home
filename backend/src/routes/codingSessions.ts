@@ -127,8 +127,9 @@ codingSessionsRoutes.openapi(createR, async (c) => {
   // CODE-FIX-02: a session is never started into a certain failure. The access rules answer first (their copy is the household's); then the readiness check, asked fresh.
   const person = c.get("person");
   const access = codingSessionRefusal(person);
+  const requested = c.req.valid("json");
   if (!access) {
-    const readiness = await codingReadiness({ fresh: true });
+    const readiness = await codingReadiness({ fresh: true, worker: requested.worker });
     if (!readiness.ready) return c.json({ error: readinessLineFor(readiness, isOwnerOrAdmin(person)) }, 409);
   }
   try { return c.json(createCodingSession(c.get("person"), c.req.valid("json")), 201); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }

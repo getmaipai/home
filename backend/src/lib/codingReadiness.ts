@@ -42,9 +42,9 @@ export function readinessFrom(ready: Pick<CodeReady, "ready" | "first_missing"> 
   if (concern.availability === "unavailable" && concern.cause) { mark("engine_model", codingNotice(concern.cause)); return { checks, ready: false, reason: concern.cause, sentence: `Code is not ready. ${codingNotice(concern.cause)}`, plain: PLAIN }; }
   return READY;
 }
-async function probe(): Promise<CodingReadiness> {
-  const ready = await codeReady();
-  return readinessFrom(ready, ready.ready ? await codingConcern() : { availability: "ready" });
+async function probe(worker = "local"): Promise<CodingReadiness> {
+  const ready = await codeReady(undefined, worker);
+  return readinessFrom(ready, worker === "local" && ready.ready ? await codingConcern() : { availability: "ready" });
 }
 
 let override: CodingReadinessProbe | null = null;
@@ -52,12 +52,14 @@ let cached: { at: number; value: Promise<CodingReadiness> } | null = null;
 const SHARED_MS = 5_000;
 
 /** The one readiness answer, shared for 5 s. `fresh` skips the share (a session start asks fresh so a just-fixed home starts at once). */
-export function codingReadiness(opts: { fresh?: boolean } = {}): Promise<CodingReadiness> {
+export function codingReadiness(opts: { fresh?: boolean; worker?: string } = {}): Promise<CodingReadiness> {
   if (override) return override();
   const now = Date.now();
-  if (!opts.fresh && cached && now - cached.at < SHARED_MS) return cached.value;
-  const value = probe().catch((): CodingReadiness => ({ checks: [{ id: "engine_model", ok: false, say: "Home could not check the engine. Open this page again in a minute." }, { id: "workspace", ok: true, say: null }, { id: "sandbox", ok: true, say: null }], ready: false, reason: "engine", sentence: "Code is not ready. Home could not check the engine. Open this page again in a minute.", plain: PLAIN }));
-  cached = { at: now, value };
+  // The shared answer is the local coder's only: an outside agent's lighter answer must never stand in for it.
+  const shared = !opts.worker || opts.worker === "local";
+  if (shared && !opts.fresh && cached && now - cached.at < SHARED_MS) return cached.value;
+  const value = probe(opts.worker).catch((): CodingReadiness => ({ checks: [{ id: "engine_model", ok: false, say: "Home could not check the engine. Open this page again in a minute." }, { id: "workspace", ok: true, say: null }, { id: "sandbox", ok: true, say: null }], ready: false, reason: "engine", sentence: "Code is not ready. Home could not check the engine. Open this page again in a minute.", plain: PLAIN }));
+  if (shared) cached = { at: now, value };
   return value;
 }
 

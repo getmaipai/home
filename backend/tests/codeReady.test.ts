@@ -143,3 +143,14 @@ describe("probeRoute", () => {
     expect(await probeRoute(answer(400, JSON.stringify({ error: "The body must be {argv}." })), "/x", {})).toBe(true);
   });
 });
+
+describe("codeReady for an outside agent", () => {
+  const engineDown = () => with_({ pieces: async () => ({ stack: "unreachable", missing: null }), runtime: async () => ({ kind: "unreachable" }), execRoutes: async () => "unknown" });
+  test("a down engine stops the local coder and not Claude Code or Codex", async () => {
+    expect((await codeReady(engineDown())).ready).toBe(false);
+    for (const worker of ["claude-code", "codex"]) expect((await codeReady(engineDown(), worker)).ready).toBe(true);
+  });
+  test("coding off, paused or an unwritable work folder still stops an outside agent", async () => {
+    for (const over of [{ setting: () => false }, { paused: () => true }, { folderWritable: () => false }] as Partial<CodeReadyDeps>[]) expect((await codeReady(with_(over), "codex")).ready).toBe(false);
+  });
+});
