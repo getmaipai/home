@@ -3092,6 +3092,9 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
         const parsed = parseTimerDuration(text);
         const result = scheduleCoreJob(actor, "timers.fire", parsed.when, { label: parsed.label });
         if (!result.ok) mapWriteFailure(result.status, result.error);
+        if (!db.select().from(scheduledJobs).where(eq(scheduledJobs.id, result.value.id)).get()) {
+          throw new HostError("invalid_input", "The timer could not be saved. Please try again.");
+        }
         const receipt = recordUndo({
           personId: actor.id,
           turnId: turn?.id,

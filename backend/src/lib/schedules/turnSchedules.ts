@@ -72,8 +72,16 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
   const parsed = ScheduledTask.safeParse(recordOf(row));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return invalid("I could not save that task. Check the time and try again.");
   db.insert(scheduledTasks).values(row).run();
+  if (!stored(row)) return notConfirmed();
   queueHubRun(row, now);
   return { ok: true, task: viewOf(row, now) };
+}
+
+// A write is confirmed only after the row is read back (lib/writeReadBack.ts), and no run is queued for one that did not take.
+const notConfirmed = (): TurnScheduleResult => ({ ok: false, reason: "invalid", text: "I could not confirm the task was saved. Check Scheduled, then try again." });
+function stored(want: TaskRow): boolean {
+  const row = db.select().from(scheduledTasks).where(eq(scheduledTasks.id, want.id)).get();
+  return !!row && row.what === want.what && row.onceAt === want.onceAt && row.time === want.time && row.days === want.days && row.state === want.state;
 }
 
 const ownLive = (personId: string) => and(eq(scheduledTasks.person, personId), eq(scheduledTasks.kind, "turn"), isNull(scheduledTasks.deletedAt));
@@ -119,6 +127,7 @@ export function updateTurnSchedule(personId: string, taskId: string, patch: Turn
   const parsed = ScheduledTask.safeParse(recordOf(next));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return { ok: false, reason: "invalid", text: "I could not save that task. Check the time and try again." };
   db.update(scheduledTasks).set({ onceAt: next.onceAt, time: next.time, days: next.days, zone: next.zone, what: next.what, alwaysNotify: next.alwaysNotify, updatedAt: stamp, hlc: next.hlc }).where(eq(scheduledTasks.id, taskId)).run();
+  if (!stored(next)) return notConfirmed();
   clearPendingFires(taskId);
   queueHubRun(next, now);
   return { ok: true, task: viewOf(next, now) };
@@ -132,6 +141,7 @@ export function setTurnSchedulePaused(personId: string, taskId: string, paused: 
   const stamp = now.toISOString();
   const next: TaskRow = { ...row, enabled: !paused, state: paused ? "paused" : "active", pausedReason: null, updatedAt: stamp, hlc: nextHlc() };
   db.update(scheduledTasks).set({ enabled: next.enabled, state: next.state, pausedReason: next.pausedReason, updatedAt: stamp, hlc: next.hlc }).where(eq(scheduledTasks.id, taskId)).run();
+  if (!stored(next)) return notConfirmed();
   clearPendingFires(taskId);
   if (!paused) queueHubRun(next, now);
   return { ok: true, task: viewOf(next, now) };

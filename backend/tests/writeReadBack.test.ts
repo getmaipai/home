@@ -11,10 +11,11 @@ import { handleAlarmChat } from "@/lib/alarmChat";
 import { createAlarm } from "@/lib/alarms";
 import { scheduleCoreJob } from "@/lib/scheduler";
 import { runPlugin } from "@/lib/plugins";
+import { createTurnSchedule, listTurnSchedules, setTurnSchedulePaused, updateTurnSchedule } from "@/lib/schedules/turnSchedules";
 
 let people: ReturnType<typeof createBenchPeople>;
 const triggers: string[] = [];
-function drop(op: "INSERT" | "UPDATE", table: "lists" | "scheduled_jobs" | "alarms"): void {
+function drop(op: "INSERT" | "UPDATE", table: "lists" | "scheduled_jobs" | "scheduled_tasks" | "alarms"): void {
   const name = `drop_${op}_${table}`;
   db.run(sql.raw(`CREATE TRIGGER ${name} BEFORE ${op} ON ${table} BEGIN SELECT RAISE(IGNORE); END`));
   triggers.push(name);
@@ -140,5 +141,33 @@ describe("the remind package", () => {
     drop("INSERT", "scheduled_jobs");
     const result = await runPlugin("remind", people.owner, { expression: "call Nadia in 2 hours" });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("timers and scheduled messages", () => {
+  const timer = () => runPlugin("timer", people.owner, { expression: "10 minutes" });
+  const task = () => createTurnSchedule({ person: people.owner, text: "Tell me the news", time: "08:00", days: [1, 2, 3, 4, 5] });
+  const made = () => {
+    const result = task();
+    if (!result.ok) throw new Error(result.text);
+    return result.task.id;
+  };
+  test("a timer that took is confirmed", async () => {
+    expect((await timer()).ok).toBe(true);
+  });
+  test("a timer that is not in the store is never confirmed", async () => {
+    drop("INSERT", "scheduled_jobs");
+    expect((await timer()).ok).toBe(false);
+  });
+  test("a new scheduled message that is not in the store is never confirmed", () => {
+    drop("INSERT", "scheduled_tasks");
+    expect(task()).toMatchObject({ ok: false, text: expect.stringContaining("could not confirm") });
+    expect(listTurnSchedules(people.owner.id)).toHaveLength(0);
+  });
+  test("a change or a hold that did not take is said", () => {
+    const id = made();
+    drop("UPDATE", "scheduled_tasks");
+    expect(updateTurnSchedule(people.owner.id, id, { text: "Tell me the weather" })).toMatchObject({ ok: false, text: expect.stringContaining("could not confirm") });
+    expect(setTurnSchedulePaused(people.owner.id, id, true)).toMatchObject({ ok: false, text: expect.stringContaining("could not confirm") });
   });
 });
