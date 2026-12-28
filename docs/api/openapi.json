@@ -22751,6 +22751,142 @@
         }
       }
     },
+    "/api/conversations/{id}/usage": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Engine token counts for my chat and its project folder",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "conv-example123"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts from the engine.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "chat": {
+                      "type": "object",
+                      "properties": {
+                        "turns": {
+                          "type": "number"
+                        },
+                        "calls": {
+                          "type": "number"
+                        },
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "cache_read_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        },
+                        "total_tokens": {
+                          "type": "number"
+                        },
+                        "unmeasured_calls": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "turns",
+                        "calls",
+                        "input_tokens",
+                        "cache_read_tokens",
+                        "output_tokens",
+                        "total_tokens",
+                        "unmeasured_calls"
+                      ]
+                    },
+                    "project": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "turns": {
+                          "type": "number"
+                        },
+                        "calls": {
+                          "type": "number"
+                        },
+                        "input_tokens": {
+                          "type": "number"
+                        },
+                        "cache_read_tokens": {
+                          "type": "number"
+                        },
+                        "output_tokens": {
+                          "type": "number"
+                        },
+                        "total_tokens": {
+                          "type": "number"
+                        },
+                        "unmeasured_calls": {
+                          "type": "number"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "chats": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "turns",
+                        "calls",
+                        "input_tokens",
+                        "cache_read_tokens",
+                        "output_tokens",
+                        "total_tokens",
+                        "unmeasured_calls",
+                        "name",
+                        "chats"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "chat",
+                    "project"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not one of your chats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notes/admin/vaults": {
       "get": {
         "tags": [

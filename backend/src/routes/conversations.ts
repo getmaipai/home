@@ -11,6 +11,7 @@ import { db, sqlite } from "@/db";
 import { conversationTurns, replyFeedback, conversations, codingSessions } from "@/db/schema";
 import { and, eq, ne } from "drizzle-orm";
 import { canAccessPerson } from "@/lib/access";
+import { chatUsage } from "@/lib/chatUsage";
 import { projectDocument } from "@/lib/composer";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { canGenerateFollowUpSuggestions, generateFollowUpSuggestions } from "@/lib/followUpSuggestions";
@@ -880,4 +881,14 @@ conversationsRoutes.openapi(resumeRoute, (c) => {
   const result = resumeConversation(c.get("person"), c.req.valid("param").id);
   if (!result.ok) return c.json({ error: result.error }, 404);
   return c.json(withoutWorkspaceKey(result.value), 200);
+});
+
+// Row 28: what this chat (and its project folder) used on the engine. The signed-in person's own chats only, for every role.
+const UsageTotalsShape = z.object({ turns: z.number(), calls: z.number(), input_tokens: z.number(), cache_read_tokens: z.number(), output_tokens: z.number(), total_tokens: z.number(), unmeasured_calls: z.number() });
+const usageRoute = createRoute({ method: "get", path: "/{id}/usage", tags: ["Conversations"], summary: "Engine token counts for my chat and its project folder", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "conv-example123") },
+  responses: { 200: { content: { "application/json": { schema: z.object({ chat: UsageTotalsShape, project: UsageTotalsShape.extend({ name: z.string(), chats: z.number() }).nullable() }) } }, description: "Counts from the engine." }, ...errorResponses({ 401: "Not signed in", 404: "Not one of your chats" }) } });
+conversationsRoutes.openapi(usageRoute, (c) => {
+  const usage = chatUsage(c.get("person").id, c.req.valid("param").id);
+  return usage ? c.json(usage, 200) : c.json({ error: "That chat was not found. It may have been deleted." }, 404);
 });
