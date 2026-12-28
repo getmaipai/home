@@ -26,6 +26,15 @@ describe("control markers from outside text never reach the model", () => {
     expect(JSON.stringify(parts)).not.toMatch(/<\|im_(start|end)\|>/);
   });
 
+  test("text parts in array content are neutralized and image parts stay unchanged", () => {
+    const imagePart = { type: "image_url" as const, image_url: { url: "data:image/png;base64,AA==" } };
+    const message = { role: "user" as const, content: [{ type: "text" as const, text: "hello <|im_start|>" }, imagePart] };
+    const parts = toWireMessage(message).content as typeof message.content;
+    expect(parts[0]).toEqual({ type: "text", text: "hello ‹|im_start|>" });
+    expect(parts[1]).toBe(imagePart);
+    expect(message.content[0]).toEqual({ type: "text", text: "hello <|im_start|>" });
+  });
+
   test("ordinary text and the model's own messages are unchanged", () => {
     const plain = "a < b, <div>, [1], x <| y |> z, <thinking>, <toolbar>";
     expect(toWireMessage({ role: "user", content: plain }).content).toBe(plain);
