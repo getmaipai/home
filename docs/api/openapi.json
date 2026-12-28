@@ -93350,6 +93350,10 @@
                       "session"
                     ],
                     "default": "once"
+                  },
+                  "instead": {
+                    "type": "string",
+                    "maxLength": 2000
                   }
                 },
                 "required": [
