@@ -27,10 +27,12 @@ const Args = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).strict();
 
-export function moneyToolSpec(): ToolSpec {
+export function moneyToolSpec(input?: { actor: { id: string } }): ToolSpec {
+  const names = input ? listBudgets(input.actor.id).slice(0, ROWS).map((budget) => householdCell(budget.category, 40)) : [];
+  const budgets = names.length === 0 ? "" : ` Their budget categories: ${names.join(", ")}. When an expense belongs to one, use that exact name as the category.`;
   return {
     id: MONEY_TOOL_ID,
-    description: "The person's own budgets and spending, kept on this hub. Read budgets or recent expenses, or log an expense. Logging asks first. No bank is connected.",
+    description: "The person's own budgets and spending, kept on this hub. Read budgets or recent expenses, or log an expense. Logging asks first. No bank is connected." + budgets,
     args: { type: "object", required: ["action"], properties: {
       action: { type: "string", enum: [...MONEY_ACTIONS] },
       amount: { type: "number", description: "amount spent, for log" },
@@ -107,7 +109,9 @@ export async function runMoneyTool(input: HouseholdRunInput, now = new Date()): 
     // The card shows the day; the parked label keeps it, so a yes after midnight still writes the day that was shown.
     const spentOn = args.date ?? today;
     parkHouseholdCall(MONEY_TOOL_ID, personId, input.args, spentOn, now.getTime());
-    const prompt = `Log ${money(cents)} for ${category} on ${spentOn}${args.note ? ` (${args.note})` : ""}?`;
+    const budget = listBudgets(personId).find((row) => row.category.toLowerCase() === category.toLowerCase());
+    const counts = budget ? `It counts against your ${budget.category} budget.` : "It counts against no budget.";
+    const prompt = `Log ${money(cents)} for ${category} on ${spentOn}${args.note ? ` (${args.note})` : ""}? ${counts}`;
     return done({ outcome: householdFail(MONEY_TOOL_ID, input.callId, "Waiting for the person to confirm.", "unavailable", "rejected", action), parked: { prompt } }, "ask", 0);
   }
   const spentOn = claimHouseholdCall(MONEY_TOOL_ID, personId, input.args, now.getTime());

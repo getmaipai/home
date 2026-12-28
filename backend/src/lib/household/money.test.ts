@@ -8,7 +8,7 @@ import { setHouseholdSettingValue } from "@/lib/settings";
 import { addExpense, listExpenses, spentThisMonth } from "@/lib/money/store";
 import { resetDb } from "../../../tests/reset-db";
 import { resolveTurnBudget, withTurnToolGates } from "../turnMachine/budget";
-import { moneyTool, moneyAllowed, runMoneyTool } from "./money";
+import { moneyTool, moneyAllowed, moneyToolSpec, runMoneyTool } from "./money";
 import { HOUSEHOLD_TOOLS, allowedHouseholdIds, householdActionKind } from "./index";
 
 function person(role = "adult"): { id: string; role: string } {
@@ -140,5 +140,32 @@ describe("dates", () => {
     expect(spentThisMonth(adult.id, "fun", "2026-03-15")).toBe(100);
     const read = await runMoneyTool({ actor: adult as never, band: "adult", args: { action: "budgets" }, callId: "c1", run: {}, context: [], approved: false }, new Date(2026, 2, 15));
     expect(said(read)).toBe("Fun: $1.00 spent this month, no budget set.");
+  });
+});
+
+describe("which budget", () => {
+  const budget = (personId: string, category: string) => {
+    const at = new Date().toISOString();
+    db.insert(moneyBudgets).values({ id: `budget-${category}`, personId, category, monthlyCents: 40000, currency: "USD", createdAt: at, updatedAt: at, provenance: "test", hlc: nextHlc() }).run();
+  };
+
+  test("the tool spec lists the person's own budget categories and nobody else's", () => {
+    const adult = person();
+    budget(adult.id, "Groceries");
+    budget(person().id, "Secrets");
+    const spec = JSON.stringify(moneyToolSpec({ actor: adult as never }));
+    expect(spec).toContain("Groceries");
+    expect(spec).not.toContain("Secrets");
+    expect(moneyTool.spec({ actor: adult as never, band: "adult" }).description).toContain("Groceries");
+  });
+
+  test("the card says which budget it counts against, or that there is none", async () => {
+    on();
+    const adult = person();
+    budget(adult.id, "Groceries");
+    const hit = await run(adult, { action: "log", amount: 5, category: "groceries" });
+    expect(hit.parked?.prompt).toContain("It counts against your Groceries budget.");
+    const miss = await run(adult, { action: "log", amount: 5, category: "Food" }, { callId: "c2" });
+    expect(miss.parked?.prompt).toContain("It counts against no budget.");
   });
 });
