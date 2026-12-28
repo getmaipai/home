@@ -1632,7 +1632,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/notificationCompanion.ts` | registerNotificationCompanionResolver, notificationCompanionFor, registerNotificationSenderResolver, notificationSenderById |
 | `backend/src/lib/notificationCopy.ts` | NOTIFICATION_COPY |
 | `backend/src/lib/notificationCopyEs.ts` | NOTIFICATION_ES |
-| `backend/src/lib/notificationTypes.ts` | NOTIFICATION_TYPES, registerPackageNotificationTypes, getNotificationType |
+| `backend/src/lib/notificationTypes.ts` | NOTIFICATION_TYPES, registerPackageNotificationTypes, __unregisterPackageNotificationTypeForTests, getNotificationType |
 | `backend/src/lib/notifications.ts` | registerNoticeSpeaker, trigger, nextMorning, quietHours, deliverHeldNotifications, notifyIfFlagged |
 | `backend/src/lib/offerAllowedAgain.ts` | offerAllowedAgain |
 | `backend/src/lib/offerDue.ts` | offerDue |
