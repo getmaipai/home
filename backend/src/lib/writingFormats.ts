@@ -165,9 +165,16 @@ export function fetchedSkill(outcomes: readonly ToolExecutionOutcome[]): { id: s
 
 /** HOME-10: the text a routine's chosen skill adds to its run, or null when there is none or the person can no longer use it (the same
  * check chat makes), so the routine still runs without it. */
-export function routineSkillText(skillId: string, actor: PersonRow): string | null {
+export function routineSkillText(skillId: string, actor: PersonRow, opts: { ownOnly?: boolean } = {}): string | null {
   const entry = runtimeEntriesFor(actor).find((item) => item.id === skillId);
-  return entry ? runtimeSkillText(entry, actor) : null;
+  if (!entry) return null;
+  // Own only: a household skill can be rewritten by any admin, so neither the skill nor anything it names may be one.
+  if (opts.ownOnly) {
+    const { loaded } = loadWithReferences({ id: entry.id, name: entry.name, instructions: entry.instructions, expands: true }, actor);
+    const foreign = loaded.some((item) => { const skill = isRuntimeSkillId(item.id) ? getRuntimeSkill(item.id) : null; return skill !== null && !(skill.scope === "personal" && skill.owner_id === actor.id); });
+    if (foreign) return null;
+  }
+  return runtimeSkillText(entry, actor);
 }
 
 export function runWritingFormatTool(input: { args: Record<string, unknown>; callId: string; actor?: PersonRow; trySkill?: TrySkill; canCorrect?: boolean }): ToolExecutionOutcome {

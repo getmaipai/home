@@ -11,7 +11,7 @@ import { people, scheduledJobs, scheduledTasks, sessions } from "@/db/schema";
 import { createGrant, GRANT_KINDS } from "@/lib/taskGrants";
 import { dataDir } from "@/lib/paths";
 import { __resetRuntimeSkillsForTests, createRuntimeSkill, deleteRuntimeSkill } from "@/lib/runtimeSkills";
-import { __setWritingFormatsForTests } from "@/lib/writingFormats";
+import { __setWritingFormatsForTests, routineSkillText } from "@/lib/writingFormats";
 import { createTurnSchedule, listTurnSchedules, setTurnScheduleSkill } from "@/lib/schedules/turnSchedules";
 import { fireHubTurnTask, HUB_FIRE_JOB } from "@/lib/schedules/executor";
 import { turnSchedulesRoutes } from "@/routes/turnSchedules";
@@ -57,6 +57,17 @@ beforeEach(() => { resetDb(); db.delete(people).run(); clean(); __setWritingForm
 afterEach(() => { __setWritingFormatsForTests(null); clean(); resetDb(); });
 
 describe("a routine names a saved skill", () => {
+  test("with a live grant, a household skill (which another admin can rewrite) is not used, directly or by reference", () => {
+    const house = createRuntimeSkill(person(OWNER), { name: "House rules", when_to_use: "Always", instructions: "HOUSE_TEXT", scope: "household", child_allowed: false });
+    const mine = createRuntimeSkill(person(OWNER), { name: "My brief", when_to_use: "Brief", instructions: "Follow @house-rules", scope: "personal", child_allowed: false });
+    if (!house.ok || !mine.ok) throw new Error("setup");
+    for (const id of [house.value.id, mine.value.id]) {
+      expect(routineSkillText(id, person(OWNER), { ownOnly: true })).toBeNull();
+      expect(routineSkillText(id, person(OWNER))).not.toBeNull();
+    }
+    expect(routineSkillText(skillOf(OWNER), person(OWNER), { ownOnly: true })).toContain("ROUTINE_SKILL_TEXT");
+  });
+
   test("the skill's instructions reach the model when the routine runs, outside the data wrapper", async () => {
     const sent = await fire(schedule(skillOf(OWNER)));
     expect(sent).toContain(SKILL_TEXT);
