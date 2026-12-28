@@ -1,0 +1,17 @@
+{
+  "id": "money",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Utilities",
+  "display": "Money",
+  "description": "Read your budgets and log an expense after you confirm it.",
+  "offer": { "mode": "conditional", "gate": "household:money", "bench_row": "money-tool", "priority": 5 },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": { "examples": ["How much is left in my grocery budget?", "Log 12 dollars for lunch.", "What did I spend this week?", "Set a 400 dollar grocery budget.", "Add a 60 dollar gas expense from yesterday."], "patterns": [] },
+  "args": { "type": "object", "required": ["action"], "properties": { "action": { "type": "string", "enum": ["budgets", "expenses", "log", "set_budget"] }, "amount": { "type": "number" }, "category": { "type": "string", "maxLength": 40 }, "note": { "type": "string", "maxLength": 120 }, "date": { "type": "string", "maxLength": 10, "description": "YYYY-MM-DD" } }, "additionalProperties": false },
+  "incognito": "unaffected",
+  "requires": [], "optional": [], "platforms": ["home"], "min_role": "adult", "consequential": false, "offline": "full", "returns_blocks": [], "config": [], "data_sources": [], "permissions": [], "notifications": [], "backup": "exclude", "background": false, "contributes": {}, "min_app": "0.1.0", "tier": 0, "quality_scale": "bronze",
+  "smoke": { "kind": "recipe_fixture", "fixture": "tests/smoke.json" }
+}

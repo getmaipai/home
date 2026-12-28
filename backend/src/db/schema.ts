@@ -3883,3 +3883,32 @@ export const goalReviews = sqliteTable("goal_reviews", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("goal_reviews_goal_idx").on(t.goalId, t.createdAt)]);
+
+/** MONEY-01: a person's own monthly limit for one category (spec money-budget). Local only: no bank connection feeds it. */
+export const moneyBudgets = sqliteTable("money_budgets", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  monthlyCents: integer("monthly_cents").notNull(),
+  currency: text("currency").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("money_budgets_person_idx").on(table.personId)]);
+
+/** MONEY-01: one expense a person said yes to on a card (spec money-expense). */
+export const moneyExpenses = sqliteTable("money_expenses", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull(),
+  note: text("note"),
+  spentOn: text("spent_on").notNull(),
+  createdAt: text("created_at").notNull(),
+  deletedAt: text("deleted_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("money_expenses_person_idx").on(table.personId, table.spentOn)]);

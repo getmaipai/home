@@ -8,8 +8,9 @@ import { familyFilesTool } from "./familyFiles";
 import { placesTool } from "./places";
 import { printerTool } from "./printer";
 import { storageTool } from "./storage";
+import { moneyTool } from "./money";
 
-export const HOUSEHOLD_TOOLS: HouseholdTool[] = [photosTool, mediaTool, cameraEventsTool, familyFilesTool, placesTool, printerTool, storageTool];
+export const HOUSEHOLD_TOOLS: HouseholdTool[] = [photosTool, mediaTool, cameraEventsTool, familyFilesTool, placesTool, printerTool, storageTool, moneyTool];
 
 export function householdToolFor(id: string): HouseholdTool | undefined {
   return HOUSEHOLD_TOOLS.find((tool) => tool.id === id);

@@ -1,0 +1,1 @@
+{ "id": "money", "inputs": [{ "name": "action", "selector": "text" }], "steps": [{ "op": "format", "as": "reply", "text": "Money is available through the native tool." }] }
