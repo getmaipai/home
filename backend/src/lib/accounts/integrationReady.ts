@@ -56,7 +56,7 @@ const VERB: Record<"mail" | "calendar" | "contacts", LinkedAccountVerb> = {
 /** Fixed words per state, keyed by display name. No template beyond the account name in needs_reconnect. */
 const WORDS: Record<IntegrationKind, { not_set_up: string; needs_reconnect: string }> = {
   mail: {
-    not_set_up: "Mail is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
+    not_set_up: "Mail is not set up for you yet. Each person links their own account to their own profile. Open Settings, Account, Connected accounts to add it.",
     needs_reconnect: "Your Mail account expired. Open Settings, Account, Connected accounts and reconnect it, and do not try again.",
   },
   calendar: {

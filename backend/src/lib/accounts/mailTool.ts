@@ -412,7 +412,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const dataRows = cleanRows.map((row, index): MailRow => ({ ...row, date: displayDate(row.date), id: assigned[index]! }));
         // Allocate the remaining result space across every row before dropping any. Long sender and
         // subject fields leave less room per preview; the preview still keeps at least 24 characters.
-        const notice = (count: number) => `Showing the newest ${count} matches. More may be available. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;
+        const notice = (count: number) => `There are ${searched.length} matching messages; only the newest ${count} are shown. Mention this only when completeness matters (a list, summary, triage, count, or saying nothing was found); omit it for a question about the latest or a specific message that was found. Searching again with before set to ${cell(redactor, found[count - 1]!.date)} gets more.`;
         const withoutPreviews = lines.map((line) => line.slice(0, line.lastIndexOf(" | ") + 3));
         const reserve = notice(found.length).length + 1 + (newestBody ? newestBody.length + 1 : 0);
         const baseLength = withoutPreviews.join("\n").length;

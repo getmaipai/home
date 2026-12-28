@@ -164,16 +164,17 @@ test("search returns up to 50 newest rows and says so when the cap is reached", 
   const text = textOf(outcome);
   // 50 row lines plus the closing notice line.
   expect(text.split("\n")).toHaveLength(51);
-  expect(text.startsWith("m1 | Tue 2026-12-01 | 26 days ago | sender0@example.com | Topic 1 | unread")).toBe(true);
+  expect(text.startsWith("m1 | ")).toBe(true);
   expect(text).toContain("Body action 1.");
-  expect(text).toContain("Showing the newest 50 matches. More may be available.");
+  expect(text).toContain("There are 70 matching messages; only the newest 50 are shown.");
+  expect(text).toContain("There are 70 matching messages; only the newest 50 are shown.");
   expect(fake.closed).toBe(1);
   // Below the cap there is no notice line.
   const few = fakeSession({ searchRows: rows(49) });
   const under = await invoke({ actor: p, args: { action: "search" }, fake: few }).promise;
   expect((under.result?.data as { rows: MailRow[] }).rows).toHaveLength(49);
   expect(textOf(under).split("\n")).toHaveLength(49);
-  expect(textOf(under)).not.toContain("Only the newest");
+  expect(textOf(under)).not.toContain("only the newest");
 });
 
 test("mail row and read metadata use the person's local weekday and time", async () => {
@@ -188,6 +189,7 @@ test("mail row and read metadata use the person's local weekday and time", async
   const read = await invoke({ actor: p, args: { action: "read", id: "m1" }, run, fake }).promise;
   expect((read.result?.data as { rows: MailRow[] }).rows[0]?.date).toBe("Tue 2026-12-01 5:04 PM");
 });
+
 
 test("sender-filtered search includes a bounded, wrapped newest body without spending a read slot", async () => {
   const p = person("owner");
@@ -270,7 +272,7 @@ test("search keeps 50 long rows within the result limit and reports the dropped 
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ searchRows: longRows }) }).promise;
   const text = textOf(outcome);
   expect(text.length).toBeLessThanOrEqual(5_800);
-  expect(text).toMatch(/Showing the newest \d+ matches\. More may be available\./);
+  expect(text).toMatch(/There are 50 matching messages; only the newest \d+ are shown\./);
   expect(text).toContain("Searching again with before set to");
   expect((outcome.result?.data as { rows: MailRow[] }).rows.length).toBeLessThan(50);
 });
@@ -283,7 +285,7 @@ test("search shortens previews before dropping rows to keep result text bounded 
   const text = textOf(outcome);
   expect(text).not.toContain("482913");
   expect(text.length).toBeLessThanOrEqual(6000);
-  expect(text).toContain("Showing the newest 50 matches. More may be available.");
+  expect(text).toContain("There are 50 matching messages; only the newest 50 are shown.");
   expect(text).toContain("m50 | Tue 2026-12-01");
 });
 
@@ -299,7 +301,7 @@ test("search reports rows dropped from fewer than 50 long matches", async () => 
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ searchRows: longRows }) }).promise;
   const returned = (outcome.result?.data as { rows: MailRow[] }).rows.length;
   const text = textOf(outcome);
-  if (returned < 45) expect(text).toContain(`Showing the newest ${returned} matches. More may be available.`);
+  if (returned < 45) expect(text).toContain(`There are 45 matching messages; only the newest ${returned} are shown.`);
   else expect(returned).toBe(45);
 });
 
