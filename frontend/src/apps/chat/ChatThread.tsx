@@ -438,6 +438,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             ThreadViewportExtra: ChatThreadExtras,
             viewport: {
               turnAnchor: "bottom",
+              followLimit: "reply-start",
               autoScroll: true,
               scrollToBottomOnRunStart: true,
               scrollToBottomOnInitialize: true,

@@ -132,3 +132,43 @@ describe("CHAT-10 scroll follow rules", () => {
     await waitFor(() => expect(t.viewport.scrollTop).toBeGreaterThanOrEqual(t.bottom()));
   });
 });
+
+// A long reply is read from its start: following stops once its first line reaches the top (kit `followLimit`).
+describe("a long reply keeps its first line in view", () => {
+  const RUNNING: ChatModelAdapter = { async *run() { yield { content: [{ type: "text" as const, text: "A long reply" }] }; await new Promise(() => {}); } };
+  function Long() {
+    const runtime = useLocalRuntime(RUNNING, { initialMessages: MESSAGES });
+    return (
+      <AssistantRuntimeProvider runtime={runtime}>
+        <AdminContext.Provider value>
+          <ChatAvailabilityContext.Provider value="ready"><ChatThread /></ChatAvailabilityContext.Provider>
+        </AdminContext.Provider>
+      </AssistantRuntimeProvider>
+    );
+  }
+
+  test("the view stops at the reply's start while the reply grows past the screen", async () => {
+    const view = renderWithQueryClient(<MemoryRouter><Long /></MemoryRouter>);
+    const viewport = await waitFor(() => view.container.querySelector<HTMLElement>('[data-slot="aui_thread-viewport"]')!);
+    const geo = { scrollHeight: 700 };
+    Object.defineProperty(viewport, "scrollHeight", { configurable: true, get: () => geo.scrollHeight });
+    Object.defineProperty(viewport, "clientHeight", { configurable: true, get: () => CLIENT });
+    viewport.scrollTop = 100;
+    // The end has been reached once, as after any thread open: assistant-ui's own pending scroll is done.
+    await act(async () => { fireEvent.scroll(viewport); await new Promise((r) => setTimeout(r, 30)); });
+    const input = view.container.querySelector("textarea")!;
+    await act(async () => { fireEvent.change(input, { target: { value: "Tell me everything" } }); });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); await new Promise((r) => setTimeout(r, 30)); });
+    const reply = await waitFor(() => {
+      const all = view.container.querySelectorAll<HTMLElement>('[data-slot="aui_assistant-message-root"]');
+      if (all.length < 2) throw new Error("no new reply");
+      return all[all.length - 1]!;
+    });
+    viewport.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    reply.getBoundingClientRect = () => ({ top: 900 - viewport.scrollTop }) as DOMRect;
+    geo.scrollHeight = 3000;
+    await act(async () => { viewport.append(document.createElement("p")); await new Promise((r) => setTimeout(r, 30)); });
+    expect(viewport.scrollTop).toBeLessThanOrEqual(900);
+    expect(viewport.scrollTop).toBeGreaterThan(800);
+  });
+});
