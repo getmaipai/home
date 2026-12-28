@@ -120,6 +120,7 @@ import { placesRoutes } from "@/routes/places";
 import { voicePrintsRoutes } from "@/routes/voicePrints";
 import { approvalsRoutes } from "@/routes/approvals";
 import { codingSessionsRoutes } from "@/routes/codingSessions";
+import { codingCommandOnce } from "@/middleware/codingCommandOnce";
 import { codingAccountsRoutes } from "@/routes/codingAccounts";
 import { codingOutsideAdminRoutes, codingOutsideOwnRoutes } from "@/routes/codingOutsideAdmin";
 import { codingCodexRoutes } from "@/routes/codingCodex";
@@ -223,6 +224,7 @@ app.onError(answerError);
 app.use("*", hostCheck);
 app.use("*", slowRequestMiddleware);
 // ADULT-LOCK-02: the unlock proof header and session key of this request, for every producer of an adult-only item (lib/adultLock.ts).
+app.use("/api/code/*", codingCommandOnce);
 app.use("/api/*", adultLockContext);
 app.use("/api/*", stackFeatureContext);
 

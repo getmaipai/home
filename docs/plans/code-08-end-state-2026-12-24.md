@@ -72,3 +72,9 @@ No change to rules, the redirect, the Code list view (CODE-09), approval or card
 - **How long a step soaks.** Recommended: one full release with zero divergence counters, no shorter.
 - **Old backups after the drop.** Recommended: keep the backfill in the restore path; test it on a real old backup copy before the drop.
 - **Open questions left.** None.
+
+## Added 2026-12-27: change journal, command ids, uncopied report
+
+- `coding_change_journal` holds one row per changed message (ids only), written by two triggers on `coding_messages` in the message's own transaction. The stream replays from it when a client sends `since`. Step E must move both triggers to `conversation_turn_parts` before `coding_messages` is dropped.
+- `coding_commands` holds the `X-Command-Id` of each `/api/code` command for a week, so a resend answers the same and runs nothing again.
+- The sweep reports messages the copy does not hold (unplaced or too large) in Repairs. The drop waits until that row is clear.

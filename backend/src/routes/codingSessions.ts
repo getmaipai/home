@@ -37,6 +37,7 @@ import { newStreamState, streamDelta } from "@/lib/codingStreamDelta";
 import { pageCodingMessages } from "@/lib/codingTranscript";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { generateNextCodeMessage } from "@/lib/followUpSuggestions";
+import { codingJournalRev, codingMessageIdsChangedSince } from "@/lib/codingJournal";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
@@ -209,13 +210,13 @@ codingSessionsRoutes.openapi(getR, async (c) => {
 // A resumable transcript transport. Only persisted, gated parts are read here.
 const streamR = createRoute({
   method: "get", path: "/{id}/stream", tags: ["Code"], summary: "Stream stored Code messages as NDJSON", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, query: z.object({ after: z.coerce.number().int().min(0).default(0) }) },
+  request: { params: sessionIdParam, query: z.object({ after: z.coerce.number().int().min(0).default(0), /** The journal cursor of the last `cursor` line; 0 on a first connect. With it the stream sends `cursor` lines and the changes made since. */ since: z.coerce.number().int().min(0).optional() }) },
   responses: { 200: { content: { "application/x-ndjson": { schema: z.string() } }, description: "Persisted message frames, heartbeat, and end." }, ...errorResponses(errors), 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Code is not available" }, 404: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Session not found" } },
 });
 codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
   const id = c.req.param("id");
   if (!/^csess-[a-z0-9]{6,}$/.test(id)) return c.json({ error: "Not found" }, 404);
-  const query = z.object({ after: z.coerce.number().int().min(0).default(0) }).safeParse({ after: c.req.query("after") });
+  const query = z.object({ after: z.coerce.number().int().min(0).default(0), since: z.coerce.number().int().min(0).optional() }).safeParse({ after: c.req.query("after"), since: c.req.query("since") });
   if (!query.success) return c.json({ error: "The cursor must be a non-negative integer." }, 400);
   const person = c.get("person");
   const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
@@ -226,6 +227,8 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       const encoder = new TextEncoder(); const state = newStreamState(query.data.after);
+      // CODE-08: a client that names a journal cursor is told the changes it missed and, after each batch, where the journal now stands.
+      let rev = query.data.since; let toldRev = -1;
       // CODE-08 step 5c: only the replay (a stream that starts at 0, its first read) may come from the chat copy; the source is chosen before the first byte and every later read, and every cursor reconnect, uses the old reader.
       let replay = query.data.after === 0;
       let closed = false;
@@ -240,7 +243,10 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
             // Only the replay reads the whole transcript; every later wake reads the new tail and the messages the change journal names.
             const initial = replay ? readCodingMessagesFromParts(id, person) : undefined;
             replay = false;
-            for (const frame of streamDelta(person, id, state, generation, initial).frames) write(frame);
+            const nowRev = rev === undefined ? 0 : codingJournalRev();
+            const journaled = rev ? codingMessageIdsChangedSince(id, rev) : [];
+            for (const frame of streamDelta(person, id, state, generation, initial, journaled).frames) write(frame);
+            if (rev !== undefined) { rev = nowRev; if (nowRev !== toldRev) { write({ type: "cursor", rev: nowRev }); toldRev = nowRev; } }
             const beforeWait = codingChangeGeneration(id);
             await waitForCodingChange(id, abort, 15_000, generation);
             if (!abort.aborted && codingChangeGeneration(id) === beforeWait) write({ type: "heartbeat" });

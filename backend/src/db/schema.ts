@@ -371,6 +371,25 @@ export const codingQueuedMessages = sqliteTable("coding_queued_messages", {
   createdAt: text("created_at").notNull(),
 }, (t) => [index("coding_queued_messages_session_idx").on(t.sessionId, t.position)]);
 
+// CODE-08: one row per changed message, moved to a new `rev` on every change. SQLite triggers (the migration) write it in the same transaction as the
+// message itself, so a change is journaled before any reader can send it to a client. Ids only, never content.
+export const codingChangeJournal = sqliteTable("coding_change_journal", {
+  rev: integer("rev").primaryKey({ autoIncrement: true }),
+  sessionId: text("session_id").notNull().references(() => codingSessions.id, { onDelete: "cascade" }),
+  messageId: text("message_id").notNull(),
+}, (t) => [uniqueIndex("coding_change_journal_message_idx").on(t.messageId), index("coding_change_journal_session_idx").on(t.sessionId, t.rev)]);
+
+// CODE-08: the Code commands already received, by the id the client sent with each, so a resend answers the same and runs nothing again.
+export const codingCommands = sqliteTable("coding_commands", {
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  id: text("id").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  /** Null while the command is running (or if the hub stopped during it). */
+  status: integer("status"),
+  body: text("body"),
+  createdAt: text("created_at").notNull(),
+}, (t) => [primaryKey({ columns: [t.personId, t.id] })]);
+
 // CODE-AGENT-01: the person's audit trail (spec coding-event). Person scope, owner only; household logs never read it.
 export const codingEvents = sqliteTable("coding_events", {
   id: text("id").primaryKey(),

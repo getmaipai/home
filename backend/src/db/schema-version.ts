@@ -52,6 +52,7 @@ import type { Database } from "bun:sqlite";
 // P2-T3: coding_sessions.worker, worker_model, effort; coding_sandbox_ends
 // P2-T8: coding_sessions.parent_session_id, parent_kind; coding_helpers (a worker's own helper as a summary row)
 // P2 admin: coding_outside_sends (counts of what was sent to an outside agent; the admin audit)
+// CODE-08: coding_change_journal (written by triggers on coding_messages) and coding_commands (command ids)
 export const CURRENT_SCHEMA_VERSION = 249;
 
 export class SchemaTooNewError extends Error {
