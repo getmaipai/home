@@ -985,6 +985,8 @@ export interface HostTuneView { supported: boolean; items: HostTuneItem[] }
 
 export type CalendarScreenEvent = { title: string; start: string; end: string; all_day: boolean; location: string | null; calendar: string };
 
+export type MoneyBudget = { id: string; category: string; amount: number; spent: number; currency: string };
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -1438,6 +1440,9 @@ export const api = {
   errandOutcome: (id: string, outcome: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/outcome`, { method: "POST", body: JSON.stringify({ outcome }) }),
   errandAction: (id: string, action: "pause" | "resume" | "cancel") => request<Errand>(`/api/errands/${encodeURIComponent(id)}/${action}`, { method: "POST" }),
   calendarEvents: (from: string, days: number) => request<{ connected: boolean; more: boolean; events: CalendarScreenEvent[] }>(`/api/calendar/events?from=${encodeURIComponent(from)}&days=${days}`),
+  moneyBudgets: () => request<MoneyBudget[]>("/api/money/budgets"),
+  addMoneyBudget: (body: { category: string; amount: number }) => request<MoneyBudget>("/api/money/budgets", { method: "POST", body: JSON.stringify(body) }),
+  saveMoneyBudget: ({ id, ...body }: { id: string; category: string; amount: number }) => request<MoneyBudget>(`/api/money/budgets/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
   priceWatches: () => request<PriceWatch[]>("/api/price-watches"),
   createPriceWatch: (body: { url: string; below: number; label?: string }) => request<PriceWatch>("/api/price-watches", { method: "POST", body: JSON.stringify(body) }),
   confirmPriceWatch: (id: string) => request<PriceWatch>(`/api/price-watches/${encodeURIComponent(id)}/confirm`, { method: "POST" }),

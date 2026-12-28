@@ -227,6 +227,8 @@ const loadTrackersPage = () => import("@/apps/trackers/TrackersPage").then((m) =
 const RemindersPage = lazy(loadRemindersPage);
 const loadCalendarPage = () => import("@/apps/calendar/CalendarPage").then((m) => ({ default: m.CalendarPage }));
 const CalendarPage = lazy(loadCalendarPage);
+const loadMoneyPage = () => import("@/apps/money/MoneyPage").then((m) => ({ default: m.MoneyPage }));
+const MoneyPage = lazy(loadMoneyPage);
 const ErrandTaskPage = lazy(loadErrandTaskPage);
 const ScheduledPage = lazy(loadScheduledPage);
 const TrackersPage = lazy(loadTrackersPage);
@@ -283,6 +285,7 @@ registerRoutePreloaders({
   "/reminders": loadRemindersPage,
   "/scheduled": loadScheduledPage,
   "/calendar": loadCalendarPage,
+  "/money": loadMoneyPage,
   "/trackers": loadTrackersPage,
   "/goals": loadGoalsPage,
   "/clock": loadClockPage,
@@ -893,6 +896,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="activity/undo" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><UndoHistoryPage /></Suspense>} />
             <Route path="activity/tasks/:id" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="detail" />}><ErrandTaskPage /></Suspense>} />
             <Route path="reminders/tasks/:id" element={<LegacyTaskRedirect />} />
+            <Route path="money" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><MoneyPage /></Suspense>} />
             <Route path="calendar" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><CalendarPage /></Suspense>} />
             <Route path="scheduled" element={<Suspense fallback={<RouteFallback variant="list" />}><ScheduledPage /></Suspense>} />
             <Route path="trackers" element={<Suspense fallback={<RouteFallback variant="list" />}><TrackersPage /></Suspense>} />
