@@ -9,7 +9,7 @@ import { adultWhoAllowed, createHelperKey, revokeApiKey } from "@/lib/apiKeys";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { accessFor, isLevel, liveGrants, mayUseComputers, type Level } from "@/lib/computerAccess";
 import { recordComputerAudit } from "@/lib/computerAudit";
-import { audienceBand } from "@/lib/audience";
+import { isOutsideAgentAudience } from "@/lib/audience";
 import { randomSuffix } from "@/lib/id";
 import { replayAgentServing } from "@/lib/codingReplay";
 import { nextHlc } from "@/lib/hlc";
@@ -45,7 +45,7 @@ export function pairComputer(input: { code: string; name: string; platform: "mac
   const person = personId ? db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined : undefined;
   // Read again now: a person who lost access after making the code pairs nothing (P2).
   if (!person || !canPair(person)) return null;
-  const setUpByPersonId = audienceBand(person) === "adult" ? null : adultWhoAllowed(person);
+  const setUpByPersonId = isOutsideAgentAudience(person) ? null : adultWhoAllowed(person);
   const id = `pc${randomSuffix(10)}`;
   const key = createHelperKey(person, input.name);
   const at = new Date(now).toISOString();

@@ -254,4 +254,12 @@ describe("desktop control is for an adult's own computer (RULES D1)", () => {
       expect(await ask(a.key)).not.toBe(200);
     }
   });
+  test("a guest with adult controls cannot use desktop control", async () => {
+    const p = owner(); const a = pair(p); const guest = person("guest");
+    db.update(people).set({ controls: "adult" }).where(eq(people.id, guest.id)).run();
+    await connect(a.key);
+    createGrant({ id: p.id, role: "owner" }, { person: guest.id, action: "use:code", effect: "allow" });
+    writeLayerRow(guest.id, "coding.person.api_keys", "true");
+    await expect(give(a.id, p, guest)).rejects.toThrow(/may not work on a computer/);
+  });
 });

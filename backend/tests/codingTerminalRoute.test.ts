@@ -38,6 +38,13 @@ test("no sign-in, a foreign page and another person's session are refused before
   expect((await ask(theirs.id, { cookie })).status).toBe(404);
 });
 
+test("a guest with adult controls cannot open a terminal", async () => {
+  const cookie = await signIn();
+  const session = createCodingSession(me(), input());
+  db.update(people).set({ role: "guest", controls: "adult" }).where(eq(people.id, me().id)).run();
+  expect((await ask(session.id, { cookie })).status).toBe(403);
+});
+
 test("keys reach the Stack's terminal with the Home token, its output comes back, and closing the relay ends both", async () => {
   const cookie = await signIn();
   const session = createCodingSession(me(), input());
