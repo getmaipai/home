@@ -39,3 +39,14 @@ describe("status footer drawer", () => {
     expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull();
   });
 });
+
+describe("status line placement", () => {
+  // The picker row is drawn above the status row (I5): words hung from the top of the footer landed on it.
+  test("the activity words and the fold handle hang from the status row at the bottom", () => {
+    const view = render(<ChatWorkspaceFooterView facts={{ filesChanged: 1, model: "Local coder" }} activity="1 turn, 2 min" />);
+    for (const el of [view.container.querySelector('[data-slot="status-activity"]')!, view.getByRole("button").parentElement!]) {
+      expect(el.className).toContain("bottom-0");
+      expect(el.className).not.toContain("top-0");
+    }
+  });
+});
