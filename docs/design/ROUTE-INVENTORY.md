@@ -1008,6 +1008,16 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
     "slug": "goals",
     "path": "/goals",
     "auth": "sage"
+  },
+  {
+    "slug": "money",
+    "path": "/money",
+    "auth": "sage"
+  },
+  {
+    "slug": "calendar",
+    "path": "/calendar",
+    "auth": "sage"
   }
 ]
 ```
