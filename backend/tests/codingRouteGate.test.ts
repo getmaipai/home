@@ -81,8 +81,11 @@ describe("worker routes and session routes, with a Coding grant standing", () =>
         ["POST children", call("POST", `${S(localId)}/children`, { worker: "codex", brief: "review it" })],
         ["PUT mode full_access", call("PUT", `${S(localId)}/mode`, { mode: "full_access", confirm: "allow" })],
         ["POST messages + attachment", call("POST", `${S(codexId)}/messages`, { text: "go", attachments: [{ kind: "file", name: "a.txt", path: "a.txt" }] })],
-        ["POST send-to-agent", call("POST", `${S(localId)}/send-to-agent`, { message_id: "cmsg-none" })],
-        ["POST add-to-project", call("POST", `${S(localId)}/add-to-project`, { message_id: "cmsg-none", part_index: 0 })],
+        // A granted teen may send into their own local session (covered below); everyone else here may not.
+        ...(v.role === "teen" ? [] : [
+          ["POST send-to-agent", call("POST", `${S(localId)}/send-to-agent`, { message_id: "cmsg-none" })],
+          ["POST add-to-project", call("POST", `${S(localId)}/add-to-project`, { message_id: "cmsg-none", part_index: 0 })],
+        ] as Array<[string, Promise<Response>]>),
       ]);
       expect(got).toEqual(all403(Object.keys(got)));
     } finally { admit.mockRestore(); }
@@ -120,8 +123,8 @@ test("route gate errors include their refusal text", async () => {
   expect(((await response.json()) as { error: string }).error).toContain("Coding is not allowed");
 });
 
-/** Jesse's ruling: an admin's explicit grant can let a specific teen use the local coder (and only that). Outside agents, send-to-agent, add-to-project and
- * Full access stay refused for every child and teen, grant or not. */
+/** Jesse's ruling (2026-12-26, "we permission and that's all we care about"): an admin's explicit grant lets a specific teen use the local coder, including
+ * send-to-agent and add-to-project on their own local session. Outside agents and Full access stay refused for every child and teen, grant or not. */
 const outsideCalls = (): Array<[string, Promise<Response>]> => {
   const a = "/api/code/accounts";
   return [
@@ -132,12 +135,40 @@ const outsideCalls = (): Array<[string, Promise<Response>]> => {
     ["POST attachment (outside)", call("POST", `${S(codexId)}/messages`, { text: "go", attachments: [{ kind: "file", name: "a.txt", path: "a.txt" }] })],
     ["PUT mode full_access (local)", call("PUT", `${S(localId)}/mode`, { mode: "full_access", confirm: "allow" })],
     ["PUT mode full_access (outside)", call("PUT", `${S(claudeId)}/mode`, { mode: "full_access", confirm: "allow" })],
-    ["POST send-to-agent", call("POST", `${S(localId)}/send-to-agent`, { message_id: "cmsg-none" })],
-    ["POST add-to-project", call("POST", `${S(localId)}/add-to-project`, { message_id: "cmsg-none", part_index: 0 })],
+    ["POST send-to-agent (outside)", call("POST", `${S(codexId)}/send-to-agent`, { message_id: "cmsg-none" })],
+    ["POST add-to-project (outside)", call("POST", `${S(claudeId)}/add-to-project`, { message_id: "cmsg-none", part_index: 0 })],
   ];
 };
 
+const localCompanionCalls = (): Array<[string, Promise<Response>]> => [
+  ["POST send-to-agent", call("POST", `${S(localId)}/send-to-agent`, { message_id: "cmsg-none" })],
+  ["POST add-to-project", call("POST", `${S(localId)}/add-to-project`, { message_id: "cmsg-none", part_index: 0 })],
+];
+
 describe("a teen with an admin's explicit grant: the local coder only", () => {
+  test("send-to-agent and add-to-project pass the gate on their own local session (the unknown message is what refuses)", async () => {
+    become(VARIANTS[0]);
+    const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+    try {
+      const got = await statuses(localCompanionCalls());
+      for (const status of Object.values(got)) expect(status).not.toBe(403);
+    } finally { admit.mockRestore(); }
+  });
+  test("a child and a guest with adult controls stay refused on the local session, grant standing", async () => {
+    const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+    try {
+      for (const v of [VARIANTS[1], VARIANTS[2]]) {
+        become(v);
+        const got = await statuses(localCompanionCalls());
+        expect(got).toEqual(all403(Object.keys(got)));
+      }
+    } finally { admit.mockRestore(); }
+  });
+  test("a teen with no grant is refused them", async () => {
+    become(VARIANTS[0]);
+    const got = await statuses(localCompanionCalls());
+    expect(got).toEqual(all403(Object.keys(got)));
+  });
   test("the local coder session and turn are allowed", async () => {
     become(VARIANTS[0]);
     const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");

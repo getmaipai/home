@@ -21,10 +21,14 @@ import { makeDir } from "@/lib/classFolders";
 
 export type Route = "answer" | "task" | "code";
 
-/** A companion's words and pictures reach a coding session only for an adult whose Coding access is on now (P2-T9-4: children and teens are never routed to code, a grant or not). */
-function requireAdultForCompanionToCode(person: PersonRow): void {
+/** A companion's words and pictures reach a coding session when the person's Coding access is on now. An adult may send into any session of theirs; a teen
+ * an admin granted coding may send into their own LOCAL session only (Jesse, 2026-12-26: "we permission and that's all we care about"). Children, guests
+ * and every outside agent stay refused. A session with no stored worker is the local coder. */
+function requireCompanionToCodeAllowed(person: PersonRow, sessionId: string): void {
   const refusal = codingSessionRefusal(person); if (refusal) throw new CodingSessionError("not_allowed", refusal);
-  if (!isOutsideAgentAudience(person)) throw new CodingSessionError("not_allowed", "Only adults can send a companion's answer or picture to the coding agent. Ask an adult in your home.");
+  if (isOutsideAgentAudience(person)) return;
+  const session = getSessionRow(person.id, sessionId);
+  if (person.role !== "teen" || !session || (session.worker ?? "local") !== "local") throw new CodingSessionError("not_allowed", "Only adults can send a companion's answer or picture to an outside coding agent. Ask an adult in your home.");
 }
 
 /** The label the agent sees in front of a text the person chose to send from the companion. One definition, used by the server and the tests. */
@@ -53,6 +57,7 @@ export function routeMessage(input: { person: PersonRow; text: string; hasProjec
 
 /** A companion's reply, written between the agent's messages as its own marked message. It touches no turn: nothing is queued, stopped or waited on. */
 export function appendCompanionAnswer(person: PersonRow, sessionId: string, answer: { companionId: string; text: string }): { id: string; seq: number } {
+  requireCompanionToCodeAllowed(person, sessionId);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const text = answer.text.trim(); if (!text) throw new CodingSessionError("bad_input", "The companion's answer was empty.");
   const { id, seq } = appendCodingMessage({ sessionId, personId: person.id, role: "agent", parts: [{ type: "text", text, author: { kind: "companion", id: answer.companionId } }] });
@@ -61,7 +66,7 @@ export function appendCompanionAnswer(person: PersonRow, sessionId: string, answ
 
 /** "Send to agent" on one companion answer: exactly that message's text (or one text part of it), labeled, as the person's message. The server reads the text from the thread, never from the client. */
 export function sendToAgent(person: PersonRow, sessionId: string, choice: { message_id: string; part_index?: number }): ReturnType<typeof sendMessage> {
-  requireAdultForCompanionToCode(person);
+  requireCompanionToCodeAllowed(person, sessionId);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const message = listCodingMessagesByIds(person.id, sessionId, [choice.message_id])[0];
   if (!message) throw new CodingSessionError("not_found", "That message was not found in this session.");
@@ -95,7 +100,7 @@ export async function readSharedMedia(person: PersonRow, src: string): Promise<S
 
 /** "Add to project": copies one companion picture into the session's workspace under assets/. Only this action puts media there. Returns the project-relative path. */
 export async function addMediaToProject(person: PersonRow, sessionId: string, choice: { message_id: string; part_index: number }, read: (person: PersonRow, src: string) => Promise<SharedMedia | null> = readSharedMedia): Promise<{ path: string }> {
-  requireAdultForCompanionToCode(person);
+  requireCompanionToCodeAllowed(person, sessionId);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const part = listCodingMessagesByIds(person.id, sessionId, [choice.message_id])[0]?.parts[choice.part_index];
   if (!part || part.type !== "image" || part.action !== "add_to_project") throw new CodingSessionError("bad_input", "That picture cannot be added to the project.");
