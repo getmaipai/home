@@ -146,6 +146,8 @@ export async function fireHubDeviceTask(job: JobRow, deps: ExecutorDeps = {}): P
     await tellFailed(row, now);
     throw new Error("A scheduled home action could not reach every device.");
   }
+  // A one-time action says it ran. A repeating one would tell the person every day, so it stays quiet unless it fails.
+  if (once) await trigger("task.finished", {}, { personId: row.person, senderCompanionId: row.companionId });
 }
 
 /** W3-A: a scheduled turn task (row.kind "turn") runs as the person with no one present: a normal chat turn whose state carries `background`. Same order as the device path: queue the next run first, load the person, claim a one-shot before running. */

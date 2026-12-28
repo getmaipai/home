@@ -23,6 +23,10 @@ Say one of these.
 
 You'll know it worked when MaiPai says it added the item, or reads your list back.
 
+## Hear when something is checked off
+
+Turn on **Checked-off items** in **Settings** to hear when someone else checks something off a list for the home. It names the list, not the item, and comes at most once an hour for each list. It is off until you turn it on.
+
 ## Reminders
 
 - Say "Remind me in an hour to check the oven."

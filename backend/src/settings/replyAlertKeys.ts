@@ -27,4 +27,8 @@ export const REPLY_ALERT_SETTINGS_KEYS = [SettingsKey.parse({
   key: "calendar.soon_alerts", scope: "person", selector: "boolean", default: false, label: "Starts soon alerts",
   help: "Tells you when something on your calendar starts in the next 15 minutes. A linked phone already alerts you, so this is off unless you want it here too.",
   level: "basic", lives_in: "person.notify_mail", honoured_by: ["home"],
+}), SettingsKey.parse({
+  key: "lists.tell_checked_off", scope: "person", selector: "boolean", default: false, label: "Checked-off items",
+  help: "Tells you when someone else checks something off a household list, at most once an hour for each list.", copy: { does: "Tell me when someone checks off a household list item." },
+  level: "basic", lives_in: "person.notify_mail", honoured_by: ["home"],
 })];

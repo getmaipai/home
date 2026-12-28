@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { grants, integrations, issues, people, scheduledJobs, scheduledTasks, toolAudit } from "@/db/schema";
+import { grants, integrations, issues, notificationDeliveries, people, scheduledJobs, scheduledTasks, toolAudit } from "@/db/schema";
 import type { EffectivePermission } from "@/lib/house/access";
 import { AUTOMATION_ID, AUTOMATION_TEXT, buildAutomationBody, createAutomation, deleteAutomation } from "@/lib/house/automations";
 import { emitHouseConnected, emitScheduleRecheck, __clearHouseConnectHooksForTests, __clearScheduleRechecksForTests } from "@/lib/house/connectHooks";
@@ -642,6 +642,8 @@ describe("a hub one-shot is done only after it fires", () => {
     await fireHubDeviceTask(job, { ...deps({ now: () => new Date("2026-11-06T20:36:00.000Z") }), perform: async (entity) => { performed.push(entity.id); return ok(); } });
     expect(performed).toEqual(["light.porch"]);
     expect(db.select().from(scheduledTasks).where(eq(scheduledTasks.id, id)).get()!.state).toBe("done");
+    // A one-time action says it ran.
+    expect(db.select().from(notificationDeliveries).where(eq(notificationDeliveries.typeId, "task.finished")).all()).toHaveLength(1);
   });
 
   test("an unknown target keeps it active inside the grace and fails it with no action after 30 minutes", async () => {

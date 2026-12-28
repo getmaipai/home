@@ -23,6 +23,8 @@ import type { List as ListT } from "@maipai/spec/gen/ts/list.js";
 import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { refusal } from "@/lib/result";
+import { trigger } from "@/lib/notifications";
+import { getSettingValueForPerson } from "@/lib/settings";
 
 export type ListRow = typeof lists.$inferSelect;
 
@@ -267,7 +269,17 @@ export function editItem(actor: { id: string; role: string }, listId: string, it
   if (problems.length > 0) return { ok: false, status: 400, error: problems.join("; ") };
 
   db.update(lists).set(toRow(candidate.data)).where(eq(lists.id, listId)).run();
+  if (target.scope === "household" && !item.done && edit.done === true) void tellCheckedOff(actor.id, candidate.data);
   return { ok: true, status: 200, value: candidate.data };
+}
+
+/** LIST-CHECKOFF-01: tells each other person who asked to hear, at most once an hour per list. */
+async function tellCheckedOff(actorId: string, list: ListT): Promise<void> {
+  const repeatKey = `list-checked:${list.id}:${Math.floor(Date.now() / 3_600_000)}`;
+  for (const person of db.select({ id: people.id }).from(people).where(and(isNull(people.deletedAt), eq(people.enabled, true))).all()) {
+    if (person.id === actorId || getSettingValueForPerson(person.id, "lists.tell_checked_off") !== true) continue;
+    await trigger("list.checked_off", { list: list.title }, { personId: person.id, repeatKey });
+  }
 }
 
 export function removeItem(actor: { id: string; role: string }, listId: string, itemId: string): OpResult<ListT> {
