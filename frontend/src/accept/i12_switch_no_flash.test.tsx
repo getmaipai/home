@@ -17,7 +17,7 @@ import { codeApi } from "@/apps/code/codeApi";
 const originalMatchMedia = window.matchMedia;
 const originalFetch = globalThis.fetch;
 const originalList = api.conversationListPage;
-const originalCode = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness, warm: codeApi.warm, messagePage: codeApi.messagePage, messagesAfter: codeApi.messagesAfter, tree: codeApi.tree };
+const originalCode = { view: codeApi.view, tiers: codeApi.tiers, context: codeApi.context, readiness: codeApi.readiness, warm: codeApi.warm, messagePage: codeApi.messagePage, messagesAfter: codeApi.messagesAfter, tree: codeApi.tree, modes: codeApi.modes };
 const person = { id: "person-abc123", display_name: "Nova", nickname: null, role: "owner", avatar_seed: "person-abc123", source: "hub", local_only: false, created_at: "2026-09-04T00:00:00.000Z", updated_at: "2026-09-04T00:00:00.000Z", deleted_at: null, enabled: true, guest_expires_at: null, memorialized_at: null, hlc: "1788000000000:0:test", hasSecret: true, age_band: "adult", controls: null } as Roster;
 const base = { surface: "chat", created_at: "2026-12-22T00:00:00Z", last_turn_at: "2026-12-22T00:00:00Z" };
 const plain = { ...base, id: "c-plain", title: "Weekend plans", coding_session_id: null, coding_session_state: null };
@@ -35,6 +35,7 @@ beforeEach(() => {
   codeApi.warm = mock(async () => undefined) as never;
   codeApi.messagePage = mock(async () => ({ messages: [{ id: "m1", seq: 1, role: "user", created_at: "2026-12-22T00:00:00Z", parts: [{ type: "text", text: "The porch light flickers." }] }], has_earlier: false })) as never;
   codeApi.messagesAfter = mock(async () => []) as never;
+  codeApi.modes = mock(async () => ({ modes: [] })) as never;
   codeApi.tree = mock(async () => ({ entries: [] })) as never;
   window.matchMedia = mock(() => ({ matches: false, media: "", onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
   globalThis.fetch = mock(async (input: RequestInfo | URL) => {
