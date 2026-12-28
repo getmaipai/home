@@ -6,6 +6,10 @@ import { parseAlarmRequest } from "@/lib/reminderParsing";
 import { cancelJob, listJobs, scheduleCoreJob } from "@/lib/scheduler";
 import type { UndoInverse } from "@/lib/toolUndo";
 import type { PersonRow } from "@/types";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { alarms, scheduledJobs } from "@/db/schema";
+import { NOT_SAVED, STILL_IN_ALARMS } from "@/lib/writeReadBack";
 
 export interface AlarmChatResult {
   task: string;
@@ -115,8 +119,11 @@ function cancelAlarmAnswer(actor: PersonRow, query: string): AlarmChatResult {
   const inverse: UndoInverse = target.kind === "record"
     ? { kind: "restore_alarm", alarmId: target.id }
     : { kind: "restore_reminder", id: target.id };
+  const gone = target.kind === "record"
+    ? !!db.select().from(alarms).where(eq(alarms.id, target.id)).get()?.deletedAt
+    : db.select().from(scheduledJobs).where(eq(scheduledJobs.id, target.id)).get()?.status !== "pending";
   return {
-    task: `${noun} cancelled: ${target.label || "Alarm"}.`,
+    task: `${noun} cancelled: ${target.label || "Alarm"}.${gone ? "" : STILL_IN_ALARMS}`,
     when_text: "",
     action: "cancel",
     undo: { action: "cancel_alarm", inverse },
@@ -132,8 +139,9 @@ function setAlarmAnswer(actor: PersonRow, request: string): AlarmChatResult {
     const made = createAlarm(actor, { time, days: parsed.days, label });
     if (!made.ok) return { task: "I couldn't set that alarm. Please try again.", when_text: "", action: "set" };
     const when = `${daysPhrase(parsed.days)} at ${clockText(time)}`;
+    const saved = !!db.select().from(alarms).where(eq(alarms.id, made.value.id)).get();
     return {
-      task: `Okay, alarm set: ${parsed.task} (${when}).`,
+      task: `Okay, alarm set: ${parsed.task} (${when}).${saved ? "" : NOT_SAVED}`,
       schedule_task: parsed.task,
       when_text: when,
       action: "set",
@@ -142,8 +150,9 @@ function setAlarmAnswer(actor: PersonRow, request: string): AlarmChatResult {
   }
   const scheduled = scheduleCoreJob(actor, "alarms.fire", parsed.when, { task: parsed.task });
   if (!scheduled.ok) return { task: "I couldn't set that alarm. Please try again.", when_text: "", action: "set" };
+  const saved = !!db.select().from(scheduledJobs).where(eq(scheduledJobs.id, scheduled.value.id)).get();
   return {
-    task: `Okay, alarm set: ${parsed.task} (${parsed.when_text}).`,
+    task: `Okay, alarm set: ${parsed.task} (${parsed.when_text}).${saved ? "" : NOT_SAVED}`,
     schedule_task: parsed.task,
     when_text: parsed.when_text,
     action: "set",

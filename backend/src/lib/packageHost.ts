@@ -93,6 +93,7 @@ import { effectiveMode, refuseWeb, webSideOff, wikimediaAllowedAfterK, wikimedia
 import { scheduleJob, scheduleCoreJob } from "@/lib/scheduler";
 import { findOrCreateStandingList, getList } from "@/lib/lists";
 import { PARENT_CAN_DO_THAT, runListAction } from "@/lib/listActions";
+import { NOT_SAVED } from "@/lib/writeReadBack";
 import { lastListContextFor } from "@/lib/listContext";
 import { ALARM_ACTION_NAMES, runAlarmAction, type AlarmActionName } from "@/lib/alarmActions";
 import { recordToolAudit } from "@/lib/toolAudit";
@@ -2331,7 +2332,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
       if (itemId) {
         recordUndo({ personId: actor.id, turnId: turn?.id, tool: manifest.id, action: "add_items", inverse: { kind: "remove_item", listId: list.id, itemId } });
       }
-      if (runtime.capture) runtime.capture.listReply = `Added ${call.text} to your shopping list.`;
+      if (runtime.capture) runtime.capture.listReply = `Added ${call.text} to your shopping list.${result.reply.includes(NOT_SAVED.trim()) ? NOT_SAVED : ""}`;
       return { task: "", when_text: "", action: "list" };
     }
     requirePermission("lists:read");
@@ -2482,7 +2483,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
   // capability_missing is the closest fit errors.json has ("A required
   // capability... is not present on this node"), used here for "the
   // real host hasn't wired this RPC at all yet" too, which is a
-  // platform-wide gap, not a per-node hardware one — the catalogue has
+  // platform-wide gap, not a per-node hardware one: the catalogue has
   // no code for that distinction (a review, 2026-09-04, flagged the
   // mismatch: capability_missing's spoken_fallback, "I can't do that on
   // this device," implies switching devices would help, which isn't
@@ -3046,6 +3047,9 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
         const result = scheduleCoreJob(actor, "reminders.fire", parsed.when, { task: parsed.task });
         if (!result.ok) mapWriteFailure(result.status, result.error);
         const jobId = result.value.id;
+        if (!db.select().from(scheduledJobs).where(eq(scheduledJobs.id, jobId)).get()) {
+          throw new HostError("invalid_input", "The reminder could not be saved. Please try again.");
+        }
         const receipt = recordUndo({
           personId: actor.id,
           turnId: turn?.id,

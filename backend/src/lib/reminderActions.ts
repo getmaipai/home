@@ -15,6 +15,7 @@ import type { JobRow } from "@/lib/scheduler";
 import type { UndoInverse } from "@/lib/toolUndo";
 import type { ReminderPayload } from "@/lib/alarmCalls";
 import type { PersonRow } from "@/types";
+import { NOT_SAVED, STILL_IN_REMINDERS } from "@/lib/writeReadBack";
 
 export type ReminderResolution =
   | { ok: true; job: JobRow }
@@ -174,19 +175,25 @@ export function runReminderAction(
 
   if (action === "delete_reminder" || action === "cancel_reminder") {
     close(job, "cancelled");
-    return { reply: `Reminder cancelled: ${task}.`, action: "cancel", when_text: "", schedule_task: task, undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };
+    const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
+    const tail = !row || row.status === "pending" ? STILL_IN_REMINDERS : "";
+    return { reply: `Reminder cancelled: ${task}.${tail}`, action: "cancel", when_text: "", schedule_task: task, undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };
   }
   if (action === "complete_reminder") {
     close(job, "done");
-    return { reply: `Marked done: ${task}.`, action: "complete", when_text: "", undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };
+    const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
+    const tail = !row || row.status === "pending" ? STILL_IN_REMINDERS : "";
+    return { reply: `Marked done: ${task}.${tail}`, action: "complete", when_text: "", undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };
   }
   if (action === "snooze_reminder") {
     const minutes = snoozeMinutesFor(actor, payload.minutes);
     const base = Math.max(Date.parse(before), now.getTime());
     const next = new Date(base + minutes * 60_000).toISOString();
     rescheduleReminder(actor, job.id, next);
+    const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
+    const tail = !row || row.nextRunAt !== next ? NOT_SAVED : "";
     return {
-      reply: `Okay, snoozed ${task} until ${whenText(new Date(next))}.`,
+      reply: `Okay, snoozed ${task} until ${whenText(new Date(next))}.${tail}`,
       action: "snooze",
       when_text: whenText(new Date(next)),
       undo: { action, inverse: { kind: "reschedule_reminder", id: job.id, nextRunAt: before } },
@@ -220,8 +227,10 @@ function editReminder(
   const task = newTask || oldTask;
   rescheduleReminder(actor, job.id, nextRunAt, task);
   const when = whenText(new Date(nextRunAt));
+  const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
+  const saved = !!row && row.nextRunAt === nextRunAt && (!newTask || jobLabel(row.inputs) === newTask);
   return {
-    reply: `Okay, changed your reminder: ${task} (${when}).`,
+    reply: `Okay, changed your reminder: ${task} (${when}).${saved ? "" : NOT_SAVED}`,
     action: "edit",
     when_text: when,
     schedule_task: task,
