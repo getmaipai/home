@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { notificationDeliveries, people } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
 import { trigger } from "@/lib/notifications";
+import { proactivePaused } from "@/lib/proactivePause";
 import { getPersonSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import { briefPersonAllowed } from "./briefReadonly";
@@ -58,7 +59,7 @@ export async function calendarClashChecks(deps: CalendarClashDeps = {}): Promise
   const now = deps.now ?? (() => new Date());
   const openSession = deps.openSession ?? ((person: PersonRow, account: ReturnType<typeof listAccounts>[number]) => openCalendarSessionFor(person, account, "calendar_read"));
   return rows
-    .filter((person) => person.enabled && briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && getPersonSettingValue(person, "calendar.clash_alerts") === true)
+    .filter((person) => person.enabled && briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && getPersonSettingValue(person, "calendar.clash_alerts") === true && !proactivePaused(person.id))
     // A person only gets a check when they have an active account with a calendar read grant right now.
     .filter((person) => listAccounts(person.id).some((account) => account.status === "active" && account.verbs.includes("calendar_read")))
     .map((person) => ({

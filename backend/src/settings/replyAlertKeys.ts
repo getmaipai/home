@@ -23,4 +23,8 @@ export const REPLY_ALERT_SETTINGS_KEYS = [SettingsKey.parse({
   key: "calendar.clash_alerts", scope: "person", selector: "boolean", default: false, label: "Calendar clash alerts",
   help: "Tells you when two things on your calendar overlap. Home looks at the next seven days every hour.",
   level: "basic", lives_in: "person.notify_mail", honoured_by: ["home"],
+}), SettingsKey.parse({
+  key: "calendar.soon_alerts", scope: "person", selector: "boolean", default: false, label: "Starts soon alerts",
+  help: "Tells you when something on your calendar starts in the next 15 minutes. A linked phone already alerts you, so this is off unless you want it here too.",
+  level: "basic", lives_in: "person.notify_mail", honoured_by: ["home"],
 })];

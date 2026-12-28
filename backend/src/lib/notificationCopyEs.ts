@@ -34,6 +34,7 @@ export const NOTIFICATION_ES: Readonly<Record<string, string>> = {
   "errand.household_stopped": "Una tarea de la familia se detuvo antes de terminar.",
   "watch.triggered": "{label} está ahora a {price}.",
   "watch.stuck": "No se pudo leer el precio de {label} tres veces seguidas.",
+  "calendar.soon": "Algo en tu calendario empieza pronto.",
   "calendar.clash": "Dos cosas en tu calendario se superponen.",
   "proactive.check_failed": "Home no pudo revisar {mailbox}. Abre Ajustes, luego Cuentas, y vuelve a iniciar sesión en ella.",
 };

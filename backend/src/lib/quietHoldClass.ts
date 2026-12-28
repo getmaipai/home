@@ -75,6 +75,7 @@ export const QUIET_HOLD_CLASS: Readonly<Record<string, QuietHoldClass>> = {
   "errand.household_stopped": "hold",
   "mail.reply_arrived": "hold",
   "calendar.clash": "rings",
+  "calendar.soon": "rings",
   "proactive.check_failed": "rings",
   "tier_lease.released": "hold",
   "coding.workspace_expiring": "rings",
