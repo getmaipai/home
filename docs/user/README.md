@@ -60,6 +60,8 @@ day the hub arrives; the rest are for when you need them.
 - [Offline data](reference-library.md): choose and manage offline books (Wikipedia, health and more) for your household.
 - [Ease of use](ease-of-use.md): make words bigger, buttons roomier and colors clearer for yourself.
 
+- [Budgets and expenses](money.md): set a monthly budget, log what you spend in chat, and ask what is left.
+- [See your calendar](calendar.md): look through your coming events, and reconnect your calendar if it stops.
 - [Use the Clock app](clock.md): set alarms and timers, add world clocks, and use the stopwatch.
 - [Lists, reminders and alarms](lists-reminders-alarms.md): what to say to add to your shopping list, set a reminder, set an alarm or start a timer.
 - [Control your house from Home](house.md): connect Home Assistant, see rooms and devices, and ask chat to turn lights on or off and lock doors.
