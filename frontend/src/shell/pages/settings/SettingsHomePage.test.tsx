@@ -105,3 +105,19 @@ test("an empty {} attention reply renders the calm empty state", async () => {
   const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings"]}><Routes><Route path="settings" element={<SettingsHomePage person={makePerson("owner")} />} /></Routes></MemoryRouter>);
   expect(await view.findByText("Everything is fine.")).toBeTruthy();
 });
+
+test("at phone width the attention list is in the menu column, above the menu", async () => {
+  localStorage.clear();
+  const width = window.innerWidth;
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+  try {
+    const view = open("owner", { items: [backupCard], areas: {} });
+    const card = await view.findByText(backupCard.title);
+    const column = view.container.ownerDocument.querySelector("[data-slot=settings-column]")!;
+    expect(column.contains(card)).toBe(true);
+    const firstRow = column.querySelector("[data-slot=sidebar-menu-button]")!;
+    expect(card.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  } finally {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+  }
+});
