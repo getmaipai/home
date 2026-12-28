@@ -4,7 +4,8 @@ import { resetDb } from "./reset-db";
 import { db } from "@/db";
 import { entities, placeLandmarks, placeViews } from "@/db/schema";
 import { acceptSurveyFrame, finishSurvey, nameFor, __resetSurveysForTests, type SurveyDeps } from "@/lib/placeSurvey";
-import { createPlace, listPlaces, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { robotBearingOffset, setRobotBearingOffset } from "@/lib/findAim";
 
 beforeEach(() => {
   resetDb();
@@ -54,6 +55,23 @@ describe("a survey of a new room", () => {
     expect(listPlaces()[0]!.things.length).toBeGreaterThan(0);
   });
 
+  test("a new room resets the device bearing offset instead of carrying another room's offset", async () => {
+    setRobotBearingOffset("dev-offset", 73);
+    const deps = fakeStack({ vector: [0,1,0], objects: [{ label: "desk", x: 0.5 }] });
+    for (let n = 0; n < 2; n++) { const sid = `offset-${n}`; for (const yaw of [0,10,20]) await acceptSurveyFrame({ deviceId: "dev-offset", surveyId: sid, jpeg: JPEG, yawDeg: yaw, pitchDeg: 0, light: "bright" }, deps); await finishSurvey({ deviceId: "dev-offset", surveyId: sid, now: `2026-12-16T0${n+1}:00:00.000Z` }); }
+    expect(robotBearingOffset("dev-offset")).toBe(0);
+  });
+  test("a confirmed new room stores screen landmarks but excludes people and pets", async () => {
+    const deps = fakeStack({ vector: [0, 1, 0], objects: [{ label: "tv", x: 0.3 }, { label: "laptop", x: 0.7 }, { label: "person", x: 0.4 }, { label: "dog", x: 0.9 }] });
+    for (let n = 0; n < 2; n++) {
+      const sid = `screen-room-${n}`;
+      for (const yaw of [0,10,20]) await acceptSurveyFrame({ deviceId: "dev-screen", surveyId: sid, jpeg: JPEG, yawDeg: yaw, pitchDeg: 0, light: "bright" }, deps);
+      await finishSurvey({ deviceId: "dev-screen", surveyId: sid, now: `2026-12-16T0${n + 1}:00:00.000Z` });
+    }
+    expect(listPlaces()).toHaveLength(1);
+    expect(listPlaces()[0]!.things.map((x) => x.label).sort()).toEqual(["laptop", "tv"]);
+    expect(db.select().from(placeViews).all().length).toBe(6);
+  });
   test("people and screens are masked before a fingerprint, and a person is never kept as a thing", async () => {
     const log = { masks: [] as number[][][] };
     const deps = fakeStack({ vector: [1, 0, 0], objects: [{ label: "person", x: 0.3 }, { label: "tv", x: 0.8 }, { label: "couch", x: 0.5 }] }, log);
@@ -63,12 +81,13 @@ describe("a survey of a new room", () => {
     await sweep("s2-again", deps);
     await finishSurvey({ deviceId: "dev-1", surveyId: "s2-again", now: "2026-12-16T02:00:00.000Z" });
     const labels = listPlaces()[0]!.things.map((one) => one.label);
-    expect(labels).toEqual(["couch"]);
+    expect(labels.sort()).toEqual(["couch", "tv"]);
   });
 });
 
 describe("a return visit", () => {
   test("a survey with duplicate saved rooms deletes nothing", async () => {
+    expect(AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED).toBe(false);
     const view = (vector: number[]): SurveyView => ({ yaw_deg: 0, pitch_deg: 0, light: "bright", model_id: "image-tool-dinov2-base", model_sha256: SHA, vector });
     const things: SurveyThing[] = [{ label: "door", class: "object", bearing_deg: 0 }];
     createPlace({ name: "The room with the door", views: [view([1, 0, 0])], things, now: "2026-12-16T01:00:00.000Z" });
@@ -159,6 +178,6 @@ describe("limits and failures", () => {
     await sweep("p2", fakeStack({ vector: [1, 0, 0], objects: [{ label: "dog", x: 0.5 }, { label: "laptop", x: 0.2 }, { label: "chair", x: 0.8 }] }));
     await finishSurvey({ deviceId: "dev-1", surveyId: "p2", now: "2026-12-16T02:00:00.000Z" });
     const classes = db.select().from(placeLandmarks).all().map((row) => row.class);
-    expect(classes).toEqual(["object"]);
+    expect(classes.sort()).toEqual(["object", "screen"]);
   });
 });

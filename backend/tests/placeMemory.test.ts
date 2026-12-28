@@ -79,6 +79,34 @@ describe("creating and finding a place", () => {
     expect(listPlaces().find((place) => place.id === named)?.views).toBeLessThanOrEqual(MAX_VIEWS_PER_PLACE);
     expect(db.select().from(placeViews).where(eq(placeViews.placeId, older)).all()).toHaveLength(0);
   });
+  test("merge decisions do not chain through an absorbed room", () => {
+    const a = createPlace({ name: "A", views: [view([1, 0, 0])], things: [], now: NOW });
+    const b = createPlace({ name: "B", views: [view([0.8, 0.6, 0])], things: [], now: "2026-12-17T01:00:00.000Z" });
+    const c = createPlace({ name: "C", views: [view([0.1, 0.8, Math.sqrt(0.35)])], things: [], now: "2026-12-18T01:00:00.000Z" });
+    expect(mergeDuplicatePlaces()).toHaveLength(1);
+    expect(mergeDuplicatePlaces()).toEqual([]);
+    expect(listPlaces()).toHaveLength(2);
+    expect([a, b, c].filter((id) => listPlaces().some((place) => place.id === id))).toHaveLength(2);
+  });
+  test("merge score must pass in both directions", () => {
+    const many = [view([1,0,0]), view([1,0,0]), view([1,0,0]), view([1,0,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0])];
+    const few = [view([1,0,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0]), view([0,1,0])];
+    const manyId = createPlace({ name: "Many", views: many, things: [], now: NOW });
+    const fewId = createPlace({ name: "Few", views: few, things: [], now: "2026-12-17T01:00:00.000Z" });
+    renamePlace(manyId, "Many"); renamePlace(fewId, "Few");
+    expect(mergeDuplicatePlaces()).toEqual([]);
+  });
+  test("a second merge is inert and redirects current place while retaining donor records", () => {
+    const a = createPlace({ name: "A", views: [view([1,0,0])], things: [thing("door", 0), thing("desk", 10)], now: NOW });
+    const b = createPlace({ name: "B", views: [view([1,0,0])], things: [thing("door", 1), thing("lamp", 20)], now: "2026-12-17T01:00:00.000Z" });
+    noteFinishedSurvey({ deviceId: "merge-robot", verdict: "known", placeId: b, placeName: "B", seenAgain: 0, added: 0, dropped: 0, survey: { views: [], things: [] } });
+    expect(mergeDuplicatePlaces()).toHaveLength(1);
+    const survivor = listPlaces()[0]!;
+    expect(mergeDuplicatePlaces()).toEqual([]);
+    expect(listPlaces()[0]!.views).toBe(survivor.views);
+    expect(listPlaces()[0]!.things.map((x) => x.label).sort()).toEqual(["desk", "door", "lamp"]);
+    expect(currentPlace("merge-robot")?.placeId).toBe(survivor.id);
+  });
   test("does not merge differently person-named places", () => {
     const a = createPlace({ name: "Office", views: [view([1, 0, 0])], things: [thing("desk", 0)], now: NOW });
     const b = createPlace({ name: "Studio", views: [view([0.99, 0.1, 0])], things: [thing("desk", 2)], now: "2026-12-17T01:00:00.000Z" });

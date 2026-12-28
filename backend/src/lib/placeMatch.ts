@@ -43,6 +43,7 @@ export type Verdict = { verdict: "known" | "unsure"; id: string } | { verdict: "
 
 /** Only these help tell one place from another. A screen changes, a mirror shows the room, a window shows the weather, a pet moves. */
 const COUNTED: ReadonlySet<ThingClass> = new Set(["object", "text", "framed_picture", "window"]);
+const STORED: ReadonlySet<ThingClass> = new Set([...COUNTED, "screen"]);
 export const ACCEPT_SCORE = 0.6;
 export const NEW_SCORE = 0.45;
 export const LEAD_MARGIN = 0.1;
@@ -198,7 +199,7 @@ export function applySighting(known: PlaceThing[], seen: SeenThing[], _now: stri
     if (missed.times_missed >= DROP_AFTER_MISSES && missed.stability < DROP_BELOW_STABILITY) dropped.push(missed);
     else updated.push(missed);
   }
-  const added = seen.filter((one) => COUNTED.has(one.class) && !matchedSeen.has(one));
+  const added = seen.filter((one) => STORED.has(one.class) && !matchedSeen.has(one));
   return { updated, added, dropped };
 }
 

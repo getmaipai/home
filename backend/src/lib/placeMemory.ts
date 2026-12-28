@@ -118,7 +118,7 @@ export function createPlace(input: { name: string; views: SurveyView[]; things: 
 }
 
 function isCounted(kind: ThingClass): boolean {
-  return kind === "object" || kind === "text" || kind === "framed_picture" || kind === "window";
+  return kind === "object" || kind === "text" || kind === "framed_picture" || kind === "window" || kind === "screen";
 }
 
 function loadThings(placeId: string): Array<PlaceThing & { detail: Detail }> {
@@ -211,7 +211,7 @@ export function recordSighting(placeId: string, survey: Survey, now: string, opt
     if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED && result.dropped.length > 0) db.delete(placeLandmarks).where(inArray(placeLandmarks.id, result.dropped.map((thing) => thing.id))).run();
     for (const added of result.added) {
       const source = things.find((thing) => thing.label === added.label && thing.bearing_deg === added.bearing_deg && thing.class === added.class);
-      if (source) insertThing(placeId, source, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);
+      if (source && isCounted(source.class)) insertThing(placeId, source, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);
     }
     if (!options) for (const view of survey.views) insertView(placeId, view, now);
     trimViews(placeId);
@@ -250,7 +250,6 @@ function thingKey(detail: Detail, kind: ThingClass): string {
 export function mergeDuplicatePlaces(): Array<{ survivor: string; removed: string }> {
   const merged: Array<{ survivor: string; removed: string }> = [];
   const places = db.select().from(entities).where(and(eq(entities.kind, "place"), eq(entities.placeKind, "area"))).all().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const parent = new Map(places.map((place) => [place.id, place]));
   const candidates = places.map((place) => ({
     id: place.id,
     views: db.select().from(placeViews).where(eq(placeViews.placeId, place.id)).all().flatMap((row) => {
@@ -260,16 +259,16 @@ export function mergeDuplicatePlaces(): Array<{ survivor: string; removed: strin
     things: loadThings(place.id),
   }));
   for (let i = 0; i < places.length; i++) for (let j = i + 1; j < places.length; j++) {
-    const a = parent.get(places[i]!.id); const b = parent.get(places[j]!.id);
-    if (!a || !b) continue;
+    const a = places[i]!; const b = places[j]!;
+    if (merged.some((pair) => pair.removed === a.id || pair.removed === b.id)) continue;
     if (a.source === "local" && b.source === "local" && a.name !== b.name) continue;
     const sharedModels = new Set(candidates[i]!.views.map((view) => view.modelSha256).filter((sha) => candidates[j]!.views.some((view) => view.modelSha256 === sha)));
     if (sharedModels.size === 0) continue;
-    const ranked = rankPlaces(
-      { views: candidates[i]!.views.filter((view) => sharedModels.has(view.modelSha256)).map((view) => view.vector), things: candidates[i]!.things },
-      [{ ...candidates[j]!, views: candidates[j]!.views.filter((view) => sharedModels.has(view.modelSha256)).map((view) => view.vector) }],
-    );
-    if ((ranked[0]?.score ?? 0) < ACCEPT_SCORE) continue;
+    const viewsA = candidates[i]!.views.filter((view) => sharedModels.has(view.modelSha256)).map((view) => view.vector);
+    const viewsB = candidates[j]!.views.filter((view) => sharedModels.has(view.modelSha256)).map((view) => view.vector);
+    const scoreAtoB = rankPlaces({ views: viewsA, things: candidates[i]!.things }, [{ ...candidates[j]!, views: viewsB }])[0]?.score ?? 0;
+    const scoreBtoA = rankPlaces({ views: viewsB, things: candidates[j]!.things }, [{ ...candidates[i]!, views: viewsA }])[0]?.score ?? 0;
+    if (scoreAtoB < ACCEPT_SCORE || scoreBtoA < ACCEPT_SCORE) continue;
     const survivor = a.source === "local" ? a : b.source === "local" ? b : a;
     const removed = survivor.id === a.id ? b : a;
     db.transaction(() => {
@@ -293,7 +292,6 @@ export function mergeDuplicatePlaces(): Array<{ survivor: string; removed: strin
       db.delete(entities).where(eq(entities.id, removed.id)).run();
       db.update(entities).set({ updatedAt: removed.updatedAt > survivor.updatedAt ? removed.updatedAt : survivor.updatedAt, hlc: nextHlc() }).where(eq(entities.id, survivor.id)).run();
     });
-    parent.delete(removed.id);
     merged.push({ survivor: survivor.id, removed: removed.id });
   }
   if (merged.length) {

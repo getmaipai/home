@@ -88,6 +88,17 @@ describe("ranking and deciding", () => {
   test("no places is an empty ranking", () => {
     expect(rankPlaces({ views: [unit(1, 0, 0)], things: [] }, [])).toEqual([]);
   });
+  test("movable thing changes do not reduce an otherwise matching room below known", () => {
+    const remembered = [thing("door", 0, { stability: 1, distinctiveness: 1 }), thing("laptop", 20, { stability: 1, distinctiveness: 1 }), thing("mouse", 30, { stability: 1, distinctiveness: 1 }), thing("keyboard", 40, { stability: 1, distinctiveness: 1 })];
+    const score = landmarkScore([seen("door", 0), seen("laptop", 20)], remembered)!;
+    expect(score).toBeGreaterThanOrEqual(0.6);
+  });
+  test("shared movable things cannot override clearly different room views", () => {
+    const movable = [thing("laptop", 0, { stability: 1, distinctiveness: 1 }), thing("mouse", 20, { stability: 1, distinctiveness: 1 }), thing("keyboard", 40, { stability: 1, distinctiveness: 1 })];
+    const ranked = rankPlaces({ views: [[1,0,0]], things: movable.map((x) => seen(x.label, x.bearing_deg)) }, [{ id: "other", views: [[0,1,0]], things: movable }]);
+    expect(ranked[0]!.score).toBeLessThan(0.45);
+    expect(decide(ranked).verdict).toBe("new");
+  });
   test("recognizes canonical thing names and weights fixed, furniture, and movable things", () => {
     expect(landmarkScore([seen("MacBook", 0)], [thing("laptop", 0, { stability: 1, distinctiveness: 1 })])).toBe(1);
     const remembered = [thing("door", 0, { stability: 1, distinctiveness: 1 }), thing("chair", 90, { stability: 1, distinctiveness: 1 }), thing("mouse", 180, { stability: 1, distinctiveness: 1 })];
@@ -132,8 +143,8 @@ describe("updating a place after a survey", () => {
     expect(out.updated[0]!.times_missed).toBe(1);
     expect(out.updated[0]!.stability).toBeLessThan(0.9);
   });
-  test("screens and pets are never added as landmarks of a place", () => {
+  test("pets are never added as landmarks of a place; screens are stored without affecting matching", () => {
     const out = applySighting([], [seen("monitor", 0, { class: "screen" }), seen("dog", 10, { class: "pet" }), seen("shelf", 20)], now);
-    expect(out.added.map((t) => t.label)).toEqual(["shelf"]);
+    expect(out.added.map((t) => t.label).sort()).toEqual(["monitor", "shelf"]);
   });
 });

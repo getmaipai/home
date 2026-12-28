@@ -206,8 +206,8 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   for (const thing of survey.things) {
     if (!combined.things.some((one) => one.class === thing.class && canonicalPlaceLabel(one.label) === canonicalPlaceLabel(thing.label) && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG)) combined.things.push(thing);
   }
-  const id = createPlace({ name: nameFor(combined.things), views: [], things: [], now: input.now });
-  recordSighting(id, combined, input.now);
+  const id = createPlace({ name: nameFor(combined.things), views: combined.views, things: combined.things, now: input.now });
+  setRobotBearingOffset(input.deviceId, 0);
   if (AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED) mergeDuplicatePlaces();
   // PLACE-05 step 2: a new place gets its lookups queued too, once its records exist.
   queueLookups(id, combined.things);
