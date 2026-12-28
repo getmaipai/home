@@ -43,7 +43,7 @@ export interface ContextItem {
    * it into the prompt's context block, since it is already the final
    * user message contextToMessages() appends). */
   /** "package": guided-session step text that the person's own installed package (POST /api/guided-sessions) or their own goal (lib/goalStore.ts) supplied. Fenced as untrusted_data like any other context; it does not taint a run by itself. */
-  source: "window" | "memory" | "episode" | "profile" | "clock" | "roster" | "subjects" | "tool_result" | "search_result" | "document" | "notification" | "quoted" | "utterance" | "attachment" | "project" | "camera" | "interrupted" | "page" | "opening" | "scene" | "account" | "media_words" | "package";
+  source: "window" | "memory" | "episode" | "profile" | "clock" | "roster" | "subjects" | "tool_result" | "search_result" | "document" | "notification" | "quoted" | "utterance" | "attachment" | "project" | "camera" | "interrupted" | "page" | "opening" | "scene" | "account" | "media_words" | "package" | "skill";
   /** Entity ids the item mentions (household-subject rule, grounding). */
   subjects: string[];
   disclosure: "child_ok" | "teen_ok" | "adult_only";
@@ -399,6 +399,8 @@ export interface TurnState {
   pageContextRaw?: unknown;
   /** CREATOR-05: ids the composer sent as structured `@` mentions, already checked against what the viewer may pick (never read from the words). */
   castMentions?: string[];
+  /** The skill the person picked by name for this turn, already checked against what they may use (lib/writingFormats.ts). */
+  pickedSkill?: import("@/lib/writingFormats").PickedSkill;
   /** COMPOSER-04: the composer hint already checked against this person's band and this turn's offered tools (lib/composerHint.ts). Never logged or traced. */
   composerHint?: import("@/lib/composerHint").ComposerHint;
   /** Set by the `context` node (ContextOutput.temporary). Not in the

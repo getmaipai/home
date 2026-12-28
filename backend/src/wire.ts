@@ -548,7 +548,7 @@ export interface ChatImagePart {
   shown_to_model?: true;
 }
 export interface ChatAudioPart { id: string; name: string; media_type: string; duration_ms?: number }
-export interface AnsweredBy { companion_id: string; name: string; look: string | null; via: "conversation" | "mention" | "device" | "fallback"; look_version_id?: string | null; voice_version?: string | null; portrait?: string | null }
+export interface AnsweredBy { companion_id: string; name: string; look: string | null; via: "conversation" | "mention" | "device" | "fallback"; look_version_id?: string | null; voice_version?: string | null; portrait?: string | null; /** The saved skill that shaped the reply, picked by the person or fetched by the model. */ skill?: { id: string; name: string } }
 export const MAX_CHAT_IMAGES = 4;
 export const MAX_CHAT_IMAGE_BYTES = 10 * 1024 * 1024;
 export const CHAT_IMAGE_REFUSAL = "You can add up to 4 pictures, each up to 10 MB.";

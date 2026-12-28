@@ -142,6 +142,7 @@ import { trimClosers } from "@/lib/guards";
 import { companionVoiceVersion, portraitPath, retainCompanionPortrait } from "@/lib/companionPortrait";
 import type { GateDecision } from "@/lib/gate/types";
 // Last on purpose: composerHint reaches the composer modes, which reach the app and page catalogs; imported earlier it reorders module loading.
+import { fetchedSkill, pickedSkillFor } from "@/lib/writingFormats";
 import { composerHintAllowed, resolveComposerHint } from "@/lib/composerHint";
 import { getScene } from "@/lib/scene";
 import { countTokens } from "@/lib/tokenCount";
@@ -161,6 +162,8 @@ export interface RunTurnNextOpts {
   pageContext?: unknown;
   /** COMPOSER-04: the chat composer's mode hint (spec TurnComposer), read on a written chat turn only. */
   composer?: unknown;
+  /** A skill the person picked by name in the composer, read on a written chat turn only. */
+  skillId?: string;
   mentionCompanionId?: string;
   /** CREATOR-05: cast ids from the composer's structured `@` mentions, checked by the route against the viewer's cast list. */
   castMentions?: string[];
@@ -307,7 +310,7 @@ function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["
     safety: safety ?? state.safety,
     conversation_id: state.conversationId,
     turn_id: state.turnId,
-    answered_by: state.ephemeral || state.tryDraft ? null : answeredByFor(state.persona, state.surface === "robot" ? "device" : state.answerVia ?? "conversation"),
+    answered_by: state.ephemeral || state.tryDraft ? null : withSkill(answeredByFor(state.persona, state.surface === "robot" ? "device" : state.answerVia ?? "conversation"), source === "model" ? skillUsed(state) : null),
     ...(source === "model" && servedModel ? { served_model: servedModel } : {}),
     ...(state.offer ? { offer_id: state.offer.id } : {}),
     ...(state.images?.length ? { images: state.images } : {}), ...(state.audio?.length ? { audio: state.audio } : {}),
@@ -349,6 +352,13 @@ function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["
     ...(sources && sources.length > 0 ? { sources: valueBand === "child" ? sourcesForChild(sources) : sources } : {}),
   } as TurnValue;
 }
+
+/** The skill that shaped this reply: the one picked (unless a crisis signal kept it out), else one the model fetched. */
+function skillUsed(state: TurnState): { id: string; name: string } | null {
+  if (state.pickedSkill && !(state.safety && carriesCrisisSignal(state.safety))) return { id: state.pickedSkill.id, name: state.pickedSkill.name };
+  return fetchedSkill(state.outcomes);
+}
+const withSkill = (by: import("@/wire").AnsweredBy, skill: { id: string; name: string } | null): import("@/wire").AnsweredBy => (skill ? { ...by, skill } : by);
 
 export function answeredByFor(persona: Persona, via: import("@/wire").AnsweredBy["via"]): import("@/wire").AnsweredBy {
   let look: string | null = null;
@@ -926,6 +936,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // COMPOSER-04: a hint rides only a written chat turn, is read only when its mode's tool is already offered, and changes no offer.
   __t("gates");
   const composerHint = opts.composer !== undefined && composerHintAllowed({ surface, spoken: opts.spoken === true, deviceId: opts.deviceId, anonymous: speakerIsAnonymous(speaker), bare }) ? await resolveComposerHint(actor, opts.composer, gated.budget.tools_offered) : null;
+  const pickedSkill = opts.skillId !== undefined && composerHintAllowed({ surface, spoken: opts.spoken === true, deviceId: opts.deviceId, anonymous: speakerIsAnonymous(speaker), bare }) ? pickedSkillFor(actor, opts.skillId) : null;
   const { budget, answerImagesOk, picturesOk, editPictureOk, editPictureOps, editPictureIds, videosOk, musicOk, musicEditOk, videoEditOk, filmOk, referenceVideoOk, itemRefOk, musicBandOk, musicObject, musicObjectRef, writingFormatOk, voiceoverOk, inspiredVoiceOk, houseOk, houseContext, uptimeOk, paperlessOk, mealieOk, mailOk, browserOk, calendarOk, householdIds, sceneOk, codeOk, assistantOk } = gated;
 
   const state: TurnState = {
@@ -1019,6 +1030,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...pageContextForTurn(conversation, surface, opts.pageContext),
     ...(castMentionsKept.length ? { castMentions: castMentionsKept } : {}),
     ...(composerHint ? { composerHint } : {}),
+    ...(pickedSkill ? { pickedSkill } : {}),
     messages: [],
     proposals: [],
     outcomes: [],
@@ -1717,7 +1729,7 @@ function startStream(actor: PersonRow, surface: Surface, text: string, begunValu
     kind: "stream",
     conversationId: state.conversationId,
     turnId: state.turnId,
-    answerMetadata: state.ephemeral || state.tryDraft ? undefined : answeredByFor(state.persona, state.surface === "robot" ? "device" : state.answerVia ?? "conversation"),
+    answerMetadata: state.ephemeral || state.tryDraft ? undefined : withSkill(answeredByFor(state.persona, state.surface === "robot" ? "device" : state.answerVia ?? "conversation"), skillUsed(state)),
     servedModel: reportedServedModel(state.modelId ?? state.engineModelId),
     signal: state.signal,
     startedAt,

@@ -374,6 +374,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   const pageContext = resolvePageContext(state.actor, state.pageContextRaw);
   if (pageContext) items.push(pageContext);
   if (state.composerHint) items.push(composerHintItem(state.composerHint));
+  if (state.pickedSkill && !(state.safety && carriesCrisisSignal(state.safety))) items.push({ id: "picked-skill", text: state.pickedSkill.text, source: "skill", subjects: [], disclosure: "child_ok" });
   // HOME-07: a running guided session in this chat tells the model which step the person is on (the tool moves it, never the words).
   const guidedItem = state.bare || state.temporary ? null : guidedStepContextItem(state.actor.id, state.conversationId);
   if (guidedItem) items.push(guidedItem);
