@@ -256,13 +256,13 @@ test("graph: rsvp posts accept, decline or tentativelyAccept with sendResponse a
 
 /** Run a test body with the hub in another time zone. */
 async function inZone(zone: string, body: () => Promise<void> | void): Promise<void> {
-  const before = process.env.TZ;
+  // Restored by name: deleting an unset TZ leaves the process in UTC for every later test file.
+  const before = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   process.env.TZ = zone;
   try {
     await body();
   } finally {
-    if (before === undefined) delete process.env.TZ;
-    else process.env.TZ = before;
+    process.env.TZ = before;
   }
 }
 
