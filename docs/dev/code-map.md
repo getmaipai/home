@@ -584,6 +584,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/SettingsHomePage.tsx` | SettingsHomePage |
 | `frontend/src/shell/pages/settings/SettingsLinks.tsx` | SettingsLinks |
 | `frontend/src/shell/pages/settings/SettingsRenderer.tsx` | SettingsRenderer |
+| `frontend/src/shell/pages/settings/SettingsSearchResults.tsx` | SettingsSearchResults |
 | `frontend/src/shell/pages/settings/SettingsSectionContent.tsx` | beforeSettingChange, SettingsSectionContent |
 | `frontend/src/shell/pages/settings/TelegramLink.tsx` | TelegramLink |
 | `frontend/src/shell/pages/settings/WebSearchSettings.tsx` | webSearchStatusLine, WebSearchSettings |

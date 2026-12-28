@@ -57781,7 +57781,7 @@
             }
           },
           "409": {
-            "description": "Add the hub tailnet address in Settings > Network",
+            "description": "Add the hub tailnet address in Settings, System, Network and access",
             "content": {
               "application/json": {
                 "schema": {
@@ -155173,7 +155173,7 @@
                   "mount_id": {
                     "type": "string",
                     "nullable": true,
-                    "description": "A network share set up under Settings, Storage, when the folder is on one."
+                    "description": "A network share set up under Settings, System, Storage and backups, when the folder is on one."
                   },
                   "kinds": {
                     "type": "array",
