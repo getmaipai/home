@@ -132,7 +132,15 @@ export function noteTurnStage(id: string | null | undefined, stage: TraceStage, 
   const trace = load().find((row) => row.id === id);
   if (!trace || trace.stages.length >= MAX_STAGES) return;
   const reason = extra.reason && REASON.test(extra.reason) ? extra.reason : undefined;
-  if (trace.stages.some((s) => s.stage === stage && s.reason === reason)) return;
+  const seen = trace.stages.find((s) => s.stage === stage && s.reason === reason);
+  if (seen) {
+    // One trace can hold several utterances (a sound with no words, then the line). Until words arrive, the end of speech that counts is
+    // the latest one, or `stt_ms` would include the silence between them and read as a slow transcriber.
+    if (stage !== "speech_ended" || trace.stages.some((s) => s.stage === "transcribed")) return;
+    seen.at_ms = Math.max(0, Math.round(now - Date.parse(trace.started_at)));
+    persist();
+    return;
+  }
   trace.stages.push({
     stage,
     at_ms: Math.max(0, Math.round(now - Date.parse(trace.started_at))),

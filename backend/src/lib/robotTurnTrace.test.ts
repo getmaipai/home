@@ -35,6 +35,17 @@ beforeEach(() => { __resetTurnTraceForTests(); });
 afterEach(() => { turnTrace(false); __resetTurnTraceForTests(); });
 
 describe("robot turn trace", () => {
+  test("speech_ended follows the utterance that was transcribed, not an earlier one with no words", () => {
+    turnTrace(true);
+    const t0 = Date.now();
+    const id = beginTurnTrace(t0);
+    noteTurnStage(id, "speech_ended", {}, t0 + 1_500);
+    noteTurnStage(id, "speech_ended", {}, t0 + 9_200);
+    noteTurnStage(id, "transcribed", { count: 5 }, t0 + 9_400);
+    noteTurnStage(id, "speech_ended", {}, t0 + 12_000); // a later utterance does not move the measured one
+    expect(turnSpeechTimings(turnTraces()[0]!).stt_ms).toBe(200);
+  });
+
   test("off: nothing is recorded, written or sent to the robot", async () => {
     turnTrace(false);
     const { s, sent, run } = session(LINE);
