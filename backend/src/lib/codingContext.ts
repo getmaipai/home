@@ -38,7 +38,8 @@ export async function codingModelName(): Promise<string | null> { return (await 
 export async function sessionContext(person: PersonRow, sessionId: string): Promise<SessionContext> {
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
-  if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  const row = getSessionRow(person.id, sessionId);
+  if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   const messages = listCodingMessages(person.id, sessionId);
   let used: SessionContext | null = null; let bytes = 0; let compacted: { text: string; keep_from_seq: number } | null = null;
   for (const m of messages) for (const part of m.parts) if (part.type === "compaction") compacted = { text: part.text, keep_from_seq: part.keep_from_seq };
@@ -48,7 +49,9 @@ export async function sessionContext(person: PersonRow, sessionId: string): Prom
     else if (part.type === "compaction") bytes += Buffer.byteLength(part.text);
     else if (part.type === "tool" && (!compacted || m.seq >= compacted.keep_from_seq)) bytes += Buffer.byteLength(part.summary) + Buffer.byteLength(part.output ?? "");
   }
-  const role = await codingRole();
+  // I6: the local coding role's window and name say nothing about a session Claude or Codex runs: no figure beats a made-up one.
+  const outside = row.worker === "claude-code" || row.worker === "codex" || row.worker === "claude-api";
+  const role = outside ? { value: null, name: null } : await codingRole();
   const meter = localContextUsed(sessionId);
   return { ...(used ?? { used_tokens: Math.ceil(bytes / 4), source: "estimate" as const, model_name: null }), ...(meter !== null ? { used_tokens: meter, source: "engine" as const } : {}), window_tokens: role.value, model_name: role.name };
 }
