@@ -2013,6 +2013,34 @@ describe("createChatModelAdapter errors", () => {
     }
   });
 
+  test("Stop tells the hub to cancel the turn; leaving the thread does not", async () => {
+    for (const detach of [false, true]) {
+      const controller = new AbortController();
+      const cancelled: string[] = [];
+      const env = stubEnvironment(new ReadableStream<Uint8Array>({ start: () => undefined }));
+      const stubbed = globalThis.fetch;
+      globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/cancel")) { cancelled.push(url); return Promise.resolve(new Response(JSON.stringify({ cancelled: true }), { headers: { "content-type": "application/json" } })); }
+        if (url.includes("/api/turn/stream")) {
+          const body = ndjsonStream([{ type: "turn_meta", turn_id: "turn-stop", resume_token: "r", conversation_id: "c" } as never]);
+          const reader = body.getReader();
+          const held = new ReadableStream<Uint8Array>({
+            async pull(c) { const { value, done } = await reader.read(); if (!done) { c.enqueue(value); return; } setTimeout(() => { controller.abort(Object.assign(new Error("stop"), { name: "AbortError", detach })); c.error(new DOMException("aborted", "AbortError")); }, 20); await new Promise(() => undefined); },
+          });
+          return Promise.resolve(new Response(held, { headers: ASSISTANT_STREAM_HEADERS }));
+        }
+        return stubbed(input, init);
+      }) as unknown as typeof fetch;
+      try {
+        await collect([fakeUserMessage("hi")], controller.signal);
+        expect(cancelled.map((u) => u.replace(/^.*\/api/, "/api"))).toEqual(detach ? [] : ["/api/turn/turn-stop/cancel"]);
+      } finally {
+        env.restore();
+      }
+    }
+  });
+
   // Jesse, 2026-09-06: stopping a reply should behave like every other
   // voice/chat app's barge-in - cut audio immediately, not let whatever's
   // already queued keep playing out. scheduler.stop() (unlike finish())

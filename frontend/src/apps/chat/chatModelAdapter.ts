@@ -447,6 +447,11 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
       const askArm0 = deps.consumeAskAnswer?.();
       const askForm = askArm0 && isFormAnswer(askArm0) ? askArm0 : undefined;
       let askFormSettled = false;
+      // Stop ends the reply on the hub too: dropping the body alone is recoverable there by design (a reconnect reads on), so the
+      // person's own Stop has to name the turn. Only that: a thread switch or unmount aborts with `detach` and the reply carries on.
+      abortSignal.addEventListener("abort", () => {
+        if ((abortSignal.reason as { detach?: unknown } | undefined)?.detach === false && resumeTurnId) void api.cancelTurn(resumeTurnId).catch(() => undefined);
+      }, { once: true });
       deps.onReplyState?.("waiting");
       try {
         let conversationId = await deps.getConversationId?.();
