@@ -114,6 +114,12 @@ Open **More** under a reply and choose **Details**. A small line appears with th
 
 ![The stats line under a reply, with its details popover open.](../assets/screens/chat-turn-stats-desktop-light.png)
 
+## See what a chat has used
+
+Open the chat's **...** menu and choose **Usage**. You get the tokens this chat has used and, if the chat is in a project, the total for your chats in that project. A token is a small piece of a word. You can also ask in the chat, for example "How many tokens has this chat used?"
+
+The counts come from your home's own computer. Temporary chats and deleted chats are not counted.
+
 ## Attach a document or picture
 
 Tap the **+** button next to the message box. The menu opens above the plus, one short row for each choice, such as **Add photos and files**, **Take a photo**, **Create image**, **Search the web** and **Start a voice conversation**. Choose a document or a picture from your device, and it appears as a small tile above the box. On a phone, **Take a photo** opens the camera. You can also paste a picture, or drag a file anywhere onto the chat page. Tap the **x** on a tile to take it back out. Type your question, then send. MaiPai reads a document and answers about it.
