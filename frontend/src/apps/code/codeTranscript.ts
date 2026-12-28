@@ -81,8 +81,8 @@ export function approvalWords(effect: string): { title: string; subtitle: string
     case "pull_request": return { title: i18n._({ id: "Open a pull request?", message: "Open a pull request?" }), subtitle: i18n._({ id: "The agent wants to open a pull request for its branch.", message: "The agent wants to open a pull request for its branch." }) };
     case "host_new": return { title: i18n._({ id: "Reach a new website?", message: "Reach a new website?" }), subtitle: i18n._({ id: "The agent wants to open a connection to a site it has not used in this session.", message: "The agent wants to open a connection to a site it has not used in this session." }) };
     case "delete_session": return { title: i18n._({ id: "Delete this session?", message: "Delete this session?" }), subtitle: i18n._({ id: "The agent wants to delete this session.", message: "The agent wants to delete this session." }) };
-    case "command": return { title: i18n._({ id: "Run a command?", message: "Run a command?" }), subtitle: i18n._({ id: "The agent wants to run a command in its workspace.", message: "The agent wants to run a command in its workspace." }) };
-    case "file_write": return { title: i18n._({ id: "Change a file?", message: "Change a file?" }), subtitle: i18n._({ id: "The agent wants to write to a file in its workspace.", message: "The agent wants to write to a file in its workspace." }) };
+    case "command": return { title: i18n._({ id: "Run a command?", message: "Run a command?" }), subtitle: i18n._({ id: "The agent wants to run a command in its folder.", message: "The agent wants to run a command in its folder." }) };
+    case "file_write": return { title: i18n._({ id: "Change a file?", message: "Change a file?" }), subtitle: i18n._({ id: "The agent wants to write to a file in its folder.", message: "The agent wants to write to a file in its folder." }) };
     default: return { title: i18n._({ id: "The agent is asking first", message: "The agent is asking first" }), subtitle: i18n._({ id: "It will wait until you answer.", message: "It will wait until you answer." }) };
   }
 }

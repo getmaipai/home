@@ -37,7 +37,7 @@ describe("condition 1: the adult check stands at every send, on the server", () 
 describe("condition 2 (disclosure): the session view carries the plain notice", () => {
   test("outsideNoticeFor names the provider for an outside worker and is null for the local one", () => {
     expect(outsideNoticeFor("local")).toBeNull();
-    expect(outsideNoticeFor("claude-code")).toMatch(/Anthropic/); expect(outsideNoticeFor("claude-code")).toMatch(/prompts and workspace text/);
+    expect(outsideNoticeFor("claude-code")).toMatch(/Anthropic/); expect(outsideNoticeFor("claude-code")).toMatch(/prompts and folder contents/);
     expect(outsideNoticeFor("codex")).toMatch(/OpenAI/);
     expect(outsideNoticeFor("claude-api")).toMatch(/Anthropic/);
   });

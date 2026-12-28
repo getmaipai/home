@@ -143,7 +143,7 @@ export async function cloneIntoWorkspace(input: CloneInput): Promise<{ baseBranc
   if (!BRANCH_PATTERN.test(input.sessionBranch) || input.sessionBranch.includes("..") || input.sessionBranch.endsWith(".lock")) throw new GitHostError("The session's branch name is not valid. It must start with maipai/ and use letters, numbers, dots, dashes and underscores.");
   const url = resolveRemote(input.credential, input.remote ?? { owner: input.owner, repo: input.repo });
   const file = allowFileForTests;
-  if (await fs.lstat(input.destination).then(() => true, () => false)) throw new GitHostError("The session's workspace folder already exists. Start a new session instead.");
+  if (await fs.lstat(input.destination).then(() => true, () => false)) throw new GitHostError("The session's folder already exists. Start a new session instead.");
   await makeDirAsync(path.dirname(input.destination), { recursive: true });
   const common = { token: input.credential.token, credentialUser: userFor(input.credential), credentialHost: input.credential.host, allowFile: file };
   const cloned = await runGit(["clone", "--no-checkout", "--no-tags", "--no-recurse-submodules", "--template=", "--", url, input.destination], { ...common, timeoutMs: NETWORK_MS });
@@ -182,16 +182,16 @@ const MAX_ENTRIES = 300_000;
  * any link, or more than `limit` bytes. Returns the total size. */
 export async function inspectWorkspaceGit(gitDir: string, limit = maxRepoBytes): Promise<number> {
   for (const name of ["alternates", "http-alternates"]) {
-    if (await fs.lstat(path.join(gitDir, "objects", "info", name)).then(() => true, () => false)) throw new GitHostError(`The workspace's repository points at objects stored elsewhere (objects/info/${name}). Home will not push from it: copy the work into a fresh clone and try again.`);
+    if (await fs.lstat(path.join(gitDir, "objects", "info", name)).then(() => true, () => false)) throw new GitHostError(`The folder's repository points at objects stored elsewhere (objects/info/${name}). Home will not push from it: copy the work into a fresh clone and try again.`);
   }
   let total = 0; let entries = 0;
   const walk = async (dir: string): Promise<void> => {
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
-      if (++entries > MAX_ENTRIES) throw new GitHostError("The workspace's repository holds too many files for Home to push. Start a new session from a clean clone and try again.");
-      if (entry.isSymbolicLink()) throw new GitHostError(`The workspace's repository contains a link (${path.relative(gitDir, full)}), which Home will not follow. Remove the link or start a new session from a clean clone, then try again.`);
+      if (++entries > MAX_ENTRIES) throw new GitHostError("The folder's repository holds too many files for Home to push. Start a new session from a clean clone and try again.");
+      if (entry.isSymbolicLink()) throw new GitHostError(`The folder's repository contains a link (${path.relative(gitDir, full)}), which Home will not follow. Remove the link or start a new session from a clean clone, then try again.`);
       if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile()) { total += (await fs.lstat(full)).size; if (total > limit) throw new GitHostError("The workspace's repository is larger than Home will push. Remove large files from the branch's history or start a new session, then try again."); }
+      else if (entry.isFile()) { total += (await fs.lstat(full)).size; if (total > limit) throw new GitHostError("The folder's repository is larger than Home will push. Remove large files from the branch's history or start a new session, then try again."); }
     }
   };
   await walk(gitDir);
@@ -219,7 +219,7 @@ export async function pushSessionBranch(input: PushInput): Promise<void> {
   const url = resolveRemote(input.credential, input.remote ?? { owner: input.owner, repo: input.repo });
   const git = path.join(input.workspace, ".git");
   const info = await fs.lstat(git).catch(() => null);
-  if (!info || !info.isDirectory()) throw new GitHostError("This workspace has no repository Home can push from. Start a new session from a repository and try again.");
+  if (!info || !info.isDirectory()) throw new GitHostError("This folder has no repository Home can push from. Start a new session from a repository and try again.");
   const file = allowFileForTests;
   await inspectWorkspaceGit(git);
   const copy = await fs.mkdtemp(path.join(os.tmpdir(), "maipai-push-"));
@@ -255,14 +255,14 @@ async function copyWorkingFiles(from: string, to: string): Promise<void> {
   const walk = async (rel: string): Promise<void> => {
     for (const entry of await fs.readdir(path.join(from, rel), { withFileTypes: true })) {
       if (SKIP_DIRS.has(entry.name) || entry.isSymbolicLink()) continue;
-      if (++entries > COPY_MAX_ENTRIES) throw new GitHostError("The workspace holds too many files for Home to compare. Remove generated files and try again.");
+      if (++entries > COPY_MAX_ENTRIES) throw new GitHostError("The folder holds too many files for Home to compare. Remove generated files and try again.");
       const at = path.join(rel, entry.name);
       if (entry.isDirectory()) { await makeDirAsync(path.join(to, at), { recursive: true }); await walk(at); continue; }
       if (!entry.isFile()) continue;
       const info = await fs.lstat(path.join(from, at));
       if (info.size > COPY_MAX_FILE) continue;
       total += info.size;
-      if (total > COPY_MAX_TOTAL) throw new GitHostError("The workspace is larger than Home will compare. Remove generated files and try again.");
+      if (total > COPY_MAX_TOTAL) throw new GitHostError("The folder is larger than Home will compare. Remove generated files and try again.");
       await fs.copyFile(path.join(from, at), path.join(to, at));
     }
   };
