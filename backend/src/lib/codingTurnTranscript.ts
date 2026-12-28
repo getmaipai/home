@@ -10,6 +10,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { codingReadFromPartsCounts, readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { listCodingMessages, type CodingMessageWire } from "@/lib/codingTranscript";
+import { agentVisibleThread } from "@/lib/codingBoundary";
 import { partsFirstOn } from "@/lib/codingPartsFirst";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
@@ -59,5 +60,5 @@ export function readCodingTranscriptForTurn(personId: string, sessionId: string)
 export function compactionContextOf(transcript: CodingMessageWire[]): string {
   const compaction = transcript.findLast((m) => m.parts.some((p) => p.type === "compaction"));
   const marker = compaction?.parts.find((p) => p.type === "compaction");
-  return marker?.type === "compaction" ? `${marker.text}\n\n${transcript.filter((m) => m.seq >= marker.keep_from_seq && m.seq < compaction!.seq).map((m) => `${m.role}: ${m.parts.map((p) => p.type === "text" ? p.text : p.type === "tool" ? `[${p.tool}: ${p.summary}]` : "").filter(Boolean).join(" ")}`).join("\n\n")}\n\n` : "";
+  return marker?.type === "compaction" ? `${marker.text}\n\n${agentVisibleThread(transcript.filter((m) => m.seq >= marker.keep_from_seq && m.seq < compaction!.seq))}\n\n` : "";
 }

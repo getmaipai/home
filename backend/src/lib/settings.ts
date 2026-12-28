@@ -22,6 +22,7 @@ import { nextHlc, compareHlc, seedHlc } from "@/lib/hlc";
 import { isOwnerOrAdmin, canAccessPerson, getPersonRole } from "@/lib/access";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
+import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 import { NETWORK_ALLOWLIST_KEY, parseNetworkAllowlist } from "@/lib/codingNetworkAllowlist";
 import { safeSearchModeFor, safeSearchStrictness, type SafeSearchLevel } from "@/lib/safeSearch";
 import { ceilingOf } from "@/lib/filter/ceiling";
@@ -115,8 +116,13 @@ export function assertCanAccessScope(
   return { ok: false, status: 403, error: "only owner or admin may access device settings" };
 }
 
+/** True when the stored, undeleted person has the child or teen role. */
+function isChildOrTeenPerson(personId: string): boolean {
+  const role = db.select({ role: people.role }).from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get()?.role ?? "";
+  return isChildBand(role) || isTeenBand(role);
+}
 function assertCanAccessWakewordDeviceSetting(actor: PersonRow): SettingsOpResult<true> {
-  if (isOwnerOrAdmin(actor) || actor.role === "adult") return { ok: true, value: true };
+  if (isOwnerOrAdmin(actor) || isAdultBand(actor.role)) return { ok: true, value: true };
   return { ok: false, status: 403, error: "only a household adult may access the wakeword setting" };
 }
 
@@ -157,7 +163,7 @@ function assertMinorMayNotSwitchOnMail(personId: string, key: string, value: unk
   const target = db.select().from(people).where(and(eq(people.id, personId), isNull(people.deletedAt))).get();
   if (!target) return { ok: true, value: true };
   const band = speakerAgeBand(target as PersonRow, new Date());
-  if (band !== "child" && band !== "teen") return { ok: true, value: true };
+  if (!isChildBand(band) && !isTeenBand(band)) return { ok: true, value: true };
   if (key === "mail.reply_alerts" && getSettingValueForPerson(personId, "access.reply_alerts") === true) return { ok: true, value: true };
   const what = key === "mail.reply_alerts" ? "Reply alerts" : "The morning note";
   return { ok: false, status: 403, error: `${what} read mail and are only for adults. A grown-up in the household can allow it in Settings, People, if the household allows it.` };
@@ -413,10 +419,10 @@ export function resolveForResponse(
   const viewer = context?.viewer ?? subject;
   let value = rawValue;
   if (keyDef.key === CODING_LEGACY_REDIRECT_KEY) value = normalizeCodeRedirect(rawValue); // CODE-08 step 7: a stored boolean from the older key reads as its mode
-  if (keyDef.scope === "person" && subject && source === "default" && band === "child"
+  if (keyDef.scope === "person" && subject && source === "default" && isChildBand(band)
     && (keyDef.key === "chat.photo_uploads" || keyDef.key === "reference.images")) value = false;
   // NAT-07b: off by default for a teen, and never for a child (conversationOpening gates the child whatever is stored).
-  if (keyDef.scope === "person" && subject && source === "default" && band !== "adult" && keyDef.key === "chat.pick_up_threads") value = false;
+  if (keyDef.scope === "person" && subject && source === "default" && !isAdultBand(band) && keyDef.key === "chat.pick_up_threads") value = false;
   const descriptionValue = keyDef.secret ? null : value;
   const description = describeSetting(
     { ...keyDef, copy: keyDef.copy ?? { does: keyDef.label } },
@@ -428,7 +434,7 @@ export function resolveForResponse(
       effective: descriptionValue,
       adminName: context && "adminName" in context
         ? context.adminName ?? undefined
-        : subject && viewer?.id === subject.id && (band === "child" || band === "teen") && keyDef.scope === "person"
+        : subject && viewer?.id === subject.id && (isChildBand(band) || isTeenBand(band)) && keyDef.scope === "person"
           ? calledAdminForOwnSettings(viewer!) ?? householdAdminName()
           : viewer && viewer.id !== subject?.id ? viewer.displayName : householdAdminName(),
       personName: subject?.displayName,
@@ -439,7 +445,7 @@ export function resolveForResponse(
   const base = { key: keyDef.key, source, label: keyDef.label, help: keyDef.help, level: keyDef.level, secret: keyDef.secret, ...description };
   // A minor sees the terminal switch as held by a guardian: shown, not changeable (the write is refused for them anyway).
   // Everyone sees what the gate sees: a minor's switch is on only by a guardian's own write. A stored ON nobody guardian wrote reads off, with the reason.
-  if (GUARDIAN_STAMPED_KEYS.has(keyDef.key) && subject && (band !== "adult" || keyDef.key === TEEN_BRIEF_KEY)) {
+  if (GUARDIAN_STAMPED_KEYS.has(keyDef.key) && subject && (!isAdultBand(band) || keyDef.key === TEEN_BRIEF_KEY)) {
     const effective = value === true && (keyDef.key === TEEN_BRIEF_KEY ? teenBriefOn(subject.id) : guardianTerminalOn(subject.id));
     const stale = value === true && !effective;
     return { ...base, value: effective, ...(stale ? { reason: "Off until a guardian turns it on." } : {}), ...(viewer && !isOwnerOrAdmin(viewer) ? { locked: true } : {}) };
@@ -463,7 +469,7 @@ function householdAdminName(): string | undefined {
 
 function responseContext(viewer: PersonRow, subject: PersonRow, scopeKind: ParsedScope["kind"]) {
   const band = speakerAgeBand(subject, new Date());
-  const adminName = scopeKind === "person" && viewer.id === subject.id && (band === "child" || band === "teen")
+  const adminName = scopeKind === "person" && viewer.id === subject.id && (isChildBand(band) || isTeenBand(band))
     ? calledAdminForOwnSettings(viewer) ?? householdAdminName()
     : viewer.id !== subject.id ? viewer.displayName : householdAdminName();
   return { viewer, subject, adminName };
@@ -510,7 +516,7 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
   const companionsOnly = onlyKey === COMPANIONS_ALLOWED_KEY;
   const terminalOnly = onlyKey === "coding.person.terminal";
   if (onlyKey && !companionsOnly && !terminalOnly && !PLAIN_KEY_FILTERS.has(onlyKey)) return { ok: false, status: 400, error: `unsupported settings key filter: ${onlyKey}` };
-  const adultWakewordRead = parsed.kind === "device" && actor.role === "adult"
+  const adultWakewordRead = parsed.kind === "device" && isAdultBand(actor.role)
     && getRegistry().some((keyDef) => keyDef.key === WAKEWORD_SETTING_KEY);
   const auth = companionsOnly
     ? (isOwnerOrAdmin(actor) && (parsed.kind !== "person" || getPersonRole(parsed.id!) !== undefined)
@@ -519,7 +525,7 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
     : adultWakewordRead
     ? assertCanAccessWakewordDeviceSetting(actor)
     // The terminal switch of a child or teen is the guardian's to set, so the one switch (and nothing else of a teen's private scope) is readable by an owner or admin, for the access page.
-    : terminalOnly && parsed.kind === "person" && isOwnerOrAdmin(actor) && ["child", "teen"].includes(db.select({ role: people.role }).from(people).where(and(eq(people.id, parsed.id!), isNull(people.deletedAt))).get()?.role ?? "")
+    : terminalOnly && parsed.kind === "person" && isOwnerOrAdmin(actor) && isChildOrTeenPerson(parsed.id!)
     ? { ok: true as const, value: true as const }
     : assertCanAccessScope(actor, parsed, "read");
   if (!auth.ok) return auth;
@@ -766,7 +772,7 @@ function assertCanSetMediaProtection(actor: PersonRow, targetPersonId: string): 
   const target = db.select().from(people).where(and(eq(people.id, targetPersonId), isNull(people.deletedAt))).get();
   if (!target) return { ok: false, status: 403, error: "That person was not found. Open People and pick them again." };
   if (isOwnerOrAdmin(actor)) return assertOwnerAdminLadder(actor, targetPersonId, "You cannot change these media controls. Ask the person who manages Home.");
-  if (actor.id === targetPersonId && speakerAgeBand(actor, new Date()) === "adult" && actor.role !== "guest") return { ok: true, value: true };
+  if (actor.id === targetPersonId && speakerAgeBand(actor, new Date()) === "adult" && !isGuestRole(actor.role)) return { ok: true, value: true };
   return { ok: false, status: 403, error: "An owner or admin sets this." };
 }
 

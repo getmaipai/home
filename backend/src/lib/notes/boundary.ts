@@ -4,6 +4,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { memoryRecords } from "@/db/schema";
+import { isAdultBand } from "@/lib/audience";
 import { nextHlc } from "@/lib/hlc";
 import { originalSourceOf, promotedNoteExists, promotedNoteIdOf, promotedSource } from "@/lib/memoryVoice";
 import { invalidateSentUserMessages } from "@/lib/sentUserMessages";
@@ -74,7 +75,7 @@ export interface NoteRecallOptions {
 /** True when this turn withholds notes: exactly when it withholds memories (an unidentified speaker, a memory-off robot, the
  * withhold-sensitive gate, a robot surface, a failed scene gate, a voice that does not match) and on any band but adult. */
 export function notesWithheld(opts: NoteRecallOptions): boolean {
-  return opts.anonymous || opts.memoryOff || opts.ageBand !== "adult" || opts.withholdSensitive === true || opts.surface === "robot" || opts.sceneGate === false || opts.voiceMatchDisagreed === true;
+  return opts.anonymous || opts.memoryOff || !isAdultBand(opts.ageBand) || opts.withholdSensitive === true || opts.surface === "robot" || opts.sceneGate === false || opts.voiceMatchDisagreed === true;
 }
 
 /** The turn's one recall seam asks for these beside the recalled memories: the top matching notes the person may read, each a

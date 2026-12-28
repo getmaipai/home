@@ -1,3 +1,4 @@
+import { FULL_ACCESS_WARNING, fullAccessOffered } from "@/lib/codingFullAccess";
 import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNetworkReading } from "@/lib/codingNetworkAllowlist";
 import { sandboxNetworkReply } from "@/lib/codingSandbox";
 import { sandboxRuntimeCached } from "@/lib/codeReady";
@@ -19,9 +20,13 @@ import {
 } from "@/lib/codingSessions";
 import { workspaceConversationForSession } from "@/lib/codeWorkspaceConversations";
 import { computerOfEnvironment } from "@/lib/codingComputers";
+import { contextMeterOf, outsideNoticeFor } from "@/lib/codingOutside";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
+import { addMediaToProject, sendToAgent } from "@/lib/codingRouting";
+import { AttachmentList, attachmentNoticeFor, prepareAttachments } from "@/lib/codingAttachments";
+import { withLocalAttachments } from "@/lib/codingLocalTurnAttach";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, turnWaitInfo, undoToCheckpoint, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
@@ -42,6 +47,7 @@ import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { codingNotice } from "@/lib/failureCopy";
 import { notVerified } from "@/lib/codingLedger";
+import { childrenOf, listHelperSummaries } from "@/lib/codingChildren";
 import type { PersonRow } from "@/types";
 
 export const codingSessionsRoutes = apiRouter();
@@ -76,16 +82,24 @@ async function view(person: PersonRow, id: string) {
   const computer = computerOfEnvironment(session.environment_id);
   const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubComputerLabel(), branch: await workspaceBranch(person.id, id) };
   const row = getSessionRow(person.id, id)!;
-  return { runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
+  return { outside_notice: outsideNoticeFor(row.worker), context_meter: contextMeterOf(id), runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn), reason: turnWaitInfo(person, turn)?.kind ?? null } : null, requests: pendingRequestsFor(person.id, id), children: childrenOf(person, id), helpers: listHelperSummaries(person, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
 }
 const ViewSchema = z.object({
+  /** P2-T3: the disclosure for an outside agent (prompts and workspace text go to that provider); null for the local coder. */
+  outside_notice: z.string().nullable(),
+  /** The adapter's last context-window reading ({used, size} in tokens); null when it reported none. */
+  context_meter: z.object({ used: z.number(), size: z.number() }).nullable(),
   session: CodingSessionListed.extend({ ledger: z.object({ entries: z.array(z.object({ n: z.number(), verb: z.enum(["measure", "fix", "verify", "note"]), text: z.string(), evidence: z.string().optional(), fixes: z.array(z.number()).optional() })) }), not_verified: z.array(z.object({ n: z.number(), text: z.string(), reason: z.string() })),
     /** The unattended run's recent test cycles, oldest first (empty for any other mode). */
     unattended_cycles: z.array(z.object({ passed: z.boolean(), reason: z.string().optional() })) }),
   /** CODE-NOTIFY-01: the one composer line while the coding engine cannot take a message (null when it can). */
   coding_notice: z.string().nullable(),
-  waiting: z.object({ turn_id: z.string(), line: z.string().nullable() }).nullable(),
-  requests: z.array(z.object({ request_id: z.string(), effect: z.string() })),
+  /** `reason` says what holds a queued turn: the home cap or the person's own cap on outside agents or on the local coder, or the local coding model. Null when it is not waiting. */
+  waiting: z.object({ turn_id: z.string(), line: z.string().nullable(), reason: z.enum(["household_external_cap", "person_external_cap", "household_cap", "person_cap", "local_tier", "queue"]).nullable() }).nullable(),
+  requests: z.array(z.object({ request_id: z.string(), effect: z.string(), /** P2-T8: set when the ask came from one of this session's children; answer it here. */ child_session_id: z.string().optional() })),
+  /** P2-T8: this session's live sub-sessions, with their own state and tokens, and its worker's own helpers as summary rows. */
+  children: z.array(z.object({ session_id: z.string(), title: z.string(), worker: z.enum(["local", "claude-code", "codex", "claude-api"]), kind: z.enum(["delegate", "helper", "review"]), state: z.string(), usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }), created_at: z.string(), last_activity_at: z.string() })),
+  helpers: z.array(z.object({ helper_id: z.string(), name: z.string(), task: z.string().nullable(), state: z.enum(["running", "done", "failed", "cancelled"]), summary: z.string().nullable(), child_session_id: z.string().nullable(), started_at: z.string(), ended_at: z.string().nullable() })),
   queued_messages: z.array(z.string()),
   /** The waiting messages with the person's own words, in queue order. */
   queued: z.array(z.object({ id: z.string(), text: z.string() })),
@@ -161,6 +175,8 @@ codingSessionsRoutes.openapi(modesR, async (c) => {
     { id: "auto_edit", description: "Edits files and runs commands in this workspace by itself.", needs_second_yes: true, warning },
     { id: "unattended", description: "Works through small steps alone and stops when tests keep failing.", needs_second_yes: true, warning },
     { id: "measure_first", description: "Measures the problem first, fixes it, then checks each fix with proof.", needs_second_yes: false },
+    // Hidden, not greyed, until an admin allows it and the folder fence is passing on this computer; only for the adult's own Claude Code or Codex sessions.
+    ...(fullAccessOffered(person) ? [{ id: "full_access", description: "Claude Code or Codex works in this session's folder without asking each time. It cannot leave the folder.", needs_second_yes: true, warning: FULL_ACCESS_WARNING }] : []),
   ] }, 200);
 });
 
@@ -236,11 +252,11 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
 
 const modeR = createRoute({
   method: "put", path: "/{id}/mode", tags: ["Code"], summary: "Switch the session's permission mode; it applies at the next message", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit", "measure_first"]), confirm: z.literal("allow").optional() }).strict() } } } },
-  responses: { 200: { content: { "application/json": { schema: CodingSessionListed } }, description: "The session with its new mode." }, ...errorResponses(errors) },
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ mode: z.enum(["plan", "ask", "auto_edit", "measure_first", "full_access"]), confirm: z.literal("allow").optional() }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: CodingSessionListed.extend({ mode_warning: z.string().optional() }) } }, description: "The session with its new mode. A switch to Full access also carries `mode_warning`, the one line to show." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(modeR, (c) => {
-  try { return c.json(setSessionMode(c.get("person"), c.req.valid("param").id, c.req.valid("json").mode, c.req.valid("json").confirm), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { const body = c.req.valid("json"); const done = setSessionMode(c.get("person"), c.req.valid("param").id, body.mode, body.confirm); return c.json(body.mode === "full_access" ? { ...done, mode_warning: FULL_ACCESS_WARNING } : done, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const tierR = createRoute({
@@ -307,14 +323,42 @@ codingSessionsRoutes.openapi(resumeR, (c) => {
 
 const messageR = createRoute({
   method: "post", path: "/{id}/messages", tags: ["Code"], summary: "Send a message: it starts a turn, or joins the message queue while the agent works", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ text: z.string().min(1).max(200_000) }).strict() } } } },
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ text: z.string().min(1).max(200_000), /** Objects (a picture or a file, for every worker) or, for the local coder, the names of files already uploaded into the session folder. */ attachments: z.union([AttachmentList, z.array(z.string().max(200)).max(10)]).optional() }).strict() } } } },
   responses: {
-    202: { content: { "application/json": { schema: z.object({ turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "A turn started or queued, or the message waits in the session's queue." },
+    202: { content: { "application/json": { schema: z.object({ turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional(), /** Present when attachments came with the message and the agent is an outside one: who receives them. */ attachment_notice: z.string().nullable().optional() }) } }, description: "A turn started or queued, or the message waits in the session's queue." },
     ...errorResponses(errors),
   },
 });
-codingSessionsRoutes.openapi(messageR, (c) => {
-  try { return c.json(sendMessage(c.get("person"), c.req.valid("param").id, c.req.valid("json").text), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+codingSessionsRoutes.openapi(messageR, async (c) => {
+  try {
+    const person = c.get("person"); const id = c.req.valid("param").id; const body = c.req.valid("json");
+    const names = body.attachments?.length && typeof body.attachments[0] === "string" ? (body.attachments as string[]) : null;
+    if (names) return c.json(sendMessage(person, id, await withLocalAttachments(person, id, body.text, names)), 202);
+    const attachments = body.attachments?.length ? prepareAttachments(person, id, body.attachments as Parameters<typeof prepareAttachments>[2]) : undefined;
+    const sent = sendMessage(person, id, body.text, attachments);
+    return c.json(attachments ? { ...sent, attachment_notice: attachmentNoticeFor(getSessionRow(person.id, id)?.worker) } : sent, 202);
+  } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+// P2-T9: the person's own pick on a companion answer. The server reads the text from the thread; the client only names the message.
+const sendToAgentR = createRoute({
+  method: "post", path: "/{id}/send-to-agent", tags: ["Code"], summary: "Send one companion answer to the agent, labeled (the only way companion words reach it)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ message_id: z.string().min(1).max(64), part_index: z.number().int().min(0).max(200).optional() }).strict() } } } },
+  responses: {
+    202: { content: { "application/json": { schema: z.object({ turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "A turn started or queued, or the text waits in the session's queue." },
+    ...errorResponses(errors),
+  },
+});
+codingSessionsRoutes.openapi(sendToAgentR, (c) => {
+  try { return c.json(sendToAgent(c.get("person"), c.req.valid("param").id, c.req.valid("json")), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const addToProjectR = createRoute({
+  method: "post", path: "/{id}/add-to-project", tags: ["Code"], summary: "Copy one companion picture into the session workspace (only on this action)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ message_id: z.string().min(1).max(64), part_index: z.number().int().min(0).max(200) }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ path: z.string() }) } }, description: "The project-relative path of the copied file." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(addToProjectR, async (c) => {
+  try { return c.json(await addMediaToProject(c.get("person"), c.req.valid("param").id, c.req.valid("json")), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const transcriptR = createRoute({

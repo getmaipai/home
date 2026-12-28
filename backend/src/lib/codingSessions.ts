@@ -2,6 +2,7 @@
 // spec `coding-session`. Its `tier` is the person's stored wish: it survives a restart, and every turn clamps it again and writes the corrected value
 // back (`correctStoredTier`). `model_id` is provenance written from the agent's reply, never a choice, and Home never maps a tier to a model (rule E).
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
+import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
@@ -27,18 +28,22 @@ import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
 import { toolAudit } from "@/db/schema";
 import { recordToolAudit } from "@/lib/toolAudit";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
+import { FULL_ACCESS_ADULT_LINE, fullAccessRefusal } from "@/lib/codingFullAccess";
+import { childAggregates, type ChildAggregate } from "@/lib/codingChildLinks";
 
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
 export const CodingSessionListed = CodingSession.extend({
-  mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]),
+  mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]),
   state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]),
   tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable(),
   /** The session that started this one, or null for a top-level session. */
   parent_session_id: z.string().nullable(),
   /** Which agent runs it: local, codex, claude_code or claude_helper. */
   agent_kind: z.enum(["local", "codex", "claude_code", "claude_helper"]),
+  /** P2-T8: this session's own tokens plus its children's (a child has none of its own children, so it equals `usage`). `usage` itself is never changed by a child. */
+  usage_with_children: z.object({ input_tokens: z.number(), output_tokens: z.number() }),
   /** When the owner pinned it, or null. Pinned sessions lead the list, newest pin first. */
   pinned_at: z.string().nullable(),
   /** When the owner archived it, or null. Archived sessions stay out of the default list. */
@@ -49,14 +54,18 @@ export const CodingSessionListed = CodingSession.extend({
   failure: z.string().nullable(),
   /** W2-H: why the session waits on the owner, set while it reads needs_you: the question's own text, else the plain line for the held effect. Owner view only (rule 6a). */
   waiting_reason: z.string().nullable(),
+  /** P2-T3 gap D: the account the agent signs in with was signed out partway through; the screen says "reconnect your account" (not a generic failure). Clears after a good turn. */
+  needs_reconnect: z.boolean(),
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
   reviews_waiting: z.number(),
 });
-const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
+const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
 
 /** How long a deleted session stays recoverable (a guess, see the slice notes: the design names a trash window but no length). */
+/** The reasoning-effort levels the spec session view names (coding-session.effort); a stored effort outside them is not shown there. */
+const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
 export const TRASH_DAYS = 30;
 
 export class CodingSessionError extends Error {
@@ -71,6 +80,11 @@ export const CreateCodingSessionInput = z.object({
   /** The folder name on a paired computer. Never a path. */
   folder: z.string().max(100).optional(),
   mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first"]).default("ask"),
+  /** Who does the work; absent means the local coder. Fixed for the life of the session. */
+  worker: z.enum(["local", "claude-code", "codex", "claude-api"]).optional(),
+  /** The model and effort the person picked for an outside worker; absent keeps the program's own default. */
+  model_id: z.string().max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*$/).optional(),
+  effort: z.string().max(60).regex(/^[A-Za-z0-9_-]+$/).optional(),
   /** Absent means the tier the person used last in Code (design 3.2), clamped to what they may run now. */
   tier: z.enum(["standard", "boost", "max"]).optional(),
   network: CodingSession.shape.network.default({ policy: "none", hosts: [] }),
@@ -164,28 +178,41 @@ export function codeRowLines(rows: Row[]): Map<string, { failure: string | null;
   return out;
 }
 
-/** Phase 1 demo only: a sub-session's parent and its agent kind ride in two extra keys of the session's `ledger` JSON (no column yet; the real parent record goes spec first, then hub). A real session has neither key, so it reads as top level and local. */
+/** A session's parent link and agent kind. The real columns win (P2-T8); a Phase 1 demo row that still carries them only in two keys of its `ledger` JSON reads from there, so it keeps its card. */
 const AGENT_KINDS = ["local", "codex", "claude_code", "claude_helper"] as const;
-function subSessionOf(ledger: unknown): { parent_session_id: string | null; agent_kind: (typeof AGENT_KINDS)[number] } {
-  const l = (ledger ?? {}) as { parent_session_id?: unknown; agent_kind?: unknown };
-  return { parent_session_id: typeof l.parent_session_id === "string" ? l.parent_session_id : null, agent_kind: AGENT_KINDS.find((k) => k === l.agent_kind) ?? "local" };
+const SESSION_ID = /^csess-[a-z0-9]{6,}$/;
+function subSessionOf(row: Pick<Row, "ledger" | "worker" | "parentSessionId" | "parentKind">): { parent_session_id: string | null; agent_kind: (typeof AGENT_KINDS)[number]; parent: { session_id: string; kind: "delegate" | "helper" | "review" } | null } {
+  const l = (row.ledger ?? {}) as { parent_session_id?: unknown; agent_kind?: unknown };
+  const seeded = AGENT_KINDS.find((k) => k === l.agent_kind);
+  const parentId = row.parentSessionId ?? (typeof l.parent_session_id === "string" ? l.parent_session_id : null);
+  const kind = row.parentKind ?? (seeded === "claude_helper" ? "helper" : "delegate");
+  const agent_kind = row.worker === "codex" ? "codex" : row.worker === "claude-code" ? (kind === "helper" ? "claude_helper" : "claude_code") : row.worker ? "local" : seeded ?? "local";
+  return { parent_session_id: parentId, agent_kind, parent: parentId && SESSION_ID.test(parentId) ? { session_id: parentId, kind } : null };
 }
 
 const KNOWN_STATES: readonly string[] = ["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"];
 
 /** A stored row whose state is not one the app knows (an old or hand-edited row) is shown as a quiet archived row, so one bad row never fails a list. */
-function wire(stored: Row, ctx?: ListReadContext): CodingSessionWire {
-  const row: Row = KNOWN_STATES.includes(stored.state) ? stored : { ...stored, state: "archived" };
+/** A session whose live child waits on the person reads needs_you itself (derived, never stored), so the parent row asks for them too. A settled or stopped parent keeps its own state. */
+const ASKED_THROUGH: readonly string[] = ["idle", "working", "queued", "starting"];
+function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, ChildAggregate>): CodingSessionWire {
+  const kids = (aggregates ?? childAggregates(stored.personId, [stored.id])).get(stored.id);
+  const known: Row = KNOWN_STATES.includes(stored.state) ? stored : { ...stored, state: "archived" };
+  const row: Row = kids?.asking && ASKED_THROUGH.includes(known.state) ? { ...known, state: "needs_you" } : known;
+  const link = subSessionOf(row);
   const spec = CodingSessionHomeWire.parse({
-    id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier,
-    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
+    id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier, ...(row.worker ? { worker: row.worker } : {}), ...(row.workerModel && /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/.test(row.workerModel) ? { model: row.workerModel } : {}), ...(row.effort && (EFFORT_LEVELS as readonly string[]).includes(row.effort) ? { effort: row.effort as (typeof EFFORT_LEVELS)[number] } : {}),
+    ...(link.parent ? { parent: link.parent } : {}),
+    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
     created_at: row.createdAt, last_activity_at: row.lastActivityAt, ...(row.deletedAt ? { deleted_at: row.deletedAt, trash_until: row.trashUntil } : {}),
     provenance: row.provenance, hlc: row.hlc,
   });
   // Only a failed or quiet session can hold a kept failure: the newest message is its stopped card (rule 6a: the sentence comes from the stored code).
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
-  const found = row.state === "failed" || row.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
-  return { ...spec, ...subSessionOf(row.ledger), pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
+  const found = known.state === "failed" || known.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
+  const linked = { parent_session_id: link.parent_session_id, agent_kind: link.agent_kind };
+  const usage_with_children = { input_tokens: row.usage.input_tokens + (kids?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (kids?.output_tokens ?? 0) };
+  return { ...spec, ...linked, needs_reconnect: found?.code === "outside_login", usage_with_children, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx) ?? (kids?.asking && row !== known ? "A helper is waiting for you." : null), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */
@@ -193,6 +220,17 @@ export interface CodingSessionAdminWire { id: string; person_id: string; state: 
 
 export function getSessionRow(personId: string, id: string): Row | null {
   return db.select().from(codingSessions).where(and(eq(codingSessions.id, id), eq(codingSessions.personId, personId), isNull(codingSessions.deletedAt))).get() ?? null;
+}
+/** The model and effort chosen for a session (null: the program's own default). Read at every turn. */
+export function workerChoiceOf(sessionId: string): { model_id: string | null; effort: string | null } {
+  const row = db.select({ workerModel: codingSessions.workerModel, effort: codingSessions.effort }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
+  return { model_id: row?.workerModel ?? null, effort: row?.effort ?? null };
+}
+/** Changes the choice of one of the person's own outside sessions; applies from the next message. */
+export function setWorkerChoice(personId: string, id: string, choice: { model_id?: string | null; effort?: string | null }): boolean {
+  const row = getSessionRow(personId, id); if (!row || !row.worker || row.worker === "local") return false;
+  db.update(codingSessions).set({ ...("model_id" in choice ? { workerModel: choice.model_id ?? null } : {}), ...("effort" in choice ? { effort: choice.effort ?? null } : {}), updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
+  return true;
 }
 const ownerOf = (personId: string): PersonRow | undefined => db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
 
@@ -221,12 +259,20 @@ export function offeredCodingTiers(person: PersonRow): { tiers: Tier[]; last: Ti
   return { tiers: tiers.length ? [...tiers] : ["standard"], last };
 }
 
-export function createCodingSession(person: PersonRow, input: z.input<typeof CreateCodingSessionInput>): CodingSessionWire {
+/** `opts.parent` makes the new session a child of one of the person's own sessions. Only lib/codingChildren.ts passes it, after its own checks (depth, cap, who may start whom). */
+export function createCodingSession(person: PersonRow, input: z.input<typeof CreateCodingSessionInput>, opts: { parent?: { session_id: string; kind: "delegate" | "helper" | "review" } } = {}): CodingSessionWire {
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   const parsed = CreateCodingSessionInput.safeParse(input);
   if (!parsed.success) throw new CodingSessionError("bad_input", "The session details are invalid. Give it a title, a repository choice and an environment, then try again.");
   const body = parsed.data;
+  // Architect condition: an outside agent is for adults. A child or teen never starts a session on one, whatever the client sent.
+  if (body.worker && body.worker !== "local" && !isOutsideAgentAudience(person)) throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
+  // P2 admin: only a worker an admin turned on for this person, and never a mode above the person's ceiling.
+  const policyLine = body.worker && body.worker !== "local" ? outsidePolicyRefusal(person.id, body.worker, body.mode) : null;
+  if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
+  if (body.worker && body.worker !== "local" && body.worker !== "claude-api" && !outsideCredentialReady(person.id, body.worker)) throw new CodingSessionError("not_allowed", outsideSetupLine(body.worker));
+  if (body.worker === "claude-api") throw new CodingSessionError("not_allowed", "The Claude API agent is not available on this home yet. Pick the local coder, Claude Code or Codex.");
   // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
   if (body.repo.kind === "hub_folder" && !parseStoredRepoPath(body.repo.path)) {
     throw new CodingSessionError("bad_input", "That folder path is not valid. Pick a folder inside your projects folder, then start the session again.");
@@ -244,6 +290,8 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const environmentId = body.environment_id.startsWith("computer:") ? `cenv-${body.environment_id.slice("computer:".length)}` : body.environment_id;
   let computerFolder: string | null = null;
   if (body.environment_id.startsWith("computer:") || computerOfEnvironment(environmentId)) {
+    // An outside agent runs on this home with its own folder; a paired computer runs its own agent, so the two never mix under one label.
+    if (body.worker && body.worker !== "local") throw new CodingSessionError("bad_input", "Claude Code and Codex run on this home, not on a paired computer. Pick this home as the place, or use the local coder on the computer.");
     // Only a computer an admin gave this person, and only a folder of that grant the computer reports right now.
     const computer = listOwnComputers(person.id).find((c) => `cenv-${c.id}` === environmentId);
     if (!computer) throw new CodingSessionError("bad_input", "You have no access to that computer. Ask an admin to give it to you, then start the session again.");
@@ -256,7 +304,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
   const at = new Date().toISOString();
   const row = db.insert(codingSessions).values({
-    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, mode: body.mode, ledger: { entries: [] }, state: "idle", tier,
+    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, ...(body.worker && body.worker !== "local" ? { worker: body.worker } : {}), ...(opts.parent ? { parentSessionId: opts.parent.session_id, parentKind: opts.parent.kind } : {}), ...(body.worker && body.worker !== "local" && body.model_id ? { workerModel: body.model_id } : {}), ...(body.worker && body.worker !== "local" && body.effort ? { effort: body.effort } : {}), mode: body.mode, ledger: { entries: [] }, state: "idle", tier,
     network: body.network, mounts: body.mounts ?? null, usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 },
     createdAt: at, lastActivityAt: at, lastOpenedAt: at, provenance: "Started in the Code app", hlc: nextHlc(), updatedAt: at,
   }).returning().get();
@@ -271,7 +319,8 @@ export function listCodingSessions(person: Pick<PersonRow, "id">): CodingSession
   const wanted = rows.filter((r) => r.state === "needs_you" || r.state === "failed" || r.state === "idle").map((r) => r.id);
   // Flag off: no context at all, the list runs the old per-session statements exactly (no batch message load, no transcripts held in memory).
   const ctx = readFromPartsPeek() ? listReadContext(person.id, rows.map((r) => r.id), wanted, () => ownerOf(person.id)) : undefined;
-  return rows.map((r) => wire(r, ctx));
+  const aggregates = childAggregates(person.id);
+  return rows.map((r) => wire(r, ctx, aggregates));
 }
 export function listCodingSessionsForAdmin(): CodingSessionAdminWire[] {
   return db.select().from(codingSessions).where(isNull(codingSessions.deletedAt)).all()
@@ -347,10 +396,20 @@ function requireEditsAllow(person: PersonRow, given: boolean): void {
 }
 
 /** The person switches the permission mode now; it applies at the next turn (the engine config is built per turn). */
-export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit" | "measure_first", confirm?: "allow"): CodingSessionWire {
+export function setSessionMode(person: PersonRow, id: string, mode: "plan" | "ask" | "auto_edit" | "measure_first" | "full_access", confirm?: "allow"): CodingSessionWire {
   requireCodingAccess(person);
   const row = getSessionRow(person.id, id);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  // P2 admin: raising an outside session above the person's ceiling is refused here too, not only at the next send.
+  const policyLine = row.worker && row.worker !== "local" ? outsidePolicyRefusal(person.id, row.worker as "claude-code" | "codex" | "claude-api", mode) : null;
+  if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
+  if (mode === "full_access") {
+    // The owner's own second yes, for this one session. Never a default, never kept for the next session.
+    if (confirm !== "allow") throw new CodingSessionError("not_allowed", "Full access needs your Allow first. Choose Allow to let it, or keep asking.");
+    const why = fullAccessRefusal(person, row.worker);
+    if (why) throw new CodingSessionError(why === FULL_ACCESS_ADULT_LINE ? "not_allowed" : "bad_input", why);
+    recordToolAudit({ personId: person.id, tool: "code", action: "mode:full_access", decision: "answered_yes", band: audienceBand(person) });
+  }
   if (mode === "auto_edit") {
     if (confirm !== "allow") throw new CodingSessionError("not_allowed", "Edits by itself needs your Allow first. Choose Allow to let it, or keep asking.");
     recordEditsAllow(person);

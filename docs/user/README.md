@@ -47,7 +47,7 @@ day the hub arrives; the rest are for when you need them.
 - [Coding setup](coding-mode.md): what an admin finishes once so people can use coding.
 - [Coding settings for admins](coding-settings.md): turn local coding on, choose who may use it and manage its parts.
 - [Coding keys](coding-keys.md): make a personal key and connect a coding tool.
-- [Use OpenCode with Home](opencode.md): the base URL, your key and the config block for the OpenCode terminal tool.
+- [Use Pi with Home](pi.md): the base URL, your key and the config block for the Pi terminal tool.
 - [Use another computer for the AI](engine-computer.md): pair a second computer to run the AI engines.
 - [Use the hosted browser](hosted-browser.md): watch the browser the engine runs, take over to sign in, hand it back.
 - [Keep copies on this device](keep-on-this-device.md): keep a video, song or audiobook on a device.

@@ -4,6 +4,7 @@
 // Safety, age gate, speaker and scene modules are protected: never inapplicable, never trimmed (RULES.md: age and surface gates outrank everything).
 // Anything not registered here is kept as before, so a block joins the budget by registering, never by editing the assembler.
 import type { ContextItem } from "./contract";
+import { isChildBand, isTeenBand } from "@/lib/audience";
 
 export type PromptSurface = "written" | "spoken";
 export type PromptBand = "child" | "teen" | "adult";
@@ -36,7 +37,7 @@ const NAMES_A_DATE_OR_TIME = /\b(?:tomorrow|yesterday|tonight|week|weekend|month
 
 export function promptIntentFor(context: readonly ContextItem[], utterance: string, plan: { age_band?: string }, signal: { primary_act?: string }, surface: PromptSurface): PromptIntent {
   const robot = context.some((item) => item.id.startsWith("robot-") || item.source === "camera");
-  const band: PromptBand = plan.age_band === "child" ? "child" : plan.age_band === "teen" ? "teen" : "adult";
+  const band: PromptBand = isChildBand(plan.age_band) ? "child" : isTeenBand(plan.age_band) ? "teen" : "adult";
   const text = utterance;
   return {
     surface, robot, band, act: signal.primary_act ?? "inform", text,

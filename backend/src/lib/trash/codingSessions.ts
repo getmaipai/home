@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { codingEvents, codingMessages, codingQueuedMessages, codingSessions, conversations } from "@/db/schema";
 import { erasePartsForSessions, messageIdsOfSessions } from "@/lib/codingTurnPartsErase";
 import { destroySandboxForPurge } from "@/lib/codingTurns";
+import { forgetSessionAttachments } from "@/lib/codingAttachmentStore";
 import { tombstoneConversation } from "@/lib/conversationHistory";
 import { deletionFollowsConversation } from "@/lib/codeDeletionFollows";
 import { codingWorkspace } from "@/lib/codingShare";
@@ -43,6 +44,7 @@ function removeWorkspaceFolder(personId: string | undefined, sessionId: string):
 /** Rule 12 step 10 purge order: the sandbox, then the chat that held the workspace, then messages, then the record. */
 function purge(id: string): void {
   const owner = db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, id)).get()?.personId;
+  forgetSessionAttachments(id); // what the person attached (waiting, held by Pause, kept for Retry) goes with the session
   void destroySandboxForPurge(id); // a sandbox that will not end is logged there
   if (deletionFollowsConversation()) {
     for (const chat of db.select({ id: conversations.id, status: conversations.status }).from(conversations).where(eq(conversations.codingSessionId, id)).all()) {

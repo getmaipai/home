@@ -9,7 +9,7 @@ import { backboneBlock, pickBackbone, readMoreSections, type Backbone } from "..
 import { ANSWER_WORDS, asksOnPin, fallbackPlan, stageTimeoutMs, analyse, clarifyingQuestion, briefBlock, pinClarifyingQuestion, researchQuestion, filterFindings, ledgerForAnalysis, partsFor, planDataWithin, replyBrief, shouldAsk, understand, type Brief, type ReplyCoverage } from "../researchPipeline";
 import { EVIDENCE_FLOOR_NOTES_WAIT_MS, evidenceThin, researchNoNewRound, NO_WEB_RESULTS_CLAUSE, MEMORY_QUERY_SKIPPED_NOTE, REPEAT_SKIPPED_NOTE, RESEARCH_ANSWER_CLAUSE, continuationInstruction, firstRoundNote, isRepeatQuery, isResearchStyle, markResearch, noteResearchText, researchEvidence, researchCutAt, researchPastCut, researchProgress, resultDigest, shortKeywordQuery, suggestedSearchesNote, writeQueries, writeQueriesChecked, type QueryWriter } from "../research";
 import { comparePrompt } from "@/lib/promptPrefix";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isAdultBand } from "@/lib/audience";
 import { EMPTY_LENGTH_RETRY_EXTRA_TOKENS } from "@/lib/reasoningReserve";
 // U2c, the `model` node (turn-machine-state-record-2026-09-22.md's
 // state table): one call, the fixed tool set from the budget, offered with
@@ -114,7 +114,7 @@ function settleFailedGate(gate: StreamGate | undefined, state?: TurnState, messa
   if (gate && gate.result().text.length > 0) {
     // THIN-DL-02: the person keeps what was written, and a plain closing
     // note says it stopped (never a retry once text was released).
-    if (state && !cancelled) gate.push(`\n\n${partialReplyNote(classifyGenerationFailure(message).kind, state.plan?.age_band !== "adult", engineComputerAwayFromHome())}`);
+    if (state && !cancelled) gate.push(`\n\n${partialReplyNote(classifyGenerationFailure(message).kind, !isAdultBand(state.plan?.age_band), engineComputerAwayFromHome())}`);
     gate.finish();
   } else gate?.reset();
 }
@@ -1050,7 +1050,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // Never a spoken turn (the context node sets neither for one).
   if (state.promptLimit === "carry_offer" || state.promptLimit === "too_big") {
     state.streamGate?.reset();
-    return { outcome: { ok: true }, output: { kind: "text", text: promptLimitLine(state.promptLimit, state.plan.age_band !== "adult"), thinking: false } };
+    return { outcome: { ok: true }, output: { kind: "text", text: promptLimitLine(state.promptLimit, !isAdultBand(state.plan.age_band)), thinking: false } };
   }
   // PHRASE-01 (dev.md "The written prompt on tier 1, decided"'s own
   // follow-up): a phrasing round is the model round that runs after at
@@ -1341,7 +1341,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     tools = stableToolOrder(state.budget.tools_offered)
       .map((id) => toolSpecFor(id, laneOfPerson(state.actor), state))
       .filter((t): t is ToolSpec => t !== null);
-    const connectorTools = await approvedConnectorTools(state.planBasis.band === "adult" && state.surface === "chat", state.turnId);
+    const connectorTools = await approvedConnectorTools(isAdultBand(state.planBasis.band) && state.surface === "chat", state.turnId);
     tools.push(...connectorTools.specs);
     tool_choice = "auto";
   }
@@ -1382,7 +1382,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     markResearch(state, `stage 2 plan end (sub-questions: ${plan.subQuestions.join(" | ")})`);
     state.researchPlan = plan;
     // RESEARCH-PLAN-CARD-01: a grown-up sees the plan (the sub-questions) as steps of the existing activity row before the searches run.
-    if (state.planBasis.band === "adult" && plan.subQuestions.length > 0) state.status?.emit({ type: "research_plan", steps: plan.subQuestions.slice(0, 6) });
+    if (isAdultBand(state.planBasis.band) && plan.subQuestions.length > 0) state.status?.emit({ type: "research_plan", steps: plan.subQuestions.slice(0, 6) });
     // RESEARCH-BACKBONE-01: choose the pinned article's sections while the searches run; the writing round waits for it only briefly.
     state.backbone = undefined;
     state.backbonePromise = pinned.anchor?.article

@@ -9,6 +9,7 @@ import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import { isReplyLanguage, replyLanguageName } from "@/lib/replyLanguages";
 import type { TurnSignal } from "@maipai/spec/gen/ts/turn-signal.js";
+import { isAdultBand } from "@/lib/audience";
 
 export { REPLY_LANGUAGES, replyLanguageName } from "@/lib/replyLanguages";
 
@@ -31,14 +32,14 @@ export function languageLineFor(locale: string | undefined, surfaceClass: Surfac
  * language the person writes in, while a translation asks for the named language whatever the message is written in.
  */
 export function replyLanguageLineFor(tag: string | undefined, surfaceClass: SurfaceClass | undefined, ageBand: TurnSignal["age_band"], kind: { bare?: boolean; background?: boolean; code?: boolean }): string {
-  if (!isReplyLanguage(tag) || ageBand !== "adult" || surfaceClass === "glance" || kind.bare || kind.background || kind.code) return "";
+  if (!isReplyLanguage(tag) || !isAdultBand(ageBand) || surfaceClass === "glance" || kind.bare || kind.background || kind.code) return "";
   const name = replyLanguageName(tag);
   return `Reply in ${name}. Write the whole reply in ${name}, whatever language the message is in.`;
 }
 
 /** HOME-12 translation mode held by the assistant tool: translate what the person says, say only the translation. Adults only; a child's or teen's prompt is unchanged. */
 export function translationLineFor(tag: string | undefined, surfaceClass: SurfaceClass | undefined, ageBand: TurnSignal["age_band"]): string {
-  if (!isReplyLanguage(tag) || ageBand !== "adult" || surfaceClass === "glance") return "";
+  if (!isReplyLanguage(tag) || !isAdultBand(ageBand) || surfaceClass === "glance") return "";
   const name = replyLanguageName(tag);
   return `Translation mode is on. Translate what the person says into ${name} and reply with only the translation, in ${name}, until they ask you to stop.`;
 }

@@ -459,6 +459,37 @@ function descendants(pid: number): number[] {
   return all;
 }
 
+/** KIWIX-LEAK-01: processes a test started inside a shard's temp folder (a kiwix-serve sidecar whose --library path lives there)
+ * are detached from the shard's process tree once their parent is killed, so killTree misses them and they outlive the run (38
+ * orphans, some 21 h old, 2026-12-26). Finds every process whose command line names `dir/` and SIGKILLs it. The folder comes from
+ * mkdtemp, so nothing outside this run can match; our own pid never does. */
+export function killProcessesUnder(dir: string): number {
+  let output: string;
+  try {
+    const res = Bun.spawnSync([sysTool("ps", "/bin", "/usr/bin"), "-A", "-ww", "-o", "pid=,command="]);
+    if (res.exitCode !== 0) return 0;
+    output = res.stdout.toString();
+  } catch {
+    return 0;
+  }
+  const needle = `${dir.replace(/\/+$/, "")}/`;
+  let killed = 0;
+  for (const line of output.split("\n")) {
+    const m = /^\s*(\d+)\s+(.*)$/.exec(line);
+    if (!m || !m[2]!.includes(needle)) continue;
+    const pid = Number(m[1]);
+    if (pid === process.pid) continue;
+    try { process.kill(pid, "SIGKILL"); killed += 1; } catch { /* already gone */ }
+  }
+  return killed;
+}
+
+/** Removes a scratch folder after stopping anything still running from inside it. */
+function cleanScratch(dir: string): void {
+  killProcessesUnder(dir);
+  rmSync(dir, { recursive: true, force: true });
+}
+
 function killTree(pid: number): void {
   for (const p of [...descendants(pid).reverse(), pid]) {
     try {
@@ -637,6 +668,7 @@ export async function run(opts: RunOptions): Promise<number> {
       clearInterval(sampler);
       shardPeakGb = Math.max(shardPeakGb, processTreeRssGb(proc.pid));
       maxObservedPeakGb = Math.max(maxObservedPeakGb, shardPeakGb);
+      killProcessesUnder(tmp);
       active.delete(shard);
       releaseSlot(slot);
     });
@@ -645,7 +677,7 @@ export async function run(opts: RunOptions): Promise<number> {
 
   const onSignal = () => {
     stopAll();
-    rmSync(scratch, { recursive: true, force: true });
+    cleanScratch(scratch);
     process.exit(130);
   };
   process.on("SIGINT", onSignal);
@@ -891,7 +923,7 @@ export async function run(opts: RunOptions): Promise<number> {
   // A real failure seen before the deferral still fails the run; otherwise a deferred run is neither a pass nor a failure.
   if (deferred && !firstFail) {
     console.log(`shard: deferred (memory): ${label}: ${deferred}; not a pass and not a failure of the code under test; run it again when the Mac has room`);
-    rmSync(scratch, { recursive: true, force: true });
+    cleanScratch(scratch);
     return DEFERRED_EXIT;
   }
   let code = 0;
@@ -940,7 +972,7 @@ export async function run(opts: RunOptions): Promise<number> {
       console.log(`shard: recorded ${files.length} timings for ${label} in ${timingsPath}`);
     }
   }
-  rmSync(scratch, { recursive: true, force: true });
+  cleanScratch(scratch);
   return code;
 }
 

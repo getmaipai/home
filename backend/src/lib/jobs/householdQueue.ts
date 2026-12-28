@@ -22,7 +22,7 @@ export interface QueueJob {
   createdAt: string | number;
   position?: number | null;
   estimateSeconds?: number | null;
-  riseReason?: "higher_class" | "other_person_first" | "requeued_memory" | "class" | "aging" | "fair_share" | "boost" | "profile_lowered" | "quiet_wait" | "cooldown_wait" | "heavy_slot" | "held_coding" | "aged_guard" | "fairness_wait" | "max_window" | "max_drain" | "tier_ask" | "tier_no_room" | "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions" | null;
+  riseReason?: "higher_class" | "other_person_first" | "requeued_memory" | "class" | "aging" | "fair_share" | "boost" | "profile_lowered" | "quiet_wait" | "cooldown_wait" | "heavy_slot" | "held_coding" | "aged_guard" | "fairness_wait" | "max_window" | "max_drain" | "tier_ask" | "tier_no_room" | "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions" | "coding.person.max_external_sessions" | null;
   category?: JobCategory;
   adminBoost?: number;
   /** The job can use otherwise idle room while the head waits. */
@@ -491,7 +491,9 @@ const isExternal = (entry: QueueStoreEntry): boolean => entry.job.runsOn === "ex
 const localEntries = (entries: QueueStoreEntry[]): QueueStoreEntry[] => entries.filter((entry) => !isExternal(entry));
 /** The external lane: a queued entry that offers `release` is under its own cap (the store checks it), so start it. */
 async function releaseExternal(entries: QueueStoreEntry[]): Promise<void> {
-  for (const entry of entries) if (isExternal(entry) && entry.job.state === "queued" && entry.release) await entry.release();
+  // Oldest waiting first (stable for ties): when a slot frees and two people were waiting for it, the one who asked first starts first.
+  const waiting = entries.filter((entry) => isExternal(entry) && entry.job.state === "queued" && entry.release).sort((a, b) => createdAt(a.job) - createdAt(b.job) || 0);
+  for (const entry of waiting) await entry.release!();
 }
 
 /** Recomputes the shared number after an existing job-store change. */

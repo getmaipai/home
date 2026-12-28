@@ -2,22 +2,28 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { modelTrouble } from "@/lib/codingModelTrouble";
+import { fullFolderError, fullFolderInLine, fullFolderInText } from "@/lib/codingLocalFailureCopy";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
 import { type AgentEvent, type CodingHost } from "@/lib/codingBridge";
-import type { ExecSandbox } from "@/lib/codingSandbox";
+import type { ExecChunk, ExecSandbox } from "@/lib/codingSandbox";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { codingWindow } from "@/lib/codingContext";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { codingVoiceFor } from "@/lib/codingVoice";
 import { agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, AGENT_COMMAND_TIMEOUT_SECONDS, guardPrompt } from "@/lib/codingAgentDefaults";
+import { PI_EXTENSION } from "@/lib/codingPiLaunch";
 import { noteForNewSession } from "@/lib/codingProjectNotes";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { eq } from "drizzle-orm";
+import { currentRoundMode, localApprovalJson, roundAllowances } from "@/lib/codingLocalTurnMode";
 import { allowedHostsForPerson } from "@/lib/codingNetworkAllowlist";
 import type { Tier } from "@/lib/tiers";
+import { mapLocalCompaction, observeLocal } from "@/lib/codingLocalContext";
+import { beat, idleWatched } from "@/lib/codingLocalWatch";
+import { isLocalCompactRequest, LOCAL_COMPACT_COMMAND, markLocalCoder, withLocalCompact } from "@/lib/codingLocalCompact";
 
 export const MAX_ARG_CHARS = 100_000;
 export const MAX_APPROVAL_ASKS = 30;
@@ -38,8 +44,12 @@ async function realPathInSandbox(sandbox: ExecSandbox, sessionId: string, path: 
   return exit === 0 && real.startsWith("/") ? real : "/unresolved";
 }
 export const SANDBOX_PROMPT = codingInstructions();
+/** One Pi round: the sandbox's exec, or a paired computer's channel (lib/codingComputerAgent.ts). `message` and `continued` repeat what `argv` and `env` carry, for a runner that does not run a shell script. */
+export type PiExec = (input: { sessionId: string; argv: string[]; cwd: string; env: Record<string, string>; signal: AbortSignal; message: string; continued: boolean }) => AsyncIterable<ExecChunk>;
 export interface CodingPiDeps {
   sandbox?: ExecSandbox;
+  /** Runs a round somewhere other than the hub's sandbox. Absent means the sandbox. */
+  exec?: PiExec;
   gatewayUrl: (sessionId?: string) => string | null;
   canMintKeys: () => boolean;
   sessionKey: (input: { personId: string; sessionId: string; tier: Tier }) => Promise<string | null>;
@@ -64,6 +74,7 @@ function parseBlocked(raw: string): Blocked | undefined {
 export type PiCalls = Map<string, { args: any; at: number }>;
 export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: AgentEvent[]; tokens?: { input: number; output: number }; blocked?: Blocked } {
   if (!raw || typeof raw !== "object") return { events: [] };
+  const compaction = mapLocalCompaction(raw); if (compaction) return compaction;
   if (raw.type === "tool_execution_start") { calls.set(String(raw.toolCallId), { args: raw.args, at: Date.now() }); return { events: [] }; }
   if (raw.type === "message_update") {
     const update = raw.assistantMessageEvent;
@@ -127,17 +138,7 @@ const historyDir = (id: string): string => `${sessionDir(id)}/history`;
 export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tier; contextTokens: number; maxTokens: number }): string {
   return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens }] } } });
 }
-export const PI_EXTENSION = `import { Type } from "@sinclair/typebox";
-export default function(pi) {
-  // Pi's bash has no time limit of its own.
-  const cap = Number(process.env.MAIPAI_COMMAND_TIMEOUT) || 300;
-  pi.on("tool_call", (event) => { if (event.toolName === "bash") event.input.timeout = Math.min(Number(event.input.timeout) > 0 ? Number(event.input.timeout) : cap, cap); });
-  for (const spec of [
-    {name:"ask_person", label:"Ask person", description:"Ask one question with numbered options, then stop.", parameters:Type.Object({question:Type.String(),options:Type.Array(Type.String()),suggested:Type.Optional(Type.Number())}), marker:"question"},
-    {name:"request_review", label:"Request review", description:"Ask the person to review your progress, then continue.", parameters:Type.Object({summary:Type.String()}), marker:"review"},
-    {name:"save_project_note", label:"Save project note", description:"Save a short note for the next session in this project.", parameters:Type.Object({text:Type.String()}), marker:"project_note"}
-  ]) pi.registerTool({...spec, execute: async (_id, input) => ({content:[{type:"text",text:"Noted."}], details:{maipaiCodingEvent:{tool:spec.name,...input}}})});
-}`;
+export { PI_EXTENSION };
 const MODELS_SCRIPT = [
   "mkdir -p -m 700 \"$PI_CODING_AGENT_DIR\" \"$PI_SESSION_DIR\"",
   "chmod 700 \"$PI_CODING_AGENT_DIR\"",
@@ -153,7 +154,7 @@ const rowById = (id: string) => db.select().from(codingSessions).where(eq(coding
 const voiceFor = (personId: string): string | null => { const person = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return person ? codingVoiceFor(person) : null; };
 
 export function createPiAgent(deps: CodingPiDeps): CodingAgent {
-  return {
+  return idleWatched(markLocalCoder(!deps.exec, {
     ready: () => !deps.gatewayUrl() ? "Code sessions are not set up on this home yet: the coding gateway address for sandboxes is missing. Ask an admin to finish the Coding setup in Settings." : !deps.canMintKeys() ? "Code sessions cannot sign in to the coding gateway yet. Try again after the next update." : null,
     async runTurn(input): Promise<CodingTurnResult> {
       const row = rowById(input.sessionId); if (!row) throw new Error("session_missing");
@@ -165,36 +166,38 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       const host: CodingHost = unattended && ((row.network as { policy?: string } | null)?.policy !== "none" || allowedHostsForPerson(person).length > 0)
         ? { ...input.host, emit(event) { input.host.emit(event); if (event.kind === "command") input.host.emit({ kind: "external_read" }); } }
         : input.host;
+      const runRound: PiExec = deps.exec ?? ((round) => deps.sandbox!.exec({ sessionId: round.sessionId, argv: round.argv, cwd: round.cwd, env: round.env, signal: round.signal }));
       const maxAsks = unattended ? MAX_UNATTENDED_APPROVAL_ASKS : MAX_APPROVAL_ASKS;
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier }); if (!key) throw new Error("no_session_key");
       const hasPrior = readCodingTranscriptForTurn(row.personId, row.id).filter((m) => m.role === "user").length > 1;
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carry = !hasPrior && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       const maxContext = agentContextTokens(await codingWindow().catch(() => null));
-      const allowWrites = row.mode === "auto_edit" && await host.permit({ effect: "file_write" }) === "allow";
-      const allowCommands = row.mode === "auto_edit" && await host.permit({ effect: "command" }) === "allow";
-      if (input.signal.aborted) return {};
-      let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
+      let allowWrites = false; let allowCommands = false; let allowedFor: string | null = null;
+      let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = !deps.exec && isLocalCompactRequest(input.message) ? LOCAL_COMPACT_COMMAND : guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
       let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false;
       for (let pass = 0; pass <= maxAsks + 1; pass++) {
+        row.mode = currentRoundMode(row.id, row.mode) as typeof row.mode; // R15: a mode switch applies from this round
+        if (row.mode !== allowedFor) { ({ allowWrites, allowCommands } = await roundAllowances(host, row.mode)); allowedFor = row.mode; if (input.signal.aborted) return {}; } // asked once per mode, again only when the mode changed
         const tools = piTools(row.mode);
-        const approval = JSON.stringify({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
+        const approval = localApprovalJson({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
-        const argv = ["sh", "-c", MODELS_SCRIPT, "pi", message];
-        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map();
-        for await (const chunk of deps.sandbox!.exec({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal })) {
+        const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
+        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
+        for await (const chunk of runRound({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal, message, continued })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
+          beat(host); // any output at all means the agent is alive (lib/codingLocalWatch.ts)
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
-          while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
-            const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
+          while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; if (!full) full = fullFolderInLine(line); let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
+            observeLocal(row.id, raw); const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
         if (buffer.trim()) { try { const mapped = mapPiEvent(JSON.parse(buffer), calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
         if (input.signal.aborted) return {};
         if (blocked && row.mode !== "plan" && !close) {
           if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
-          const detail = unattended && blocked.effect === "file_write" && blocked.detail.path ? { path: await editTargetInSandbox(deps.sandbox!, row.id, blocked.detail.path, input.signal) } : blocked.detail;
+          const detail = unattended && deps.sandbox && blocked.effect === "file_write" && blocked.detail.path ? { path: await editTargetInSandbox(deps.sandbox!, row.id, blocked.detail.path, input.signal) } : blocked.detail;
           const answer = await host.permit({ effect: blocked.effect, detail });
           // A refusal still gets one more round, so the person reads what happened instead of silence.
           if (answer !== "allow") { close = true; continued = true; message = "The person declined that action. Do not try it again. Tell me briefly what happened and what remains. Do not run anything."; continue; }
@@ -202,11 +205,12 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           message = `The exact action you requested is now permitted once. Continue the task and do that action: ${blocked.effect === "command" ? `run ${blocked.key}` : `write ${blocked.key}`}.`;
           continue;
         }
+        if (exit !== 0 && (full || fullFolderInText(stderr))) throw fullFolderError(); // only a round that failed; words in a passing round are just words
         if (exit !== 0) throw new CodingTurnError(/ECONNREFUSED|fetch failed|ETIMEDOUT|EHOSTUNREACH/.test(stderr) ? "gateway_unreachable" : modelTrouble(row.id) ?? "agent_exit");
         if (!close && lastKind && !["text", "question", "review"].includes(lastKind)) { close = true; continued = true; message = "Tell me briefly what happened and what remains. Do not run anything."; continue; }
         break;
       }
       return { usage: { input_tokens: inputTokens, output_tokens: outputTokens } };
     },
-  };
+  }));
 }

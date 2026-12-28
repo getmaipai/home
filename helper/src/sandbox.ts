@@ -5,7 +5,7 @@ import { accessSync, constants, existsSync, mkdtempSync, rmSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-/** `serverPort`: the one loopback port the agent listens on, for the helper to talk to. */
+/** `agent` is the pinned Pi program; its folder (with the code agent extensions beside it) is read only. `serverPort` is unused by Pi and stays for a program that listens. */
 /** `readOnly` is look only: the granted folder is read, never written; the session's scratch folder is the one place to write. */
 export interface Box { tool: string; folder: string; scratch: string; agent: string; hubPort: number; serverPort?: number; readOnly?: boolean }
 
@@ -28,7 +28,7 @@ const ancestors = (p: string): string[] => (dirname(p) === p ? [p] : [p, ...ance
 export function sandboxProfile(box: Omit<Box, "tool">): string {
   const read = ["/usr", "/bin", "/sbin", "/System", "/Library/Developer", "/Library/Apple", "/opt/homebrew", "/private/etc", "/private/var/db/timezone", "/private/var/select", "/private/var/db/xcode_select_link", "/Library/Preferences/com.apple.dt.Xcode.plist", "/Applications/Xcode.app", "/dev"];
   const rw = box.readOnly ? [box.scratch] : [box.folder, box.scratch];
-  const meta = [...new Set([box.folder, ...rw, box.agent, "/etc", "/var", "/tmp", "/private/var/db/xcode_select_link"].flatMap(ancestors))];
+  const meta = [...new Set([box.folder, ...rw, box.agent, dirname(box.agent), "/etc", "/var", "/tmp", "/private/var/db/xcode_select_link"].flatMap(ancestors))];
   return [
     "(version 1)",
     "(deny default)",
@@ -39,7 +39,7 @@ export function sandboxProfile(box: Omit<Box, "tool">): string {
     "(allow process-info* (target same-sandbox))",
     "(allow sysctl-read)",
     `(allow file-read-metadata ${meta.map((p) => `(literal ${quote(p)})`).join(" ")})`,
-    `(allow file-read* (literal "/") ${read.map((p) => `(subpath ${quote(p)})`).join(" ")} (literal ${quote(box.agent)})${box.readOnly ? ` (subpath ${quote(box.folder)})` : ""})`,
+    `(allow file-read* (literal "/") ${read.map((p) => `(subpath ${quote(p)})`).join(" ")} (subpath ${quote(dirname(box.agent))})${box.readOnly ? ` (subpath ${quote(box.folder)})` : ""})`,
     `(allow file-read* file-write* ${rw.map((p) => `(subpath ${quote(p)})`).join(" ")})`,
     '(allow file-write-data file-ioctl (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))',
     // A hook or config written here would run later outside the sandbox, when the person uses git.
@@ -47,8 +47,8 @@ export function sandboxProfile(box: Omit<Box, "tool">): string {
     '(deny file-write* (regex #"/\\.git$") (regex #"/\\.git/((modules|worktrees)/.*)?(hooks|config|config\\.worktree)($|/)"))',
     '(deny process-exec (literal "/usr/bin/security") (literal "/usr/bin/open") (literal "/usr/bin/osascript"))',
     '(deny mach-lookup (global-name "com.apple.securityd") (global-name "com.apple.SecurityServer") (global-name "com.apple.pasteboard.1"))',
-    // The agent's own settings in a project would let a later session allow itself anything.
-    '(deny file-write* (regex #"/(opencode\\.jsonc?|\\.opencode)($|/)"))',
+    // The agent's own settings in a project would let a later session change how it runs.
+    '(deny file-write* (regex #"/\\.pi($|/)"))',
     `(allow network-outbound (remote ip "localhost:${box.hubPort || 1}"))`,
     ...(box.serverPort ? [`(allow network-bind network-inbound (local ip "localhost:${box.serverPort}"))`] : []),
   ].join("\n");

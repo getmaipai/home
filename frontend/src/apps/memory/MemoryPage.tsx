@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import { useLocation } from "react-router-dom";
 import { Page } from "@maipai/ui/src/primitives/Page";
 import type { Roster } from "@/lib/api";
+import { isAdultRole } from "@/lib/audience";
 import { OwnMemories } from "@/apps/memory/PersonMemories";
 import { LearnedFacts, useLearnedFacts } from "@/apps/memory/LearnedFacts";
 
@@ -16,7 +17,7 @@ export function MemoryPage({ person }: { person: Roster }) {
     <Page title={i18n._({ id: "Memories", message: "Memories" })}>
       <div className="flex flex-col gap-8 pt-4">
         {!ids ? <LearnedFacts personId={person.id} /> : null}
-        <OwnMemories filterIds={ids ? new Set(ids.split(",")) : null} actorIsAdult={person.role === "adult"} excludeIds={ids ? undefined : learnedIds} />
+        <OwnMemories filterIds={ids ? new Set(ids.split(",")) : null} actorIsAdult={isAdultRole(person.role)} excludeIds={ids ? undefined : learnedIds} />
       </div>
     </Page>
   );

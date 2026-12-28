@@ -48,7 +48,11 @@ import type { Database } from "bun:sqlite";
 // CL-FOUNDATION: fact_type, belief_status, origin, cardinality, derived_from, blocked_until on memory_records
 // TRACKER-TICK: tracker_ticks table (who ticked a tracker check, and when; append-only)
 // CODE-PROJECT-01: coding_projects and coding_worktrees tables (a folder or repository Home owns, and one session's own worktree of it)
-export const CURRENT_SCHEMA_VERSION = 244;
+// P2-T6: coding_credentials and coding_usage tables (per-person Code accounts)
+// P2-T3: coding_sessions.worker, worker_model, effort; coding_sandbox_ends
+// P2-T8: coding_sessions.parent_session_id, parent_kind; coding_helpers (a worker's own helper as a summary row)
+// P2 admin: coding_outside_sends (counts of what was sent to an outside agent; the admin audit)
+export const CURRENT_SCHEMA_VERSION = 248;
 
 export class SchemaTooNewError extends Error {
   constructor(

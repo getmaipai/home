@@ -2735,6 +2735,9 @@ commons_archive_sha256() {
     ui-v0.5.1027) printf '%s\n' "23413cba57816fe504d68f9e50f11373acd9e6c9c886da12969c55492ffa5453" ;;
     spec-v0.1.618) printf '%s\n' "5fb3485642a2ba1b8d2674f404fec99deb7a5895d0a75352fec92f30dc477136" ;;
     ui-v0.5.1028) printf '%s\n' "237a94b5d458e6300124595a8f77cc3c5770c59307010d8930b1c12f211ab671" ;;
+    spec-v0.1.620) printf '%s\n' "58432f6dc5be87f17bec2c66ad34e216999441934e0430926f80bb08778e683f" ;;
+    spec-v0.1.619) printf '%s\n' "e112629c9d04a51a7b7b503fe0e831f3ac6558169da71eb952ff68b9ee84a5e1" ;;
+    spec-v0.1.625) printf '%s\n' "0801c08c17bfe0327bb161cb7d44ee0e84235750765c2eed1f034898f292f41c" ;;
     ui-v0.5.1029) printf '%s\n' "7e6c4f3bdf154356d076537f858a70de133526f768d665bce89f1cd19db0c46d" ;;
     ui-v0.5.1033) printf '%s\n' "9e4cd817530d69e0b177238a0d519615d69625d17b36919c96a5fe8e900aa417" ;;
     ui-v0.5.1034) printf '%s\n' "20a505f33e035a8fe85b85a9e2068070bf25f2cd9a59aaee20dcbd4bce40eee6" ;;
@@ -2748,6 +2751,7 @@ commons_archive_sha256() {
     spec-v0.1.631) printf '%s\n' "daef40657452a8559369f730d1b9a7328bf97a88207a1c8cbb2008a3a3d8ff35" ;;
     ui-v0.5.1037) printf '%s\n' "1c0785d886a5b3d84f240505d91e849c511e67fb10c52f008505aeabc6fde628" ;;
     ui-v0.5.1038) printf '%s\n' "3ce03d782a0271d665ecc1c8f005159d49f03b8520fc639fc74700d6d2706752" ;;
+    ui-v0.5.1039) printf '%s\n' "ee12672e01900a7de69f365b0a90c086facd085f3bda7b1d93aa2e6859790fe8" ;;
     *) return 1 ;;
   esac
 }

@@ -7,6 +7,7 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, type Roster } from "@/lib/api";
+import { isGuestRole } from "@/lib/audience";
 import { useAppCatalog } from "@/shell/useAppCatalog";
 import { isPinnableApp } from "@/shell/appCatalog";
 import { usePinnedApps } from "@/shell/usePinnedApps";
@@ -31,8 +32,8 @@ export function AllAppsPage({ person }: { person: Roster }) {
   const [category, setCategory] = useState(i18n._({ id: "All", message: "All" }));
   const [editing, setEditing] = useState(false);
   // ACTIVITY-PAGE-01: the Activity entry carries the same quiet dot here as in the rail and the drawer (no number).
-  const activityStatus = activityItemStatus(useActivityDot(person.role !== "guest"));
-  const apps = useMemo(() => catalog.filter((entry) => !(entry.to === "/memory" && person.role === "guest")).map((entry) => ({
+  const activityStatus = activityItemStatus(useActivityDot(!isGuestRole(person.role)));
+  const apps = useMemo(() => catalog.filter((entry) => !(entry.to === "/memory" && isGuestRole(person.role))).map((entry) => ({
     id: entry.to,
     name: entry.label,
     to: entry.to,

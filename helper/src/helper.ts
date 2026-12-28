@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { drive, freePort, hasAgentConfig, serverConfig, serverPassword, type Ask } from "./agent";
+import { hasAgentConfig, piRun } from "./agent";
 import { turnDesktopOff } from "./desktop";
 import { resolveFolder, touches } from "./folders";
 import { gatewayProxy, onThisComputer, tlsFor } from "./hub";
@@ -16,9 +16,11 @@ import { BWRAP_HINT, findBwrap, openLinuxSandbox, probeLinux } from "./linux";
 import { readJson, type State } from "./state";
 import { verifyAgent } from "./update";
 
-export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; platform?: NodeJS.Platform; dropGraceMs?: number; askTimeoutMs?: number; log?: (line: string) => void }
-interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void>; asks: Map<string, (yes: boolean) => void> }
-interface RunFrame { t: "run"; session_id: string; folder: string; level?: string; hub_data?: boolean; protected?: unknown; message: string; continue: boolean; config: string }
+export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; platform?: NodeJS.Platform; dropGraceMs?: number; log?: (line: string) => void }
+interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void> }
+/** Protocol 2: the agent is Pi, one process per round. `env` is what the hub asks Pi to run with, filtered here to the names in agent.ts. */
+interface RunFrame { t: "run"; engine?: string; protocol?: number; session_id: string; folder: string; level?: string; hub_data?: boolean; protected?: unknown; message: string; continue: boolean; env?: unknown }
+export const PROTOCOL = 2;
 
 /** The process group and everything that descends from it, so a child that made its own group goes too. */
 function processes(): number[][] {
@@ -66,7 +68,7 @@ export function createHelper(options: HelperOptions) {
   const open = () => socket?.readyState === WebSocket.OPEN;
   const send = (frame: Record<string, unknown>): void => {
     if (open()) socket!.send(JSON.stringify(frame));
-    else if (frame.t !== "event" && frame.t !== "ask") queued.push(frame);
+    else if (frame.t !== "event") queued.push(frame);
   };
   const channelUrl = () => `${state.read().hub}/api/code/computers/channel`;
   /** 0 when the hub cannot be reached at all. */
@@ -90,9 +92,6 @@ export function createHelper(options: HelperOptions) {
     const session = sessions.get(id);
     if (!session || session.ended) return;
     session.ended = why;
-    // An open question is a no once the session ends.
-    for (const no of session.asks.values()) no(false);
-    session.asks.clear();
     if (why === "stopped") state.addPendingStop(id);
     killTree(session.pid);
     log(`session=${id} ended=${why}`);
@@ -134,7 +133,8 @@ export function createHelper(options: HelperOptions) {
     const folder = level === "machine" && frame.folder === "" ? homedir() : resolveFolder(state, frame.folder);
     if (!folder) return refuse("folder_not_allowed");
     if (frame.folder !== "" && hasAgentConfig(folder)) return refuse("agent_config");
-    if (typeof frame.message !== "string" || typeof frame.config !== "string") return;
+    if (frame.engine !== "pi") return refuse("agent_unverified");
+    if (typeof frame.message !== "string") return;
     const hidden = frame.hub_data === true || !Array.isArray(frame.protected) ? [] : frame.protected.filter((p): p is string => typeof p === "string" && p.startsWith("/"));
     // No sandbox can keep Home's data from a whole machine session, so on the hub's own computer it runs only with `hub_data`.
     if (level === "machine" && frame.hub_data !== true && (hidden.length > 0 || (paired && onThisComputer(paired)))) return refuse("hub_data_refused");
@@ -142,10 +142,10 @@ export function createHelper(options: HelperOptions) {
     const linux = (options.platform ?? process.platform) === "linux";
     const tool = level === "machine" ? null : linux ? findBwrap(options.sandboxPath) : findSandbox(options.sandboxPath);
     if (level !== "machine" && !tool) { if (linux) log(BWRAP_HINT); return refuse("sandbox_missing"); }
-    const agent = verifyAgent(state, options.rootKeys);
-    if (!agent) return refuse("agent_unverified");
+    const pinned = verifyAgent(state, options.rootKeys);
+    if (!pinned) return refuse("agent_unverified");
     let gone = (): void => {};
-    const session: Session = { pid: 0, asks: new Map(), gone: new Promise<void>((done) => { gone = done; }) };
+    const session: Session = { pid: 0, gone: new Promise<void>((done) => { gone = done; }) };
     sessions.set(id, session);
     state.writeSession(id, { pgid: 0 });
     const began = Date.now();
@@ -155,40 +155,33 @@ export function createHelper(options: HelperOptions) {
     try {
       const scratch = join(state.dir, "run", id);
       for (const sub of ["home", "tmp", "data", "cache", "config", "state"]) mkdirSync(join(scratch, sub), { recursive: true, mode: 0o700 });
-      const box: Box = { tool: tool ?? "", folder, scratch, agent, hubPort: door.port, serverPort: freePort(), readOnly: level === "look" };
+      const box: Box = { tool: tool ?? "", folder, scratch, agent: pinned.path, hubPort: door.port, readOnly: level === "look" };
       // Whole machine has no sandbox: the card is the control, and the screen says so.
       const leak = level === "machine" ? null : linux ? await probeLinux(box) : await probeSandbox(box);
       if (leak) { if (linux) log(BWRAP_HINT); return refuse(leak); }
       // The hub ended this run itself and may already have the next one: a late answer would be taken for that one.
       if (session.ended === "hub") return;
       if (session.ended || closed) return refuse("stopped");
-      const password = serverPassword();
-      const env = {
-        PATH: toolPath(options.platform), HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), LANG: "en_US.UTF-8",
-        XDG_DATA_HOME: join(scratch, "data"), XDG_CACHE_HOME: join(scratch, "cache"), XDG_CONFIG_HOME: join(scratch, "config"), XDG_STATE_HOME: join(scratch, "state"),
-        OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_LSP_DOWNLOAD: "true", OPENCODE_DISABLE_CLAUDE_CODE: "1", OPENCODE_DISABLE_PROJECT_CONFIG: "1", DO_NOT_TRACK: "1",
-        OPENCODE_CONFIG_CONTENT: serverConfig(frame.config, door.port), OPENCODE_SERVER_PASSWORD: password,
-      };
-      const serve = [agent, "serve", "--hostname", "127.0.0.1", "--port", String(box.serverPort)];
+      const base = { PATH: toolPath(options.platform), HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), LANG: "en_US.UTF-8", XDG_DATA_HOME: join(scratch, "data"), XDG_CACHE_HOME: join(scratch, "cache"), XDG_CONFIG_HOME: join(scratch, "config"), XDG_STATE_HOME: join(scratch, "state") };
+      const { env, argv: piArgv } = piRun({ agent: pinned.path, extensions: pinned.extensions, scratch, hubEnv: frame.env, message: frame.message, continued: frame.continue === true, door: door.port, base });
       if (linux && level !== "machine") { sandbox = await openLinuxSandbox(box); if (!sandbox) return refuse("sandbox_missing"); }
-      const argv = level === "machine" ? serve : sandbox ? sandbox.wrap(serve) : sandboxArgv(box, serve);
-      const child = spawn(argv[0]!, argv.slice(1), { cwd: folder, env, detached: true, stdio: ["ignore", "ignore", "ignore"] });
+      const argv = level === "machine" ? piArgv : sandbox ? sandbox.wrap(piArgv) : sandboxArgv(box, piArgv);
+      const child = spawn(argv[0]!, argv.slice(1), { cwd: folder, env, detached: true, stdio: ["ignore", "pipe", "ignore"] });
       const exited = new Promise<number>((done) => { child.on("error", () => done(127)); child.on("close", (code) => done(code ?? 137)); });
       session.pid = child.pid ?? 0;
       state.writeSession(id, { pgid: session.pid });
       log(`session=${id} started`);
-      child.on("exit", () => killTree(session.pid));
-      const exit = await drive({
-        port: box.serverPort!, password, message: frame.message, continued: frame.continue, exited, askTimeoutMs: options.askTimeoutMs,
-        emit: (line) => { if (!session.ended) send({ t: "event", session_id: id, line }); },
-        ask: (ask: Ask) => new Promise<boolean>((done) => {
-          if (session.ended || !open()) return done(false);
-          session.asks.set(ask.ask_id, done);
-          send({ t: "ask", session_id: id, ...ask });
-        }),
+      // Pi prints one JSON event per line; the hub maps them and sees a blocked tool result as its question.
+      let pending = "";
+      child.stdout!.setEncoding("utf8");
+      child.stdout!.on("data", (chunk: string) => {
+        pending += chunk;
+        let at: number;
+        while ((at = pending.indexOf("\n")) >= 0) { const line = pending.slice(0, at); pending = pending.slice(at + 1); if (line.trim() && !session.ended) send({ t: "event", session_id: id, line }); }
       });
+      const exit = await exited;
       killTree(session.pid);
-      await exited;
+      if (pending.trim() && !session.ended) send({ t: "event", session_id: id, line: pending });
       // A `stop` run from another process may have ended the agent before this one was told.
       if (!session.ended && state.pendingStops().includes(id)) session.ended = "stopped";
       if (session.ended === "stopped") void flush();
@@ -206,15 +199,10 @@ export function createHelper(options: HelperOptions) {
   }
 
   function receive(text: string): void {
-    let frame: { t?: unknown; session_id?: unknown; ask_id?: unknown; reply?: unknown };
+    let frame: { t?: unknown; session_id?: unknown };
     try { frame = JSON.parse(text); } catch { return; }
     if (frame?.t === "run") void run(frame as unknown as RunFrame);
     else if (frame?.t === "stop" && typeof frame.session_id === "string") { waiting.delete(frame.session_id); end(frame.session_id, "hub"); }
-    else if (frame?.t === "answer" && typeof frame.session_id === "string" && typeof frame.ask_id === "string") {
-      const asks = sessions.get(frame.session_id)?.asks;
-      asks?.get(frame.ask_id)?.(frame.reply === "once");
-      asks?.delete(frame.ask_id);
-    }
   }
 
   /** Resolves once connected, or once the hub is found unreachable (it keeps trying). Throws when the key is refused. */
@@ -225,7 +213,7 @@ export function createHelper(options: HelperOptions) {
     const http = channelUrl();
     const opened = await new Promise<boolean>((done) => {
       const ws = new WebSocket(http.replace(/^http/, "ws"), { headers: { "x-api-key": key }, ...tlsFor(ca) } as unknown as string[]);
-      ws.onopen = () => { socket = ws; ws.send(JSON.stringify({ t: "hello", folders: folders.map((f) => f.name), ceiling: offeredCeiling(ceiling ?? "folders"), hub_host: onThisComputer(hub) })); void flush(); done(true); };
+      ws.onopen = () => { socket = ws; ws.send(JSON.stringify({ t: "hello", protocol: PROTOCOL, folders: folders.map((f) => f.name), ceiling: offeredCeiling(ceiling ?? "folders"), hub_host: onThisComputer(hub) })); void flush(); done(true); };
       ws.onmessage = (e) => { if (!closed) receive(String(e.data)); };
       ws.onerror = () => done(false);
       ws.onclose = (e) => {

@@ -30,7 +30,7 @@ const LANGUAGE_NAMES: Record<string, string> = { es: "Spanish", pt: "Portuguese"
 /** The language voices Home picks by itself (voiceForSpeech.ts LANGUAGE_VOICES), by language. */
 const VOICE_IDS: Record<string, string> = { es: "pocket-tts-voice-es-alba", pt: "pocket-tts-voice-pt-alba" };
 /** Pages only an admin should hear from. */
-const ADMIN_PAGES = new Set(["backups", "coding-keys", "coding-mode", "coding-settings", "engine-computer", "install-upgrade-uninstall", "keep-on-this-device", "opencode", "performance", "repairs", "storage", "updates", "choose-where-files-live", "status", "settings"]);
+const ADMIN_PAGES = new Set(["backups", "coding-keys", "coding-mode", "coding-settings", "engine-computer", "install-upgrade-uninstall", "keep-on-this-device", "pi", "performance", "repairs", "storage", "updates", "choose-where-files-live", "status", "settings"]);
 /** The pages a child may be told about. */
 const CHILD_PAGES = new Set(["chat", "voice", "music", "weather", "clock", "lists-reminders-alarms", "songs", "shows"]);
 

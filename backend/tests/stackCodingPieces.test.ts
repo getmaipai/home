@@ -118,7 +118,7 @@ describe("the list", () => {
     expect((await list(client)).missing).toBe("The coding model is not installed. An admin can install it in Settings, Coding.");
     world.components = [component({ state: "installing", percent: 30, can_install: false })];
     const body = await list(client);
-    expect(body.missing).toBe("The coding model is still downloading.");
+    expect(body.missing).toBe("The coding model is still downloading. Wait for it to finish, then try again.");
     expect(body.pieces[1]).toMatchObject({ state: "installing", percent: 30 });
   });
   test("an unreachable engine is a sentence, not an error page", async () => {

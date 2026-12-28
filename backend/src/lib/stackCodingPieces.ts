@@ -186,7 +186,7 @@ export function missingFrom(pieces: readonly CodingPiece[]): string | null {
   const engine = pieces.find((piece) => piece.id === "engine");
   const model = pieces.find((piece) => piece.id === "model");
   if (model && model.state !== "installed" && model.state !== "installing") return "The coding model is not installed. An admin can install it in Settings, Coding.";
-  if (model && model.state === "installing") return "The coding model is still downloading.";
+  if (model && model.state === "installing") return "The coding model is still downloading. Wait for it to finish, then try again.";
   if (engine && engine.name === LLAMA && engine.state !== "installed") return "The coding engine is not installed. An admin can finish the AI setup in Settings.";
   return null;
 }

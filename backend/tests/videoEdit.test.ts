@@ -207,7 +207,7 @@ describe("C2: edit_video", () => {
       expect(refused.status).toBe("succeeded");
       expect(refused.result?.data).toEqual({ refused: "max_not_ready" });
       const line = refused.result?.reply?.text ?? "";
-      expect(line).toContain("Settings, Stack, Models");
+      expect(line).toContain("Settings, AI and media, AI and models");
       expect(line).not.toMatch(/\b(GB|RAM|memory|ltx|LTX)\b/);
       expect(fake.submitted).toHaveLength(before);
     }

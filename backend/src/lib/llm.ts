@@ -473,13 +473,18 @@ function chatSamplingFor(opts: { temperature?: number; response_format?: unknown
  * text part naming each file ahead of its image_url part, then the
  * message's own text. Every message but the model's own has control markers
  * neutralized here, the one way onto the wire; the caller's message is not changed. */
-export function toWireMessage(message: LlmMessage): Omit<LlmMessage, "images" | "content"> & { content: LlmMessage["content"] | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }> } {
+type WireContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+type WireMessage = Omit<LlmMessage, "images" | "content"> & { content: string | WireContentPart[] };
+export function toWireMessage(message: Omit<LlmMessage, "content"> & { content: string | WireContentPart[] }): WireMessage {
   const { images, ...given } = message;
   const clean = message.role === "assistant" ? (text: string) => text : neutralizeControlMarkers;
-  const rest = { ...given, content: clean(given.content) };
+  const content = typeof given.content === "string"
+    ? clean(given.content)
+    : given.content.map((part) => part.type === "text" ? { ...part, text: clean(part.text) } : part);
+  const rest = { ...given, content };
   if (!images || images.length === 0) return rest;
   const parts = images.flatMap((image) => [{ type: "text" as const, text: `Picture: ${clean(image.name)}` }, { type: "image_url" as const, image_url: { url: image.url } }]);
-  return { ...rest, content: [...parts, { type: "text" as const, text: rest.content }] };
+  return { ...rest, content: [...parts, ...(typeof rest.content === "string" ? [{ type: "text" as const, text: rest.content }] : rest.content)] };
 }
 
 function chatRequestBody(messages: LlmMessage[], opts: LlmCompleteOptions) {

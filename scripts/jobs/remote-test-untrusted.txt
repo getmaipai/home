@@ -25,7 +25,7 @@ backend/tests/accept/watch_me.test.ts	needs a checkout of the robot repo beside 
 backend/tests/accept/whats_playing.test.ts	needs a checkout of the robot repo beside Home (reads its origin/main); the remote has none
 backend/tests/codingPi.test.ts	needs Node (the pinned Pi agent starts with node); the remote has none
 backend/tests/codingTranscriptImport.test.ts	needs the sqlite3 command (scripts/code-transcript-counts.sh); the remote has none
-backend/tests/codingTurnPartsSweepBudget.test.ts	runs past 120 s on the slower remote CPU (a time budget test)
+backend/tests/codingTurnPartsSweepMeasure.test.ts	runs past 120 s on the slower remote CPU (a time budget test)
 backend/tests/installPreflight.test.ts	macOS-only expectation: the system check fixture returns 'error' on Linux
 backend/tests/localStackService.test.ts	macOS-only expectation: the default install root is /opt/maipai-home on Linux, the test expects /usr/local/maipai-home
 backend/tests/perception/alertRules.test.ts	reads a fixture from an older pinned spec folder (commons-tags spec-v0.1.593) that is not a current pin, so it is not copied

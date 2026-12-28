@@ -18,7 +18,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { api, type PersonalApiKey } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { formatDate } from "@/lib/format";
-import { bandOf, type AgeBand } from "@/lib/audience";
+import { bandOf, isGuestRole, type AgeBand } from "@/lib/audience";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 const KEYS = ["settings-api-keys"] as const;
@@ -31,7 +31,7 @@ export function AssistantKeysSettings({ viewer }: { viewer?: { id?: string; role
   const client = useQueryClient();
   // The person's own notes switch, when it can be read; an unknown viewer never sees the option. The server still checks on every call.
   const notesSwitch = useQuery({ queryKey: ["settings-access-notes", viewer?.id], enabled: !!viewer?.id, retry: false, queryFn: () => api.settingsValues(`person:${viewer!.id}`, "access.notes") });
-  const mayHoldNotes = viewer !== undefined && viewer.role !== "guest" && bandOf(viewer) === "adult" && notesSwitch.data?.[0]?.value !== false;
+  const mayHoldNotes = viewer !== undefined && !isGuestRole(viewer.role) && bandOf(viewer) === "adult" && notesSwitch.data?.[0]?.value !== false;
   const query = useQuery({ queryKey: KEYS, queryFn: () => api.apiKeys() });
   const keys = (query.data?.keys ?? []).filter((key) => (key.scopes.includes("settings") || key.scopes.includes("diagnose") || key.scopes.includes("engine") || key.scopes.includes("perception") || key.scopes.includes("notes")) && key.status !== "revoked" && key.status !== "expired");
   const [createOpen, setCreateOpen] = useState(false);

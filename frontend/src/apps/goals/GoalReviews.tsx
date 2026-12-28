@@ -2,7 +2,8 @@ import { i18n } from "@lingui/core";
 import { useContext } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
-import { api } from "@/lib/api";
+import { api, isOwnerOrAdminRole } from "@/lib/api";
+import { isAdultRole } from "@/lib/audience";
 import { formatDate } from "@/lib/format";
 
 const KIND_LABEL = { note: () => i18n._({ id: "Note", message: "Note" }), journal: () => i18n._({ id: "Journal", message: "Journal" }), log: () => i18n._({ id: "Log", message: "Log" }) };
@@ -23,7 +24,7 @@ function OwnNotes({ goalId }: { goalId: string }) {
 /** The dated notes a goal's finished reviews left, newest first, with an adult's own writing since the last one. */
 export function GoalReviews({ goalId }: { goalId: string }) {
   const person = useContext(WakeWordPersonContext);
-  const adult = person?.role === "owner" || person?.role === "admin" || person?.role === "adult";
+  const adult = !!person && (isOwnerOrAdminRole(person.role) || isAdultRole(person.role));
   return <div className="flex flex-col gap-4">{adult ? <OwnNotes goalId={goalId} /> : null}<ReviewList goalId={goalId} /></div>;
 }
 

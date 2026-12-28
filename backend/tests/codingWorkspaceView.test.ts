@@ -102,8 +102,8 @@ describe("Files", () => {
 
 describe("terminal output", () => {
   test("a finished command carries its output into the event, and the stored part is redacted and capped", async () => {
-    const { mapOpenCodeEvent } = await import("@/lib/codingOpencode");
-    const mapped = mapOpenCodeEvent({ type: "tool_use", part: { tool: "bash", state: { status: "completed", input: { command: "bun test" }, output: "3 pass\n", metadata: { exit: 0 } } } });
+    const { mapPiEvent } = await import("@/lib/codingPi");
+    const mapped = mapPiEvent({ type: "tool_execution_end", toolName: "bash", args: { command: "bun test" }, result: { content: [{ type: "text", text: "3 pass\n" }], details: { exitCode: 0 } } });
     expect(mapped.events[0]).toMatchObject({ kind: "command", command: "bun test", output: "3 pass\n" });
     const { appendCodingMessage, listCodingMessages } = await import("@/lib/codingTranscript");
     const a = owner(); const s = createCodingSession(a, input());

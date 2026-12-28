@@ -5,6 +5,7 @@ import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { ComputerNotice } from "./ComputerNotice";
 import { InThreadTop } from "./InThreadTop";
 import { i18n } from "@lingui/core";
+import { RouteFallback } from "@/shell/RouteFallback";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { lazyNamed } from "@/shell/lazyNamed";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -241,7 +242,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
             {(tiers.data?.tiers.length ?? 0) > 1 ? <TierSegment value={tier} onValueChange={(next) => void changeTier(next)} tiers={tierOptions(tiers.data!.tiers)} presentation={phone ? "dropdown" : "segment"} density="compact" label={i18n._({ id: "Level", message: "Level" })} /> : <TierChip tier={tier} />}
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
           </div>} />}
-        {surface === "terminal" && view.data.terminal_allowed ? <Suspense fallback={null}><TerminalPane id={id} /></Suspense> : null}
+        {surface === "terminal" && view.data.terminal_allowed ? <Suspense fallback={<RouteFallback variant="detail" />}><TerminalPane id={id} /></Suspense> : null}
         <Dialog open={newOpen} onOpenChange={setNewOpen}><DialogContent size="sm">{newOpen ? <NewSessionChoices session={session} computer={view.data.runs_on?.computer} speaker={view.data.speaker?.name} onClose={() => setNewOpen(false)} /> : null}</DialogContent></Dialog>
         {confirmMode.dialog}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />

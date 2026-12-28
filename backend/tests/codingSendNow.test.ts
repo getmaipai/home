@@ -48,6 +48,21 @@ describe("send now on a waiting message", () => {
     rig.agent.finishAll(); await settled();
     expect(userTexts(s.id)).toEqual(["one", "three", "two"]);
   });
+  test("on a worker that speaks the spec stream (Codex, Claude Code) the turn stops at the next tool_end, watchdog wrapper included", async () => {
+    await fresh();
+    const s = await make();
+    await client.post(`/api/code/sessions/${s.id}/messages`, { text: "one" });
+    await settled();
+    const two = (await (await client.post(`/api/code/sessions/${s.id}/messages`, { text: "two" })).json()) as { queued_message_id: string };
+    const first = activeTurnOf(s.id)!;
+    await client.post(`/api/code/sessions/${s.id}/queue/${two.queued_message_id}/now`);
+    hosts[0]!.stream!({ kind: "tool_start", detail: { tool_call_id: "c1", name: "execute" } });
+    expect(turnState(first)).toBe("running"); // a tool step that has only started does not stop it
+    hosts[0]!.stream!({ kind: "tool_end", detail: { tool_call_id: "c1", status: "done" } });
+    await turnFinished(first); await settled();
+    expect(rig.agent.calls.map((c) => c.message)).toEqual(["one", "two"]);
+    rig.agent.finishAll(); await settled();
+  });
   test("the turn is not cut before a tool step ends", async () => {
     await fresh();
     const s = await make();

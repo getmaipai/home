@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people, urgentKindConfig } from "@/db/schema";
-import { isAdultRole, audienceBand } from "@/lib/audience";
+import { isAdultRole, isGuestRole, audienceBand } from "@/lib/audience";
 import type { NotificationLevel } from "@/lib/notificationTypes";
 import type { Result } from "@/lib/result";
 import { KIND_RULES, isUrgentKind, type UrgentKind } from "./catalog";
@@ -24,7 +24,7 @@ const refuse = (error: string): ConfigResult => ({ ok: false, status: 409, error
 
 /** The adults who may be told: owners, admins and adults, never a minor and never a guest on child controls. */
 export function allAdults(): PersonRow[] {
-  return (db.select().from(people).all() as PersonRow[]).filter((p) => !p.deletedAt && isAdultRole(p.role) && p.role !== "guest" && audienceBand(p) === "adult");
+  return (db.select().from(people).all() as PersonRow[]).filter((p) => !p.deletedAt && isAdultRole(p.role) && !isGuestRole(p.role) && audienceBand(p) === "adult");
 }
 
 export function setKindConfig(kindName: string, patch: KindPatch): ConfigResult {

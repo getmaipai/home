@@ -71,7 +71,7 @@ import { householdPrivateDetails } from "@/lib/householdPrivateDetails";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
-import { isChildBand, isTeenBand } from "@/lib/audience";
+import { isAdultBand, isChildBand, isTeenBand } from "@/lib/audience";
 import { neverAlone } from "@/lib/neverAlone";
 import { attachUseTurn, claimGrant, grantKindFor, markGranted } from "@/lib/taskGrants";
 import { claimOutboundGrant } from "@/lib/outboundTaskGrant";
@@ -407,7 +407,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const proposal: ActionProposal = { kind: connectorTool.readOnly ? "read_only" : "side_effecting", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };
       const gate = decide({ who: { personId: state.actor.id, role: state.actor.role as Role, band, anonymous: speakerIsAnonymous(state) }, what: { capabilities: [], consequential: !connectorTool.readOnly, minRole: "adult" }, context: { crisis: state.crisis, temporary: state.temporary } });
       const isPreConfirmed = input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(call.args ?? {});
-      if (band !== "adult" || state.surface !== "chat" || gate.kind === "deny") {
+      if (!isAdultBand(band) || state.surface !== "chat" || gate.kind === "deny") {
         noteRefusal("not_available"); entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
       } else if (connectorTool.readOnly || isPreConfirmed) entries.push({ proposal, decision: { allow: true } });
       else { const args = proposal.request.args; if (denyMemoHit(proposal, call)) continue; parkDenyMemo(call, args); entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Allow this connector tool: ${call.tool}?`, capabilities: [], consequential: true } } }); }
@@ -490,7 +490,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const gate = decide({ who: { personId: state.actor.id, role: state.actor.role as Role, band, anonymous: speakerIsAnonymous(state) }, what: { capabilities: ["artifact:write"], consequential: false, minRole: "adult" }, context: { crisis: state.crisis, temporary: state.temporary } });
       const verdict = gate.kind === "deny" || !state.assistantAllowed || state.temporary || state.background
         ? { allow: false as const, reason: "not_available" as const }
-        : assistantVerdict({ actor: state.actor, args, tainted: runTaint(state.context, state.conversationTaint).untrusted, adult: band === "adult" && !speakerIsAnonymous(state), sources: conversationTexts });
+        : assistantVerdict({ actor: state.actor, args, tainted: runTaint(state.context, state.conversationTaint).untrusted, adult: isAdultBand(band) && !speakerIsAnonymous(state), sources: conversationTexts });
       if (verdict.allow) {
         entries.push({ proposal, decision: { allow: true } });
         continue;
@@ -758,7 +758,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         args: writeArgs,
         typedTexts: groundTexts,
         replyAddressOf: (messageId) => mailEnvelopeFor(state, messageId),
-        actor: { id: state.actor.id, role: state.actor.role, band: band === "child" || band === "teen" ? band : "adult" },
+        actor: { id: state.actor.id, role: state.actor.role, band: isChildBand(band) ? "child" : isTeenBand(band) ? "teen" : "adult" },
         context: state.context,
         conversationTaint: state.conversationTaint,
         accounts: listAccounts(state.actor.id).filter((item) => item.status === "active" && item.verbs.includes("mail_send")),

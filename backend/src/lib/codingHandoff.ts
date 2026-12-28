@@ -1,5 +1,5 @@
 // CODE-ATTACH-01 (handoff copy): "Continue on your computer". The person takes a redacted transcript and the committed patch of the session's work branch and carries on in
-// their own OpenCode with their own coding key. Nothing syncs back, and the sandbox is never exposed. Gated like every Code call, and only the person's own session.
+// their own Pi with their own coding key. Nothing syncs back, and the sandbox is never exposed. Gated like every Code call, and only the person's own session.
 import { CodingSessionError, codingSessionRefusal, getSessionRow, waitingReason } from "@/lib/codingSessions";
 import { codingWorkspace } from "@/lib/codingShare";
 import type { CodingPart } from "@/lib/codingTranscript";

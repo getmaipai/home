@@ -17,7 +17,9 @@ export type SpeechStart = { ok: true; job: MusicJob } | { ok: false; status: 400
 
 function finishFailed(job: MusicJob, code: string, line: string): void {
   job.state = "failed"; job.stage = "failed"; job.errorCode = code; job.errorLine = line;
-  saveMusicJob(job); liveJobs.delete(job.id);
+  // Deleting the person or the chat removes the job's row; saving it again would break a foreign key in this background task.
+  if (db.select({ id: musicJobs.id }).from(musicJobs).where(eq(musicJobs.id, job.id)).get()) saveMusicJob(job);
+  liveJobs.delete(job.id);
 }
 /** People with a speech start between the admission check and the job being registered. */
 const reservedPeople = new Set<string>();

@@ -8,6 +8,7 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { api, type TrackerCreateBody, type TrackerKind } from "@/lib/api";
+import { isChildOrGuestRole } from "@/lib/audience";
 import { useHubMutation } from "@/lib/useHubMutation";
 
 const KINDS: { kind: TrackerKind; label: () => string }[] = [
@@ -75,7 +76,7 @@ export function TrackerList() {
   // A reply that is not a list (an empty {}) reads as no trackers, never a crash.
   const rows = Array.isArray(query.data) ? query.data : [];
   const make = useHubMutation({ verb: "make the tracker", mutationFn: (body: TrackerCreateBody) => api.createTracker(body), onSuccess: (made) => { void client.invalidateQueries({ queryKey: ["trackers"] }); if (made?.id) navigate(`/trackers/${made.id}`); } });
-  const canMake = !!person && person.role !== "child" && person.role !== "guest";
+  const canMake = !!person && !isChildOrGuestRole(person.role);
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
     <header className="border-b px-4 py-4"><h1 className="m-0 text-title">{i18n._({ id: "Trackers", message: "Trackers" })}</h1></header>
     {canMake ? <NewTracker busy={make.busy} onMake={(body) => void make.run(body)} /> : null}

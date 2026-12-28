@@ -243,7 +243,7 @@ codingComputersRoutes.get("/channel",
       onOpen(_event, ws) {
         const code = who ? shut() : 4401;
         if (!who || code !== null) { ws.close(code ?? 4401, SHUT_REASON[code ?? 4401]); return; }
-        channel = { computerId: who.computerId, folders: [], gatewayUrl, shut, runs: new Map(),
+        channel = { computerId: who.computerId, folders: [], protocol: 1, gatewayUrl, shut, runs: new Map(),
           send: (frame) => ws.send(JSON.stringify(frame)),
           close: (code, reason) => { end(); ws.close(code, reason); } };
         openChannel(channel);
@@ -256,17 +256,13 @@ codingComputersRoutes.get("/channel",
         let frame: Record<string, unknown>;
         try { frame = JSON.parse(event.data) as Record<string, unknown>; } catch { return; }
         if (!frame || typeof frame !== "object") return;
-        if (frame.t === "hello" && Array.isArray(frame.folders)) { channel.folders = [...new Set(frame.folders.filter(isFolderName))].slice(0, 50); reportComputer(who.computerId, { folders: channel.folders, ceiling: frame.ceiling, hubHost: local || frame.hub_host === true }); return; }
+        if (frame.t === "hello" && Array.isArray(frame.folders)) { channel.protocol = typeof frame.protocol === "number" && Number.isInteger(frame.protocol) && frame.protocol > 0 && frame.protocol < 100 ? frame.protocol : 1; channel.folders = [...new Set(frame.folders.filter(isFolderName))].slice(0, 50); reportComputer(who.computerId, { folders: channel.folders, ceiling: frame.ceiling, hubHost: local || frame.hub_host === true }); return; }
         const sessionId = typeof frame.session_id === "string" ? frame.session_id : "";
         // Only a session that runs on this computer, whoever's it is: a frame for any other session is ignored.
         const owner = db.select({ personId: codingSessions.personId, environmentId: codingSessions.environmentId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
         if (owner?.environmentId !== `cenv-${who.computerId}` || !getSessionRow(owner.personId, sessionId)) return;
         const reply = channel.runs.get(sessionId);
         if (frame.t === "event" && typeof frame.line === "string") reply?.({ t: "event", line: frame.line });
-        else if (frame.t === "ask" && typeof frame.ask_id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(frame.ask_id) && typeof frame.permission === "string") {
-          const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
-          reply?.({ t: "ask", ask_id: frame.ask_id, permission: frame.permission.slice(0, 40), ...(text(frame.command) ? { command: text(frame.command) } : {}), ...(text(frame.path) ? { path: text(frame.path) } : {}) });
-        }
         else if (frame.t === "done" && typeof frame.exit === "number") reply?.({ t: "done", exit: frame.exit });
         else if (frame.t === "refused" && typeof frame.reason === "string" && frame.reason !== "stopped") reply?.({ t: "refused", reason: frame.reason });
         else if (frame.t === "stopped" || (frame.t === "refused" && frame.reason === "stopped")) {

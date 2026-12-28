@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { people } from "@/db/schema";
 import { db } from "@/db";
 import { getPersonSettingValue, getPersonSettingSource, getSettingValueForPerson } from "@/lib/settings";
+import { isAdultRole } from "@/lib/audience";
 import type { VaultRef } from "./vault";
 
 export interface NotesActor { id: string; role: string; notesEnabled?: boolean; companionOf?: string | null }
@@ -13,9 +14,9 @@ export function canReadNotes(actor: NotesActor): boolean {
   if (person) {
     const setting = actor.companionOf ? getSettingValueForPerson(person.id, "access.notes") : getPersonSettingValue(person, "access.notes");
     if (getPersonSettingSource(person.id, "access.notes") !== undefined) return setting === true;
-    return person.role === "adult" || person.role === "admin" || person.role === "owner";
+    return isAdultRole(person.role);
   }
-  return actor.role === "adult" || actor.role === "admin" || actor.role === "owner";
+  return isAdultRole(actor.role);
 }
 export function visibleVaults(actor: NotesActor): VaultRef[] {
   if (!canReadNotes(actor)) return [];

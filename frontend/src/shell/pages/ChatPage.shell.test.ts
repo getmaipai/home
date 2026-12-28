@@ -10,7 +10,7 @@ describe("SHELL-FOLD-01 phone chat header", () => {
     expect(row).toContain('aria-label={sheetOpen ? "Hide threads" : "Show threads"}');
     expect(row).toContain("<ChatHeaderBar phoneRow />");
     expect(row).not.toContain("reserveEnd");
-    expect(header).toContain('phoneRow ? "flex min-w-0 flex-1 items-center gap-1 overflow-hidden"');
+    expect(header).toContain('phoneRow ? `flex min-w-0 flex-1 items-center gap-1 overflow-hidden');
     expect(header).toContain('"hidden min-w-0 flex-1 items-center gap-1 overflow-hidden lg:flex"');
     // S1: desktop rail expansion is independent of Chat's own phone row;
     // Chat keeps its own header beside its history control.

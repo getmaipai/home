@@ -42,8 +42,8 @@ describe("Offline data settings", () => {
     expect(view.getByRole("group", { name: "Health and medicine" })).toBeTruthy();
     expect(view.getByRole("switch", { name: "Vikidia: on" }).getAttribute("aria-checked")).toBe("true");
     expect(view.getByRole("switch", { name: "MedlinePlus: off" }).getAttribute("aria-checked")).toBe("false");
-    expect(view.getByText(/2000 GB drive/)).toBeTruthy();
-    expect(view.getByText(/1000 GB free · 2.0 GB of offline books/)).toBeTruthy();
+    expect(view.getByText(/1\.8 TB drive/)).toBeTruthy();
+    expect(view.getByText(/931\.3 GB free · 1\.9 GB of offline books/)).toBeTruthy();
     expect(view.getAllByText("For children").length).toBe(2);
     view.restore();
   });
@@ -102,11 +102,20 @@ describe("Offline data settings", () => {
   test("a download in flight shows progress and pause, resume and cancel", async () => {
     const view = mount({ jobs: [job] });
     expect(await view.findByRole("progressbar", { name: "Wikipedia: short introductions only progress" })).toBeTruthy();
-    expect(view.getByText(/2\.5 GB/)).toBeTruthy();
+    // The kit card counts file sizes in 1024s (commons 3c153ead8), so 2,500,000,000 bytes reads as 2.3 GB.
+    expect(view.getByText(/2\.3 GB of 4\.7 GB/)).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(view.calls).toContain("pause"));
     fireEvent.click(view.getByRole("button", { name: "Cancel the Wikipedia download" }));
     await waitFor(() => expect(view.calls).toContain("cancel"));
+    view.restore();
+  });
+  test("book sizes and the download card count gigabytes the same way", async () => {
+    const view = mount({ jobs: [job] });
+    await view.findByRole("progressbar", { name: "Wikipedia: short introductions only progress" });
+    // 3,000,000,000 bytes is 2.8 GB on the card's base, so the book's own row says the same.
+    expect(view.getByText(/2\.8 GB · Snapshot/)).toBeTruthy();
+    expect(view.queryByText(/3\.0 GB/)).toBeNull();
     view.restore();
   });
   test("a download waiting for the nightly window says so and can start now", async () => {

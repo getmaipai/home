@@ -914,7 +914,7 @@ test("an adult may send source code about child protections; the same text from 
 });
 
 
-// Tier by model name on a personal key (the tmux OpenCode): Standard by default, Boost and Max only with the grant.
+// Tier by model name on a personal key (a personal-key coding client): Standard by default, Boost and Max only with the grant.
 describe("a personal key picks its tier by the model name", () => {
   const give = (p: PersonRow, action: string) => createGrant({ id: p.id, role: "owner" }, { person: p.id, action, effect: "allow", acknowledged_at: new Date().toISOString(), acknowledged_by_person_id: p.id });
   const ask = (secret: string, model: string) => call("/code/v1/chat/completions", { secret, body: { model, messages: [{ role: "user", content: PROMPT }] } });

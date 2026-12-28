@@ -858,6 +858,41 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
     "auth": "sage"
   },
   {
+    "slug": "settings-ai-media-models",
+    "path": "/settings/ai-media/models",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-system-storage",
+    "path": "/settings/system/storage",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-account-connected-accounts",
+    "path": "/settings/account/connected-accounts",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-account-profile",
+    "path": "/settings/account/profile",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-devices-robots",
+    "path": "/settings/devices/robots",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-people-safety-people",
+    "path": "/settings/people-safety/people",
+    "auth": "sage"
+  },
+  {
+    "slug": "settings-privacy-memory-memories",
+    "path": "/settings/privacy-memory/memories",
+    "auth": "sage"
+  },
+  {
     "slug": "settings-ai",
     "path": "/settings/ai",
     "auth": "sage"
@@ -970,41 +1005,6 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
   {
     "slug": "goals",
     "path": "/goals",
-    "auth": "sage"
-  },
-  {
-    "slug": "settings-account-profile",
-    "path": "/settings/account/profile",
-    "auth": "sage"
-  },
-  {
-    "slug": "settings-account-connected-accounts",
-    "path": "/settings/account/connected-accounts",
-    "auth": "sage"
-  },
-  {
-    "slug": "settings-ai-media-models",
-    "path": "/settings/ai-media/models",
-    "auth": "sage"
-  },
-  {
-    "slug": "settings-devices-robots",
-    "path": "/settings/devices/robots",
-    "auth": "sage"
-  },
-  {
-    "slug": "settings-people-safety-people",
-    "path": "/settings/people-safety/people",
-    "auth": "sage"
-  },
-  {
-    "slug": "settings-privacy-memory-memories",
-    "path": "/settings/privacy-memory/memories",
-    "auth": "sage"
-  },
-  {
-    "slug": "settings-system-storage",
-    "path": "/settings/system/storage",
     "auth": "sage"
   }
 ]

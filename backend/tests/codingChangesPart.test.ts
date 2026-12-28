@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { parseChangeFiles } from "@/lib/codingChanges";
 import { createCodingSession } from "@/lib/codingSessions";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
-import { createOpenCodeAgent } from "@/lib/codingOpencode";
+import { createPiAgent } from "@/lib/codingPi";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import { input, owner, startRig } from "./codingRig";
@@ -26,12 +26,12 @@ describe("parseChangeFiles", () => {
   });
 });
 
-/** A sandbox whose Changes read (argv `sh`) answers with `numstat`, and whose agent run says one line and exits. */
+/** A sandbox whose Changes read (an `sh` call that is not the Pi run) answers with `numstat`, and whose agent run says one line and exits. */
 function sandboxWith(numstat: () => string): ExecSandbox {
   return {
     start: async () => undefined, stop: async () => undefined, destroy: async () => undefined,
     snapshot: async () => ({ id: "snap-1", files: 0 }), restoreCheckpoint: async () => undefined,
-    exec: (i: ExecInput) => (i.argv[0] === "sh" ? play([{ stream: "stdout", text: numstat() }, { exit: 0 }]) : play([{ stream: "stdout", text: JSON.stringify({ type: "text", part: { text: "Done." } }) + "\n" }, { exit: 0 }])),
+    exec: (i: ExecInput) => (i.argv[0] === "sh" && i.argv[3] !== "pi" ? play([{ stream: "stdout", text: numstat() }, { exit: 0 }]) : play([{ stream: "stdout", text: JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "Done." } }) + "\n" }, { exit: 0 }])),
   };
 }
 const deps = (sandbox: ExecSandbox) => ({ sandbox, gatewayUrl: () => "http://192.0.2.1:3000/code/v1", canMintKeys: () => true, sessionKey: async () => "k" });
@@ -40,7 +40,7 @@ describe("the files-changed part", () => {
   test("a turn that left edits ends with one changes part naming the files; an identical second turn adds none", async () => {
     rig = startRig();
     const sandbox = sandboxWith(() => "3\t1\tsrc/a.ts\n2\t0\tsrc/b.ts\n1\t0\tc.txt\n4\t4\td.txt\n");
-    setCodingRuntime({ agent: createOpenCodeAgent(deps(sandbox)), sandbox });
+    setCodingRuntime({ agent: createPiAgent(deps(sandbox)), sandbox });
     const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t1 = submitTurn(a, s.id, "go"); await turnFinished(t1.turn_id); await new Promise((r) => setTimeout(r, 50));
     const changes1 = listCodingMessages(a.id, s.id).flatMap((m) => m.parts).filter((p) => p.type === "changes");
@@ -52,7 +52,7 @@ describe("the files-changed part", () => {
   test("a turn that left nothing adds no changes part", async () => {
     rig = startRig();
     const sandbox = sandboxWith(() => "");
-    setCodingRuntime({ agent: createOpenCodeAgent(deps(sandbox)), sandbox });
+    setCodingRuntime({ agent: createPiAgent(deps(sandbox)), sandbox });
     const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
     const t = submitTurn(a, s.id, "go"); await turnFinished(t.turn_id); await new Promise((r) => setTimeout(r, 50));
     expect(listCodingMessages(a.id, s.id).flatMap((m) => m.parts).filter((p) => p.type === "changes").length).toBe(0);

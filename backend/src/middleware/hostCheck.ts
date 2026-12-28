@@ -65,7 +65,7 @@ export const hostCheck: MiddlewareHandler = async (c, next) => {
   // A Tailscale MagicDNS name resolves only inside the household's tailnet (the household TLS leaf already carries *.ts.net),
   // so a page on the open internet cannot rebind one to this hub: the live hub is reached by exactly such a name.
   if (host?.endsWith(".ts.net") || forwardedHost?.endsWith(".ts.net")) return proceed();
-  return c.json({ error: "This address is not one Home answers to.", next: "Open Home by its own address: the one shown under Settings, Advanced, Network and access." }, 421);
+  return c.json({ error: "This address is not one Home answers to.", next: "Open Home by its own address: the one shown under Settings, System, Network and access." }, 421);
 };
 
 export function __resetHostCheckForTests(): void { cachedHosts = new Set(); cachedAt = 0; }

@@ -4,11 +4,13 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PERSONAS } from "@/lib/persona";
+import { isBundledSynthId } from "@/lib/householdCompanions";
 
 const DIR = join(import.meta.dir, "fixtures", "companion-character");
 type Probe = { prompt: string; expect_any?: string[]; forbid?: string[] };
 type Fixture = { id: string; tics: Probe[]; refusals: Probe[]; in_character: Probe[] };
-const shipped = PERSONAS;
+// Shipped only: earlier files in this process may have left household synths and links in the shared data folder.
+const shipped = PERSONAS.filter((p) => isBundledSynthId(p.id));
 const load = (id: string): Fixture => JSON.parse(readFileSync(join(DIR, `${id}.json`), "utf8"));
 
 describe("companion character fixtures", () => {

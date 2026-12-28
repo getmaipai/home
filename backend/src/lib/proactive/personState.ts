@@ -1,6 +1,7 @@
 // STATE-01: from cues to a state guess, as a housemate would. Pure: no I/O, nothing stored, no frame or audio here.
 // A state needs two independent kinds of cue for "medium"; words that name it count as "high"; a face guess may add to a
 // state but never creates one; a duration state (sitting, phone, silence, late) is a fact once its threshold passes.
+import { isChildBand } from "@/lib/audience";
 export type StateSignal = "fall" | "cry_for_help" | "no_answer" | "sad" | "crying" | "angry" | "exhausted" | "sick" | "lonely" | "sitting_long" | "phone_long" | "up_late" | "skipped_meal" | "long_silence" | "happy" | "bored" | "child_up_late" | "arriving_upset" | "struggling";
 export type Confidence = "low" | "medium" | "high";
 export type CueKind = "pose" | "sound" | "voice_tone" | "words" | "face" | "time" | "sensor" | "movement";
@@ -40,7 +41,7 @@ export function readState(cues: readonly Cue[], person: PersonFacts, now: number
   // Duration facts: high once the person's own threshold passes. No threshold means they did not opt in: no guess.
   if (person.phoneMinutes != null && minutesOf(cues, "pose", "phone_in_hand") >= person.phoneMinutes) add("phone_long", "high", ["pose"]);
   if (person.sitMinutes != null && minutesOf(cues, "movement", "still_seated") >= person.sitMinutes) add("sitting_long", "high", ["movement"]);
-  if (person.minutesPastBedtime != null && person.minutesPastBedtime > 0 && has(cues, "movement", "moving")) add(person.band === "child" ? "child_up_late" : "up_late", "high", ["time", "movement"]);
+  if (person.minutesPastBedtime != null && person.minutesPastBedtime > 0 && has(cues, "movement", "moving")) add(isChildBand(person.band) ? "child_up_late" : "up_late", "high", ["time", "movement"]);
   if (has(cues, "sensor", "no_movement_vs_routine")) add("long_silence", "medium", ["sensor", "time"]);
 
   // Mood and body states: two independent cue kinds for medium, words alone for high. A face is only ever a vote.

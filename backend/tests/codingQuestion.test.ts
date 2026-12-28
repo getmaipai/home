@@ -6,7 +6,6 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { getCodingSession } from "@/lib/codingSessions";
 import { turnFinished } from "@/lib/codingTurns";
-import { mapOpenCodeEvent, OPENCODE_TOOL_DIR } from "@/lib/codingOpencode";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import type { CodingHost } from "@/lib/codingBridge";
 import { TestClient } from "./client";
@@ -85,12 +84,4 @@ describe("the agent asks a numbered question", () => {
     const res = await nova.post(`/api/code/sessions/${s.id}/questions/${rid}`, { answer: "main" });
     expect(res.status).toBe(404);
   });
-});
-test("options sent as a JSON string still make a question (seen from OpenCode 1.19.6)", () => {
-  const events = mapOpenCodeEvent({ type: "tool_use", part: { tool: "ask_person", state: { status: "completed", input: { question: "Which color?", options: "[\"Red\", \"Blue\"]" } } } }).events;
-  expect(events).toEqual([{ kind: "question", question: "Which color?", options: ["Red", "Blue"] }]);
-});
-
-test("the question tool is written outside the project", () => {
-  expect(OPENCODE_TOOL_DIR.startsWith("/workspace")).toBe(false);
 });

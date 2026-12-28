@@ -1,7 +1,7 @@
 // W1-B (AV1): the coding agent's working habits. On in the shipped prompt (owner, 2026-12-16); the plain prompt stays for the bench's other arm.
 import { describe, expect, test } from "bun:test";
 import { codingInstructions } from "@/lib/codingInstructions";
-import { SANDBOX_PROMPT } from "@/lib/codingOpencode";
+import { SANDBOX_PROMPT } from "@/lib/codingPi";
 
 const HABITS = [
   "Before you act on a group of steps, say in one sentence what you are about to do.",
@@ -25,7 +25,7 @@ const SHIPPED = [
 const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 
 describe("the shipped prompt", () => {
-  test("carries the habits, which is what OpenCode gets", () => {
+  test("carries the habits, which is what the coding agent gets", () => {
     const text = codingInstructions();
     expect(text).toBe(codingInstructions({ habits: true }));
     expect(text).toContain("How you work:");

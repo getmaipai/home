@@ -253,7 +253,7 @@ describe("DevicesSection", () => {
       const view = renderDetail("behaviour");
       expect(await view.findByRole("combobox", { name: "Controls" })).toHaveTextContent("Child controls");
       expect((view.getByRole("combobox", { name: "Companion" }) as HTMLInputElement).value).toBe("None (child controls)");
-      expect(await view.findByRole("link", { name: "Set it in Settings, Home, General." })).toHaveAttribute("href", "/settings/system");
+      expect(await view.findByRole("link", { name: "Set it in Settings, System." })).toHaveAttribute("href", "/settings/system");
     } finally { restore(); }
   });
   test("shows the duplicate robot name response under the name field", async () => {

@@ -1,0 +1,52 @@
+// Home installs nothing; the Stack installs the coding component. These tests cover what Home does: one lookup for the programs it runs, and one readiness sentence.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { secretCheckTrouble, secretScannerPath } from "@/lib/codingGitleaks";
+import { CodingSessionError } from "@/lib/codingSessions";
+import { codingProgramPath, codingProgramsFolder } from "@/lib/codingAgentInstall";
+
+let work = "";
+beforeEach(() => { delete process.env.MAIPAI_GITLEAKS_BIN; work = mkdtempSync(join(tmpdir(), "agent-lookup-")); });
+afterEach(() => { rmSync(work, { recursive: true, force: true }); });
+const put = (root: string, rel: string, body = "#!/bin/sh\n") => { mkdirSync(join(root, rel, ".."), { recursive: true }); writeFileSync(join(root, rel), body, { mode: 0o755 }); };
+const bare = (root: string) => ({ root, path: "/nonexistent-bin" });
+
+describe("codingProgramPath", () => {
+  test("finds a program in the Stack's folder with nothing on PATH, and is null when it is nowhere", () => {
+    const root = join(work, "acp");
+    for (const p of ["codex", "claude", "srt", "gitleaks"]) expect(codingProgramPath(p, bare(root))).toBeNull();
+    put(root, "node_modules/.bin/codex"); put(root, "node_modules/.bin/srt"); put(root, "bin/gitleaks");
+    expect(codingProgramPath("codex", bare(root))).toBe(join(root, "node_modules", ".bin", "codex"));
+    expect(codingProgramPath("srt", bare(root))).toBe(join(root, "node_modules", ".bin", "srt"));
+    expect(codingProgramPath("gitleaks", bare(root))).toBe(join(root, "bin", "gitleaks"));
+  });
+  test("a program the person installed themselves is used from PATH", () => {
+    const dir = join(work, "bin"); put(dir, "codex");
+    expect(codingProgramPath("codex", { root: join(work, "none"), path: dir })).toBe(join(dir, "codex"));
+  });
+  test("a caller's own override wins when that file exists, and is ignored when it does not", () => {
+    const root = join(work, "acp"); put(root, "bin/gitleaks");
+    const mine = join(work, "mine", "gitleaks"); put(join(work, "mine"), "gitleaks");
+    expect(codingProgramPath("gitleaks", { ...bare(root), override: mine })).toBe(mine);
+    expect(codingProgramPath("gitleaks", { ...bare(root), override: join(work, "gone") })).toBe(join(root, "bin", "gitleaks"));
+  });
+  test("the secret scanner reads MAIPAI_GITLEAKS_BIN first, only when that file exists", () => {
+    process.env.MAIPAI_GITLEAKS_BIN = join(work, "does-not-exist");
+    const before = secretScannerPath();
+    expect(before === null || !before.includes("does-not-exist")).toBe(true);
+    const real = join(work, "mine", "gitleaks"); put(join(work, "mine"), "gitleaks");
+    process.env.MAIPAI_GITLEAKS_BIN = real;
+    expect(secretScannerPath()).toBe(real);
+  });
+  test("the folder comes from one function that follows MAIPAI_ACP_DIR", () => {
+    expect(codingProgramsFolder({ MAIPAI_ACP_DIR: "/srv/parts" })).toBe("/srv/parts");
+  });
+});
+
+describe("secret check trouble", () => {
+  test("only the secret check's own trouble is told apart from other session errors", () => {
+    expect(secretCheckTrouble(new CodingSessionError("not_allowed", "x"))).toBeNull();
+  });
+});

@@ -6,7 +6,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "@hono/zod-openapi";
 import { db } from "@/db";
 import { conversationTurns, people, replyFeedback } from "@/db/schema";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isAdultBand, isChildBand, isTeenBand } from "@/lib/audience";
 
 export const FLAG_KINDS = ["wrong_fact", "refused", "unsafe", "hurtful", "other"] as const;
 export type FlagKind = (typeof FLAG_KINDS)[number];
@@ -74,13 +74,13 @@ export function draftCases(): DraftCase[] {
       status: "draft",
       kind: list[0]!,
       kinds: list,
-      band: band === "child" || band === "teen" ? band : "adult",
+      band: isChildBand(band) || isTeenBand(band) ? band : "adult",
       prompt: turn.userText,
       reply: turn.replyText,
       model: modelOf(turn.stats),
       date: feedback.createdAt,
       // A teen's note is private to the teen and a child has none.
-      note: band === "adult" && feedback.note ? feedback.note : null,
+      note: isAdultBand(band) && feedback.note ? feedback.note : null,
     });
   }
   return cases;

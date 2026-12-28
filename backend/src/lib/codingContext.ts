@@ -5,6 +5,8 @@ import { codingSessionRefusal, CodingSessionError, getSessionRow } from "@/lib/c
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
+import { localContextUsed } from "@/lib/codingLocalContext";
+import { localDisplayName } from "@/lib/codingLocalNames";
 
 /** `model_name` is the words the Stack sends for the coding role's running model (rules E1: Home prints the Stack's words, holds none); null when the Stack names none. */
 export interface SessionContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate"; model_name: string | null }
@@ -16,14 +18,14 @@ async function codingRole(): Promise<{ value: number | null; name: string | null
   let value: number | null = null; let name: string | null = null;
   try {
     const roles = await getStackClient().roles();
-    const row = roles.roles.find((r) => r.id === "coding") as { context_per_slot?: number | null; context_length?: number | null; model?: { id: string } | null; choice?: { model?: string | null } | null; models?: { id: string; name: string }[] } | undefined;
+    const row = roles.roles.find((r) => r.id === "coding") as { label?: string; context_per_slot?: number | null; context_length?: number | null; model?: { id: string } | null; choice?: { model?: string | null } | null; models?: { id: string; name: string }[] } | undefined;
     const figure = row?.context_per_slot ?? row?.context_length ?? null;
     value = typeof figure === "number" && figure > 0 ? figure : null;
     // CODE-UI-04: the running model's name as the Stack words it, for the line under the composer.
     // The Stack lists names only for some roles; its id is then its own word for the model.
     // Coding loads on demand: with no loaded record the Stack still names the chosen model.
     const id = row?.model?.id ?? row?.choice?.model ?? null;
-    const named = id ? row?.models?.find((m) => m.id === id)?.name ?? id : undefined;
+    const named = id ? row?.models?.find((m) => m.id === id)?.name ?? localDisplayName(row, id) : undefined;
     name = typeof named === "string" && named.trim() !== "" ? named.trim() : null;
   } catch { value = null; name = null; }
   windowCache = { at: Date.now(), value, name };
@@ -47,5 +49,6 @@ export async function sessionContext(person: PersonRow, sessionId: string): Prom
     else if (part.type === "tool" && (!compacted || m.seq >= compacted.keep_from_seq)) bytes += Buffer.byteLength(part.summary) + Buffer.byteLength(part.output ?? "");
   }
   const role = await codingRole();
-  return { ...(used ?? { used_tokens: Math.ceil(bytes / 4), source: "estimate" as const, model_name: null }), window_tokens: role.value, model_name: role.name };
+  const meter = localContextUsed(sessionId);
+  return { ...(used ?? { used_tokens: Math.ceil(bytes / 4), source: "estimate" as const, model_name: null }), ...(meter !== null ? { used_tokens: meter, source: "engine" as const } : {}), window_tokens: role.value, model_name: role.name };
 }

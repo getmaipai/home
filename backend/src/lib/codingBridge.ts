@@ -1,4 +1,4 @@
-// CODE-AGENT-01 (slice two): the bridge between the agent's events and Home. The real OpenCode process and the sandbox call stay behind the
+// CODE-AGENT-01 (slice two): the bridge between the agent's events and Home. The real Pi process and the sandbox call stay behind the
 // `CodingAgent` interface (lib/codingTurns.ts); this file is everything Home does with what the agent reports:
 //   - events become message parts in the transcript (redacted on the way in) and lines of the person's audit trail (lib/codingEvents.ts);
 //   - every action the agent wants to take passes the tool brake (CODE-BRAKE-01: effect class, then do, ask or never) and an "ask" is a held host request
@@ -6,9 +6,11 @@
 //   - a session that has read content from outside the house is tainted, which only ever makes the brake stricter.
 // Rule 6a: household log lines written here carry ids, counts and reason codes only; the text, command, path and host stay in the person's own records.
 import { eq } from "drizzle-orm";
+import { CodingEventBody } from "@maipai/spec/gen/ts/coding-event-body.js";
 import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
-import { audienceBand } from "@/lib/audience";
+import { childIdsOf, parentIdOf, recordHelperEvent } from "@/lib/codingChildLinks";
+import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
 import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
 import { newCodingRequestId, randomSuffix } from "@/lib/id";
@@ -20,9 +22,13 @@ import { saveProjectNote } from "@/lib/codingProjectNotes";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
+import { askExpireMs, watchClear, watchTimer } from "@/lib/codingWatchdog";
+import { askTimeoutOverride, noteAskTimedOut } from "@/lib/codingLocalAskTimeout";
+import { fullAccessBrake, fullAccessRefusal } from "@/lib/codingFullAccess";
+import { codingWorkspace } from "@/lib/codingShare";
 import type { PersonRow } from "@/types";
 
-/** What the agent reports while it works. The OpenCode adapter (later) maps its own event stream onto these. */
+/** What the agent reports while it works. The Pi adapter maps its own event stream onto these. */
 export type AgentEvent =
   | { kind: "text"; text: string }
   | { kind: "plan"; items: { text: string; done: boolean }[] }
@@ -55,9 +61,15 @@ let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
 export const __setComputerAskTimeoutForTests = (ms: number | null): void => { computerAskTimeoutMs = ms ?? COMPUTER_ASK_TIMEOUT_MS; };
 export type PermissionAnswer = "allow" | "deny";
 /** What the bridge gives the agent for one turn. */
-export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer> }
+/** P2-T3: one streamed spec event (CodingEvent kinds text_delta, tool_start, tool_end, approval_ask, question, plan_update, usage, state, helper_start, helper_end). */
+export type CodingStreamEvent = { kind: CodingStreamKind; detail: Record<string, unknown> };
+export const CODING_STREAM_KINDS = ["text_delta", "tool_start", "tool_end", "approval_ask", "question", "plan_update", "usage", "state", "helper_start", "helper_end"] as const;
+export type CodingStreamKind = (typeof CODING_STREAM_KINDS)[number];
+export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer>; /** Agents that speak the spec stream (ACP adapters, the fake agent in tests) report here. A body that does not match its kind is dropped. */ stream?(event: CodingStreamEvent): void;
+  /** P2 gap C: any sign of life from the agent (a raw protocol update that maps to no event, a heartbeat). It only tells the quiet-turn watchdog the agent is not stuck. */
+  alive?(): void }
 
-interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean }
+interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean; timedOut?: boolean }
 const pending = new Map<string, Pending>();
 /** Edits an unattended session has made without a card (capped by UNATTENDED_EDIT_CAP). */
 const aloneEdits = new Map<string, number>();
@@ -77,7 +89,7 @@ export const detailOf = (detail: PermissionRequest["detail"]): string | undefine
 const allowanceKey = (effect: CodeEffect, detail: string): string => `${effect}\u0000${detail}`;
 
 /** Session mode to the brake's mode: plan never writes, ask asks, auto_edit does (reads always run; push, host and pull request always ask). */
-const brakeModeOf = (mode: string): BrakeMode => (mode === "auto_edit" ? "do" : mode === "plan" ? "never" : "ask");
+const brakeModeOf = (mode: string): BrakeMode => (mode === "auto_edit" || mode === "full_access" ? "do" : mode === "plan" ? "never" : "ask");
 
 const WORKSPACE_ROOT = "/workspace";
 /** Files other tools run later (build, install, test, hook and container files), so an edit to one is code that runs outside this run. */
@@ -102,7 +114,7 @@ export function unattendedMayEdit(path: string): boolean { return workspaceSafe(
  * A hard link already in a cloned repository, like a symlink swapped in between that check and the run, is covered only by the sandbox, not by this check. A path is checked when it is asked; a symlink swapped in between that check and the run is covered only by the sandbox, not by this check. */
 function unattendedActsAlone(person: PersonRow, sessionId: string, request: { effect: string; detail?: { path?: string } }, editsSoFar: number): boolean {
   if (request.effect === "file_write" && editsSoFar >= UNATTENDED_EDIT_CAP) return false;
-  if (audienceBand(person) !== "adult" || person.role === "guest" || person.deletedAt || !person.enabled || codingSessionRefusal(person) !== null) return false;
+  if (!isOutsideAgentAudience(person) || person.deletedAt || !person.enabled || codingSessionRefusal(person) !== null) return false;
   if (tainted.has(sessionId)) return false;
   if (request.effect === "command") return false;
   return request.effect !== "file_write" || (typeof request.detail?.path === "string" && unattendedMayEdit(request.detail.path));
@@ -114,8 +126,18 @@ export function markSessionTainted(sessionId: string): void { tainted.add(sessio
 export function startTaint(sessionId: string, repoKind: string): void { if (repoKind === "github" || repoKind === "gitea") tainted.add(sessionId); }
 
 /** Held host requests for a session, for the approval card. Ids and the effect class only. */
-export function pendingRequestsFor(personId: string, sessionId: string): { request_id: string; effect: CodeEffect }[] {
-  return [...pending.values()].filter((p) => p.personId === personId && p.sessionId === sessionId).map((p) => ({ request_id: p.requestId, effect: p.effect }));
+export function pendingRequestsFor(personId: string, sessionId: string): { request_id: string; effect: CodeEffect; child_session_id?: string }[] {
+  const own = [...pending.values()].filter((p) => p.personId === personId && p.sessionId === sessionId).map((p) => ({ request_id: p.requestId, effect: p.effect }));
+  // P2-T8: a child's held ask is the parent's too (the parent row reads needs you, and the owner can answer it there); it names the child it came from.
+  const kids = new Set(own.length === pending.size ? [] : childIdsOf(personId, sessionId));
+  const fromChildren = kids.size ? [...pending.values()].filter((p) => p.personId === personId && kids.has(p.sessionId)).map((p) => ({ request_id: p.requestId, effect: p.effect, child_session_id: p.sessionId })) : [];
+  return [...own, ...fromChildren];
+}
+
+/** True while the session has an approval nobody answered. Such a turn is waiting for a person, not working: it holds no queue slot and the quiet-turn watchdog leaves it alone. */
+export function hasPendingAsk(sessionId: string): boolean {
+  for (const p of pending.values()) if (p.sessionId === sessionId) return true;
+  return false;
 }
 
 function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "session" = "once"): void {
@@ -128,7 +150,7 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
     if (card.type === "approval") p.parts[at] = { ...card, status };
   }
   replaceCodingMessageParts(p.personId, p.messageId, p.parts.map((part) => (part.type === "approval" && part.request_id === p.requestId ? { ...part, status } : part)));
-  recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer, scope, ...(detailOf(p.detail) ? { target: detailOf(p.detail) } : {}) } });
+  recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer: p.timedOut ? "timed_out" : answer, scope, ...(detailOf(p.detail) ? { target: detailOf(p.detail) } : {}) } });
   if (p.effect === "host_new" && p.detail?.host) recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: answer === "allow" ? "host_allowed" : "host_blocked", detail: { host: p.detail.host } });
   if (getSessionRow(p.personId, p.sessionId)?.state === "needs_you" && ![...pending.values()].some((other) => other.sessionId === p.sessionId)) updateSession(p.sessionId, { state: "working" });
   appendLogLine(`coding request_${status} request=${p.requestId} session=${p.sessionId} effect=${p.effect}`);
@@ -139,7 +161,8 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
 export function answerHostRequest(person: PersonRow, sessionId: string, requestId: string, answer: PermissionAnswer, scope: "once" | "session" = "once"): void {
   requireCodingAccess(person);
   const p = pending.get(requestId);
-  if (!p || p.sessionId !== sessionId || p.personId !== person.id) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
+  // The owner may answer on the session that asked, or on its parent (P2-T8: a child's ask bubbles up).
+  if (!p || p.personId !== person.id || (p.sessionId !== sessionId && parentIdOf(p.sessionId) !== sessionId)) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
   const detail = detailOf(p.detail);
   const kept = answer === "allow" && scope === "session" && !p.once && SESSION_SCOPED.includes(p.effect) && !!detail;
   settleRequest(p, answer, kept ? "session" : "once");
@@ -231,6 +254,14 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
   const owner = (): PersonRow | undefined => db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
 
   return {
+    stream(event) {
+      if (!CodingEventBody.safeParse(event).success) { appendLogLine(`coding stream_dropped session=${sessionId} kind=${String(event?.kind)}`); return; }
+      // P2-T8: a worker's own helper is one summary row on this session, not a session of its own (the audit line below stays too).
+      if (event.kind === "helper_start" || event.kind === "helper_end") recordHelperEvent(personId, sessionId, { kind: event.kind, detail: event.detail });
+      // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds. Reasoning text is shown nowhere and not kept.
+      if (event.kind === "text_delta") { if ((event.detail as { channel?: string }).channel !== "reasoning") this.emit({ kind: "text", text: String((event.detail as { text: string }).text) }); return; }
+      recordCodingEvent({ sessionId, personId, kind: event.kind, detail: event.detail });
+    },
     emit(event) {
       switch (event.kind) {
         case "text": {
@@ -297,7 +328,14 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
     async permit(request) {
       const person = owner(); const session = getSessionRow(personId, sessionId);
       if (!person || !session || signal.aborted) return "deny";
-      const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(session.mode) });
+      // Full access holds only while every gate holds (adult owner, outside worker, admin switch on, fence passing): otherwise the session falls back to asking, now and stored.
+      let level = session.mode;
+      if (level === "full_access") {
+        const why = fullAccessRefusal(person, session.worker);
+        if (why) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
+        else if (fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
+      }
+      const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(level) });
       if (session.mode === "unattended" && request.effect === "file_write" && verdict.decision === "do") aloneEdits.set(sessionId, (aloneEdits.get(sessionId) ?? 0) + 1);
       appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=${verdict.decision} reason=${verdict.reason ?? "none"}`);
       const computer = request.computer;
@@ -321,8 +359,19 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
-        const timer = computer ? setTimeout(() => { if (pending.has(requestId)) settleRequest(held, "deny"); }, computerAskTimeoutMs) : null;
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { if (timer) clearTimeout(timer); resolve(answer); }, ...(computer ? { once: true } : {}) };
+        // P2 gap C: every ask, not only a computer's, expires to a no after `coding.ask_expire_minutes` (a computer's own shorter limit still applies). Nobody answering never holds the turn forever.
+        // The local coder's exception stays: an unattended run on the hub keeps asking without a time limit (lib/codingLocalAskTimeout.ts).
+        const expire = (): void => {
+          if (!pending.has(requestId)) return;
+          noteAskTimedOut(held); settleRequest(held, "deny");
+          appendLogLine(`coding ask_expired request=${requestId} session=${sessionId} effect=${request.effect}`);
+        };
+        const override = askTimeoutOverride();
+        let stopTimer: () => void = () => undefined;
+        if (!computer && session.mode === "unattended") stopTimer = () => undefined;
+        else if (override !== null && !computer) { const t = setTimeout(expire, override); stopTimer = () => clearTimeout(t); }
+        else { const t = watchTimer(expire, computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs()); stopTimer = () => watchClear(t); }
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer ? { once: true } : {}) };
         pending.set(requestId, held);
         signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });
       });

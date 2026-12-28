@@ -1,5 +1,5 @@
-// CODE-AGENT-01 fakes: an agent and a sandbox that record what they were asked and finish when the test says so. The real ones are the OpenCode
-// bridge and the Stack's /stack/v1/sandboxes (later slices).
+// CODE-AGENT-01 fakes: an agent and a sandbox that record what they were asked and finish when the test says so. The real ones are the Pi
+// driver and the Stack's /stack/v1/sandboxes (later slices).
 import type { CodingAgent, CodingSandbox, CodingTurnResult } from "../src/lib/codingTurns";
 import type { CodingHost } from "../src/lib/codingBridge";
 import type { Tier } from "../src/lib/tiers";

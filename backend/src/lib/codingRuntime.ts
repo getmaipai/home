@@ -1,11 +1,23 @@
-// CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the OpenCode driver. Until the gateway address for
+// CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the Pi driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
+import { endLeftoverRuns, oweLeftoverStops } from "@/lib/codingLocalOrphan";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
-import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
-import { notifyExpiringWorkspaces, settleSessionsAtStartup } from "@/lib/codingSessions";
+import { createCodexHooks, codexChoiceOf, codexInstalledVersion } from "@/lib/codingAcpCodex";
+import { forgetLoginState, recordLimits } from "@/lib/codingAccounts";
+import { claudeCodeHooks } from "@/lib/codingWorkers/claudeCode";
+import { ACP_WORKERS, acpRoot, createAcpAgent } from "@/lib/codingAcp";
+import { accountsCredentialCheck, codexLimitsPayload, primeOutsideLogins } from "@/lib/codingOutsideCredentials";
+import { setOutsideCredentialCheck, setOutsideFenceCheck, setOutsidePolicyCheck } from "@/lib/codingOutside";
+import { createFence, setHubFence } from "@/lib/codingFence";
+import { outsideRefusalLine } from "@/lib/codingOutsideAdmin";
+import { codingWorkspace } from "@/lib/codingShare";
+import { isOutsideAgentAudience } from "@/lib/audience";
+import { codingSessions } from "@/db/schema";
+import { setCodingRuntime, startCodingWatchdog, watchCodingKillSwitch } from "@/lib/codingTurns";
+import { notifyExpiringWorkspaces, settleSessionsAtStartup, workerChoiceOf } from "@/lib/codingSessions";
 import { ensureSandboxListener, stopSandboxListener } from "@/lib/codingSandboxListener";
 import { getStackClient } from "@/lib/stackEngine";
 import { createSessionKey } from "@/lib/apiKeys";
@@ -27,7 +39,9 @@ export function mintSessionKeyFor(input: { personId: string; sessionId: string; 
 }
 
 export function startCodingRuntime(): void {
+  oweLeftoverStops(); // written down before the settle moves the busy sessions to idle
   settleSessionsAtStartup();
+  startCodingWatchdog();
   const sweep = (): void => { try { notifyExpiringWorkspaces(); } catch { /* a courtesy sweep never stops startup */ } };
   sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
@@ -42,6 +56,25 @@ export function startCodingRuntime(): void {
   const sandbox = createStackSandbox(() => getStackClient());
   const agent = createPiAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
   const computerAgent = createComputerCodingAgent(async (who) => mintSessionKeyFor(who));
-  setCodingRuntime({ agent, computerAgent, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
+  // Claude Code and Codex run through one ACP client; an adult check stands before every turn (a child or teen never reaches an outside agent).
+  const fence = createFence({ acpRoot });
+  setHubFence(fence);
+  setOutsideFenceCheck(() => fence.unavailable());
+  const agents = Object.fromEntries(ACP_WORKERS.map((worker) => [worker, createAcpAgent({
+    worker, fence,
+    ...(worker === "codex" ? { hooks: createCodexHooks({ fenced: () => true, installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", codexLimitsPayload(limits)); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => { const e = codexChoiceOf(personId, sessionId).effort; return e ? { effort: e } : {}; } } : {}),
+    ...(worker === "claude-code" ? { hooks: claudeCodeHooks({ modelOf: (sessionId) => workerChoiceOf(sessionId).model_id, modeOf: (sessionId) => db.select({ mode: codingSessions.mode }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.mode ?? "ask" }), choices: ({ sessionId }: { personId: string; sessionId: string }) => { const e = workerChoiceOf(sessionId).effort; return e ? { effort: e } : {}; } } : {}),
+    onLoginLost: (personId: string) => forgetLoginState(personId, worker === "codex" ? "codex" : "claude_code"),
+    workspaceOf: ({ personId, sessionId }) => codingWorkspace(personId, sessionId),
+    personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
+    mayUseOutside: (personId) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return !!who && isOutsideAgentAudience(who); },
+  })]));
+  // Outside agents are off until a person sets up their own account in the credentials center (Settings, Accounts); checked at every send.
+  setOutsideCredentialCheck(accountsCredentialCheck);
+  void primeOutsideLogins().catch(() => undefined);
+  // And only for the workers an admin turned on for that person, up to the person's permission ceiling (per person, checked at create and at every send).
+  setOutsidePolicyCheck(outsideRefusalLine);
+  setCodingRuntime({ agent, computerAgent, agents, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
+  void endLeftoverRuns(sandbox);
   watchCodingKillSwitch();
 }

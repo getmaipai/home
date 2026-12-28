@@ -11,6 +11,7 @@ export type CodingReadinessReason = "ready" | CodeReadyId | CodingCause;
 /** CODE-09: the three things a person wants to know before a session starts, each ok or not; `say` is the owner's or admin's detail for the first piece of the group that is missing. */
 export type CodingCheckId = "engine_model" | "workspace" | "sandbox";
 export interface CodingCheck { id: CodingCheckId; ok: boolean; say: string | null }
+// "agents" (the outside agents and the secret check) is in no group on purpose: it is advisory and never decides whether a message can run.
 const GROUPS: Record<CodingCheckId, readonly CodeReadyId[]> = { engine_model: ["coding_on", "not_paused", "engine", "model"], workspace: ["folder"], sandbox: ["sandbox", "exec", "gateway"] };
 export interface CodingReadiness {
   checks: CodingCheck[];

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
+import type { StubLlmServerOptions } from "@maipai/spec/llm/ts/stubServer.js";
 import { db } from "@/db";
 import { conversationTurns, people } from "@/db/schema";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
@@ -34,10 +35,10 @@ async function owner(): Promise<{ client: TestClient; id: string }> {
   return { client, id: row.id };
 }
 
-async function withEngine<T>(firstTokenMs: number, reply: string, fn: () => Promise<T>): Promise<T> {
+async function withEngine<T>(firstTokenMs: number, reply: string, fn: () => Promise<T>, scriptedToolCalls?: StubLlmServerOptions["scriptedToolCalls"]): Promise<T> {
   __resetLlmSupervisorForTests();
   const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");
-  const stub = startStubLlmServer(0, { scriptedChatReply: async () => { await new Promise((r) => setTimeout(r, firstTokenMs)); return reply; } });
+  const stub = startStubLlmServer(0, { scriptedChatReply: async () => { await new Promise((r) => setTimeout(r, firstTokenMs)); return reply; }, ...(scriptedToolCalls ? { scriptedToolCalls } : {}) });
   process.env.MAIPAI_LLAMA_SERVER_URL = stub.url;
   try { return await fn(); } finally { await stub.stop(); }
 }
@@ -142,6 +143,34 @@ describe("STT-SMARTTURN-01: the held run", () => {
     });
   }, 20_000);
 
+  // A held turn whose tool call was waiting on the final words threw after its waiter had left on the abort, and the uncaught error stopped the
+  // whole hub: anyone speaking twice while the robot was about to use a tool took Home down.
+  test("discard while a tool call waits: the held run ends quietly and no uncaught error escapes", async () => {
+    const { client } = await owner();
+    setHouseholdSettingValue(SPECULATIVE_START_KEY, true);
+    const escaped: string[] = [];
+    const note = (error: unknown) => { escaped.push(String(error)); };
+    process.on("uncaughtException", note);
+    let toolCalled = false;
+    try {
+      await withEngine(50, "An answer nobody hears.", async () => {
+        const started = await client.post("/api/turn/stream", { text: "tell me about the oldest lighthouse in the world", spoken: true, speculative: true });
+        expect(started.status).toBe(200);
+        const ids = (await started.json()) as { turn_id: string };
+        for (let i = 0; i < 50 && !toolCalled; i += 1) await sleep(50);
+        expect(toolCalled, "the model never asked for a tool").toBe(true);
+        await sleep(300); // the tool node is now waiting for the final words
+        expect((await client.post(`/api/turn/${encodeURIComponent(ids.turn_id)}/cancel`, { discard: true })).status).toBe(200);
+        await sleep(300);
+      }, (request) => {
+        if (!request.tools?.some((tool) => tool.function.name === "websearch")) return undefined;
+        toolCalled = true;
+        return [{ id: "call-1", type: "function", function: { name: "websearch", arguments: JSON.stringify({ expression: "oldest lighthouse in the world" }) } }];
+      });
+    } finally { process.off("uncaughtException", note); }
+    expect(escaped).toEqual([]);
+    expect(storedTurns()).toBe(0);
+  }, 20_000);
   // Found on the live hub 2026-12-26: a discard after the model had called a tool took the whole server down.
   test("discard after the model called a tool: the error never escapes the process", async () => {
     const { client } = await owner();
@@ -175,6 +204,7 @@ describe("STT-SMARTTURN-01: the held run", () => {
       await stub.stop();
     }
   });
+
 
   test("a tool proposal waits for the confirmation and gives up on a discard or an abort", async () => {
     const confirmed = newSpeculationHold();

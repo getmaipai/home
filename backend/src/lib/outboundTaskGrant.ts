@@ -8,6 +8,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { scheduledTasks } from "@/db/schema";
 import { scheduleActor } from "@/lib/schedules/guard";
+import { isAdultBand } from "@/lib/audience";
 
 export type OutboundGrantTool = "websearch" | "browser";
 export const OUTBOUND_GRANT_TOOLS: readonly OutboundGrantTool[] = ["websearch", "browser"];
@@ -104,7 +105,7 @@ export type OutboundClaim = { personId: string; taskId: string; tool: string; ar
 /** Clears one call without the card: adult, a live grant, and the call's exact payload on the list and not yet used. Never throws. */
 export function claimOutboundGrant(input: OutboundClaim): { ok: true; grantId: string } | { ok: false } {
   try {
-    if (input.band !== "adult" || input.readonlyBrief === true) return { ok: false };
+    if (!isAdultBand(input.band) || input.readonlyBrief === true) return { ok: false };
     const key = payloadKey(input.tool, input.args);
     if (key === null) return { ok: false };
     const now = (input.now ?? new Date()).getTime();

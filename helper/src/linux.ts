@@ -1,7 +1,7 @@
 // The Linux sandbox: bubblewrap. Nothing is visible but system programs (read only), the granted folder (read only for look only), the session's scratch
 // folder and the sockets of the two doors; the network is a private loopback. No bubblewrap, or a system that will not let it run, means no session.
 // One difference from macOS: bubblewrap protects paths that exist, it cannot refuse the making of new ones. A new `.git` is renamed out of the way after
-// the session; a new agent settings file is not loaded by this helper (OPENCODE_DISABLE_PROJECT_CONFIG) and refuses the next session.
+// the session; a new agent settings folder (.pi) is not loaded by this helper (it starts Pi with no extensions and no project files) and refuses the next session.
 import { accessSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -35,7 +35,7 @@ export function guarded(folder: string): { git: string[]; config: string[] } | n
       const path = join(dir, entry.name);
       if (entry.isSymbolicLink()) continue;
       if (entry.name === ".git") git.push(path);
-      else if (["opencode.json", "opencode.jsonc", ".opencode"].includes(entry.name)) config.push(path);
+      else if (entry.name === ".pi") config.push(path);
       else if (entry.isDirectory() && !walk(path)) return false;
     }
     return true;
@@ -78,7 +78,7 @@ export function bwrapArgv(box: Box, mounts: Mounts, argv: string[], program = br
       else out.push("--ro-bind", path, path);
     } catch { /* not on this system */ }
   }
-  for (const path of [...program.read, box.agent]) out.push("--ro-bind", path, path);
+  for (const path of [...program.read, dirname(box.agent)]) out.push("--ro-bind", path, path);
   out.push(box.readOnly ? "--ro-bind" : "--bind", box.folder, box.folder);
   if (!box.readOnly) {
     for (const git of mounts.found.git) out.push(...protectGit(git, mounts.empty));

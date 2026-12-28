@@ -53,7 +53,7 @@ const modeRoute = createRoute({ method:"get", path:"/mode", tags:["Coding"], sum
   responses:{ 200:{ content:{"application/json":{schema:z.object({readiness:z.unknown()})}},description:"The readiness record. Coding rides the chat engine's lanes, so there is no mode to switch." }, ...refusals } });
 stackCodingRoutes.openapi(modeRoute, async c => c.json({ readiness: await codingModeReadiness() },200));
 
-const ItemSchema = z.object({ id: z.enum(["coding_on", "not_paused", "engine", "model", "folder", "sandbox", "exec", "gateway"]), ok: z.boolean(), say: z.string(), who: z.enum(["an admin", "the computer's owner", "nobody"]) });
+const ItemSchema = z.object({ id: z.enum(["coding_on", "not_paused", "engine", "model", "folder", "sandbox", "exec", "gateway", "agents"]), ok: z.boolean(), say: z.string(), who: z.enum(["an admin", "the computer's owner", "nobody"]), optional: z.literal(true).optional().describe("Advisory: a red optional item never keeps Code from being ready.") });
 const readyRoute = createRoute({
   method: "get", path: "/ready", tags: ["Coding"], summary: "Can this home run a Code session and an outside coding tool right now, and what is missing", middleware: [requireRole("owner", "admin")] as const,
   responses: { 200: { content: { "application/json": { schema: z.object({

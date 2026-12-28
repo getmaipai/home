@@ -39,6 +39,29 @@ const own = (covered: string): Route => ({ kind: "own", covered });
 const S = "/api/code/sessions/:id";
 
 const ROUTES: Record<string, Route> = {
+  "GET /api/code/admin/outside": own("owner or admin only; a yes or no per adult and worker, the level and the numbers, no content (codingOutsideAdmin.test.ts)"),
+  "PUT /api/code/admin/outside/:person_id": own("owner or admin only; writes only the three outside-agent controls of an adult (codingOutsideAdmin.test.ts)"),
+  "GET /api/code/admin/outside/counts": own("owner or admin only; counts per day and provider that name no person and no session (codingOutsideAudit.test.ts)"),
+  "GET /api/code/outside/sends": own("the caller's own sends only, filtered by the caller's person id in the query (codingOutsideAudit.test.ts)"),
+  "GET /api/code/accounts": own("the caller's own account states, read inside the caller's own config home"),
+  "GET /api/code/accounts/people": own("owner or admin only; connected yes or no per adult, nothing else (codingOutsideIsolation.test.ts)"),
+  "GET /api/code/accounts/limits": own("the caller's own limits; the store is keyed by person"),
+  "GET /api/code/accounts/usage": own("the caller's own usage; the store is keyed by person"),
+  "POST /api/code/accounts/:agent/check": own("probes inside the caller's own config home (codingOutsideIsolation.test.ts)"),
+  "POST /api/code/accounts/:agent/connect": own("starts the sign-in inside the caller's own config home (codingOutsideIsolation.test.ts)"),
+  "GET /api/code/accounts/:agent/connect": own("polls only the caller's own sign-in attempt (codingOutsideLogin.test.ts)"),
+  "POST /api/code/accounts/:agent/connect/cancel": own("stops only the caller's own sign-in attempt (codingOutsideLogin.test.ts)"),
+  "DELETE /api/code/accounts/:agent/connect": own("removes only the caller's own config home for that program (codingOutsideIsolation.test.ts)"),
+  "PUT /api/code/accounts/:provider/key": own("the caller's own key; the store is keyed by person"),
+  "DELETE /api/code/accounts/:provider/key": own("the caller's own key; the store is keyed by person"),
+  "GET /api/code/workers/codex/options": own("the caller's own Codex offer, read inside the caller's own config home"),
+  "GET /api/code/workers/codex/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
+  "PUT /api/code/workers/codex/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
+  "GET /api/code/workers/claude-code/options": own("the caller's own Claude Code offer, read inside the caller's own config home (codingClaudeCodeOptions.test.ts)"),
+  "GET /api/code/workers/claude-code/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id) with the same 404 (codingClaudeCodeChoice.test.ts)"),
+  "PUT /api/code/workers/claude-code/sessions/:id/choice": own("another person's session is refused by getSessionRow(person.id, id) with the same 404 (codingClaudeCodeChoice.test.ts)"),
+  "GET /api/code/sessions/:id/commands": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
+  "GET /api/code/sessions/:id/context-files": own("another person's session is refused by getSessionRow(person.id, id), same 404 as the session routes"),
   "GET /api/code/readiness": own("the hub's readiness line, no person's records"),
   "POST /api/code/sessions": own("another person's computer is refused as an environment"),
   "GET /api/code/sessions": own("lists"),
@@ -52,6 +75,8 @@ const ROUTES: Record<string, Route> = {
   [`DELETE ${S}`]: session(),
   [`GET ${S}/terminal`]: session(),
   [`GET ${S}/conversation`]: session(),
+  [`GET ${S}/children`]: session(),
+  [`POST ${S}/children`]: session({ worker: "local", brief: "Take part of this" }),
   [`POST ${S}/compact`]: session(),
   [`PUT ${S}/mode`]: session({ mode: "auto_edit" }),
   [`PUT ${S}/tier`]: session({ tier: "standard" }),
@@ -62,6 +87,8 @@ const ROUTES: Record<string, Route> = {
   [`POST ${S}/retry`]: session(),
   [`POST ${S}/resume`]: session(),
   [`POST ${S}/messages`]: session({ text: "run this for me" }),
+  [`POST ${S}/send-to-agent`]: session({ message_id: "cmsg-other" }),
+  [`POST ${S}/add-to-project`]: session({ message_id: "cmsg-other", part_index: 0 }),
   [`GET ${S}/messages`]: session(),
   [`GET ${S}/messages/page`]: session(),
   [`GET ${S}/stream`]: session(),
@@ -189,7 +216,7 @@ async function computer(p: PersonRow) {
   ws.onmessage = (m) => frames.push(JSON.parse(String(m.data)));
   ws.onclose = (e) => closed.push(e.code);
   await new Promise<void>((resolve, reject) => { ws.onopen = () => resolve(); ws.onerror = () => reject(new Error("refused")); });
-  ws.send(JSON.stringify({ t: "hello", folders: ["site"] }));
+  ws.send(JSON.stringify({ t: "hello", protocol: 2, folders: ["site"] }));
   await until(() => computerById(id)!.offeredFolders?.length);
   grantAccess(boss, computerById(id)!, { person_id: p.id, level: "folders", folders: ["site"] });
   return { id, frames, closed, send: (frame: object) => ws.send(JSON.stringify(frame)) };
@@ -352,10 +379,10 @@ describe("another person's computer", () => {
     const s = createCodingSession(willow, input({ environment_id: `computer:${pc.id}` }));
     const { turn_id } = submitTurn(willow, s.id, "go");
     await until(() => pc.frames.length);
-    other.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "text", part: { text: "from the wrong computer" } }) });
+    other.send({ t: "event", session_id: s.id, line: JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "from the wrong computer" } }) });
     other.send({ t: "done", session_id: s.id, exit: 0 });
     other.send({ t: "stopped", session_id: s.id });
-    other.send({ t: "hello", folders: ["marker"] });
+    other.send({ t: "hello", protocol: 2, folders: ["marker"] });
     await until(() => computerById(other.id)!.offeredFolders?.includes("marker")); // every frame before this one has been read
     expect(db.select().from(codingSessions).where(eq(codingSessions.id, s.id)).get()!.state).not.toBe("idle");
     expect(other.frames).toEqual([]);

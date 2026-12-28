@@ -7,7 +7,7 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { mapTranscriptToTurns } from "@/lib/codingTranscriptTurns";
 import { upsertTurnRow } from "@/lib/codingTurnRows";
 import { ensureWorkspaceConversation } from "@/lib/codeWorkspaceConversations";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isAdultBand } from "@/lib/audience";
 import { mayRetain } from "@/lib/gate/retention";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { CODING_TRANSCRIPT_SHADOW_KEY } from "@/settings/codingTranscriptKeys";
@@ -26,7 +26,7 @@ export function importCodingTranscript(actor: PersonRow, sessionId: string): { i
   if (!conversation) return { imported: 0, updated: 0, skipped: 0 };
   // PRIVACY-LEVEL-PROOF-01 guard: Code transcripts are adult-only, so a minor's session is never copied, and a temporary chat keeps nothing.
   const band = audienceBand(actor);
-  if (band !== "adult" || !mayRetain("transcript", { temporary: conversation.mode === "temporary", band })) return { imported: 0, updated: 0, skipped: 0 };
+  if (!isAdultBand(band) || !mayRetain("transcript", { temporary: conversation.mode === "temporary", band })) return { imported: 0, updated: 0, skipped: 0 };
   const drafts = mapTranscriptToTurns(sessionId, listCodingMessages(actor.id, sessionId));
   let imported = 0;
   let updated = 0;

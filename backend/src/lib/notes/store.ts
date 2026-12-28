@@ -1,6 +1,7 @@
 import { and, eq, or } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { noteChunks, notes } from "@/db/schema";
+import { isChildBand, isTeenBand } from "@/lib/audience";
 import { actingRole, visibleVaults, type NotesActor } from "./access";
 import { indexVault } from "./index";
 import { readFileSync } from "node:fs";
@@ -42,6 +43,6 @@ export function searchNotesLexical(actor: NotesActor, query: string): NoteResult
 function disclosed(actor: NotesActor, disclosure: string, scope: string): boolean {
   if (scope !== "household") return true;
   const role = actingRole(actor);
-  const band = role === "child" ? "child" : role === "teen" ? "teen" : "adult";
-  return band === "adult" || (band === "child" && disclosure === "child_ok") || (band === "teen" && ["child_ok", "teen_ok"].includes(disclosure));
+  const child = isChildBand(role), teen = isTeenBand(role);
+  return (!child && !teen) || (child && disclosure === "child_ok") || (teen && ["child_ok", "teen_ok"].includes(disclosure));
 }

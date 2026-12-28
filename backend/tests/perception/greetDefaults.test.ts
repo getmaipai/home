@@ -1,6 +1,6 @@
 // HUM-GREET-01: with every setting left at what a fresh install reads, an adult who arrives at an adult's robot is greeted once.
 // The older greetOnArrival test forces the mode and the device switch on by hand, which is why it never saw the defaults.
-import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
@@ -27,6 +27,10 @@ describe("greeting on a fresh install", () => {
     greetArrivals(deviceId, [{ personId: actor.id, name: actor.displayName }], clock + 1);
   };
 
+  // Without this the faked clock stays for every later file in the same test process (tokens, expiry and sweeps then read 2027).
+  let clockSpy: { mockRestore(): void } | undefined;
+  afterEach(() => { clockSpy?.mockRestore(); });
+
   beforeEach(async () => {
     resetDb(); __resetArrivalsForTests(); __resetUnpromptedForTests(); __resetSceneAutoStatesForTests();
     clock = 1_800_000_000_000; spoken = [];
@@ -36,7 +40,7 @@ describe("greeting on a fresh install", () => {
     deviceId = issueDeviceToken(actor.id, "robot", "Pip").deviceId;
     __setProposeSleepForTests(async () => {});
     setHouseholdSettingValue("home.robots.enabled", true);
-    spyOn(Date, "now").mockImplementation(() => clock);
+    clockSpy = spyOn(Date, "now").mockImplementation(() => clock);
     let handlers: ReturnType<typeof deviceCommandWebSocket>;
     const ws = { readyState: 1, close: () => {}, send: (raw: string) => {
       const event = JSON.parse(raw);

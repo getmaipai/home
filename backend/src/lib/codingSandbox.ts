@@ -30,7 +30,7 @@ export class SandboxClientError extends Error {
 }
 export type ExecChunk = { stream: "stdout" | "stderr"; text: string } | { exit: number };
 export interface ExecInput { sessionId: string; argv: string[]; cwd?: string; env?: Record<string, string>; signal: AbortSignal }
-/** The sandbox the OpenCode driver needs: the interface of lib/codingTurns.ts plus exec and snapshot. */
+/** The sandbox the Pi driver needs: the interface of lib/codingTurns.ts plus exec and snapshot. */
 export interface ExecSandbox extends CodingSandbox {
   exec(input: ExecInput): AsyncIterable<ExecChunk>;
   snapshot(input: { sessionId: string; label: string }): Promise<{ id: string; files: number }>;

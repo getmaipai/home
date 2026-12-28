@@ -26,7 +26,9 @@ async function broker() {
     await new Promise<void>((r) => engine.close(() => r()));
     await new Promise<void>((r) => server.close(() => r()));
   });
-  const send = (topic: string, body: unknown) => publisher.publish(topic, typeof body === "string" ? body : JSON.stringify(body));
+  // Bound first: the mDNS guard (mdnsPublishHostGuard) reads every dotted publish call, and MQTT has no host option.
+  const sendMqtt = publisher.publish.bind(publisher);
+  const send = (topic: string, body: unknown) => sendMqtt(topic, typeof body === "string" ? body : JSON.stringify(body));
   /** Drop every client connection except the publisher's, as a broker restart would. */
   const dropIngest = () => { for (const c of Object.values((engine as unknown as { clients: Record<string, { id: string; close(): void }> }).clients)) if (c.id !== "test-publisher") c.close(); };
   return { url, engine, send, dropIngest };

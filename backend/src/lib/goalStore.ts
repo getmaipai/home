@@ -11,6 +11,7 @@
 // The streak is a plain number of days in a row. A day with no mark sets it back to 0 without a word: nothing here says "missed".
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
+import { isAdultRole, isTeenBand } from "@/lib/audience";
 import { conversationTurns, conversations, goalReviews, goals, guidedSessions, scheduledTasks } from "@/db/schema";
 import { createConversation } from "@/lib/conversationHistory";
 import { getCurrentGuided, startGuidedSession, type GuidedStepDef } from "@/lib/guidedSessionStore";
@@ -56,7 +57,7 @@ type GoalRow = typeof goals.$inferSelect;
 const fail = <S extends 400 | 403 | 404>(status: S, error: string): { ok: false; status: S; error: string } => ({ ok: false, status, error });
 const notFound = () => fail(404, "That goal is not there any more. Refresh and try again.");
 const NOT_FOR_CHILD = "That isn't available here. Goals are for adults and teens.";
-const allowed = (actor: Actor): boolean => actor.role === "owner" || actor.role === "admin" || actor.role === "adult" || actor.role === "teen";
+const allowed = (actor: Actor): boolean => isAdultRole(actor.role) || isTeenBand(actor.role);
 const stamp = (now: Date): string => now.toISOString();
 
 // ---- streak ------------------------------------------------------------------------------------------------------------------------

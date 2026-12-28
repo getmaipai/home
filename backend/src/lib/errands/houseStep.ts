@@ -2,7 +2,7 @@
 // the step ends "needs you" and nothing is sent. The house tool itself still refuses locks, doors, alarms and cameras without a card, and
 // the step counts as done only when the device state reads back as intended (lib/house/readBack.ts), one retry after 5 s.
 import { HouseActionSchema, NOT_ON_ITS_OWN_LINE, ADULT_ONLY_LINE } from "@/lib/errands/houseAction";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isAdultBand } from "@/lib/audience";
 import { claimGrant } from "@/lib/taskGrants";
 import { nameIsTaskDevice } from "@/lib/errands/houseDevices";
 import { claimErrandGrant } from "@/lib/errandGrants";
@@ -20,7 +20,7 @@ export const NEEDS_CARD_LINE = "I need your okay to do that, so I left it. Ask m
 export async function runHouseStep({ person, taskId, args, deps = {} }: { person: PersonRow; taskId: string; args: Record<string, unknown>; deps?: HouseStepDeps }): Promise<HouseStepResult> {
   const needsYou = (line: string): HouseStepResult => ({ done: false, line, read_back: "needs_you" });
   const band = audienceBand(person);
-  if (band !== "adult") return needsYou(ADULT_ONLY_LINE);
+  if (!isAdultBand(band)) return needsYou(ADULT_ONLY_LINE);
   // A typed action from a plan step: only a scene has a grant and a read-back today; the others stay with the person.
   let device = "";
   if (typeof args.kind === "string") {

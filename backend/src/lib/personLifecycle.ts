@@ -24,6 +24,7 @@
 import { erasePartsForPerson, messageIdsOfSessions, sessionIdsOfPerson } from "@/lib/codingTurnPartsErase";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { destroySandboxForPurge } from "@/lib/codingTurns";
+import { forgetSessionAttachments } from "@/lib/codingAttachmentStore";
 import { codingPersonFolder } from "@/lib/codingShare";
 import { resendRobotSettings } from "@/lib/deviceCommands";
 import { clearMediaPresence } from "@/lib/handoff";
@@ -633,7 +634,7 @@ export function deletePerson(actor: PersonRow, personId: string): PersonOpResult
   if (result.ok) {
     emitScheduleRecheck(); // SCHED-02
     removeFileBlobs(blobsAfterCommit);
-    for (const sessionId of sandboxSessionsAfterCommit) void destroySandboxForPurge(sessionId); // a failure is logged there
+    for (const sessionId of sandboxSessionsAfterCommit) { forgetSessionAttachments(sessionId); void destroySandboxForPurge(sessionId); } // attached pictures and files go too; a sandbox failure is logged there
     for (const dir of projectDirsAfterCommit) rmSync(dir, { recursive: true, force: true });
   }
   return result;

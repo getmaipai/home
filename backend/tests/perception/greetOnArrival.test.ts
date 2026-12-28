@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
@@ -21,6 +21,9 @@ describe("greetArrivals", () => {
   let client: TestClient;
   let clock = 1_800_000_000_000;
 
+  // Later files share this process: the faked clock must not outlive a test.
+  let nowSpy: ReturnType<typeof spyOn> | undefined;
+  afterEach(() => nowSpy?.mockRestore());
   beforeEach(async () => {
     resetDb();
     __resetArrivalsForTests();
@@ -39,7 +42,7 @@ describe("greetArrivals", () => {
     expect(setValue(actor, `device:${deviceId}`, "robot.initiative.allowed_here", true).ok).toBe(true);
     setHouseholdSettingValue("robot.initiative.enabled", true);
     expect(setValue(actor, `person:${actor.id}`, "person.robot.greet_by_name", true).ok).toBe(true);
-    spyOn(Date, "now").mockImplementation(() => clock);
+    nowSpy = spyOn(Date, "now").mockImplementation(() => clock);
     // A live robot that says every line and has someone in view.
     let handlers: ReturnType<typeof deviceCommandWebSocket>;
     const ws = { readyState: 1, close: () => {}, send: (raw: string) => {

@@ -4,6 +4,8 @@
 import { accessSync, constants, existsSync } from "node:fs";
 import path from "node:path";
 import { codingPausedByAdmin } from "@/lib/codingPause";
+import { ACP_WORKERS, CODING_COMPONENT_MISSING_LINE, acpInstalled } from "@/lib/codingAcp";
+import { GITLEAKS_MISSING_LINE, secretScannerPath } from "@/lib/codingGitleaks";
 import { codingWorkspaceRoot } from "@/lib/codingShare";
 import { sandboxGatewayUrl } from "@/lib/codingGatewayAddress";
 import { sandboxBridgeAddress, sandboxBridgePort, sandboxListenerFailure } from "@/lib/codingSandboxListener";
@@ -16,8 +18,8 @@ import { readSlot, type TierCategory } from "@/lib/tiers";
 import { replayAgentServing } from "@/lib/codingReplay";
 import { networkAllowlistReading, parseNetworkAllowlist, NETWORK_ALLOWLIST_KEY, type NetworkAllowlistReading } from "@/lib/codingNetworkAllowlist";
 
-export type CodeReadyId = "coding_on" | "not_paused" | "engine" | "model" | "folder" | "sandbox" | "exec" | "gateway";
-export interface CodeReadyItem { id: CodeReadyId; ok: boolean; say: string; who: "an admin" | "the computer's owner" | "nobody" }
+export type CodeReadyId = "coding_on" | "not_paused" | "engine" | "model" | "folder" | "sandbox" | "exec" | "gateway" | "agents";
+export interface CodeReadyItem { id: CodeReadyId; ok: boolean; say: string; who: "an admin" | "the computer's owner" | "nobody"; /** True for an item that is advisory: red here never keeps Code from being ready. */ optional?: true }
 export interface CodeReady {
   ready: boolean;
   /** The first thing missing, as one sentence and who does it; null when Code can run. */
@@ -58,6 +60,8 @@ export interface CodeReadyDeps {
   port(): number;
   /** True on the dev workbench, where a replay agent plays the turns: there is no engine, folder or sandbox to check. */
   replayServes?(): boolean;
+  /** The coding component the outside agents and the secret check need: the one sentence for what is missing, or null. */
+  programsMissing?(): string | null;
 }
 
 /** The Stack answers an unknown route with {"error":"Not found"}; a served route answers a sandbox that does not exist with its own sentence (or a 400 for a bad body). */
@@ -107,6 +111,7 @@ const realDeps: CodeReadyDeps = {
   sandboxUrl: () => sandboxGatewayUrl(),
   port: () => homePort(),
   replayServes: replayAgentServing,
+  programsMissing: () => (!ACP_WORKERS.every((worker) => acpInstalled(worker)) ? CODING_COMPONENT_MISSING_LINE : secretScannerPath() === null ? GITLEAKS_MISSING_LINE : null),
 };
 
 let runtimeCache: { at: number; reading: RuntimeReading } | null = null;
@@ -165,13 +170,19 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
   else if (problem === "no_bridge") add("gateway", false, "Home's address for sandboxes is not a plain network address, so the coding gateway cannot start. Set MAIPAI_SANDBOX_GATEWAY_URL to one and restart Home.", "the computer's owner");
   else add("gateway", true, "A session's sandbox can reach Home's coding address.");
 
+  // The outside agents and the secret check come with the coding component the Stack installs. They are optional for local Code, so this item says what is missing
+  // but never keeps Code from being ready.
+  const programs = deps.programsMissing?.() ?? null;
+  add("agents", programs === null, programs ?? "The coding component is installed: the outside agents and the secret check are found.");
+  items[items.length - 1]!.optional = true;
+
   const parsedHosts = parseNetworkAllowlist(deps.setting(NETWORK_ALLOWLIST_KEY) ?? "");
   const listedHosts = parsedHosts.ok ? parsedHosts.hosts : [];
 
   // The workbench's replay agent serves every turn itself: the pieces a real engine needs are not missing, they are not used.
   if (deps.replayServes?.() === true) for (const item of items) if (!item.ok) { item.ok = true; item.say = "The demo agent plays this turn, so nothing here is needed."; item.who = "nobody"; }
 
-  const firstBad = items.find((item) => !item.ok);
+  const firstBad = items.find((item) => !item.ok && item.optional !== true);
   return {
     ready: !firstBad,
     first_missing: firstBad ? { id: firstBad.id, say: firstBad.say, who: firstBad.who } : null,

@@ -74,8 +74,8 @@ describe("statements per list call", () => {
       expect(measure(mode, 3)).toBe(measure(mode, 30));
     });
   }
-  test("flag off is the OLD per-session list, unchanged: the pre-change counts (8 for 3 sessions, 50 for 30), so no batch loader runs", () => {
-    expect([measure("off", 3), measure("off", 30)]).toEqual([8, 50]);
+  test("flag off is the OLD per-session list, unchanged: the pre-change counts (9 for 3 sessions, 51 for 30: one grouped statement for the helpers' totals), so no batch loader runs", () => {
+    expect([measure("off", 3), measure("off", 30)]).toEqual([9, 51]);
   });
 });
 

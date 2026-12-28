@@ -4,6 +4,7 @@
 // A state is never named aloud: the line speaks to the moment or makes an offer.
 import { STATE_REMARKS_ALLOWED } from "@/lib/proactive/stateGate";
 import type { Confidence, StateGuess, StateSignal } from "@/lib/proactive/personState";
+import { isChildBand } from "@/lib/audience";
 
 export type Step = 0 | 1 | 2 | 3 | 4 | 5;
 export type Lookout = "company" | "gentle" | "look_out" | "straight";
@@ -46,7 +47,7 @@ export function stateStep(input: LadderInput): Step {
   if (opt && !input.optIns[opt]) return 0;
   let cap: number = Math.min(CONF_CAP[guess.confidence], LOOKOUT_CAP[input.lookout], SIGNAL_CAP[guess.signal] ?? 3);
   // A child's profile is looked after by a parent's dial: body and room only, never a line about their state.
-  if (input.band === "child" && guess.signal !== "child_up_late") cap = Math.min(cap, 1);
+  if (isChildBand(input.band) && guess.signal !== "child_up_late") cap = Math.min(cap, 1);
   if (input.othersPresent) cap = Math.min(cap, 2);
   if (input.ignoredToday >= 2) cap = Math.min(cap, 2);
   if (!(input.remarksAllowed ?? STATE_REMARKS_ALLOWED) && guess.signal !== "child_up_late") cap = Math.min(cap, 2);

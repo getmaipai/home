@@ -8,7 +8,7 @@ import { deviceCommands, people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { spokenNotificationLine } from "@/lib/i18nServer";
 import { listPending, trigger } from "@/lib/notifications";
-import { registerPackageNotificationTypes } from "@/lib/notificationTypes";
+import { __unregisterPackageNotificationTypeForTests, registerPackageNotificationTypes } from "@/lib/notificationTypes";
 import * as settingsLib from "@/lib/settings";
 import { toSpokenText } from "@/lib/spokenText";
 import type { PersonRow } from "@/types";
@@ -58,6 +58,8 @@ test("a child's spoken line stays English whatever the locale", async () => {
 
 test("the robot payload for an alarm is byte-identical for a Spanish and an English adult", async () => {
   setSystemTime(new Date(2026, 9, 6, 12, 0));
+  // This pins a private type. The bundled timer package declares alarm.due with privacy false, and an earlier file may have loaded it.
+  const restoreType = __unregisterPackageNotificationTypeForTests("alarm.due");
   try {
     const { client, row } = await owner();
     issueDeviceToken(row.id, "robot", "Reachy Mini");
@@ -76,5 +78,5 @@ test("the robot payload for an alarm is byte-identical for a Spanish and an Engl
     expect(payloads[0]).toContain('"form":"waiting"');
     expect(payloads[0]).not.toMatch(/gym|alarma/i);
     expect(listPending(row)[0]?.text).toBe("Alarm: gym");
-  } finally { mock.restore(); setSystemTime(); }
+  } finally { restoreType(); mock.restore(); setSystemTime(); }
 });

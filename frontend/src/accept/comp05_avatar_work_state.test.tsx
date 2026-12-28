@@ -9,7 +9,8 @@ import { ChatHeaderBar } from "@/apps/chat/chatHeaderBar";
 import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } from "@/apps/chat/chatHeaderData";
 
 const originalActivity = api.companionActivity;
-afterEach(() => { cleanup(); api.companionActivity = originalActivity; });
+const originalAvatar = api.companionAvatar; // restored too: a leaked stub made later files in the same shard process (Routes COMP-05, ActivityPageMerged) wait on the wrong avatar
+afterEach(() => { cleanup(); api.companionActivity = originalActivity; api.companionAvatar = originalAvatar; });
 function Bridge() {
   const data: ChatHeaderData = { title: "A chat", ttsAvailable: false, autoReadReplies: false, onAutoReadRepliesChange: () => {}, onRename: async () => {}, onDelete: async () => {}, pinnable: false, pinned: false, onPinChange: async () => {}, onArchive: async () => {}, companionId: "sprout", companions: [{ id: "sprout", name: "Sprout" }], onCompanionChange: async () => {}, conversationExists: true, companionRing: "needs-you" };
   useSetChatHeaderData(data);

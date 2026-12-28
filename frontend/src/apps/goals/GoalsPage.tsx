@@ -6,6 +6,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { api, type GoalBody, type GoalStatus } from "@/lib/api";
+import { isChildOrGuestRole } from "@/lib/audience";
 import { notify } from "@/lib/notify";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { GoalItem } from "./GoalItem";
@@ -17,7 +18,7 @@ export function GoalsPage() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  const allowed = !!person && person.role !== "child" && person.role !== "guest";
+  const allowed = !!person && !isChildOrGuestRole(person.role);
   const query = useQuery({ queryKey: ["goals"], queryFn: api.goals, enabled: allowed });
   // A reply that is not a list (an empty {}) reads as no goals, never a crash.
   const goals = Array.isArray(query.data) ? query.data : [];

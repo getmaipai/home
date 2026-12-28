@@ -13,6 +13,7 @@ import { sheetNote } from "@/lib/castLookKey";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { makeSheetFromPictures, cutOutPause, type SheetTools } from "@/lib/films/sheetMaker";
 import { resetDb } from "./reset-db";
+import { removeHouseholdSynths } from "./support/freshCompanions";
 import { child, owner, teen } from "./support/testAuth";
 import type { PersonRow } from "@/types";
 
@@ -46,7 +47,7 @@ async function makeSynth(actor: PersonRow, name: string): Promise<SynthRecord> {
   created.add(made.value.synth.id);
   return made.value.synth;
 }
-beforeEach(() => { resetDb(); calls.length = 0; created.clear(); });
+beforeEach(() => { resetDb(); removeHouseholdSynths(); calls.length = 0; created.clear(); });
 
 describe("one sheet per cast member, reused", () => {
   test("a sheet description fills a name-only look and locked sentence, preserving a hand-edited locked sentence", async () => {

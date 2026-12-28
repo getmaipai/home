@@ -5,6 +5,7 @@ import { Switch } from "@maipai/ui/src/dashboard/components/ui/switch";
 import { ItemDescription } from "@maipai/ui/src/dashboard/components/ui/item";
 import { usePinnedApps } from "@/shell/usePinnedApps";
 import { Suspense, useMemo, type ComponentType, type ReactNode } from "react";
+import { RouteFallback } from "@/shell/RouteFallback";
 import { lazyNamed } from "@/shell/lazyNamed";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProfileForm } from "@/apps/people/ProfileForm";
@@ -48,7 +49,7 @@ import { FeatureAccess } from "@/apps/settings/FeatureAccess";
 import { AgentAccountsSettings } from "@/apps/settings/AgentAccounts";
 // BUNDLE-SPLIT-01: the chart library loads only when this settings view opens.
 const AgentUsageLazy = lazyNamed(() => import("@/apps/settings/AgentUsage"), "AgentUsageSettings");
-const AgentUsageSettings: ComponentType<SettingsViewProps> = (props) => <Suspense fallback={null}><AgentUsageLazy person={props.person} /></Suspense>;
+const AgentUsageSettings: ComponentType<SettingsViewProps> = (props) => <Suspense fallback={<RouteFallback variant="settings" />}><AgentUsageLazy person={props.person} /></Suspense>;
 import { ConnectedAccountsSettings } from "@/apps/settings/ConnectedAccounts";
 import { HouseSettings } from "@/shell/pages/settings/HouseSettings";
 import { RoutinesView } from "@/shell/pages/settings/RoutinesView";

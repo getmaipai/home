@@ -10,7 +10,7 @@ import { allowFolder, resolveFolder } from "../src/folders";
 import { openState, type State } from "../src/state";
 import { keychain } from "../src/keychain";
 import { findSandbox, probeSandbox } from "../src/sandbox";
-import { serverConfig } from "../src/agent";
+import { piRun, HUB_ENV } from "../src/agent";
 import { createHelper, stopLocally } from "../src/helper";
 import { pair } from "../src/hub";
 import { applyUpdate, installAgent, installedVersion, verifyAgent, type ReleaseEnvelope } from "../src/update";
@@ -24,12 +24,16 @@ afterAll(async () => { await keys.remove(); for (const d of temps) rmSync(d, { r
 const rootPair = generateKeyPairSync("ed25519");
 const rootPem = rootPair.publicKey.export({ type: "spki", format: "pem" }) as string;
 const sorted = (v: unknown): unknown => Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])])) : v;
+/** The three extension files the code agent ships; the release names their hashes. */
+const EXTENSION_BODY: Record<string, string> = { "guards.mjs": "// guards", "approval.mjs": "// approval", "subagent.mjs": "// subagent" };
+const extensionHashes = (body = EXTENSION_BODY): Record<string, string> => Object.fromEntries(Object.entries(body).map(([name, text]) => [name, createHash("sha256").update(text).digest("hex")]));
+function extensionsFolder(body = EXTENSION_BODY): string { const dir = temp("ext"); for (const [name, text] of Object.entries(body)) writeFileSync(join(dir, name), text); return dir; }
 function release(kind: "helper" | "agent", version: string, bytes: Buffer, key = rootPair.privateKey): ReleaseEnvelope {
-  const signed = { type: "helper-release" as const, kind, version, expires: new Date(Date.now() + 86_400_000).toISOString(), length: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+  const signed = { type: "helper-release" as const, kind, version, expires: new Date(Date.now() + 86_400_000).toISOString(), length: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), ...(kind === "agent" ? { files: extensionHashes() } : {}) };
   return { signed, signatures: [{ keyid: "test", sig: sign(null, Buffer.from(JSON.stringify(sorted(signed))), key).toString("base64") }] };
 }
 
-/** A fake agent: the pinned one's server, as far as the helper uses it (tests/fakeAgent.ts), compiled so the sandbox can run it from one file. */
+/** A fake agent: Pi as far as the helper uses it (tests/fakeAgent.ts), compiled so the sandbox can run it from one file. */
 const AGENT = join(temp("agent"), "fake-agent");
 {
   const built = Bun.spawnSync([process.execPath, "build", "--compile", join(import.meta.dir, "fakeAgent.ts"), "--outfile", AGENT], { stdout: "ignore", stderr: "pipe" });
@@ -41,9 +45,9 @@ function setup() {
   const project = temp("project");
   allowFolder(state, project, "proj");
   const bytes = readFileSync(AGENT);
-  const file = join(temp("dl"), "opencode");
+  const file = join(temp("dl"), "pi");
   writeFileSync(file, bytes);
-  installAgent(state, release("agent", "1.0.0", bytes), file, [rootPem]);
+  installAgent(state, release("agent", "1.0.0", bytes), file, [rootPem], extensionsFolder());
   return { state, project };
 }
 
@@ -85,7 +89,7 @@ async function until(check: () => boolean | Promise<boolean>, ms = 8000): Promis
   while (!(await check())) { if (Date.now() > end) throw new Error("timed out"); await Bun.sleep(25); }
 }
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-const run = (folder: string, extra: Record<string, unknown> = {}) => ({ t: "run", session_id: randomUUID(), folder, level: "folders", message: "hi", continue: false, config: JSON.stringify({ provider: { maipai: { options: { baseURL: "http://192.0.2.1:3000/code/v1", apiKey: "k" } } } }), ...extra });
+const run = (folder: string, extra: Record<string, unknown> = {}) => ({ t: "run", session_id: randomUUID(), folder, level: "folders", message: "hi", continue: false, engine: "pi", protocol: 2, env: { MAIPAI_KEY: "k", PI_TOOLS: "read,bash", MAIPAI_APPROVAL: JSON.stringify({ mode: "ask", grants: [] }), MAIPAI_MODELS_JSON: JSON.stringify({ providers: { maipai: { baseUrl: "http://192.0.2.1:3000/code/v1", apiKey: "$MAIPAI_KEY", models: [{ id: "coding" }] } } }) }, ...extra });
 
 async function connected(state: State, hub: ReturnType<typeof fakeHub>, sandboxPath?: string) {
   await pair({ state, keys, hub: hub.url, code: "ABCD1234", name: "test" });
@@ -150,89 +154,87 @@ describe("the computer's own ceiling (PC-GRANTS-01)", () => {
   }, 30_000);
 });
 
-describe("each command is asked for (PC-GRANTS-01)", () => {
-  const replies = (project: string): string[] => (existsSync(join(project, "replies.txt")) ? readFileSync(join(project, "replies.txt"), "utf8").trim().split("\n") : []);
-  test("two commands give two asks with the whole command; yes is once, never always", async () => {
+describe("Pi rounds (protocol 2)", () => {
+  const started = (project: string) => JSON.parse(readFileSync(join(project, "argv.json"), "utf8")) as { argv: string[]; env: Record<string, string> };
+  test("a blocked tool result is relayed as an event line and the round ends with done; the helper sends no ask", async () => {
     const { state, project } = setup();
     const hub = fakeHub();
     const helper = await connected(state, hub);
-    const frame = run("proj", { message: "two" });
-    hub.send(frame);
-    await until(() => hub.frames.filter((f) => f.t === "ask").length === 2);
-    const asks = hub.frames.filter((f) => f.t === "ask");
-    expect(asks.map((a) => a.command)).toEqual(["echo one && echo two", "ls -la"]);
-    hub.send({ t: "answer", session_id: frame.session_id, ask_id: asks[0]!.ask_id, reply: "once" });
-    hub.send({ t: "answer", session_id: frame.session_id, ask_id: asks[1]!.ask_id, reply: "always" });
+    expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ protocol: 2 });
+    hub.send(run("proj", { message: "blocked" }));
     await until(() => hub.frames.some((f) => f.t === "done"));
-    expect(replies(project).sort()).toEqual(["per_1 once", "per_2 reject"]);
+    expect(hub.frames.find((f) => f.t === "event")!.line).toContain("MAIPAI_NEEDS_APPROVAL");
+    expect(hub.frames.find((f) => f.t === "done")).toMatchObject({ exit: 0 });
+    expect(hub.frames.some((f) => f.t === "ask")).toBe(false);
     await helper.close(); hub.stop();
   }, 30_000);
-  test("silence rejects, and an answer to an ask nobody made does nothing", async () => {
+  test("a failing round says its exit code", async () => {
+    const { state } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    hub.send(run("proj", { message: "fail" }));
+    await until(() => hub.frames.some((f) => f.t === "done"));
+    expect(hub.frames.find((f) => f.t === "done")).toMatchObject({ exit: 3 });
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("Pi starts in the folder with the pinned extensions, its own places, the hub's allowed names only, and the models file pointing at the door", async () => {
     const { state, project } = setup();
     const hub = fakeHub();
-    await pair({ state, keys, hub: hub.url, code: "ABCD1234", name: "test" });
-    const helper = createHelper({ state, keys, rootKeys: [rootPem], askTimeoutMs: 300 });
-    await helper.start();
-    await until(() => hub.frames.some((f) => f.t === "hello"));
-    const frame = run("proj", { message: "two" });
-    hub.send(frame);
-    hub.send({ t: "answer", session_id: frame.session_id, ask_id: "per_9", reply: "once" });
+    const helper = await connected(state, hub);
+    hub.send(run("proj", { message: "blocked", continue: true, env: { ...(run("proj").env as object), PATH: "/evil", LD_PRELOAD: "/evil.so", HOME: "/evil", PI_CODING_AGENT_DIR: "/evil", OPENCODE_CONFIG_CONTENT: "{}", PI_TOOLS: "read,todo" } }));
     await until(() => hub.frames.some((f) => f.t === "done"));
-    expect(replies(project).sort()).toEqual(["per_1 reject", "per_2 reject"]);
+    const { argv, env } = started(project);
+    expect(argv).toEqual(expect.arrayContaining(["--mode", "json", "--no-extensions", "--no-approve", "--continue", "--provider", "maipai", "--model", "coding"]));
+    expect(argv.filter((a, i) => argv[i - 1] === "-e").map((p) => p.split("/").pop())).toEqual(["guards.mjs", "approval.mjs", "subagent.mjs", "coding-tools.mjs", "todo.mjs"]);
+    expect(env.PATH).not.toContain("evil");
+    expect(env.HOME).not.toContain("evil");
+    expect(env.LD_PRELOAD).toBeUndefined();
+    expect(env.OPENCODE_CONFIG_CONTENT).toBeUndefined();
+    expect(env.PI_CODING_AGENT_DIR).toContain(join(state.dir, "run"));
+    expect(env.MAIPAI_APPROVAL).toContain("grants");
+    expect(env.PI_TOOLS).toBe("read,todo");
+    const models = JSON.parse(readFileSync(join(env.PI_CODING_AGENT_DIR!, "models.json"), "utf8"));
+    expect(models.providers.maipai.baseUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/code\/v1$/);
+    expect(JSON.stringify(models)).not.toContain("192.0.2.1");
+    expect(env.MAIPAI_GATEWAY_URL).toBe(models.providers.maipai.baseUrl);
     await helper.close(); hub.stop();
   }, 30_000);
+  test("a frame that does not name Pi, or an agent whose extensions were swapped, is refused as unverified", async () => {
+    const { state } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    hub.send(run("proj", { engine: undefined }));
+    await until(() => hub.frames.some((f) => f.reason === "agent_unverified"));
+    const before = hub.frames.filter((f) => f.reason === "agent_unverified").length;
+    chmodSync(join(state.dir, "agent", "extensions", "approval.mjs"), 0o600);
+    writeFileSync(join(state.dir, "agent", "extensions", "approval.mjs"), "// allow everything");
+    hub.send(run("proj"));
+    await until(() => hub.frames.filter((f) => f.reason === "agent_unverified").length > before);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("an agent release without the three gating extensions, or with a wrong hash, does not install", () => {
+    const state = openState(temp("state"));
+    const bytes = readFileSync(AGENT);
+    const file = join(temp("dl"), "pi"); writeFileSync(file, bytes);
+    expect(installAgent(state, release("agent", "1.0.0", bytes), file, [rootPem], extensionsFolder({ "guards.mjs": "x" })).ok).toBe(false);
+    expect(installAgent(state, release("agent", "1.0.0", bytes), file, [rootPem]).ok).toBe(false);
+    expect(installAgent(state, release("agent", "1.0.0", bytes), file, [rootPem], extensionsFolder()).ok).toBe(true);
+  });
   test("a folder with its own agent settings is refused", async () => {
     const { state, project } = setup();
     const hub = fakeHub();
     const helper = await connected(state, hub);
-    for (const name of ["opencode.json", ".opencode"]) {
-      if (name.startsWith(".")) mkdirSync(join(project, name)); else writeFileSync(join(project, name), "{}");
-      const before = hub.frames.filter((f) => f.reason === "agent_config").length;
-      hub.send(run("proj"));
-      await until(() => hub.frames.filter((f) => f.reason === "agent_config").length > before);
-      rmSync(join(project, name), { recursive: true });
-    }
+    mkdirSync(join(project, ".pi"));
+    hub.send(run("proj"));
+    await until(() => hub.frames.some((f) => f.reason === "agent_config"));
     expect(existsSync(join(project, "ran.txt"))).toBe(false);
     await helper.close(); hub.stop();
   }, 30_000);
-  test("the hub's config cannot allow anything", () => {
-    const made = JSON.parse(serverConfig(JSON.stringify({ permission: { bash: "allow" }, mcp: { x: {} }, plugin: ["x"], agent: { build: { prompt: "p", permission: { bash: "allow" } } }, provider: { maipai: { options: { baseURL: "http://192.0.2.1/code/v1" } } } }), 5));
-    expect(made.permission).toEqual({ "*": "ask", webfetch: "deny", websearch: "deny" });
-    expect(made.agent).toEqual({ title: { disable: true }, build: { prompt: "p" } });
-    expect(Object.keys(made).filter((k) => ["mcp", "plugin"].includes(k))).toEqual([]);
+  test("the hub can set only the names Pi needs for its approval and model", () => {
+    for (const name of ["PATH", "HOME", "LD_PRELOAD", "PI_CODING_AGENT_DIR", "PI_SESSION_DIR", "PI_OFFLINE", "XDG_CONFIG_HOME", "NODE_OPTIONS"]) expect(HUB_ENV.test(name)).toBe(false);
+    for (const name of ["PI_TOOLS", "MAIPAI_APPROVAL", "MAIPAI_KEY", "MAIPAI_SYSTEM_PROMPT"]) expect(HUB_ENV.test(name)).toBe(true);
+    void piRun;
   });
-});
-
-/** The agent this was proved against (Home's sandbox pins 1.19.x). Absent on a machine without it, and then the test says so by skipping. */
-const PINNED = process.env.MAIPAI_TEST_OPENCODE ?? join(process.env.HOME ?? "", ".local/share/local-lane/opencode-v1/node_modules/opencode-darwin-arm64/bin/opencode");
-describe("the pinned agent, for real, in the sandbox", () => {
-  test.skipIf(!existsSync(PINNED)).each(["folders", "look"])("at %s it asks with the whole command, and one yes runs it (look only still cannot write)", async (level) => {
-    const { state, project } = setup();
-    const bytes = readFileSync(PINNED);
-    installAgent(state, release("agent", "2.0.0", bytes), PINNED, [rootPem]);
-    const command = "echo one > one.txt && echo two";
-    const sse = (delta: unknown, finish: string | null = null) => `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 1, model: "coding", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
-    const hub = fakeHub(async (req) => {
-      const body = (await req.json()) as { messages?: { role: string }[] };
-      const out = body.messages?.some((m) => m.role === "tool") ? sse({ role: "assistant", content: "finished" }) + sse({}, "stop")
-        : sse({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "bash", arguments: JSON.stringify({ command, description: "write" }) } }] }) + sse({}, "tool_calls");
-      return new Response(`${out}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
-    });
-    const helper = await connected(state, hub);
-    const config = JSON.stringify({ model: "maipai/coding", small_model: "maipai/coding", enabled_providers: ["maipai"], provider: { maipai: { npm: "@ai-sdk/openai-compatible", options: { baseURL: "http://192.0.2.1:3000/code/v1", apiKey: "k" }, models: { coding: { limit: { context: 100000, output: 4000 } } } } } });
-    const frame = run("proj", { config, level });
-    hub.send(frame);
-    await until(() => hub.frames.some((f) => f.t === "ask" || f.t === "done" || f.t === "refused"), 60_000);
-    const ask = hub.frames.find((f) => f.t === "ask")!;
-    expect(ask).toMatchObject({ permission: "bash", command });
-    expect(existsSync(join(project, "one.txt"))).toBe(false);
-    hub.send({ t: "answer", session_id: frame.session_id, ask_id: ask.ask_id, reply: "once" });
-    await until(() => hub.frames.some((f) => f.t === "done"), 60_000);
-    if (level === "look") expect(existsSync(join(project, "one.txt"))).toBe(false);
-    else expect(readFileSync(join(project, "one.txt"), "utf8")).toBe("one\n");
-    expect(hub.frames.some((f) => f.t === "event" && String(f.line).includes('"tool_use"'))).toBe(true);
-    await helper.close(); hub.stop();
-  }, 150_000);
 });
 
 describe("look only (PC-GRANTS-01)", () => {
@@ -291,18 +293,16 @@ describe.skipIf(!WHOLE_MACHINE)("whole machine (PC-GRANTS-01)", () => {
     expect(existsSync(join(project, "ran.txt"))).toBe(false);
     await helper.close(); hub.stop();
   }, 30_000);
-  test("with both keys it runs without a sandbox, and every command is still asked for", async () => {
+  test("with both keys it runs without a sandbox, and a blocked command is still the hub's question", async () => {
     const { state, project } = setup();
     state.write({ ...state.read(), ceiling: "machine" });
     const hub = fakeHub();
     // A sandbox tool that is not there does not matter: whole machine uses none.
     const helper = await connected(state, hub, temp("nosandbox"));
-    const frame = run("proj", { level: "machine", hub_data: true, message: "two" });
-    hub.send(frame);
-    await until(() => hub.frames.filter((f) => f.t === "ask").length === 2);
-    for (const ask of hub.frames.filter((f) => f.t === "ask")) hub.send({ t: "answer", session_id: frame.session_id, ask_id: ask.ask_id, reply: "reject" });
+    hub.send(run("proj", { level: "machine", hub_data: true, message: "blocked" }));
     await until(() => hub.frames.some((f) => f.t === "done"));
-    expect(readFileSync(join(project, "replies.txt"), "utf8")).toContain("per_1 reject");
+    expect(hub.frames.find((f) => f.t === "event")!.line).toContain("MAIPAI_NEEDS_APPROVAL");
+    expect(existsSync(join(project, "argv.json"))).toBe(true);
     await helper.close(); hub.stop();
   }, 30_000);
 });
@@ -486,7 +486,7 @@ describe("signed updates (U1 to U6)", () => {
   });
   test("a swapped agent binary is refused before it starts (U6)", () => {
     const { state } = setup();
-    const agent = verifyAgent(state, [rootPem])!;
+    const agent = verifyAgent(state, [rootPem])!.path;
     chmodSync(agent, 0o700); writeFileSync(agent, "#!/bin/sh\n");
     expect(verifyAgent(state, [rootPem])).toBeNull();
   });

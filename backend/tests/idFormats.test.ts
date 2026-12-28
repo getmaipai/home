@@ -18,6 +18,7 @@ const TABLE: ReadonlyArray<readonly [string, string, number]> = [
   ["newCodingProjectId", "proj-", 10],
   ["newCodingWorktreeId", "wtree-", 10],
   ["newCodingCheckpointId", "cp-", 10],
+  ["newCodingHelperId", "chelp-", 10],
   ["newTrackerTickId", "tick-", 10],
   ["newCommandId", "cmd-", 10],
   ["newNotificationId", "notif-", 10],

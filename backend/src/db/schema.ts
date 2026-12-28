@@ -291,9 +291,18 @@ export const codingSessions = sqliteTable("coding_sessions", {
   title: text("title").notNull(),
   repo: text("repo", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
   environmentId: text("environment_id").notNull(),
+  /** P2-T3: who does the work (spec coding-session.worker). Fixed for the life of the session; null means local. */
+  worker: text("worker", { enum: ["local", "claude-code", "codex", "claude-api"] }),
+  /** P2-T3: the model and effort the person chose for an outside worker, read at every turn (`modelId` below is provenance the agent reports back, never a choice). Null keeps the program's own default. */
+  workerModel: text("worker_model"),
+  effort: text("effort"),
+  /** P2-T8: the session that started this one (a sub-session), or null. One level only: a child never has children. Soft link on purpose: a deleted or purged parent leaves the child readable. */
+  parentSessionId: text("parent_session_id"),
+  /** P2-T8: spec coding-session.parent.kind. Set exactly when parent_session_id is. */
+  parentKind: text("parent_kind", { enum: ["delegate", "helper", "review"] }),
   /** The folder name on a paired computer this session works in (never a path). Null for a session on this hub. */
   computerFolder: text("computer_folder"),
-  mode: text("mode", { enum: ["plan", "ask", "auto_edit", "unattended", "measure_first"] }).notNull(),
+  mode: text("mode", { enum: ["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"] }).notNull(),
   ledger: text("ledger", { mode: "json" }).$type<{ entries: { n: number; verb: "measure" | "fix" | "verify" | "note"; text: string; evidence?: string; fixes?: number[] }[] }>().notNull().default({ entries: [] }),
   state: text("state", { enum: ["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"] }).notNull(),
   unattendedCycles: text("unattended_cycles", { mode: "json" }).$type<{ passed: boolean; reason?: string }[]>().notNull().default([]),
@@ -304,7 +313,7 @@ export const codingSessions = sqliteTable("coding_sessions", {
   /** CODE-AGENT-01: the sandbox snapshots a session can go back to (spec coding-session.checkpoints), newest last. */
   /** The pull request Home opened for the session (spec coding-session.pull_request). */
   pullRequest: text("pull_request", { mode: "json" }).$type<{ url: string; number: number; draft: boolean }>(),
-  checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number }[]>(),
+  checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number; /** P2 rewind: a git restore point taken at the end of a turn (lib/codingCheckpoints.ts); absent on a sandbox snapshot. */ git?: { tree: string; head: string | null; message_id: string | null; turn_id: string; previous_id: string | null; pinned?: boolean; hidden?: boolean } }[]>(),
   usage: text("usage", { mode: "json" }).$type<{ input_tokens: number; output_tokens: number }>().notNull(),
   changes: text("changes", { mode: "json" }).$type<{ files: number; additions: number; deletions: number }>().notNull(),
   tests: text("tests", { mode: "json" }).$type<{ exit: number; summary: string; command: string } | null>(),
@@ -319,7 +328,26 @@ export const codingSessions = sqliteTable("coding_sessions", {
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
   updatedAt: text("updated_at").notNull(),
-}, (t) => [index("coding_sessions_person_idx").on(t.personId)]);
+}, (t) => [index("coding_sessions_person_idx").on(t.personId), index("coding_sessions_parent_idx").on(t.parentSessionId)]);
+
+// P2-T8: a worker's own helper (a sub-agent it started inside its turn), kept as one summary row on the session, never as a session of its own.
+// Written only through lib/codingChildLinks.ts, which asks mayRetain first (RETENTION_POINTS code_helper_summary). Owner only; household logs never read it (rule 6a).
+export const codingHelpers = sqliteTable("coding_helpers", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull().references(() => codingSessions.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  /** The worker's own id for the helper (a tool call id). One row per session and helper id. */
+  helperId: text("helper_id").notNull(),
+  name: text("name").notNull(),
+  task: text("task"),
+  state: text("state", { enum: ["running", "done", "failed", "cancelled"] }).notNull(),
+  summary: text("summary"),
+  childSessionId: text("child_session_id"),
+  startedAt: text("started_at").notNull(),
+  endedAt: text("ended_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (t) => [uniqueIndex("coding_helpers_session_helper_idx").on(t.sessionId, t.helperId)]);
 
 // CODE-AGENT-01: a Code session's transcript. Parts are stored already credential-redacted (lib/codingRedact.ts); a message never reaches a job or a household log.
 export const codingMessages = sqliteTable("coding_messages", {
@@ -3489,6 +3517,65 @@ export const codingProjectNotes = sqliteTable("coding_project_notes", {
   deletedAt: text("deleted_at"),
   hlc: text("hlc").notNull(),
 }, (table) => ({ onePerProject: uniqueIndex("coding_project_notes_person_project").on(table.personId, table.project) }));
+
+/** P2-T6: one API key a person entered for a Code agent (Anthropic or OpenAI). `secretEncrypted` uses the household keystore; the hint is the public prefix and the length only. Never a login token: the claude and codex programs keep their own. */
+export const codingCredentials = sqliteTable("coding_credentials", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(),
+  kind: text("kind").notNull().default("api-key"),
+  state: text("state").notNull().default("ready"),
+  secretEncrypted: text("secret_encrypted").notNull(),
+  hint: text("hint").notNull(),
+  provenance: text("provenance").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => ({ onePerProvider: uniqueIndex("coding_credentials_person_provider").on(table.personId, table.provider) }));
+
+/** P2-T6: one usage report from a Code agent (tokens and cost). Separate from `coding_token_usage` on purpose: that table is one daily token counter per person for the local coder's allowance and cannot say which agent, worker or session spent it, or what it cost., per person, worker and session; `parentSessionId` rolls a helper's use up to its parent. Numbers and short labels only. */
+export const codingUsage = sqliteTable("coding_usage", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").notNull(),
+  parentSessionId: text("parent_session_id"),
+  worker: text("worker").notNull(),
+  agent: text("agent").notNull(),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens").notNull(),
+  outputTokens: integer("output_tokens").notNull(),
+  cachedTokens: integer("cached_tokens").notNull().default(0),
+  costUsd: real("cost_usd"),
+  at: text("at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("coding_usage_person_at_idx").on(table.personId, table.at), index("coding_usage_session_idx").on(table.sessionId)]);
+
+/** P2-T3: sandbox ends the local coder owes (a stop or a destroy that has not finished). Hub-only operational queue, never synced, no person content. No foreign key and no cascade on purpose: a destroy must outlive the session purge. Destroy wins over stop. `lastError` is a short code only. */
+export const codingSandboxEnds = sqliteTable("coding_sandbox_ends", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull().unique(),
+  action: text("action", { enum: ["stop", "destroy"] }).notNull(),
+  since: text("since").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  lastError: text("last_error"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+});
+
+/** P2 admin audit (spec coding-outside-send): one send of a person's message to an outside coding agent. Counts only (bytes, attachments): never text, a path or a key (rule 6a). */
+export const codingOutsideSends = sqliteTable("coding_outside_sends", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").notNull(),
+  worker: text("worker").notNull(),
+  provider: text("provider").notNull(),
+  bytes: integer("bytes").notNull(),
+  attachments: integer("attachments").notNull().default(0),
+  at: text("at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("coding_outside_sends_person_at_idx").on(table.personId, table.at), index("coding_outside_sends_session_idx").on(table.sessionId)]);
 
 /** PRICEWATCH-01 (spec price-watch): one page one person watches for a price at or below their number. */
 export const priceWatches = sqliteTable("price_watches", {

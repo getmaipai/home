@@ -6,7 +6,7 @@
 // product from ever sending more than it means to.
 import type { ExecChunk } from "@/lib/codingSandbox";
 
-/** One command the agent runs may take at most this long (seconds). The default OpenCode applies is none for a stuck test run. */
+/** One command the agent runs may take at most this long (seconds). Pi has none of its own for a stuck test run (the code agent extension applies this one). */
 export const AGENT_COMMAND_TIMEOUT_SECONDS = 300;
 /** The most context (tokens) a session plans for, even when the engine's window is larger; measured: past this the agent slows and loops. */
 export const AGENT_CONTEXT_TOKENS = 120_000;
@@ -25,18 +25,17 @@ export const TELEMETRY_OFF_ENV: Readonly<Record<string, string>> = Object.freeze
   BUN_ENABLE_CRASH_REPORTING: "0",
   HF_HUB_DISABLE_TELEMETRY: "1",
   NEXT_TELEMETRY_DISABLED: "1",
-  OPENCODE_DISABLE_AUTOUPDATE: "1",
   PI_TELEMETRY: "0",
 });
 
 /** The environment one agent command may carry. `carry` is what the caller means to send (it can hold a key, so it is passed as is and only
  * named variables are allowed); every other name is dropped. The telemetry switches and the command time cap are always added and win. */
-const CARRY_ALLOWED = /^(OPENCODE_CONFIG_CONTENT|XDG_CONFIG_HOME|PATH|HOME|LANG|TERM|TZ|TMPDIR|CI|LC_[A-Z_]+|PI_CODING_AGENT_DIR|PI_SESSION_DIR|PI_TOOLS|PI_CONTINUE|PI_TODO_EXTENSION|PI_OFFLINE|PI_SKIP_VERSION_CHECK|MAIPAI_SUBAGENT_MAX|MAIPAI_GATEWAY_URL|MAIPAI_KEY|MAIPAI_CODING_TIER|MAIPAI_CONTEXT_TOKENS|MAIPAI_MAX_OUTPUT_TOKENS|MAIPAI_APPROVAL|MAIPAI_COMMAND_TIMEOUT|MAIPAI_GUARD_ALLOW_COMMIT|MAIPAI_SYSTEM_PROMPT|MAIPAI_MODELS_JSON)$/;
+const CARRY_ALLOWED = /^(PATH|HOME|LANG|TERM|TZ|TMPDIR|CI|LC_[A-Z_]+|PI_CODING_AGENT_DIR|PI_SESSION_DIR|PI_TOOLS|PI_CONTINUE|PI_TODO_EXTENSION|PI_OFFLINE|PI_SKIP_VERSION_CHECK|MAIPAI_SUBAGENT_MAX|MAIPAI_GATEWAY_URL|MAIPAI_KEY|MAIPAI_CODING_TIER|MAIPAI_CONTEXT_TOKENS|MAIPAI_MAX_OUTPUT_TOKENS|MAIPAI_APPROVAL|MAIPAI_COMMAND_TIMEOUT|MAIPAI_GUARD_ALLOW_COMMIT|MAIPAI_SYSTEM_PROMPT|MAIPAI_MODELS_JSON)$/;
 export function agentEnv(carry: Record<string, string>, timeoutSeconds = AGENT_COMMAND_TIMEOUT_SECONDS): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(carry)) if (CARRY_ALLOWED.test(k)) out[k] = v;
   Object.assign(out, TELEMETRY_OFF_ENV);
-  out.OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS = String(Math.max(1, Math.round(timeoutSeconds)) * 1000);
+  out.MAIPAI_COMMAND_TIMEOUT ??= String(Math.max(1, Math.round(timeoutSeconds)));
   return out;
 }
 

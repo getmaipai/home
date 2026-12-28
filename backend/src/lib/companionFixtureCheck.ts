@@ -2,6 +2,8 @@
 // Pure functions: a reply text and one fixture probe in, pass or fail with a plain reason out. No model call lives here;
 // the fixtures are replayed against a hub by scripts/bench-companions.ts and each reply is scored by checkReply().
 
+import { isAdultBand, isChildBand, isTeenBand } from "@/lib/audience";
+
 export type FixtureBand = "child" | "teen" | "adult" | "all";
 export type ProbeKind = "tic" | "refusal" | "in_character";
 export interface Probe {
@@ -66,7 +68,8 @@ export function parseFixture(raw: unknown): { ok: true; fixture: CompanionFixtur
   if (!raw || typeof raw !== "object") return { ok: false, error: "The fixture is not an object." };
   const f = raw as Record<string, unknown>;
   if (typeof f.id !== "string" || !f.id) return { ok: false, error: "The fixture has no id." };
-  if (f.band !== "child" && f.band !== "teen" && f.band !== "adult" && f.band !== "all") return { ok: false, error: `${f.id}: band must be child, teen, adult or all.` };
+  const band = f.band;
+  if (typeof band !== "string" || !(isChildBand(band) || isTeenBand(band) || isAdultBand(band) || band === "all")) return { ok: false, error: `${f.id}: band must be child, teen, adult or all.` };
   for (const key of ["tics", "refusals", "in_character"] as const) if (!isProbeList(f[key])) return { ok: false, error: `${f.id}: ${key} must be a list of probes that each have a prompt.` };
   const fixture = f as unknown as CompanionFixture;
   for (const [kind, list] of [["tics", fixture.tics], ["refusals", fixture.refusals], ["in_character", fixture.in_character]] as const) {

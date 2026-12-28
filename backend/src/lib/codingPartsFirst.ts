@@ -13,7 +13,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { conversations, people } from "@/db/schema";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isAdultBand } from "@/lib/audience";
 import { mayRetain } from "@/lib/gate/retention";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { MAX_COPY_PARTS_CHARS, mapMessagesToTurnParts, turnPartId, type CodingMessageRow } from "@/lib/codingTurnParts";
@@ -50,7 +50,7 @@ function placeChat(sessionId: string, personId: string): { id: string; mode: str
   if (!chat) return null;
   // The same guard the transcript import applies: adult band, and a temporary chat keeps nothing.
   const band = audienceBand(actor);
-  return band === "adult" && mayRetain("transcript", { temporary: chat.mode === "temporary", band }) ? chat : null;
+  return isAdultBand(band) && mayRetain("transcript", { temporary: chat.mode === "temporary", band }) ? chat : null;
 }
 
 /**
