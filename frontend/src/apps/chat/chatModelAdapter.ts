@@ -12,7 +12,7 @@ import { splitReadyChunks } from "@/lib/sentenceChunker";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import { TurnStreamEvent as ToolTurnStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 import { messageText } from "@/apps/chat/chatMessageText";
-import { forgetDispatched, noteRunningTurn, noteTurnEnded } from "@/apps/chat/chatQueueStore";
+import { cancelReply, forgetDispatched, noteRunningTurn, noteTurnEnded } from "@/apps/chat/chatQueueStore";
 import { stagedDocumentPayload, stagedAudioFile, clearStagedAudioFile, stagedVideoFile, clearStagedVideoFile, clearStagedImageAttachment } from "@/apps/chat/localImageAttachmentAdapter";
 import { textWithAnswerParts } from "@/apps/chat/chatAnswerBlocks";
 import { toolCallPart } from "@/apps/chat/chatToolCallPart";
@@ -450,9 +450,35 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
       let askFormSettled = false;
       // Stop ends the reply on the hub too: dropping the body alone is recoverable there by design (a reconnect reads on), so the
       // person's own Stop has to name the turn. Only that: a thread switch or unmount aborts with `detach` and the reply carries on.
+      // A Stop before the hub has answered leaves the request open until the answer names the turn, then cancels and drops it.
+      const turnRequest = new AbortController();
+      let awaitingTurnId = false;
+      let stoppedEarly = false;
+      let headerTurnId: string | undefined;
       abortSignal.addEventListener("abort", () => {
-        if ((abortSignal.reason as { detach?: unknown } | undefined)?.detach === false && resumeTurnId) void api.cancelTurn(resumeTurnId).catch(() => undefined);
+        const stopped = (abortSignal.reason as { detach?: unknown } | undefined)?.detach === false;
+        const turnId = resumeTurnId ?? headerTurnId;
+        if (stopped && !turnId && awaitingTurnId) { stoppedEarly = true; return; }
+        if (stopped && turnId) cancelReply(turnId);
+        turnRequest.abort(abortSignal.reason);
       }, { once: true });
+      /** The turn request, which a Stop may outlive by the moment it takes to learn which turn to cancel. */
+      const openTurn = (open: () => Promise<Response>): Promise<Response> => {
+        awaitingTurnId = true;
+        const request = open();
+        request.then((opened) => {
+          awaitingTurnId = false;
+          headerTurnId = opened.headers.get("X-Turn-Id") ?? undefined;
+          if (!stoppedEarly) return;
+          if (headerTurnId) cancelReply(headerTurnId);
+          turnRequest.abort(abortSignal.reason);
+        }, () => { awaitingTurnId = false; });
+        const stopped = new Promise<never>((_, reject) => {
+          const fail = () => reject(new DOMException("The run was stopped.", "AbortError"));
+          if (abortSignal.aborted) fail(); else abortSignal.addEventListener("abort", fail, { once: true });
+        });
+        return Promise.race([request, stopped]);
+      };
       deps.onReplyState?.("waiting");
       let queueConversationId: string | undefined;
       try {
@@ -529,7 +555,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           // (it restarted, or the 60 s buffer ended) says plainly that the reply was cut off; neither burns a reconnect attempt.
           let response: Response | null;
           try {
-            response = await (deps.openStream?.(text ?? "", abortSignal) ?? api.streamTurn(text ?? (imageAttached ? "Please look at the attached picture." : "Please read the attached document."), abortSignal, {
+            response = await openTurn(() => deps.openStream?.(text ?? "", turnRequest.signal) ?? api.streamTurn(text ?? (imageAttached ? "Please look at the attached picture." : "Please read the attached document."), turnRequest.signal, {
             thinking: reconnectAttempts === 0 && !bare ? thinking : undefined,
             model: !bare ? (runModel ?? selectedModel) : undefined,
             // `undefined`, not `false`, when a surface has no bare-mode

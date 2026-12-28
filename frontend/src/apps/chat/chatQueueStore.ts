@@ -69,10 +69,11 @@ export function historyLoaded(conversationId: string): boolean { return loaded.h
 
 const turns = new Map<string, string>();
 const wantsStop = new Set<string>();
-const stop = (turnId: string) => void api.cancelTurn(turnId).catch(() => { /* the reply finishes and the message goes next */ });
+/** The one way plain chat tells the hub to stop a reply (the Stop button and Send now). A failure leaves the reply to finish. */
+export const cancelReply = (turnId: string) => void api.cancelTurn(turnId).catch(() => undefined);
 export function noteRunningTurn(conversationId: string, turnId: string): void {
   turns.set(conversationId, turnId);
-  if (wantsStop.delete(conversationId)) stop(turnId);
+  if (wantsStop.delete(conversationId)) cancelReply(turnId);
 }
 export function noteTurnEnded(conversationId: string, turnId: string): void {
   if (turns.get(conversationId) === turnId) turns.delete(conversationId);
@@ -81,7 +82,7 @@ export function noteTurnEnded(conversationId: string, turnId: string): void {
 /** Send now: the hub stops the running reply (what arrived stays), and the queue then dispatches its front message. */
 export function stopRunningReply(conversationId: string): void {
   const turnId = turns.get(conversationId);
-  if (turnId) stop(turnId);
+  if (turnId) cancelReply(turnId);
   else wantsStop.add(conversationId);
 }
 

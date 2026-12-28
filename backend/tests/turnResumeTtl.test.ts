@@ -67,6 +67,16 @@ describe("TURN-TTL-01: the resume TTL does not cap a running turn", () => {
     });
   }, 15_000);
 
+  test("the response headers name the turn, so a Stop before the first line can cancel it", async () => {
+    const client = await owner();
+    await withSlowEngine(0, "Quick answer.", async () => {
+      const res = await client.post("/api/turn/stream", { text: "a quick question" });
+      const header = res.headers.get("X-Turn-Id");
+      const events = await ndjson(res);
+      expect(header).toBe(events.find((e) => e.type === "turn_meta")?.turn_id as string);
+    });
+  }, 15_000);
+
   test("a finished turn stays resumable inside the TTL", async () => {
     __setResumeTtlForTests(150);
     const client = await owner();

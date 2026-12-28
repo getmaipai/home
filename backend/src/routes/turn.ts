@@ -653,6 +653,7 @@ function streamResponse(session: ResumeSession, resumeFrom: number | null, wire:
     session.subscribers.add(subscriber);
     replay(subscriber);
     const headers = new Headers(sink.headers);
+    headers.set("X-Turn-Id", session.turnId);
     if (session.servedModel) headers.set("X-Served-Model", session.servedModel);
     return new Response(sink.readable, { headers });
   }
@@ -668,7 +669,7 @@ function streamResponse(session: ResumeSession, resumeFrom: number | null, wire:
       // the shared generation, so a reconnect can keep using this token.
     },
   });
-  return new Response(stream, { headers: { "content-type": "application/x-ndjson", ...(session.servedModel ? { "X-Served-Model": session.servedModel } : {}) } });
+  return new Response(stream, { headers: { "content-type": "application/x-ndjson", "X-Turn-Id": session.turnId, ...(session.servedModel ? { "X-Served-Model": session.servedModel } : {}) } });
 }
 
 function startResumeSession(session: ResumeSession): void {

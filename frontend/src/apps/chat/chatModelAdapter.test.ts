@@ -2041,6 +2041,36 @@ describe("createChatModelAdapter errors", () => {
     }
   });
 
+  test("Stop before the hub has answered still cancels the turn once the answer names it", async () => {
+    const controller = new AbortController();
+    const cancelled: string[] = [];
+    let answer: (r: Response) => void = () => undefined;
+    let requestSignal: AbortSignal | undefined;
+    const env = stubEnvironment(new ReadableStream<Uint8Array>({ start: () => undefined }));
+    const stubbed = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/cancel")) { cancelled.push(url.replace(/^.*\/api/, "/api")); return Promise.resolve(new Response(JSON.stringify({ cancelled: true }), { headers: { "content-type": "application/json" } })); }
+      if (url.includes("/api/turn/stream")) {
+        requestSignal = init?.signal ?? undefined;
+        setTimeout(() => controller.abort(Object.assign(new Error("stop"), { name: "AbortError", detach: false })), 10);
+        return new Promise<Response>((resolve) => { answer = resolve; });
+      }
+      return stubbed(input, init);
+    }) as unknown as typeof fetch;
+    try {
+      const { error } = await collect([fakeUserMessage("hi")], controller.signal);
+      expect((error as DOMException).name).toBe("AbortError");
+      expect(requestSignal?.aborted).toBe(false);
+      answer(new Response("", { headers: { ...ASSISTANT_STREAM_HEADERS, "X-Turn-Id": "turn-early" } }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(cancelled).toEqual(["/api/turn/turn-early/cancel"]);
+      expect(requestSignal?.aborted).toBe(true);
+    } finally {
+      env.restore();
+    }
+  });
+
   // Jesse, 2026-09-06: stopping a reply should behave like every other
   // voice/chat app's barge-in - cut audio immediately, not let whatever's
   // already queued keep playing out. scheduler.stop() (unlike finish())
