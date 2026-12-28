@@ -93,6 +93,7 @@ import {
 } from "@maipai/ui/src/ui/dropdown-menu";
 import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
+import { ChatUsageBody } from "@/apps/chat/ChatUsageBody";
 import { ChatHeader } from "@maipai/ui/src/elements/chat-header";
 import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -116,6 +117,7 @@ const PinIcon = getIcon("pin");
 const PinOffIcon = getIcon("pin-off");
 const HistoryIcon = getIcon("history");
 const ArchiveIcon = getIcon("archive");
+const UsageGlyph = getIcon("gauge");
 const MoreIcon = getIcon("more-horizontal");
 const ChevronLeftIcon = getIcon("chevron-left");
 const ChevronDownIcon = getIcon("chevron-down");
@@ -226,6 +228,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const workspacePaneOpen = useWorkspacePaneOpen();
   const data = useChatHeaderData();
   const [renaming, setRenaming] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
@@ -272,6 +275,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   // A phone opens the workspace pane (a full-screen sheet from the shell) by event, like the desktop Show workspace control.
   const workspacePicker = (
     <>
+    <Dialog open={usageOpen} onOpenChange={setUsageOpen}><DialogContent>{usageOpen && data.conversationId ? <ChatUsageBody conversationId={data.conversationId} /> : null}</DialogContent></Dialog>
     <Dialog open={workspacePickerOpen} onOpenChange={setWorkspacePickerOpen}>
       <DialogContent>
         <DialogHeader>
@@ -314,6 +318,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     <DropdownMenuSeparator />
   </> : null;
   const exportItems = data.conversationExists === true && data.conversationId ? <>
+    <DropdownMenuItem onSelect={() => setUsageOpen(true)}><UsageGlyph className="size-4" />{i18n._({ id: "Usage", message: "Usage" })}</DropdownMenuItem>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "md")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as Markdown", message: "Export chat as Markdown" })}</DropdownMenuItem>
     <DropdownMenuItem onClick={() => void downloadChatExport(data.conversationId!, "txt")}><DownloadIcon className="size-4" />{i18n._({ id: "Export chat as text", message: "Export chat as text" })}</DropdownMenuItem>
   </> : null;
