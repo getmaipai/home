@@ -118,6 +118,23 @@ describe("generateFollowUpSuggestions", () => {
     lease.release();
   });
 
+  test("calls the judge right after the person's own turn finishes, when the app asks", async () => {
+    const lease = acquireTurnLease();
+    lease.engage();
+    lease.release();
+    const result = await generateFollowUpSuggestions("Question", "Reply", reply({ kind: "followups", suggestions: ["What else should I know?"] }));
+    expect(result.suggestions).toEqual([{ prompt: "What else should I know?" }]);
+  });
+
+  test("offers short answers only when the reply asks something", async () => {
+    const asked: string[] = [];
+    const see = async (messages: LlmMessage[]) => { asked.push(String(messages[0]?.content)); return { ok: true as const, text: JSON.stringify({ kind: "followups", suggestions: [] }) }; };
+    await generateFollowUpSuggestions("How do I make soup?", "Simmer it for twenty minutes.", see);
+    await generateFollowUpSuggestions("add movie night", "Got it. Add it?", see);
+    expect(asked[0]).not.toContain("answers");
+    expect(asked[1]).toContain("answers");
+  });
+
   test("calls the judge when no turn is active", async () => {
     let called = false;
     const result = await generateFollowUpSuggestions("Question", "Reply", async () => {
