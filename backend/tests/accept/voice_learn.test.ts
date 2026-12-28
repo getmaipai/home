@@ -2,7 +2,7 @@
 // addressing (the model is told who is speaking), memory (what Nova says about herself is kept as hers) and nothing else: it never widens what the
 // speaker may do. The hub is a real process; the robot is a paired device on the voice socket; the stand-in Stack turns a voice into its pitch.
 import { Database } from "bun:sqlite";
-import { readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { FakeStack } from "./fakeStack";
@@ -17,6 +17,11 @@ let robotCookie = "";
 beforeAll(async () => {
   stack = new FakeStack(() => "Of course.");
   home = await HomeProcess.boot();
+  // The voices here are pure tones, which only the loudness VAD hears as speech; the neural VAD (Silero) rightly ignores them. A new hub has no
+  // Silero model and downloads it in the background, so a restarted hub would load it and stop hearing the tones. A model file that cannot be
+  // loaded keeps every start of this hub on the loudness VAD, with no download.
+  mkdirSync(join(home.dataDir, "voice", "stt"), { recursive: true });
+  writeFileSync(join(home.dataDir, "voice", "stt", "silero_vad.onnx"), "not a model: this test uses the loudness VAD");
   owner = home.session();
   expect((await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   for (const [key, value] of [["engines.stack.url", stack.url], ["voice.duplex", true], ["home.robots.enabled", true], ["people.learn_at_home", true]] as const) {
