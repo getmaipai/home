@@ -21,3 +21,9 @@ To archive a message, Home names that specific message and asks for your yes. Ea
 ## Message cards
 
 When Home reads one of your messages, the reply shows a card with its sender, subject, date and first lines. **View in Home** shows the text, to you only. **Open original** opens the message in the Mail app on a Mac or iPhone (iCloud and other IMAP accounts). The other buttons send a chat message that names that message, so anything that changes your mail, contacts or lists still asks for your yes.
+
+## Mail that needs action
+
+Ask Home which mail needs action, or ask it to mark those messages. Home reads your mail and decides; it does not match words. Before marking, it names one message and asks for your yes. The mark is a label called `NeedsAction`, and you can undo it from the turn.
+
+Some mail apps do not show this label. Home cannot add it to Gmail or Microsoft accounts yet.

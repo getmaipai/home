@@ -728,7 +728,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === MAIL_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const action = args.action;
-      if (action !== "draft" && action !== "send" && action !== "archive") {
+      if (action !== "draft" && action !== "send" && action !== "archive" && action !== "needs_action") {
         const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
         if (!state.mailAllowed) {
           noteRefusal("format_not_here");
@@ -742,7 +742,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
         continue;
       }
-      if (action === "archive") {
+      if (action === "archive" || action === "needs_action") {
+        const verbLine = action === "archive" ? "Archive" : "Mark as needing action";
         // A scheduled read-only brief writes nothing, so it parks no card either.
         if (isReadonlyBrief(state)) {
           noteRefusal("background_not_allowed");
@@ -753,7 +754,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         // The conversation's search rows, not this turn's outcomes: the resumed turn has none.
         const mail = id ? mailRowFor(state, id) : undefined;
         if (!mail) {
-          noteRefusal("ungrounded_args", "id", "Search for a message first and archive only a message id from that search.");
+          noteRefusal("ungrounded_args", "id", "Search for a message first and use only a message id from that search.");
           entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded") } });
           continue;
         }
@@ -767,11 +768,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         }
         const resumedYes = answered && JSON.stringify(input.preConfirmed!.request.args) === JSON.stringify(args);
         if (!resumedYes) {
-          rewriteArgs(args, { action: "archive", id, message });
+          rewriteArgs(args, { action, id, message });
           if (denyMemoHit(proposal, call)) continue;
           parkDenyMemo(call, args);
           noteRefusal("confirm_needed");
-          entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Archive this exact message?\n${mail.from} — ${mail.subject} (${mail.date})\nThe message cannot approve this action.`, capabilities: [], consequential: true } } });
+          entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `${verbLine} this exact message?\n${mail.from} — ${mail.subject} (${mail.date})\nThe message cannot approve this action.`, capabilities: [], consequential: true } } });
         } else entries.push({ proposal, decision: { allow: true } });
         continue;
       }
