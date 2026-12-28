@@ -64,10 +64,10 @@ function rows(n: number): MailRow[] {
   return Array.from({ length: n }, (_, i) => ({ id: `srv-${i + 1}`, from: `sender${i}@example.com`, subject: `Topic ${i + 1}`, date: "2026-12-01", unread: i % 2 === 0, preview: `Body action ${i + 1}.` }));
 }
 
-type Fake = { session: MailSession; searches: MailSearch[]; reads: Array<{ id: string; offset: number }>; sends: OutgoingMail[]; drafts: OutgoingMail[]; closed: number };
+type Fake = { session: MailSession; searches: MailSearch[]; reads: Array<{ id: string; offset: number }>; sends: OutgoingMail[]; drafts: OutgoingMail[]; deletes: string[]; closed: number };
 
-function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number) => string; throwOn?: "search" | "read"; error?: () => Error; sendError?: () => Error } = {}): Fake {
-  const fake: Fake = { searches: [], reads: [], sends: [], drafts: [], closed: 0, session: null as unknown as MailSession };
+function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number) => string; throwOn?: "search" | "read"; error?: () => Error; sendError?: () => Error; saveError?: () => Error; deleteError?: () => Error } = {}): Fake {
+  const fake: Fake = { searches: [], reads: [], sends: [], drafts: [], deletes: [], closed: 0, session: null as unknown as MailSession };
   fake.session = {
     async search(q: MailSearch) {
       if (over.throwOn === "search") throw over.error === undefined ? new MailError("failed") : over.error();
@@ -86,10 +86,11 @@ function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number)
       return { messageId: "<msg-1@example.com>", sentCopy: "appended" as const };
     },
     async saveDraft(mail: OutgoingMail) {
+      if (over.saveError) throw over.saveError();
       fake.drafts.push(mail);
-      return { draftId: "<draft-1@example.com>" };
+      return { draftId: `<draft-${fake.drafts.length}@example.com>` };
     },
-    async deleteDraft() {},
+    async deleteDraft(id: string) { fake.deletes.push(id); if (over.deleteError) throw over.deleteError(); },
     async close() { fake.closed += 1; },
   };
   return fake;
@@ -530,17 +531,60 @@ test("an approved draft saves and returns an undoId with no taint or mail text i
   expect(JSON.stringify(outcome)).not.toContain(SEND_ARGS.body);
 });
 
-test("the 4th write in one run is refused", async () => {
+test("runMailTool replaces only its own prior draft and the final approved payload is the revised version", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession();
+  const run = { conversationId: "draft-revisions" };
+  const revise = async (subject: string, body: string) => invoke({ actor: p, run, fake,
+    args: { action: "draft", to: ["quill@example.com"], subject, body }, write: { approved: true, context: [] } }).promise;
+  await revise("First", "First body");
+  await revise("Second", "Second body");
+  await revise("Final", "Final body");
+  expect(fake.drafts).toHaveLength(3);
+  expect(fake.deletes).toEqual(["<draft-1@example.com>", "<draft-2@example.com>"]);
+  const final = { to: ["quill@example.com"], subject: "Final", body: "Final body" };
+  parkSend(sendArgsHash({ account: (await import("./store")).defaultAccountFor(p.id, "mail_send")!.id, ...final }));
+  const sent = await invoke({ actor: p, run, fake, args: { action: "send", ...final }, write: { approved: true, context: [] } }).promise;
+  expect(sent.status).toBe("succeeded");
+  expect(fake.sends).toEqual([{ to: final.to, subject: final.subject, text: final.body }]);
+});
+
+test("a failed replacement save keeps the previous Home draft visible and recoverable", async () => {
+  const p = person("owner"); link(p.id);
+  const run = { conversationId: "draft-save-failure" };
+  const good = fakeSession();
+  await invoke({ actor: p, run, fake: good, args: DRAFT_ARGS, write: { approved: true, context: [] } }).promise;
+  const broken = fakeSession({ saveError: () => new MailError("failed") });
+  const outcome = await invoke({ actor: p, run, fake: broken, args: { ...DRAFT_ARGS, subject: "Revised" }, write: { approved: true, context: [] } }).promise;
+  expect(outcome.status).toBe("failed");
+  expect(outcome.userMessage).toContain("Any earlier Home draft is still in Drafts");
+  expect(good.deletes).toEqual([]);
+});
+
+test("a failed removal exposes the two draft recovery path", async () => {
+  const p = person("owner"); link(p.id);
+  const run = { conversationId: "draft-delete-failure" };
+  const first = fakeSession();
+  await invoke({ actor: p, run, fake: first, args: DRAFT_ARGS, write: { approved: true, context: [] } }).promise;
+  const second = fakeSession({ deleteError: () => new MailError("failed") });
+  const outcome = await invoke({ actor: p, run, fake: second, args: { ...DRAFT_ARGS, subject: "Revised" }, write: { approved: true, context: [] } }).promise;
+  expect(outcome.status).toBe("succeeded");
+  expect(textOf(outcome)).toContain("Both drafts remain in Drafts");
+  expect(second.deletes).toEqual(["<draft-1@example.com>"]);
+});
+
+test("the 5th write in one run is refused", async () => {
   const p = person("owner");
   link(p.id);
   const fake = fakeSession();
   const run = {};
   let last: ToolExecutionOutcome | undefined;
-  for (let i = 0; i < 4; i += 1) last = await invoke({ actor: p, args: DRAFT_ARGS, write: { approved: true, context: [] }, run, fake }).promise;
+  for (let i = 0; i < 5; i += 1) last = await invoke({ actor: p, args: DRAFT_ARGS, write: { approved: true, context: [] }, run, fake }).promise;
   expect(last!.status).toBe("failed");
   expect(last!.userMessage).toBe("I have used my mail writes for this question. Ask again to write more.");
-  expect(mailWriteBudgetFor(run).used).toBe(3);
-  expect(fake.drafts.length).toBe(3);
+  expect(mailWriteBudgetFor(run).used).toBe(4);
+  expect(fake.drafts.length).toBe(4);
 });
 
 test("mailEnvelopeFor returns the stored sender address after a search", async () => {

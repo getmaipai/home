@@ -577,6 +577,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         }).decision,
         approved: options?.approved,
         ...(action === "send" ? { claimedHash: sendArgsHash({ account: account.id, to, subject: input.subject, body: input.body }) } : {}),
+        run,
       });
     } finally {
       await session.close().catch(() => {});
@@ -585,11 +586,13 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     writes.used += 1;
     if (result.status === "sent") return writeSuccess(`${WRITE_MAIL_SENTENCES.sent} ${label}.`, {});
     if (result.status === "unknown") return writeSuccess(`${WRITE_MAIL_SENTENCES.unknown} ${label}. I will not send it again.`, {});
-    if (result.status === "drafted") return writeSuccess(`${WRITE_MAIL_SENTENCES.drafted} ${label}.`, { undoId: result.undoId });
+    if (result.status === "drafted") return writeSuccess(`${WRITE_MAIL_SENTENCES.drafted} ${label}.${result.recovery ? ` ${result.recovery}` : ""}`, { undoId: result.undoId });
     if (result.status === "needs_approval") return fail(callId, WRITE_MAIL_SENTENCES.needs_approval, "unavailable", "rejected", action);
     if (result.status === "refused") return fail(callId, WRITE_MAIL_SENTENCES.refused, "found_nothing", "rejected", action);
     if (result.status === "never") return fail(callId, WRITE_MAIL_SENTENCES.never, "found_nothing", "rejected", action);
-    return fail(callId, WRITE_MAIL_SENTENCES.failed, "unavailable", "failed", action);
+    return fail(callId, action === "draft"
+      ? "I could not save that draft. Any earlier Home draft is still in Drafts; open Drafts to recover it or try again."
+      : WRITE_MAIL_SENTENCES.failed, "unavailable", "failed", action);
   }
 
   /** A write result: no taint and no mail text in data, only what the person already saw on the card. */
