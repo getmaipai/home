@@ -92,9 +92,18 @@ const HOLD_LIMIT_CHARS = 200;
 const SENTENCE = /[^.!?]*[.!?]+["')\]]*(?:\s+|$)/y;
 const capitalize = (s: string): string => (s === "" ? s : s[0]!.toUpperCase() + s.slice(1));
 const lead = (s: string): string => s.trimStart().replace(/^[¡¿]+/u, "").toLowerCase();
+const ADJECTIVE_LEADS = new Set([
+  "great", "good", "excellent", "fantastic", "interesting", "fascinating", "wonderful", "lovely", "nice",
+]);
+const ADJECTIVE_FILLER_TAILS = ["question", "point", "one"];
 const couldBeFiller = (current: string): boolean => {
   const l = lead(current);
   if (l.length === 0) return true;
+  const adjective = [...ADJECTIVE_LEADS].find((x) => x.startsWith(l) || l.startsWith(x));
+  if (adjective) {
+    const tail = l.slice(adjective.length).trimStart();
+    return tail === "" || ADJECTIVE_FILLER_TAILS.some((x) => x.startsWith(tail));
+  }
   return LEADS.some((x) => x.startsWith(l) || l.startsWith(x));
 };
 const matches = (list: Rule[], s: string): boolean => list.some((r) => r.re.test(s));

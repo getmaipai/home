@@ -87,6 +87,15 @@ describe("never empty, never reordered", () => {
     expect(r.out[0]).toBe("The time "); // the first words are not held
     expect(r.kinds).toEqual([]);
   });
+  test("ordinary greetings release immediately while adjective filler prefixes stay held", () => {
+    const greeting = createFillerFilter({});
+    expect(greeting.feed("Good morning, ")).toBe("Good morning, ");
+    const nice = createFillerFilter({});
+    expect(nice.feed("Nice to meet you, ")).toBe("Nice to meet you, ");
+    const possible = createFillerFilter({});
+    expect(possible.feed("Good ")).toBe("");
+    expect(said(["Great question! ", "Here is the answer."])).toBe("Here is the answer.");
+  });
   test("a sentence that cannot be filler is released at once; a possible one is held for one sentence only", () => {
     const f = createFillerFilter({});
     expect(f.feed("The sky ")).toBe("The sky ");
