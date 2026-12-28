@@ -14,6 +14,7 @@ import { computerOfEnvironment } from "@/lib/codingComputers";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { ExecChunk } from "@/lib/codingSandbox";
+import { SNAPSHOT_EXCLUDES as EXCLUDES } from "@/lib/codingSnapshotExcludes";
 
 type ExecFn = (input: { sessionId: string; argv: string[]; cwd?: string; env?: Record<string, string>; signal: AbortSignal }) => AsyncIterable<ExecChunk>;
 let bound: { exec: ExecFn | undefined; start: ((input: { sessionId: string; environmentId: string }) => Promise<void>) | undefined; turnActive: (sessionId: string) => string | null; discard: ((person: PersonRow, sessionId: string) => Promise<unknown>) | undefined } | null = null;
@@ -39,8 +40,6 @@ export const CHECKPOINT_MAX_BYTES = 25 * 1024 * 1024;
 export const TOO_BIG_LINE = "This message changed more than 2,000 files or 25 MB, so Home did not save a restore point for it. Commit your work to keep it safe.";
 const REF = (sessionId: string, id: string): string => `refs/maipai/checkpoints/${sessionId}/${id}`;
 const SAFE = /^[A-Za-z0-9_.-]{1,80}$/;
-// The fence's own protected names (lib/codingBridge.ts PROTECTED_NAME) and dotfiles, as git pathspecs.
-const EXCLUDES = [":(exclude,glob)**/.*", ":(exclude,glob)**/.*/**", ...["env", "secret", "credential", "token", "passw", "key", "config", "auth", "cert", "pem", "id_rsa", "netrc", "npmrc"].flatMap((w) => [`:(exclude,icase,glob)**/*${w}*`, `:(exclude,icase,glob)**/*${w}*/**`])];
 
 const PRELUDE = `set -f
 GD=$(git rev-parse --absolute-git-dir 2>/dev/null) || { echo NOREPO; exit 0; }

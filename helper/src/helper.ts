@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { hasAgentConfig, piRun } from "./agent";
 import { turnDesktopOff } from "./desktop";
 import { resolveFolder, touches } from "./folders";
+import { folderOp, type FolderAsk, type Run } from "./history";
 import { gatewayProxy, onThisComputer, tlsFor } from "./hub";
 import type { Keys } from "./keychain";
 import { findSandbox, probeSandbox, sandboxArgv, toolPath, type Box } from "./sandbox";
@@ -20,7 +21,9 @@ export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; s
 interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void> }
 /** Protocol 2: the agent is Pi, one process per round. `env` is what the hub asks Pi to run with, filtered here to the names in agent.ts. */
 interface RunFrame { t: "run"; engine?: string; protocol?: number; session_id: string; folder: string; level?: string; hub_data?: boolean; protected?: unknown; message: string; continue: boolean; env?: unknown }
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
+/** Restore points for a session's folder (history.ts). */
+interface FolderFrame extends FolderAsk { t: "folder"; id: string; folder: string; level?: string }
 
 /** The process group and everything that descends from it, so a child that made its own group goes too. */
 function processes(): number[][] {
@@ -198,10 +201,50 @@ export function createHelper(options: HelperOptions) {
     }
   }
 
+  /** The same sandbox as an agent round, probed first, around each command of the ask. Nothing changes files while a round runs in that session or folder. */
+  async function history(frame: FolderFrame): Promise<void> {
+    const answer = (result: Record<string, unknown>): void => send({ t: "folder_result", id: frame.id, session_id: frame.session_id, ...result });
+    const level = effectiveLevel(frame.level, state.read().ceiling ?? "folders");
+    const folder = resolveFolder(state, frame.folder);
+    // Look only writes nothing, not even a restore point.
+    if (!folder || level === "look" || !/^[A-Za-z0-9_-]{1,80}$/.test(frame.session_id) || (frame.op === "restore" && sessions.has(frame.session_id))) return answer({ ok: false, reason: "failed" });
+    const linux = (options.platform ?? process.platform) === "linux";
+    const tool = linux ? findBwrap(options.sandboxPath) : findSandbox(options.sandboxPath);
+    if (!tool) return answer({ ok: false, reason: "failed" });
+    const scratch = join(state.dir, "history", frame.id.replace(/[^A-Za-z0-9_-]/g, ""));
+    const door = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {}, open(s) { s.end(); } } });
+    let sandbox: Awaited<ReturnType<typeof openLinuxSandbox>> = null;
+    try {
+      for (const sub of ["home", "tmp", "bin"]) mkdirSync(join(scratch, sub), { recursive: true, mode: 0o700 });
+      const box: Box = { tool, folder, scratch, agent: join(scratch, "bin", "none"), hubPort: door.port };
+      if (linux ? await probeLinux(box) : await probeSandbox(box)) return answer({ ok: false, reason: "failed" });
+      if (linux) { sandbox = await openLinuxSandbox(box); if (!sandbox) return answer({ ok: false, reason: "failed" }); }
+      const run: Run = async (argv, opts) => {
+        const wrapped = sandbox ? sandbox.wrap(argv) : sandboxArgv(box, argv);
+        const child = spawn(wrapped[0]!, wrapped.slice(1), { cwd: opts.cwd, env: { PATH: toolPath(options.platform), HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), LANG: "en_US.UTF-8", ...opts.env }, detached: true, stdio: ["ignore", "pipe", "ignore"] });
+        let out = "";
+        child.stdout!.setEncoding("utf8");
+        child.stdout!.on("data", (chunk: string) => { out = (out + chunk).slice(-4_000_000); });
+        const limit = setTimeout(() => killTree(child.pid ?? 0), 120_000);
+        const exit = await new Promise<number>((done) => { child.on("error", () => done(127)); child.on("close", (code) => done(code ?? 137)); });
+        clearTimeout(limit);
+        return { exit, out };
+      };
+      answer({ ...(await folderOp(folder, frame, run)) });
+    } catch {
+      answer({ ok: false, reason: "failed" });
+    } finally {
+      sandbox?.close();
+      door.stop(true);
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }
+
   function receive(text: string): void {
     let frame: { t?: unknown; session_id?: unknown };
     try { frame = JSON.parse(text); } catch { return; }
     if (frame?.t === "run") void run(frame as unknown as RunFrame);
+    else if (frame?.t === "folder") void history(frame as unknown as FolderFrame);
     else if (frame?.t === "stop" && typeof frame.session_id === "string") { waiting.delete(frame.session_id); end(frame.session_id, "hub"); }
   }
 

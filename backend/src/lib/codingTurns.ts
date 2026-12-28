@@ -31,6 +31,7 @@ import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
 import { bindCheckpointSeam, holdForRestore, isGitCheckpoint, isRestoring, previewRestore, RESTORE_RUNNING_LINE, recordTurnCheckpoint, restoreCheckpoint } from "@/lib/codingCheckpoints";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
+import { computerPreview, computerUndo } from "@/lib/codingComputerHistory";
 import { runProjectTests, type TestRun } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
@@ -915,9 +916,12 @@ function requireCheckpoint(person: PersonRow, sessionId: string, checkpointId: s
   if (!/^[A-Za-z0-9_.-]{1,80}$/.test(checkpointId) || !known) throw new CodingSessionError("bad_input", "That checkpoint is not valid. Pick one from the session's history.");
 }
 
+const onComputer = (person: PersonRow, sessionId: string): boolean => !!computerOfEnvironment(getSessionRow(person.id, sessionId)!.environmentId);
+
 /** What Undo would change, before it is done. `available` is false when the engine cannot list its own snapshot's files. */
 export async function previewUndo(person: PersonRow, sessionId: string, checkpointId: string): Promise<{ available: boolean; files: string[]; count: number }> {
   requireCheckpoint(person, sessionId, checkpointId);
+  if (onComputer(person, sessionId)) return { available: true, ...(await computerPreview(sessionId, checkpointId)) };
   if (isGitCheckpoint(sessionId, checkpointId)) return { available: true, ...(await previewRestore(sessionId, checkpointId)) };
   const found = await runtime?.sandbox.previewCheckpoint?.({ sessionId, checkpointId });
   return found ? { available: true, ...found } : { available: false, files: [], count: 0 };
@@ -927,6 +931,12 @@ export async function previewUndo(person: PersonRow, sessionId: string, checkpoi
  * Refused while a turn runs, and the current state is saved as its own restore point first. Only the sandbox's copy is touched. */
 export async function undoToCheckpoint(person: PersonRow, sessionId: string, checkpointId: string): Promise<void> {
   requireCheckpoint(person, sessionId, checkpointId);
+  if (onComputer(person, sessionId)) {
+    const release = holdForRestore(sessionId);
+    try { await computerUndo(sessionId, checkpointId); } finally { release(); }
+    recordCodingEvent({ sessionId, personId: person.id, kind: "checkpoint_restored", detail: { checkpoint_id: checkpointId } });
+    return;
+  }
   if (isGitCheckpoint(sessionId, checkpointId)) { await restoreCheckpoint(sessionId, checkpointId, { confirm: true }); await recordChanges(runtime!, sessionId, person.id); return; }
   const sandbox = runtime?.sandbox;
   if (!sandbox?.restoreCheckpoint || !sandbox.snapshot) throw new CodingSessionError("not_allowed", "Undo is not available for this session yet.");

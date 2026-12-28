@@ -53,7 +53,7 @@ import type { PersonRow } from "@/types";
 export const codingSessionsRoutes = apiRouter();
 
 // A session on a paired computer has no workspace on this hub: nothing here reads, writes, applies or pushes one for it.
-const HUB_WORKSPACE = /\/(upload|tree|files?|handoff|changes|apply|apply-plan|undo|push|pull-request|terminal)(\/|$)/;
+const HUB_WORKSPACE = /\/(upload|tree|files?|handoff|apply|apply-plan|push|pull-request|terminal)(\/|$)/;
 codingSessionsRoutes.use("/:id/*", requireAuth, async (c, next) => {
   const row = HUB_WORKSPACE.test(new URL(c.req.url).pathname) ? getSessionRow(c.get("person").id, c.req.param("id") ?? "") : null;
   // The dev workbench answers Changes for its demo sessions itself (lib/codingWorkspaceView.ts); every other hub-workspace path stays refused for a computer session.
