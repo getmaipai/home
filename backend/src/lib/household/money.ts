@@ -1,29 +1,22 @@
 // MONEY-01: the `money` tool: a person's own budgets and expenses, on the hub only, with no bank connection. Off until the
-// household turns it on (tools.money.enabled), adults only unless `tools.money.roles` widens it. Reading runs at once;
-// writing anything always shows a card first and writes only on the person's yes.
+// household turns it on (tools.money.enabled), adults only, never in a temporary chat. Reading runs at once; logging an
+// expense always shows a card first and writes only on the person's yes.
 import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { getHouseholdSettingValue } from "@/lib/settings";
-import { isAdultBand, isChildBand, isTeenBand } from "@/lib/audience";
+import { isAdultBand } from "@/lib/audience";
 import { runTaint } from "@/lib/accounts/taint";
-import { MONEY_CURRENCY, addExpense, listBudgets, listExpenses, setBudget } from "@/lib/money/store";
+import { MONEY_CURRENCY, addExpense, listBudgets, listExpenses } from "@/lib/money/store";
 import { claimHouseholdCall, householdCell, householdFail, householdOk, householdSurfaceOk, parkHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
 
 export const MONEY_TOOL_ID = "money";
-export const MONEY_ACTIONS = ["budgets", "expenses", "log", "set_budget"] as const;
+export const MONEY_ACTIONS = ["budgets", "expenses", "log"] as const;
 const READ_ACTIONS = ["budgets", "expenses"] as const;
 const ROWS = 20;
 
-function bandAllowed(band: string): boolean {
-  if (isAdultBand(band)) return true;
-  const roles = getHouseholdSettingValue("tools.money.roles");
-  if (isTeenBand(band)) return roles === "adults_and_teens" || roles === "everyone_known";
-  return isChildBand(band) && roles === "everyone_known";
-}
-
 export function moneyAllowed(input: HouseholdGateInput): boolean {
-  return householdSurfaceOk(input) && getHouseholdSettingValue("tools.money.enabled") === true && bandAllowed(input.band);
+  return input.temporary !== true && householdSurfaceOk(input) && getHouseholdSettingValue("tools.money.enabled") === true && isAdultBand(input.band);
 }
 
 const Args = z.object({
@@ -37,10 +30,10 @@ const Args = z.object({
 export function moneyToolSpec(): ToolSpec {
   return {
     id: MONEY_TOOL_ID,
-    description: "The person's own budgets and spending, kept on this hub. Read budgets or recent expenses, log an expense, or set a monthly budget. Logging and setting ask first. No bank is connected.",
+    description: "The person's own budgets and spending, kept on this hub. Read budgets or recent expenses, or log an expense. Logging asks first. No bank is connected.",
     args: { type: "object", required: ["action"], properties: {
       action: { type: "string", enum: [...MONEY_ACTIONS] },
-      amount: { type: "number", description: "amount spent for log, or the monthly limit for set_budget" },
+      amount: { type: "number", description: "amount spent, for log" },
       category: { type: "string", maxLength: 40 },
       note: { type: "string", maxLength: 120 },
       date: { type: "string", maxLength: 10, description: "YYYY-MM-DD, default today" },
@@ -107,19 +100,13 @@ export async function runMoneyTool(input: HouseholdRunInput, now = new Date()): 
     // The card shows the day; the parked label keeps it, so a yes after midnight still writes the day that was shown.
     const spentOn = args.date ?? today;
     parkHouseholdCall(MONEY_TOOL_ID, personId, input.args, spentOn, now.getTime());
-    const prompt = args.action === "log"
-      ? `Log ${money(cents)} for ${category} on ${spentOn}${args.note ? ` (${args.note})` : ""}?`
-      : `Set the monthly ${category} budget to ${money(cents)}?`;
+    const prompt = `Log ${money(cents)} for ${category} on ${spentOn}${args.note ? ` (${args.note})` : ""}?`;
     return done({ outcome: householdFail(MONEY_TOOL_ID, input.callId, "Waiting for the person to confirm.", "unavailable", "rejected", action), parked: { prompt } }, "ask", 0);
   }
   const spentOn = claimHouseholdCall(MONEY_TOOL_ID, personId, input.args, now.getTime());
   if (spentOn === null) return refuse("I do not have that request any more. Ask again.");
-  if (args.action === "log") {
-    addExpense(personId, { category, amountCents: cents, spentOn, ...(args.note ? { note: args.note } : {}) }, now);
-    return ok(`Logged ${money(cents)} for ${category} on ${spentOn}.`, [], 1);
-  }
-  setBudget(personId, category, cents, now);
-  return ok(`The monthly ${category} budget is now ${money(cents)}.`, [], 1);
+  addExpense(personId, { category, amountCents: cents, spentOn, ...(args.note ? { note: args.note } : {}) }, now);
+  return ok(`Logged ${money(cents)} for ${category} on ${spentOn}.`, [], 1);
 }
 
 export const moneyTool: HouseholdTool = {

@@ -18,6 +18,8 @@ export type HouseholdGateInput = {
   surfaceClass: string;
   spoken: boolean;
   bare: boolean;
+  /** A temporary (or ephemeral) chat. */
+  temporary?: boolean;
 };
 
 export type HouseholdRunInput = {
