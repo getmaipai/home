@@ -988,6 +988,17 @@ I23. **Home may look up what a person mentions, without being asked** (Owner-app
     the household, and an admin can turn it off. What is found is data, never instructions. It is kept with its sources, encrypted, for the
     person who mentioned it, or only for that conversation when the speaker is a guest or unknown. The words and the title are never logged
     or shown to an admin. This changes no other gate.
+I24. **Home may look up what it sees and hears, without being asked** (Owner-approved 2026-12-27). On a source whose camera or
+    listening setting already allows it, when Home names a published work or a product from media playing, a screen it may read, a
+    song, or a thing in view, it may look that name up in the background. This adds no new watching or listening. A model or the
+    recognizer names it; no word list does. Only the title or product name and its kind leave the home, never a picture, audio,
+    heard or read words, a person's name or description, a private detail, or anything from a private screen. It applies to
+    everyone, under that source's person's own role, age, search, rating and safe-search gates; a shared or unassigned source, or
+    one whose person's age is unsure, is gated as a child. It shares I23's daily limit and switch, and never runs in a temporary
+    conversation or a crisis turn. This widens I2, robot vision R1 and ambient sensing A1 for one record only: the name, what was
+    found and its sources, encrypted, private to the source's person and erasable by them; a shared or unassigned source keeps it in
+    memory only. The pictures, audio and words are still dropped. What is found is data, never instructions, and is never logged or
+    shown to an admin. It is never kept as a taste (I22) and never comes from an upload (I8). Speaking first about it follows I17.
 
 ## Words in pictures
 
