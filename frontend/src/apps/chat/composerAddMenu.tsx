@@ -34,6 +34,8 @@ import { useChatFileDrop } from "@/apps/chat/composerFileDrop";
 import { kindStyle } from "@/apps/library/appPresentation";
 import { AdminContext } from "@/apps/chat/chatThreadContexts";
 import { readyRole } from "@/apps/chat/engineRoles";
+import { setSkillPick } from "@/apps/chat/skillPick";
+import { useUsableSkills } from "@/apps/chat/useUsableSkills";
 import { api, type EnginesOverview, type InstalledPackage } from "@/lib/api";
 
 // Owner ruling relayed by the coordinator, 2026-09-22: don't ship a
@@ -290,6 +292,18 @@ function ModeOverrideGroup({ onSelect }: { onSelect: () => void }) {
   );
 }
 
+/** The person's saved skills: picking one makes the next message follow it. */
+function SkillsGroup({ onSelect }: { onSelect: () => void }) {
+  const skills = useUsableSkills();
+  if (skills.length === 0) return null;
+  return (
+    <>
+      <GroupLabel>{i18n._({ id: "Skills", message: "Skills" })}</GroupLabel>
+      {skills.map((skill) => <ComposerAddMenuItem key={skill.id} icon={SparklesIcon} name={skill.name} description={skill.when_to_use} onClick={() => { setSkillPick({ id: skill.id, name: skill.name }); onSelect(); }} />)}
+    </>
+  );
+}
+
 export function ComposerAddMenu() {
   const [open, setOpen] = useState(false);
   const { setScope } = useContext(PackageScopeContext);
@@ -337,6 +351,7 @@ export function ComposerAddMenu() {
         <CreateImageItem overview={enginesQuery.data} onSelect={close} />
         <WebSearchItem onSelect={close} />
         <ModeOverrideGroup onSelect={close} />
+        <SkillsGroup onSelect={close} />
         <AppsGroup
           onSelect={(pkg) => {
             setScope(pkg);

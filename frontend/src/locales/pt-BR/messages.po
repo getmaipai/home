@@ -46770,3 +46770,19 @@ msgstr "Alterada pelo chat"
 #: src/shell/pages/settings/RuntimeSkills.tsx:68
 msgid "Undo this change"
 msgstr "Desfazer esta alteração"
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:170
+msgid "Remove skill {name}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:170
+#: src/apps/chat/chatThreadSlots.tsx:985
+msgid "Skill: {name}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/composerAddMenu.tsx:301
+msgid "Skills"
+msgstr ""

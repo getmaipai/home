@@ -78,6 +78,7 @@ import { useChatActivity } from "@/apps/chat/chatActivity";
 import { useTurnActivity } from "@/apps/chat/chatTurnActivity";
 import { ComposerVoiceControls } from "@/apps/chat/composerVoiceControls";
 import { AdminContext, ChatAgeBandContext, ChatViewerOwnershipContext, ChatComposerNoticeContext, CompareOpenContext, SourcesOpenContext, DetailsOpenContext, ThinkingModeContext, ThinkingModeCapabilityContext, BareModeContext, TemporaryChatContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { setSkillPick, useSkillPick } from "@/apps/chat/skillPick";
 import { ANSWER_STYLE_LINES, ANSWER_STYLE_WORDS, answerStyleOf } from "@/apps/chat/answerStyleLabel";
 import { MODE_CHOICES, type ModeChoiceId } from "@/apps/chat/composerModeLines";
 import { AnswerStyleSelect } from "@maipai/ui/src/elements/answer-style-select";
@@ -164,15 +165,19 @@ export function ComposerEngage({ onEngage }: { onEngage: () => void }) {
 export function ChatComposerNotice() {
   const notice = useContext(ChatComposerNoticeContext);
   const apps = useStatusApps().data;
-  if (!notice) return null;
+  const skillPick = useSkillPick();
+  // The skill picked for the next message, with its own way to take it off.
+  const picked = skillPick ? <KitButton variant="quiet-link" size="xs" data-slot="picked-skill" aria-label={i18n._({ id: "Remove skill {name}", message: "Remove skill {name}", values: { name: skillPick.name } })} onClick={() => setSkillPick(null)}>{i18n._({ id: "Skill: {name}", message: "Skill: {name}", values: { name: skillPick.name } })} ×</KitButton> : null;
+  if (!notice) return picked;
   const level = notice.level ?? chatNoticeLevel(apps);
   return (
-    // CHAT-NOTICE-LED-01 (owner, 2026-10-06): ChatGPT's quiet status line, a small
-    // LED dot then one sentence in the normal foreground. The dot is the
-    // kit's StatusIndicator (degraded or offline, no ping), the same dot as the
-    // header status pill, on the kit's attention and destructive tokens,
-    // chosen by the status-board state the rail's Chat icon reads; every notice, for
-    // every age band, goes through this one presentation.
+    <>
+    {/* CHAT-NOTICE-LED-01 (owner, 2026-10-06): ChatGPT's quiet status line, a small
+        LED dot then one sentence in the normal foreground. The dot is the
+        kit's StatusIndicator (degraded or offline, no ping), the same dot as the
+        header status pill, on the kit's attention and destructive tokens,
+        chosen by the status-board state the rail's Chat icon reads; every notice, for
+        every age band, goes through this one presentation. */}
     <span data-chat-notice data-level={level} role="status" aria-live="polite" title={notice.more ?? notice.text}>
       <StatusIndicator data-slot="chat-notice-dot" status={level === "red" ? "offline" : "degraded"} ping={false} inline />
       {" "}
@@ -189,6 +194,8 @@ export function ChatComposerNotice() {
       {notice.onEngage ? <ComposerEngage onEngage={notice.onEngage} /> : null}
       {notice.actions?.map((action) => <span key={action.label}><span> </span><KitButton variant="quiet-link" size="xs" onClick={action.onAction}>{action.label}</KitButton></span>)}
     </span>
+    {picked ? <> {picked}</> : null}
+    </>
   );
 }
 
@@ -984,6 +991,7 @@ export function MessageFooterExtra() {
   const toolTimeline = message.content.find((part) => part.type === "tool-call" && part.toolName === "tool_timeline");
   const toolCalls = toolTimeline?.type === "tool-call" && Array.isArray(toolTimeline.result) ? toolTimeline.result as TimelineCall[] : [];
   const turnId = message.metadata?.custom?.turnId as string | undefined;
+  const usedSkill = (message.metadata?.custom?.answered_by as import("@maipai/home-backend/src/wire").AnsweredBy | undefined)?.skill;
   const sources = sourcesFromMessage(message);
   const sourceOpen = useContext(SourcesOpenContext);
   const stoppedRun = useStoppedRun();
@@ -1002,6 +1010,7 @@ export function MessageFooterExtra() {
     <>
       <ToolGroup variant="summary" tools={toolsUsedLineItems(toolCalls)} />
       <BareModelBadge />
+      {usedSkill ? <Badge variant="outline" data-slot="used-skill">{i18n._({ id: "Skill: {name}", message: "Skill: {name}", values: { name: usedSkill.name } })}</Badge> : null}
       {turnId && sources.length ? (
         // SEARCH-ANSWER-04 (rule 9): the kit's own sources trigger as it ships
         // ("Sources", the count, a chevron), not a hand-made button that drew

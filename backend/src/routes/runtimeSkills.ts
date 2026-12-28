@@ -9,7 +9,7 @@ import { triesLeft } from "@/lib/companionTryDraft";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import {
   INSTRUCTIONS_MAX, NAME_MAX, RUNTIME_SKILL_VERSIONS_KEPT, WHEN_MAX, createRuntimeSkill, deleteRuntimeSkill, getRuntimeSkill, isVisibleTo, listRuntimeSkillVersions,
-  mayEditSkill, mayWriteSkills, restoreRuntimeSkillVersion, runtimeSkillInputSchema, saveRuntimeSkill, skillsVisibleTo, trySkillSchema, type RuntimeSkill,
+  mayEditSkill, mayWriteSkills, restoreRuntimeSkillVersion, runtimeSkillInputSchema, saveRuntimeSkill, skillsAvailableTo, skillsVisibleTo, trySkillSchema, type RuntimeSkill,
 } from "@/lib/runtimeSkills";
 import type { PersonRow } from "@/types";
 
@@ -35,6 +35,11 @@ runtimeSkillsRoutes.openapi(createRoute({ method: "get", path: "/", tags: ["Skil
   const actor = c.get("person"), denied = adultOnly(actor); if (denied) return refuseWith(c, denied);
   return c.json({ skills: skillsVisibleTo(actor).map((skill) => rowOf(actor, skill)), limits: { name_max: NAME_MAX, when_max: WHEN_MAX, instructions_max: INSTRUCTIONS_MAX } }, 200);
 });
+
+// The composer's pick list: what this person's chat may use (the same read as the tool), names only, so a child or teen sees their allowed ones.
+runtimeSkillsRoutes.openapi(createRoute({ method: "get", path: "/usable", tags: ["Skills"], summary: "List the skills you can pick in chat", middleware: [requireAuth] as const,
+  responses: { 200: reply(z.object({ skills: z.array(z.object({ id: z.string(), name: z.string(), when_to_use: z.string() })) }), "Skills your chat may use, by name."), ...errors } }), (c) =>
+  c.json({ skills: skillsAvailableTo(c.get("person")).map(({ id, name, when_to_use }) => ({ id, name, when_to_use })) }, 200));
 
 runtimeSkillsRoutes.openapi(createRoute({ method: "post", path: "/", tags: ["Skills"], summary: "Write a new skill", middleware: [requireAuth] as const, request: { body: jsonBody(runtimeSkillInputSchema) },
   responses: { 200: reply(SkillDetail, "The saved skill."), ...errors } }), (c) => {
