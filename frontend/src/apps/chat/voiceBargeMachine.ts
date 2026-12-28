@@ -7,6 +7,8 @@
 export type BargeOutcome = "stopped" | "resumed_noise" | "resumed_reaction" | "resumed_echo" | "none";
 
 export interface BargeState {
+  /** The sound that paused her has stopped. */
+  ended?: boolean;
   /** Her reply is paused because of an overlap. */
   paused: boolean;
   /** Real words (not her own voice, not a bare reaction) were heard since the overlap began. */
@@ -46,6 +48,7 @@ export type BargeEffect =
   | { k: "clear_false_timer" }
   | { k: "start_false_timer" }
   | { k: "wait_for_final" }
+  | { k: "hold_pause" }
   | { k: "mark_pause_ms" }
   | { k: "count"; which: "interruption" | "reaction_resume" }
   /** `played`: the runner adds how much of the reply had played. */
@@ -60,7 +63,11 @@ export function nextBargeState(state: BargeState, event: BargeEvent): BargeStep 
   switch (event.t) {
     case "sound_start":
       // A sound with no words never pauses her: the transcript, not the sound, decides.
-      return event.live ? same({ ...state, words: false }) : same(state);
+      {
+        // Talking again while the verdict was awaited: back to the ordinary pause deadline.
+        const effects: BargeEffect[] = state.paused && state.ended ? [{ k: "hold_pause" }] : [];
+        return { state: { ...state, ended: false, ...(event.live ? { words: false } : {}) }, effects };
+      }
     case "partial": {
       if (!event.heard || event.reaction || event.ownVoice) return same(state);
       const next: BargeState = { ...state, words: true };
@@ -76,7 +83,7 @@ export function nextBargeState(state: BargeState, event: BargeEvent): BargeStep 
     case "sound_end": {
       const effects: BargeEffect[] = [{ k: "clear_overlap_timer" }];
       if (state.paused && !state.words) effects.push({ k: "clear_false_timer" }, { k: "start_false_timer" });
-      return { state, effects };
+      return { state: { ...state, ended: true }, effects };
     }
     case "hub_resume": {
       const effects: BargeEffect[] = [{ k: "trace", event: "reply_resume", extra: { paused: state.paused } }];
@@ -90,7 +97,11 @@ export function nextBargeState(state: BargeState, event: BargeEvent): BargeStep 
         : same({ ...state, paused: false });
     case "deadline": {
       if (!state.paused) return same(state);
-      if (state.words) return { state, effects: [{ k: "wait_for_final" }] };
+      // The sound is over, so the verdict is on its way: wait for it. Still talking with real words is a cut-in, as before.
+      if (state.words && state.ended) return { state, effects: [{ k: "wait_for_final" }] };
+      if (state.words) {
+        return { state: { ...state, paused: false, outcome: "stopped" }, effects: [{ k: "trace", event: "pause_resolved", extra: { reason: "deadline_interrupt" }, played: true }, { k: "mark_pause_ms" }, { k: "count", which: "interruption" }, { k: "stop_reply" }] };
+      }
       return { state: { ...state, paused: false, outcome: "resumed_noise" }, effects: [resolved("deadline_resume"), { k: "resume" }] };
     }
     case "final_deadline": {

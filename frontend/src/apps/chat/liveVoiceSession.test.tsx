@@ -1023,6 +1023,27 @@ describe("live voice session", () => {
     expect(cancel).toHaveBeenCalledWith("turn-test", 23); expect(stop).toHaveBeenCalled();
     cancel.mockRestore();
   });
+  test("noise that reads as words and then stops is left to the final verdict, and the reply resumes after two quiet seconds without one", async () => {
+    const pause = mock(); const resume = mock(); const stop = mock(); const cancel = spyOn(api, "cancelTurn").mockResolvedValue({ cancelled: true });
+    const socket = controlledSocket();
+    const props = (isSpeaking: boolean) => <Harness open onOpenChange={() => {}} isSpeaking={isSpeaking} speakingEndedAt={0} fixture={[]} sentTexts={[]} pauseScheduler={pause} resumeScheduler={resume} stopScheduler={stop} socketFactory={socket.createSocket} />;
+    const view = render(props(false));
+    await waitFor(() => expect(view.getByText("Listening")).toBeTruthy());
+    act(() => view.rerender(props(true)));
+    await waitFor(() => expect(view.getByText("Speaking")).toBeTruthy());
+    await new Promise((resolve) => setTimeout(resolve, 450)); // past the barge-in arm delay
+    act(() => socket.send({ t: "vad", speaking: true, rms: 0.3 }));
+    act(() => socket.send({ t: "partial", v: "the the the" }));
+    act(() => socket.send({ t: "vad", speaking: false, rms: 0 }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    await act(async () => { await new Promise((r) => setTimeout(r, 1700)); });
+    expect(stop).not.toHaveBeenCalled();
+    expect(resume).not.toHaveBeenCalled();
+    await waitFor(() => expect(resume).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(cancel).not.toHaveBeenCalled();
+    cancel.mockRestore();
+  }, 12_000);
+
   describe("HOME-12 continue after an interruption", () => {
     async function cutIn(unplayed: string[], resumeReply: (s: string[]) => void, sent: string[], replyComplete = true) {
       const stop = mock(); const cancel = spyOn(api, "cancelTurn").mockResolvedValue({ cancelled: true });

@@ -88,13 +88,15 @@ describe("voice barge-in machine", () => {
     const noWords = nextBargeState(paused, { t: "deadline" });
     expect(kinds(noWords.effects)).toEqual(["trace", "resume"]);
     expect(noWords.state.outcome).toBe("resumed_noise");
-    const withWords = nextBargeState({ ...paused, words: true }, { t: "deadline" });
+    const talking = nextBargeState({ ...paused, words: true }, { t: "deadline" });
+    expect(talking.state.outcome).toBe("stopped");
+    const withWords = nextBargeState({ ...paused, words: true, ended: true }, { t: "deadline" });
     expect(kinds(withWords.effects)).toEqual(["wait_for_final"]);
     expect(withWords.state.paused).toBe(true);
   });
 
   test("the deadline keeps a wordful pause open for its final verdict", () => {
-    const paused: BargeState = { paused: true, words: true, outcome: "none" };
+    const paused: BargeState = { paused: true, words: true, ended: true, outcome: "none" };
     const step = nextBargeState(paused, { t: "deadline" });
     expect(step.state.paused).toBe(true);
     expect(step.effects).toEqual([{ k: "wait_for_final" }]);

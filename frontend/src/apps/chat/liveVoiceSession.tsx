@@ -326,7 +326,11 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
           break;
         case "wait_for_final":
           clearPauseDeadline();
-          pauseDeadlineRef.current = setTimeout(() => { pauseDeadlineRef.current = null; runBarge({ t: "final_deadline" }); }, 20_000);
+          pauseDeadlineRef.current = setTimeout(() => { pauseDeadlineRef.current = null; runBarge({ t: "final_deadline" }); }, RESUME_SILENCE_MS);
+          break;
+        case "hold_pause":
+          clearPauseDeadline();
+          pauseDeadlineRef.current = setTimeout(resolvePauseByDeadline, PAUSE_DEADLINE_MS);
           break;
         case "mark_pause_ms": if (bargeStartRef.current !== null) bargePauseMsRef.current = Math.max(0, performance.now() - bargeStartRef.current); break;
         case "count": if (effect.which === "interruption") duplexCounters.interruptions++; else duplexCounters.reactionResumes++; break;
@@ -381,8 +385,8 @@ export function useLiveVoiceSession({ composer, open, onOpenChange, onProblem, i
   // paused with no final to resolve it).
   const silentFrames = new Map<number, Float32Array>();
   const silentFrame = (length: number) => { let frame = silentFrames.get(length); if (!frame) { frame = new Float32Array(length); silentFrames.set(length, frame); } return frame; };
-  // PAUSE-EXIT-01: after the initial grace, a wordful pause waits for the final hub/client routing verdict, with a hard 20 s cap.
-  // Wordless pauses resume at the initial deadline.
+  // PAUSE-EXIT-01: a pause always has a deadline. At it, wordless noise resumes; words with the sound still going are a cut-in; words with
+  // the sound already over wait for the final verdict, and two quiet seconds without one resume the reply.
   const PAUSE_DEADLINE_MS = 1500;
   const pauseDeadlineRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastInterruptAtRef = useRef(0);
