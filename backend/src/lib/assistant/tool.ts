@@ -19,6 +19,7 @@ import { isAdultRole } from "@/lib/audience";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
+import { chatUsage, chatUsageText } from "@/lib/chatUsage";
 import { PLAIN_RULES_KEY } from "@/settings/plainRulesKeys";
 import { upsertPlainRule, type WrittenRule } from "@/lib/upsertPlainRule";
 import { ruleSentence } from "@/lib/ruleSentence";
@@ -42,10 +43,10 @@ const MODE_RULES: Record<string, { key: string; label: string }> = {
 const MAIL_RULE = "mail_recipients";
 const UNPROMPTED_RULE = "unprompted_messages";
 
-const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_list", "tracker_create", "tracker_add_row", "tracker_tick", "note_add", "goal_add", "routine_create", "media_move", "translate_mode", "rules_list", "rule_set", "rule_remove"] as const;
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_update", "task_pause", "task_stop", "schedule_list", "schedule_update", "watch_add", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_list", "tracker_create", "tracker_add_row", "tracker_tick", "note_add", "goal_add", "routine_create", "media_move", "translate_mode", "rules_list", "rule_set", "rule_remove", "usage"] as const;
 /** These ask the person first, on a card that names what will change. */
 const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "task_update", "task_pause", "schedule_update", "watch_confirm", "watch_stop", "watch_words", "personal_watch_confirm", "personal_watch_stop", "watch_create", "tracker_create", "tracker_add_row", "note_add", "goal_add", "routine_create", "rule_set", "rule_remove"]);
-const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list", "tracker_list"]);
+const READS: ReadonlySet<string> = new Set(["status", "rules_list", "schedule_list", "tracker_list", "usage"]);
 
 export type AssistantArgs = {
   action?: string; goal?: string; household?: string; id?: string; choice?: number; answer?: string; text?: string; at?: string; time?: string; days?: number[];
@@ -85,7 +86,7 @@ export function assistantToolSpec(): ToolSpec {
       "a note, a journal entry or a log line the person says in one sentence, like note that the boiler was serviced, add to my journal, or log: ran 5 km (note_add kind note, journal or log, and text: their words, short and in first person for a journal; say the words in your answer first, Home asks the person before it saves; they go to the person's own Notes, Journal or Log on the Trackers page, with today's date), " +
       "a personal goal the person tells you about (goal_add title, why in one sentence, optional target_date YYYY-MM-DD, optional practice as one line with its time as HH:MM; say the goal in your answer first, Home asks the person before it saves; reviews and Done today are on the Goals page); " +
       "a routine of several timed steps the person describes in words or shows in a photo of a letter or flyer (routine_create with steps, each text for what Home should do, time as HH:MM and days as mon to sun, or date as YYYY-MM-DD for one day only; say the steps in your answer first, Home asks the person before it saves; if you cannot read the picture, say so and ask for a clearer photo, never guess a date), " +
-      "moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
+      "moving what is playing to another screen (media_move screen), what is running (status), how many tokens this chat or its project has used (usage), stopping one (errand_stop, task_stop, watch_stop id), " +
       "translation mode (translate_mode value: a language tag like es, fr or de, or off; use it when the person says to translate for them until they say stop, then reply with only the translation), " +
       `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list, ${UNPROMPTED_RULE} off, quiet, normal or chatty; plain action words may be stored with allow, ask or block as value; rule_remove removes by action).`,
     args: {
@@ -259,6 +260,10 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
       return tag ? `Translation mode is on: from now on, translate what the person says into ${replyLanguageName(tag)} and say only the translation. Turn it off when they ask.` : "Translation mode is off. Go back to answering normally.";
     }
     case "status": return statusText(actor.id);
+    case "usage": {
+      const usage = conversationId ? chatUsage(actor.id, conversationId) : null;
+      return usage ? chatUsageText(usage) : fail("there is no saved chat to count here; a temporary chat keeps no figures");
+    }
     case "errand_start": {
       const row = await createErrand(actor.id, (args.goal ?? "").trim().slice(0, 500), companionId, args.household === "adults" || args.household === "family" ? args.household : "private");
       if (!args.goal?.trim()) return fail("there is no goal to work on");
