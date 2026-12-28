@@ -95,6 +95,7 @@ describe("never empty, never reordered", () => {
     const possible = createFillerFilter({});
     expect(possible.feed("Good ")).toBe("");
     expect(said(["Great question! ", "Here is the answer."])).toBe("Here is the answer.");
+    expect(said(["Good question, ", "the sky is blue."])).toBe("The sky is blue.");
   });
   test("a sentence that cannot be filler is released at once; a possible one is held for one sentence only", () => {
     const f = createFillerFilter({});

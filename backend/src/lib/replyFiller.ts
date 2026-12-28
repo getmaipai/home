@@ -102,7 +102,7 @@ const couldBeFiller = (current: string): boolean => {
   const adjective = [...ADJECTIVE_LEADS].find((x) => x.startsWith(l) || l.startsWith(x));
   if (adjective) {
     const tail = l.slice(adjective.length).trimStart();
-    return tail === "" || ADJECTIVE_FILLER_TAILS.some((x) => x.startsWith(tail));
+    return tail === "" || ADJECTIVE_FILLER_TAILS.some((x) => x.startsWith(tail) || tail.startsWith(x));
   }
   return LEADS.some((x) => x.startsWith(l) || l.startsWith(x));
 };
