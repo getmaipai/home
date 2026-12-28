@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T14:25:48.959Z",
-  "kitTag": "ui-v0.5.1039",
+  "generatedAt": "2026-12-28T01:35:11.006Z",
+  "kitTag": "ui-v0.5.1041",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -1425,6 +1425,14 @@
       "verdict": "later",
       "verdictReason": "Smart-home device card from HOUSE-08a; Home adopts it when the House app page is built on the house.* grants.",
       "implemented": true
+    },
+    {
+      "file": "lookalikes.tsx",
+      "name": "lookalikes",
+      "group": "lookalikes",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1041; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "lyrics-list.tsx",
