@@ -17077,6 +17077,11 @@ msgid "Home could not make that voiceover. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatEmailCard.tsx:56
+msgid "Home could not open this message just now. Try again in a minute."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:210
 msgid "Home could not reach the AI engine. Check that it is running, then send your message again."
 msgstr ""
@@ -39235,11 +39240,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1131
 msgid "setting.host.guard.mode.option.live"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/chat/chatEmailCard.tsx:56
-msgid "The message could not be read just now. Try again in a minute."
 msgstr ""
 
 #. js-lingui-explicit-id

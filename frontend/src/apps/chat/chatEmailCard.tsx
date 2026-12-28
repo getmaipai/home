@@ -53,7 +53,7 @@ export function useEmailCard(props: Record<string, unknown> | undefined, send: (
           <DialogDescription>{String(props.senderAddress ?? "")}</DialogDescription>
         </DialogHeader>
         {view.state === "loading" ? <p>{i18n._({ id: "Loading the message...", message: "Loading the message..." })}</p> : null}
-        {view.state === "error" ? <p role="alert">{i18n._({ id: "The message could not be read just now. Try again in a minute.", message: "The message could not be read just now. Try again in a minute." })}</p> : null}
+        {view.state === "error" ? <p role="alert">{i18n._({ id: "Home could not open this message just now. Try again in a minute.", message: "Home could not open this message just now. Try again in a minute." })}</p> : null}
         {view.state === "text" ? <p className="whitespace-pre-wrap break-words">{view.text}</p> : null}
         {view.state === "text" && view.truncated ? <p>{i18n._({ id: "Only the start of this message is shown.", message: "Only the start of this message is shown." })}</p> : null}
       </DialogContent>
