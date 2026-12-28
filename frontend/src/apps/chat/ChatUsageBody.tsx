@@ -1,9 +1,8 @@
 // Row 28: what this chat, and its project folder, used on the engine. Real counts only; no price or electricity figure, Home holds none.
 import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
-import { Fragment } from "react";
 import { DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { request } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 
@@ -26,7 +25,7 @@ export function ChatUsageBody({ conversationId }: { conversationId: string }) {
       </DialogHeader>
       {sums.map(([title, sum]) => (
         <ItemGroup key={title} variant="card" role="region" aria-label={title}>
-          <Item size="setting">
+          <Item size="sm">
             <ItemContent>
               <ItemTitle>{title}</ItemTitle>
               {sum.calls === 0 ? <ItemDescription>{t("No engine counts recorded yet.")}</ItemDescription> : null}
@@ -34,12 +33,10 @@ export function ChatUsageBody({ conversationId }: { conversationId: string }) {
             </ItemContent>
           </Item>
           {sum.calls === 0 ? null : ([[t("Total tokens"), sum.total_tokens], [t("New input"), sum.input_tokens], [t("Read from cache"), sum.cache_read_tokens], [t("Output"), sum.output_tokens], [t("Model calls"), sum.calls]] as [string, number][]).map(([label, value]) => (
-            <Fragment key={label}>
-              <ItemSeparator variant="inset" />
-              <Item size="setting">
-                <ItemContent><ItemTitle>{label}</ItemTitle><ItemDescription className="tabular-nums">{formatNumber(value)}</ItemDescription></ItemContent>
-              </Item>
-            </Fragment>
+            <Item key={label} size="xs">
+              <ItemContent><ItemDescription>{label}</ItemDescription></ItemContent>
+              <ItemActions><ItemDescription className="tabular-nums">{formatNumber(value)}</ItemDescription></ItemActions>
+            </Item>
           ))}
         </ItemGroup>
       ))}
