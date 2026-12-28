@@ -30,12 +30,13 @@ export const FULL_ACCESS_ADULT_LINE = "Only the adult who owns this session can 
 export const fullAccessSwitchedOn = (): boolean => getHouseholdSettingValue("coding.allow_full_access") !== false;
 
 /** null when this person may choose Full access for a session on this worker now; otherwise the plain line. The one check for the list, the switch and every permit. */
-export function fullAccessRefusal(person: PersonRow, worker: string | null | undefined): string | null {
-  if (!isOutsideAgentAudience(person)) return FULL_ACCESS_ADULT_LINE;
-  if (worker !== "claude-code" && worker !== "codex") return FULL_ACCESS_WORKER_LINE;
-  if (!fullAccessSwitchedOn()) return FULL_ACCESS_OFF_LINE;
-  if (hubFenceLine()) return FULL_ACCESS_FENCE_LINE;
-  return policyLine(person.id, worker);
+export function fullAccessRefusal(person: PersonRow, worker: string | null | undefined): { code: "not_allowed" | "bad_input"; message: string } | null {
+  if (!isOutsideAgentAudience(person)) return { code: "not_allowed", message: FULL_ACCESS_ADULT_LINE };
+  if (worker !== "claude-code" && worker !== "codex") return { code: "bad_input", message: FULL_ACCESS_WORKER_LINE };
+  if (!fullAccessSwitchedOn()) return { code: "bad_input", message: FULL_ACCESS_OFF_LINE };
+  if (hubFenceLine()) return { code: "bad_input", message: FULL_ACCESS_FENCE_LINE };
+  const policy = policyLine(person.id, worker);
+  return policy ? { code: "bad_input", message: policy } : null;
 }
 /** Whether the level is listed for this person at all (hidden, not greyed, when the switch is off or the fence is not passing). */
 export const fullAccessOffered = (person: PersonRow): boolean => isOutsideAgentAudience(person) && fullAccessSwitchedOn() && hubFenceLine() === null && (policyLine(person.id, "claude-code") === null || policyLine(person.id, "codex") === null);

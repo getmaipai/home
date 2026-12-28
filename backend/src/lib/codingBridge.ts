@@ -346,8 +346,8 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // Full access holds only while every gate holds (adult owner, outside worker, admin switch on, fence passing): otherwise the session falls back to asking, now and stored.
       let level = session.mode;
       if (level === "full_access") {
-        const why = fullAccessRefusal(person, session.worker);
-        if (why) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
+        const refusal = fullAccessRefusal(person, session.worker);
+        if (refusal) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
         else if (fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
       }
       const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(level) });

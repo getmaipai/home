@@ -61,7 +61,7 @@ codingNativeContextRoutes.openapi(filesR, async (c) => {
   try {
     const person = c.get("person"); const row = owned(person, c.req.valid("param").id);
     const worker = String(row.worker ?? "local");
-    if (!isOutsideAgentAudience(person)) return c.json({ worker, files: [], mcp: [] }, 200);
+    if (!isOutsideAgentAudience(person)) return c.json({ error: WORKER_LINE }, 403);
     const files = (await instructionFilesIn(codingWorkspace(person.id, row.id))).map((f) => ({ ...f, read_by_this_session: (f.read_by as string[]).includes(worker) }));
     return c.json({ worker, files, mcp: await mcpPresence(person.id) }, 200);
   } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status) as never; throw e; }

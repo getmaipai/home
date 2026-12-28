@@ -96,12 +96,28 @@ describe("worker routes and session routes, with a Coding grant standing", () =>
     become(VARIANTS[0]);
     const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
     try {
-      const files = await call("GET", `${S(localId)}/context-files`); expect(files.status).toBe(200);
-      expect(await files.json()).toEqual({ worker: "local", files: [], mcp: [] });
+      const files = await call("GET", `${S(localId)}/context-files`); expect(files.status).toBe(403);
+      expect(await files.json()).toMatchObject({ error: expect.any(String) });
       const commands = await call("GET", `${S(localId)}/commands`); expect(commands.status).toBe(200);
       expect(await commands.json()).toMatchObject({ worker: "local", available: false, commands: [] });
     } finally { admit.mockRestore(); }
   });
+  test("a guest with adult controls cannot use Full access or get it offered", async () => {
+    become(VARIANTS[2]);
+    const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+    try {
+      const modes = await call("GET", "/api/code/sessions/modes");
+      expect(modes.status).toBe(200);
+      expect((await modes.json()).modes.map((m: { id: string }) => m.id)).not.toContain("full_access");
+    } finally { admit.mockRestore(); }
+  });
+});
+
+test("route gate errors include their refusal text", async () => {
+  become(VARIANTS[2]);
+  const response = await call("GET", `${S(localId)}/context-files`);
+  expect(response.status).toBe(403);
+  expect((await response.json()).error).toContain("Coding is not allowed");
 });
 
 /** Jesse's ruling: an admin's explicit grant can let a specific teen use the local coder (and only that). Outside agents, send-to-agent, add-to-project and
