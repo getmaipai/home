@@ -625,14 +625,15 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/accountFailure.ts` | reportAccountFailure |
 | `backend/src/lib/accounts/briefQuiet.ts` | BRIEF_TOOLS, parseBriefOutput, needsYouLines, scrubNote, replyOffers, deliverBrief |
 | `backend/src/lib/accounts/briefReadonly.ts` | BRIEF_READ_VERBS, briefVerbAllowed, briefPersonAllowed, markReadonlyBrief, isReadonlyBrief, runReadonlyBrief |
-| `backend/src/lib/accounts/calFreebusy.ts` | computeFree, freeSlots |
+| `backend/src/lib/accounts/calFreebusy.ts` | localMidnightIso, computeFree, freeSlots, intersectFree |
 | `backend/src/lib/accounts/calWrite.ts` | calendarEffect, decideCalendarWrite, decideCalendarRsvp, performCalendarRsvp, performCalendarWrite, undoCalendar |
 | `backend/src/lib/accounts/caldav.ts` | ICLOUD_CALDAV_PRESET, isReadOnly, expandEvents, classifyError, toCalendarError, buildEventIcs |
 | `backend/src/lib/accounts/calendarClash.ts` | calendarClashChecks |
+| `backend/src/lib/accounts/calendarEligibility.ts` | CALENDAR_ROLE_DEFAULTS, calendarRoleOverrideFrom, calendarRoleAllowed, calendarEligible |
 | `backend/src/lib/accounts/calendarExtras.ts` | birthdayEvents, holidayEvents |
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
 | `backend/src/lib/accounts/calendarSoon.ts` | calendarSoonChecks |
-| `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, calendarAllowed, calendarToolSpec |
+| `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, calendarAllowed, calendarToolSpec, calendarBudgetFor |
 | `backend/src/lib/accounts/changeJournal.ts` | journalRetentionDays, JournalError, withJournal, readJournalEntry, undoJournalEntry, listJournal |
 | `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
 | `backend/src/lib/accounts/contactsMatch.ts` | normalizePhone, normalizeEmail, emailDomain, normalizeName, normalizeAddress, findDuplicateGroups |
@@ -645,6 +646,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsWrite.ts` | describeOps, applyContactOps |
 | `backend/src/lib/accounts/contactsWriteCloud.ts` | GOOGLE_GROUPS_RESTORE, setGoogleContactGroups, googleGroupsRestoreRunner, setGraphContactCategories, setGraphContactNote |
 | `backend/src/lib/accounts/denyMemo.ts` | DENY_TTL_MS, PARK_TTL_MS, denyHash, recordAskAnswer, isDenied, parkAsk |
+| `backend/src/lib/accounts/familyFree.ts` | FAMILY_FREE_MAX_DAYS, familyDays, familyFree |
 | `backend/src/lib/accounts/fileExclusions.ts` | matchesFilePatterns, isExcluded |
 | `backend/src/lib/accounts/fileSession.ts` | FILE_TEXT_CAP, FileError |
 | `backend/src/lib/accounts/filesRead.ts` | FILE_TAINT, createFileReader |
@@ -2020,7 +2022,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/serviceComponent.ts` | serviceId, serviceComponent |
 | `backend/src/lib/serviceHealth.ts` | classifyServiceOutcome, recordServiceOutcome, serviceState, serviceDetail, serviceDiagnostics, reconcileServiceBlockIssues |
 | `backend/src/lib/session.ts` | generateSessionToken, hashSessionToken, sessionExpiresAt, sessionSignInSource, pruneExpiredSessions, issueSession |
-| `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, TEEN_BRIEF_KEY, validateSelectorValue, resolveForResponse |
+| `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, SHARE_FREE_BUSY_KEY, mayShareFreeBusy, sharesFreeBusy |
 | `backend/src/lib/settingsAreas.ts` | getSettingsAreas, settingsViewerFor, placeSetting, settingHref |
 | `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, recordComputerAccessChange, listSettingsChanges |
 | `backend/src/lib/settingsLayers.ts` | SELF, FILTERS_KEY, userDefaultItems, globalDefaultItems, layeredListKeys, resolveUnion |
