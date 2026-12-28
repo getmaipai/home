@@ -3,6 +3,7 @@
 // words, never an id. Ambiguous or missing matches come back as one plain question. The work itself is lib/alarms.ts.
 import { HostError } from "@maipai/spec/emulators/ts/host-emulator.js";
 import type { Alarm } from "@maipai/spec/gen/ts/alarm.js";
+import { eq } from "drizzle-orm";
 import { clockText, daysPhrase } from "@/lib/alarmChat";
 import { alarmStateOf, deleteAlarm, listAlarms, skipNext, updateAlarm } from "@/lib/alarms";
 import { fuzzy } from "@/lib/listResolver";
@@ -10,6 +11,9 @@ import { parseAlarmRequest } from "@/lib/reminderParsing";
 import { tokenize, wordsOf } from "@/lib/text";
 import type { UndoInverse } from "@/lib/toolUndo";
 import type { PersonRow } from "@/types";
+import { db } from "@/db";
+import { alarms as alarmRows } from "@/db/schema";
+import { NOT_SAVED, STILL_IN_ALARMS } from "@/lib/writeReadBack";
 
 export const ALARM_ACTION_NAMES = ["edit_alarm", "enable_alarm", "disable_alarm", "skip_next_alarm", "delete_alarm"] as const;
 export type AlarmActionName = (typeof ALARM_ACTION_NAMES)[number];
@@ -151,8 +155,10 @@ export function runAlarmAction(actor: PersonRow, action: AlarmActionName, text: 
   if (action === "delete_alarm") {
     const done = deleteAlarm(actor, alarm.id);
     if (!done.ok) return { reply: "I couldn't delete that alarm.", action: "cancel", when_text: "", done: false };
+    const row = db.select().from(alarmRows).where(eq(alarmRows.id, alarm.id)).get();
+    const tail = !row || !row.deletedAt ? STILL_IN_ALARMS : "";
     return {
-      reply: `Alarm deleted: ${label}.`,
+      reply: `Alarm deleted: ${label}.${tail}`,
       action: "cancel",
       when_text: "",
       schedule_task: label,
@@ -165,8 +171,10 @@ export function runAlarmAction(actor: PersonRow, action: AlarmActionName, text: 
     const enabled = action === "enable_alarm";
     const done = updateAlarm(actor, alarm.id, { enabled });
     if (!done.ok) return { reply: "I couldn't update that alarm.", action: "edit", when_text: "", done: false };
+    const row = db.select().from(alarmRows).where(eq(alarmRows.id, alarm.id)).get();
+    const tail = !row || row.enabled !== done.value.enabled ? NOT_SAVED : "";
     return {
-      reply: `Alarm ${enabled ? "on" : "off"}: ${label} (${phraseOf(alarm)}).`,
+      reply: `Alarm ${enabled ? "on" : "off"}: ${label} (${phraseOf(alarm)}).${tail}`,
       action: enabled ? "enable" : "disable",
       when_text: "",
       done: true,
@@ -176,15 +184,19 @@ export function runAlarmAction(actor: PersonRow, action: AlarmActionName, text: 
   if (action === "skip_next_alarm") {
     const done = skipNext(actor, alarm.id);
     if (!done.ok) return { reply: `That alarm is off or has no next ring to skip: ${label}.`, action: "skip", when_text: "", done: false };
-    return { reply: `Okay, I'll skip the next ring of ${label}.`, action: "skip", when_text: "", done: true, undo: { action, inverse: back } };
+    const row = db.select().from(alarmRows).where(eq(alarmRows.id, alarm.id)).get();
+    const tail = !row || row.skipUntil !== done.value.skip_until ? NOT_SAVED : "";
+    return { reply: `Okay, I'll skip the next ring of ${label}.${tail}`, action: "skip", when_text: "", done: true, undo: { action, inverse: back } };
   }
   const change = changeFrom(edit!.change, now);
   if ("error" in change) return { reply: change.error, action: "edit", when_text: "", done: false };
   const done = updateAlarm(actor, alarm.id, change);
   if (!done.ok) return { reply: "I couldn't change that alarm.", action: "edit", when_text: "", done: false };
   const updated = done.value;
+  const row = db.select().from(alarmRows).where(eq(alarmRows.id, alarm.id)).get();
+  const saved = !!row && row.time === updated.time && JSON.stringify(JSON.parse(row.days)) === JSON.stringify(updated.days) && row.label === updated.label;
   return {
-    reply: `Okay, changed your alarm: ${labelOf(updated) || "Alarm"} (${phraseOf(updated)}).`,
+    reply: `Okay, changed your alarm: ${labelOf(updated) || "Alarm"} (${phraseOf(updated)}).${saved ? "" : NOT_SAVED}`,
     action: "edit",
     when_text: phraseOf(updated),
     schedule_task: labelOf(updated) || "Alarm",

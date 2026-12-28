@@ -1,9 +1,13 @@
+import { eq } from "drizzle-orm";
 import type { PersonRow } from "@/types";
 import type { List as ListT } from "@maipai/spec/gen/ts/list.js";
 import type { RemovedItem } from "@/lib/lists";
 import { addItem, clearDoneItems, copyList, createList, deleteList, editItem, moveItems, removeItem, reorderItems, updateList } from "@/lib/lists";
 import { isListPronoun, resolveItems, resolveList, visibleListById } from "@/lib/listResolver";
 import type { UndoInverse } from "@/lib/toolUndo";
+import { db } from "@/db";
+import { lists } from "@/db/schema";
+import { NOT_SAVED, STILL_ON_LIST } from "@/lib/writeReadBack";
 
 import { LIST_ACTIONS, type ListAction } from "@/lib/listActionNames";
 export { LIST_ACTIONS, type ListAction };
@@ -23,13 +27,15 @@ function removedEntries(items: ListT["items"], taken: (item: ListT["items"][numb
   return items.flatMap((item, index) => (taken(item) ? [{ index, item }] : []));
 }
 function operationError(error: string): string { return error === "no such list" ? "I couldn't find that list." : "I couldn't update that list."; }
-export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult", input: ListActionInput): ListActionResult {
+type ItemState = { id: string; done?: boolean; text?: string };
+type Written = { result: ListActionResult; listId: string; items: ItemState[]; title?: string; order?: string[] };
+function writeList(actor: PersonRow, band: "child" | "teen" | "adult", input: ListActionInput): Written | ListActionResult {
   const action = input.action;
   if (action === "create_list") {
     if (!input.name) return fail("What should I call the list?");
     const out = createList(actor, { kind: "custom", title: input.name, scope: "person" });
     return out.ok
-      ? success("I created the list.", out.value.id, undefined, [{ kind: "remove_list", listId: out.value.id }])
+      ? { result: success("I created the list.", out.value.id, undefined, [{ kind: "remove_list", listId: out.value.id }]), listId: out.value.id, items: [] }
       : fail("I couldn't create that list.");
   }
   const list = resolve(actor, input.list, input.lastListId);
@@ -45,7 +51,7 @@ export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult"
     const oldTitle = target.title;
     const out = updateList(actor, target.id, { title: input.name });
     return out.ok
-      ? success("I renamed the list.", target.id, undefined, [{ kind: "rename_list", listId: target.id, title: oldTitle }])
+      ? { result: success("I renamed the list.", target.id, undefined, [{ kind: "rename_list", listId: target.id, title: oldTitle }]), listId: target.id, items: [], title: input.name }
       : fail(operationError(out.error));
   }
   if (["check_items", "uncheck_items", "edit_item", "remove_items", "move_items", "reorder", "clear_done"].includes(action)) {
@@ -54,14 +60,14 @@ export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult"
     if (refreshed) target = refreshed;
   }
   if (action === "delete_list") {
-    const out = deleteList(actor, target.id); return out.ok ? success("I deleted the list.", target.id, undefined, [{ kind: "restore_list", listId: target.id }]) : fail(operationError(out.error));
+    const out = deleteList(actor, target.id); return out.ok ? { result: success("I deleted the list.", target.id, undefined, [{ kind: "restore_list", listId: target.id }]), listId: target.id, items: [] } : fail(operationError(out.error));
   }
   if (action === "copy_list") {
     if (!input.name) return fail("What should I call the copy?");
     const exclude = new Set(input.exclude ?? []);
     const excludeIds = target.items.filter((item) => exclude.has(item.text)).map((item) => item.id);
     const out = copyList(actor, target.id, { name: input.name, excludeItemIds: excludeIds }); return out.ok
-      ? success("I copied the list.", out.value.id, out.value.items.map((item) => item.id), [{ kind: "remove_list", listId: out.value.id }])
+      ? { result: success("I copied the list.", out.value.id, out.value.items.map((item) => item.id), [{ kind: "remove_list", listId: out.value.id }]), listId: out.value.id, items: out.value.items.map((item) => ({ id: item.id })) }
       : fail("I couldn't copy that list.");
   }
   if (action === "reorder") {
@@ -71,14 +77,14 @@ export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult"
     if (!out.ok) return fail("I couldn't reorder the list.");
     const changed = out.value.items.some((item, index) => item.id !== before[index]);
     const inverse: UndoInverse[] = changed ? [{ kind: "reorder_back", listId: target.id, order: before }] : [];
-    return success("I reordered the list.", target.id, undefined, inverse);
+    return { result: success("I reordered the list.", target.id, undefined, inverse), listId: target.id, items: [], order: ids };
   }
   if (action === "clear_done") {
     const removed = removedEntries(target.items, (item) => item.done);
     const out = clearDoneItems(actor, target.id);
     if (!out.ok) return fail("I couldn't clear the completed items.");
     const inverse: UndoInverse[] = removed.length > 0 ? [{ kind: "restore_items", listId: target.id, removed }] : [];
-    return success("I cleared the completed items.", target.id, undefined, inverse);
+    return { result: success("I cleared the completed items.", target.id, undefined, inverse), listId: target.id, items: [] };
   }
   const phrases = input.items ?? [];
   const selected = [] as ListT["items"];
@@ -95,7 +101,7 @@ export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult"
     if (!phrases.length) return fail("What should I add?");
     const inverses: UndoInverse[] = [];
     for (const text of phrases) { const out = addItem(actor, target.id, { text }); if (!out.ok) return fail("I couldn't add those items."); inverses.push({ kind: "remove_item", listId: target.id, itemId: out.value.items.at(-1)!.id }); }
-    return success("I added the items.", target.id, inverses.map((inverse) => inverse.kind === "remove_item" ? inverse.itemId : ""), inverses);
+    return { result: success("I added the items.", target.id, inverses.map((inverse) => inverse.kind === "remove_item" ? inverse.itemId : ""), inverses), listId: target.id, items: inverses.map((inverse) => ({ id: inverse.kind === "remove_item" ? inverse.itemId : "" })) };
   }
   const itemIds = selected.map((item) => item.id);
   if (action === "move_items") {
@@ -106,9 +112,13 @@ export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult"
     if (minor && destination.scope === "household") return fail(PARENT_CAN_DO_THAT);
     const out = moveItems(actor, target.id, destination.id, itemIds);
     return out.ok
-      ? success("I moved the items.", destination.id, itemIds, [
-        { kind: "move_items_back", fromListId: destination.id, toListId: target.id, itemIds },
-      ])
+      ? {
+        result: success("I moved the items.", destination.id, itemIds, [
+          { kind: "move_items_back", fromListId: destination.id, toListId: target.id, itemIds },
+        ]),
+        listId: destination.id,
+        items: itemIds.map((id) => ({ id })),
+      }
       : fail("I couldn't move those items.");
   }
   if (action === "remove_items") {
@@ -117,7 +127,7 @@ export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult"
     const gone = removed.filter((entry) => removeItem(actor, target.id, entry.item.id).ok);
     const inverse: UndoInverse[] = gone.length > 0 ? [{ kind: "restore_items", listId: target.id, removed: gone }] : [];
     const noun = gone.length === 1 ? "item" : "items";
-    return success(`Removed ${gone.length} ${noun}.`, target.id, itemIds, inverse);
+    return { result: success(`Removed ${gone.length} ${noun}.`, target.id, itemIds, inverse), listId: target.id, items: gone.map((entry) => ({ id: entry.item.id })) };
   }
   if (["check_items", "uncheck_items", "edit_item"].includes(action)) {
     if (action === "edit_item" && !input.name) return fail("What should I change the item to?");
@@ -135,7 +145,38 @@ export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult"
     const wasDone = action === "uncheck_items";
     const inverse: UndoInverse[] = changed.length > 0 ? [{ kind: "set_items_done", listId: target.id, itemIds: changed, done: wasDone }] : [];
     inverse.push(...renamed);
-    return success("I updated the items.", target.id, itemIds, inverse);
+    const states = selected.map((item) => ({
+      id: item.id,
+      ...(action === "check_items" || action === "uncheck_items" ? { done: action === "check_items" } : {}),
+      ...(action === "edit_item" ? { text: input.name! } : {}),
+    }));
+    return { result: success("I updated the items.", target.id, itemIds, inverse), listId: target.id, items: states };
   }
   return fail("I couldn't do that list action.");
+}
+
+/** Runs one list action for the actor and confirms it only after the store has been read back. */
+export function runListAction(actor: PersonRow, band: "child" | "teen" | "adult", input: ListActionInput): ListActionResult {
+  const written = writeList(actor, band, input);
+  if (!("result" in written)) return written as ListActionResult;
+  const result = written.result;
+  if (!result.ok) return result;
+  const action = input.action;
+  if (action === "show_list" || action === "find_list") return result;
+  const row = db.select().from(lists).where(eq(lists.id, written.listId)).get();
+  const items = row ? (JSON.parse(row.items) as { id: string; text: string; done: boolean }[]) : [];
+  const byId = new Map(items.map((item) => [item.id, item]));
+  let tail = "";
+  if (!row) tail = NOT_SAVED;
+  else if ((action === "create_list" || action === "copy_list") && row.deletedAt) tail = NOT_SAVED;
+  else if (written.title !== undefined && row.title !== written.title) tail = NOT_SAVED;
+  else if (written.order && written.order.filter((id) => byId.has(id)).some((id, index) => items[index]?.id !== id)) tail = NOT_SAVED;
+  else if (action === "remove_items") tail = written.items.some((state) => byId.has(state.id)) ? STILL_ON_LIST : "";
+  else if (written.items.some((state) => {
+    const item = byId.get(state.id);
+    return !item || (state.done !== undefined && item.done !== state.done) || (state.text !== undefined && item.text !== state.text);
+  })) tail = NOT_SAVED;
+  else if (action === "clear_done" && items.some((item) => item.done)) tail = STILL_ON_LIST;
+  else if (action === "delete_list" && !row.deletedAt) tail = STILL_ON_LIST;
+  return tail ? { ...result, reply: `${result.reply}${tail}` } : result;
 }
