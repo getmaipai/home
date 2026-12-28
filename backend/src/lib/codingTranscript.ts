@@ -38,9 +38,18 @@ export type CodingPart =
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }
   | { type: "notice"; text: string }
-  | { type: "compaction"; label: "Thread compacted"; text: string; keep_from_seq: number }
+  | { type: "compaction"; label: "Thread compacted"; text: string; keep_from_seq: number; /** CODE-REWIND-02: this seed replaces the worker's own history (a rewind, an Undo, a fork), so the local coder starts a fresh one from it. */ restart?: true }
+  /** CODE-REWIND-01: the marker a rewind leaves (a system message that also holds a `compaction` part, so the worker is told only the kept thread). Turns from `from_seq` to `to_seq` stay in the thread, shown as rewound. `undo_of` is set on the marker that undoes an earlier one. No text of the person's is kept here. */
+  | { type: "rewind"; from_seq: number; to_seq: number; checkpoint_id: string | null; safety_checkpoint_id: string | null; undo_of?: string }
   /** The files a finished turn changed, read inside the sandbox after the turn (W1-E). `total` is every file the count saw; `files` holds at most the first 20. */
-  | { type: "changes"; files: { path: string; additions: number; deletions: number }[]; total: number };
+  | { type: "changes"; files: { path: string; additions: number; deletions: number }[]; total: number }
+  /** CODE-PR-05 (a Home coding vocabulary part, not spec): what the person's git host reports for the pull request's head commit, written by Home, never by the agent. `status` is where the card is
+   *  (`waiting` for Fix it and Not now, `fixing` once Fix it ran, `dismissed`, `info` for a pass or "no checks", `stopped` when Home stopped watching and says why in `message`). `kit_status` and `word`
+   *  are the kit Status kind and the word shown beside it, for the whole card and for each check. */
+  | { type: "checks"; request_id: string; pull_request: number; head: string; state: "none" | "pending" | "passing" | "failing" | "unknown"; status: "waiting" | "fixing" | "fixed" | "ready" | "dismissed" | "superseded" | "info" | "stopped";
+      kit_status: "online" | "offline" | "maintenance" | "degraded"; word: string; message?: string; /** `push`: the card offers the existing confirmed push (never a push of its own). */ action?: "push"; /** The seq of the fix turn's own message: only parts after it count as that turn's result. */ fix_after_seq?: number; /** How many files the session showed changed when Fix it ran: a restart that lost the turn's own `changes` part still tells a fix from no fix. */ fix_files_before?: number;
+      items: { name: string; state: "pending" | "passing" | "failing" | "skipped" | "unknown"; kit_status: "online" | "offline" | "maintenance" | "degraded"; word: string; link?: string;
+        detail?: { title: string; summary: string; annotations: { path: string; line: number; level: string; title: string; message: string }[] } }[] };
 export interface CodingMessageWire { id: string; session_id: string; seq: number; role: "user" | "agent" | "system"; parts: CodingPart[]; created_at: string }
 
 const MAX_PARTS_TEXT = 200_000;
@@ -180,3 +189,32 @@ export const firstTextOf = (parts: CodingPart[] | undefined): string | null => {
   return part && part.type === "text" ? part.text : null;
 };
 export const userTextOf = (messages: CodingMessageWire[]): string | null => firstTextOf(messages.findLast((m) => m.role === "user")?.parts);
+
+// CODE-REWIND-04: the one rule for which turns a rewind hides. A marker (a system message with a `rewind` part) hides seq `from_seq` up to its own seq, unless an
+// Undo marker (`undo_of`) cancels it. The worker's thread, chat search, the export and the rewind routes all read this.
+type RewindPart = Extract<CodingPart, { type: "rewind" }>;
+export const rewindOf = (m: { parts: CodingPart[] }): RewindPart | undefined => m.parts.find((p): p is RewindPart => p.type === "rewind");
+/** Markers that still hide a range: not themselves undo markers and not undone by a later one. */
+export function activeRewindMarkers(messages: readonly CodingMessageWire[]): { message: CodingMessageWire; part: RewindPart }[] {
+  const undone = new Set(messages.map((m) => rewindOf(m)?.undo_of).filter((x): x is string => typeof x === "string"));
+  return messages.flatMap((m) => { const part = rewindOf(m); return part && part.undo_of === undefined && !undone.has(m.id) ? [{ message: m, part }] : []; });
+}
+export type RewoundRange = { from: number; to: number };
+export const rewoundRangesOf = (messages: readonly CodingMessageWire[]): RewoundRange[] => activeRewindMarkers(messages).map((k) => ({ from: k.part.from_seq, to: k.message.seq }));
+export const isRewound = (ranges: readonly RewoundRange[], seq: number): boolean => ranges.some((r) => seq >= r.from && seq < r.to);
+/** The thread the worker still stands on: everything except messages inside an active rewound range and the markers themselves. */
+export function liveCodingMessages(messages: readonly CodingMessageWire[]): CodingMessageWire[] {
+  const ranges = rewoundRangesOf(messages);
+  return messages.filter((m) => !rewindOf(m) && !isRewound(ranges, m.seq));
+}
+/** The ranges a session's active rewinds hide, read from the marker rows alone (no transcript load), for callers that scan many sessions. */
+export function rewoundRangesForSession(personId: string, sessionId: string): RewoundRange[] {
+  const rows = sqlite.query(`SELECT id, session_id, seq, role, parts, created_at FROM coding_messages WHERE session_id = ? AND person_id = ? AND parts LIKE '%"type":"rewind"%'`).all(sessionId, personId) as { id: string; session_id: string; seq: number; role: CodingMessageWire["role"]; parts: string; created_at: string }[];
+  return rewoundRangesOf(rows.map((r) => ({ id: r.id, session_id: r.session_id, seq: r.seq, role: r.role, parts: JSON.parse(r.parts) as CodingPart[], created_at: r.created_at })));
+}
+/** CODE-REWIND-02: the local coder keeps its own history and resumes it (`--continue`). A rewind, an Undo and a fork each seed the thread anew with a `restart` compaction part,
+ *  so the worker's history starts over from the newest one: `epoch` names which history to use (0 = the original) and `sinceSeq` is where it begins. */
+export function workerHistoryOf(messages: readonly CodingMessageWire[]): { epoch: number; sinceSeq: number } {
+  const seeds = messages.filter((m) => m.parts.some((p) => p.type === "compaction" && p.restart === true));
+  return { epoch: seeds.length, sinceSeq: seeds.at(-1)?.seq ?? 0 };
+}

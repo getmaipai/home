@@ -261,6 +261,8 @@ ensureCoreJob("notifications.deliver_held", "every:1m");
 ensureCoreJob("robot.offers.tick", "every:1m");
 // Errands move one bounded step per tick; without this row none of them ever runs.
 ensureCoreJob("errand.tick", "every:1m");
+// CODE-PR-05: reads the checks of pushed Code branches that have a pull request; quiet and idle when nothing is due.
+ensureCoreJob("coding.checks_watch", "every:1m");
 // RATE-INGEST-01: stored content is rated in the background; one sweep right after boot, not blocking it.
 ensureCoreJob("ratings.sweep", "every:10m");
 // CODE-08 (C12): the periodic divergence check of the Code chat copy, one bounded chunk of sessions a tick, whatever the read flag says.

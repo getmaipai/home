@@ -3845,6 +3845,35 @@ export const codingWorktrees = sqliteTable("coding_worktrees", {
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("coding_worktrees_project_idx").on(t.projectId), index("coding_worktrees_session_idx").on(t.sessionId)]);
 
+/** CODE-PR-04 (docs/design/code-pr-ci-loop-2026-12-25.md 3.1): the one place a coding chat's pull request lives (spec coding-pull-request). Owner only. A worktree's pull request
+ *  carries the worktree id (and its session's id when it has one); an older hosted-repo session's carries only the session id. No token is ever here: the connection holds it. */
+export const codingPullRequests = sqliteTable("coding_pull_requests", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  sessionId: text("session_id"),
+  worktreeId: text("worktree_id"),
+  /** The git connection the pull request was opened through. No foreign key: revoking the connection wipes its token, not this record. */
+  connectionId: text("connection_id").notNull(),
+  hostKind: text("host_kind", { enum: ["github", "gitea"] }).notNull(),
+  number: integer("number").notNull(),
+  url: text("url").notNull(),
+  draft: integer("draft", { mode: "boolean" }).notNull(),
+  state: text("state", { enum: ["open", "merged", "closed"] }).notNull().default("open"),
+  /** The commit the pull request was last pushed at; null for a value copied from an old session row, which never recorded it. */
+  headSha: text("head_sha"),
+  /** Summary of the host's checks, spec coding-pull-request.checks without `checked_at` (that is the column below). */
+  checks: text("checks", { mode: "json" }).$type<{ state: "none" | "pending" | "passing" | "failing" | "unknown"; items: { name: string; state: "pending" | "passing" | "failing" | "skipped" | "unknown"; link?: string }[] }>().notNull().default({ state: "none", items: [] }),
+  /** When the host was last read for this pull request; null until the first read. */
+  checkedAt: text("checked_at"),
+  fixAttempts: integer("fix_attempts").notNull().default(0),
+  /** CODE-PR-07: when the owner turned "Fix failing checks by itself" on for this pull request (epoch ms); null is off. Bound to this row, so a different pull request never inherits it; every end of the watch clears it. */
+  autoFixOnAt: integer("auto_fix_on_at"),
+  createdAt: text("created_at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [uniqueIndex("coding_pull_requests_person_url_idx").on(t.personId, t.url), index("coding_pull_requests_session_idx").on(t.sessionId), index("coding_pull_requests_worktree_idx").on(t.worktreeId)]);
+
 // HOME-09: a goal is one person's own (an adult's, or a teen's that no one else sees): a title, one sentence of why, an optional target
 // date and an optional daily practice (one line and a time). The practice is logged in a personal tracker (`practice_tracker_id`, HOME-11)
 // and nudged by one turn schedule (`practice_task_id`). Deletes are soft so Undo works. A review is a guided session (HOME-07) in its own chat;

@@ -50,10 +50,13 @@ import { setPick } from "@/shell/composer/composerPick";
 import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
+import { ChecksFact } from "./ChecksFact";
 import { ActivityFact, StatusLevelDot, agentStoppedNode, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, AttachedTurn, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
+import { Badge } from "@maipai/ui/src/ui/badge";
+import { CodeRewindItems, RewindHost, RewindMarker, markRewound, useIsRewound, pushRewindRow } from "./CodeRewind";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
 const ShieldIcon = getIcon("shield-check");
@@ -144,7 +147,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
   });
   messages.forEach((m, mi) => {
     // Decision 26: the system's own notice is where a plain chat turned into code, drawn as the "Project attached" line.
-    if (m.role === "system") { if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
+    if (m.role === "system") { if (pushRewindRow(out, m, messages)) return; if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
     if (m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
     if (m.role === "user") { const attachments = storedAttachments(m.id, m.parts); out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") }], ...(attachments.length ? { attachments } : {}) }); return; }
@@ -185,7 +188,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
   });
   // Decision 26: the sessions this one started, as cards at the end of its thread.
   if (helpersOf) out.push({ id: `helpers-${helpersOf}`, role: "assistant", createdAt: new Date(), content: [{ type: "tool-call", toolCallId: `helpers-${helpersOf}`, toolName: "helpers", args: { session_id: helpersOf }, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } });
-  return out;
+  return markRewound(out, messages);
 }
 
 /** M5-PHONEQ: a question that waits sits in the kit's capped queue above the box; it scrolls itself into view and keeps a little room under its last answer so the answer clears the composer. */
@@ -314,13 +317,15 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const card = <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={done} />;
       return done ? card : <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div>;
     }
+    case "rewind": return <RewindMarker sessionId={s.session.id} markerId={String(args.markerId)} undoOf={typeof args.undoOf === "string" ? args.undoOf : null} canUndo={args.canUndo === true} />;
     case "notice": return <p className="text-supporting text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }
 };
 
 const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => { const s = useState_(); return <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, s)}</>; };
-const AuthorMarkSlot = () => { const s = useState_(); return <CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} {...(s.session.agent_kind ? { agentKind: s.session.agent_kind } : {})} />; };
+const AuthorMarkSlot = () => { const s = useState_(); const rewound = useIsRewound(); return <>{rewound ? <Badge variant="outline">{i18n._({ id: "Rewound", message: "Rewound" })}</Badge> : null}<CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} {...(s.session.agent_kind ? { agentKind: s.session.agent_kind } : {})} /></>; };
+const RewindItemsSlot = () => { const s = useState_(); return <CodeRewindItems sessionId={s.session.id} />; };
 const Welcome = () => <p className="p-6 text-center text-body text-muted-foreground">{i18n._({ id: "Nothing yet. Tell the agent what to do.", message: "Nothing yet. Tell the agent what to do." })}</p>;
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
@@ -377,7 +382,7 @@ const WhereStart = () => {
 };
 // CODE-UI-04: the model's name as the Stack words it, then how full the context is.
 const ModelLead = () => { const s = useState_(); return <ModelWords name={s.context?.model_name} />; };
-const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ActivityFact text={s.activity} /><ContextRing context={s.context} /></span>; };
+const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ActivityFact text={s.activity} /><ChecksFact session={s.session} /><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
 // CODE-UI-04: the @ file list lives inside the composer (its own trigger root around the kit's field), so it opens just above the box
@@ -416,7 +421,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
@@ -594,6 +599,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         </section></InThreadTop> : null}
         <Thread scrollToBottomOffset={JUMP_BAND_OFFSET} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
+        <RewindHost sessionId={sessionId} />
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>
     </WaitingContext.Provider></StateContext.Provider>

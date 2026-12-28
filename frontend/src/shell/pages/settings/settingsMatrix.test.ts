@@ -56,7 +56,7 @@ function keysOf(areaId: string, viewer: SettingsViewer): Set<string> {
 // What the old Settings page showed a child: personality, safe search, voice,
 // the alert switch and muted senders, quiet hours, Telegram, the two
 // appearance keys, reply stats (Appearance > Advanced) and enrollment sounds.
-const TELEGRAM = ["approvals.requested", "backups.target_failing", "coding.needs_you", "coding.session_done", "coding.workspace_expiring", "engines.problem", "engines.update_applied", "engines.update_available", "engines.update_failed", "file.shared_with_household", "file.shared_with_you", "memory.judge_failed", "memory.updated", "model.download_failed", "model.download_ready", "person.band_changed", "repairs.new", "updates.available"].map((id) => `notifications.${id}.telegram`);
+const TELEGRAM = ["approvals.requested", "backups.target_failing", "coding.needs_you", "coding.session_done", "coding.session_failed", "coding.workspace_expiring", "engines.problem", "engines.update_applied", "engines.update_available", "engines.update_failed", "file.shared_with_household", "file.shared_with_you", "memory.judge_failed", "memory.updated", "model.download_failed", "model.download_ready", "person.band_changed", "repairs.new", "updates.available"].map((id) => `notifications.${id}.telegram`);
 const OLD_CHILD = new Set([
   "persona.active_id", "search.safe_search", "tts.voice_id", "notifications.browser.enabled", "notifications.file_shared.muted_senders",
   "person.quiet_hours.from", "person.quiet_hours.to", "notifications.telegram.chat_id", "notifications.bark.device_key", "notifications.bark.encryption_key", "notifications.remind.due.bark", "notifications.alarm.due.bark", "notifications.timer.done.bark", ...TELEGRAM,

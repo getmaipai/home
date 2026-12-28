@@ -58,6 +58,9 @@ import { unpromptedAllowed, type UnpromptedKind } from "@/lib/unpromptedDial";
 import { unpromptedLevelOf } from "@/lib/proactivePause";
 import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { closedPushNeeded } from "@/lib/closedPushNeeded";
+import { closedPushWantedFor } from "@/lib/closedPushType";
+import { codingChatConversation } from "@/lib/codingChatAddress";
+import { codeAdmitted } from "@/lib/closedPushWaiting";
 
 /** "Willow Family" for a household that set its family name, otherwise nothing: a household notice is then plain, neutral words. */
 function householdVoiceName(): string | null {
@@ -378,7 +381,9 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
     pruneClosedPushDevices(now.getTime());
     const pushDevices = db.select({ deviceId: webPushDevices.deviceId, lastSeenAt: webPushDevices.lastSeenAt }).from(webPushDevices)
       .where(eq(webPushDevices.personId, recipient.id)).all();
-    for (const pushDevice of pushDevices) {
+    // CODE-NOTIFY-02: a type may opt out (`closedPush: false`) and a person may turn coding alerts off; every other type pushes as before.
+    const pushWanted = closedPushWantedFor(type, (key) => getSettingValueForPerson(recipient.id, key), () => codeAdmitted(recipient));
+    for (const pushDevice of pushWanted ? pushDevices : []) {
       try { if (closedPushNeeded(pushDevices.length, null, now.getTime())) void sendClosedPush(recipient.id, pushDevice.deviceId, 1).catch((error) => console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`)); }
       catch (error) { console.warn(`[notifications] closed browser push failed: ${(error as Error).message}`); }
     }
@@ -478,7 +483,8 @@ const BROWSER_SESSION_OK = /^[a-z0-9][a-z0-9-]{5,39}$/;
 
 function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDeliveryView {
   const values = row.values ? (JSON.parse(row.values) as Record<string, string>) : null;
-  const codingSession = row.typeId === "coding.needs_you" && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
+  const codingSession = (row.typeId === "coding.needs_you" || row.typeId === "coding.session_done" || row.typeId === "coding.session_failed") && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
+  const codingChat = codingSession ? codingChatConversation(row.recipientId, codingSession) : null; // the same single lookup the closed-phone route uses
   // A reply summary or a finished task opens the chat it was written in, looked up from the turn it points at.
   const summaryConversation = (row.typeId === "mail.reply_arrived" || row.typeId === "task.finished") && row.subjectTurnId
     ? db.select({ conversationId: conversationTurns.conversationId }).from(conversationTurns).where(eq(conversationTurns.id, row.subjectTurnId)).get()?.conversationId ?? null
@@ -509,7 +515,8 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     link: values?.link ?? getNotificationType(row.typeId)?.link ?? null,
     ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: values?.session && BROWSER_SESSION_OK.test(values.session) ? `browser?session=${encodeURIComponent(values.session)}` : "browser" } } : {}),
     // CODE-NOTIFY-01 (alert link): a coding alert opens the session it waits on.
-    ...(codingSession ? { action: { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),
+    // CODE-NOTIFY-02: the action is the session's chat; a session with no chat yet opens through the old address, which redirects.
+    ...(codingSession ? { action: codingChat ? { kind: "open_conversation" as const, conversationId: codingChat } : { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),
     ...(summaryConversation ? { action: { kind: "open_conversation" as const, conversationId: summaryConversation } } : {}),
     toast: getNotificationType(row.typeId)?.toast ?? true,
     sender,

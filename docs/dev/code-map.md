@@ -202,8 +202,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/clock/WorldClocksTab.tsx` | WorldClocksTab |
 | `frontend/src/apps/code/ActivityTab.tsx` | eventWords, ActivityTab |
 | `frontend/src/apps/code/ApplyBar.tsx` | ApplyBar |
+| `frontend/src/apps/code/AutoFixSwitch.tsx` | AutoFixSwitch |
+| `frontend/src/apps/code/ChecksFact.tsx` | ChecksFact |
 | `frontend/src/apps/code/CodeNotReadyNote.tsx` | CodeNotReadyNote |
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
+| `frontend/src/apps/code/CodeRewind.tsx` | pushRewindRow, RewindMarker, REWIND_EVENT, RewindHost, CodeRewindItems, useIsRewound |
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
@@ -214,6 +217,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/NewSessionChoices.tsx` | newSessionChoicesHref, NewSessionChoices |
 | `frontend/src/apps/code/PermissionSheet.tsx` | PermissionSheet |
 | `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
+| `frontend/src/apps/code/PullRequestChecks.tsx` | PullRequestChecks |
+| `frontend/src/apps/code/ReviewComments.tsx` | useReviewComments, reviewLineNote, ReviewComments |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
 | `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab, PlanTab |
@@ -250,6 +255,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/projects/ProjectsRoutes.tsx` | ProjectsRoutes |
 | `frontend/src/apps/projects/StateBadge.tsx` | stateBadgeProps |
 | `frontend/src/apps/projects/WorktreeRow.tsx` | WorktreeRow |
+| `frontend/src/apps/projects/WorktreeSync.tsx` | syncFact, conflictMessage, ConflictList |
 | `frontend/src/apps/projects/projectErrors.tsx` | sentenceOf, refusal |
 | `frontend/src/apps/projects/projectsTestKit.tsx` | session, SESSIONS, PROJECTS, worktree, WORKTREES, person |
 | `frontend/src/apps/reminders/ComingUpRow.tsx` | TimerCountdown, ComingUpRow |
@@ -572,7 +578,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/ChatShortcutsView.tsx` | ChatShortcutsView |
 | `frontend/src/shell/pages/settings/ChatSkillsSection.tsx` | ChatSkillsSection |
 | `frontend/src/shell/pages/settings/ClockCardRenderer.tsx` | ClockCardRenderer |
-| `frontend/src/shell/pages/settings/ClosedPushSettings.tsx` | useClosedPushSettings |
+| `frontend/src/shell/pages/settings/ClosedPushSettings.tsx` | useClosedPushSettings, ClosedPushCodingSwitches |
 | `frontend/src/shell/pages/settings/DeviceAppearanceControl.tsx` | DeviceAppearanceControl |
 | `frontend/src/shell/pages/settings/HouseSettings.tsx` | HouseSettings |
 | `frontend/src/shell/pages/settings/MediaCardViews.tsx` | STYLES_CARD_KEYS, MediaKidsView, MediaPicturesView, MediaVideosView, MediaMusicView, MediaStylesView |
@@ -835,6 +841,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/closeAppsProbe.ts` | HARMLESS_TEST_APP, probeCloseApps |
 | `backend/src/lib/closedBrowserPush.ts` | closedPushPublicKey, closedPushEnabled, saveClosedPushDevice, removeClosedPushDevice, removeClosedPushDevices, __setClosedPushSenderForTests |
 | `backend/src/lib/closedPushNeeded.ts` | closedPushNeeded |
+| `backend/src/lib/closedPushType.ts` | CODING_PUSH_KEY, CODING_ALERT_TYPES, closedPushWantedFor |
+| `backend/src/lib/closedPushWaiting.ts` | CODING_NAMES_KEY, GENERIC_SESSION_TITLE, WAITING_WINDOW_MS, WAITING_MAX, SEEN_EXPIRY_MS, codeAdmitted |
 | `backend/src/lib/closingLine.ts` | CLOSING_LINE_POOLS, isClosingTurn, closingLineFor |
 | `backend/src/lib/codeDeletionFollows.ts` | deletionFollowsConversation, workspaceSessionsInTrash, trashWorkspaceSessionNow |
 | `backend/src/lib/codeGate.ts` | PROXY_HEADERS, isTailnetAddress, isPublicHost, fromSandboxNetwork, transportRefusal, requestsPerMinute |
@@ -860,7 +868,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingBoundary.ts` | isCompanionPart, agentVisibleLine, agentVisibleThread |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf, UNATTENDED_EDIT_CAP |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
+| `backend/src/lib/codingChatAddress.ts` | codingChatConversation, codingChatAddress |
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, bindCheckpointSeam, CHECKPOINT_MAX_FILES, CHECKPOINT_MAX_BYTES, TOO_BIG_LINE |
+| `backend/src/lib/codingChecks.ts` | __setChecksDepsForTests, GIT_HOST_BUCKET, consumeGitHostBucket, safeLink, readChecks, hostRead |
+| `backend/src/lib/codingChecksAutoFix.ts` | MAX_AUTO_FIX_ATTEMPTS, __resetAutoFixForTests, enableAutoFix, disableAutoFix, autoFixState, autoFixWatchEnded |
+| `backend/src/lib/codingChecksWatch.ts` | WATCH_LIMIT_MS, NONE_GRACE_MS, checkAppearance, __resetChecksWatchForTests, noteBranchPushed, checkAgain |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, SpawnChildInput, spawnChild, childrenOf |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
@@ -869,6 +881,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingContextFiles.ts` | instructionFilesIn, mcpPresenceFor, mcpPresence |
 | `backend/src/lib/codingDriver.ts` | AGENT_IN_TERMINAL, agentInTerminal, setAgentInTerminal |
 | `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents |
+| `backend/src/lib/codingFailedNotice.ts` | __setFailedNoticeTriggerForTests, noticeSessionFailed, noticeSessionLimitStop, noticeSessionBlocked |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingFence.ts` | FENCE_RUNTIME, CODEX_FENCED_ENV, PROVIDER_HOSTS, FENCE_UNAVAILABLE_LINE, assertModeAllowed, assertConfigAllowed |
 | `backend/src/lib/codingFullAccess.ts` | __setFullAccessPolicyForTests, FULL_ACCESS_WARNING, FULL_ACCESS_OFF_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WORKER_LINE, FULL_ACCESS_ADULT_LINE |
@@ -909,13 +922,17 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
 | `backend/src/lib/codingProjectNotes.ts` | NOTE_MAX, NOTE_LABEL, saveProjectNote, getProjectNote, undoProjectNote, removeProjectNote |
 | `backend/src/lib/codingProjects.ts` | worktreeDirFor, addProject, cloneProject, listProjects, getProject, removeProject |
-| `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest |
+| `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest, openPullRequestOnHost |
+| `backend/src/lib/codingPullRequestStore.ts` | requirePullRequestAccess, getPullRequest, pullRequestForWorktree, pullRequestForSession, listOpenPullRequests, upsertPullRequest |
+| `backend/src/lib/codingPullRequestWire.ts` | pullRequestWire, legacyPullRequestFor, pullRequestWireForSession |
 | `backend/src/lib/codingReadFromParts.ts` | codingReadFromPartsCounts, codingVerdictCountForTests, codingCompareStats, __setPartsReadFaultForTests, __resetPartsReadCountsForTests, readFromPartsPeek |
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingReconnect.ts` | resumeAfterReconnect |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingReplay.ts` | REPLAY_SCRIPT, replayAgentServing, markReplayServing, createReplayAgent |
 | `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayChangesOf |
+| `backend/src/lib/codingReviewComments.ts` | readReviewComments |
+| `backend/src/lib/codingRewind.ts` | previewRewind, rewindToMessage, undoRewind, forkFromMessage |
 | `backend/src/lib/codingRouting.ts` | SEND_TO_AGENT_LABEL, mayRouteToCode, defaultDecide, forcedRouteOf, routeMessage, appendCompanionAnswer |
 | `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
@@ -928,10 +945,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTerminalRelay.ts` | MAX_INPUT_BYTES, terminalUpstream, terminalRefusal, stackErrorReason, inputKind, TerminalRelays |
 | `backend/src/lib/codingTestStamp.ts` | testCommandFor, summarizeTestOutput |
 | `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, toWire, listCodingMessages, listCodingMessagesAfter, listCodingMessagesByIds |
+| `backend/src/lib/codingTranscriptAccess.ts` | codingTranscriptReader, sessionRunsLocally, codingTranscriptReadable |
+| `backend/src/lib/codingTranscriptExport.ts` | CODING_EXPORT_MAX_BYTES, renderCodingExport, exportCodingSession |
 | `backend/src/lib/codingTranscriptGeneration.ts` | bumpTranscriptGeneration, transcriptGeneration |
 | `backend/src/lib/codingTranscriptImport.ts` | codeTranscriptShadow, setCodeTranscriptShadowForTest, importCodingTranscript |
 | `backend/src/lib/codingTranscriptJob.ts` | TRANSCRIPT_JOB_BY, TRANSCRIPT_JOB_DELAY_MS, TRANSCRIPT_JOB_INTERVAL_MS, RSS_CEILING_BYTES, RETRY_AFTER_UNCLEAN_MS, createTranscriptMoveJob |
 | `backend/src/lib/codingTranscriptMove.ts` | TRANSCRIPT_MOVE_TOOL, DEFAULT_MOVE_BATCH, MAX_MOVE_BATCH, independentTurnTexts, MOVE_BATCH_PART_BYTES, __setMoveByteBudgetForTests |
+| `backend/src/lib/codingTranscriptSearch.ts` | CODING_SEARCH_SCAN_ROWS, CODING_SEARCH_MAX_RESULTS, searchCodingTurns |
 | `backend/src/lib/codingTranscriptTurns.ts` | mapTranscriptToTurns |
 | `backend/src/lib/codingTurnParts.ts` | MAX_COPY_PARTS_CHARS, TURN_PART_ID_PREFIX, turnPartId, assignTurnKeys, mapMessagesToTurnParts, restoreMessage |
 | `backend/src/lib/codingTurnPartsErase.ts` | messageIdsOfSessions, erasePartsForSessions, erasePartsForTurns, erasePartsForPerson, sessionIdsOfPerson, partsLeftFor |
@@ -2228,7 +2248,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor, replyLanguageLineFor, translationLineFor |
 | `backend/src/lib/turnMachine/machine.ts` | turnMachine |
 | `backend/src/lib/turnMachine/memoryClaim.ts` | memoryClaimBacking, guardMemoryClaims |
-| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, setDroppedSink, INTERRUPTED_GUIDANCE, VOICE_OPENER_NOTE, contextToMessages, PROMPT_PART_ORDER |
+| `backend/src/lib/turnMachine/messages.ts` | dataContextHeaderPatternSource, renderDataContextLine, setDroppedSink, INTERRUPTED_GUIDANCE, VOICE_OPENER_NOTE, contextToMessages |
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, GUIDED_STEP_LOCKED_LINE, policyRefusalLine, PICTURE_STARTED_LINE |
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |

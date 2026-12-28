@@ -2,7 +2,7 @@
 // (its prompt plus its reply is the whole context the next turn starts from); with no engine numbers yet it is the transcript's text size divided by four.
 // The window is the Stack's record of the running coding role; null when the Stack does not report one (the ring then shows the count and no fill).
 import { codingSessionRefusal, CodingSessionError, getSessionRow } from "@/lib/codingSessions";
-import { listCodingMessages } from "@/lib/codingTranscript";
+import { listCodingMessages, liveCodingMessages } from "@/lib/codingTranscript";
 import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
 import { localContextUsed } from "@/lib/codingLocalContext";
@@ -40,7 +40,7 @@ export async function sessionContext(person: PersonRow, sessionId: string): Prom
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   const row = getSessionRow(person.id, sessionId);
   if (!row) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
-  const messages = listCodingMessages(person.id, sessionId);
+  const messages = liveCodingMessages(listCodingMessages(person.id, sessionId)); // turns a rewind hides do not count; Undo brings them back
   let used: SessionContext | null = null; let bytes = 0; let compacted: { text: string; keep_from_seq: number } | null = null;
   for (const m of messages) for (const part of m.parts) if (part.type === "compaction") compacted = { text: part.text, keep_from_seq: part.keep_from_seq };
   for (const m of messages) for (const part of m.parts) {

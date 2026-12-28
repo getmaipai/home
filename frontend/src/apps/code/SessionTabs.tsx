@@ -17,7 +17,9 @@ import { codeApi, type CodeContext, type CodeStorage, type CodeSession, type Pro
 import { ApplyBar } from "./ApplyBar";
 import { useLineComment } from "./LineComment";
 import { ContextRing } from "./ContextRing";
+import { ReviewComments, reviewLineNote, useReviewComments } from "./ReviewComments"; // CODE-PR-08
 import { MeasureLedger } from "./MeasureLedger";
+import { PullRequestChecks } from "./PullRequestChecks";
 import { Stack } from "./layout";
 import { checkpointLine, contextFraction, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
 
@@ -27,6 +29,8 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
   const [confirming, setConfirming] = useState<"push" | "pr" | null>(null);
   const [openPath, setOpenPath] = useState<string | null | undefined>(undefined);
   const comment = useLineComment(session);
+  const reviews = useReviewComments(session);
+  const lineNote = reviewLineNote(reviews);
   const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at], queryFn: () => codeApi.changes(session.id), retry: false });
   const { files, additions, deletions } = session.changes;
   const hosted = session.repo.kind === "github" || session.repo.kind === "gitea";
@@ -52,15 +56,16 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
             <span className="min-w-0 flex-1 truncate text-start font-mono">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</span>
             {changes.data?.available ? <span className="shrink-0 tabular-nums"><span className="text-[color:var(--pro-add,var(--muted-foreground))]">+{file.additions}</span> <span className="text-[color:var(--pro-del,var(--muted-foreground))]">-{file.deletions}</span></span> : null}
           </Button>
-          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} /></div> : null}
+          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} renderLineNote={lineNote} /><ReviewComments data={reviews} path={file.path} lines={lines} /></div> : null}
         </li>;
       })}
     </ul>
     {changes.data?.truncated ? <p className="text-body text-muted-foreground">{i18n._({ id: "The diff is long, so only the first part is shown.", message: "The diff is long, so only the first part is shown." })}</p> : null}
     {hosted ? <div className="flex flex-wrap items-center gap-2">
       {ask("push", i18n._({ id: "Push branch", message: "Push branch" }), onPush)}
-      {session.pull_request ? <a className="text-body underline" href={session.pull_request.url} target="_blank" rel="noreferrer">{i18n._({ id: "Pull request #{number}", message: "Pull request #{number}", values: { number: session.pull_request.number } })}</a> : ask("pr", i18n._({ id: "Open pull request", message: "Open pull request" }), onPullRequest)}
+      {session.pull_request ? null : ask("pr", i18n._({ id: "Open pull request", message: "Open pull request" }), onPullRequest)}
     </div> : null}
+    <PullRequestChecks session={session} />
     {(session.checkpoints ?? []).slice().reverse().map((checkpoint) => <div key={checkpoint.id}><Confirmation icon="clock" sentence={checkpointLine(checkpoint.label, checkpoint.files)} undo={{ label: "Undo", action: "undo" }} onUndo={() => onUndo(checkpoint.id)} /></div>)}
     <Stack gap="tight" data-slot="code-environment">
       <h3 className="text-body font-semibold">{i18n._({ id: "Environment", message: "Environment" })}</h3>

@@ -27,6 +27,10 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     ["alarm.due", "an alarm is due"],
     ["timer.done", "a timer is done"],
   ].map(([id, typeName]) => SettingsKey.parse({ key: `notifications.${id}.bark`, scope: "person" as const, selector: "boolean" as const, default: false, label: `Send to Bark when ${typeName}`, level: "basic" as const, lives_in: "person.notify_bark", honoured_by: ["home"] })),
+  // CODE-NOTIFY-02: under the closed-app alert switch, for a person Code admits (the card draws only the terminal key of this group, so the
+  // Settings page places these two next to the closed-app switch). Adults only: a minor's snapshot lists neither, and the hub never pushes to one.
+  SettingsKey.parse({ key: "coding.person.closed_push", scope: "person", selector: "boolean", default: true, label: "Coding sessions", help: "Tells you on a closed phone when a coding session needs you, finishes or stops.", level: "basic", lives_in: "person.coding", honoured_by: ["home"], control: { child: "guardian", teen: "guardian", adult: "self" } }),
+  SettingsKey.parse({ key: "coding.person.closed_push_names", scope: "person", selector: "boolean", default: false, label: "Show session names", help: "Shows a session's name on your lock screen. Off, the alert says \"A coding session\".", level: "basic", lives_in: "person.coding", honoured_by: ["home"], control: { child: "guardian", teen: "guardian", adult: "self" } }),
   // PA4: a reply summary is mail-derived text too, so it follows the note: adults only, off until the person turns it on.
   SettingsKey.parse({ key: "notifications.mail.reply_arrived.telegram", scope: "person", selector: "boolean", default: false, label: "Send reply summaries to Telegram", help: "The short summary of a reply is sent through Telegram's servers. It can include names and subjects from your mail. Off, only Home shows it.", level: "basic", lives_in: "person.notify_mail", honoured_by: ["home"] }),
   // PA5: the one place mail-derived text may leave the home (owner's decision, 2026-12-15). Adults only, off until the person turns it on.
@@ -264,6 +268,8 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "person.telegram_system",
     honoured_by: ["home"],
   }),
+  // CODE-NOTIFY-03: the Telegram switch of `coding.session_failed`, beside its siblings `coding.needs_you` and `coding.session_done` (the spec holds those two).
+  SettingsKey.parse({ key: "notifications.coding.session_failed.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me when a coding session stops with a problem", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   SettingsKey.parse({ key: "notifications.browser.needs_you.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me when someone needs me in the browser", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   // Memory outcomes: `memory.updated` (lib/notificationTypes.ts) has
   // been `configurable: true` and triggered since getmaipai/home#64,

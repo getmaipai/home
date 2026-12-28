@@ -53,7 +53,7 @@ export function ProjectDetailPage({ person: _person }: { person: Roster }) {
   const cleanup = useMutation({ mutationFn: () => projectsApi.cleanup(id), onSuccess: () => client.invalidateQueries({ queryKey: ["projects"] }) });
   const back = <Button asChild variant="ghost" size="sm"><Link to="/projects"><BackIcon className="size-4" aria-hidden />{i18n._({ id: "All projects", message: "All projects" })}</Link></Button>;
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 pb-[calc(var(--phone-nav-offset)+1rem)] md:p-6">
       <div>{back}</div>
       <AsyncState
         data={loading ? undefined : project ?? null} error={error} isFetching={loading} onRetry={retry}

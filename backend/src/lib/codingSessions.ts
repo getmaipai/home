@@ -22,7 +22,7 @@ import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { appendCodingMessage, countWaitingReviews, errorStopOfNewest, listCodingMessages, questionPartsOf, replaceCodingMessageParts, waitingReviewsOf, type CodingMessageWire } from "@/lib/codingTranscript";
 import { listReadContext, readFromPartsPeek, readLastErrorStopFromParts, readQuestionPartsFromParts, type ListReadContext } from "@/lib/codingReadFromParts";
 import { pendingRequestsFor } from "@/lib/codingBridge";
-import { getHubComputerLabel } from "@/lib/hubIdentity";
+import { getHubName } from "@/lib/hubIdentity";
 import { mirrorSessionToConversation } from "@/lib/codeWorkspaceConversations";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
@@ -31,6 +31,7 @@ import { recordToolAudit } from "@/lib/toolAudit";
 import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
 import { FULL_ACCESS_ADULT_LINE, fullAccessRefusal } from "@/lib/codingFullAccess";
 import { childAggregates, type ChildAggregate } from "@/lib/codingChildLinks";
+import { pullRequestWireForSession } from "@/lib/codingPullRequestWire";
 
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
@@ -133,7 +134,10 @@ export function waitingReason(row: Row, ctx?: ListReadContext): string | null {
   const question = readQuestionPartsFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx).filter((q) => q.part.answered === undefined).at(-1);
   if (question) return question.part.question;
   const held = pendingRequestsFor(row.personId, row.id)[0];
-  return held ? effectWaitingLine(held.effect) : null;
+  if (held) return effectWaitingLine(held.effect);
+  // CODE-PR-05: a failed check on the pull request waits for Fix it or Not now (a `checks` part with status waiting).
+  const open = listCodingMessages(row.personId, row.id).flatMap((m) => m.parts).filter((p) => p.type === "checks" && (p.status === "waiting" || p.status === "ready")).at(-1);
+  return !open ? null : (open as { status: string }).status === "ready" ? "Fix is ready: push it" : "Checks failed on your pull request";
 }
 
 /** The failure line of a session row, from its kept error stop (the one definition the list, a session and the Code filter rows share). */
@@ -200,10 +204,11 @@ function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, Child
   const known: Row = KNOWN_STATES.includes(stored.state) ? stored : { ...stored, state: "archived" };
   const row: Row = kids?.asking && ASKED_THROUGH.includes(known.state) ? { ...known, state: "needs_you" } : known;
   const link = subSessionOf(row);
+  const pullRequest = pullRequestWireForSession(row.personId, row.id); // CODE-PR-04: the stored pull request, not the old session column
   const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier, ...(row.worker ? { worker: row.worker } : {}), ...(row.workerModel && /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/.test(row.workerModel) ? { model: row.workerModel } : {}), ...(row.effort && (EFFORT_LEVELS as readonly string[]).includes(row.effort) ? { effort: row.effort as (typeof EFFORT_LEVELS)[number] } : {}),
     ...(link.parent ? { parent: link.parent } : {}),
-    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
+    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(pullRequest ? { pull_request: pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
     created_at: row.createdAt, last_activity_at: row.lastActivityAt, ...(row.deletedAt ? { deleted_at: row.deletedAt, trash_until: row.trashUntil } : {}),
     provenance: row.provenance, hlc: row.hlc,
   });
@@ -248,7 +253,7 @@ export interface CodingEnvironmentOption { id: string; name: string; computer: s
 
 /** CODE-UX-02 (N1): the coding environments this person may start a session in. Today the household holds exactly one, the default, which is always present; person and household records (spec `coding-environment`) join this list as they arrive. */
 export function listCodingEnvironments(person?: Pick<PersonRow, "id">): CodingEnvironmentOption[] {
-  return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubComputerLabel() },
+  return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubName() },
     ...(person ? listOwnComputers(person.id) : []).map((c) => ({ id: `computer:${c.id}`, name: c.name, computer: c.name, folders: c.folders, online: c.online, ...(c.level ? { level: c.level } : {}) }))];
 }
 

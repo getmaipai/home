@@ -7,6 +7,9 @@ import { conversations } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
 import { matchQueryFor } from "@/lib/conversationHistory";
 import { workspaceSessionsInTrash } from "@/lib/codeDeletionFollows";
+import { codingTranscriptReader } from "@/lib/codingTranscriptAccess";
+import { isRewound, rewoundRangesForSession, type RewoundRange } from "@/lib/codingTranscript";
+import { searchCodingTurns } from "@/lib/codingTranscriptSearch";
 import type { PersonRow } from "@/types";
 
 export const CHAT_SEARCH_MAX_RESULTS = 30;
@@ -56,13 +59,16 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
 
   // Titles: only on the first page, every typed word must be in the title.
   let chats: ChatSearchChat[] = [];
+  // P3-FO-16: coding sessions are searched only for a person Code admits now (an adult); a coding-off household, a denied person, a teen and a child get no coding hits and no error.
+  const reader = codingTranscriptReader(actor);
+  const codeOk = reader === "adult"; // title rows and the full-text copy: adults only (a teen has no workspace chat)
   const only = options.conversationId; // CODE-09: find in session, one of the caller's own chats; no title rows
   if (offset === 0 && !only) {
     const words = fold(text).split(/\s+/).filter(Boolean);
     const exactOwn = db.select().from(conversations)
       .where(and(eq(conversations.personId, actor.id), not(eq(conversations.status, "deleted")), not(eq(conversations.mode, "temporary"))))
       .all()
-      .filter((row) => !row.codingSessionId || audienceBand(actor) === "adult"); // CODE-08 C7: a demoted owner finds no workspace chat
+      .filter((row) => !row.codingSessionId || codeOk); // CODE-08 C7: a demoted owner finds no workspace chat; P3-FO-16: nor does anyone Code does not admit
     const exactIds = new Set(exactOwn.filter((row) => row.title && words.every((word) => fold(row.title!).includes(word))).map((row) => row.id));
     const own = exactOwn.filter((row) => row.title && (exactIds.has(row.id) || words.every((word) => fuzzyWords(row.title!).some((candidate) => fuzzyWordMatch(word, candidate)))));
     const trashed = workspaceSessionsInTrash(own.map((row) => row.codingSessionId));
@@ -98,7 +104,8 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
         AND c.status <> 'deleted' AND c.mode <> 'temporary'
         AND ct.status = 'done' AND ct.plugin_id IS NOT 'film'
         AND NOT EXISTS (SELECT 1 FROM conversation_turns s WHERE s.conversation_id = ct.conversation_id AND s.supersedes = ct.id)
-        ${minor ? "AND ct.safety_flagged = 0 AND ct.safety_action <> 'refuse' AND ct.crisis_signal = 0 AND c.coding_session_id IS NULL" : ""}
+        ${minor ? "AND ct.safety_flagged = 0 AND ct.safety_action <> 'refuse' AND ct.crisis_signal = 0" : ""}
+        ${codeOk ? "" : "AND c.coding_session_id IS NULL"}
       ORDER BY ct.created_at DESC, ct.rowid DESC
       LIMIT ? OFFSET ?`,
   ).all(...[fts, actor.id, actor.id, ...(only ? [only] : []), limit + 1, offset] as [string, ...Array<string | number>]) as Row[];
@@ -106,8 +113,17 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
   const trashed = workspaceSessionsInTrash(page.map((row) => row.codingSessionId));
+  const rewound = new Map<string, RewoundRange[]>(); // CODE-REWIND-04: a copied coding turn an active rewind hides is not found; Undo brings it back
+  const hidden = (row: Row): boolean => {
+    if (!row.codingSessionId) return false;
+    const seq = Number(row.turnId.slice(row.turnId.lastIndexOf(":") + 1)); // the copy's turn id is `coding:<session>:<first seq>`
+    if (!Number.isInteger(seq)) return false;
+    if (!rewound.has(row.codingSessionId)) rewound.set(row.codingSessionId, rewoundRangesForSession(actor.id, row.codingSessionId));
+    return isRewound(rewound.get(row.codingSessionId)!, seq);
+  };
   const messages = page
     .filter((row) => !row.codingSessionId || !trashed.has(row.codingSessionId))
+    .filter((row) => !hidden(row))
     .map((row): ChatSearchMessage => {
       const inUser = row.userSnippet.includes(MARK_OPEN);
       return {
@@ -121,5 +137,8 @@ export function searchChats(actor: PersonRow, query: string, options: { limit?: 
         snippet: partsOf(inUser ? row.userSnippet : row.replySnippet),
       };
     });
-  return { chats, messages, next_offset: more ? offset + limit : null };
+  // P3-FO-16: the first page also lists coding turns the copy has not reached yet, merged by time; later pages come from the full-text index alone.
+  const uncopied = reader !== null && offset === 0 ? searchCodingTurns(actor, text, { ...(only ? { conversationId: only } : {}), maxResults: Math.max(0, limit - messages.length) }) : [];
+  const merged = uncopied.length ? [...messages, ...uncopied].sort((a, b) => b.created_at.localeCompare(a.created_at)) : messages;
+  return { chats, messages: merged, next_offset: more ? offset + limit : null };
 }
