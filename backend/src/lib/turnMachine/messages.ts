@@ -424,6 +424,11 @@ export function bareMessages(context: readonly ContextItem[], utterance: string)
   return messages;
 }
 
+/** MAIL: the instruction that follows account read results, saying which further calls are allowed. */
+export function accountFollowUpMessage(): LlmMessage {
+  return { role: "user", content: "Use the account results above to answer. If another account lookup is needed, make only a mail read, mailing list sender listing, or calendar read call. If they asked to archive a message or unsubscribe from a list, make that call now; it asks them first. Otherwise answer now." };
+}
+
 /** THIN-7C: the tail a continuation adds after the message: the partial text
  * as the assistant's own words (credentials redacted, sanitized as any
  * client-supplied text going into a prompt) and the one instruction to carry

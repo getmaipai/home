@@ -64,7 +64,7 @@ import { planLineForTurnMachine } from "@/lib/register";
 import { repeatNotes } from "@/lib/echo";
 import { askAppendFor, NO_ASK_APPEND } from "@/lib/askNames";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
-import { contextToMessages, bareMessages, continuationMessages } from "../messages";
+import { contextToMessages, bareMessages, continuationMessages, accountFollowUpMessage } from "../messages";
 import { promptLimitLine } from "@/lib/failureCopy";
 import { thinkingModeFor } from "@/lib/modelCatalog";
 import { lookupMissed, lookupMissKind, lookupMissedClause, lookupMissedInstruction, markRetryMessage, recoveredRetry, retryInstruction, retryTools, isRepeatOfFailed } from "./lookupFallback";
@@ -1333,7 +1333,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     tool_choice = "auto";
   } else if (accountFollowup && toolsAllowed) {
     const reads = state.outcomes.filter((outcome) => outcome.status === "succeeded" && (outcome.packageId === MAIL_TOOL_ID || outcome.packageId === MAIL_LISTS_TOOL_ID || outcome.packageId === CALENDAR_TOOL_ID));
-    messages = [...state.messages, toolCallAssistantMessage(reads), ...toolResultMessages(reads), { role: "user", content: "Use the account results above to answer. If another account lookup is needed, make only a mail read, mailing list sender listing, or calendar read call. If they asked to archive a message or unsubscribe from a list, make that call now; it asks them first. Otherwise answer now." }];
+    messages = [...state.messages, toolCallAssistantMessage(reads), ...toolResultMessages(reads), accountFollowUpMessage()];
     tools = accountReadOnlyTools(state.lastTools).map(readOnlyAccountTool);
     tool_choice = tools.length > 0 ? "auto" : undefined;
   } else if (continuing) {
