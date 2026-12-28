@@ -49,7 +49,7 @@ async function setup(work: (dir: string) => void) {
   writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { test: "echo 3 pass 0 fail" } }));
   git(dir, "add", "-A"); git(dir, "commit", "-qm", "start");
   rig = startRig();
-  setCodingRuntime({ agent: fakeAgent().agent, sandbox: rig.sandbox, computerAgent: createComputerCodingAgent(async (who) => mintSessionKeyFor(who)) });
+  setCodingRuntime({ agent: fakeAgent().agent, sandbox: rig.sandbox.sandbox, computerAgent: createComputerCodingAgent(async (who) => mintSessionKeyFor(who)) });
   const p = owner();
   const paired = pairComputer({ code: createPairingCode(p).code, name: "Studio", platform: "macos" })!;
   home = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req, server) => app.fetch(req, server), websocket });
