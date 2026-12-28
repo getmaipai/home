@@ -7,7 +7,7 @@ import { recordToolAudit } from "@/lib/toolAudit";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { isAdultBand } from "@/lib/audience";
 import { runTaint } from "@/lib/accounts/taint";
-import { MONEY_CURRENCY, addExpense, listBudgets, listExpenses } from "@/lib/money/store";
+import { MONEY_CURRENCY, addExpense, listBudgets, listExpenses, monthExpenses } from "@/lib/money/store";
 import { claimHouseholdCall, householdCell, householdFail, householdOk, householdSurfaceOk, parkHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
 
 export const MONEY_TOOL_ID = "money";
@@ -44,9 +44,15 @@ export function moneyToolSpec(): ToolSpec {
 const money = (cents: number): string => new Intl.NumberFormat("en-US", { style: "currency", currency: MONEY_CURRENCY }).format(cents / 100);
 const dayOf = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
+/** True only for a YYYY-MM-DD that is on the calendar (not 02-30). */
+const realDay = (day: string): boolean => {
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
+};
+
 function budgetLines(personId: string, today: string): { lines: string[]; rows: unknown[] } {
   const spent = new Map<string, { name: string; cents: number }>();
-  for (const row of listExpenses(personId, `${today.slice(0, 7)}-01`)) {
+  for (const row of monthExpenses(personId, today)) {
     const key = row.category.toLowerCase();
     spent.set(key, { name: spent.get(key)?.name ?? row.category, cents: (spent.get(key)?.cents ?? 0) + row.amountCents });
   }
@@ -96,6 +102,7 @@ export async function runMoneyTool(input: HouseholdRunInput, now = new Date()): 
   const cents = args.amount === undefined ? 0 : Math.round(args.amount * 100);
   if (cents <= 0 || args.category === undefined) return refuse("I need the amount and what it was for.", "bad_arguments");
   const category = args.category;
+  if (args.date !== undefined && (!realDay(args.date) || args.date > today)) return refuse("That day is not on the calendar, or it has not happened yet. Say the day you spent the money.", "bad_arguments");
   if (!input.callId.startsWith("resumed:")) {
     // The card shows the day; the parked label keeps it, so a yes after midnight still writes the day that was shown.
     const spentOn = args.date ?? today;

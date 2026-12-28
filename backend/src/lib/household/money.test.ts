@@ -5,10 +5,10 @@ import { moneyBudgets, people } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { listExpenses } from "@/lib/money/store";
+import { addExpense, listExpenses, spentThisMonth } from "@/lib/money/store";
 import { resetDb } from "../../../tests/reset-db";
 import { resolveTurnBudget, withTurnToolGates } from "../turnMachine/budget";
-import { moneyTool, moneyAllowed } from "./money";
+import { moneyTool, moneyAllowed, runMoneyTool } from "./money";
 import { HOUSEHOLD_TOOLS, allowedHouseholdIds, householdActionKind } from "./index";
 
 function person(role = "adult"): { id: string; role: string } {
@@ -117,5 +117,28 @@ describe("budgets", () => {
     on();
     const result = await run(person("teen"), { action: "budgets" }, { band: "teen" });
     expect(result.outcome.status).toBe("rejected");
+  });
+});
+
+describe("dates", () => {
+  test("a day that does not exist or has not happened yet writes nothing and shows no card", async () => {
+    on();
+    const adult = person();
+    for (const date of ["2026-02-30", "2026-13-01", "2999-01-01"]) {
+      const result = await run(adult, { action: "log", amount: 5, category: "Fun", date });
+      expect([date, result.outcome.status, result.parked]).toEqual([date, "rejected", undefined]);
+    }
+    expect(listExpenses(adult.id)).toEqual([]);
+  });
+
+  test("this month's spending stops at the end of the month", async () => {
+    on();
+    const adult = person();
+    addExpense(adult.id, { category: "Fun", amountCents: 100, spentOn: "2026-03-31" });
+    addExpense(adult.id, { category: "Fun", amountCents: 700, spentOn: "2026-04-01" });
+    addExpense(adult.id, { category: "Fun", amountCents: 900, spentOn: "2026-02-28" });
+    expect(spentThisMonth(adult.id, "fun", "2026-03-15")).toBe(100);
+    const read = await runMoneyTool({ actor: adult as never, band: "adult", args: { action: "budgets" }, callId: "c1", run: {}, context: [], approved: false }, new Date(2026, 2, 15));
+    expect(said(read)).toBe("Fun: $1.00 spent this month, no budget set.");
   });
 });
