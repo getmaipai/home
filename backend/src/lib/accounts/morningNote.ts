@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { morningNoteRuns, people } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
 import { helperBriefNotify } from "@/lib/helperThread";
+import { proactivePaused } from "@/lib/proactivePause";
 import { getPersonSettingValue } from "@/lib/settings";
 import { getStackUrl } from "@/lib/stackEngine";
 import { knownModelAllowsBackgroundTurns, modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
@@ -101,7 +102,7 @@ export function morningNoteChecks(deps: MorningNoteDeps = {}): ProactiveCheck[] 
   // reported; a household whose model is not marked sees no checks at all until the engine names one that is.
   if (deps.allowsBackground === undefined && !knownModelAllowsBackgroundTurns()) return [];
   return rows
-    .filter((person) => person.enabled && briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && morningNoteIsOn(person))
+    .filter((person) => person.enabled && briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && morningNoteIsOn(person) && !proactivePaused(person.id))
     .map((person) => ({
       id: `morning-note:${person.id}`,
       personId: person.id,

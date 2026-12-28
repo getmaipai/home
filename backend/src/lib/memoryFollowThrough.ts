@@ -13,7 +13,7 @@ import { quietHours, trigger } from "@/lib/notifications";
 import { localDayKey, hubTimeZone } from "@/lib/news/dayParts";
 import { getSettingValueForPerson, setValue } from "@/lib/settings";
 import { FOLLOW_THROUGH_KEY, FOLLOW_THROUGH_MUTED_KEY } from "@/settings/followThroughKeys";
-import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
+import { unpromptedLevelOf } from "@/lib/proactivePause";
 import type { PersonRow } from "@/types";
 
 export const FOLLOW_THROUGH_TYPE = "memory.follow_through";
@@ -98,7 +98,7 @@ function noticeToday(person: PersonRow, now: Date): boolean {
 export async function sendFollowThrough(person: PersonRow, now = new Date()): Promise<FollowThroughResult> {
   if (!followThroughOn(person)) return "off";
   if (!isAdultRole(person.role) || !isAdultBand(audienceBand(person))) return "not_adult";
-  if (getSettingValueForPerson(person.id, UNPROMPTED_DIAL_KEY) === "off") return "off";
+  if (unpromptedLevelOf(person.id) === "off") return "off";
   if (quietHours(person, now).active) return "quiet_hours";
   if (noticeToday(person, now)) return "already_today";
   if (chattedToday(person, now)) return "chatted_today";

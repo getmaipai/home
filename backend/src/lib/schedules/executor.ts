@@ -15,6 +15,7 @@ import type { EffectivePermission } from "@/lib/house/access";
 import type { HouseEntity, HouseRegistryResult } from "@/lib/house/registry";
 import { checkTargets, instancesOf, isUnknownReason, loadScheduleRegistry, scheduleActor } from "./guard";
 import { trigger } from "@/lib/notifications";
+import { proactivePaused } from "@/lib/proactivePause";
 import { modelAllowsBackgroundTurns } from "./backgroundTurns";
 import type { RunTurnNextOpts, TurnImmediateResult } from "@/lib/turnMachine/turnNext";
 import type { Surface } from "@/lib/turnShared";
@@ -160,6 +161,11 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
 
   const person = db.select().from(people).where(eq(people.id, row.person)).get();
   if (!person || person.deletedAt !== null || !person.enabled) { pauseTask(row.id, "grant_revoked", now); await tellFailed(row, now); return; }
+  // Pause all: the next run is already queued, so this one is only skipped. "Run now" was asked for and still runs. A one-time message has no later run, so it is told.
+  if ((JSON.parse(job.inputs) as { asked?: unknown }).asked !== true && proactivePaused(person.id)) {
+    if (once) { markFailed(row.id, now); await tellFailed(row, now); }
+    return;
+  }
   const what = JSON.parse(row.what) as { text: string };
   if (capReached(person.id)) { if (once) markFailed(row.id, now); await tellFailed(row, now); throw new Error(UNATTENDED_LIMIT_LINE); }
 

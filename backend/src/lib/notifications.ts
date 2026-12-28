@@ -55,7 +55,7 @@ import type { Result } from "@/lib/result";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { notificationCompanionFor, notificationSenderById } from "@/lib/notificationCompanion";
 import { unpromptedAllowed, type UnpromptedKind } from "@/lib/unpromptedDial";
-import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
+import { unpromptedLevelOf } from "@/lib/proactivePause";
 import { sendClosedPush, pruneClosedPushDevices } from "@/lib/closedBrowserPush";
 import { closedPushNeeded } from "@/lib/closedPushNeeded";
 
@@ -235,15 +235,13 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
   for (const recipient of recipients) {
     const dialKind: UnpromptedKind | null = type.id.startsWith("safety.") || type.id.endsWith("_alarm") || type.id === "house.care_sensor"
       ? null
-      : ["remind.due", "alarm.due", "timer.done"].includes(type.id) ? "requested"
+      : ["remind.due", "alarm.due", "timer.done", "task.failed"].includes(type.id) ? "requested"
       : type.id === "robot.offer_missed" ? "suggestion"
       : type.id.startsWith("memory.") || type.householdVoice ? "update"
       : type.audience === "person" && type.level === "passive" ? "update"
       : null;
     if (dialKind) {
-      const raw = getSettingValueForPerson(recipient.id, UNPROMPTED_DIAL_KEY);
-      const dial = raw === "off" || raw === "quiet" || raw === "normal" || raw === "chatty" ? raw : "normal";
-      if (!unpromptedAllowed(dial, dialKind)) continue;
+      if (!unpromptedAllowed(unpromptedLevelOf(recipient.id), dialKind)) continue;
     }
     // HOME-02: a household notice speaks as the household (its family name when one is set), never as one person's companion.
     const named = type.householdVoice ? householdVoiceName() : assistantNameFor(recipient.id);

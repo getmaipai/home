@@ -8,6 +8,7 @@ import { morningNoteRuns, people } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { quietHours, trigger } from "@/lib/notifications";
+import { proactivePaused } from "@/lib/proactivePause";
 import { teenBriefOn } from "@/lib/settings";
 import { defaultZone, wallClock } from "@/lib/schedules/store";
 import type { PersonRow } from "@/types";
@@ -22,7 +23,7 @@ const TEEN_BRIEF_TIME = "07:00";
 export function teenBriefChecks(deps: TeenBriefDeps = {}): ProactiveCheck[] {
   const rows = db.select().from(people).where(isNull(people.deletedAt)).all() as PersonRow[];
   return rows
-    .filter((person) => person.enabled && audienceBand(person) === "teen" && teenBriefOn(person.id))
+    .filter((person) => person.enabled && audienceBand(person) === "teen" && teenBriefOn(person.id) && !proactivePaused(person.id))
     .map((person) => ({
       id: `teen-brief:${person.id}`,
       personId: person.id,
@@ -30,7 +31,7 @@ export function teenBriefChecks(deps: TeenBriefDeps = {}): ProactiveCheck[] {
       everyMs: 60_000,
       async run(): Promise<void> {
         // Asked again at run time: a guardian who turned it off a minute ago stops today's note.
-        if (!teenBriefOn(person.id)) return;
+        if (!teenBriefOn(person.id) || proactivePaused(person.id)) return;
         const clock = wallClock((deps.now ?? (() => new Date()))(), (deps.zone ?? defaultZone)(person.id));
         if (clock.time < TEEN_BRIEF_TIME) return;
         // Inside the household's or the teen's quiet hours, or a guardian's quiet time (HOME-05, folded into quietHours): wait, and try again later.

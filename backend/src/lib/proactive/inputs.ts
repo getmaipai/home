@@ -1,5 +1,6 @@
 // PROACT-02: gather what `decide` needs from the pieces Home already has (presence, attention, calls, media, quiet
 // hours, the dials and the hourly budget). Nothing is copied: every field is read from its existing owner.
+import { unpromptedLevelOf } from "@/lib/proactivePause";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { deviceStates, devices, people } from "@/db/schema";
@@ -56,7 +57,7 @@ export function settingsInputFor(deviceId: string, owner: PersonRow, nowMs: numb
   void nowMs;
   return {
     enabled: getHouseholdSettingValue("robot.initiative.enabled") !== false,
-    dial: (getSettingValueForPerson(owner.id, "unprompted.dial") as UnpromptedLevel | undefined) ?? "normal",
+    dial: unpromptedLevelOf(owner.id),
     mayAddress,
     speak: typeof speak === "string" && SPEAK_MODES.includes(speak) ? (speak as SpeakMode) : minor ? "safety_only" : "safety_and_timely",
     wake: typeof wake === "string" && WAKE_MODES.includes(wake) ? (wake as WakeMode) : minor ? "safety_only" : "safety_and_timely",

@@ -152,7 +152,7 @@ export function runTurnScheduleNow(personId: string, taskId: string, now: Date =
   const row = ownRow(personId, taskId);
   if (!row) return { ok: false, reason: "not_allowed", text: "There is no scheduled task like that. Refresh the list and try again." };
   clearPendingFires(taskId);
-  db.insert(scheduledJobs).values({ id: newJobId(), kind: "core", packageId: "core", job: HUB_FIRE_JOB, personId, inputs: JSON.stringify({ taskId }), when: now.toISOString(), recurring: false, nextRunAt: now.toISOString(), status: "pending", createdAt: now.toISOString() }).run();
+  db.insert(scheduledJobs).values({ id: newJobId(), kind: "core", packageId: "core", job: HUB_FIRE_JOB, personId, inputs: JSON.stringify({ taskId, asked: true }), when: now.toISOString(), recurring: false, nextRunAt: now.toISOString(), status: "pending", createdAt: now.toISOString() }).run();
   return { ok: true, task: viewOf(row, now) };
 }
 
