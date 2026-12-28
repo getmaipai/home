@@ -31,7 +31,7 @@ import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
-import { rememberSentFiles, sentFor, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
+import { rememberSentFiles, sentFor, storedAttachments, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord } from "./codeTranscript";
@@ -142,7 +142,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
     if (m.role === "system") { if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
     if (m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
-    if (m.role === "user") { out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") }] }); return; }
+    if (m.role === "user") { const attachments = storedAttachments(m.id, m.parts); out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") }], ...(attachments.length ? { attachments } : {}) }); return; }
     type Content = Exclude<ThreadMessageLike["content"], string> extends readonly (infer P)[] ? P[] : never;
     let content: Content = [];
     // Decision 22: a companion's side answer or picture is its own turn in the thread; the agent's parts around it stay the agent's.

@@ -64,6 +64,8 @@ export type CodePartAuthor = { kind: "companion"; id: string };
 export type CodePart =
   | { type: "text"; text: string; author?: CodePartAuthor }
   /** Decision 22: a picture the companion made in this thread. Nothing enters the project until the person presses "Add to project". */
+  /** What the person sent with a message: a name (and where the file went), never picture bytes. */
+  | { type: "attachment"; kind: "image" | "file"; name: string; mime?: string; bytes?: number; path?: string; sent_to: string | null }
   | { type: "image"; src: string; alt: string; author?: CodePartAuthor; action?: "add_to_project" }
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "compaction"; label: string; text: string; keep_from_seq: number }

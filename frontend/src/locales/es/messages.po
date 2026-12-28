@@ -4746,7 +4746,7 @@ msgid "An earlier choice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:204
+#: src/apps/code/codeTranscript.ts:207
 msgid "An earlier run on this session may still be going, and Home could not end it yet. Wait a minute, then send your message again. If it keeps happening, ask an admin to check the engine in Settings."
 msgstr ""
 
@@ -4889,7 +4889,7 @@ msgid "setting.engines.stack.where.option_label.another_computer"
 msgstr "Otra computadora"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:207
+#: src/apps/code/codeTranscript.ts:210
 msgid "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, AI and media, Coding, then send your message again."
 msgstr ""
 
@@ -5532,7 +5532,7 @@ msgid "Asks before each command"
 msgstr "Pregunta antes de cada comando"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:264
+#: src/apps/code/codeTranscript.ts:267
 #: src/shell/composer/composerPick.ts:70
 msgid "Asks before edits or commands."
 msgstr "Pregunta antes de editar o ejecutar."
@@ -14609,7 +14609,7 @@ msgid "Edit skill"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:265
+#: src/apps/code/codeTranscript.ts:268
 msgid "Edits and runs commands alone."
 msgstr "Edita y ejecuta comandos solo."
 
@@ -15759,12 +15759,12 @@ msgid "setting.music.album_art_online.label"
 msgstr "Obtener portadas de álbumes de Cover Art Archive"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:255
+#: src/apps/code/codeTranscript.ts:258
 msgid "Fetched {n} pages"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:254
+#: src/apps/code/codeTranscript.ts:257
 msgid "Fetched 1 page"
 msgstr ""
 
@@ -18718,7 +18718,7 @@ msgid "Home could not open this message just now. Try again in a minute."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:210
+#: src/apps/code/codeTranscript.ts:213
 msgid "Home could not reach the AI engine. Check that it is running, then send your message again."
 msgstr ""
 
@@ -25461,7 +25461,7 @@ msgid "Measures first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:267
+#: src/apps/code/codeTranscript.ts:270
 msgid "Measures, fixes, then proves."
 msgstr "Mide, corrige y comprueba."
 
@@ -32151,7 +32151,7 @@ msgid "Plans only"
 msgstr "Solo planifica"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:268
+#: src/apps/code/codeTranscript.ts:271
 msgid "Plans only. Changes nothing."
 msgstr "Solo planifica. No cambia nada."
 
@@ -33233,12 +33233,12 @@ msgid "Ran {command}"
 msgstr "Ejecutó {command}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:249
+#: src/apps/code/codeTranscript.ts:252
 msgid "Ran {n} commands"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:248
+#: src/apps/code/codeTranscript.ts:251
 msgid "Ran 1 command"
 msgstr ""
 
@@ -33283,7 +33283,7 @@ msgid "setting.robot.quick_reaction.label"
 msgstr "Reaccionar en voz alta antes de responder"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:240
+#: src/apps/code/codeTranscript.ts:243
 msgid "Read {n} files"
 msgstr ""
 
@@ -33298,7 +33298,7 @@ msgid "Read {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:239
+#: src/apps/code/codeTranscript.ts:242
 msgid "Read 1 file"
 msgstr ""
 
@@ -35561,7 +35561,7 @@ msgstr "Se ejecuta en"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:361
-#: src/apps/code/codeTranscript.ts:274
+#: src/apps/code/codeTranscript.ts:277
 msgid "Runs in {where}"
 msgstr ""
 
@@ -36626,7 +36626,7 @@ msgid "Search your songs"
 msgstr "Buscar tus canciones"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:243
+#: src/apps/code/codeTranscript.ts:246
 msgid "Searched {n} times"
 msgstr ""
 
@@ -36636,7 +36636,7 @@ msgid "Searched {pattern}: {matches} matches"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:242
+#: src/apps/code/codeTranscript.ts:245
 msgid "Searched once"
 msgstr ""
 
@@ -42211,7 +42211,7 @@ msgid "The agent stopped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:214
+#: src/apps/code/codeTranscript.ts:217
 msgid "The agent stopped because of a problem on this computer. Send your message again, or ask an admin to check Settings, AI and media, Coding."
 msgstr ""
 
@@ -42248,6 +42248,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:85
 msgid "The agent wants to write to a file in its workspace."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:202
+msgid "The agent went quiet for too long, so Home stopped it. Nothing is running. Send a message to carry on."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -42459,12 +42464,12 @@ msgid "setting.integrations.microsoft_client_secret.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:203
+#: src/apps/code/codeTranscript.ts:206
 msgid "The coding agent is not the version Home expects, so nothing ran. Ask an admin to update the engine in Settings, then send your message again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:209
+#: src/apps/code/codeTranscript.ts:212
 msgid "The coding agent quit unexpectedly. Send your message again."
 msgstr ""
 
@@ -42479,7 +42484,7 @@ msgid "The coding chats did not load. Try again in a moment."
 msgstr "Los chats de programación no se cargaron. Inténtalo de nuevo en un momento."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:205
+#: src/apps/code/codeTranscript.ts:208
 msgid "The coding engine is too old for this. Ask an admin to update it in Settings, then send your message again."
 msgstr ""
 
@@ -42489,7 +42494,7 @@ msgid "failure.coding.offline"
 msgstr "El motor de programación no responde. Pregunta a un administrador."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:211
+#: src/apps/code/codeTranscript.ts:214
 msgid "The coding model is not loaded. Give it a minute to start, then send your message again."
 msgstr ""
 
@@ -43552,12 +43557,12 @@ msgid "The same seed with the same words makes a very similar song."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:208
+#: src/apps/code/codeTranscript.ts:211
 msgid "The sandbox could not reach the coding gateway. Ask an admin to check Settings, AI and media, Coding, then send your message again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:206
+#: src/apps/code/codeTranscript.ts:209
 msgid "The sandbox is not ready yet. Wait a minute, then send your message again."
 msgstr ""
 
@@ -43593,7 +43598,7 @@ msgid "The session was not deleted. Try again."
 msgstr "No se eliminó la sesión. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:202
+#: src/apps/code/codeTranscript.ts:205
 msgid "The session's work folder is full, so the agent could not save its work. Free up room on this computer or delete files from the session, then send your message again."
 msgstr ""
 
@@ -44648,8 +44653,18 @@ msgid "This session has no sandbox running yet. Send it a message, then open the
 msgstr "Esta sesión aún no tiene un entorno aislado en marcha. Envíale un mensaje y abre la terminal de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:212
+#: src/apps/code/codeTranscript.ts:215
 msgid "This session ran out of its budget. Start a new session to carry on."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:203
+msgid "This session reached its time limit, so its agent was stopped. Your files are kept. Send your message again to start it, or ask an admin to raise the limit in Settings, Coding."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:204
+msgid "This session sat unused for a while, so its agent was stopped. Your files are kept. Send your message again to start it."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -44892,7 +44907,7 @@ msgid "failure.tool.timed_out.verb"
 msgstr "excedió el tiempo de espera"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:292
+#: src/apps/code/codeTranscript.ts:295
 msgid "Timed out, nobody answered"
 msgstr "Se acabó el tiempo, nadie respondió"
 
@@ -46866,12 +46881,12 @@ msgid "Used"
 msgstr "Usado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:246
+#: src/apps/code/codeTranscript.ts:249
 msgid "Used {n} helpers"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:245
+#: src/apps/code/codeTranscript.ts:248
 msgid "Used 1 helper"
 msgstr ""
 
@@ -47531,7 +47546,7 @@ msgid "waiting for {price}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:294
+#: src/apps/code/codeTranscript.ts:297
 msgid "Waiting for a free slot"
 msgstr "Esperando un lugar libre"
 
@@ -49274,7 +49289,7 @@ msgid "Works alone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:266
+#: src/apps/code/codeTranscript.ts:269
 msgid "Works alone, stops on failures."
 msgstr "Trabaja solo, se detiene si falla."
 
@@ -49459,7 +49474,7 @@ msgid "Wrong fact"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:252
+#: src/apps/code/codeTranscript.ts:255
 msgid "Wrote {n} files"
 msgstr ""
 
@@ -49469,7 +49484,7 @@ msgid "Wrote {path}"
 msgstr "Escribió {path}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:251
+#: src/apps/code/codeTranscript.ts:254
 msgid "Wrote 1 file"
 msgstr ""
 
@@ -50093,7 +50108,7 @@ msgid "Your chats, people, and memories stay on your computers. Home goes online
 msgstr "Tus chats, personas y recuerdos se quedan en tus ordenadores. Home sale a internet solo para descargas, actualizaciones y búsquedas que pides."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:213
+#: src/apps/code/codeTranscript.ts:216
 msgid "Your coding access changed, so this stopped. Ask an admin to check your Coding access in Settings."
 msgstr ""
 

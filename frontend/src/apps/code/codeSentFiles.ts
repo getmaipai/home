@@ -1,6 +1,13 @@
-// S12: a picture sent with a message shows in that message. The hub keeps only the message text, so the browser remembers what it sent
-// (by session and text) for as long as the page lives and puts the picture back on the matching user row.
+// S12: what was sent with a message shows on it. The transcript keeps each attachment's name (never picture bytes), so a reload shows tiles;
+// for as long as the page lives the browser also remembers the pictures it sent (by session and text) and puts the thumbnail back.
 import type { CompleteAttachment, ThreadMessageLike } from "@assistant-ui/react";
+import type { CodePart } from "./codeApi";
+
+export function storedAttachments(messageId: string, parts: readonly CodePart[]): CompleteAttachment[] {
+  return parts.flatMap((p, n): CompleteAttachment[] => p.type === "attachment"
+    ? [{ id: `${messageId}:kept:${n}`, type: p.kind === "image" ? "image" : "document", name: p.name, ...(p.mime ? { contentType: p.mime } : {}), status: { type: "complete" }, content: [] }]
+    : []);
+}
 
 export interface SentFile { name: string; contentType: string; src: string }
 export interface Sent { text: string; files: readonly SentFile[] }
@@ -37,7 +44,7 @@ export function withSentFiles(sent: readonly Sent[], rows: ThreadMessageLike[]):
       const row = out[i]!;
       if (taken.has(i) || row.role !== "user" || textOf(row) !== entry.text) continue;
       taken.add(i);
-      out[i] = { ...row, attachments: entry.files.map((f, n): CompleteAttachment => ({ id: `${row.id ?? i}:sent:${n}`, type: "image", name: f.name, contentType: f.contentType, status: { type: "complete" }, content: [{ type: "image", image: f.src }] })) };
+      out[i] = { ...row, attachments: [...(row.attachments ?? []).filter((a) => !entry.files.some((f) => f.name === a.name)), ...entry.files.map((f, n): CompleteAttachment => ({ id: `${row.id ?? i}:sent:${n}`, type: "image", name: f.name, contentType: f.contentType, status: { type: "complete" }, content: [{ type: "image", image: f.src }] }))] };
       break;
     }
   }
