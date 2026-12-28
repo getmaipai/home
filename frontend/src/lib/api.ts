@@ -1439,7 +1439,7 @@ export const api = {
   answerTask: (id: string, answer: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ answer }) }),
   errandOutcome: (id: string, outcome: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/outcome`, { method: "POST", body: JSON.stringify({ outcome }) }),
   errandAction: (id: string, action: "pause" | "resume" | "cancel") => request<Errand>(`/api/errands/${encodeURIComponent(id)}/${action}`, { method: "POST" }),
-  calendarEvents: (from: string, days: number) => request<{ connected: boolean; more: boolean; events: CalendarScreenEvent[] }>(`/api/calendar/events?from=${encodeURIComponent(from)}&days=${days}`),
+  calendarEvents: (from: string, days: number) => request<{ connected: boolean; reconnect: boolean; more: boolean; events: CalendarScreenEvent[] }>(`/api/calendar/events?from=${encodeURIComponent(from)}&days=${days}`),
   moneyBudgets: () => request<MoneyBudget[]>("/api/money/budgets"),
   addMoneyBudget: (body: { category: string; amount: number }) => request<MoneyBudget>("/api/money/budgets", { method: "POST", body: JSON.stringify(body) }),
   saveMoneyBudget: ({ id, ...body }: { id: string; category: string; amount: number }) => request<MoneyBudget>(`/api/money/budgets/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
