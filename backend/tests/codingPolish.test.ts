@@ -10,6 +10,9 @@ import { __resetCodingWindowCacheForTests, sessionContext } from "@/lib/codingCo
 import { uploadToWorkspace, UPLOAD_MAX_BYTES } from "@/lib/codingUpload";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import type { StackClient } from "@/lib/stack/client";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { codingSessions } from "@/db/schema";
 import { input, owner, startRig } from "./codingRig";
 
 let base = ""; let rig: ReturnType<typeof startRig>;
@@ -71,6 +74,18 @@ describe("context", () => {
       expect((await sessionContext(a, s.id)).model_name).toBeNull();
       __resetCodingWindowCacheForTests(); __setStackClientForTests({ roles: async () => ({ roles: [{ id: "coding", context_length: 32768, model: null, choice: { model: "part-c" } }] }) } as unknown as StackClient);
       expect((await sessionContext(a, s.id)).model_name).toBe("part-c");
+    } finally { __setStackClientForTests(null); }
+  });
+  test("a Claude Code or Codex session shows no local window and no local model name, so no percentage is made up", async () => {
+    const a = owner(); const s = createCodingSession(a, input());
+    __setStackClientForTests({ roles: async () => ({ roles: [{ id: "coding", context_per_slot: 32768, model: { id: "part-a" }, models: [] }] }) } as unknown as StackClient);
+    try {
+      for (const worker of ["claude-code", "codex"] as const) {
+        db.update(codingSessions).set({ worker }).where(eq(codingSessions.id, s.id)).run();
+        expect(await sessionContext(a, s.id)).toMatchObject({ window_tokens: null, model_name: null });
+      }
+      db.update(codingSessions).set({ worker: null }).where(eq(codingSessions.id, s.id)).run();
+      expect(await sessionContext(a, s.id)).toMatchObject({ window_tokens: 32768, model_name: "part-a" });
     } finally { __setStackClientForTests(null); }
   });
   test("a usage part is stored but is not text a person reads", () => {
