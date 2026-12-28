@@ -290,6 +290,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/CapabilityTable.tsx` | capabilityWords, CapabilityTable |
 | `frontend/src/apps/settings/ClipRecorder.tsx` | ClipRecorder |
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
+| `frontend/src/apps/settings/CodingAgentsLine.tsx` | CodingAgentsLine |
 | `frontend/src/apps/settings/CodingComputers.tsx` | CodingComputers |
 | `frontend/src/apps/settings/CodingNetworkLine.tsx` | CodingNetworkLine |
 | `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingSetup, CodingKeysSettings |
