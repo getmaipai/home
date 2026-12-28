@@ -1022,7 +1022,8 @@ export function trashCodingSessionNow(person: Pick<PersonRow, "id">, sessionId: 
 export function destroySandboxForPurge(sessionId: string): Promise<boolean> {
   return (async () => {
     // The engine's snapshots are whole copies of the workspace kept outside it, so removing the machine and the folder leaves them behind.
-    try { await runtime?.sandbox.deleteSnapshots?.(sessionId); }
+    // Awaited only when there is one: an await on nothing would put the machine's destroy after the caller has already removed the records.
+    try { if (runtime?.sandbox.deleteSnapshots) await runtime.sandbox.deleteSnapshots(sessionId); }
     catch (error) { appendLogLine(`coding snapshots_not_deleted session=${sessionId} error=${error instanceof Error ? error.name : "unknown"}`); }
     try { await destroyOrOwe(runtime?.sandbox, sessionId); return true; } catch (error) {
       appendLogLine(`coding sandbox_purge_destroy_failed session=${sessionId} error=${error instanceof Error ? error.message : "unknown"}`);
