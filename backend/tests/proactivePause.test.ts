@@ -60,9 +60,9 @@ describe("pause all", () => {
     expect(morningNoteChecks(marked).map((check) => check.personId)).toContain(people.owner.id);
     set("proactive.paused", true);
     expect(morningNoteChecks(marked).map((check) => check.personId)).not.toContain(people.owner.id);
-    await trigger("remind.due", { task: "Call Nadia" }, { personId: people.owner.id });
+    await trigger("alarm.due", { task: "Call Nadia" }, { personId: people.owner.id });
     await trigger("task.finished", {}, { personId: people.owner.id });
-    expect(sent("remind.due")).toBe(1);
+    expect(sent("alarm.due")).toBe(1);
     expect(sent("task.finished")).toBe(0);
   });
 });
