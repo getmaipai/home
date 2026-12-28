@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
 import { createCodingSession } from "@/lib/codingSessions";
-import { createPiAgent } from "@/lib/codingPi";
+import { CODE_AGENT_MANIFEST, createPiAgent } from "@/lib/codingPi";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { forkFromMessage, rewindToMessage, undoRewind } from "@/lib/codingRewind";
@@ -25,6 +25,7 @@ function recordingSandbox(rounds: Round[]): ExecSandbox {
     snapshot: async () => ({ id: "snap-1", files: 0 }), restoreCheckpoint: async () => undefined,
     exec: (i: ExecInput) => {
       if (i.argv[0] === "sh" && i.argv[3] === "pi") { rounds.push({ sessionId: i.sessionId, message: String(i.argv[4]), historyDir: i.env?.PI_SESSION_DIR ?? "", continued: i.env?.PI_CONTINUE ?? "" }); return play([{ stream: "stdout", text: `${JSON.stringify({ type: "message_end", message: { role: "assistant", content: [{ type: "text", text: "ok" }] } })}\n` }, { exit: 0 }]); }
+      if (i.argv[0] === "pi" && i.argv[1] === "--version") return play([{ stream: "stdout", text: `${CODE_AGENT_MANIFEST.pi}\n` }, { exit: 0 }]); // the worker refuses an unverified Pi build
       return play([{ exit: 0 }]);
     },
   };
