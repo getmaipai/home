@@ -4,7 +4,7 @@
 //   - one level: a child never starts children (depth limit 1);
 //   - at most `coding.max_children_per_session` live children per session (default 4);
 //   - an outside agent (Claude Code, Codex, the Claude API worker) never starts another outside agent: the Home tool it is offered starts a LOCAL helper only;
-//   - the Home tool is offered to Codex and Claude Code through MCP passthrough only, never to Pi (the local coder and the Claude API worker run on Pi, which has no MCP);
+//   - the Home tool is offered to Codex and Claude Code through MCP passthrough; Pi has no MCP, so the local coder gets the code agent's own start_local_helper tool instead (lib/codingPi.ts);
 //   - a minor never starts an outside child (createCodingSession's own check).
 // The wire, the approval bridge and the turn host read the link through lib/codingChildLinks.ts. Rule 6a: log lines here carry ids and counts, never a brief or a title.
 import { and, eq, isNull } from "drizzle-orm";
@@ -12,6 +12,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { codingProjects, codingSessions } from "@/db/schema";
 import { CodingSessionError, createCodingSession, getCodingSession, getSessionRow, markSessionDeleted, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
+import { isSessionTainted, markSessionTainted } from "@/lib/codingBridge";
 import { childAggregates, childIdsOf } from "@/lib/codingChildLinks";
 import { createWorktree, removeWorktreeFor, type WorktreeWire } from "@/lib/codingProjects";
 import { submitTurn } from "@/lib/codingTurns";
@@ -79,6 +80,7 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
     try { worktree = await createWorktree(person, project.id, { session_id: child.id, name: `helper-${(body.title ?? body.brief).replace(/\s+/g, " ").slice(0, 32).trim() || child.id.slice(-6)}` }); }
     catch (e) { worktreeError = e instanceof CodingSessionError ? e.message : "The helper's own worktree could not be made."; appendLogLine(`coding child_worktree_failed session=${child.id}`); }
   }
+  if (isSessionTainted(parent.id)) markSessionTainted(child.id); // a brief written after reading outside content carries that with it
   try {
     const turn = submitTurn(person, child.id, body.brief);
     appendLogLine(`coding child_spawned parent=${parent.id} child=${child.id} via=${opts.via ?? "person"}`);

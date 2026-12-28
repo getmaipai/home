@@ -24,8 +24,8 @@ import type { Tier } from "@/lib/tiers";
 import { mapLocalCompaction, observeLocal } from "@/lib/codingLocalContext";
 import { beat, idleWatched } from "@/lib/codingLocalWatch";
 import { isLocalCompactRequest, LOCAL_COMPACT_COMMAND, markLocalCoder, withLocalCompact } from "@/lib/codingLocalCompact";
-import { spawnChild, SpawnChildInput } from "@/lib/codingChildren";
 import { isOutsideAgentAudience } from "@/lib/audience";
+import { HELPER_TOOL } from "@/lib/codingLocalChildren";
 import { z } from "zod";
 
 export const MAX_ARG_CHARS = 100_000;
@@ -123,8 +123,11 @@ export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: Agen
   return { events: [] };
 }
 
-function parsePiHelper(raw: unknown): PiHelper | undefined {
-  const parsed = PiHelperRequest.safeParse(raw);
+/** The request is the result of that one tool: nothing a command prints or the model writes can stand in for it. */
+function parsePiHelper(raw: any): PiHelper | undefined {
+  if (raw?.type !== "tool_execution_end" || raw.toolName !== HELPER_TOOL || raw.isError) return undefined;
+  let body: unknown; try { body = JSON.parse(resultText(raw.result)); } catch { return undefined; }
+  const parsed = PiHelperRequest.safeParse(body);
   return parsed.success ? parsed.data : undefined;
 }
 
@@ -199,30 +202,35 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       for (let pass = 0; pass <= maxAsks + 1; pass++) {
         row.mode = currentRoundMode(row.id, row.mode) as typeof row.mode; // R15: a mode switch applies from this round
         if (row.mode !== allowedFor) { ({ allowWrites, allowCommands } = await roundAllowances(host, row.mode)); allowedFor = row.mode; if (input.signal.aborted) return {}; } // asked once per mode, again only when the mode changed
-        const tools = piTools(row.mode);
+        // Offered only where Home would start one: the local coder's own hub session, not a helper's, never in plan mode, adults who are not guests.
+        const helperOk = row.mode !== "plan" && (row.worker ?? "local") === "local" && !row.parentSessionId && !row.computerFolder && isOutsideAgentAudience(person);
+        const tools = [...piTools(row.mode), ...(helperOk ? [HELPER_TOOL] : [])];
         const approval = localApprovalJson({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
-        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; let helper: PiHelper | undefined; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
+        let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; const helpers: PiHelper[] = []; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
         for await (const chunk of runRound({ sessionId: row.id, argv, cwd: "/workspace", env, signal: input.signal, message, continued })) {
           if ("exit" in chunk) { exit = chunk.exit; continue; }
           beat(host); // any output at all means the agent is alive (lib/codingLocalWatch.ts)
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
           while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; if (!full) full = fullFolderInLine(line); let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
-            observeLocal(row.id, raw); helper ??= parsePiHelper(raw); const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
+            observeLocal(row.id, raw); { const asked = parsePiHelper(raw); if (asked) helpers.push(asked); } const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
-        if (buffer.trim()) { try { const raw = JSON.parse(buffer); helper ??= parsePiHelper(raw); const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
+        if (buffer.trim()) { try { const raw = JSON.parse(buffer); { const asked = parsePiHelper(raw); if (asked) helpers.push(asked); } const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
         if (input.signal.aborted) return {};
-        if (helper && row.mode !== "plan" && (row.worker === "local" || row.worker == null) && person && isOutsideAgentAudience(person)) {
-          const requested = SpawnChildInput.safeParse({ worker: "local", brief: helper.brief, ...(helper.title ? { title: helper.title } : {}) });
-          if (requested.success && host.helper) {
-            const answer = await host.helper({ brief: requested.data.brief, ...(requested.data.title ? { title: requested.data.title } : {}) });
-            continued = true;
-            message = answer ? JSON.stringify({ child_session_id: answer.child_session_id, state: answer.state }) : JSON.stringify({ state: "denied" });
-            continue;
+        if (helpers.length && helperOk && host.helper && !close) {
+          const answers: object[] = [];
+          for (const helper of helpers) {
+            if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
+            const answer = await host.helper({ brief: helper.brief, ...(helper.title ? { title: helper.title } : {}) });
+            if (input.signal.aborted) return {};
+            answers.push(answer ? { child_session_id: answer.child_session_id, state: answer.state } : { state: "not_started" });
           }
+          continued = true;
+          message = `Home answered your helper request: ${JSON.stringify(answers)}. A helper works in its own session and its answer does not come back here. Do not ask again for one that was not started. Carry on.`;
+          continue;
         }
         if (blocked && row.mode !== "plan" && !close) {
           if (++asks > maxAsks) throw new CodingTurnError("agent_exit");

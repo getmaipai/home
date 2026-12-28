@@ -10,6 +10,7 @@ import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { codingWorkspace } from "@/lib/codingShare";
 import { spawnChild } from "@/lib/codingChildren";
+import { HELPER_TOOL, stopLocalChildren } from "@/lib/codingLocalChildren";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { codingQueuedMessages, codingSessions, people } from "@/db/schema";
@@ -487,10 +488,18 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       permit: async (request) => { if (abandoned || !sessionRowExists(turn.sessionId)) return "deny"; quiet.touch(); try { return await inner.permit(request); } finally { quiet.touch(); sessionActive(turn.sessionId); } },
       helper: async (request) => {
         if (abandoned || !sessionRowExists(turn.sessionId)) return null;
-        const row = getSessionRow(turn.personId, turn.sessionId);
-        const person = db.select().from(people).where(eq(people.id, turn.personId)).get() as PersonRow | undefined;
-        if (!row || row.worker !== "local" || row.mode === "plan" || !person || !isOutsideAgentAudience(person)) return null;
-        quiet.touch(); sessionActive(turn.sessionId);
+        // Read again after the card is answered: the mode or the person may have changed while it waited.
+        const eligible = () => {
+          const row = getSessionRow(turn.personId, turn.sessionId);
+          const person = db.select().from(people).where(eq(people.id, turn.personId)).get() as PersonRow | undefined;
+          return row && (row.worker ?? "local") === "local" && !row.parentSessionId && !row.computerFolder && row.mode !== "plan" && person && isOutsideAgentAudience(person) ? { row, person } : null;
+        };
+        if (!eligible()) return null;
+        // The same gate as any command: ask mode shows a card, a refusal starts nothing.
+        if (await host.permit({ effect: "command", detail: { command: `${HELPER_TOOL} ${JSON.stringify(request.brief)}` } }) !== "allow") return null;
+        const now = eligible();
+        if (!now || abandoned || turn.abort.signal.aborted) return null;
+        const { row, person } = now;
         try {
           const made = await spawnChild(person, row.id, { worker: "local", brief: request.brief, ...(request.title ? { title: request.title } : {}) }, { via: "agent" });
           return { child_session_id: made.child.id, state: made.child.state };
@@ -863,6 +872,7 @@ export function stopCodingSession(person: Pick<PersonRow, "id">, sessionId: stri
   denyPendingFor(sessionId);
   revokeSessionKeys(sessionId);
   updateSession(sessionId, { state: "idle" });
+  stopLocalChildren(person, sessionId, stopCodingSession); // R9: the parent's local helpers end with it
   refreshHouseholdQueue();
   return true;
 }

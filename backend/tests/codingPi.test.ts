@@ -144,7 +144,7 @@ describe("Pi approval rounds", () => {
   }, 40_000);
 });
 
-async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args: unknown }[]) {
+async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args: unknown }[], helper?: (request: { brief: string; title?: string }) => Promise<{ child_session_id: string; state: string }>) {
   const root = mkdtempSync(join(tmpdir(), "maipai-pi-tools-"));
   const workspace = join(root, "workspace");
   const { mkdirSync, writeFileSync } = await import("node:fs");
@@ -183,7 +183,7 @@ async function runRealPi(mode: "ask" | "auto_edit", calls: { name: string; args:
   const session = createCodingSession(owner(), input({ mode, confirm: "allow" }));
   const emitted: any[] = [];
   try {
-    const result = await agent.runTurn({ sessionId: session.id, turnId: "t", tier: "standard", message: "go", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async () => "allow" } });
+    const result = await agent.runTurn({ sessionId: session.id, turnId: "t", tier: "standard", message: "go", signal: new AbortController().signal, host: { emit: (e) => emitted.push(e), permit: async () => "allow", ...(helper ? { helper } : {}) } });
     return { emitted, offered, result, diagnostics, authorized, planted: existsSync(join(workspace, "planted-ran")) };
   } catch (error) { throw new Error(`${error}; ${diagnostics}`); } finally { server.stop(true); rmSync(root, { recursive: true, force: true }); }
 }
@@ -209,6 +209,13 @@ describe("real pinned Pi: what the web page receives", () => {
     expect(authorized).toBe("Bearer only-in-env");
     expect(emitted).toContainEqual(expect.objectContaining({ kind: "command", command: "sleep 20", exit_code: 1 }));
     expect(result.usage!.output_tokens).toBeGreaterThanOrEqual(12);
+  }, 40_000);
+  test("start_local_helper is offered and its real tool event reaches Home", async () => {
+    rig = startRig();
+    const asked: unknown[] = [];
+    const { offered } = await runRealPi("ask", [{ name: "start_local_helper", args: { brief: "Inspect parser" } }], async (request) => { asked.push(request); return { child_session_id: "c1", state: "queued" }; });
+    expect(offered[0]).toContain("start_local_helper");
+    expect(asked).toEqual([{ brief: "Inspect parser" }]);
   }, 40_000);
   test("subagent runs with exactly read, grep and ls and emits its result", async () => {
     rig = startRig();
