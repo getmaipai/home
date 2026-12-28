@@ -4701,7 +4701,7 @@ describe("ChatPage (HANDSFREE-01(a): read typed replies aloud)", () => {
       const firstReply = await view.findByText("Typed reply 1.");
       fireEvent.mouseEnter(firstReply.closest('[data-slot="aui_assistant-message-root"]') as HTMLElement);
       // The quiet Listen under the answer replaced the hover "Read aloud"; while the reply is being read it says "Stop listening".
-      expect(await view.findByRole("button", { name: /^(Listen|Stop listening)$/ })).toBeVisible();
+      expect(await view.findByRole("button", { name: /^(Read aloud|Stop reading)$/ })).toBeVisible();
       await waitFor(() => expect(env.ttsCalls()).toBeGreaterThan(0));
 
       await openHeaderMenu(view);
