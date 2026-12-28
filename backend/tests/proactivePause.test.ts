@@ -54,15 +54,15 @@ describe("pause all", () => {
     expect(db.select().from(scheduledTasks).get()!.state).toBe("failed");
     expect(sent("task.failed")).toBe(1);
   });
-  test("there is no morning note to check, a reminder still arrives, an unasked notice does not", async () => {
+  test("there is no morning note to check, a notice about something asked for still arrives, an unasked notice does not", async () => {
     set("brief.morning.enabled", true);
     const marked = { allowsBackground: () => true };
     expect(morningNoteChecks(marked).map((check) => check.personId)).toContain(people.owner.id);
     set("proactive.paused", true);
     expect(morningNoteChecks(marked).map((check) => check.personId)).not.toContain(people.owner.id);
-    await trigger("alarm.due", { task: "Call Nadia" }, { personId: people.owner.id });
+    await trigger("task.failed", {}, { personId: people.owner.id });
     await trigger("task.finished", {}, { personId: people.owner.id });
-    expect(sent("alarm.due")).toBe(1);
+    expect(sent("task.failed")).toBe(1);
     expect(sent("task.finished")).toBe(0);
   });
 });
