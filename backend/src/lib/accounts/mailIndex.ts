@@ -1,8 +1,9 @@
 /** Private, disposable FTS cache for one person's one IMAP account. */
 import { Database, type SQLQueryBindings } from "bun:sqlite";
-import { chmodSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
+import { makeDir } from "@/lib/classFolders";
 import type { ImapLike, ImapFetchedMessage } from "./imap";
 import { pickTextPart } from "./imap";
 import { HEADER_FIELDS, parseHeaderBlock } from "./mailHeaders";
@@ -19,7 +20,7 @@ const SEARCH_CANDIDATE_LIMIT = MAX_INDEX_ROWS;
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80) || "x";
 export function mailIndexPath(key: MailIndexKey): string { return join(key.dataDir, "mail-index", `${safe(key.personId)}-${safe(key.accountId)}.sqlite`); }
 export function openMailIndex(key: MailIndexKey): MailIndex {
-  const path = mailIndexPath(key); mkdirSync(join(key.dataDir, "mail-index"), { recursive: true, mode: 0o700 });
+  const path = mailIndexPath(key); makeDir(join(key.dataDir, "mail-index"), { recursive: true, mode: 0o700 });
   const db = new Database(path); chmodSync(path, 0o600);
   db.exec("PRAGMA journal_mode=DELETE; CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS mail (uid INTEGER PRIMARY KEY, date TEXT NOT NULL, from_name TEXT NOT NULL, from_address TEXT NOT NULL, subject TEXT NOT NULL, unread INTEGER NOT NULL, text TEXT NOT NULL, message_id TEXT NOT NULL DEFAULT '', body_part TEXT NOT NULL DEFAULT '', body_subtype TEXT NOT NULL DEFAULT '', list_id TEXT NOT NULL DEFAULT '', list_unsubscribe TEXT NOT NULL DEFAULT '', list_unsubscribe_post TEXT NOT NULL DEFAULT '', auth_results TEXT NOT NULL DEFAULT '', list_checked INTEGER NOT NULL DEFAULT 0); CREATE VIRTUAL TABLE IF NOT EXISTS mail_fts USING fts5(from_name, from_address, subject, text, content='mail', content_rowid='uid', tokenize='unicode61 remove_diacritics 2'); CREATE VIRTUAL TABLE IF NOT EXISTS mail_fts_vocab USING fts5vocab(mail_fts,'row'); CREATE TRIGGER IF NOT EXISTS mail_ai AFTER INSERT ON mail BEGIN INSERT INTO mail_fts(rowid,from_name,from_address,subject,text) VALUES(new.uid,new.from_name,new.from_address,new.subject,new.text); END; CREATE TRIGGER IF NOT EXISTS mail_ad AFTER DELETE ON mail BEGIN INSERT INTO mail_fts(mail_fts,rowid,from_name,from_address,subject,text) VALUES('delete',old.uid,old.from_name,old.from_address,old.subject,old.text); END; CREATE TRIGGER IF NOT EXISTS mail_au AFTER UPDATE ON mail BEGIN INSERT INTO mail_fts(mail_fts,rowid,from_name,from_address,subject,text) VALUES('delete',old.uid,old.from_name,old.from_address,old.subject,old.text); INSERT INTO mail_fts(rowid,from_name,from_address,subject,text) VALUES(new.uid,new.from_name,new.from_address,new.subject,new.text); END;");
   const columns = (db.query("PRAGMA table_info(mail)").all() as Array<{ name: string }>).map(c => c.name);
