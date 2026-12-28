@@ -37,16 +37,31 @@ const PRIOR_ROWS: Record<string, Partial<PlacePrior>> = {
   ceiling: { height: "high" }, "ceiling light": { height: "high" }, "ceiling fan": { height: "high" }, shelf: { height: "eye" }, cabinet: { height: "eye" }, fridge: { height: "eye" }, oven: { height: "low" }, sink: { height: "low" }, toilet: { height: "low" }, door: { height: "eye" }, plant: { height: "low" }, "potted plant": { height: "low" }, lamp: { height: "eye" }, clock: { height: "high" }, book: { height: "low" }, laptop: { height: "low", companions: ["desk", "keyboard", "mouse"] }, keyboard: { height: "low", companions: ["computer monitor", "desk"] }, mouse: { height: "low", companions: ["computer monitor", "desk"] }, phone: { height: "low" }, cup: { height: "low" }, bottle: { height: "low" }, microwave: { height: "eye" }, toaster: { height: "low" }, refrigerator: { height: "eye" }, stairs: { height: "floor" }, counter: { height: "low" }, sofa: { height: "low" }, "dining table": { height: "low" }, "tv stand": { height: "low" },
 };
 const priorCache = new Map<string, PlacePrior>();
+const PRIORS_KEY = "_perception.unknown_priors";
+function storedPriors(): Record<string, PlacePrior> {
+  const raw = db.select({ value: settingsValues.value }).from(settingsValues).where(and(eq(settingsValues.scope, "household"), eq(settingsValues.key, PRIORS_KEY))).get()?.value;
+  try { const parsed = JSON.parse(raw ?? "{}"); return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, PlacePrior> : {}; } catch { return {}; }
+}
 export function priorFor(label: string): PlacePrior {
   const key = label.trim().toLowerCase();
   const known = PRIOR_ROWS[key];
   if (known) return { ...EYE, ...known, companions: [...(known.companions ?? [])], avoid: [...(known.avoid ?? [])], rivals: [...(known.rivals ?? [])] };
-  return priorCache.get(key) ?? { ...EYE, companions: [], avoid: [], rivals: [] };
+  const value = priorCache.get(key) ?? storedPriors()[key];
+  if (value) priorCache.set(key, value);
+  return value ?? { ...EYE, companions: [], avoid: [], rivals: [] };
 }
 export function rememberPrior(label: string, prior: Partial<PlacePrior>): void {
+  const key = label.trim().toLowerCase();
   const height = ["floor", "low", "eye", "high"].includes(String(prior.height)) ? prior.height! : "eye";
-  priorCache.set(label.trim().toLowerCase(), { height, companions: (prior.companions ?? []).filter((x) => typeof x === "string").slice(0, 5), avoid: [], rivals: [] });
+  const value = { height, companions: (prior.companions ?? []).filter((x) => typeof x === "string").slice(0, 5), avoid: [], rivals: [] } as PlacePrior;
+  priorCache.set(key, value);
+  const values = { ...storedPriors(), [key]: value };
+  const serialized = JSON.stringify(values), now = new Date().toISOString();
+  db.insert(settingsValues).values({ scope: "household", key: PRIORS_KEY, value: serialized, hlc: "0", source: "home", updatedAt: now }).onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value: serialized, updatedAt: now } }).run();
 }
+
+export function __resetPriorCacheForTests(): void { priorCache.clear(); priorRequests.clear(); }
+export function __priorRequestCountForTests(): number { return priorRequests.size; }
 
 
 const priorRequests = new Map<string, Promise<void>>();
@@ -71,3 +86,6 @@ export function requestUnknownPrior(label: string): void {
   })().finally(() => priorRequests.delete(key));
   priorRequests.set(key, task);
 }
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { settingsValues } from "@/db/schema";
