@@ -20,6 +20,7 @@ import {
   revokeComputer, SHUT_REASON, reportComputer, type Channel, type ShutCode,
 } from "@/lib/codingComputers";
 import { endRunsWithoutAccess } from "@/lib/codingComputerAgent";
+import { folderResult } from "@/lib/codingComputerHistory";
 import { adminComputerView, listOwnAudit } from "@/lib/computerAudit";
 import { AccessError, accessRecord, grantAccess, LEVELS, liveGrants, mayUseComputers, revokeAccess } from "@/lib/computerAccess";
 import { codingSessions } from "@/db/schema";
@@ -261,6 +262,7 @@ codingComputersRoutes.get("/channel",
         // Only a session that runs on this computer, whoever's it is: a frame for any other session is ignored.
         const owner = db.select({ personId: codingSessions.personId, environmentId: codingSessions.environmentId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
         if (owner?.environmentId !== `cenv-${who.computerId}` || !getSessionRow(owner.personId, sessionId)) return;
+        if (frame.t === "folder_result") return folderResult(who.computerId, frame);
         const reply = channel.runs.get(sessionId);
         if (frame.t === "event" && typeof frame.line === "string") reply?.({ t: "event", line: frame.line });
         else if (frame.t === "done" && typeof frame.exit === "number") reply?.({ t: "done", exit: frame.exit });

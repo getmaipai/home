@@ -9,6 +9,8 @@ import { accessFor } from "@/lib/computerAccess";
 import { recordComputerAudit, type AuditKind } from "@/lib/computerAudit";
 import { classDir, dataDir, repoRoot } from "@/lib/paths";
 import { createPiAgent, type PiExec } from "@/lib/codingPi";
+import { afterTurn, beforeTurn } from "@/lib/codingComputerHistory";
+import { newCodingCheckpointId } from "@/lib/id";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { CodingTurnError, type CodingAgent } from "@/lib/codingTurns";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -102,7 +104,12 @@ export function createComputerCodingAgent(sessionKey: (input: { personId: string
   return {
     ...agent,
     /** The same Pi loop as in the sandbox, with this computer's grant deciding every ask: read again for each one, written to the audit, a yes counted only while the person may still work here. */
-    runTurn: (input) => agent.runTurn({ ...input, host: { ...input.host, permit: (request) => decide(input.sessionId, input.signal, request, input.host) } }),
+    runTurn: async (input) => {
+      // The restore point around the turn is taken on the computer; a stopped or failed turn keeps one too.
+      const before = input.signal.aborted ? null : await beforeTurn(input.sessionId);
+      try { return await agent.runTurn({ ...input, host: { ...input.host, permit: (request) => decide(input.sessionId, input.signal, request, input.host) } }); }
+      finally { await afterTurn(input.sessionId, newCodingCheckpointId(), before); }
+    },
     ready: (sessionId) => {
       if (getHouseholdSettingValue("coding.api.enabled") === false) return "A paired computer needs the coding API, which is turned off. Ask an admin to turn it on in Settings, AI and media, Coding.";
       const at = sessionId ? reach(sessionId) : null;

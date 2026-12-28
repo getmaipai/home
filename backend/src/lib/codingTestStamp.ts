@@ -1,6 +1,8 @@
 import { AGENT_COMMAND_TIMEOUT_SECONDS } from "@/lib/codingAgentDefaults";
 import { readWorkspaceFile } from "@/lib/workspaceFs";
 import type { ExecChunk } from "@/lib/codingSandbox";
+import { testCommandFor } from "@/lib/codingTestCommand";
+export { testCommandFor };
 
 export interface TestRun { exit: number; summary: string; command: string }
 /** Runs the project's own test script in the sandbox. Null when the project has none; a run that could not happen reads as exit -1. */
@@ -23,32 +25,6 @@ export async function runProjectTests(
     const countLines = output.split("\n").map((line) => line.trim()).filter((line) => /\d+\s*(pass|passed|fail|failed)/i.test(line));
     return { exit, output, command, summary: summarizeTestOutput(countLines.length > 0 ? countLines.join(" | ") : output) };
   } catch (error) { return { exit: -1, output: "", command, summary: error instanceof Error ? error.message : String(error) }; }
-}
-
-export function testCommandFor(files: Record<string, string>): string[] | null {
-  const raw = files["package.json"];
-  if (typeof raw !== "string") return null;
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-
-  if (parsed === null || typeof parsed !== "object") return null;
-
-  const scripts = (parsed as { scripts?: unknown }).scripts;
-  if (scripts === null || typeof scripts !== "object") return null;
-
-  const testScript = (scripts as Record<string, unknown>).test;
-  if (typeof testScript !== "string") return null;
-
-  const trimmed = testScript.trim();
-  if (trimmed.length === 0) return null;
-  if (trimmed.includes("no test specified")) return null;
-
-  return ["bun", "run", "test"];
 }
 
 export function summarizeTestOutput(output: string): string {
