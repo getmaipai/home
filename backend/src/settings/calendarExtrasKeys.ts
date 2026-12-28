@@ -3,7 +3,8 @@ import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 export const CALENDAR_EXTRAS_SETTINGS_KEYS = [SettingsKey.parse({
   key: "calendar.holidays", scope: "person", selector: "text", default: "",
   label: "Holiday calendars", help: "Optional holiday calendars for your country. Enter JSON such as {\"country\":\"US\",\"subdivision\":\"CA\",\"kinds\":[\"public\",\"bank\"]}. Leave empty to keep them off. Dates are calculated on this device; trading-market holidays are not included.",
-  level: "basic", lives_in: "person.calendar", honoured_by: ["home"],
+  // Raw JSON until it gets a picker, so it sits under Advanced, not beside the sharing switch.
+  level: "advanced", lives_in: "person.calendar", honoured_by: ["home"],
 }), SettingsKey.parse({
   // FAMILY-CAL-01: a consent. Plain boolean on purpose: no household or band layer and no self-service admin lock,
   // so nothing but the person's own write turns it on (lib/settings.ts).
