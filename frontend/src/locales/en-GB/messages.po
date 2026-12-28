@@ -1746,7 +1746,7 @@ msgid "{title}: {size} to {to}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:879
+#: src/apps/chat/chatThreadSlots.tsx:883
 msgid "{tokens} tokens"
 msgstr ""
 
@@ -5511,7 +5511,7 @@ msgid "Bare mode is on"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:923
+#: src/apps/chat/chatThreadSlots.tsx:927
 #: src/shell/pages/ChatPage.tsx:1905
 msgid "Bare model"
 msgstr ""
@@ -9003,7 +9003,7 @@ msgid "Compare"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2229
+#: src/shell/pages/ChatPage.tsx:2231
 msgid "Compare with the bare model"
 msgstr ""
 
@@ -9412,7 +9412,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:394
 #: src/shell/pages/ChatPage.tsx:1768
-#: src/shell/pages/ChatPage.tsx:2197
+#: src/shell/pages/ChatPage.tsx:2199
 msgid "Conversations"
 msgstr ""
 
@@ -12706,7 +12706,7 @@ msgid "Do not tell me about this again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2217
+#: src/shell/pages/ChatPage.tsx:2219
 #: src/shell/pages/FilesPage.tsx:205
 msgid "Document"
 msgstr ""
@@ -25846,7 +25846,7 @@ msgid "No worktrees yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:946
+#: src/apps/chat/chatThreadSlots.tsx:950
 msgid "No, cancel"
 msgstr ""
 
@@ -28090,7 +28090,7 @@ msgid "Other tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2230
+#: src/shell/pages/ChatPage.tsx:2232
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr ""
 
@@ -28337,7 +28337,7 @@ msgid "Password"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2198
+#: src/shell/pages/ChatPage.tsx:2200
 msgid "Past conversations"
 msgstr ""
 
@@ -38957,7 +38957,7 @@ msgid "setting.music.dj.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2218
+#: src/shell/pages/ChatPage.tsx:2220
 msgid "The document from this reply"
 msgstr ""
 
@@ -40453,7 +40453,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:683
+#: src/apps/chat/chatThreadSlots.tsx:687
 msgid "This chat won't be saved to your history."
 msgstr ""
 
@@ -42860,7 +42860,7 @@ msgid "Used in chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:984
+#: src/apps/chat/chatThreadSlots.tsx:988
 msgid "Used memory"
 msgstr ""
 
@@ -43877,7 +43877,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:682
+#: src/apps/chat/chatThreadSlots.tsx:686
 msgid "What are we doing?"
 msgstr ""
 
@@ -45329,7 +45329,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:946
+#: src/apps/chat/chatThreadSlots.tsx:950
 #: src/apps/settings/CapabilityTable.tsx:17
 msgid "Yes"
 msgstr ""

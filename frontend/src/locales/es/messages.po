@@ -1953,7 +1953,7 @@ msgid "{title}: {size} to {to}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:879
+#: src/apps/chat/chatThreadSlots.tsx:883
 #, needs-review
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
@@ -6045,7 +6045,7 @@ msgid "Bare mode is on"
 msgstr "Modo base activado"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:923
+#: src/apps/chat/chatThreadSlots.tsx:927
 #: src/shell/pages/ChatPage.tsx:1905
 #, needs-review
 msgid "Bare model"
@@ -9866,7 +9866,7 @@ msgid "Compare"
 msgstr "Comparar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2229
+#: src/shell/pages/ChatPage.tsx:2231
 #, needs-review
 msgid "Compare with the bare model"
 msgstr "Comparar con el modelo base"
@@ -10304,7 +10304,7 @@ msgstr "Conversación con {name}"
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:394
 #: src/shell/pages/ChatPage.tsx:1768
-#: src/shell/pages/ChatPage.tsx:2197
+#: src/shell/pages/ChatPage.tsx:2199
 #, needs-review
 msgid "Conversations"
 msgstr "Conversaciones"
@@ -13917,7 +13917,7 @@ msgid "Do not tell me about this again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2217
+#: src/shell/pages/ChatPage.tsx:2219
 #: src/shell/pages/FilesPage.tsx:205
 #, needs-review
 msgid "Document"
@@ -28302,7 +28302,7 @@ msgid "No worktrees yet."
 msgstr "Todavía no hay copias de trabajo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:946
+#: src/apps/chat/chatThreadSlots.tsx:950
 msgid "No, cancel"
 msgstr ""
 
@@ -30737,7 +30737,7 @@ msgid "Other tools"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2230
+#: src/shell/pages/ChatPage.tsx:2232
 #, needs-review
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr "Nuestra respuesta junto al mismo modelo sin enrutamiento, paquetes, personaje ni controles"
@@ -31011,7 +31011,7 @@ msgid "Password"
 msgstr "Contraseña"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2198
+#: src/shell/pages/ChatPage.tsx:2200
 #, needs-review
 msgid "Past conversations"
 msgstr "Conversaciones anteriores"
@@ -42573,7 +42573,7 @@ msgid "setting.music.dj.does"
 msgstr "El DJ habla entre canciones."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:2218
+#: src/shell/pages/ChatPage.tsx:2220
 #, needs-review
 msgid "The document from this reply"
 msgstr "El documento de esta respuesta"
@@ -44191,7 +44191,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr "Este chat creó {media}. ¿Los eliminas también o los conservas en tu Biblioteca? Los archivos eliminados esperan en la Papelera durante 30 días."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:683
+#: src/apps/chat/chatThreadSlots.tsx:687
 #, needs-review
 msgid "This chat won't be saved to your history."
 msgstr "Este chat no se guardará en tu historial."
@@ -46840,7 +46840,7 @@ msgid "Used in chat"
 msgstr "Usado en el chat"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:984
+#: src/apps/chat/chatThreadSlots.tsx:988
 msgid "Used memory"
 msgstr ""
 
@@ -47959,7 +47959,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr "Qué hace una tarea grande si el chat nunca se calma: seguir en el siguiente turno o seguir esperando."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:682
+#: src/apps/chat/chatThreadSlots.tsx:686
 msgid "What are we doing?"
 msgstr "¿Qué hacemos?"
 
@@ -49512,7 +49512,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:946
+#: src/apps/chat/chatThreadSlots.tsx:950
 #: src/apps/settings/CapabilityTable.tsx:17
 #, needs-review
 msgid "Yes"

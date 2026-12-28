@@ -18,7 +18,7 @@ import { memoryChipsAllowed, useReplyMemoryChips } from "@/apps/chat/chatMemoryC
 import { usedMemorySources, useReplyMemoryUsed } from "@/apps/chat/chatMemoryUsed";
 import { ChatActorContext, rememberMessage } from "@/apps/chat/chatMemoryActions";
 import { RetryWithCurrentCompanionSetterContext } from "@/apps/chat/chatThreadContexts";
-import { useContext, useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from "react";
 import { ReplyLanguageContext, replyLanguageChip, translateMenu } from "@/apps/chat/replyLanguage";
 import { ASK_MODE, pickedComposerMode, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
 import { GuardrailNotice } from "@maipai/ui/src/elements/guardrail-notice";
@@ -669,17 +669,21 @@ export function EngineStartingLoader({ Loader = GenerationLoader }: {
   return <Loader label={i18n._({ id: "Starting your AI…", message: "Starting your AI…" })} tick={tick} role="status" aria-live="polite" className="py-8" />;
 }
 
+/** The line that greets this person by name; with none (another language, or no provider) the welcome asks its stock question. */
+export const WelcomeGreetingContext = createContext<string | undefined>(undefined);
+
 // Incognito is controlled from the global shell header; this welcome
 // slot only reflects the shared state and does not add a second toggle.
 export function ChatWelcome() {
   const { on } = useContext(TemporaryChatContext);
   const hero = useNewHero();
+  const greeting = useContext(WelcomeGreetingContext);
   return (
     <>
       <EngineStartingLoader />
       <EmptyState>
         {hero && !on ? <CharacterHero name={hero.name} seed={hero.name} media={hero.media} /> : null}
-        <EmptyStateGreeting size="lg" className="text-title text-foreground">{on ? "Temporary chat" : i18n._({ id: "What are we doing?", message: "What are we doing?" })}</EmptyStateGreeting>
+        <EmptyStateGreeting size="lg" className="text-title text-foreground">{on ? "Temporary chat" : greeting ?? i18n._({ id: "What are we doing?", message: "What are we doing?" })}</EmptyStateGreeting>
         {on ? <p className="text-muted-foreground text-center text-supporting">{i18n._({ id: "This chat won't be saved to your history.", message: "This chat won't be saved to your history." })}</p> : null}
       </EmptyState>
       {/* Room between the greeting and the composer now that the chips no longer sit there. */}
