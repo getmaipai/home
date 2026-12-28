@@ -114,6 +114,18 @@ describe("P2-T3-PI2: the same approval path as Pi in the sandbox", () => {
     await turnFinished(r.turn_id);
     expect(r.cards()).toHaveLength(1);
   });
+  test("a whole-file write on a computer can be allowed: Home cannot read the old file, so it shows no change", async () => {
+    const r = await running();
+    r.lines(piLine({ type: "tool_execution_end", toolCallId: "t1", toolName: "write", args: { path: "a.ts", content: "x" }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "write", path: "a.ts" })}` }] } }));
+    r.done();
+    await until(() => r.cards().length === 1);
+    expect(r.cards()[0]).not.toHaveProperty("change");
+    answerHostRequest(r.adult, r.s.id, pendingRequestsFor(r.adult.id, r.s.id)[0]!.request_id, "allow");
+    await until(() => r.runs().length === 2);
+    expect(JSON.parse(env(r.runs()[1]!).MAIPAI_APPROVAL!).grants).toEqual([{ tool: "write", key: "a.ts" }]);
+    r.lines(words("done")); r.done();
+    await turnFinished(r.turn_id);
+  });
   test("a no starts a closing round with no grant", async () => {
     const r = await running();
     r.lines(blockedBash("rm -rf build"));

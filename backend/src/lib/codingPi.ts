@@ -242,7 +242,8 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       const changeOf = async (call: Blocked): Promise<ApprovalChange | undefined> => {
         if (call.tool === "bash") return deletesFiles(call.key) ? { kind: "delete", complete: false } : undefined;
         if (call.tool === "edit") return editsOfArgs(call.args);
-        const before = deps.sandbox && typeof call.args?.content === "string" ? await textInSandbox(deps.sandbox, row.id, call.key, input.signal) : null;
+        if (!deps.sandbox) return undefined; // the old file is on a paired computer: a change that is never whole could never be allowed
+        const before = typeof call.args?.content === "string" ? await textInSandbox(deps.sandbox, row.id, call.key, input.signal) : null;
         return before === null ? { kind: "write", complete: false } : wholeChange("write", [{ before, after: call.args.content }]);
       };
       /** The path the decision is made on: an unattended run's edit is judged on where it really lands. */
