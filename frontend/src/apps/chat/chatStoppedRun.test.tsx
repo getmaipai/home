@@ -64,7 +64,9 @@ describe("stopped reply Element", () => {
       return element!;
     });
 
-    expect(stopped.textContent).toContain(PARTIAL);
+    // The message above already shows the partial reply; the notice must not draw it a second time.
+    expect(stopped.textContent).not.toContain(PARTIAL);
+    expect(view.getAllByText(PARTIAL, { exact: false })).toHaveLength(1);
     expect(stopped.textContent).toContain(reason);
     expect(view.queryByRole("button", { name: "Discard" })).toBeNull();
   });
