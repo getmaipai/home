@@ -364,8 +364,8 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
-      // Ask mode does not stop for a command that only reads (a paired computer's grant still asks).
-      if (!computer && level === "ask" && request.effect === "command" && request.detail?.command && isReadOnlyCommand(request.detail.command)) return "allow";
+      // The hub agent's Ask mode does not stop for a command that only reads, inside its sandbox (a paired computer's grant and an outside agent still ask).
+      if (!computer && (session.worker ?? "local") === "local" && level === "ask" && request.effect === "command" && request.detail?.command && isReadOnlyCommand(request.detail.command)) return "allow";
       // A change holding a credential would be shown with parts blanked out, which is not whole.
       const change = request.change && redactDeep(request.change).found > 0 ? { kind: request.change.kind, complete: false } : request.change;
       const whole = change?.complete !== false;
