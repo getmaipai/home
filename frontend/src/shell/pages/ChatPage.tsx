@@ -1,6 +1,7 @@
 import { RouteFallback } from "@/shell/RouteFallback";
 import { useAssistantName } from "@/lib/useAssistantName";
 import { i18n } from "@lingui/core";
+import { starterGreeting } from "@/apps/chat/starterGreeting";
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, } from "react";
 import { describeMedia, useDeleteMediaAsk } from "@/apps/chat/chatDeleteMedia";
 import { useRemixAsk } from "@/apps/chat/chatRemix";
@@ -1824,6 +1825,10 @@ export function ChatPage({ person }: { person: Roster }) {
   const requestedTurnId = pageSearchParams.get("turn") ?? undefined;
   const originMessageRole = pageSearchParams.get("message") === "user" ? "user" : "assistant";
   const openingConversationId = requestedConversationId !== unopenableConversationId ? requestedConversationId : undefined;
+  // A greeting by name on an empty chat, the same line until another chat is opened. The lines are English only, so other languages keep the stock question.
+  const greetingKey = `${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`;
+  const greetingPick = useMemo(() => Math.random(), [greetingKey]);
+  const greeting = i18n.locale.startsWith("en") ? starterGreeting(person.display_name, new Date().getHours(), greetingPick) : undefined;
   // Decision 19: a conversation linked to a coding session draws that session's thread (the chat turns before the hand-off first, then the work), in place of the plain thread.
   const embeddedAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: isAdultBand(person.age_band), retry: false });
   const embeddedConversation = useQuery({ queryKey: ["conversation", openingConversationId], queryFn: () => api.conversation(openingConversationId!), enabled: Boolean(openingConversationId) });
@@ -2115,7 +2120,7 @@ export function ChatPage({ person }: { person: Roster }) {
                     originTurnId={requestedTurnId ?? searchOrigin?.turnId}
                     originMessageRole={requestedTurnId ? originMessageRole : searchOrigin?.role}
                     originNonce={requestedTurnId ? 0 : searchOrigin?.nonce}
-                    pageSlots={projectPage?.slots}
+                    pageSlots={projectPage?.slots ?? (greeting ? { welcomeGreeting: greeting } : undefined)}
                     projectFolderId={projectPage?.folderId}
                     focusKey={`${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`}
                   />

@@ -5,7 +5,7 @@
 // right status code for.
 import { getTtsTags } from "@/lib/ttsCapabilities";
 import { sanitizeSpeechTags } from "@/lib/voiceCues";
-import { toSpokenText } from "@/lib/spokenText";
+import { sayCode, toSpokenText } from "@/lib/spokenText";
 import { applyPronunciations, pronunciationsProblem, PRONUNCIATIONS_KEY, type Pronunciation } from "@/lib/speechPronunciations";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { getOfferedVoices, resolveVoice } from "@/lib/voiceResolve";
@@ -108,7 +108,7 @@ export async function synthesizeSpeech(rawText: string, voiceUrl?: string, opts:
   // REG-02: a bracketed tag the active engine does not advertise is dropped here, the last step before the engine, so "[laugh]" is never read aloud.
   const taggedText = typeof rawText === "string" ? sanitizeSpeechTags(rawText, await getTtsTags()) : rawText;
   // COMP-16: the household's pronunciation fixes are the last change to the spoken text, after normalizing, so a replacement is never expanded again.
-  const text = typeof taggedText === "string" && opts.normalize !== false ? pronounceForHousehold(toSpokenText(taggedText)) : taggedText;
+  const text = typeof taggedText === "string" && opts.normalize !== false ? pronounceForHousehold(toSpokenText(sayCode(taggedText))) : taggedText;
   if (typeof text !== "string" || text.trim().length === 0) {
     return { ok: false, status: 400, code: "invalid_input", error: "text must be a non-empty string" };
   }
@@ -167,7 +167,7 @@ export async function synthesizeRecordedSpeech(rawText: string, voiceUrl?: strin
     if (!clip || !transcript?.trim()) return await fallback();
     const status = await waitForRecordedSpeech();
     if (!status?.available || !status.ready || !status.installed) return await fallback();
-    const text = opts.normalize === false ? rawText : pronounceForHousehold(toSpokenText(rawText));
+    const text = opts.normalize === false ? rawText : pronounceForHousehold(toSpokenText(sayCode(rawText)));
     const submitted = await submitRecordedSpeech(text, clip.bytes, clip.mimeType, transcript);
     const audio = await fetchRecordedSpeech(submitted.job, submitted.done ? submitted.data : null);
     if (!audio || !audio.bytes.length) return await fallback();
