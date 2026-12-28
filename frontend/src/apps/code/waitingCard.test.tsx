@@ -1,3 +1,4 @@
+import { APPROVAL_ARM_MS } from "./approvalAnswer";
 // CODE-NOTIFY-01 (alert link): the alert opens the card that is waiting. When a session screen opens and the transcript holds a waiting card,
 // the newest one is brought to the middle once; a settled card is not a waiting card. Written first; red until the screen does it.
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
@@ -84,6 +85,7 @@ describe("the waiting card a session screen opens on", () => {
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => { if (init?.method === "POST" && !String(input).endsWith("/warm")) posts.push(`${String(input).split("/csess-abc123/")[1]} ${String(init.body)}`); return inner(input, init); }) as unknown as typeof fetch;
     open();
     const card = await waitFor(() => { const el = document.querySelector('[data-waiting="true"]'); if (!el) throw new Error("no waiting card"); return el as HTMLElement; });
+    await new Promise((r) => setTimeout(r, APPROVAL_ARM_MS + 100)); // the card takes no answer before it has armed
     fireEvent.click(within(card).getByRole("button", { name: "No, do this instead" }));
     fireEvent.change(within(card).getByRole("textbox"), { target: { value: "Use the test folder" } });
     fireEvent.click(within(card).getByRole("button", { name: "Send" }));
