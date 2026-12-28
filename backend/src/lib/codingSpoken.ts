@@ -18,8 +18,9 @@ export function spokenTurnSummary(facts: SpokenTurnFacts): string {
   } else {
     sentences.push(`${facts.filesChanged} files are changed.`);
   }
+  // No recorded run says nothing: the agent may have run tests in a way Home cannot read.
   if (facts.tests === null) {
-    sentences.push("No tests ran.");
+    // silent
   } else if (facts.tests.exit === 0) {
     sentences.push("The tests passed.");
   } else if (facts.tests.exit < 0) {
@@ -31,6 +32,11 @@ export function spokenTurnSummary(facts: SpokenTurnFacts): string {
     sentences.push("I am waiting for your approval.");
   }
   return sentences.join(" ");
+}
+
+/** A whole command that is a test run, so its exit code is the tests' own: no pipe, chain or second line that could hide a failure. */
+export function testRunOf(command: string): boolean {
+  return /^(?:(?:bun|npm|pnpm|yarn)(?: run)? test|pytest|cargo test|go test)(?: [^;&|`$<>\n]*)?$/.test(command.trim());
 }
 
 export const APPROVE_PHRASES = ["approve", "approve it", "yes approve", "yes approve it"] as const;

@@ -1,13 +1,13 @@
 // The spoken end-of-turn line of a coding session is built by code from the recorded facts, and spoken approval is a fixed
 // set of phrases matched exactly: anything else answers nothing.
 import { describe, expect, test } from "bun:test";
-import { APPROVE_PHRASES, DENY_PHRASES, matchApprovalPhrase, spokenTurnSummary, type SpokenTurnFacts } from "@/lib/codingSpoken";
+import { APPROVE_PHRASES, DENY_PHRASES, matchApprovalPhrase, spokenTurnSummary, testRunOf, type SpokenTurnFacts } from "@/lib/codingSpoken";
 
 const facts = (over: Partial<SpokenTurnFacts> = {}): SpokenTurnFacts => ({ filesChanged: 0, tests: null, waitingForApproval: false, ...over });
 
 describe("spokenTurnSummary", () => {
   test("says exactly the recorded files, tests and approval state", () => {
-    expect(spokenTurnSummary(facts())).toBe("No files are changed. No tests ran.");
+    expect(spokenTurnSummary(facts())).toBe("No files are changed.");
     expect(spokenTurnSummary(facts({ filesChanged: 1, tests: { exit: 0 } }))).toBe("1 file is changed. The tests passed.");
     expect(spokenTurnSummary(facts({ filesChanged: 3, tests: { exit: 1 } }))).toBe("3 files are changed. The tests failed.");
   });
@@ -15,11 +15,18 @@ describe("spokenTurnSummary", () => {
     expect(spokenTurnSummary(facts({ filesChanged: 2, tests: { exit: -1 } }))).toBe("2 files are changed. The tests could not be run.");
   });
   test("an unknown file count is said to be unknown, never zero", () => {
-    expect(spokenTurnSummary(facts({ filesChanged: null }))).toBe("I could not check which files changed. No tests ran.");
+    expect(spokenTurnSummary(facts({ filesChanged: null }))).toBe("I could not check which files changed.");
   });
   test("waiting for approval is said last, and only when it is true", () => {
-    expect(spokenTurnSummary(facts({ filesChanged: 1, waitingForApproval: true }))).toBe("1 file is changed. No tests ran. I am waiting for your approval.");
+    expect(spokenTurnSummary(facts({ filesChanged: 1, waitingForApproval: true }))).toBe("1 file is changed. I am waiting for your approval.");
     expect(spokenTurnSummary(facts({ filesChanged: 1 }))).not.toContain("approval");
+  });
+});
+
+describe("testRunOf", () => {
+  test("a plain test command counts; anything whose exit could hide a failure does not", () => {
+    for (const c of ["bun test", "bun test notes", "npm run test", "pytest -q", "cargo test", "go test ./..."]) expect(testRunOf(c)).toBe(true);
+    for (const c of ["bun test | tail", "bun test; echo ok", "bun test || true", "echo bun test", "git status", "bun testing", "bun test\nls"]) expect(testRunOf(c)).toBe(false);
   });
 });
 

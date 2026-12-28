@@ -4,6 +4,7 @@
 // The agent and the sandbox are interfaces: the real Pi bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
+import { testRunOf } from "@/lib/codingSpoken";
 import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
@@ -361,6 +362,15 @@ const turnFacts = new Map<string, { filesChanged: number | null; tests: { exit: 
 export const turnFactsFor = (sessionId: string): { filesChanged: number | null; tests: { exit: number } | null } => turnFacts.get(sessionId) ?? { filesChanged: null, tests: null };
 const noteTurnFacts = (sessionId: string, patch: { filesChanged?: number; tests?: { exit: number } }): void => { turnFacts.set(sessionId, { ...turnFactsFor(sessionId), ...patch }); };
 
+/** The agent's own test runs in this turn, by command: a failure stays until that same command passes. */
+const agentRuns = new Map<string, Map<string, number>>();
+export function noteAgentCommand(sessionId: string, command: string, exit: number): void {
+  if (!testRunOf(command)) return;
+  const runs = agentRuns.get(sessionId) ?? new Map<string, number>();
+  agentRuns.set(sessionId, runs.set(command.trim(), exit));
+  noteTurnFacts(sessionId, { tests: { exit: [...runs.values()].find((code) => code !== 0) ?? 0 } });
+}
+
 async function recordTests(rt: CodingRuntime, sessionId: string, personId: string, wroteFile: boolean, known?: TestRun): Promise<void> {
   if (!wroteFile) return;
   const exec = (rt.sandbox as { exec?: (input: { sessionId: string; argv: string[]; cwd?: string; signal: AbortSignal }) => AsyncIterable<ExecChunk> }).exec?.bind(rt.sandbox);
@@ -525,6 +535,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       else if (current.length && current[current.length - 1] !== "\n") current.push("\n");
       if (current.length) collectedAssistantText.set(turn.id, current);
       inner.emit(event);
+      if (event.kind === "command") noteAgentCommand(turn.sessionId, event.command, event.exit_code);
       if (turn.sendNowPending && (event.kind === "command" || event.kind === "file_write" || event.kind === "external_read")) {
         turn.sendNowPending = false;
         turn.stopReason ??= "user";
@@ -532,7 +543,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       }
     },
     };
-    turnFacts.delete(turn.sessionId);
+    turnFacts.delete(turn.sessionId); agentRuns.delete(turn.sessionId);
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.
