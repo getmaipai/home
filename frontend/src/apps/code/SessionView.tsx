@@ -1,6 +1,7 @@
 // CODE-APP-01 and CODE-TIER-04: one session. The header (kit chat-header) carries the title, the state and the tier control; the transcript, the held
 // request and queue cards, the composer and its one status line fill the middle; Changes, Files, Terminal and Plan are tabs of the kit right pane
 // (pinned open on a wide screen, a sheet on a phone).
+import { sendApproval } from "./approvalAnswer";
 import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { ComputerNotice } from "./ComputerNotice";
 import { InThreadTop } from "./InThreadTop";
@@ -262,8 +263,11 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               failure: failed ? `${session.failure ?? stopWords("error", stoppedCode)}${ready.data && !ready.data.ready && ready.data.first_missing ? ` ${ready.data.first_missing.say} ${i18n._({ id: "Who can fix this: {who}.", message: "Who can fix this: {who}.", values: { who: ready.data.first_missing.who } })}` : ""}` : null,
               retryAllowed: session.state !== "blocked",
               onMode: confirmMode.pick,
-              onInstead: (rid, text) => void run(() => codeApi.answer(id, rid, "deny", "once"), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })).then(() => send(text)),
-              onAnswer: (rid, answer, scope) => run(() => codeApi.answer(id, rid, answer, scope ?? "once"), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })),
+              onAnswer: async (rid, answer, scope, instead) => {
+                let outcome: "sent" | "lost" = "sent";
+                await run(async () => { outcome = await sendApproval(id, rid, answer, scope ?? "once", instead); }, i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." }));
+                return outcome;
+              },
               onCancelQueued: (qid) => void run(() => codeApi.cancelQueued(id, qid), i18n._({ id: "That message is not waiting any more.", message: "That message is not waiting any more." })),
               onSendNow: (qid) => void run(() => codeApi.sendNow(id, qid), i18n._({ id: "Could not send that message now. Try again.", message: "Could not send that message now. Try again." })),
               canResume: canResume(session.state, list),

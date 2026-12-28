@@ -26,7 +26,8 @@ describe("chat workspace cards", () => {
     act(() => setChatWorkspace("session-a"));
     const view = mount();
     expect(await view.findByText("Change a file?")).toBeTruthy();
-    fireEvent.click(view.getByRole("button", { name: "Allow" }));
+    await waitFor(() => expect((view.getByRole("button", { name: "Allow once" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(view.getByRole("button", { name: "Allow once" }));
     await waitFor(() => expect(allow).toHaveBeenCalledWith("session-a", "req-1", "allow", "once"));
   });
 

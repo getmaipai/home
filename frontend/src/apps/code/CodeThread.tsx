@@ -18,7 +18,8 @@ import { InThreadTop } from "./InThreadTop";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WaitingLine } from "./WaitingLine";
-import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
+import { ApprovalCard, type ApprovalChange } from "@maipai/ui/src/elements/approval-card";
+import { APPROVAL_ARM_MS } from "./approvalAnswer";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { Input } from "@maipai/ui/src/ui/input";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
@@ -88,7 +89,7 @@ export interface CodeThreadState {
   onWhere?: () => void;
   /** CODE-UI-04: the computer the session runs on and its workspace branch, for the row under the box. */
   runsOn?: { computer: string; branch: string | null };
-  onAnswer: (requestId: string, answer: "allow" | "deny", scope?: "once" | "session") => void | Promise<unknown>;
+  onAnswer: (requestId: string, answer: "allow" | "deny", scope?: "once" | "session", instead?: string) => Promise<"sent" | "lost"> | void;
   onCancelQueued: (id: string) => void;
   /** W2-F: send a waiting message now: it moves to the front of the queue and runs after the current tool step. */
   onSendNow?: (id: string) => void;
@@ -102,8 +103,6 @@ export interface CodeThreadState {
   onOpenChanges: (path: string | null) => void;
   /** "Show the agent's screen" on a permission card; unset when this person has no terminal view. */
   onShowScreen?: (() => void) | undefined;
-  /** "Say what to do instead": says no to the request and sends these words. */
-  onInstead?: ((requestId: string, text: string) => void) | undefined;
   /** S7: compact the conversation; resolves to the hub's one-line answer, which is drawn as a quiet line. */
   onCompact?: () => Promise<string | void>;
   /** S5: the one quiet activity line (Working 2:40, or turns, tokens, time and when it was last active). */
@@ -126,7 +125,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
   return messages.flatMap((m): WaitingCard[] => m.role === "system" ? [] : m.parts.flatMap((p, i): WaitingCard[] => {
     if (!isPendingCard(p)) return [];
     const id = `${m.id}:${i}`;
-    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
+    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.change ? { change: p.change } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
     if (p.type === "question") return [{ id, name: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: null } }];
     if (p.type === "review") return [{ id, name: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: false } }];
     return [];
@@ -174,7 +173,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
       else if (p.type === "compaction") content.push({ type: "tool-call", toolCallId: id, toolName: "compaction", args: { label: p.label, text: p.text }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
-      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { answer: (p as { answer?: string }).answer ?? "", request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
+      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { answer: (p as { answer?: string }).answer ?? "", ...(p.instead ? { instead: p.instead } : {}), request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
       else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: p.answered ?? null } });
       else if (p.type === "review") content.push({ type: "tool-call", toolCallId: id, toolName: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: p.done === true } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
@@ -292,10 +291,10 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       // W2-G: the hub says when "for this session" would actually hold (a command or file write, nothing from outside the house); otherwise it is not offered.
       const scopes: readonly ("once" | "session")[] = args.sessionScope === true ? ["once", "session"] : ["once"];
       const where = args.where as { computer: string; level: string; folder: string } | undefined;
-      const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} {...(status === "pending" ? { tone: "attention" as const } : {})} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
-        {...(detail ? { detail } : {})} numbered
-        statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
-        {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope), ...(where ? { reason: words.subtitle } : {}), ...(s.onInstead ? { onInstead: (text: string) => s.onInstead?.(String(args.request_id), text) } : {}), ...(s.onShowScreen ? { onShowScreen: s.onShowScreen } : {}) } : {})} />;
+      const card = <ApprovalCard key={String(args.request_id)} {...(args.change ? { change: args.change as ApprovalChange } : {})} {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} {...(status === "pending" ? { tone: "attention" as const } : {})} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
+        {...(detail ? { detail } : {})} numbered markLookalikes
+        statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: typeof args.instead === "string" ? i18n._({ id: "You asked for something else: {words}", message: "You asked for something else: {words}", values: { words: args.instead } }) : status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
+        {...(status === "pending" ? { scopes, armMs: APPROVAL_ARM_MS, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope), onInstead: (words: string) => s.onAnswer(String(args.request_id), "deny", "once", words), ...(where ? { reason: words.subtitle } : {}), ...(s.onShowScreen ? { onShowScreen: s.onShowScreen } : {}) } : {})} />;
       // CODE-NOTIFY-01: a held request is a waiting card, so the screen that opens from the alert can bring it to the middle.
       return status === "pending" ? <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div> : card;
     }

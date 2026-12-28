@@ -1,5 +1,6 @@
 // CODE-AGENT-01: a Code session's transcript, stored like a conversation's message list in part form. Every part is credential-redacted on the way in
 // (lib/codingRedact.ts); what is stored is what the page shows, so a leaked token is never recoverable from disk.
+import type { ApprovalChange } from "@/lib/codingApprovalChange";
 import { and, asc, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { codingMessages } from "@/db/schema";
@@ -25,7 +26,7 @@ export type CodingPart =
   | { type: "search"; pattern: string; matches: number }
   | { type: "subagent"; task: string; ok: boolean; steps: number }
   /** W2-G: `detail` names the exact command, path or host behind the ask (redacted on the way in like every other string). */
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string } }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; change?: ApprovalChange; instead?: string; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string } }
   /** W2-A: one numbered question from the agent (the ask_person tool). `answered` holds the person's words once they answer. AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string; suggested?: number }
   /** W2-I: a look the agent asked for while it kept working (the request_review tool). `done` is set when the owner marks it reviewed. */
