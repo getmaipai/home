@@ -25,7 +25,7 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
         {shown.map((q) => {
           const words = queuedWords(q.text);
           return (
-            <li key={q.id} className="bg-card border-border flex min-w-0 items-start gap-1.5 rounded-lg border py-1 pr-1 pl-3">
+            <li key={q.id} className="bg-card flex min-w-0 items-start gap-1.5 rounded-lg py-1 pr-1 pl-3">
               <span className="text-muted-foreground text-supporting shrink-0 py-1">{i18n._({ id: "Queued", message: "Queued" })}</span>
               <button type="button" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: words } })} onClick={() => onEdit(q)} className={phone ? "text-foreground/80 text-supporting min-w-0 flex-1 py-1 text-left line-clamp-2" : "text-foreground/80 text-supporting min-w-0 flex-1 truncate py-1 text-left"}>{words}</button>
               {phone ? <DropdownMenu>

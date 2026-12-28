@@ -84,7 +84,7 @@ describe("the waiting card a session screen opens on", () => {
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => { if (init?.method === "POST" && !String(input).endsWith("/warm")) posts.push(`${String(input).split("/csess-abc123/")[1]} ${String(init.body)}`); return inner(input, init); }) as unknown as typeof fetch;
     open();
     const card = await waitFor(() => { const el = document.querySelector('[data-waiting="true"]'); if (!el) throw new Error("no waiting card"); return el as HTMLElement; });
-    fireEvent.click(within(card).getByRole("button", { name: "Say what to do instead" }));
+    fireEvent.click(within(card).getByRole("button", { name: "No, do this instead" }));
     fireEvent.change(within(card).getByRole("textbox"), { target: { value: "Use the test folder" } });
     fireEvent.click(within(card).getByRole("button", { name: "Send" }));
     await waitFor(() => expect(posts).toHaveLength(2));
