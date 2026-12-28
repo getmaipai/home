@@ -58,7 +58,7 @@ import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from "@/lib/stack/browserTool";
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
-import { MAIL_TOOL_ID, mailEnvelopeFor, mailRowFor } from "@/lib/accounts/mailTool";
+import { MAIL_TOOL_ID, mailEnvelopeFor, mailRefFor, mailRowFor } from "@/lib/accounts/mailTool";
 import { isReadonlyBrief } from "@/lib/accounts/briefReadonly";
 import { MAIL_LISTS_TOOL_ID, mailListsApprovalMatches, mailListsApprovalPrompt } from "@/lib/accounts/mailListsTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
@@ -757,9 +757,16 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           continue;
         }
         // Only the yes to this card: a task's standing grant never names the message.
-        const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+        const message = mailRefFor(state, id)!;
+        const answered = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool;
+        if (answered && input.preConfirmed!.request.args.message !== message) {
+          noteRefusal("ungrounded_args", "id", "Search for the message again before archiving it.");
+          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded"), say: "That card is out of date, so nothing was archived. Ask me to archive the message again." } });
+          continue;
+        }
+        const resumedYes = answered && JSON.stringify(input.preConfirmed!.request.args) === JSON.stringify(args);
         if (!resumedYes) {
-          rewriteArgs(args, { action: "archive", id });
+          rewriteArgs(args, { action: "archive", id, message });
           if (denyMemoHit(proposal, call)) continue;
           parkDenyMemo(call, args);
           noteRefusal("confirm_needed");

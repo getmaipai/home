@@ -3,6 +3,7 @@
 // may open it to teens), never the band alone. Mail text is untrusted other-people content: it goes through the
 // inbound redactor, carries both taint bits, and the audit row keeps only the action name and a count: never an id,
 // address or subject (C3).
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import type { ToolSpec } from "@/lib/llm";
@@ -146,6 +147,8 @@ const MailArgs = z.object({
   reply_to: z.string().max(8).optional(),
   body: z.string().max(4000).optional(),
   revises: z.boolean().optional(),
+  // Set by the policy step on an archive card, never offered to the model.
+  message: z.string().max(16).optional(),
 }).strict();
 
 /** Rule 1: `account` appears only when this speaker can see more than one linked account; with one it is implied.
@@ -227,6 +230,14 @@ export function mailEnvelopeFor(run: object, id: string): string | undefined {
 export function mailRowFor(run: object, id: string): { from: string; subject: string; date: string } | undefined {
   const row = stubFor(stubs.get(sharedKeyFor(run)) ?? new Map(), id);
   return row && { from: cell(redactorFor(run), row.from), subject: cell(redactorFor(run), row.subject), date: row.date };
+}
+
+/** A mark of the message one short id names now. Short ids start over after a hub restart or a long idle, so an
+ * archive card keeps this and its yes is checked against it. */
+export function mailRefFor(run: object, id: string): string | undefined {
+  const row = stubFor(stubs.get(sharedKeyFor(run)) ?? new Map(), id);
+  if (row === undefined) return undefined;
+  return createHash("sha256").update(JSON.stringify([stubAccountFor(run, id), row.id, row.from, row.subject, row.date])).digest("hex").slice(0, 16);
 }
 
 /** Rule 4: the cleared stub of an older mail result: no mail text, no subject, just how many rows came back. Pure. */

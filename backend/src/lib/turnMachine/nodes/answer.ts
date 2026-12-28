@@ -324,7 +324,8 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
           outcome.packageId === "mail" && (outcome.args?.action === "search" || outcome.args?.action === "read") ||
           outcome.packageId === "mail_lists" && outcome.args?.action === "senders"
         ));
-        const only = accountCheck && mailReceipt && !/\bcalendar\b/i.test(replyText)
+        const calendarTalk = /\bcalendar\b/i.test(replyText); // rule: effect.calendar_talk (RULES-AND-LEARNED-COMPONENTS)
+        const only = accountCheck && mailReceipt && !calendarTalk
           ? EFFECTS.filter((effect) => effect !== "found_calendar")
           : accountCheck ? undefined : (["drafted"] as const);
         try { replyText = (await checkEffects(replyText, effectOutcomes, claimJudgeOverride ?? lightModelJudge, { code: usedCode, ...(only ? { only } : {}) })).text; } catch { /* leave the text as written */ }
