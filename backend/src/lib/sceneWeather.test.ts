@@ -1,12 +1,21 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 
 let pluginCalls = 0;
 let pluginImpl: (...args: unknown[]) => Promise<unknown> = async () => ({ ok: true, value: { data: { temperature: 61, unit: "fahrenheit", conditions: "Clear", block_detail_wind_speed: 4, block_detail_precipitation: 0 } } });
+// bun's mock.module outlives this file, so both mocks keep the rest of the real module and hand back the real calls afterwards.
+let mocked = true;
+const realPlaces = { ...(await import("@/lib/places")) };
+const realPlugins = { ...(await import("@/lib/plugins")) };
+afterAll(() => { mocked = false; });
 mock.module("@/lib/places", () => ({
-  householdHomePlaceName: () => "Home",
-  resolveWeatherPlace: async () => ({ place: "Home", hostInputs: { latitude: 40, longitude: -73 }, uncached: false }),
+  ...realPlaces,
+  householdHomePlaceName: () => (mocked ? "Home" : realPlaces.householdHomePlaceName()),
+  resolveWeatherPlace: async (...args: Parameters<typeof realPlaces.resolveWeatherPlace>) => (mocked ? { place: "Home", hostInputs: { latitude: 40, longitude: -73 }, uncached: false } : realPlaces.resolveWeatherPlace(...args)),
 }));
-mock.module("@/lib/plugins", () => ({ runPlugin: (...args: unknown[]) => { pluginCalls++; return pluginImpl(...args); } }));
+mock.module("@/lib/plugins", () => ({
+  ...realPlugins,
+  runPlugin: (...args: Parameters<typeof realPlugins.runPlugin>) => { if (!mocked) return realPlugins.runPlugin(...args); pluginCalls++; return pluginImpl(...args); },
+}));
 
 const { fetchSceneWeather, fetchSceneWeatherForContext } = await import("@/lib/sceneWeather");
 const { clearWeatherCues, getWeatherCue, sceneForTests } = await import("@/lib/scene");

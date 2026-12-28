@@ -30,7 +30,7 @@ function toPersonRow(id: string): PersonRow {
 
 function resetBackupDir(): void {
   if (!existsSync(backupDir)) return;
-  for (const f of readdirSync(backupDir)) rmSync(join(backupDir, f), { force: true });
+  for (const f of readdirSync(backupDir)) rmSync(join(backupDir, f), { recursive: true, force: true });
 }
 
 beforeEach(() => {

@@ -740,6 +740,13 @@ export function registerPackageNotificationTypes(manifest: {
   }
 }
 
+/** Tests that declare their own version of a package's type drop whatever an earlier file registered (the first one wins); call the result to put it back. */
+export function __unregisterPackageNotificationTypeForTests(id: string): () => void {
+  const previous = packageNotificationTypes.get(id);
+  packageNotificationTypes.delete(id);
+  return () => { if (previous) packageNotificationTypes.set(id, previous); else packageNotificationTypes.delete(id); };
+}
+
 export function getNotificationType(id: string): NotificationType | undefined {
   return NOTIFICATION_TYPES.find((t) => t.id === id) ?? packageNotificationTypes.get(id);
 }

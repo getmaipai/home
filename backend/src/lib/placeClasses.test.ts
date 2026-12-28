@@ -38,6 +38,16 @@ async function frame(): Promise<Uint8Array> {
   return new Uint8Array(await sharp({ create: { width: 64, height: 32, channels: 3, background: "#808080" } }).jpeg().toBuffer());
 }
 
+/** A new place is made only by two agreeing surveys of at least three views each (placeSurvey.ts), so this posts both and returns the second outcome. */
+async function surveyTwice(deviceId: string, surveyId: string, jpeg: Uint8Array): Promise<Awaited<ReturnType<typeof finishSurvey>>> {
+  let finished!: Awaited<ReturnType<typeof finishSurvey>>;
+  for (const pass of [1, 2]) {
+    for (const yawDeg of [0, 2, 4]) expect((await acceptSurveyFrame({ deviceId, surveyId: `${surveyId}-${pass}`, jpeg, yawDeg, pitchDeg: 0, light: "bright" })).ok).toBe(true);
+    finished = await finishSurvey({ deviceId, surveyId: `${surveyId}-${pass}`, now: new Date(START).toISOString() });
+  }
+  return finished;
+}
+
 test("a framed picture read adds its box to the masks and keeps its class without a brand", async () => {
   const jpeg = await frame();
   const seenMasks: number[][][] = [];
@@ -59,12 +69,10 @@ test("a framed picture read adds its box to the masks and keeps its class withou
     ] }), model: "stub", prompt_n: 0, cache_n: 0 } }),
     search: async () => ({ text: "", rows: [] }),
   });
-  const outcome = await acceptSurveyFrame({ deviceId: "dev-1", surveyId: "sv-1", jpeg, yawDeg: 0, pitchDeg: 0, light: "bright" });
-  expect(outcome.ok).toBe(true);
+  const finished = await surveyTwice("dev-1", "sv-1", jpeg);
   // The person box and the framed picture's own box both reached the fingerprint.
   expect(seenMasks[0]).toContainEqual([0.0, 0.0, 0.3, 1.0]);
   expect(seenMasks[0]).toContainEqual([0.55, 0.1, 0.85, 0.5]);
-  const finished = await finishSurvey({ deviceId: "dev-1", surveyId: "sv-1", now: new Date(START).toISOString() });
   expect(finished.ok).toBe(true);
   const portrait = listPlaces()[0]!.things.find((one) => one.label === "portrait");
   expect(portrait).toBeDefined();
@@ -72,7 +80,8 @@ test("a framed picture read adds its box to the masks and keeps its class withou
   expect(portrait!.brand).toBeNull();
 });
 
-test("a mirror or a window read is kept out of the landmarks", async () => {
+// A window has counted as a landmark since places needed two agreeing surveys (bff8a5ab9); a mirror still does not.
+test("a mirror read is kept out of the landmarks and a window read is one", async () => {
   __setSurveyDepsForTests({
     async look(): Promise<{ objects: SeenBox[] }> {
       return { objects: [{ label: "couch", score: 0.8, box: [0.35, 0.6, 0.7, 0.9] }] };
@@ -88,14 +97,12 @@ test("a mirror or a window read is kept out of the landmarks", async () => {
     ] }), model: "stub", prompt_n: 0, cache_n: 0 } }),
     search: async () => ({ text: "", rows: [] }),
   });
-  const outcome = await acceptSurveyFrame({ deviceId: "dev-2", surveyId: "sv-2", jpeg: await frame(), yawDeg: 0, pitchDeg: 0, light: "bright" });
-  expect(outcome.ok).toBe(true);
-  const finished = await finishSurvey({ deviceId: "dev-2", surveyId: "sv-2", now: new Date(START).toISOString() });
+  const finished = await surveyTwice("dev-2", "sv-2", await frame());
   expect(finished.ok).toBe(true);
   const placeId = finished.ok ? finished.place_id : null;
   expect(placeId).not.toBeNull();
   const labels = db.select().from(placeLandmarks).where(eq(placeLandmarks.placeId, placeId!)).all().map((row) => row.class);
-  expect(labels).toEqual(["object"]);
+  expect(labels.sort()).toEqual(["object", "window"]);
 });
 
 test("parseReadAnswer drops brand and model for a screen and rejects a bad box", () => {
