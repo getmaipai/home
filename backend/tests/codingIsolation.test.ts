@@ -92,6 +92,7 @@ const ROUTES: Record<string, Route> = {
   [`GET ${S}/messages`]: session(),
   [`GET ${S}/messages/page`]: session(),
   [`GET ${S}/stream`]: session(),
+  [`GET ${S}/spoken-line`]: session(),
   [`POST ${S}/warm`]: session(),
   [`GET ${S}/events`]: session(),
   [`GET ${S}/changes`]: session(),

@@ -178,7 +178,7 @@ describe("the demo conversation ids are stable", () => {
 });
 
 describe("the demo sessions' Changes tab", () => {
-  test("the changes route answers for a demo session on another computer with per-file counts and the unified diff; a real computer session is still refused", async () => {
+  test("the changes route answers for a demo session on another computer with per-file counts and the unified diff; a real computer session never gets the demo answer", async () => {
     rig = startRig(); const sage = owner(); process.env.MAIPAI_DEV_SEED = "1"; markReplayServing();
     seedCodeDemoSessions(sqlite, sage.id, "clover");
     const { OpenAPIHono } = await import("@hono/zod-openapi"); const { codingSessionsRoutes } = await import("@/routes/codingSessions"); const { createHash } = await import("node:crypto");
@@ -199,7 +199,9 @@ describe("the demo sessions' Changes tab", () => {
     const stored = JSON.parse((sqlite.query("SELECT changes FROM coding_sessions WHERE id = 'csess-demoactive'").get() as { changes: string }).changes) as { files: number; additions: number; deletions: number };
     expect(stored.files).toBe(body.files.length); expect(stored.additions).toBe(body.files.reduce((n, f) => n + f.additions, 0));
     sqlite.query("UPDATE coding_sessions SET provenance = 'real' WHERE id = 'csess-demodone'").run();
-    expect((await get("csess-demodone")).status).toBe(409);
+    const real = await get("csess-demodone"); expect(real.status).toBe(200); // computer sessions have their own change list now; with no recorded turns there is nothing to show
+    expect(await real.json()).toEqual({ available: false, files: [], diff: "", truncated: false });
+    expect((await app.request("/api/code/sessions/csess-demodone/files", { headers: { cookie: "session=tok-demo" } })).status).toBe(409);
   });
 });
 
