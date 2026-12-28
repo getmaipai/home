@@ -107,8 +107,16 @@ export function createComputerCodingAgent(sessionKey: (input: { personId: string
     runTurn: async (input) => {
       // The restore point around the turn is taken on the computer; a stopped or failed turn keeps one too.
       const before = input.signal.aborted ? null : await beforeTurn(input.sessionId);
-      try { return await agent.runTurn({ ...input, host: { ...input.host, permit: (request) => decide(input.sessionId, input.signal, request, input.host) } }); }
-      finally { await afterTurn(input.sessionId, newCodingCheckpointId(), before); }
+      let finished = false; let refused = false;
+      /** A no to something named or to a card counts; the up-front question for a whole turn, which only says it will be asked later, does not. */
+      const permit = async (request: PermissionRequest): Promise<PermissionAnswer> => {
+        let card = false;
+        const answer = await decide(input.sessionId, input.signal, { ...request, onCard: () => { card = true; return request.onCard?.() ?? true; } }, input.host);
+        if (answer === "deny" && (card || request.detail?.command || request.detail?.path)) refused = true;
+        return answer;
+      };
+      try { const result = await agent.runTurn({ ...input, host: { ...input.host, permit } }); finished = true; return result; }
+      finally { await afterTurn(input.sessionId, newCodingCheckpointId(), before, finished && !refused && !input.signal.aborted); }
     },
     ready: (sessionId) => {
       if (getHouseholdSettingValue("coding.api.enabled") === false) return "A paired computer needs the coding API, which is turned off. Ask an admin to turn it on in Settings, AI and media, Coding.";

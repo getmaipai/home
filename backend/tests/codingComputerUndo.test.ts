@@ -10,10 +10,11 @@ import { app } from "@/app";
 import { db } from "@/db";
 import { sessions } from "@/db/schema";
 import { __resetComputersForTests, computerById, createPairingCode, pairComputer } from "@/lib/codingComputers";
+import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { grantAccess } from "@/lib/computerAccess";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
-import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
-import { previewUndo, setCodingRuntime, submitTurn, turnFinished, undoToCheckpoint } from "@/lib/codingTurns";
+import { createCodingSession, getCodingSession, updateSession } from "@/lib/codingSessions";
+import { previewUndo, setCodingRuntime, stopCodingSession, submitTurn, turnFinished, undoToCheckpoint } from "@/lib/codingTurns";
 import { mintSessionKeyFor } from "@/lib/codingRuntime";
 import { folderOp, type FolderAsk } from "../../helper/src/history";
 import { fakeAgent } from "./codingFakes";
@@ -41,7 +42,8 @@ const plain = async (argv: string[], opts: { cwd: string; env: Record<string, st
 const cookie = (personId: string) => { const token = `t-${crypto.randomUUID()}`; db.insert(sessions).values({ id: token, personId, tokenHash: createHash("sha256").update(token).digest("hex"), createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString() }).run(); return `session=${token}`; };
 
 /** A repository with the person's own file, and a computer whose turn runs `work` in it. */
-async function setup(work: (dir: string) => void) {
+type Opts = { approval?: "ask_each" | "no_ask"; hold?: boolean; blocked?: string; silentTest?: boolean };
+async function setup(work: (dir: string) => void, opts: Opts = {}) {
   const dir = mkdtempSync(join(tmpdir(), "mph-undo-")); temps.push(dir);
   git(dir, "init", "-q");
   writeFileSync(join(dir, "app.txt"), "one\n");
@@ -55,19 +57,28 @@ async function setup(work: (dir: string) => void) {
   home = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req, server) => app.fetch(req, server), websocket });
   const ws = new WebSocket(`ws://127.0.0.1:${home.port}/api/code/computers/channel`, { headers: { "x-api-key": paired.key } } as never);
   sockets.push(ws);
+  const frames: Array<{ t: string; op?: string }> = [];
+  let blocked = opts.blocked;
   ws.onmessage = async (m) => {
     const frame = JSON.parse(String(m.data));
-    if (frame.t === "run") { work(dir); ws.send(JSON.stringify({ t: "done", session_id: frame.session_id, exit: 0 })); }
+    frames.push(frame);
+    if (frame.t === "run") {
+      work(dir);
+      if (blocked) ws.send(JSON.stringify({ t: "event", session_id: frame.session_id, line: JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "bash", args: { command: blocked }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "bash", command: blocked })}` }] } }) }));
+      blocked = undefined;
+      if (!opts.hold) ws.send(JSON.stringify({ t: "done", session_id: frame.session_id, exit: 0 }));
+    }
+    if (frame.t === "folder" && opts.silentTest && frame.op === "test") return;
     if (frame.t === "folder") ws.send(JSON.stringify({ t: "folder_result", id: frame.id, session_id: frame.session_id, ...(await folderOp(dir, frame as FolderAsk, plain)) }));
   };
   await new Promise<void>((resolve) => { ws.onopen = () => resolve(); });
   ws.send(JSON.stringify({ t: "hello", protocol: 3, folders: ["site"] }));
   await until(() => computerById(paired.computer_id)!.offeredFolders?.length);
-  grantAccess(p, computerById(paired.computer_id)!, { person_id: p.id, level: "folders", folders: ["site"] });
+  grantAccess(p, computerById(paired.computer_id)!, { person_id: p.id, level: "folders", folders: ["site"], approval: opts.approval ?? "no_ask" });
   const s = createCodingSession(p, input({ environment_id: `computer:${paired.computer_id}` }));
   const turn = async () => { const { turn_id } = submitTurn(p, s.id, "go"); await turnFinished(turn_id); };
   const get = (path: string) => app.request(`https://localhost/api/code/sessions/${s.id}/${path}`, { headers: { host: "localhost", cookie: cookie(p.id) } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
-  return { p, s, dir, turn, get, point: () => getCodingSession(p, s.id)!.checkpoints!.at(-1)!.id };
+  return { p, s, dir, turn, get, frames, point: () => getCodingSession(p, s.id)!.checkpoints!.at(-1)!.id };
 }
 const read = (dir: string, name: string) => readFileSync(join(dir, name), "utf8");
 
@@ -82,6 +93,35 @@ describe("a session on a paired computer can be reviewed and undone", () => {
     const res = await get("changes");
     expect(res.status).toBe(200);
     expect(((await res.json()) as { diff: string }).diff).toContain("+two");
+  });
+  const tested = (frames: Array<{ t: string; op?: string }>) => frames.filter((f) => f.t === "folder" && f.op === "test").length;
+  const write = (dir: string) => writeFileSync(join(dir, "app.txt"), "two\n");
+  test("a grant that asks before commands runs no test and keeps no old result", async () => {
+    const { p, s, turn, frames } = await setup(write, { approval: "ask_each" });
+    updateSession(s.id, { tests: { exit: 0, summary: "old", command: "bun run test" } });
+    await turn();
+    expect(tested(frames)).toBe(0);
+    expect(getCodingSession(p, s.id)!.tests ?? null).toBeNull();
+    expect(getCodingSession(p, s.id)!.checkpoints).toHaveLength(1);
+  });
+  test("a stopped turn keeps its restore point and runs no test", async () => {
+    const { p, s, frames } = await setup(write, { hold: true });
+    const { turn_id } = submitTurn(p, s.id, "go");
+    await until(() => frames.some((f) => f.t === "run"));
+    await new Promise((r) => setTimeout(r, 20));
+    stopCodingSession(p, s.id, { keepQueue: false });
+    await turnFinished(turn_id);
+    await until(() => getCodingSession(p, s.id)!.checkpoints?.length);
+    expect(tested(frames)).toBe(0);
+  });
+  test("a turn where something was refused runs no test", async () => {
+    const { p, s, frames } = await setup(write, { blocked: "make deploy" });
+    const { turn_id } = submitTurn(p, s.id, "go");
+    await until(() => pendingRequestsFor(p.id, s.id).length);
+    answerHostRequest(p, s.id, pendingRequestsFor(p.id, s.id)[0]!.request_id, "deny");
+    await turnFinished(turn_id);
+    expect(getCodingSession(p, s.id)!.checkpoints).toHaveLength(1);
+    expect(tested(frames)).toBe(0);
   });
   test("undo shows what would change, then takes back only the session's files", async () => {
     const { p, s, dir, turn, point } = await setup((d) => { writeFileSync(join(d, "app.txt"), "two\n"); writeFileSync(join(d, "new.txt"), "new\n"); });
