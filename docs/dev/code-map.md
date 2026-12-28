@@ -160,6 +160,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/AskHandoff.tsx` | ASK_HANDOFF_MAX, askFromSearch, AskHandoff |
 | `frontend/src/apps/chat/ChatThread.tsx` | ChatExtrasContext, ChatThread |
 | `frontend/src/apps/chat/ChatThreadExtras.tsx` | ChatThreadExtras |
+| `frontend/src/apps/chat/ChatUsageBody.tsx` | chatUsageApi, ChatUsageBody |
 | `frontend/src/apps/chat/MusicCardView.tsx` | musicFileName, musicHint, soundHintOf, soundCardCopy, speechCardCopy, soundDescription |
 | `frontend/src/apps/chat/ReadAloudBar.tsx` | ReadAloudBar |
 | `frontend/src/apps/chat/branchInNewChatMenuItem.tsx` | BranchInNewChatMenuItem |
@@ -273,7 +274,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/AddVoiceBox.tsx` | AddVoiceBox |
 | `frontend/src/apps/settings/AddVoiceForm.tsx` | AddVoiceForm |
 | `frontend/src/apps/settings/AdminGatedContent.tsx` | AdminGatedContent |
-| `frontend/src/apps/settings/AgentAccounts.tsx` | agentName, whereLabel, AgentAccountsSettings |
+| `frontend/src/apps/settings/AgentAccounts.tsx` | agentName, whereLabel, useAccountStatus, AgentAccountsSettings |
 | `frontend/src/apps/settings/AgentAdminStatus.tsx` | AgentAdminStatus |
 | `frontend/src/apps/settings/AgentUsage.tsx` | AgentUsageSettings |
 | `frontend/src/apps/settings/AiFeatureModes.tsx` | AiFeatureModes |
@@ -816,6 +817,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/chatPictures.ts` | __setChatPictureCapabilityForTests, chatModelReadsPictures, photoUploadsAllowed, picturePartsAllowed, loadPictureParts, VISION_PICTURE_TOKENS |
 | `backend/src/lib/chatTemplateTokens.ts` | stripChatTemplateTokens, ChatTemplateTokenFilter, neutralizeControlMarkers |
 | `backend/src/lib/chatTransitions.ts` | DEFAULT_TRANSITION_SECONDS, RUNNING_LONG_FACTOR, RUNNING_LONG_LINE, __resetTransitionsForTests, recordTransition, estimateSeconds |
+| `backend/src/lib/chatUsage.ts` | chatUsage, chatUsageText |
 | `backend/src/lib/childDisclosure.ts` | hasAdultToTellCue, defaultChildDisclosure |
 | `backend/src/lib/childLinks.ts` | stripLinksForChild, sourcesForChild, sourcesForBand, stripLinksDeep, blocksForBand, structuredPartForBand |
 | `backend/src/lib/childNames.ts` | capitalWordsOf, titleFromBody, stripNamesForChild, outsideChildVocabulary |
