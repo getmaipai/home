@@ -160,3 +160,16 @@ export const chatColumnSheetContent = {
     (event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
   },
 };
+
+/** I13: from this width up (a tablet, or a narrow desktop pane) the chats list opens as a left drawer beside the dimmed thread; below it, as the phone's bottom sheet. */
+export const CHAT_COLUMN_DRAWER_MIN_WIDTH = 600;
+
+const chatColumnDrawerContent = {
+  ...chatColumnSheetContent,
+  side: "left" as const,
+  className: "w-[320px] max-w-[85vw] gap-0 p-0 sm:max-w-[320px] [&_[data-slot='sheet-close']]:right-3 [&_[data-slot='sheet-close']]:top-3.5 lg:hidden",
+};
+
+export function chatColumnSheetFor(width: number) {
+  return width >= CHAT_COLUMN_DRAWER_MIN_WIDTH ? chatColumnDrawerContent : chatColumnSheetContent;
+}
