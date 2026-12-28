@@ -28,8 +28,10 @@ import { discardIncognitoThreads } from "@/apps/chat/chatThreadListAdapter";
 import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
 import { pathAfterSignIn } from "@/shell/returnAfterSignIn";
 import { useNotesAccess } from "@/apps/notes/useNotesAccess";
+import { useFamilyCalendarAccess } from "@/apps/familyCalendar/useFamilyCalendarAccess";
 const BROWSER_PATH = "/browser";
 const NOTES_PATH = "/notes";
+const FAMILY_CALENDAR_PATH = "/family-calendar";
 const MEMORY_PATH = "/memory";
 import { notify } from "@/lib/notify";
 import { AudioSessionProvider } from "@/shell/audioSessionContext";
@@ -228,7 +230,9 @@ const ScheduledPage = lazy(loadScheduledPage);
 const TrackersPage = lazy(loadTrackersPage);
 const loadGoalsPage = () => import("@/apps/goals/GoalsPage").then((m) => ({ default: m.GoalsPage }));
 const GoalsPage = lazy(loadGoalsPage);
+const loadFamilyCalendarPage = () => import("@/apps/familyCalendar/FamilyCalendarPage").then((m) => ({ default: m.FamilyCalendarPage }));
 const loadNotesPage = () => import("@/apps/notes/NotesPage").then((m) => ({ default: m.NotesPage }));
+const FamilyCalendarPage = lazy(loadFamilyCalendarPage);
 const NotesPage = lazy(loadNotesPage);
 const loadMemoryPage = () => import("@/apps/memory/MemoryPage").then((m) => ({ default: m.MemoryPage }));
 const MemoryPage = lazy(loadMemoryPage);
@@ -280,6 +284,7 @@ registerRoutePreloaders({
   "/goals": loadGoalsPage,
   "/clock": loadClockPage,
   "/notes": loadNotesPage,
+  "/family-calendar": loadFamilyCalendarPage,
   "/memory": loadMemoryPage,
   "/house": loadHousePage,
 });
@@ -399,7 +404,8 @@ function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: R
   const everyApp = useAppCatalog();
   // ACTIVITY-PAGE-01: a guest has no jobs of their own, so no Activity entry in the rail, the drawer or All apps.
   const notesAccess = useNotesAccess(person);
-  const appCatalog = useMemo(() => everyApp.filter((app) => !(isGuestRole(person.role) && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role))) && !(app.to === NOTES_PATH && notesAccess !== true) && !(app.to === MEMORY_PATH && isGuestRole(person.role))), [everyApp, person.role, notesAccess]);
+  const calendarAccess = useFamilyCalendarAccess(person);
+  const appCatalog = useMemo(() => everyApp.filter((app) => !(isGuestRole(person.role) && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !(isOwnerOrAdminRole(person.role) || isAdultRole(person.role))) && !(app.to === NOTES_PATH && notesAccess !== true) && !(app.to === FAMILY_CALENDAR_PATH && calendarAccess !== true) && !(app.to === MEMORY_PATH && isGuestRole(person.role))), [everyApp, person.role, notesAccess, calendarAccess]);
   // The kit's phone layouts keep one column and the larger kid targets for a child (docs/design/phone-minimal-2026-10-25.md P4a):
   // the page says whose band it is, the kit's CSS reads it.
   useEffect(() => {
@@ -889,6 +895,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="trackers/:id" element={<Suspense fallback={<RouteFallback variant="detail" />}><TrackersPage /></Suspense>} />
             <Route path="goals" element={<Suspense fallback={<RouteFallback variant="list" />}><GoalsPage /></Suspense>} />
             <Route path="reminders/coming-up" element={<Navigate to="/reminders" replace />} />
+            <Route path="family-calendar" element={<Suspense fallback={<RouteFallback variant="list" />}><FamilyCalendarPage person={person} /></Suspense>} />
             <Route path="notes" element={<Suspense fallback={<RouteFallback variant="list" />}><NotesPage person={person} /></Suspense>} />
             <Route path="memory" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={<RouteFallback variant="list" />}><MemoryPage person={person} /></Suspense>} />
             <Route path="clock" element={<Suspense fallback={<RouteFallback variant="list" />}><ClockPage /></Suspense>} />

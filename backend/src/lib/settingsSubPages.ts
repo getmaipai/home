@@ -8,7 +8,15 @@ const page = (id: string, label: string, parent: string | undefined, group: stri
 });
 const house = (id: string, label: string, parent: string | undefined, group: string) => page(id, label, parent, group, "household", "admin");
 
+// FAMILY-CAL-01: the free/busy opt-in's page. `needs` is true only where the person may use the calendar (the hub's
+// mayShareFreeBusy), so nobody else gets the page. The one placement of the person.calendar group.
+const calendarPage = {
+  id: "calendar", label: "Calendar", needs: ["calendar.eligible"],
+  cards: [{ label: "Calendar", group: "person.calendar", scope: "person" as const, needs: ["calendar.eligible"] }],
+} as AreaPage;
+
 export const HOME_SUB_PAGES: Readonly<Record<string, readonly AreaPage[]>> = {
+  account: [calendarPage],
   notifications: [
     page("bark", "Bark on iPhone", undefined, "person.notify_bark", "person"),
     page("mail-alerts", "Mail and calendar alerts", undefined, "person.notify_mail", "person", "adult"),

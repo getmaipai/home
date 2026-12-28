@@ -36,6 +36,8 @@ export const APP_CATALOG: readonly AppEntry[] = [
   { to: "/goals", icon: "trophy", label: "Goals", description: "Keep a goal and why it matters, review it with a guide, and mark a daily practice.", category: "Everyday", keywords: ["goal", "goals", "habit", "practice", "streak", "review", "resolution"] },
   // HOME-08: the adults' notes (Routes hides the entry and the page for everyone else).
   { to: "/notes", icon: "square-pen", label: "Notes", description: "Write, search and keep your notes, privately on your hub.", category: "Everyday", keywords: ["notes", "write", "markdown", "journal", "checklist", "capture", "wiki"] },
+  // FAMILY-CAL-01: when family members are free (Routes hides it for anyone the calendar is not offered to).
+  { to: "/family-calendar", icon: "calendar", label: "Family calendar", description: "See when family members who share are free.", category: "Everyday", keywords: ["calendar", "free", "busy", "schedule", "family", "availability", "meet"] },
   { to: "/clock", icon: "clock", label: "Clock", description: "The time, alarms and timers.", category: "Everyday", keywords: ["time", "alarm", "timer", "stopwatch"] },
   { to: "/wikipedia", icon: "book", label: "Wikipedia", description: "Read Wikipedia from your own library, no internet needed.", category: "Everyday", keywords: ["encyclopedia", "articles", "reference", "look up", "learn", "kiwix"] },
   // HOME-BROWSER-04: the hosted browser as an app (owner and admin only: Routes hides it for everyone else, the hub gate is unchanged).

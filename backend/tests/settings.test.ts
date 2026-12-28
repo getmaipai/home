@@ -982,9 +982,9 @@ describe("secret: true settings keys are encrypted at rest", () => {
     const { id } = (await adult.json()) as { id: string };
     const adultClient = new TestClient();
     await adultClient.post("/api/auth/verify-secret", { personId: id, secret: "correcthorse" });
-    expect(await (await owner.get("/api/settings/capabilities")).json()).toEqual({ robotsEnabled: false });
+    expect(await (await owner.get("/api/settings/capabilities")).json()).toEqual({ robotsEnabled: false, familyCalendar: true });
     expect((await owner.request("/api/settings", { method: "PUT", body: { scope: "household", key: "home.robots.enabled", value: true } })).status).toBe(200);
-    expect(await (await adultClient.get("/api/settings/capabilities")).json()).toEqual({ robotsEnabled: true });
+    expect(await (await adultClient.get("/api/settings/capabilities")).json()).toEqual({ robotsEnabled: true, familyCalendar: true });
     const refused = await adultClient.request("/api/settings", { method: "PUT", body: { scope: "household", key: "home.robots.enabled", value: true } });
     expect(refused.status).toBe(403);
     const invalid = await owner.request("/api/settings", { method: "PUT", body: { scope: "device:robot-abc123", key: "robot.face.color", value: "ultraviolet" } });

@@ -15,7 +15,7 @@ import { speakerAgeBand } from "./ageBand";
 import { minorVisibleSettingKeys } from "./settingsMinorSnapshot";
 import { listActivePeople } from "./access";
 import { listDevicesByKind } from "./devices";
-import { getHouseholdSettingValue } from "@/lib/settings";
+import { getHouseholdSettingValue, mayShareFreeBusy } from "@/lib/settings";
 import { areWakewordAssetsInstalled } from "./wakewordAssets";
 import { applyHomeAreaLayout, HOME_SUB_PAGES } from "./settingsSubPages";
 import { codeAdmission } from "@/lib/apiKeys";
@@ -123,6 +123,7 @@ export function settingsViewerFor(actor: PersonRow): SettingsViewer {
   if (listActivePeople().some((p) => p.role === "child")) capabilities.add("household.has_child");
   // The same answer as GET /api/settings/coding-access gives the client.
   if (codeAdmission(actor) === "ok" || listApiKeys(actor).some((key) => key.scopes.includes("code") && key.status !== "revoked" && key.status !== "expired")) capabilities.add("coding.allowed_for_me");
+  if (mayShareFreeBusy(actor)) capabilities.add("calendar.eligible");
   return { role: actor.role as Role, band: speakerAgeBand(actor, new Date()), capabilities };
 }
 

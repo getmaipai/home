@@ -2698,6 +2698,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "Book downloads": () => i18n._({ id: "area.Book downloads", message: "Book downloads" }),
   "Brief and follow-ups": () => i18n._({ id: "area.Brief and follow-ups", message: "Brief and follow-ups" }),
   "By age group": () => i18n._({ id: "area.By age group", message: "By age group" }),
+  "Calendar": () => i18n._({ id: "area.Calendar", message: "Calendar" }),
   "Cameras (Frigate)": () => i18n._({ id: "area.Cameras (Frigate)", message: "Cameras (Frigate)" }),
   "Care notices": () => i18n._({ id: "area.Care notices", message: "Care notices" }),
   "Chat": () => i18n._({ id: "area.Chat", message: "Chat" }),

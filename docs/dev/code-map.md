@@ -228,6 +228,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/newStart.tsx` | projectRows, ProjectList, recentProjectRows, NewProjects |
 | `frontend/src/apps/code/useCodingPanel.tsx` | useCodingPanel |
 | `frontend/src/apps/code/useSelfEditConfirm.tsx` | useSelfEditConfirm |
+| `frontend/src/apps/familyCalendar/FamilyCalendarPage.tsx` | FamilyCalendarPage |
 | `frontend/src/apps/goals/GoalForm.tsx` | GoalForm |
 | `frontend/src/apps/goals/GoalItem.tsx` | streakLine, GoalItem |
 | `frontend/src/apps/goals/GoalReviews.tsx` | GoalReviews |

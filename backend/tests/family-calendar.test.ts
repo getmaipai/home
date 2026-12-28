@@ -6,6 +6,8 @@ import { resetDb } from "./reset-db";
 import { db } from "@/db";
 import { devices, people, sessions } from "@/db/schema";
 import { __resetSettingsCacheForTests, listValues, resetValue, setHouseholdSettingValue, setValue, sharesFreeBusy } from "@/lib/settings";
+import { placeSetting, settingsViewerFor } from "@/lib/settingsAreas";
+import { getRegistry } from "@/lib/settingsRegistry";
 
 const KEY = "calendar.share_free_busy";
 const dayFromNow = (n: number) => {
@@ -100,4 +102,13 @@ test("losing access deletes the opt-in, so it does not come back when access doe
   roles("adults");
   roles("adults_and_teens");
   expect(sharesFreeBusy(teen.id)).toBe(false);
+});
+
+test("the switch has one page, Account > Calendar, and only for someone the calendar is offered to", async () => {
+  const { adult, child } = await household();
+  const key = getRegistry().find((entry) => entry.key === KEY)!;
+  expect(placeSetting(key, settingsViewerFor(adult))).toMatchObject({ section: "account", page: "calendar" });
+  expect(placeSetting(key, settingsViewerFor(child))).toBeUndefined();
+  setHouseholdSettingValue("tools.calendar.roles", "everyone_known");
+  expect(placeSetting(key, settingsViewerFor(child))).toMatchObject({ section: "account", page: "calendar" });
 });

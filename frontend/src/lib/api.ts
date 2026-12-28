@@ -1019,6 +1019,12 @@ export type AutoLocksUndoResult = { restored: number; changed_since: number };
 // layer in case the hang is a dead connection the server never even
 // sees.
 //
+export type FamilyFreeSlot = { start: string; end: string };
+export type FamilyFree = {
+  members: Array<{ personId: string; name: string; status: "ok" | "unknown"; days: Array<{ date: string; free: FamilyFreeSlot[] }> }>;
+  everyone: { basedOn: Array<{ personId: string; name: string }>; free: FamilyFreeSlot[] };
+};
+
 // Shared by request<T>() and streamSpeech(): a code review (2026-09-04)
 // found the two had independently hand-rolled the same
 // AbortController-plus-setTimeout mechanics, which meant a future fix to
@@ -1905,7 +1911,7 @@ export const api = {
   settingsRegistry: () => request<SettingsKey[]>("/api/settings/registry"),
   settingsAttention: () => request<SettingsAttention>("/api/settings/attention"),
   settingsChanges: (limit = 50) => request<{ changes: SettingsChange[] }>(`/api/settings/changes?limit=${limit}`),
-  settingsCapabilities: () => request<{ robotsEnabled: boolean }>("/api/settings/capabilities"),
+  settingsCapabilities: () => request<{ robotsEnabled: boolean; familyCalendar: boolean }>("/api/settings/capabilities"),
   codingAccess: () => request<{ allowed: boolean; can_create: boolean }>("/api/settings/coding-access"),
   codingPieces: () => request<CodingPiecesView>("/api/coding/pieces"),
   codingMode: () => request<CodingModeView>("/api/coding/mode"),
@@ -1928,6 +1934,8 @@ export const api = {
   houseAdminRegistry: () => request<{ rooms: Array<{ id: string; name: string; entities: Array<{ id: string; name: string; kind: string; sensitive: string | null }> }>; people: Array<{ id: string; name: string; role: string }> }>("/api/house/admin/registry"),
   houseAdminEffective: (personId: string) => request<{ rooms: Record<string, { see: boolean; control: boolean }>; entities: Record<string, { see: boolean; control: boolean; confirm: boolean; sensitive: boolean }> }>(`/api/house/admin/effective?person=${encodeURIComponent(personId)}`),
   wakewordStatus: () => request<{ detectors: { id: string; label: string; file: string }[]; installed: boolean }>("/api/voice/wakewords"),
+  familyCalendarFree: (from: string, to: string) =>
+    request<FamilyFree>(`/api/family-calendar/free?from=${from}&to=${to}`, { timeoutMs: 30_000 }),
   settingsValues: (scope: string, key?: string) =>
     request<ResolvedSetting[]>(`/api/settings?scope=${encodeURIComponent(scope)}${key ? `&key=${encodeURIComponent(key)}` : ""}`),
   emergencyKit: () => request<{ hubName: string; hubInstanceId: string; backupKeyHex: string; generatedAt: string }>("/api/backups/emergency-kit"),

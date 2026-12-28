@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import type { PersonRow } from "@/types";
-import { getHouseholdSettingValue, listValues, setValue, resetValue, parseScope, assertCanAccessScope, SHARE_FREE_BUSY_KEY } from "@/lib/settings";
+import { getHouseholdSettingValue, listValues, setValue, resetValue, parseScope, assertCanAccessScope, SHARE_FREE_BUSY_KEY, mayShareFreeBusy } from "@/lib/settings";
 import { getRegistry } from "@/lib/settingsRegistry";
 import { ensureCodingPiecesFresh } from "@/lib/stackCodingPieces";
 import { isCodingStackKey, pushCodingSettings } from "@/lib/stackCodingSync";
@@ -314,11 +314,11 @@ const capabilitiesRoute = createRoute({
   summary: "Settings capabilities the signed-in viewer may need to draw their pages",
   middleware: [requireAuth] as const,
   responses: {
-    200: { content: { "application/json": { schema: z.object({ robotsEnabled: z.boolean() }) } }, description: "Boolean capabilities derived from household settings." },
+    200: { content: { "application/json": { schema: z.object({ robotsEnabled: z.boolean(), familyCalendar: z.boolean().describe("The signed-in person may use the family calendar") }) } }, description: "Boolean capabilities derived from household settings." },
     ...errorResponses({ 401: "Not signed in" }),
   },
 });
-settingsRoutes.openapi(capabilitiesRoute, (c) => c.json({ robotsEnabled: getHouseholdSettingValue("home.robots.enabled") === true }, 200));
+settingsRoutes.openapi(capabilitiesRoute, (c) => c.json({ robotsEnabled: getHouseholdSettingValue("home.robots.enabled") === true, familyCalendar: mayShareFreeBusy(c.get("person")) }, 200));
 
 // SETTINGS-AUDIT-01: recent owner and admin changes to safety-relevant settings, by role only (rule 6a).
 settingsRoutes.openapi(createRoute({

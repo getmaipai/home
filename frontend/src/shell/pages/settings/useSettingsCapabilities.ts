@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
 import { meetsMinRole } from "@/apps/people/roles";
+import { useFamilyCalendarAccess } from "@/apps/familyCalendar/useFamilyCalendarAccess";
 import { viewerBand } from "@/shell/pages/settings/settingsViewer";
 
 /** The capability ids an area's `needs` can name, from what this home has
@@ -10,7 +11,8 @@ import { viewerBand } from "@/shell/pages/settings/settingsViewer";
  * - `robot.paired`: a robot is paired (an admin asks for the household's,
  *   an adult for their own devices).
  * - `household.has_child`: the roster has a child (adult accounts only).
- * - `coding.allowed_for_me`: the signed-in person may manage their Coding keys (their own access check). */
+ * - `coding.allowed_for_me`: the signed-in person may manage their Coding keys (their own access check).
+ * - `calendar.eligible`: the hub offers this person the family calendar (their own sharing switch is listed). */
 export function useSettingsCapabilities(person: Roster, includeCodingAccess = false): { capabilities: readonly string[]; ready: boolean } {
   const adultOrUp = meetsMinRole(person.role, "adult");
   const adultBand = viewerBand(person) === "adult";
@@ -28,12 +30,14 @@ export function useSettingsCapabilities(person: Roster, includeCodingAccess = fa
   });
   const people = useQuery({ queryKey: ["people"], queryFn: () => api.people(), enabled: adultOrUp && adultBand });
   const coding = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: includeCodingAccess && person.role !== "guest" });
+  const calendar = useFamilyCalendarAccess(person);
   const capabilities: string[] = [];
   if (wakeword.data?.installed === true) capabilities.push("wakeword.assets");
   if ((robots.data?.length ?? 0) > 0) capabilities.push("robot.paired");
   if (adultOrUp && settingsCapabilities.data?.robotsEnabled === true) capabilities.push("robots.enabled");
   if (people.data?.some((entry) => entry.role === "child")) capabilities.push("household.has_child");
   if (coding.data?.allowed === true) capabilities.push("coding.allowed_for_me");
+  if (calendar === true) capabilities.push("calendar.eligible");
   const settled = (query: { isLoading: boolean; fetchStatus: string }) => !query.isLoading || query.fetchStatus === "idle";
-  return { capabilities, ready: settled(wakeword) && settled(robots) && settled(settingsCapabilities) && settled(people) && settled(coding) };
+  return { capabilities, ready: settled(wakeword) && settled(robots) && settled(settingsCapabilities) && settled(people) && settled(coding) && calendar !== undefined };
 }

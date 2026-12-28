@@ -51,6 +51,8 @@ export const CHILD_VISIBLE_SETTING_KEYS: readonly string[] = [
   ...ALARM_SETTING_KEYS,
   // The terminal switch is a guardian's to set; a child or teen with the Coding grant sees it read-only (the hub marks it held, and refuses their write).
   "coding.person.terminal",
+  // FAMILY-CAL-01: a minor's own opt-in. The hub lists it only where the household setting admits them.
+  "calendar.share_free_busy",
 ];
 
 /** A teen saw everything a child did, plus the chat photo switch (a child's
