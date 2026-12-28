@@ -13,6 +13,7 @@ import { db } from "@/db";
 import { codingProjects, codingSessions } from "@/db/schema";
 import { CodingSessionError, createCodingSession, getCodingSession, getSessionRow, markSessionDeleted, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
 import { isSessionTainted, markSessionTainted } from "@/lib/codingBridge";
+import { stopCountOf } from "@/lib/codingLocalChildren";
 import { childAggregates, childIdsOf } from "@/lib/codingChildLinks";
 import { createWorktree, removeWorktreeFor, type WorktreeWire } from "@/lib/codingProjects";
 import { submitTurn } from "@/lib/codingTurns";
@@ -32,6 +33,13 @@ export function maxChildrenPerSession(): number {
   return typeof v === "number" && Number.isFinite(v) && v >= 1 ? Math.floor(v) : DEFAULT_MAX_CHILDREN;
 }
 
+/** Why this session cannot have one more helper now, or null. Read before a person is asked to approve one, and again when it starts. */
+export function helperCapRefusal(personId: string, parentId: string): string | null {
+  const cap = maxChildrenPerSession();
+  return childIdsOf(personId, parentId).length < cap ? null
+    : `A session can have at most ${cap} ${cap === 1 ? "helper" : "helpers"} at once. Delete one you are done with, or ask an admin to raise the limit in Settings, AI and media, Coding.`;
+}
+
 type Worker = "local" | "claude-code" | "codex" | "claude-api";
 export const SpawnChildInput = z.object({
   worker: z.enum(["local", "claude-code", "codex", "claude-api"]).default("local"),
@@ -47,10 +55,9 @@ export type SpawnChildInput = z.input<typeof SpawnChildInput>;
 
 export interface SpawnResult { child: CodingSessionWire; turn_id: string; worktree: WorktreeWire | null; worktree_error: string | null }
 const isOutside = (worker: string | null | undefined): boolean => !!worker && worker !== "local";
-const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 
 /** Starts a child session of one of the person's own sessions and sends it its brief. `via` says who asked: the person (the route) or the parent's own agent (the Home tool). */
-export async function spawnChild(person: PersonRow, parentId: string, input: SpawnChildInput, opts: { via?: "person" | "agent" } = {}): Promise<SpawnResult> {
+export async function spawnChild(person: PersonRow, parentId: string, input: SpawnChildInput, opts: { via?: "person" | "agent"; signal?: AbortSignal } = {}): Promise<SpawnResult> {
   requireCodingAccess(person);
   const parent = getSessionRow(person.id, parentId);
   if (!parent) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
@@ -61,11 +68,9 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
   if (isOutside(body.worker) && (isOutside(parent.worker) || opts.via === "agent")) {
     throw new CodingSessionError("not_allowed", "An outside agent cannot start another outside agent. Start a local helper instead, or start the other agent yourself from the main chat.");
   }
-  const cap = maxChildrenPerSession();
-  const live = childIdsOf(person.id, parent.id).length;
-  if (live >= cap) {
-    throw new CodingSessionError("busy", `A session can have at most ${cap} ${plural(cap, "helper", "helpers")} at once. Delete one you are done with, or ask an admin to raise the limit in Settings, AI and media, Coding.`);
-  }
+  const full = helperCapRefusal(person.id, parent.id);
+  if (full) throw new CodingSessionError("busy", full);
+  const stoppedBefore = stopCountOf(parent.id);
   const title = body.title ?? `Helper: ${body.brief.replace(/\s+/g, " ").slice(0, 80)}`;
   // The child asks before it edits or runs (mode ask; a review child is read-only, mode plan), whatever the parent's mode: a parent's "do it alone" is not handed down.
   const child = createCodingSession(person, {
@@ -79,6 +84,12 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
   if (project) {
     try { worktree = await createWorktree(person, project.id, { session_id: child.id, name: `helper-${(body.title ?? body.brief).replace(/\s+/g, " ").slice(0, 32).trim() || child.id.slice(-6)}` }); }
     catch (e) { worktreeError = e instanceof CodingSessionError ? e.message : "The helper's own worktree could not be made."; appendLogLine(`coding child_worktree_failed session=${child.id}`); }
+  }
+  // Making the worktree takes a while: a Stop or delete of the main session meanwhile means the helper never starts.
+  if (opts.signal?.aborted || stopCountOf(parent.id) !== stoppedBefore || !getSessionRow(person.id, parent.id)) {
+    markSessionDeleted(person, child.id);
+    if (worktree && project) await removeWorktreeFor(person, project.id, worktree.id, true).catch(() => undefined);
+    throw new CodingSessionError("busy", "The main session was stopped, so the helper was not started. Ask for it again when you carry on.");
   }
   if (isSessionTainted(parent.id)) markSessionTainted(child.id); // a brief written after reading outside content carries that with it
   try {

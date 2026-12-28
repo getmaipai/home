@@ -11,6 +11,7 @@ import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { nextHlc } from "@/lib/hlc";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
+import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { createCodingSession, getCodingSession, listCodingSessions } from "@/lib/codingSessions";
 import { __setExternalCapForTests, __setSessionCapForTests, registerCodingAgent, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { callHomeTool, childrenOf, usageWithChildren } from "@/lib/codingChildren";
@@ -167,7 +168,7 @@ describe("R9 helpers of a local session", () => {
 });
 
 /** What real Pi emits when its start_local_helper tool runs (tests/codingPi.test.ts proves the shape against the pinned Pi). */
-const askedForHelper = (brief: string, tool = "start_local_helper") => line({ type: "tool_execution_end", toolName: tool, result: { content: [{ type: "text", text: JSON.stringify({ type: "helper_request", marker: "MAIPAI_START_HELPER", brief }) }] } });
+const askedForHelper = (brief: string, tool = "start_local_helper") => line({ type: "tool_execution_end", toolName: tool, result: { content: [{ type: "text", text: JSON.stringify({ type: "helper_request", marker: "MAIPAI_START_HELPER", brief, title: "Todo sweep" }) }] } });
 
 describe("R9 the local coder's agent starts a helper by itself", () => {
   let asking = "start_local_helper";
@@ -186,6 +187,9 @@ describe("R9 the local coder's agent starts a helper by itself", () => {
     const parent = await delegate();
     const request = await card(parent);
     expect(request.effect).toBe("command");
+    const part = readCodingTranscriptForTurn(rig.owner.id, parent).flatMap((m) => m.parts).find((p) => p.type === "approval") as { session_scope?: boolean; detail?: unknown };
+    expect(part.session_scope).toBeUndefined(); // this once only
+    expect(JSON.stringify(part.detail)).toContain("Todo sweep"); // the card names the title too
     expect(childrenOf(rig.owner, parent)).toEqual([]); // nothing starts before the answer
     expect(offered(0)).toContain("start_local_helper");
     expect((await rig.answer(parent, request.request_id, { answer: "allow" })).status).toBeLessThan(300);
@@ -194,6 +198,16 @@ describe("R9 the local coder's agent starts a helper by itself", () => {
     expect((await rig.view(child!.session_id)).session.mode).toBe("ask");
     expect(rig.rounds.some((r) => r.message.includes(child!.session_id))).toBe(true); // the parent is told the id
     expect(rig.rounds.find((r) => r.message.includes("Grep for TODOs") && !r.message.startsWith("Delegate"))!.env.PI_TOOLS).not.toContain("start_local_helper"); // a helper is offered none
+  });
+
+  test("a_full_session_shows_no_card_and_says_why", async () => {
+    setHouseholdSettingValue("coding.max_children_per_session", 1);
+    const parent = await rig.create();
+    expect((await spawn(parent, "already here")).status).toBe(201);
+    await rig.say(parent, "Delegate this");
+    await until(() => rig.rounds.some((r) => r.message.includes("at most 1 helper")), "the reason reaching the agent");
+    expect((await rig.view(parent)).requests).toEqual([]);
+    expect(childrenOf(rig.owner, parent).length).toBe(1);
   });
 
   test("a_refused_card_starts_nothing", async () => {

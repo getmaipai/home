@@ -862,7 +862,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, bindCheckpointSeam, CHECKPOINT_MAX_FILES, CHECKPOINT_MAX_BYTES, TOO_BIG_LINE |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
-| `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, SpawnChildInput, spawnChild, childrenOf |
+| `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, spawnChild |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, codingModelName, sessionContext |
@@ -882,6 +882,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingInstructions.ts` | MEASURE_FIRST_INSTRUCTIONS, voiceBlock, codingInstructions, measureFirstClosing |
 | `backend/src/lib/codingLedger.ts` | VERBS, emptyLedger, addEntry, notVerified, ledgerLines, parseLedgerLines |
 | `backend/src/lib/codingLocalAskTimeout.ts` | LOCAL_ASK_TIMEOUT_MS, __setLocalAskTimeoutForTests, askTimeoutOverride, ASK_TIMED_OUT_NOTICE, askTimeoutMs, startAskTimer |
+| `backend/src/lib/codingLocalChildren.ts` | HELPER_TOOL, stopCountOf, localChildIdsOf, stopLocalChildren |
 | `backend/src/lib/codingLocalCompact.ts` | LOCAL_COMPACT_REQUEST, LOCAL_COMPACT_COMMAND, LOCAL_COMPACT_EXTENSION, isLocalCompactRequest, withLocalCompact, markLocalCoder |
 | `backend/src/lib/codingLocalContext.ts` | recordLocalContext, localContextUsed, localContextMeter, forgetLocalContext, __resetLocalContextForTests, observeLocal |
 | `backend/src/lib/codingLocalFailureCopy.ts` | LOCAL_FAILURE_COPY, localFailureLine, agentVersionLine, fullFolderInText, fullFolderInLine, fullFolderError |

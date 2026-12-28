@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { codingWorkspace } from "@/lib/codingShare";
-import { spawnChild } from "@/lib/codingChildren";
+import { helperCapRefusal, spawnChild } from "@/lib/codingChildren";
 import { HELPER_TOOL, stopLocalChildren } from "@/lib/codingLocalChildren";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -495,15 +495,17 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
           return row && (row.worker ?? "local") === "local" && !row.parentSessionId && !row.computerFolder && row.mode !== "plan" && person && isOutsideAgentAudience(person) ? { row, person } : null;
         };
         if (!eligible()) return null;
+        const full = helperCapRefusal(turn.personId, turn.sessionId); // no card for a helper that could not start
+        if (full) return { refused: full };
         // The same gate as any command: ask mode shows a card, a refusal starts nothing.
-        if (await host.permit({ effect: "command", detail: { command: `${HELPER_TOOL} ${JSON.stringify(request.brief)}` } }) !== "allow") return null;
+        if (await host.permit({ effect: "command", once: true, detail: { command: `${HELPER_TOOL} ${JSON.stringify({ title: request.title, brief: request.brief })}` } }) !== "allow") return null;
         const now = eligible();
         if (!now || abandoned || turn.abort.signal.aborted) return null;
         const { row, person } = now;
         try {
-          const made = await spawnChild(person, row.id, { worker: "local", brief: request.brief, ...(request.title ? { title: request.title } : {}) }, { via: "agent" });
+          const made = await spawnChild(person, row.id, { worker: "local", brief: request.brief, ...(request.title ? { title: request.title } : {}) }, { via: "agent", signal: turn.abort.signal });
           return { child_session_id: made.child.id, state: made.child.state };
-        } catch { return null; }
+        } catch (e) { return e instanceof CodingSessionError ? { refused: e.message } : null; }
         finally { quiet.touch(); sessionActive(turn.sessionId); }
       },
       ...(inner.stream ? { stream(event: CodingStreamEvent) {

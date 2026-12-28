@@ -9,6 +9,10 @@ import type { PersonRow } from "@/types";
 /** The code agent's own tool that asks Home for a helper (code-agent approval.mjs). */
 export const HELPER_TOOL = "start_local_helper";
 
+/** How many times each session has been stopped (or deleted) in this process: a spawn that was waiting on its worktree sees that a stop happened meanwhile. */
+const stops = new Map<string, number>();
+export const stopCountOf = (sessionId: string): number => stops.get(sessionId) ?? 0;
+
 /** The ids of a session's live local helpers (worker unset or `local`). */
 export function localChildIdsOf(personId: string, parentId: string): string[] {
   return db.select({ id: codingSessions.id, worker: codingSessions.worker }).from(codingSessions)
@@ -18,6 +22,7 @@ export function localChildIdsOf(personId: string, parentId: string): string[] {
 
 /** Stops each local helper of `parentId` with `stop` (the turn queue's own stop: aborts the round, denies its asks, clears its waiting messages). Returns how many were stopped. */
 export function stopLocalChildren(person: Pick<PersonRow, "id">, parentId: string, stop: (person: Pick<PersonRow, "id">, sessionId: string) => boolean): number {
+  stops.set(parentId, stopCountOf(parentId) + 1);
   const ids = localChildIdsOf(person.id, parentId);
   for (const id of ids) stop(person, id);
   if (ids.length) appendLogLine(`coding children_stopped parent=${parentId} count=${ids.length}`);

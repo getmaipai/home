@@ -226,7 +226,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
             if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
             const answer = await host.helper({ brief: helper.brief, ...(helper.title ? { title: helper.title } : {}) });
             if (input.signal.aborted) return {};
-            answers.push(answer ? { child_session_id: answer.child_session_id, state: answer.state } : { state: "not_started" });
+            answers.push(!answer ? { state: "not_started" } : "refused" in answer ? { state: "not_started", reason: answer.refused } : { child_session_id: answer.child_session_id, state: answer.state });
           }
           continued = true;
           message = `Home answered your helper request: ${JSON.stringify(answers)}. A helper works in its own session and its answer does not come back here. Do not ask again for one that was not started. Carry on.`;

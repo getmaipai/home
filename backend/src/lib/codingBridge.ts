@@ -53,7 +53,7 @@ const tailOf = (text: string): string => (text.length > OUTPUT_KEEP ? `[earlier 
 
 /** PC-GRANTS-01: an action on a paired computer. `approval` is the grant's; the rest names where it would happen, on the card. */
 export interface ComputerAsk { approval: "ask_each" | "no_ask"; name: string; level: "look" | "folders" | "machine"; folder: string }
-export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk }
+export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk; /** This answer covers this one time: no "for the session" choice and no earlier allowance stands in. */ once?: boolean }
 /** A card about a computer that nobody answers is a no. */
 export const COMPUTER_ASK_TIMEOUT_MS = 10 * 60_000;
 let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
@@ -66,7 +66,7 @@ export type CodingStreamEvent = { kind: CodingStreamKind; detail: Record<string,
 export const CODING_STREAM_KINDS = ["text_delta", "tool_start", "tool_end", "approval_ask", "question", "plan_update", "usage", "state", "helper_start", "helper_end"] as const;
 export type CodingStreamKind = (typeof CODING_STREAM_KINDS)[number];
 export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer>; /** Agents that speak the spec stream (ACP adapters, the fake agent in tests) report here. A body that does not match its kind is dropped. */ stream?(event: CodingStreamEvent): void;
-  /** Pi's local helper request is a separate pause/resume exchange from an action permit. */ helper?(request: { brief: string; title?: string }): Promise<{ child_session_id: string; state: string } | null>;
+  /** Pi's local helper request is a separate pause/resume exchange from an action permit. */ helper?(request: { brief: string; title?: string }): Promise<{ child_session_id: string; state: string } | { refused: string } | null>;
   /** P2 gap C: any sign of life from the agent (a raw protocol update that maps to no event, a heartbeat). It only tells the quiet-turn watchdog the agent is not stuck. */
   alive?(): void }
 
@@ -242,7 +242,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
   const { sessionId, personId, signal } = input;
   let messageId: string | null = null;
   /** AV7: set once this run has read content from outside the house, so the next note save waits for the person instead of going straight in. */
-  let readOutside = false;
+  let readOutside = isSessionTainted(sessionId); // inherited taint counts: a helper of a session that read outside content, or a cloned repository
   const parts: CodingPart[] = [];
   const flush = (): void => {
     if (!messageId) messageId = appendCodingMessage({ sessionId, personId, role: "agent", parts }).id;
@@ -351,12 +351,12 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // ask: a held host request. The approval card is the transcript part; the session reads "needs you" until the person answers.
       const detail = detailOf(request.detail);
       // W2-G: an allowance from earlier in this session covers the same effect on the same command or path. A tainted session asks again every time.
-      if (!computer && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
+      if (!computer && !request.once && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && !request.once && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
@@ -372,7 +372,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         if (!computer && session.mode === "unattended") stopTimer = () => undefined;
         else if (override !== null && !computer) { const t = setTimeout(expire, override); stopTimer = () => clearTimeout(t); }
         else { const t = watchTimer(expire, computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs()); stopTimer = () => watchClear(t); }
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer ? { once: true } : {}) };
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer || request.once ? { once: true } : {}) };
         pending.set(requestId, held);
         signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });
       });
