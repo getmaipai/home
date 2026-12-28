@@ -12,8 +12,8 @@ import type { PersonRow } from "@/types";
 
 export const WRITING_FORMAT_TOOL_ID = "writing_format";
 
-/** The description is capped at 600 tokens (design note); a rough 4 characters per token keeps the listing under it
- * without an async count, and tests assert the real countTokens number. */
+/** The target size of the long text in the description: the description is capped at 600 tokens (design note), a rough 4
+ * characters per token, so the listing aims for this many characters without an async count; tests assert the real countTokens number. */
 const DESCRIPTION_MAX_CHARS = 1800;
 
 const BASE_DESCRIPTION =
@@ -56,26 +56,34 @@ export function writingFormatsAvailable(person: PersonRow, trySkill?: boolean): 
 export function writingFormatToolSpec(opts: { actor?: PersonRow; trySkill?: TrySkill } = {}): ToolSpec {
   const formats = installedWritingFormats();
   const runtime = runtimeEntriesFor(opts.actor, opts.trySkill);
-  let description = BASE_DESCRIPTION;
-  for (const skill of formats) {
-    const line = ` "${skill.manifest.id}": ${skill.manifest.description}`;
-    if (description.length + line.length > DESCRIPTION_MAX_CHARS) break;
-    description += line;
+  // The full id list never shortens; the description alone bends: a few entries keep their full line, the rest keep just "id": name.
+  const lines = [
+    ...formats.map((skill) => ({ full: ` "${skill.manifest.id}": ${skill.manifest.description}`, short: ` "${skill.manifest.id}"` })),
+    ...runtime.map((entry) => ({
+      full: ` "${entry.id}": ${entry.name}. Use when: ${entry.when_to_use}`,
+      short: ` "${entry.id}": ${entry.name}`,
+    })),
+  ];
+  const listed = [...formats.map((skill) => skill.manifest.id), ...runtime.map((entry) => entry.id)];
+  // Every entry keeps its short line, then entries are walked in order and upgraded to the full line while it fits.
+  let total = BASE_DESCRIPTION.length + lines.reduce((sum, line) => sum + line.short.length, 0);
+  const chosen: string[] = [];
+  for (const entry of lines) {
+    if (total + (entry.full.length - entry.short.length) <= DESCRIPTION_MAX_CHARS) {
+      total += entry.full.length - entry.short.length;
+      chosen.push(entry.full);
+    } else {
+      chosen.push(entry.short);
+    }
   }
-  const listed: string[] = [];
-  for (const entry of runtime) {
-    const line = ` "${entry.id}": ${entry.name}. Use when: ${entry.when_to_use}`;
-    if (description.length + line.length > DESCRIPTION_MAX_CHARS) break;
-    description += line; listed.push(entry.id);
-  }
-  if (listed.length > 0) description += " Entries that say \"Use when\" are the household's own skills: fetch one when the request fits that line, then follow it.";
+  const description = BASE_DESCRIPTION + chosen.join("") + (runtime.length > 0 ? " Entries that say \"Use when\" are the household's own skills: fetch one when the request fits that line, then follow it." : "");
   return {
     id: WRITING_FORMAT_TOOL_ID,
     description,
     args: {
       type: "object",
       required: ["format"],
-      properties: { format: { type: "string", enum: [...formats.map((skill) => skill.manifest.id), ...listed], description: "Which entry to fetch." } },
+      properties: { format: { type: "string", enum: listed, description: "Which entry to fetch." } },
       additionalProperties: false,
     },
   };
