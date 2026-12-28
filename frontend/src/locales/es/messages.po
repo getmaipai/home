@@ -46149,3 +46149,210 @@ msgstr "Habilidad no disponible"
 #: src/apps/reminders/TaskSchedulesView.tsx:101
 msgid "Use a skill"
 msgstr "Usar una habilidad"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PackageAppPage.tsx:380
+msgid "{place} is your home place. Change it in Settings, Weather."
+msgstr "{place} es tu lugar de Home. Cámbialo en Ajustes, Clima."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:192
+msgid "Add Score transcription under Settings, AI and models"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2414
+msgid "setting.tools.money.roles.option_label.adults"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2415
+msgid "setting.tools.money.roles.option_label.adults_and_teens"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:29
+msgid "All day"
+msgstr "Todo el día"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/WikipediaPage.tsx:171
+msgid ""
+"An owner or admin can download it in Settings, Search, Offline books (pick "
+"Minimum, Moderate or Full, or switch single books on). It downloads once and "
+"then works without the internet."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:201
+msgid ""
+"Another program is using the port the coding gateway needs (3100 unless "
+"changed). Ask an admin to close it or change the gateway port in Settings, "
+"Coding, then send your message again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2410
+msgid "setting.tools.money.enabled.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:43 src/shell/coreLabels.ts:23
+msgid "Calendar"
+msgstr "Calendario"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2413
+msgid "setting.tools.money.roles.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:52
+msgid ""
+"Could not read your calendar. Check the connection in Settings, then try "
+"again."
+msgstr ""
+"No se pudo leer tu calendario. Revisa la conexión en Ajustes e inténtalo de "
+"nuevo."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2416
+msgid "setting.tools.money.roles.option_label.everyone_known"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/CloseAppsStep.tsx:28
+msgid ""
+"Home could not close a test app, so Close apps stays Off. You can try again "
+"later under Settings, then AI and models, then Performance."
+msgstr ""
+"Home no pudo cerrar una app de prueba, así que Close apps sigue desactivado. "
+"Puedes intentarlo más tarde en Ajustes, luego IA y modelos, luego "
+"Rendimiento."
+
+#. js-lingui-explicit-id
+#: src/apps/setup/PerformanceStep.tsx:21
+msgid ""
+"Home could not save that choice. Check your connection and try again; you "
+"can also change it later under Settings, then AI and models, then "
+"Performance."
+msgstr ""
+"Home no pudo guardar esa elección. Revisa tu conexión e inténtalo de nuevo. "
+"También puedes cambiarlo más tarde en Ajustes, luego IA y modelos, luego "
+"Rendimiento."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:10
+msgid ""
+"I couldn't make that song. No music model is installed. An admin can add one "
+"in Settings, Pictures, videos and music."
+msgstr ""
+"No pude hacer esa canción. No hay ningún modelo de música instalado. Un "
+"administrador puede añadir uno en Ajustes, Imágenes, vídeos y música."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:9
+msgid ""
+"I couldn't make that song. Your storage is full. Delete some files in "
+"Settings, Storage, then try again."
+msgstr ""
+"No pude hacer esa canción. Tu almacenamiento está lleno. Borra archivos en "
+"Ajustes, Almacenamiento, y vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:47
+msgid "Later"
+msgstr "Después"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2411
+msgid "setting.tools.money.enabled.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:50
+msgid "Loading your calendar."
+msgstr "Cargando tu calendario."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:53
+msgid "No calendar is linked to you yet. Link one to see your events here."
+msgstr ""
+"Aún no tienes un calendario vinculado. Vincula uno para ver tus eventos aquí."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotCards.tsx:26
+msgid "No robots yet. An admin adds one in Settings, Home, Devices."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:54
+msgid "Nothing scheduled in these two weeks."
+msgstr "No hay nada programado en estas dos semanas."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:62
+msgid "Only the first events of these two weeks are shown."
+msgstr "Solo se muestran los primeros eventos de estas dos semanas."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotCompanionChoices.tsx:100
+msgid "Set it in Settings, Home, General."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:208
+msgid ""
+"The agent stopped because of a problem on this computer. Send your message "
+"again, or ask an admin to check Settings, Coding."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:51
+msgid ""
+"The calendar is not turned on for you. An admin can change that in Settings."
+msgstr ""
+"El calendario no está activado para ti. Un administrador puede cambiarlo en "
+"Ajustes."
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:202
+msgid ""
+"The sandbox could not reach the coding gateway. Ask an admin to check "
+"Settings, Coding, then send your message again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:95
+msgid ""
+"The score could not start. Add Score transcription under Settings, AI and "
+"models, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/setup/WebSearchStep.tsx:76
+msgid ""
+"To skip SearXNG, leave the address empty and press Continue. That turns on "
+"DuckDuckGo search for adults. Until SearXNG is set up, teens and children "
+"use the Library only. You can allow DuckDuckGo for them in Settings, Web "
+"search."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2412
+msgid "setting.tools.money.roles.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:32
+msgid "Your coming events, from the calendar you linked."
+msgstr "Tus próximos eventos, del calendario que vinculaste."
+
+#. js-lingui-explicit-id
+#: src/shell/library/LibraryStorage.tsx:31
+msgid ""
+"Your storage is almost full. Delete some files, or raise the limit in "
+"Settings, Storage."
+msgstr ""
+"Tu almacenamiento está casi lleno. Borra algunos archivos o sube el límite "
+"en Ajustes, Almacenamiento."

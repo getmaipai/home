@@ -46156,3 +46156,227 @@ msgstr "Skill not available"
 #: src/apps/reminders/TaskSchedulesView.tsx:101
 msgid "Use a skill"
 msgstr "Use a skill"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PackageAppPage.tsx:380
+msgid "{place} is your home place. Change it in Settings, Weather."
+msgstr "{place} is your home place. Change it in Settings, Weather."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:192
+msgid "Add Score transcription under Settings, AI and models"
+msgstr "Add Score transcription under Settings, AI and models"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2414
+msgid "setting.tools.money.roles.option_label.adults"
+msgstr "Adults"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2415
+msgid "setting.tools.money.roles.option_label.adults_and_teens"
+msgstr "Adults And Teens"
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:29
+msgid "All day"
+msgstr "All day"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/WikipediaPage.tsx:171
+msgid ""
+"An owner or admin can download it in Settings, Search, Offline books (pick "
+"Minimum, Moderate or Full, or switch single books on). It downloads once and "
+"then works without the internet."
+msgstr ""
+"An owner or admin can download it in Settings, Search, Offline books (pick "
+"Minimum, Moderate or Full, or switch single books on). It downloads once and "
+"then works without the internet."
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:201
+msgid ""
+"Another program is using the port the coding gateway needs (3100 unless "
+"changed). Ask an admin to close it or change the gateway port in Settings, "
+"Coding, then send your message again."
+msgstr ""
+"Another program is using the port the coding gateway needs (3100 unless "
+"changed). Ask an admin to close it or change the gateway port in Settings, "
+"Coding, then send your message again."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2410
+msgid "setting.tools.money.enabled.label"
+msgstr "Budgets and expenses in chat"
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:43 src/shell/coreLabels.ts:23
+msgid "Calendar"
+msgstr "Calendar"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2413
+msgid "setting.tools.money.roles.help"
+msgstr ""
+"Choose who may ask the assistant about their own budgets and expenses. "
+"Guests and people Home cannot identify never can."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:52
+msgid ""
+"Could not read your calendar. Check the connection in Settings, then try "
+"again."
+msgstr ""
+"Could not read your calendar. Check the connection in Settings, then try "
+"again."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2416
+msgid "setting.tools.money.roles.option_label.everyone_known"
+msgstr "Everyone Known"
+
+#. js-lingui-explicit-id
+#: src/apps/setup/CloseAppsStep.tsx:28
+msgid ""
+"Home could not close a test app, so Close apps stays Off. You can try again "
+"later under Settings, then AI and models, then Performance."
+msgstr ""
+"Home could not close a test app, so Close apps stays Off. You can try again "
+"later under Settings, then AI and models, then Performance."
+
+#. js-lingui-explicit-id
+#: src/apps/setup/PerformanceStep.tsx:21
+msgid ""
+"Home could not save that choice. Check your connection and try again; you "
+"can also change it later under Settings, then AI and models, then "
+"Performance."
+msgstr ""
+"Home could not save that choice. Check your connection and try again; you "
+"can also change it later under Settings, then AI and models, then "
+"Performance."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:10
+msgid ""
+"I couldn't make that song. No music model is installed. An admin can add one "
+"in Settings, Pictures, videos and music."
+msgstr ""
+"I couldn't make that song. No music model is installed. An admin can add one "
+"in Settings, Pictures, videos and music."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:9
+msgid ""
+"I couldn't make that song. Your storage is full. Delete some files in "
+"Settings, Storage, then try again."
+msgstr ""
+"I couldn't make that song. Your storage is full. Delete some files in "
+"Settings, Storage, then try again."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:47
+msgid "Later"
+msgstr "Later"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2411
+msgid "setting.tools.money.enabled.help"
+msgstr ""
+"Lets the assistant read your budgets and log an expense after you confirm "
+"it. Everything stays on this hub; no bank is connected."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:50
+msgid "Loading your calendar."
+msgstr "Loading your calendar."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:53
+msgid "No calendar is linked to you yet. Link one to see your events here."
+msgstr "No calendar is linked to you yet. Link one to see your events here."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotCards.tsx:26
+msgid "No robots yet. An admin adds one in Settings, Home, Devices."
+msgstr "No robots yet. An admin adds one in Settings, Home, Devices."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:54
+msgid "Nothing scheduled in these two weeks."
+msgstr "Nothing scheduled in these two weeks."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:62
+msgid "Only the first events of these two weeks are shown."
+msgstr "Only the first events of these two weeks are shown."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotCompanionChoices.tsx:100
+msgid "Set it in Settings, Home, General."
+msgstr "Set it in Settings, Home, General."
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:208
+msgid ""
+"The agent stopped because of a problem on this computer. Send your message "
+"again, or ask an admin to check Settings, Coding."
+msgstr ""
+"The agent stopped because of a problem on this computer. Send your message "
+"again, or ask an admin to check Settings, Coding."
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:51
+msgid ""
+"The calendar is not turned on for you. An admin can change that in Settings."
+msgstr ""
+"The calendar is not turned on for you. An admin can change that in Settings."
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:202
+msgid ""
+"The sandbox could not reach the coding gateway. Ask an admin to check "
+"Settings, Coding, then send your message again."
+msgstr ""
+"The sandbox could not reach the coding gateway. Ask an admin to check "
+"Settings, Coding, then send your message again."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:95
+msgid ""
+"The score could not start. Add Score transcription under Settings, AI and "
+"models, then try again."
+msgstr ""
+"The score could not start. Add Score transcription under Settings, AI and "
+"models, then try again."
+
+#. js-lingui-explicit-id
+#: src/apps/setup/WebSearchStep.tsx:76
+msgid ""
+"To skip SearXNG, leave the address empty and press Continue. That turns on "
+"DuckDuckGo search for adults. Until SearXNG is set up, teens and children "
+"use the Library only. You can allow DuckDuckGo for them in Settings, Web "
+"search."
+msgstr ""
+"To skip SearXNG, leave the address empty and press Continue. That turns on "
+"DuckDuckGo search for adults. Until SearXNG is set up, teens and children "
+"use the Library only. You can allow DuckDuckGo for them in Settings, Web "
+"search."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2412
+msgid "setting.tools.money.roles.label"
+msgstr "Who can use budgets in chat"
+
+#. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:32
+msgid "Your coming events, from the calendar you linked."
+msgstr "Your coming events, from the calendar you linked."
+
+#. js-lingui-explicit-id
+#: src/shell/library/LibraryStorage.tsx:31
+msgid ""
+"Your storage is almost full. Delete some files, or raise the limit in "
+"Settings, Storage."
+msgstr ""
+"Your storage is almost full. Delete some files, or raise the limit in "
+"Settings, Storage."

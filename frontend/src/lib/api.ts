@@ -983,6 +983,8 @@ export interface HelperInstall { result: "installed" | "no_toolchain" | "nobody_
 export interface SetupCloseApps { installed: boolean; can_install: boolean; apps: { bundleId: string; name: string }[] }
 export interface HostTuneView { supported: boolean; items: HostTuneItem[] }
 
+export type CalendarScreenEvent = { title: string; start: string; end: string; all_day: boolean; location: string | null; calendar: string };
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -1435,6 +1437,7 @@ export const api = {
   answerTask: (id: string, answer: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ answer }) }),
   errandOutcome: (id: string, outcome: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/outcome`, { method: "POST", body: JSON.stringify({ outcome }) }),
   errandAction: (id: string, action: "pause" | "resume" | "cancel") => request<Errand>(`/api/errands/${encodeURIComponent(id)}/${action}`, { method: "POST" }),
+  calendarEvents: (from: string, days: number) => request<{ connected: boolean; more: boolean; events: CalendarScreenEvent[] }>(`/api/calendar/events?from=${encodeURIComponent(from)}&days=${days}`),
   priceWatches: () => request<PriceWatch[]>("/api/price-watches"),
   createPriceWatch: (body: { url: string; below: number; label?: string }) => request<PriceWatch>("/api/price-watches", { method: "POST", body: JSON.stringify(body) }),
   confirmPriceWatch: (id: string) => request<PriceWatch>(`/api/price-watches/${encodeURIComponent(id)}/confirm`, { method: "POST" }),

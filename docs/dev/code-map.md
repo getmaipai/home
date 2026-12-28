@@ -157,6 +157,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | File | Exported names |
 |---|---|
 | `frontend/src/App.tsx` | PersonLocale, LocaleKey, App |
+| `frontend/src/apps/calendar/CalendarPage.tsx` | byDay, CalendarPage |
 | `frontend/src/apps/chat/AskHandoff.tsx` | ASK_HANDOFF_MAX, askFromSearch, AskHandoff |
 | `frontend/src/apps/chat/ChatThread.tsx` | ChatExtrasContext, ChatThread |
 | `frontend/src/apps/chat/ChatThreadExtras.tsx` | ChatThreadExtras |
@@ -1237,6 +1238,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/index.ts` | HOUSEHOLD_TOOLS, householdToolFor, isHouseholdTool, allowedHouseholdIds, householdActionKind, __registerHouseholdToolForTests |
 | `backend/src/lib/household/maturity.ts` | ratingRank, maturityAllows |
 | `backend/src/lib/household/media.ts` | MEDIA_TOOL_ID, MEDIA_ACTIONS, MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaToolSpec |
+| `backend/src/lib/household/money.ts` | MONEY_TOOL_ID, MONEY_ACTIONS, moneyAllowed, moneyToolSpec, runMoneyTool, moneyTool |
 | `backend/src/lib/household/offers.ts` | HOUSEHOLD_OFFERS |
 | `backend/src/lib/household/photos.ts` | PHOTOS_TOOL_ID, PHOTOS_ACTIONS, PHOTOS_QUERY_BUDGET, __setPhotosDepsForTests, photosAllowed, photosToolSpec |
 | `backend/src/lib/household/places.ts` | PLACES_TOOL_ID, PLACES_ACTIONS, PLACE_CATEGORIES, PLACES_QUERY_BUDGET, NOMINATIM_BASE, OVERPASS_BASE |
@@ -1528,6 +1530,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/modelCatalog.ts` | CATALOG, kvCacheBytes, weightsBytes, usableChatBudgetBytes, fitsWithin, recommend |
 | `backend/src/lib/modelDownload.ts` | __setDownloadIdleTimeoutForTests, __setDownloadRetryDelayScaleForTests, sweepStaleDownloads, sha256OfFile, downloadUrl |
 | `backend/src/lib/modelDownloadJobs.ts` | getJob, listJobs, recoverInterruptedJobsAtBoot, extractDownloadedArchive, startSelectJob |
+| `backend/src/lib/money/store.ts` | MONEY_CURRENCY, listBudgets, listExpenses, setBudget, addExpense |
 | `backend/src/lib/moveControl.ts` | MOVE_EXIT_CODE, stopForMove, __setMoveControlForTests, onlineMoveSettled, preflightFromSettings, startMove |
 | `backend/src/lib/moveMode.ts` | MOVE_RESTART_CODE, ROLLBACK_AFTER_BOOTS, moveResponse, runMoveMode |
 | `backend/src/lib/movePlan.ts` | MOVE_PLAN_FILE, movePlanPath, readMovePlan, writeMovePlan, updateMovePlan, clearMovePlan |
