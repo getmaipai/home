@@ -116,10 +116,10 @@ companion. Owner-approved: 2026-10-21 (chat).
    instruction is added for an adult. Sessions become conversations only after the port list of rule 12 is written.
    Record: [coding agents from Chat](../plans/chat-code-2026-12-16.md). Background lookups under I23 are separate from this turn's tool choice.
    Fifth amendment (PROPOSED 2026-12-27, not in force until the owner confirms it): the conditional set also holds one `money` tool
-   (`action`: budgets, expenses, log, set_budget) over records kept on the hub, with no bank connection. It is off until the
-   household turns it on, offered to adults only unless the household's role setting widens it, and never spoken, robot, guest or
-   temporary. Logging an expense or setting a budget shows a confirm card and writes only on that person's yes. It is the first
-   tool dropped when the cap of 16 would be passed. Own bench row; ten base tools must not regress.
+   (`action`: budgets, expenses, log) over records kept on the hub, with no bank connection. It is off until the
+   household turns it on, offered to adults only, and never spoken, robot, guest or temporary. Logging an expense shows a
+   confirm card and writes only on that person's yes. It never takes another tool's place: it is offered only when a place is
+   left under the cap of 16 after every other tool is placed. Own bench row; ten base tools must not regress.
 2. **The engine's native feature is the implementation.** Chat
    templates, the reasoning split, tool-call parsing, JSON-schema
    output and token counts come from the engine. Home never re-wraps,

@@ -46,6 +46,8 @@ import lookNowRows from "./datasets/look-now.json";
 import writingFormatRows from "./datasets/writing-format.json";
 import codeToolRows from "./datasets/code-tool.json";
 import { CODE_TOOL_ID, codeToolSpec } from "@/lib/coding/chatTool";
+import moneyToolRows from "./datasets/money-tool.json";
+import { MONEY_TOOL_ID, moneyToolSpec } from "@/lib/household/money";
 import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
 import routeDataset from "./datasets/chat-ab-01.json";
 import { contextToMessages } from "@/lib/turnMachine/messages";
@@ -142,6 +144,7 @@ function budgetOfferedTools(): ToolSpec[] {
       if (id === START_PROJECT_TOOL_ID) return startProjectToolSpec();
       if (id === WRITING_FORMAT_TOOL_ID) return writingFormatToolSpec();
       if (id === CODE_TOOL_ID) return codeToolSpec();
+      if (id === MONEY_TOOL_ID) return moneyToolSpec();
       const loaded = loadManifestOnly(id);
       if (!loaded.ok) throw new Error(`budget tool ${id} failed to load: ${loaded.error}`);
       return { id, description: loaded.value.description, args: loaded.value.args };
@@ -245,7 +248,8 @@ async function main(): Promise<{ executed: number; engine: string }> {
   const lookNowExecuted = await lookNowPass();
   const writingExecuted = await writingFormatPass();
   const codeExecuted = await codeToolPass();
-  return { executed: corpus.length * REPEATS + budgetExecuted + imageExecuted + bandExecuted + studioExecuted + songNameExecuted + lookNowExecuted + writingExecuted + codeExecuted, engine };
+  const moneyExecuted = await moneyToolPass();
+  return { executed: corpus.length * REPEATS + budgetExecuted + imageExecuted + bandExecuted + studioExecuted + songNameExecuted + lookNowExecuted + writingExecuted + codeExecuted + moneyExecuted, engine };
 }
 
 interface RouteItem { id: string; prompt: string; kind: string; family?: string; split?: string; gold?: "must" | "must_not" | "may"; age_row?: string; acceptable_tools: string[]; expected_terms?: string[]; }
@@ -609,6 +613,29 @@ async function codeToolPass(): Promise<number> {
     console.log(`${row.label} ${called}/${REPEATS} code  "${row.id}"`);
   }
   console.log(`\nCode-tool pass: code on ${wantCalls}/${wantRuns} coding runs, ${otherCalls}/${otherRuns} other runs`);
+  return executed;
+}
+
+/** MONEY-01 (skeleton, unmeasured): the money rows (datasets/money-tool.json, bench_row `money-tool`). Measure with `MAIPAI_BENCH_OFFER=money`. */
+async function moneyToolPass(): Promise<number> {
+  const tools = budgetOfferedTools();
+  if (!tools.some((t) => t.id === MONEY_TOOL_ID)) {
+    console.log("\nMoney-tool rows skipped: money is not offered (set MAIPAI_BENCH_OFFER=money to measure it).");
+    return 0;
+  }
+  let executed = 0, wantRuns = 0, wantCalls = 0, otherRuns = 0, otherCalls = 0;
+  for (const row of moneyToolRows.rows as { id: string; label: "M" | "N"; text: string }[]) {
+    let called = 0;
+    for (let i = 0; i < REPEATS; i++) {
+      const result = await completeWithTimeout("chat", [{ role: "user", content: row.text }], { tools, tool_choice: "auto" });
+      if (!result.ok) continue;
+      executed++;
+      if ((result.value.tool_calls ?? []).some((c) => c.tool === MONEY_TOOL_ID)) called++;
+    }
+    if (row.label === "M") { wantRuns += REPEATS; wantCalls += called; } else { otherRuns += REPEATS; otherCalls += called; }
+    console.log(`${row.label} ${called}/${REPEATS} money  "${row.id}"`);
+  }
+  console.log(`\nMoney-tool pass: money on ${wantCalls}/${wantRuns} money runs, ${otherCalls}/${otherRuns} other runs`);
   return executed;
 }
 

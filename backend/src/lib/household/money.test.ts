@@ -1,7 +1,7 @@
 // MONEY-01: the money tool: local budgets and expenses, a card before anything is written, adults by default, and the first to give way on a full turn.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { moneyBudgets, people } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -34,28 +34,36 @@ describe("offer", () => {
     expect(moneyAllowed(gate(person("teen"), "teen"))).toBe(false);
     expect(moneyAllowed(gate(person("child"), "child"))).toBe(false);
     expect(moneyAllowed(gate(person("guest")))).toBe(false);
-    for (const extra of [{ spoken: true }, { bare: true }, { surface: "robot" }]) expect(moneyAllowed(gate(adult, "adult", extra))).toBe(false);
+    for (const extra of [{ spoken: true }, { bare: true }, { temporary: true }, { surface: "robot" }]) expect(moneyAllowed(gate(adult, "adult", extra))).toBe(false);
     expect(allowedHouseholdIds(gate(adult))).toContain("money");
     expect(HOUSEHOLD_TOOLS.at(-1)!.id).toBe("money");
   });
 
-  test("a full turn drops money and keeps everything it had without it", () => {
+  test("money never takes a place: assistant, write_prompt and everything else keep theirs at every cap", () => {
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
-    // `scene` is a newer conditional tool that gives way early: adding money must not be what pushes it out.
-    const gates = [true, false, false, false, false, false, false, false, null, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false] as const;
-    const offer = (cap: number, ids: string[]) => withTurnToolGates({ ...base, max_tools: cap }, ...gates, ids).tools_offered;
-    const full = offer(base.max_tools!, []);
-    expect(full).toContain("scene");
-    expect(offer(full.length, ["money"])).toEqual(full);
-    expect(offer(full.length + 1, ["money"]).filter((id) => id !== "money")).toEqual(full);
-    expect(offer(full.length + 1, ["money"])).toContain("money");
+    const gates = [true, true, true, true, false, false, false, false, null, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false] as const;
+    const offer = (cap: number, ids: string[]) => withTurnToolGates({ ...base, max_tools: cap }, ...gates, ids, false, false, true).tools_offered;
+    let room = 0;
+    for (let cap = 10; cap <= 24; cap++) {
+      let without: string[];
+      try { without = offer(cap, []); } catch { continue; }
+      const withMoney = offer(cap, ["money"]);
+      expect(withMoney.filter((id) => id !== "money")).toEqual(without);
+      expect(withMoney.includes("money")).toBe(without.length < cap);
+      if (withMoney.includes("money")) room++;
+    }
+    expect(room).toBeGreaterThan(0);
+    expect(offer(16, [])).toContain("assistant");
+  });
+
+  test("the toolset is read and log only", () => {
+    expect(moneyTool.actions).toEqual(["budgets", "expenses", "log"]);
   });
 
   test("reading is read only; logging and setting are side effecting", () => {
     expect(householdActionKind("money", "budgets")).toBe("read_only");
     expect(householdActionKind("money", "expenses")).toBe("read_only");
     expect(householdActionKind("money", "log")).toBe("side_effecting");
-    expect(householdActionKind("money", "set_budget")).toBe("side_effecting");
   });
 });
 
@@ -86,17 +94,23 @@ describe("log", () => {
 });
 
 describe("budgets", () => {
-  test("a budget is set after a yes and read back with what is spent; another person sees none of it", async () => {
+  test("a budget is read back with what is spent; another person sees none of it", async () => {
     on();
     const adult = person();
-    const budget = { action: "set_budget", category: "Groceries", amount: 400 };
-    expect((await run(adult, budget)).parked?.prompt).toContain("$400.00");
-    await run(adult, budget, { callId: "resumed:c1" });
+    const at = new Date().toISOString();
+    db.insert(moneyBudgets).values({ id: "budget-abc123", personId: adult.id, category: "Groceries", monthlyCents: 40000, currency: "USD", createdAt: at, updatedAt: at, provenance: "test", hlc: nextHlc() }).run();
     const log = { action: "log", amount: 30, category: "groceries" };
     await run(adult, log);
     await run(adult, log, { callId: "resumed:c1" });
     expect(said(await run(adult, { action: "budgets" }))).toBe("Groceries: $30.00 of $400.00 spent this month, $370.00 left.");
     expect(said(await run(person(), { action: "budgets" }))).toBe("No budgets or spending yet this month.");
+  });
+
+  test("there is no way to set a budget from chat", async () => {
+    on();
+    const result = await run(person(), { action: "set_budget", category: "Groceries", amount: 400 });
+    expect(result.outcome.status).toBe("rejected");
+    expect(result.parked).toBeUndefined();
   });
 
   test("a teen is refused even if the model calls the tool", async () => {
