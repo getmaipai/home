@@ -72,6 +72,7 @@ const SOURCE_LABEL: Record<Exclude<ContextItem["source"], "window" | "utterance"
   account: "account",
   // HOME-07: the step of a running guided session. Producers: the person's own installed package (routes/guidedSessions.ts) and their own goal (lib/goalStore.ts). Fenced as untrusted_data; it does not taint by itself.
   package: "guided session",
+  skill: "picked skill",
 };
 
 /** MEM-AUDIT-03 (decision 6): a recalled fact is one line that says its
@@ -277,7 +278,7 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   const episodeItems = volatile.filter((item) => item.source === "episode");
   const clockItems = volatile.filter(isClockContext);
   const openingItems = volatile.filter(isOpeningContext);
-  const dataItems = volatile.filter((item) => !isMemoryContext(item) && !isClockContext(item) && !isOpeningContext(item));
+  const dataItems = volatile.filter((item) => item.source !== "skill" && !isMemoryContext(item) && !isClockContext(item) && !isOpeningContext(item));
   const toolAndPageItems = dataItems.filter(isToolOrPageContext);
   const otherDataItems = dataItems.filter((item) => !isToolOrPageContext(item));
 
@@ -403,6 +404,8 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
     const standing = context.filter((item) => item.standing).map((item) => `- ${item.text.replace(STANDING_PREFIX, "")}`);
     addBlock("standing", "turn", standing.join("\n"));
     if (standing.length > 0) userContent += `\n\nStanding instructions, obey them in this reply:\n${standing.join("\n")}`;
+    // A skill the person picked is their own request, so it sits outside the data wrapper, right before their words.
+    for (const item of context.filter((entry) => entry.source === "skill")) { addBlock(item.id, "turn", item.text); userContent += `\n\n${item.text}`; }
     userContent += `\n\nThe person's words:\n${utterance}`;
   }
   messages.push(pictures.length > 0 ? { role: "user", content: userContent, images: [...pictures] } : { role: "user", content: userContent });

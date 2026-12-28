@@ -36,6 +36,8 @@ export const turnRequestSchema = z.object({
   /** RESEARCH-TIER-01: Max armed for this message. */
   max: bool,
   conversation_id: str, mention_companion_id: str, try_companion_id: str,
+  /** The saved skill the person picked by name for this message. */
+  skill_id: str,
   supersedes: str, continuation_of: str, continuation_text: str,
   turn_id: str, resume_token: str,
   /** HOME-12 translation mode: the language the reply is written in, from the closed list (lib/replyLanguages.ts). */
@@ -53,7 +55,7 @@ export const turnRequestSchema = z.object({
 });
 export type TurnRequest = z.infer<typeof turnRequestSchema>;
 
-const PLAIN_KEYS = ["surface", "text", "model", "thinking", "max", "conversation_id", "mention_companion_id", "try_companion_id", "supersedes", "continuation_of", "continuation_text", "turn_id", "resume_token", "reply_language", "ephemeral", "bare", "temporary", "spoken", "robot_speaking", "speculative", "interrupting", "confirm"] as const;
+const PLAIN_KEYS = ["surface", "text", "model", "thinking", "max", "conversation_id", "mention_companion_id", "try_companion_id", "skill_id", "supersedes", "continuation_of", "continuation_text", "turn_id", "resume_token", "reply_language", "ephemeral", "bare", "temporary", "spoken", "robot_speaking", "speculative", "interrupting", "confirm"] as const;
 
 export function parseTurnRequest(raw: unknown): { ok: true; request: TurnRequest } | { ok: false; status: 400; error: string; code: string } {
   const record: Record<string, unknown> = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? { ...(raw as Record<string, unknown>) } : {};

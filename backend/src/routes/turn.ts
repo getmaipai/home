@@ -532,7 +532,7 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT, onError:
   const modelSelection = await resolveTurnModel(body.model, surface, isMinor, false);
   // runTurnNext() always resolves "immediate" (its own header note); the
   // explicit kind check is TypeScript's, not a real branch.
-  const next = await runTurnNext(actor, surface, body.text ?? "", { conversationId: body.conversation_id, voiceMatchSessionId: c.get("sessionId"), pageContext: body.page_context, composer: body.composer, mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
+  const next = await runTurnNext(actor, surface, body.text ?? "", { conversationId: body.conversation_id, voiceMatchSessionId: c.get("sessionId"), pageContext: body.page_context, composer: body.composer, skillId: body.skill_id, mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
       castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface, spoken: body.spoken === true, temporary: body.temporary === true }), tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, ...(tryDraft.value ? { tryDraft: tryDraft.value } : {}), temporary: body.temporary, supersedes: body.supersedes, spoken: body.spoken === true, thinking: dropReasoning ? false : body.thinking, model: modelSelection.model, ask_answer: parsedEvidence.value.ask_answer, ...(robotName ? { robotName } : {}), ...(body.reply_language ? { replyLanguage: body.reply_language } : {}), ...(surface === "robot" && deviceId ? { deviceId } : {}), ...(surface === "robot" ? { speakerEvidence: parsedEvidence.value.speaker_evidence ?? null, present: parsedEvidence.value.present ?? null } : {}) }); // Evidence is only honored on the robot surface.
   const result: TurnOpResult = next.ok && next.kind === "immediate" ? { ok: true, value: next.value } : next.ok ? { ok: false, status: 503, code: "unavailable", error: "the turn machine returned a stream result unexpectedly" } : next;
   if (!result.ok) {
@@ -1222,6 +1222,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
       voiceMatchSessionId: c.get("sessionId"),
       pageContext: body.page_context,
       composer: body.composer,
+      skillId: body.skill_id,
       mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
       castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface: bare ? "chat" : surface, spoken: body.spoken === true, temporary: body.temporary === true }),
       tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, ...(tryDraft.value ? { tryDraft: tryDraft.value } : {}),

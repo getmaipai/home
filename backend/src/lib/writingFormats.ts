@@ -145,6 +145,24 @@ function runtimeSkillText(entry: RuntimeEntry, actor: PersonRow | undefined): st
   return parts.join("\n\n");
 }
 
+/** A skill the person picked by name in the composer: the same band and role read as the tool, the same text, with no tool needed. */
+export type PickedSkill = { id: string; name: string; text: string };
+export function pickedSkillFor(actor: PersonRow, id: unknown): PickedSkill | null {
+  if (!isRuntimeSkillId(id)) return null;
+  const entry = runtimeEntriesFor(actor).find((item) => item.id === id);
+  return entry ? { id, name: entry.name, text: `The person picked this skill for this message, so follow it. ${runtimeSkillText(entry, actor)}` } : null;
+}
+
+/** The runtime skill the model itself fetched on this turn, for the reply to name. */
+export function fetchedSkill(outcomes: readonly ToolExecutionOutcome[]): { id: string; name: string } | null {
+  for (const outcome of outcomes) {
+    const id = outcome.packageId === WRITING_FORMAT_TOOL_ID && outcome.status === "succeeded" ? (outcome.args as { format?: unknown } | undefined)?.format : undefined;
+    const skill = isRuntimeSkillId(id) ? getRuntimeSkill(id) : null;
+    if (skill) return { id: skill.id, name: skill.name };
+  }
+  return null;
+}
+
 export function runWritingFormatTool(input: { args: Record<string, unknown>; callId: string; actor?: PersonRow; trySkill?: TrySkill; canCorrect?: boolean }): ToolExecutionOutcome {
   const base = { callId: input.callId, packageId: WRITING_FORMAT_TOOL_ID, via: "tool_call" as const, args: input.args };
   try {
