@@ -1160,6 +1160,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/filter/stamps.ts` | __setStoredRaterVersionForTests, putStamp, getStamp, getStamps, levelFor, allowedIds |
 | `backend/src/lib/filter/textGate.ts` | surfaceActor, checkText, checkReply |
 | `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver |
+| `backend/src/lib/findCapture.ts` | armFindCapture, disarmFindCapture, findCaptureArmed, captureFindFrame |
 | `backend/src/lib/findThing.ts` | DETECTABLE, parseFindTarget, directionOf, findThing |
 | `backend/src/lib/fitWording.ts` | fitWording, fitUnavailableWording, fitNoStackWording, fitNotFoundWording, waitedForRoomLine |
 | `backend/src/lib/folderAccess.ts` | isAccessError, accessMessage |
@@ -1717,7 +1718,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
 | `backend/src/lib/perception/reactionListening.ts` | MAX_REACTION_CLIP_BYTES, __setReactionClassifierForTests, __setReactionTranscriberForTests, reactionFollowingOn, takeReactionClip |
-| `backend/src/lib/perception/recognize.ts` | SAME_PICTURE_MS, __clearRecognizeCacheForTests, readLookObjects, recognize |
+| `backend/src/lib/perception/recognize.ts` | SAME_PICTURE_MS, wasFindUnavailable, __clearRecognizeCacheForTests, readLookObjects, recognize |
 | `backend/src/lib/perception/relationRecall.ts` | relationPhrases |
 | `backend/src/lib/perception/relations.ts` | recordSpokenRelation |
 | `backend/src/lib/perception/robotRemarks.ts` | ROBOT_JOB_KEY, remarkOnScene, __resetRemarksForTests |
@@ -1788,12 +1789,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pictures/stackPause.ts` | isStackPause, VisionPausedError |
 | `backend/src/lib/pictures/tool.ts` | __setTemplateMediaOpRunnerForTests, __setPictureToolLoraReaderForTests, PICTURE_SIZES, audienceOf, refusalFor, runGenerateImage |
 | `backend/src/lib/pictures/wordsQuestion.ts` | PICTURE_WORDS_UNAVAILABLE_LINE, __setWordsQuestionCompleterForTests, PICTURE_WORDS_RESPONSE_FORMAT, picturePromptNeedsWordsQuestion, askPictureWords |
-| `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels |
+| `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels, priorFor, rememberPrior, requestUnknownPrior |
 | `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, NEW_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset |
 | `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, rememberedBearing |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
 | `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, __resetRoomsForTests, redirectCurrentPlace, currentPlace, pendingQuestion, noteFinishedSurvey |
+| `backend/src/lib/placeSighting.ts` | __setPlaceSightingRecognizeForTests, noteOrdinaryPicture, __resetPlaceSightingsForTests |
 | `backend/src/lib/placeSurvey.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256, __resetSurveysForTests, clearPlaceCandidate, __setSurveyDepsForTests, acceptSurveyFrame |
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
@@ -1916,6 +1918,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotDemoMode.ts` | parseDemoCommand, demoModeOn, setDemoMode, noteRobotActivity, runDemoCommand, __resetDemoModeForTests |
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
 | `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, stillNameable, __setFaceModelForTests |
+| `backend/src/lib/robotGeometry.ts` | rememberGeometry, geometryOf, __resetRobotGeometryForTests |
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |
 | `backend/src/lib/robotHoldingLine.ts` | HOLDING_LINE_MS, HOLDING_LINE_MODEL_MS, HOLDING_LINE_POOLS, holdingSystemPrompt, fixedHoldingLine, acceptableHoldingLine |
@@ -2381,6 +2384,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/webSearchBudget.ts` | SEARXNG_CONNECT_LIMIT_MS, SEARXNG_ATTEMPT_LIMIT_MS, ADULT_WRITTEN_WEBSEARCH_DEADLINE_MS, __setWebSearchToolDeadlineForTests, webSearchToolDeadlineMs |
 | `backend/src/lib/webTabSearch.ts` | WEB_TAB_MAX_RESULTS, WEB_TAB_QUERY_MAX, webTabSearch |
 | `backend/src/lib/wellFormed.ts` | EMOJI_RE, visibleText, analysisLead, thinkingPrefix, newThinkSplitState, feedThinkSplit |
+| `backend/src/lib/whereIs.ts` | __setWhereIsRecognizeForTests, __recordWhereSighting, __resetWhereIsForTests, parseWhereTarget, whereIs |
 | `backend/src/lib/whisperSample.ts` | WHISPER_SAMPLE_TEXT, hasWhisperSample, ensureWhisperSample, DEFAULT_VOICE_KEY, withRealWavSizes, ensureDefaultWhisperSample |
 | `backend/src/lib/whisperTurns.ts` | markWhisperTurn, isWhisperTurn, __resetWhisperTurnsForTests, setWhisperMode, isWhisperMode, noteWhisperTag |
 | `backend/src/lib/wholeMachine.ts` | WHOLE_MACHINE |
