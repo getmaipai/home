@@ -77,7 +77,7 @@ describe("the waiting card a session screen opens on", () => {
     await waitFor(() => expect(scrolls).toHaveLength(1));
     expect(scrolls[0]!.contains(card)).toBe(true);
   });
-  test("say what to do instead says no and then sends the words", async () => {
+  test("say what to do instead says no and carries the words with that answer", async () => {
     transcript = [msg(1, [{ type: "approval", request_id: "creq-new", effect: "command", status: "pending" }])];
     const posts: string[] = [];
     const inner = globalThis.fetch;
@@ -87,9 +87,9 @@ describe("the waiting card a session screen opens on", () => {
     fireEvent.click(within(card).getByRole("button", { name: "No, do this instead" }));
     fireEvent.change(within(card).getByRole("textbox"), { target: { value: "Use the test folder" } });
     fireEvent.click(within(card).getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(posts).toHaveLength(2));
+    await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toContain("deny");
-    expect(posts[1]).toContain("Use the test folder");
+    expect(posts[0]).toContain("Use the test folder");
   });
   test("a settled transcript draws no waiting card and moves no scroll", async () => {
     transcript = [msg(1, [
