@@ -14,7 +14,7 @@ const line = (v: unknown) => JSON.stringify(v) + "\n";
 const wrote = line({ type: "tool_execution_end", toolName: "write", args: { path: "a.ts" }, result: {} });
 const said = line({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "done" } });
 
-async function turn(files: Record<string, string>, opts: { testExits?: number[]; agent?: string[]; mode?: string; link?: [string, string] } = {}) {
+async function turn(files: Record<string, string>, opts: { testExits?: number[]; agent?: string[]; later?: string[]; mode?: string; link?: [string, string] } = {}) {
   rig = startRig();
   const who = owner();
   const session = createCodingSession(who, input({ mode: opts.mode ?? "ask" }) as never);
@@ -28,7 +28,7 @@ async function turn(files: Record<string, string>, opts: { testExits?: number[];
     exec: (i) => (async function* (): AsyncIterable<ExecChunk> {
       if (i.argv[0] === "bun") { tests++; yield { stream: "stdout", text: "1 pass\n2 fail: thermostat\n" }; yield { exit: exits.shift() ?? 0 }; return; }
       rounds.push(i);
-      for (const text of opts.agent ?? [wrote, said]) yield { stream: "stdout", text };
+      for (const text of (rounds.length > 1 ? opts.later : undefined) ?? opts.agent ?? [wrote, said]) yield { stream: "stdout", text };
       yield { exit: 0 };
     })(),
   };
@@ -78,6 +78,15 @@ describe("failing tests are fed back", () => {
     const run = await turn(PKG, { testExits: [1, 0] });
     expect(run.rounds).toHaveLength(2);
     expect(run.result.tests?.exit).toBe(0);
+  });
+  test("an old failing result is dropped once a later round writes or runs something that was not tested", async () => {
+    const asks = line({ type: "tool_execution_end", toolName: "ask_person", args: { question: "Which?", options: ["A", "B"] }, result: { details: { maipaiCodingEvent: { tool: "ask_person" } } } });
+    for (const did of [wrote, line({ type: "tool_execution_end", toolName: "bash", args: { command: "make" }, result: { details: { exitCode: 0 } } })]) {
+      const run = await turn(PKG, { testExits: [1], later: [did, asks] });
+      expect(run.tests).toBe(1);
+      expect(run.result.tests).toBeUndefined();
+      rig.restore();
+    }
   });
   test("no edit, plan mode, or a question to the person: no test run and no follow-up", async () => {
     for (const opts of [{ agent: [said] }, { mode: "plan" }, { agent: [wrote, line({ type: "tool_execution_end", toolName: "ask_person", args: { question: "Which?", options: ["A", "B"] }, result: { details: { maipaiCodingEvent: { tool: "ask_person" } } } })] }]) {
