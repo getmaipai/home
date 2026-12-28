@@ -108,7 +108,7 @@ describe("worker routes and session routes, with a Coding grant standing", () =>
     try {
       const modes = await call("GET", "/api/code/sessions/modes");
       expect(modes.status).toBe(200);
-      expect((await modes.json()).modes.map((m: { id: string }) => m.id)).not.toContain("full_access");
+      expect(((await modes.json()) as { modes: { id: string }[] }).modes.map((m: { id: string }) => m.id)).not.toContain("full_access");
     } finally { admit.mockRestore(); }
   });
 });
@@ -117,7 +117,7 @@ test("route gate errors include their refusal text", async () => {
   become(VARIANTS[2]);
   const response = await call("GET", `${S(localId)}/context-files`);
   expect(response.status).toBe(403);
-  expect((await response.json()).error).toContain("Coding is not allowed");
+  expect(((await response.json()) as { error: string }).error).toContain("Coding is not allowed");
 });
 
 /** Jesse's ruling: an admin's explicit grant can let a specific teen use the local coder (and only that). Outside agents, send-to-agent, add-to-project and

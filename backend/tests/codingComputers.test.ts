@@ -255,8 +255,8 @@ describe("desktop control is for an adult's own computer (RULES D1)", () => {
     }
   });
   test("a guest with adult controls cannot use desktop control", async () => {
-    const p = owner(); const a = pair(p); const guest = person("guest");
-    db.update(people).set({ controls: "adult" }).where(eq(people.id, guest.id)).run();
+    const p = owner(); const a = pair(p); const guest = person("adult");
+    db.update(people).set({ role: "guest", controls: "adult" }).where(eq(people.id, guest.id)).run();
     await connect(a.key);
     createGrant({ id: p.id, role: "owner" }, { person: guest.id, action: "use:code", effect: "allow" });
     writeLayerRow(guest.id, "coding.person.api_keys", "true");
