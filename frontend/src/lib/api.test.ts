@@ -4,7 +4,7 @@ import { api, ApiError, requestJson } from "@/lib/api";
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-test("cancelTurn sends heard_chars only when given", async () => {
+test("cancelTurn always sends a JSON body, with heard_chars only when given", async () => {
   const requests: RequestInit[] = [];
   globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
     requests.push(init ?? {});
@@ -14,7 +14,8 @@ test("cancelTurn sends heard_chars only when given", async () => {
   await api.cancelTurn("turn-without-length");
   await api.cancelTurn("turn-with-length", 37);
 
-  expect(requests[0]?.body).toBeUndefined();
+  // An empty body was refused by the route (400 Malformed JSON), so Stop never reached the turn.
+  expect(requests[0]?.body).toBe("{}");
   expect(requests[1]?.body).toBe(JSON.stringify({ heard_chars: 37 }));
 });
 

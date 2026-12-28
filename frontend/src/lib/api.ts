@@ -2558,7 +2558,8 @@ export const api = {
   prewarmTurn: (surface: "spoken" | "written" = "spoken") => request<{ warmed: boolean }>("/api/turn/prewarm", { method: "POST", body: JSON.stringify({ surface }) }),
   // VOICE-TRACE-01: one utterance's voice-client timeline (event names and numbers only), owner or admin.
   postVoiceTrace: (upload: { session: string; utterance: number; events: Array<Record<string, number | boolean | string>> }) => request<{ kept: boolean; events: number }>("/api/voice/trace", { method: "POST", body: JSON.stringify(upload), timeoutMs: 10_000 }),
-  cancelTurn: (turnId: string, heardChars?: number) => request<{ cancelled: boolean }>(`/api/turn/${encodeURIComponent(turnId)}/cancel`, { method: "POST", ...(heardChars === undefined ? {} : { body: JSON.stringify({ heard_chars: heardChars }) }) }),
+  // The route reads the body as JSON, and request() labels every call as JSON: an empty body was refused (400), so Stop never reached the turn.
+  cancelTurn: (turnId: string, heardChars?: number) => request<{ cancelled: boolean }>(`/api/turn/${encodeURIComponent(turnId)}/cancel`, { method: "POST", body: JSON.stringify(heardChars === undefined ? {} : { heard_chars: heardChars }) }),
   // A first preview can include the Stack's pinned voice download, so let
   // the Stack response complete without Home guessing a timeout.
   previewVoice: (id: string, signal?: AbortSignal) =>
