@@ -19,7 +19,8 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
   const shown = queued.slice(0, MAX_VISIBLE);
   const more = queued.length - shown.length;
   return (
-    <div data-slot="queued-chips" className="flex w-full min-w-0 flex-col gap-1.5">
+    // The remove button's hit area reaches past the chip; clipped here so the composer queue never scrolls sideways.
+    <div data-slot="queued-chips" className="flex w-full min-w-0 flex-col gap-1.5 overflow-x-clip">
       <ul className="flex min-w-0 flex-col gap-1.5">
         {shown.map((q) => {
           const words = queuedWords(q.text);

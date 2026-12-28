@@ -81,3 +81,11 @@ describe("QueuedChips", () => {
     });
   });
 });
+
+describe("QueuedChips at a narrow column", () => {
+  // The icon button's invisible hit area reaches past the chip; the kit's queue is a scroller, so it drew a sideways scrollbar.
+  test("the chips clip sideways, so no hit area can widen the composer queue", () => {
+    const v = render(<QueuedChips queued={items(1)} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
+    expect(v.container.querySelector('[data-slot="queued-chips"]')!.className).toContain("overflow-x-clip");
+  });
+});
