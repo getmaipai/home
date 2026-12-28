@@ -2,6 +2,7 @@
 // server half. Any signed-in person, no role gate - the same posture
 // /api/llm/chat and /api/tts already take: transcribing your own voice
 // isn't a privileged action.
+import { openSpokenApproval } from "@/lib/codingSpokenApproval";
 import { robotHearsTone } from "@/lib/robotDefaults";
 import { createRoute, z } from "@hono/zod-openapi";
 import { upgradeWebSocket } from "hono/bun";
@@ -63,6 +64,9 @@ sttRoutes.get(
     const deviceId = sessionToken ? resolveSessionDeviceId(sessionToken) : null;
     const socketDevice = deviceId ? getDeviceById(deviceId) : null;
     const isRobot = socketDevice?.kind === "robot";
+    // Spoken approval of one coding card: bound when the microphone opens, so a card that appears later is never answered by these words.
+    const approveSession = c.req.query("coding_session"), approveRequest = c.req.query("coding_request");
+    const approval = sessionToken && approveSession && approveRequest ? openSpokenApproval(c.get("person"), approveSession, approveRequest, socketDevice?.kind ?? null) : null;
     return {
       onOpen(_evt, ws) {
         if (deviceId && socketDevice) {
@@ -114,7 +118,8 @@ sttRoutes.get(
               ws.send(JSON.stringify(line ? { ...msg, line } : msg));
               return;
             }
-            ws.send(JSON.stringify(msg));
+            const answered = msg.t === "final" ? approval?.hear(msg.v) : null;
+            ws.send(JSON.stringify(answered ? { ...msg, approval: answered } : msg));
           });
           for (const frame of pendingPcm) session.pushPcm(frame);
           pendingPcm.length = 0;

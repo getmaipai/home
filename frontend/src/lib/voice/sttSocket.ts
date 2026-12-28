@@ -22,9 +22,9 @@ export interface SttSocket {
 }
 
 // The real socket to `WS /api/stt/stream`, built against the frozen contract (sttContract.ts).
-export function createSttSocket(handlers: SttSocketHandlers): SttSocket {
+export function createSttSocket(handlers: SttSocketHandlers, query = ""): SttSocket {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const socket = new WebSocket(`${proto}//${window.location.host}/api/stt/stream`);
+  const socket = new WebSocket(`${proto}//${window.location.host}/api/stt/stream${query}`);
   socket.binaryType = "arraybuffer";
   // Set by our own close() below, so the "close" listener (added for a
   // code review, 2026-09-06 - see its own comment) can tell a requested

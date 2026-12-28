@@ -18,6 +18,7 @@ import { InThreadTop } from "./InThreadTop";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { ApprovalCard, type ApprovalChange } from "@maipai/ui/src/elements/approval-card";
 import { APPROVAL_ARM_MS } from "./approvalAnswer";
+import { approvalSocketQuery, useSpokenTurn } from "./spokenTurn";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { Input } from "@maipai/ui/src/ui/input";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
@@ -469,13 +470,17 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // CODE-UI-04: the same mic as Chat, shown only once the hub's own speech-to-text is installed (nothing leaves the home; never a dead button).
   const sttStatus = useQuery({ queryKey: ["stt-status"], queryFn: api.sttStatus, retry: false });
   const sttInstalled = sttStatus.data?.installed === true;
+  // Voice: the microphone may answer the one approval card on screen, and a dictated turn's end is spoken from the hub's checked facts.
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const { heard, sent: sentTurn } = useSpokenTurn({ running: state.busy && session.state !== "needs_you", fetchLine: () => codeApi.spokenLine(sessionId).then((r) => r.line), speak: (line) => { speech.speak(line); } });
   const dictation = useMemo(() => sttInstalled ? createSttDictationAdapter({
-    createSocket: createSttSocket,
+    createSocket: (handlers) => createSttSocket({ ...handlers, onMessage: (m) => { if (m.t === "final" && !("approval" in m) && m.v.trim()) heard(); handlers.onMessage(m); } }, approvalSocketQuery(sessionId, messagesRef.current)),
     turnSchedulerRef: { current: null },
     sttInstalled: () => true,
     onNotInstalled: () => undefined,
     onFinalReady: () => undefined,
-  }) : undefined, [sttInstalled]);
+  }) : undefined, [sttInstalled, sessionId, heard]);
   // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
@@ -507,6 +512,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       if (!sent) return;
       // The picture is kept before the send so the new row finds it the moment the hub lists the message.
       rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
+      sentTurn();
       await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
     },
     onCancel: async () => onStop(),

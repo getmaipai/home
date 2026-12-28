@@ -338,6 +338,7 @@ async function recordChanges(rt: CodingRuntime, sessionId: string, personId: str
   if (!summary) return;
   const { counts, files } = summary;
   updateSession(sessionId, { changes: counts });
+  noteTurnFacts(sessionId, { filesChanged: counts.files });
   if (counts.files <= 0) return;
   const strip = (fs: { path: string; additions: number; deletions: number }[]): string => JSON.stringify(fs.map((f) => [f.path, f.additions, f.deletions]));
   const next = files.slice(0, 20);
@@ -348,6 +349,11 @@ async function recordChanges(rt: CodingRuntime, sessionId: string, personId: str
   if (last && last.length === next.length && strip(last) === strip(next)) return;
   appendCodingMessage({ sessionId, personId, role: "agent", parts: [{ type: "changes", files: next, total: counts.files }] });
 }
+
+/** What Home itself checked in the session's latest turn: null means it did not check, never "nothing". */
+const turnFacts = new Map<string, { filesChanged: number | null; tests: { exit: number } | null }>();
+export const turnFactsFor = (sessionId: string): { filesChanged: number | null; tests: { exit: number } | null } => turnFacts.get(sessionId) ?? { filesChanged: null, tests: null };
+const noteTurnFacts = (sessionId: string, patch: { filesChanged?: number; tests?: { exit: number } }): void => { turnFacts.set(sessionId, { ...turnFactsFor(sessionId), ...patch }); };
 
 async function recordTests(rt: CodingRuntime, sessionId: string, personId: string, wroteFile: boolean): Promise<void> {
   if (!wroteFile) return;
@@ -366,7 +372,9 @@ async function recordTests(rt: CodingRuntime, sessionId: string, personId: strin
     const countLines = output.split("\n").map((line) => line.trim()).filter((line) => /\d+\s*(pass|passed|fail|failed)/i.test(line));
     const summary = countLines.length > 0 ? summarizeTestOutput(countLines.join(" | ")) : summarizeTestOutput(output);
     updateSession(sessionId, { tests: { exit, summary, command: argv.join(" ") } });
+    noteTurnFacts(sessionId, { tests: { exit } });
   } catch (error) {
+    noteTurnFacts(sessionId, { tests: { exit: -1 } });
     updateSession(sessionId, { tests: { exit: -1, summary: error instanceof Error ? error.message : String(error), command: "bun run test" } });
   }
 }
@@ -511,6 +519,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       }
     },
     };
+    turnFacts.delete(turn.sessionId);
     const transcript = readCodingTranscriptForTurn(turn.personId, turn.sessionId);
     const context = compactionContextOf(transcript);
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.

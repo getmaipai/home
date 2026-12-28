@@ -39,6 +39,12 @@ If Code cannot show the whole change, there is no allow button. Press **No, do t
 
 The buttons wake up a moment after the card appears. Look-alike and hidden characters in a command are marked. In Ask mode, commands that only read files run without a card.
 
+## Use your voice
+
+On the Code page, tap the microphone, say what you want, then send it. When the work ends, Home says how many files changed and how the tests went.
+
+When one approval card is waiting, you can tap the microphone and say "approve" or "deny". Any other words stay in the message box. Typing "approve" does not answer a card. Home does not check whose voice it is, so anyone at your signed-in screen can answer, just as they could by clicking.
+
 ## Coding on another computer
 
 An owner or admin decides who can use each paired computer. Open **Settings**, then **Computers**. Nobody has access until you give it.
