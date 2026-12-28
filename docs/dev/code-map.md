@@ -238,6 +238,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/memory/MemoryPage.tsx` | MemoryPage |
 | `frontend/src/apps/memory/MemoryReview.tsx` | MemoryReview |
 | `frontend/src/apps/memory/PersonMemories.tsx` | OtherPersonMemories, OwnMemories |
+| `frontend/src/apps/money/MoneyPage.tsx` | MoneyPage |
 | `frontend/src/apps/notes/NoteHistory.tsx` | NoteHistory |
 | `frontend/src/apps/notes/NoteSuggestions.tsx` | NoteSuggestions |
 | `frontend/src/apps/notes/NotesPage.tsx` | NotesPage |
@@ -882,6 +883,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, heldBytes |
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
 | `backend/src/lib/codingInstructions.ts` | MEASURE_FIRST_INSTRUCTIONS, voiceBlock, codingInstructions, measureFirstClosing |
+| `backend/src/lib/codingJournal.ts` | codingJournalRev, codingMessageIdsChangedSince |
 | `backend/src/lib/codingLedger.ts` | VERBS, emptyLedger, addEntry, notVerified, ledgerLines, parseLedgerLines |
 | `backend/src/lib/codingLocalAskTimeout.ts` | LOCAL_ASK_TIMEOUT_MS, __setLocalAskTimeoutForTests, askTimeoutOverride, ASK_TIMED_OUT_NOTICE, askTimeoutMs, startAskTimer |
 | `backend/src/lib/codingLocalChildren.ts` | HELPER_TOOL, stopCountOf, localChildIdsOf, stopLocalChildren |
@@ -1530,7 +1532,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/modelCatalog.ts` | CATALOG, kvCacheBytes, weightsBytes, usableChatBudgetBytes, fitsWithin, recommend |
 | `backend/src/lib/modelDownload.ts` | __setDownloadIdleTimeoutForTests, __setDownloadRetryDelayScaleForTests, sweepStaleDownloads, sha256OfFile, downloadUrl |
 | `backend/src/lib/modelDownloadJobs.ts` | getJob, listJobs, recoverInterruptedJobsAtBoot, extractDownloadedArchive, startSelectJob |
-| `backend/src/lib/money/store.ts` | MONEY_CURRENCY, listBudgets, listExpenses, setBudget, addExpense |
+| `backend/src/lib/money/store.ts` | MONEY_CURRENCY, listBudgets, listExpenses, monthExpenses, spentThisMonth, saveBudget |
 | `backend/src/lib/moveControl.ts` | MOVE_EXIT_CODE, stopForMove, __setMoveControlForTests, onlineMoveSettled, preflightFromSettings, startMove |
 | `backend/src/lib/moveMode.ts` | MOVE_RESTART_CODE, ROLLBACK_AFTER_BOOTS, moveResponse, runMoveMode |
 | `backend/src/lib/movePlan.ts` | MOVE_PLAN_FILE, movePlanPath, readMovePlan, writeMovePlan, updateMovePlan, clearMovePlan |

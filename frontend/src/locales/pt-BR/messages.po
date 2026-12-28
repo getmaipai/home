@@ -46158,13 +46158,6 @@ msgid "Calendar"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/calendar/CalendarPage.tsx:52
-msgid ""
-"Could not read your calendar. Check the connection in Settings, then try "
-"again."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/calendar/CalendarPage.tsx:47
 msgid "Later"
 msgstr ""
@@ -46190,12 +46183,6 @@ msgid "Nothing scheduled in these two weeks."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/calendar/CalendarPage.tsx:51
-msgid ""
-"The calendar is not turned on for you. An admin can change that in Settings."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:32
 msgid "Your coming events, from the calendar you linked."
 msgstr ""
@@ -46208,13 +46195,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/money/MoneyPage.tsx:29
 msgid "Add budget"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/money/MoneyPage.tsx:46
-msgid ""
-"Budgets are not turned on for you. They are for adults, after an admin turns "
-"them on in Settings."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -46271,3 +46251,18 @@ msgstr "Em um dia muito cheio, só os primeiros eventos aparecem."
 #: src/apps/calendar/CalendarPage.tsx:53
 msgid "Your calendar needs you to sign in again. Reconnect it in Settings."
 msgstr "Seu calendário precisa que você entre de novo. Reconecte-o em Ajustes."
+
+#. js-lingui-explicit-id
+#: src/apps/money/MoneyPage.tsx:46
+msgid "Budgets are not turned on for you. They are for adults, after an admin turns them on in Settings."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:52
+msgid "Could not read your calendar. Check the connection in Settings, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/calendar/CalendarPage.tsx:51
+msgid "The calendar is not turned on for you. An admin can change that in Settings."
+msgstr ""
