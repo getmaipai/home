@@ -10,7 +10,7 @@ export const outsideProviderOf = (worker: CodingWorker | string | null | undefin
 export function outsideNoticeFor(worker: CodingWorker | string | null | undefined): string | null {
   if (!worker || worker === "local") return null;
   const provider = PROVIDER[worker as Exclude<CodingWorker, "local">];
-  return provider ? `Your prompts and workspace text go to ${provider} while this agent works. Nothing from your companion's memory is sent unless you choose Send to agent.` : null;
+  return provider ? `Your prompts and folder contents go to ${provider} while this agent works. Nothing from your companion's memory is sent unless you choose Send to agent.` : null;
 }
 
 /** Whether this person has set up their own account for this outside worker (a login on this computer or their own key). Wired to the credentials center (lib/codingAccounts.ts) at startup. */

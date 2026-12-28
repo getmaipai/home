@@ -131,7 +131,7 @@ export function musicHostedPaneProps<T extends { tabs?: any[]; overflowTabs?: st
 /** The workspace controls live in the pane's own header (title slot and action slot), so they never push the page down and a click in them is not an outside click that closes the pane. */
 export function workspacePaneHeader(): { title: ReactNode; headerActions: ReactNode } {
   return {
-    title: <ChatWorkspaceControls part="title" fallback={i18n._({ id: "Workspace", message: "Workspace" })} />,
+    title: <ChatWorkspaceControls part="title" fallback={i18n._({ id: "Folder", message: "Folder" })} />,
     headerActions: <ChatWorkspaceControls part="actions" />,
   };
 }
@@ -671,7 +671,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     tabs={orderedCodingTabs.slice(1)}
     activeTab={codingActiveTab}
     onActiveTabChange={setCodingTab}
-    title={<ChatWorkspaceControls part="pane-title" fallback={i18n._({ id: "Workspace", message: "Workspace" })} />}
+    title={<ChatWorkspaceControls part="pane-title" fallback={i18n._({ id: "Folder", message: "Folder" })} />}
     headerActions={<ChatWorkspaceControls part="pane-actions" />}
     width="25rem"
     phoneFullScreen
@@ -679,7 +679,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     avatar={null}
     pinLabel={i18n._({ id: "Pin pane", message: "Pin pane" })}
     closeLabel={i18n._({ id: "Close pane", message: "Close pane" })}
-    label={i18n._({ id: "Workspace", message: "Workspace" })}
+    label={i18n._({ id: "Folder", message: "Folder" })}
   /> : undefined;
   const { pinned: pinnedRoutes, togglePin } = usePinnedApps(person.id);
   const railItems = railItemsForCatalog(appCatalog, [...railApps(appCatalog, pinnedRoutes).filter((app) => app.pinned).map((app) => app.url), ...(approvalsWaiting > 0 ? [ACTIVITY_PATH] : [])], updatesRailDestination(pendingUpdates));
