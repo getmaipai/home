@@ -1,8 +1,8 @@
 // REMIND-REPEAT-01: a repeating reminder is one `scheduled_tasks` record of kind `remind`; each occurrence is an ordinary
 // `reminders.fire` job that names it (`inputs.taskId`), so list, snooze, done and Coming up work on it unchanged.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, like } from "drizzle-orm";
 import { db } from "@/db";
-import { scheduledJobs, scheduledTasks } from "@/db/schema";
+import { notificationDeliveries, scheduledJobs, scheduledTasks } from "@/db/schema";
 import { ScheduledTask } from "@maipai/spec/gen/ts/scheduled-task.js";
 import { validateScheduledTask } from "@maipai/spec/records/ts/validate.js";
 import { nextHlc } from "@/lib/hlc";
@@ -11,7 +11,8 @@ import { nextOccurrence, type JobRow } from "@/lib/scheduler";
 import { recordOf, type TaskRow } from "@/lib/schedules/store";
 
 export type RepeatRule = { time: string; days: number[]; zone: string };
-type ReminderInputs = { task?: string; taskId?: string; nag?: unknown; nagging?: boolean };
+/** `nag` is set on a reminder that is coming back until done: how many times are left. */
+type ReminderInputs = { task?: string; taskId?: string; nag?: { left: number } };
 
 export const reminderInputsOf = (job: Pick<JobRow, "inputs">): ReminderInputs => {
   try { return JSON.parse(job.inputs) as ReminderInputs; } catch { return {}; }
@@ -56,7 +57,7 @@ export function queueNextReminder(taskId: string, after: Date): void {
   const row = live(taskId);
   if (!row || row.time === null || row.days === null || row.zone === null) return;
   // A job that is nagging about an occurrence already fired is not the next one.
-  if (pendingOf(taskId).some((job) => !reminderInputsOf(job).nagging)) return;
+  if (pendingOf(taskId).some((job) => !reminderInputsOf(job).nag)) return;
   const at = nextOccurrence({ time: row.time, days: JSON.parse(row.days) as number[], zone: row.zone, after });
   if (at) insertOccurrence(row, at);
 }
@@ -82,4 +83,22 @@ export function updateReminderSeries(taskId: string, patch: { task?: string; tim
     ...(patch.task ? { what: JSON.stringify({ targets: [], text: patch.task.slice(0, 200) }) } : {}),
     updatedAt: now.toISOString(), hlc: nextHlc(),
   }).where(eq(scheduledTasks.id, taskId)).run();
+}
+
+export const NAG_TIMES = 12;
+const NAG_MINUTES = 10;
+
+/** REMIND-NAG-01: the same job fires again in ten minutes, until it has come back `NAG_TIMES` times. */
+export function nagAgain(job: JobRow, left: number, now: Date = new Date()): void {
+  if (left <= 0) return;
+  const at = new Date(now.getTime() + NAG_MINUTES * 60_000).toISOString();
+  db.update(scheduledJobs).set({ status: "pending", nextRunAt: at, when: at, inputs: JSON.stringify({ ...reminderInputsOf(job), nag: { left: left - 1 } }) })
+    .where(eq(scheduledJobs.id, job.id)).run();
+}
+
+/** One key per delivered alert: while quiet hours hold one, the next fire finds the same key and adds no second hold. */
+export function nagKey(job: JobRow): string {
+  const sent = db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)
+    .where(and(eq(notificationDeliveries.typeId, "remind.due"), like(notificationDeliveries.repeatKey, `remind-nag:${job.id}:%`))).all().length;
+  return `remind-nag:${job.id}:${sent}`;
 }

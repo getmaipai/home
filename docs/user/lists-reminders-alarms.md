@@ -32,7 +32,7 @@ Turn on **Checked-off items** in **Settings** to hear when someone else checks s
 - Say "Remind me in an hour to check the oven."
 - Say "Remind me tomorrow at noon to walk the dog."
 - Say "Remind me every Tuesday at 6 to take the bins out." It repeats on every day, weekdays, weekends or the days you name. **Done** closes this time only. Cancelling ends it. Monthly and yearly repeats are not offered.
-- Say "Remind me every Tuesday at 6 to take the bins out." It repeats on every day, weekdays, weekends or the days you name. **Done** closes this time only. Cancelling ends it. Monthly and yearly repeats are not offered.
+- To be reminded until you act, turn on **Remind me until it is done** in **Settings**. A reminder then comes back every 10 minutes, up to 12 times, until you press **Done** in Coming up or delete it.
 - Say "What reminders do I have?"
 - Say "Cancel the reminder to call Nadia."
 - Say "Snooze my reminder" or "Snooze that reminder." The reminder comes back later.

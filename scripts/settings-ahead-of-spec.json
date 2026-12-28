@@ -90,6 +90,7 @@
   "podcasts.skip.sponsor.default",
   "podcasts.skip.sponsor.shows",
   "podcasts.watch.interval_min",
+  "reminders.repeat_until_done",
   "robot.overheard.enabled",
   "robot.overheard.window_seconds",
   "robot.perception.attributes",

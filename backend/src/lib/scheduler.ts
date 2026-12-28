@@ -1,5 +1,5 @@
 import { retentionWithSweep } from "@/lib/codingTurnPartsErase";
-import { endReminderSeries, queueNextReminder, reminderInputsOf } from "@/lib/repeatReminders";
+import { endReminderSeries, NAG_TIMES, nagAgain, nagKey, queueNextReminder, reminderInputsOf } from "@/lib/repeatReminders";
 import { runNewsSummaryTick } from "@/lib/news/summary";
 import { recomputeNightlyMixes, pruneReads } from "@/lib/news/records";
 // The durable scheduler (platform plan 4.7): "one-shot and recurring
@@ -617,10 +617,14 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   // has no conditional step). `row.personId` is always set:
   // scheduleCoreJob's own only caller path.
   "reminders.fire": async (row) => {
-    const { task, taskId } = reminderInputsOf(row);
-    // The next occurrence is queued before the alert, so a failed send never ends a series.
-    if (taskId) queueNextReminder(taskId, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
-    await trigger("remind.due", { task: task ?? "" }, { personId: row.personId ?? undefined });
+    const { task, taskId, nag } = reminderInputsOf(row);
+    const on = !!row.personId && getSettingValueForPerson(row.personId, "reminders.repeat_until_done") === true;
+    // REMIND-NAG-01: a reminder already coming back is dropped quietly once the person turns the switch off.
+    if (nag && !on) return;
+    // The next occurrence is queued before the alert, so a failed send never ends a series. A repeat of one occurrence queues none.
+    if (taskId && !nag) queueNextReminder(taskId, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
+    if (on) nagAgain(row, nag?.left ?? NAG_TIMES);
+    await trigger("remind.due", { task: task ?? "" }, { personId: row.personId ?? undefined, ...(on ? { repeatKey: nagKey(row) } : {}) });
   },
   "alarms.fire": async (row) => {
     const { task, alarmId } = JSON.parse(row.inputs) as { task: string; alarmId?: string };
@@ -903,6 +907,9 @@ async function runDueJobsUnguarded(
       } else if (currentAfterHandler?.status !== "failed") {
         db.update(scheduledJobs).set({ status: "done", lastRunAt: now.toISOString(), lastError: error }).where(eq(scheduledJobs.id, row.id)).run();
       }
+    } else if (row.job === "reminders.fire" && currentAfterHandler?.status === "pending") {
+      // REMIND-NAG-01: the handler put the same reminder back to fire again; keep it pending.
+      db.update(scheduledJobs).set({ lastRunAt: now.toISOString(), lastError: error }).where(eq(scheduledJobs.id, row.id)).run();
     } else if (row.recurring) {
       // Advance from the job's own scheduled nextRunAt, not from `now`,
       // and land on the next slot at or after `now` in one step rather
