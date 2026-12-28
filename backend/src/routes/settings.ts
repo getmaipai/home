@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import type { PersonRow } from "@/types";
-import { getHouseholdSettingValue, listValues, setValue, resetValue, parseScope, assertCanAccessScope } from "@/lib/settings";
+import { getHouseholdSettingValue, listValues, setValue, resetValue, parseScope, assertCanAccessScope, SHARE_FREE_BUSY_KEY } from "@/lib/settings";
 import { getRegistry } from "@/lib/settingsRegistry";
 import { ensureCodingPiecesFresh } from "@/lib/stackCodingPieces";
 import { isCodingStackKey, pushCodingSettings } from "@/lib/stackCodingSync";
@@ -429,6 +429,10 @@ settingsRoutes.openapi(putRoute, async (c) => {
   if (body.key === "persona.active_id") {
     const personaRefusal = personaWriteRefusal(body.scope, body.value);
     if (personaRefusal) return c.json({ error: personaRefusal }, 400);
+  }
+  // FAMILY-CAL-01: a paired device may be shared, so it can switch free/busy sharing off but never on.
+  if (body.key === SHARE_FREE_BUSY_KEY && body.value !== false && c.get("deviceId")) {
+    return c.json({ error: "Turn on sharing from your own sign-in on your own browser, not on a paired device." }, 403);
   }
   const refusal = await applySettingSideEffects(body.scope, body.key, body.value, actor, true);
   if (refusal) return refuseWith(c, refusal);

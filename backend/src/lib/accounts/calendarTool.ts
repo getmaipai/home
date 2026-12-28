@@ -24,9 +24,10 @@ import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
 import { accountState, notConnectedWords } from "./integrationReady";
 import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
-import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
+import { isAdultBand, isTeenBand } from "@/lib/audience";
 import { getPersonSettingValue } from "@/lib/settings";
 import { holidayEvents, type HolidayKind } from "./calendarExtras";
+import { CALENDAR_ROLE_DEFAULTS, calendarEligible } from "./calendarEligibility";
 import { openContactsSessionFor } from "./sessions";
 import type { ContactsSession, ContactBirthday } from "./contactsSession";
 
@@ -36,8 +37,7 @@ export const CALENDAR_TOOL_ID = "calendar";
 export const CALENDAR_ACTIONS = ["list", "free", "add", "change", "remove", "rsvp", "undo"] as const;
 /** Per run object: at most this many lists and this many writes, so one question cannot churn the calendar. */
 export const CALENDAR_BUDGET = { queries: 5, writes: 10 } as const;
-/** Admin-overridable defaults (the wiring supplies the household setting through deps.roleAllowed). Unknown roles are false. */
-export const CALENDAR_ROLE_DEFAULTS: Record<string, boolean> = { owner: true, admin: true, adult: true, teen: false, child: false, guest: false };
+export { CALENDAR_ROLE_DEFAULTS, calendarEligible };
 
 const FIELD_MAX = 80;
 const MAX_SPAN_DAYS = 62;
@@ -95,20 +95,11 @@ export type CalendarToolDeps = {
 
 type GateInput = { actor: { id: string; role: string }; band: string; surface?: string; surfaceClass: string; spoken: boolean; bare: boolean };
 
-/** True when this role may use the calendar: the household override first, else the table; a guest or unknown role never. */
-function roleAllowed(input: { actor: { role: string } }, deps: Pick<CalendarToolDeps, "roleAllowed"> = {}): boolean {
-  const role = input.actor.role;
-  if (!(role in CALENDAR_ROLE_DEFAULTS) || isGuestRole(role)) return false;
-  const override = deps.roleAllowed?.(role);
-  return override ?? CALENDAR_ROLE_DEFAULTS[role] === true;
-}
-
 /** The offer gate: a written chat turn for an allowed role that owns a linked calendar_read account. Band is not checked,
  * except a child band, which needs the override to name the role "child" explicitly. */
 export function calendarAllowed(input: GateInput, deps: Pick<CalendarToolDeps, "roleAllowed" | "hasAccount"> = {}): boolean {
   if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
-  if (!roleAllowed(input, deps)) return false;
-  if (isChildBand(input.band) && deps.roleAllowed?.("child") !== true) return false;
+  if (!calendarEligible(input.actor.role, input.band, deps)) return false;
   const hasAccount = deps.hasAccount ?? ((personId: string) => accountState("calendar", personId) === "READY");
   return hasAccount(input.actor.id);
 }

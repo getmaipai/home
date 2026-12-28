@@ -215,3 +215,58 @@ describe("caldav adapter", () => {
     expect((caught as CalendarError).kind).toBe("failed");
   });
 });
+
+describe("caldav strict reads (free/busy)", () => {
+  const cal: DavCalendarLike = { url: "https://caldav.example.com/work/" };
+  const RANGE = { from: "2026-12-01T00:00:00Z", to: "2026-12-10T00:00:00Z" };
+  const open = (objects: DavObjectLike[], calendars: DavCalendarLike[] = [cal]) =>
+    openCaldavSession(CREDS, PRESET, { createClient: () => fakeClient({ calendars, objectsByCalendar: { [cal.url]: objects } }) });
+  const object = (data: unknown): DavObjectLike => ({ url: `${cal.url}a.ics`, data });
+  const override = (recurrenceId: string, start: string, end: string, extra: string[] = []) =>
+    ["BEGIN:VEVENT", "UID:series", `RECURRENCE-ID${recurrenceId}`, `DTSTART:${start}`, `DTEND:${end}`, ...extra, "END:VEVENT"].join("\r\n");
+  const starts = async (objects: DavObjectLike[]) => (await (await open(objects)).list({ ...RANGE, strict: true })).map((e) => e.start);
+
+  test("an object with no text fails a strict read and is skipped by a plain one", async () => {
+    const session = await open([object(undefined)]);
+    expect(await session.list(RANGE)).toEqual([]);
+    await expect(session.list({ ...RANGE, strict: true })).rejects.toThrow("failed");
+  });
+
+  test("an account that lists no calendars fails a strict read", async () => {
+    const session = await open([], []);
+    await expect(session.list({ ...RANGE, strict: true })).rejects.toThrow("failed");
+  });
+
+  test("a moved occurrence is read at its new time, also when moved in from outside the range or with no master", async () => {
+    const master = veventBlock({ uid: "series", start: "20261202T090000Z", end: "20261202T100000Z", rrule: "FREQ=DAILY;COUNT=3" });
+    expect(await starts([object(ics([master, override(":20261203T090000Z", "20261203T150000Z", "20261203T160000Z")]))]))
+      .toEqual(["2026-12-02T09:00:00.000Z", "2026-12-03T15:00:00.000Z", "2026-12-04T09:00:00.000Z"]);
+    const later = veventBlock({ uid: "series", start: "20261220T090000Z", end: "20261220T100000Z", rrule: "FREQ=WEEKLY;COUNT=3" });
+    expect(await starts([object(ics([later, override(":20261220T090000Z", "20261205T090000Z", "20261205T100000Z")]))]))
+      .toEqual(["2026-12-05T09:00:00.000Z"]);
+    expect(await starts([object(ics([override(":20261206T090000Z", "20261206T110000Z", "20261206T120000Z")]))]))
+      .toEqual(["2026-12-06T11:00:00.000Z"]);
+  });
+
+  test("a long-running series is read in the range, and one too long to walk fails a strict read", async () => {
+    const daily = veventBlock({ uid: "old", start: "20240101T090000Z", end: "20240101T100000Z", rrule: "FREQ=DAILY" });
+    expect((await starts([object(ics([daily]))])).length).toBe(9);
+    const minutely = veventBlock({ uid: "tick", start: "20260101T090000Z", end: "20260101T090030Z", rrule: "FREQ=MINUTELY" });
+    await expect(starts([object(ics([minutely]))])).rejects.toThrow("failed");
+  });
+
+  test("a time zone or a this-and-future change that cannot be read fails a strict read", async () => {
+    const zoned = ["BEGIN:VEVENT", "UID:z", "DTSTART;TZID=Nowhere/Zone:20261202T090000", "DTEND;TZID=Nowhere/Zone:20261202T100000", "END:VEVENT"].join("\r\n");
+    await expect(starts([object(ics([zoned]))])).rejects.toThrow("failed");
+    const master = veventBlock({ uid: "series", start: "20261202T090000Z", end: "20261202T100000Z", rrule: "FREQ=DAILY;COUNT=3" });
+    await expect(starts([object(ics([master, override(";RANGE=THISANDFUTURE:20261203T090000Z", "20261203T150000Z", "20261203T160000Z")]))])).rejects.toThrow("failed");
+  });
+});
+
+test("a strict read asks tsdav for every object, not only names ending .ics", async () => {
+  const filters: Array<((url: string) => boolean) | undefined> = [];
+  const client: DavClientLike = { ...fakeClient({}), fetchCalendarObjects: async (p) => { filters.push(p.urlFilter); return []; } };
+  const session = await openCaldavSession(CREDS, PRESET, { createClient: () => client });
+  await session.list({ from: "2026-12-01T00:00:00Z", to: "2026-12-02T00:00:00Z", strict: true });
+  expect(filters[0]!("https://caldav.example.com/cal/1/abc123")).toBe(true);
+});

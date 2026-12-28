@@ -55,6 +55,7 @@ export interface DavClientLike {
   fetchCalendarObjects(p: {
     calendar: DavCalendarLike;
     timeRange?: { start: string; end: string };
+    urlFilter?: (url: string) => boolean;
   }): Promise<DavObjectLike[]>;
   /** Write operations; tsdav resolves on 4xx, so callers must check res.ok. Optional so read-only fakes stay valid. */
   createCalendarObject?(p: {
@@ -94,42 +95,55 @@ export interface ExpandedEvent {
   location?: string;
 }
 
-const MAX_OCCURRENCES_PER_EVENT = 500;
+/** How far one series is walked from its first date: 54 years of daily events. */
+const MAX_ITERATIONS_PER_EVENT = 20_000;
+
+/** A time whose named zone the object does not define is read as hub-local, so its instant is unknown. */
+function unknownZone(vevent: ICAL.Component): boolean {
+  const event = new ICAL.Event(vevent);
+  return ([["dtstart", event.startDate], ["dtend", event.endDate]] as const).some(
+    ([name, time]) => vevent.getFirstProperty(name)?.getParameter("tzid") !== undefined && time.zone?.tzid === "floating",
+  );
+}
 
 /** Expand an iCalendar object into occurrences overlapping [from, to).
- * Recurring masters are expanded via ICAL.Event iteration, capped at 500 per event. */
-export function expandEvents(icsText: string, from: Date, to: Date): ExpandedEvent[] {
+ * Recurring masters are expanded via ICAL.Event iteration; a moved occurrence (RECURRENCE-ID) is read from its own
+ * component. `strict` throws "failed" where the busy time cannot be read completely. */
+export function expandEvents(icsText: string, from: Date, to: Date, strict = false): ExpandedEvent[] {
   const out: ExpandedEvent[] = [];
   const comp = new ICAL.Component(ICAL.parse(icsText));
   const vevents = comp.getAllSubcomponents("vevent");
   for (const vevent of vevents) {
-    // RECURRENCE-ID marks an override; the master already covers its series here.
-    if (vevent.getFirstProperty("recurrence-id")) continue;
+    const override = vevent.getFirstProperty("recurrence-id");
+    if (strict && (unknownZone(vevent) || override?.getParameter("range") !== undefined)) throw new CalendarError("failed");
     const event = new ICAL.Event(vevent);
     const uid = typeof event.uid === "string" ? event.uid : "";
-    const title = typeof event.summary === "string" ? event.summary : "";
-    const location = typeof event.location === "string" && event.location ? event.location : undefined;
-    const push = (start: Date, end: Date, allDay: boolean) => {
-      out.push({ uid, title, start, end, allDay, ...(location ? { location } : {}) });
+    const push = (source: ICAL.Event, startTime: ICAL.Time, endTime: ICAL.Time) => {
+      const start = startTime.toJSDate();
+      const end = endTime.toJSDate();
+      if (!(start < to && end > from)) return;
+      const title = typeof source.summary === "string" ? source.summary : "";
+      const location = typeof source.location === "string" && source.location ? source.location : undefined;
+      out.push({ uid, title, start, end, allDay: startTime.isDate, ...(location ? { location } : {}) });
     };
-    if (event.isRecurring()) {
+    if (override) {
+      if (String(vevent.getFirstPropertyValue("status") ?? "").toUpperCase() !== "CANCELLED") push(event, event.startDate, event.endDate);
+    } else if (event.isRecurring()) {
       const iterator = event.iterator();
-      let next: ICAL.Time | undefined | null;
-      for (let count = 0; count < MAX_OCCURRENCES_PER_EVENT; count++) {
-        next = iterator.next();
-        if (!next) break;
+      let ended = false;
+      for (let count = 0; count < MAX_ITERATIONS_PER_EVENT; count++) {
+        const next: ICAL.Time | undefined | null = iterator.next();
+        if (!next || next.toJSDate() >= to) {
+          ended = true;
+          break;
+        }
         const details = event.getOccurrenceDetails(next);
-        const start = details.startDate.toJSDate();
-        const end = details.endDate.toJSDate();
-        if (start >= to) break;
-        if (end > from) push(start, end, details.startDate.isDate);
+        // An overridden occurrence is pushed by its own component above.
+        if (details.item === event) push(event, details.startDate, details.endDate);
       }
+      if (strict && !ended) throw new CalendarError("failed");
     } else {
-      const start = event.startDate.toJSDate();
-      const end = event.endDate.toJSDate();
-      if (start < to && end > from) {
-        push(start, end, event.startDate.isDate);
-      }
+      push(event, event.startDate, event.endDate);
     }
   }
   return out;
@@ -335,24 +349,30 @@ export function openCaldavSession(
         }
       },
 
-      async list(q: { from: string; to: string; calendar?: string }): Promise<CalendarEvent[]> {
+      async list(q: { from: string; to: string; calendar?: string; strict?: boolean }): Promise<CalendarEvent[]> {
         try {
           await ensureLogin();
           const cals = await client.fetchCalendars();
           const targets = q.calendar ? cals.filter((cal) => cal.url === q.calendar) : cals;
           const from = new Date(q.from);
           const to = new Date(q.to);
+          if (q.strict && targets.length === 0) throw new CalendarError("failed");
           const rows: CalendarEvent[] = [];
           for (const cal of targets) {
             const objects = await client.fetchCalendarObjects({
               calendar: cal,
               timeRange: { start: q.from, end: q.to },
+              // tsdav silently drops objects not named ".ics"; a strict read takes every object in the answer.
+              ...(q.strict ? { urlFilter: (url: string) => !url.endsWith("/") } : {}),
             });
             const readOnly = isReadOnly(cal);
             for (const obj of objects) {
               const text = objectDataToText(obj.data);
-              if (text === undefined) continue;
-              for (const ev of expandEvents(text, from, to)) {
+              if (text === undefined) {
+                if (q.strict) throw new CalendarError("failed");
+                continue;
+              }
+              for (const ev of expandEvents(text, from, to, q.strict)) {
                 rows.push({
                   id: "",
                   calendar: cal.url,

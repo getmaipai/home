@@ -576,7 +576,7 @@ export async function openGoogleCalendarSession(deps: {
     }));
   }
 
-  async function list(q: { from: string; to: string; calendar?: string }): Promise<CalendarEvent[]> {
+  async function list(q: { from: string; to: string; calendar?: string; strict?: boolean }): Promise<CalendarEvent[]> {
     const calendar = q.calendar ?? "primary";
     const params = new URLSearchParams({
       singleEvents: "true",
@@ -585,16 +585,24 @@ export async function openGoogleCalendarSession(deps: {
       timeMax: q.to,
       maxResults: String(EVENT_LIMIT),
     });
-    let reply: RestReply;
-    try {
-      reply = await call({ method: "GET", path: `/calendars/${encodeURIComponent(calendar)}/events?${params.toString()}` });
-    } catch (err) {
-      rethrowAsCalendarError(err);
+    const items: CalendarEventJson[] = [];
+    // A strict read follows the pages Google may cut short, until the list is full or there is nothing more.
+    for (let page = 0; ; page += 1) {
+      let reply: RestReply;
+      try {
+        reply = await call({ method: "GET", path: `/calendars/${encodeURIComponent(calendar)}/events?${params.toString()}` });
+      } catch (err) {
+        rethrowAsCalendarError(err);
+      }
+      requireCalOk(reply, [200]);
+      const body = reply.json as { items?: unknown; nextPageToken?: unknown } | undefined;
+      if (q.strict && !Array.isArray(body?.items)) throw new CalendarError("failed");
+      if (Array.isArray(body?.items)) items.push(...(body.items as CalendarEventJson[]));
+      const token = str(body?.nextPageToken);
+      if (!q.strict || token === "" || items.length >= EVENT_LIMIT) break;
+      if (page >= EVENT_LIMIT) throw new CalendarError("failed");
+      params.set("pageToken", token);
     }
-    requireCalOk(reply, [200]);
-    const items = Array.isArray((reply.json as { items?: unknown })?.items)
-      ? ((reply.json as { items: unknown[] }).items as CalendarEventJson[])
-      : [];
     const events: CalendarEvent[] = [];
     for (const item of items.slice(0, EVENT_LIMIT)) {
       const uid = str(item.id);

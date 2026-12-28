@@ -8,7 +8,7 @@ import { linkedAccounts, memoryRecords, people } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { resetDb } from "../../../tests/reset-db";
-import type { CalendarEvent, CalendarEventRef, CalendarSession, CalendarUndo } from "./calendarSession";
+import { EVENT_LIMIT, type CalendarEvent, type CalendarEventRef, type CalendarSession, type CalendarUndo } from "./calendarSession";
 import { linkAccount } from "./store";
 import { __resetParkedForTests, calendarToolSpec, runCalendarTool } from "./calendarTool";
 import { listJournal } from "./changeJournal";
@@ -308,5 +308,39 @@ test("freeSlots: the list bounds are local-midnight instants, so the last local 
     const { session } = sessionOf({ list: async (q) => { asked.push(q); return []; } });
     await freeSlots(session, { from: D, to: D });
     expect(asked[0]).toMatchObject({ from: `${D}T05:00:00.000Z`, to: "2026-12-10T05:00:00.000Z" });
+  });
+});
+
+test("freeSlots: a range that fills the list page is read day by day, and a full day is never called free", async () => {
+  const many = (day: string) => Array.from({ length: EVENT_LIMIT }, () => ev(`${day}T09:00:00`, `${day}T09:10:00`));
+  const busyFirstDay = sessionOf({
+    list: async ({ from, to }) => {
+      const whole = Date.parse(to) - Date.parse(from) > 36 * 3_600_000;
+      if (whole) return many(D);
+      return from.startsWith("2026-12-10") ? [ev("2026-12-10T08:00:00", "2026-12-10T20:00:00")] : [ev(`${D}T09:00:00`, `${D}T10:00:00`)];
+    },
+  });
+  expect(await freeSlots(busyFirstDay.session, { from: D, to: "2026-12-10" })).toEqual([{ start: `${D}T08:00`, end: `${D}T09:00` }, { start: `${D}T10:00`, end: `${D}T20:00` }]);
+  const full = sessionOf({ list: async () => many(D) });
+  await expect(freeSlots(full.session, { from: D, to: D })).rejects.toThrow("failed");
+});
+
+test("computeFree: an all-day event blocks its own day on a hub east of UTC, from either adapter's form", async () => {
+  await inZone("Europe/Berlin", () => {
+    const caldav = ev("2026-12-08T23:00:00.000Z", "2026-12-09T23:00:00.000Z", { allDay: true });
+    const graph = ev("2026-12-09T00:00:00.000Z", "2026-12-10T00:00:00.000Z", { allDay: true });
+    for (const event of [caldav, graph]) {
+      expect(computeFree([event], { from: D, to: D })).toEqual([]);
+      expect(computeFree([event], { from: "2026-12-08", to: "2026-12-08" })).toHaveLength(1);
+    }
+  });
+});
+
+test("graph schedule: an unknown or new status counts as busy, only free is free", async () => {
+  const item = (status: string, from: string, to: string) => ({ status, start: { dateTime: `${D}T${from}:00` }, end: { dateTime: `${D}T${to}:00` } });
+  await inZone("UTC", async () => {
+    const { fn } = scheduleReply({ scheduleItems: [item("unknown", "09:00", "10:00"), item("somethingNew", "11:00", "12:00"), item("free", "13:00", "14:00")] });
+    const session = await openGraphCalendarSession({ tokenSource: async () => "TOKEN", fetch: fn, user: "sage@example.com" });
+    expect(await freeSlots(session, { from: D, to: D })).toEqual([{ start: `${D}T08:00`, end: `${D}T09:00` }, { start: `${D}T10:00`, end: `${D}T11:00` }, { start: `${D}T12:00`, end: `${D}T20:00` }]);
   });
 });

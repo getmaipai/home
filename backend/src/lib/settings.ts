@@ -22,6 +22,7 @@ import { nextHlc, compareHlc, seedHlc } from "@/lib/hlc";
 import { isOwnerOrAdmin, canAccessPerson, getPersonRole } from "@/lib/access";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
+import { calendarEligible, calendarRoleOverrideFrom } from "@/lib/accounts/calendarEligibility";
 import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 import { NETWORK_ALLOWLIST_KEY, parseNetworkAllowlist } from "@/lib/codingNetworkAllowlist";
 import { safeSearchModeFor, safeSearchStrictness, type SafeSearchLevel } from "@/lib/safeSearch";
@@ -148,6 +149,34 @@ function assertCanSetVoicePrintEnrollment(actor: PersonRow, targetId: string): S
   }
   if (isOwnerOrAdmin(actor) && targetRole === "child") return { ok: true, value: true };
   return { ok: false, status: 403, error: "Only a person can choose voice print enrollment for themselves, or a parent for a child." };
+}
+
+/** FAMILY-CAL-01: the free/busy sharing consent, and the one sentence anyone else gets for trying to change it. */
+export const SHARE_FREE_BUSY_KEY = "calendar.share_free_busy";
+const SHARE_OWNER_ONLY_ERROR = "Only the person can change their own sharing. Ask them to set it from their own sign-in.";
+
+/** Whether this person could use the family calendar at all, so whether they may opt in. */
+export function mayShareFreeBusy(person: PersonRow): boolean {
+  const roles = getHouseholdSettingValue("tools.calendar.roles");
+  return calendarEligible(person.role, speakerAgeBand(person, new Date()), { roleAllowed: (role) => calendarRoleOverrideFrom(roles, role) });
+}
+
+/** True only for an opt-in the person wrote themselves: a row from any other writer is not consent. */
+export function sharesFreeBusy(personId: string): boolean {
+  const row = db.select({ value: settingsValues.value, setBy: settingsValues.setBy }).from(settingsValues)
+    .where(and(eq(settingsValues.scope, `person:${personId}`), eq(settingsValues.key, SHARE_FREE_BUSY_KEY))).get();
+  const keyDef = getRegistryKey(SHARE_FREE_BUSY_KEY);
+  return row !== undefined && keyDef !== undefined && row.setBy === personId && decodeStoredRow(keyDef, row.value) === true;
+}
+
+/** An opt-in does not wait out a loss of access: it is deleted, so sharing never resumes without the person asking again. */
+export function dropIneligibleShares(): void {
+  for (const row of db.select({ scope: settingsValues.scope }).from(settingsValues).where(eq(settingsValues.key, SHARE_FREE_BUSY_KEY)).all()) {
+    const person = db.select().from(people).where(eq(people.id, row.scope.slice("person:".length))).get();
+    if (person && mayShareFreeBusy(person as PersonRow)) continue;
+    db.delete(settingsValues).where(and(eq(settingsValues.scope, row.scope), eq(settingsValues.key, SHARE_FREE_BUSY_KEY))).run();
+    settingsCache.delete(settingsCacheKey(row.scope, SHARE_FREE_BUSY_KEY));
+  }
 }
 
 /** HOME-04: the teen brief's switch key. */
@@ -541,6 +570,8 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
     // where the general People settings page canAccessPerson() permits a
     // guardian to inspect other settings for a child.
     .filter((k) => !(parsed.kind === "person" && parsed.id !== actor.id && k.selector === "location"))
+    // FAMILY-CAL-01: only the person sees their sharing switch, and only where they could use it.
+    .filter((k) => k.key !== SHARE_FREE_BUSY_KEY || (parsed.id === actor.id && mayShareFreeBusy(actor)))
     .filter((k) => !isRetiredKey(k))
     .filter((k) => parsed.kind !== "person" || !parsed.id || isListedFor(actor, parsed.id, k.key))
     .map((k) => {
@@ -937,6 +968,7 @@ export function setValue(
   const result = setValueGated(actor, scope, key, value);
   // SETTINGS-AUDIT-01: after the write succeeded and only then.
   if (result.ok && layer) recordSettingsChange({ key, scope: layer, actorRole: actor.role, value, previous });
+  if (result.ok && key === "tools.calendar.roles") dropIneligibleShares();
   // MEM-05: the person turning quiet saving back on starts its deletion counting again.
   if (result.ok && key === "memory.learn_from_chats" && value === true && scope.startsWith("person:")) resetQuietWindow(scope.slice(7));
   // ROBOT-TRACE-01: switching the turn trace off deletes what it recorded, at once.
@@ -980,6 +1012,11 @@ function setValueGated(
 
   if (keyDef.selector === "location" && parsed.kind === "person" && parsed.id !== actor.id) {
     return { ok: false, status: 403, error: "location settings are private to each person" };
+  }
+  // FAMILY-CAL-01: sharing busy time is the person's own consent, decided before any admin or guardian gate.
+  if (key === SHARE_FREE_BUSY_KEY && parsed.kind === "person") {
+    if (parsed.id !== actor.id) return { ok: false, status: 403, error: SHARE_OWNER_ONLY_ERROR };
+    if (value === true && !mayShareFreeBusy(actor)) return { ok: false, status: 403, error: "Sharing busy times is not available on this profile. Ask whoever manages Home to allow calendar use for you." };
   }
 
   // EASE-OF-USE-01c: a self-service key (the ease.* comfort keys) has its own gate: the person writes their
@@ -1057,7 +1094,7 @@ function setValueGated(
   }
 
   // The terminal switch remembers who wrote it, so a minor's terminal opens only on a guardian's yes (lib/codingTerminalRelay.ts guardianTerminalOn).
-  const written = writeValue(scope, keyDef, value, { ...responseContext(actor, responseSubject(actor, parsed), parsed.kind), ...(GUARDIAN_STAMPED_KEYS.has(key) ? { setBy: actor.id } : {}) });
+  const written = writeValue(scope, keyDef, value, { ...responseContext(actor, responseSubject(actor, parsed), parsed.kind), ...(GUARDIAN_STAMPED_KEYS.has(key) || key === SHARE_FREE_BUSY_KEY ? { setBy: actor.id } : {}) });
   return written;
 }
 
@@ -1289,6 +1326,7 @@ export function resetValue(actor: PersonRow, scope: string, key: string): Settin
   const layer = auditScope(scope);
   const previous = layer ? storedBefore(scope, key) : null;
   const result = resetValueGated(actor, scope, key);
+  if (result.ok && key === "tools.calendar.roles") dropIneligibleShares();
   // SETTINGS-AUDIT-01: after the reset succeeded and only then.
   if (result.ok && layer) recordSettingsChange({ key, scope: layer, actorRole: actor.role, value: null, previous });
   if (result.ok && key === TURN_TRACE_KEY) void import("@/lib/robotTurnTrace").then((m) => m.clearTurnTraces()).catch(() => undefined);
@@ -1306,6 +1344,9 @@ function resetValueGated(actor: PersonRow, scope: string, key: string): Settings
   if (keyDef.scope !== parsed.kind && !companionsLayer) return { ok: false, status: 400, error: `${key} is a ${keyDef.scope}-scope key, not ${parsed.kind}` };
   if (keyDef.selector === "location" && parsed.kind === "person" && parsed.id !== actor.id) {
     return { ok: false, status: 403, error: "location settings are private to each person" };
+  }
+  if (key === SHARE_FREE_BUSY_KEY && parsed.kind === "person" && parsed.id !== actor.id) {
+    return { ok: false, status: 403, error: SHARE_OWNER_ONLY_ERROR };
   }
 
   if (parsed.kind === "person" && isSelfService(keyDef)) {

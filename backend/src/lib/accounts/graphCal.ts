@@ -141,9 +141,6 @@ export interface GraphCalendarSessionDeps {
   user?: string;
 }
 
-/** getSchedule statuses that count as busy time. */
-const BUSY_STATUSES = new Set(["busy", "oof", "tentative", "workingElsewhere"]);
-
 /** Map a response word to the Graph event action segment. */
 function rsvpAction(response: "accept" | "decline" | "maybe"): string {
   if (response === "accept") return "accept";
@@ -262,7 +259,7 @@ export async function openGraphCalendarSession(
       }
     },
 
-    async list(q: { from: string; to: string; calendar?: string }): Promise<CalendarEvent[]> {
+    async list(q: { from: string; to: string; calendar?: string; strict?: boolean }): Promise<CalendarEvent[]> {
       try {
         const calendar = q.calendar ?? "";
         const query = {
@@ -278,6 +275,9 @@ export async function openGraphCalendarSession(
         const json = await request("GET", path, { query });
         const value = (json as { value?: unknown })?.value;
         const rowsRaw = Array.isArray(value) ? (value as GraphEvent[]) : [];
+        // A short page with more behind it is not the whole range.
+        const more = (json as Record<string, unknown>)["@odata.nextLink"] !== undefined;
+        if (q.strict && (!Array.isArray(value) || (more && rowsRaw.length < EVENT_LIMIT))) throw new CalendarError("failed");
         // Read-only state and the fallback collection id come from the calendar list.
         const cals = await fetchCalendars();
         const byId = new Map(cals.map((c) => [c.id, c] as const));
@@ -429,7 +429,8 @@ export async function openGraphCalendarSession(
         if (!first || first.error || !Array.isArray(first.scheduleItems)) throw new CalendarError("failed");
         return (first.scheduleItems as Array<{ status?: unknown; start?: GraphDateTime; end?: GraphDateTime }>).flatMap((item) => {
           if (typeof item.status !== "string") throw new CalendarError("failed");
-          if (!BUSY_STATUSES.has(item.status)) return [];
+          // Only "free" is free: "unknown" or a status added later counts as busy.
+          if (item.status === "free") return [];
           // Graph answers in UTC with no Z, which would otherwise be read as hub-local.
           const start = toUtcIso(item.start?.dateTime);
           const end = toUtcIso(item.end?.dateTime);

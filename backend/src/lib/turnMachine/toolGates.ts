@@ -32,6 +32,7 @@ import { visibleHouseEntities } from "@/lib/house/tool";
 import { effectivePermissions } from "@/lib/permissions";
 import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { calendarRoleOverrideFrom } from "@/lib/accounts/calendarEligibility";
 import type { HouseBand } from "@/lib/house/access";
 import { uptimeAllowed } from "@/lib/uptime/tool";
 import { paperlessAllowed } from "@/lib/paperless/tool";
@@ -348,10 +349,7 @@ export function mailRoleOverride(role: string): boolean | undefined {
  * "adults" defers to the table default; "adults_and_teens" adds teens; "everyone_known" adds teens and children.
  * Guests and unknown speakers are never allowed (calendarAllowed enforces that). */
 export function calendarRoleOverride(role: string): boolean | undefined {
-  const value = getHouseholdSettingValue("tools.calendar.roles");
-  if (value === "adults_and_teens") return isTeenBand(role) ? true : undefined;
-  if (value === "everyone_known") return isTeenBand(role) || isChildBand(role) ? true : undefined;
-  return undefined;
+  return calendarRoleOverrideFrom(getHouseholdSettingValue("tools.calendar.roles"), role);
 }
 
 /** BROWSER-TOOL-01b: the household's `tools.browser.roles` setting as the minors dep for browserAllowed: a teen band

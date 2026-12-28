@@ -89,7 +89,8 @@ export interface CalendarWriteResult {
 export interface CalendarSession {
   calendars(): Promise<CalendarInfo[]>;
   /** At most EVENT_LIMIT events, sorted by start, recurrences expanded inside [from, to). */
-  list(q: { from: string; to: string; calendar?: string }): Promise<CalendarEvent[]>;
+  /** `strict` is for free/busy: throw "failed" whenever something in the range cannot be read, never return less. */
+  list(q: { from: string; to: string; calendar?: string; strict?: boolean }): Promise<CalendarEvent[]>;
   add(input: CalendarEventInput): Promise<CalendarWriteResult>;
   change(ref: CalendarEventRef, patch: CalendarEventPatch): Promise<CalendarWriteResult>;
   remove(ref: CalendarEventRef): Promise<CalendarWriteResult>;
