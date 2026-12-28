@@ -631,6 +631,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/calendarClash.ts` | calendarClashChecks |
 | `backend/src/lib/accounts/calendarExtras.ts` | birthdayEvents, holidayEvents |
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
+| `backend/src/lib/accounts/calendarSoon.ts` | calendarSoonChecks |
 | `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, calendarAllowed, calendarToolSpec |
 | `backend/src/lib/accounts/changeJournal.ts` | journalRetentionDays, JournalError, withJournal, readJournalEntry, undoJournalEntry, listJournal |
 | `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
