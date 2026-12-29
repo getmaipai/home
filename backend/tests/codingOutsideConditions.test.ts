@@ -83,7 +83,7 @@ describe("conditions 4 and 5 (accounts): outside workers are off until the perso
     registerCodingAgent("codex", fakeAgent({ result: {} }).agent);
     const withKey = person("adult"); const without = person("adult");
     const s1 = createCodingSession(withKey, input({ worker: "codex" }));
-    expect(() => createCodingSession(without, input({ worker: "codex" }))).toThrow(/Connected accounts/);
+    expect(() => createCodingSession(without, input({ worker: "codex" }))).toThrow(/Agent accounts/);
     expect(() => submitTurn(withKey, s1.id, "hi")).not.toThrow();
     expect(seen).toEqual([`${withKey.id}:codex`, `${without.id}:codex`, `${withKey.id}:codex`]);
   });
@@ -93,8 +93,8 @@ describe("conditions 4 and 5 (accounts): outside workers are off until the perso
     const a = person("adult"); const s = createCodingSession(a, input({ worker: "claude-code" }));
     expect(() => submitTurn(a, s.id, "one")).not.toThrow();
     rig.agent.finishAll(); has = false;
-    expect(() => submitTurn(a, s.id, "two")).toThrow(/Connected accounts/);
-    expect(() => createCodingSession(person("adult"), input({ worker: "claude-code" }))).toThrow(/Connected accounts/);
+    expect(() => submitTurn(a, s.id, "two")).toThrow(/Agent accounts/);
+    expect(() => createCodingSession(person("adult"), input({ worker: "claude-code" }))).toThrow(/Agent accounts/);
   });
 });
 

@@ -36,6 +36,11 @@ export function getSettingsAreas(): AreasFile {
     const systemSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "system");
     const developerPage = systemSection?.pages?.find((candidate) => candidate.id === "developer");
     if (developerPage) developerPage.cards = (developerPage.cards ?? []).filter((card) => card.group !== "household.ai_developer");
+    // The menu draws Agent accounts under Account (frontend settingsAreas.ts); messages and search name it too.
+    const accountSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "account");
+    if (accountSection?.pages && !accountSection.pages.some((candidate) => candidate.id === "agent-accounts")) {
+      accountSection.pages = [...accountSection.pages, { id: "agent-accounts", label: "Agent accounts", view: "account.agent_accounts", min_role: "adult", needs: ["coding.allowed_for_me"] } as NonNullable<typeof accountSection.pages>[number]];
+    }
     // Groups whose rows are drawn outside the settings pages, so no page places them.
     cached.not_placed = [
       ...cached.not_placed,
