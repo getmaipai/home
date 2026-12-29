@@ -72,9 +72,9 @@ describe("conditions 4 and 5 (accounts): outside workers are off until the perso
     setOutsideCredentialCheck(null);
     registerCodingAgent("codex", fakeAgent().agent);
     const a = person("adult");
-    expect(() => createCodingSession(a, input({ worker: "codex" }))).toThrow(/Not connected.*Settings, Account, Connected accounts/);
+    expect(() => createCodingSession(a, input({ worker: "codex" }))).toThrow(/Not connected.*Settings, Account, Agent accounts/);
     setOutsideCredentialCheck(() => true); const s = createCodingSession(a, input({ worker: "codex" })); setOutsideCredentialCheck(null);
-    expect(() => submitTurn(a, s.id, "hello")).toThrow(/Not connected.*Settings, Account, Connected accounts/);
+    expect(() => submitTurn(a, s.id, "hello")).toThrow(/Not connected.*Settings, Account, Agent accounts/);
     expect(() => submitTurn(a, createCodingSession(a, input()).id, "hello")).not.toThrow();
   });
   test("per person: one adult with a credential sends, another without is refused; the check receives that person and worker", () => {

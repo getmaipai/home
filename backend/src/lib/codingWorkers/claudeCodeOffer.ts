@@ -18,10 +18,10 @@ export interface ClaudeOffer {
   models: ClaudeOfferChoice[]; efforts: ClaudeOfferChoice[]; current: { model: string | null; effort: string | null };
 }
 const LINES = {
-  not_signed_in: "Claude Code is not connected for you yet. Connect your own account in Settings, Account, Connected accounts, then try again.",
+  not_signed_in: "Claude Code is not connected for you yet. Connect your own account in Settings, Account, Agent accounts, then try again.",
   not_installed: CODING_COMPONENT_MISSING_LINE,
   wrong_version: "The installed Claude Code program does not match what Home expects. Ask an admin to update the coding component with the Stack, then try again.",
-  not_responding: "Claude Code did not answer in time. Try again in a moment. If it keeps happening, ask an admin to check the setup in Settings, Account, Connected accounts.",
+  not_responding: "Claude Code did not answer in time. Try again in a moment. If it keeps happening, ask an admin to check the setup in Settings, Account, Agent accounts.",
 } as const;
 
 type RawOption = { id?: unknown; currentValue?: unknown; options?: { value?: unknown; name?: unknown; description?: unknown }[] };

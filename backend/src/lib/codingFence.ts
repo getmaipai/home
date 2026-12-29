@@ -28,7 +28,7 @@ export const PROVIDER_HOSTS: Record<FenceWorker, string[]> = {
 };
 
 /** Shown when the fence cannot run. States only what is happening and what to do. */
-export const FENCE_UNAVAILABLE_LINE = "This coding agent is not available on this computer right now. Ask an admin to check Settings, Account, Connected accounts, then try again.";
+export const FENCE_UNAVAILABLE_LINE = "This coding agent is not available on this computer right now. Ask an admin to check Settings, Account, Agent accounts, then try again.";
 
 // Modes that skip the ask or the OS sandbox. Never allowed for any worker, any person, admin included: there is no setting for them.
 const FORBIDDEN_MODES = new Set(["bypasspermissions", "bypass", "dontask", "acceptedits_bypass", "danger-full-access", "dangerfullaccess", "full-access", "fullaccess", "agent-full-access", "never", "yolo"]);
