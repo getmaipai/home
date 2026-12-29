@@ -34,7 +34,7 @@ export function generationBlock(input: { kind: "picture" | "video" | "film"; job
     kind: input.kind, job_id: input.jobId, task: input.task,
     model: { id: input.model ?? "unknown", revision: "unknown", licence: "unknown" }, engine: { id: "unknown", version: "unknown" },
     seed: input.seed !== null && Number.isInteger(input.seed) ? input.seed : null, duration_s: input.seconds ?? 0, bpm: null, key: null, parent_file_id: null,
-    source_kind: "none", commercial_use: "unknown", commercial_basis: "The model's licence is not recorded for this item, so it is not cleared for commercial use.",
+    source_kind: "none", commercial_use: "unknown", commercial_basis: "The model's license is not recorded for this item, so it is not cleared for commercial use.",
     made_at: input.madeAt ?? new Date().toISOString(), tier,
   };
 }

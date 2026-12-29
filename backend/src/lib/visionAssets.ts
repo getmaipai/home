@@ -65,7 +65,7 @@ export const FACE_FINDER_LICENCE = `${VISION_FACE_DETECTOR.licence} (YuNet) and 
 export const FACE_FINDER_SOURCE = "huggingface.co and github.com (OpenCV Zoo)";
 
 export function faceFinderDescription(): string {
-  return `Tells people apart in pictures so each person gets their own panel in a reference sheet. Two small files, 38.9 MB together. Licence: ${FACE_FINDER_LICENCE}. Comes from ${FACE_FINDER_SOURCE}, checked against a fixed checksum.`;
+  return `Tells people apart in pictures so each person gets their own panel in a reference sheet. Two small files, 38.9 MB together. License: ${FACE_FINDER_LICENCE}. Comes from ${FACE_FINDER_SOURCE}, checked against a fixed checksum.`;
 }
 
 /** What the AI pages show for the face files: whether both are on this computer, their size, and a download in flight or the last failure. */

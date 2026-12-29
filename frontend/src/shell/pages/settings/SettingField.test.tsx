@@ -173,3 +173,16 @@ test("the teen brief switch is held the same way: read-only to the teen with Set
   fireEvent.click(toggle);
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test("a byte cap shows and saves in GB", async () => {
+  const def = SettingsKey.parse({ key: "test.cap_bytes", scope: "person", selector: "number", default: 0, label: "Cap", level: "basic", lives_in: "person.test", honoured_by: ["home"], display_scale: 1073741824 });
+  const onChange = mock(async () => true);
+  const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: 2147483648, source: "user", label: def.label, level: "basic", secret: false } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  expect(view.getByText("2 GB")).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "Change" }));
+  const input = view.baseElement.querySelector('input[type="number"]') as HTMLInputElement;
+  expect(input.value).toBe("2");
+  fireEvent.change(input, { target: { value: "3" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith(3221225472));
+});
