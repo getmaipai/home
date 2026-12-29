@@ -150,7 +150,7 @@ describe("remind owns the shopping list closed patterns", () => {
     expect(loaded.value.args).toEqual({
       type: "object",
       required: ["expression"],
-      properties: { expression: { type: "string", minLength: 1 }, for: { type: "string", maxLength: 80, description: "Only when a new reminder is for another household member: that person's name." } },
+      properties: { expression: { type: "string", minLength: 1 }, for: { type: "string", maxLength: 80, description: "Only when a new reminder is for another household member: that person's name." }, until_done: { type: "boolean", description: "For a new reminder: true when the person wants to keep being reminded until it is done. Leave those words out of expression." } },
     });
   });
 
