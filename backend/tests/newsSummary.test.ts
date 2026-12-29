@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { db } from "@/db";
 import { newsStorySummaries } from "@/db/schema";
 import type { AgeBand } from "@/lib/ageBand";
-import { __setNewsSummaryModelForTests, summarizeStory, runNewsSummaryTick, summaryArticleText } from "@/lib/news/summary";
+import { __setNewsSummaryModelForTests, summarizeStory, runNewsSummaryTick, storedKeyPoints, summaryArticleText } from "@/lib/news/summary";
+import { __setMinorContentCheckForTests } from "@/lib/minorContentCheck";
 import { runNewsAction } from "@/lib/news/actions";
 import { sharedShelfStore } from "@/lib/shelf/shelfStore";
 import { acquireTurnLease } from "@/lib/turnActivity";
@@ -53,6 +54,20 @@ test("cached minor summaries are floored again at release", async () => {
     expect(await summarizeStory(item.id, band)).toBeNull();
   }
   expect(calls).toBe(2);
+});
+test("an adult summary stored before the minor-content check existed is read before it is shown", async () => {
+  const item = seed("adult"); await summarizeStory(item.id, "adult");
+  const old = { ...good, intro: "The zzmark opened today." };
+  db.update(newsStorySummaries).set({ summary: JSON.stringify(old) }).run();
+  let answer: string | null = null;
+  __setMinorContentCheckForTests({ detector: (text) => text.includes("zzmark"), judge: async () => answer });
+  try {
+    expect(await summarizeStory(item.id, "adult")).toBeNull();
+    expect(storedKeyPoints(item.id, "adult")).toBeNull();
+    answer = JSON.stringify({ depicts_minor_sexually: "no" });
+    expect(await summarizeStory(item.id, "adult")).toEqual(old);
+    expect(calls).toBe(1);
+  } finally { __setMinorContentCheckForTests(); }
 });
 test("teasers, short articles and missing stored text do not call the model", async () => {
   for (const band of ["adult", "teen", "child"] as const) {

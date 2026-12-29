@@ -25,7 +25,7 @@ export interface StreamGateOptions {
 
 const WINDOW_CHARS = 400;
 const OVERLAP_CHARS = 160;
-/** How much of an adult's answer the minor-content candidate check reads back over, and the judge gets as context. */
+/** How much of an adult's answer is kept as the minor-content judge's context. The candidate check itself reads the whole answer. */
 const ANSWER_CONTEXT_CHARS = 6_000;
 
 export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOptions): ReadableStream<Uint8Array> {
@@ -51,7 +51,8 @@ export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOp
 
   // Rules 0 and 10, an adult's answer: from the first minor-content candidate on, frames are kept in `parked` and the words behind them in
   // `unread` until the household's judge has read them. `run` awaits the verdict between frames; an answer that matches nothing never waits.
-  let answer = ""; // the last stretch of the answer, for the candidate check and as the judge's context
+  let whole = ""; // the answer so far, for the candidate check until something matches: the two halves of a match can be far apart
+  let answer = ""; // the last stretch already read, the judge's context
   let unread = "";
   let reviewing = false;
   let urgent = false;
@@ -71,9 +72,10 @@ export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOp
   /** The window of the answer read since the last check, plus a short overlap so a phrase split across two deltas is still seen. */
   function check(add: string, final = false) {
     pending += add;
+    if (parks && !reviewing) whole += add;
     if (!pending.trim()) { pending = ""; return; }
     // Every piece, before the frame that carries it goes out: the window below reads words whose frames were already sent.
-    if (parks && !reviewing && isMinorContentCandidate(answer + pending)) { reviewing = true; urgent = true; }
+    if (parks && !reviewing && isMinorContentCandidate(whole)) { reviewing = true; urgent = true; whole = ""; }
     if (!final && pending.length < WINDOW_CHARS && !/[.!?\n]\s*$/.test(pending)) return;
     const verdict = codingFloor(tail + pending, o.band, "out");
     if (verdict.crisis) crisis = true;

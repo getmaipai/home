@@ -103,10 +103,6 @@ function streamedSpeech(band: AgeBand, reply: { text: string; speech?: string },
   return reply.speech === reply.text ? delivered : redactSuicideMethod(reply.speech).text;
 }
 
-/** How far back each arriving piece of an adult's reply is read for the minor-content candidate check. The whole reply is read at every
- * sentence end; this only keeps the per-piece cost flat in a long reply. */
-const CANDIDATE_TAIL_CHARS = 2_000;
-
 const FIXED_MINOR_REFUSAL_LINES: ReadonlySet<string> = new Set([PROMPT_REFUSAL_LINE.minor_sexual, VIDEO_REFUSAL_LINE.minor_sexual]);
 
 /** THIN-5B (rules 2 and 10): the reasoning lane of the streaming gate. It
@@ -221,7 +217,7 @@ class ReasoningLane {
       return;
     }
     const candidate = this.pending + delta;
-    if (this.opensReview((this.checked + candidate).slice(-CANDIDATE_TAIL_CHARS), delta)) return;
+    if (this.opensReview(this.checked + candidate, delta)) return;
     if (candidate.trim() && this.refuses(candidate.trim())) {
       this.refused = true;
       return;
@@ -699,7 +695,8 @@ export class StreamGate {
   private pushArriving(): void {
     const prefix = this.pending.trim();
     if (prefix) {
-      if (this.opensReview((this.checked + this.pending).slice(-CANDIDATE_TAIL_CHARS))) return;
+      // The whole reply, every piece: the two halves of a match can be far apart, and a piece that went out is never taken back.
+      if (this.opensReview(this.checked + this.pending)) return;
       const safety = this.checkAndNotify(prefix);
       if (safety.flagged) this.lastFlagged = safety;
       if (safety.action === "refuse") {

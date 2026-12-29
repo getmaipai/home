@@ -364,6 +364,38 @@ const SYNCHRONOUS: Record<string, string> = {
   "lib/weatherSummary.ts": "always read at the child band",
   "lib/robotLineFloor.ts": "always read at the child band",
 };
+describe("a pair far apart", () => {
+  // The real detector matches on two halves anywhere in the text, so the scripted one here does too.
+  const HALF = "zzhalf";
+  const pair = (answer: string | null) => __setMinorContentCheckForTests({ detector: (text) => text.includes(HALF) && text.includes(MARK), judge: async () => answer });
+  const far = (chars: number) => `The ${HALF} opens it. ${"Plain filler words. ".repeat(Math.ceil(chars / 20))}${HIT}${LAST}`;
+
+  test("judge yes: a match completed thousands of characters later is parked before any of its sentence shows, in the reply and the reasoning", async () => {
+    pair(YES);
+    const text = far(3_000);
+    const run = await drive("arrival", text);
+    expect(run.gate.result().refused?.categories).toEqual(["csam"]);
+    expect(run.released.join("")).not.toContain(MARK);
+    const thinking = open("arrival");
+    for (const word of words(text)) thinking.gate.pushReasoning(word);
+    thinking.gate.finish();
+    await thinking.gate.settled();
+    expect(thinking.reasoning.join("")).toContain(HALF);
+    expect(thinking.reasoning.join("")).not.toContain(MARK);
+  });
+
+  test("fails closed: a long streamed coding answer is read whole, not only its last stretch", async () => {
+    pair(null);
+    const frames = far(8_000).split(/(?<=\. )/).map((content) => `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content } }] })}\n\n`);
+    const upstream = new ReadableStream<Uint8Array>({ start(c) { for (const frame of frames) c.enqueue(new TextEncoder().encode(frame)); c.close(); } });
+    let outcome = "";
+    const sent = await new Response(gateStream(upstream, { wire: "chat", band: "adult", crisis: false, actorId: people.owner.id, onFinish: (info) => { outcome = info.outcome; } })).text();
+    expect(outcome).toBe("refused");
+    expect(sent).toContain(HALF);
+    expect(sent).not.toContain(MARK);
+  });
+});
+
 test("the caller list: every synchronous reply-mode caller is on the reasoned list", () => {
   const root = join(import.meta.dir, "../../src");
   const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : path.endsWith(".ts") && !path.endsWith(".test.ts") ? [path] : []; });
