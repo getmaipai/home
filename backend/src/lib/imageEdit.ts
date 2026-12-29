@@ -38,10 +38,9 @@ import { createAttachment, readAttachment, storeFile, getTemporaryChatImage, get
 import { isTemporaryConversation } from "@/lib/conversationHistory";
 import { photoUploadsAllowed } from "@/lib/chatPictures";
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
-import { promptRefusalLineFor, checkImages, promptHash } from "@/lib/pictures/ageCheck";
+import { promptRefusalLineFor, checkImages, isAdultOnlyPrompt, promptHash } from "@/lib/pictures/ageCheck";
 import { gateFinished, laneOfPerson } from "@/lib/pictures/laneGate";
 import { CHILD_LIMIT_LINE, CHILD_NO_PHOTOS_LINE, attachKid, kidLaneOn, laneOf, releaseKid, reserveKid } from "@/lib/pictures/lane";
-import { mentionsSexualWord } from "@/lib/pictures/minorLine";
 import { pictureDenial, PICTURE_DENIAL_LINE, PROMPT_REFUSAL_LINE, type PictureAudience } from "@/lib/pictures/policy";
 import { promptCheck } from "@/lib/pictures/promptDoor";
 import { cancelOrDelete, fetchPicture, getGenerationJob, StackPicturesError, submitEdit } from "@/lib/pictures/stack";
@@ -877,8 +876,8 @@ export async function startComment(actor: PersonRow, conversationId: string, id:
     const { job } = await submitEditSource(form, imageSource, generated);
     sweep();
     attachKid(kidSlot, job);
-    jobs.set(job, { personId: actor.id, sourceId: id, conversationId, op: "comment", createdAt: Date.now(), generative: true, adultOnly: mentionsSexualWord(prompt) || audience === "adult-only", audience, promptHash: promptHash(prompt) });
-    openEditRow(actor, source, job, "comment", mentionsSexualWord(prompt) || referenceAdult);
+    jobs.set(job, { personId: actor.id, sourceId: id, conversationId, op: "comment", createdAt: Date.now(), generative: true, adultOnly: isAdultOnlyPrompt(prompt) || audience === "adult-only", audience, promptHash: promptHash(prompt) });
+    openEditRow(actor, source, job, "comment", isAdultOnlyPrompt(prompt) || referenceAdult);
     return { state: "running", job, percent: null, label: OP_LABEL.comment };
   } catch (error) {
     releaseKid(kidSlot);

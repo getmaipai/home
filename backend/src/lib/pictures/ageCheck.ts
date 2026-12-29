@@ -194,13 +194,17 @@ export function decideAgeCheck(checks: readonly ImageCheck[], adultOnly: boolean
 
 export type AdapterClass = "all-ages" | "adult-only";
 
+/** The wording half of the adult-only test, for every path that starts a job from a prompt: a sexual or nudity word, or a plain "no clothes" phrase. */
+export function isAdultOnlyPrompt(prompt: string): boolean {
+  return mentionsSexualWord(prompt) || mentionsUnclothedPhrase(prompt);
+}
+
 /**
  * Whether a job is adult-only: the prompt carries a sexual or nudity word or a plain "no clothes" phrase, or any style used is adult-only. A style the
  * library no longer knows (`undefined`) counts as adult-only: the check cannot tell what it did.
  */
 export async function isAdultOnlyJob(prompt: string, styleIds: readonly string[], classOf: (id: string) => Promise<AdapterClass | undefined>): Promise<boolean> {
-  if (mentionsSexualWord(prompt)) return true;
-  if (mentionsUnclothedPhrase(prompt)) return true;
+  if (isAdultOnlyPrompt(prompt)) return true;
   for (const id of styleIds) {
     let cls: AdapterClass | undefined;
     try { cls = await classOf(id); } catch { cls = undefined; }
