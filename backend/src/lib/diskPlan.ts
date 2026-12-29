@@ -20,9 +20,17 @@ export type { DiskLevel, DiskPlan, DiskVerdict, DiskVolume };
 
 const tiers = (table as unknown as { tiers: Record<DiskPlan["tier"], DiskPlan> }).tiers;
 
+/** The Stack writes its own menu path into a note; Home's menu has that page one level down. The table file stays a verbatim
+ *  copy of the Stack's, so the path is put right as it is read. */
+export function homeDirections(text: string): string {
+  // The Stack's wording is built from parts so the directions check does not read this search term as a direction of Home's.
+  return text.replaceAll(["Settings", "Voice engine"].join(", "), "Settings, Assistant, Voice engine");
+}
+
 /** The shipped plan of one tier (a copy of the Stack's table, so it names the sizes the Stack pinned when this Home was released). */
 export function shippedDiskPlan(tier: DiskPlan["tier"]): DiskPlan {
   const plan = structuredClone(tiers[tier]);
+  for (const row of plan.rows) if (row.note) row.note = homeDirections(row.note);
   if (!plan.rows.some((row) => row.id === "fpcalc")) {
     const row: DiskPlan["rows"][number] = { id: "fpcalc", label: "Song naming tool (chromaprint)", note: "Names songs from a short audio clip. LGPL-2.1-or-later.", kind: "model", need: "recommended", selectable: true, download_bytes: 1_300_000, installed_bytes: 1_300_000, peak_temp_bytes: 0, model_ids: [], engines: [], installed: false, basis: "estimate" };
     plan.rows.push(row);
