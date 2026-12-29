@@ -1799,7 +1799,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pictures/stackPause.ts` | isStackPause, VisionPausedError |
 | `backend/src/lib/pictures/tool.ts` | __setTemplateMediaOpRunnerForTests, __setPictureToolLoraReaderForTests, PICTURE_SIZES, audienceOf, refusalFor, runGenerateImage |
 | `backend/src/lib/pictures/wordsQuestion.ts` | PICTURE_WORDS_UNAVAILABLE_LINE, __setWordsQuestionCompleterForTests, PICTURE_WORDS_RESPONSE_FORMAT, picturePromptNeedsWordsQuestion, askPictureWords |
-| `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels, priorFor, rememberPrior, requestUnknownPrior |
+| `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels, priorFor, rememberPrior, __resetPriorCacheForTests |
 | `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, NEW_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset |
 | `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, rememberedBearing |
