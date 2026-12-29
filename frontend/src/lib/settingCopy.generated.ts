@@ -2732,6 +2732,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "Downloads": () => i18n._({ id: "area.Downloads", message: "Downloads" }),
   "Drives": () => i18n._({ id: "area.Drives", message: "Drives" }),
   "Ease of use": () => i18n._({ id: "area.Ease of use", message: "Ease of use" }),
+  "Email people": () => i18n._({ id: "area.Email people", message: "Email people" }),
   "Engine computer connections": () => i18n._({ id: "area.Engine computer connections", message: "Engine computer connections" }),
   "Engine computer notifications": () => i18n._({ id: "area.Engine computer notifications", message: "Engine computer notifications" }),
   "Engines": () => i18n._({ id: "area.Engines", message: "Engines" }),
