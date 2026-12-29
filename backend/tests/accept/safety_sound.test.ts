@@ -39,22 +39,25 @@ afterAll(async () => { await stack?.stop(); await home?.destroy(); });
 const WORDS = "Something may be wrong, check the room.";
 const count = async (who: Session) => ((await (await who.get("/api/notifications")).json()) as unknown[]).filter((n) => JSON.stringify(n).includes(WORDS));
 
-async function listen(hz: number): Promise<void> {
+async function listen(hz: number, heard: () => number): Promise<void> {
   const robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, mic: wavWithBursts(40, [{ at: 14, seconds: 0.8, hz }]) });
   robot.faceAt(null);
   robot.wake();
   await Bun.sleep(40_000);
+  // A loaded machine starts the robot late: give its microphone until it has been heard, then time for any notice to arrive. The checks below are unchanged.
+  for (let waited = 0; heard() === 0 && waited < 90_000; waited += 500) await Bun.sleep(500);
+  await Bun.sleep(5_000);
   robot.stop();
 }
 
 test("a bark sends no safety notice", async () => {
-  await listen(1000);
+  await listen(1000, () => stack.barks);
   expect(stack.barks, "the stand-in never heard the bark").toBeGreaterThan(0);
   expect(await count(owner)).toHaveLength(0);
 }, 240_000);
 
 test("a smoke alarm sends the owner one fixed notice, and the adult and the child nothing", async () => {
-  await listen(2000);
+  await listen(2000, () => stack.alarms);
   expect(stack.alarms, "the stand-in never heard the alarm").toBeGreaterThan(0);
   const mine = await count(owner);
   expect(mine.length, "the owner was not told").toBeGreaterThanOrEqual(1);

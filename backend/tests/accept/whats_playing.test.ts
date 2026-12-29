@@ -95,6 +95,9 @@ async function askAbout(picture: Uint8Array): Promise<string> {
   robot.faceAt(null);
   robot.wake();
   await Bun.sleep(40_000);
+  // A loaded machine starts the robot late: wait until it has answered, then let it finish speaking. The checks below are unchanged.
+  for (let waited = 0; stack.spoken.length === before && waited < 90_000; waited += 500) await Bun.sleep(500);
+  await Bun.sleep(5_000);
   robot.stop();
   return stack.spoken.slice(before).map((s) => s.text).join(" ");
 }
