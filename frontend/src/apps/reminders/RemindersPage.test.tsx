@@ -205,6 +205,8 @@ describe("RemindersPage", () => {
       fireEvent.click(view.getByRole("button", { name: "briefcase" }));
       fireEvent.click(view.getByRole("button", { name: "Create list" }));
       expect(await view.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
+      // The menu sits with the date in the header's right cell, not on its own row under the title.
+      expect(view.getByRole("button", { name: "List options" }).closest("[data-list-actions]")).not.toBeNull();
       const openMenu = () => {
         const trigger = view.getByRole("button", { name: "List options" });
         act(() => {

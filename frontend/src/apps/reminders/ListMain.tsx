@@ -50,9 +50,14 @@ export function ListMain({ list, isPhone, canManage, sharedWithMe, onBack, onAdd
         <h1 className="m-0 text-title">{labelFor(list)}</h1>
         <p className="m-0 text-muted-foreground">{tagline}</p>
       </div>
-      <p className="m-0 text-sm text-muted-foreground">{date}</p>
-      {isPhone ? <Button variant="ghost" onClick={onBack}>{i18n._({ id: "Lists", message: "Lists" })}</Button> : null}
-      {canManage ? <ListMenu title={list.title} onRename={onRename} onChangeIcon={onChangeIcon} onDelete={onDelete} share={share} /> : null}
+      {/* One cell for the date and the buttons: as separate grid children they wrapped under the title, centered. */}
+      <div data-list-actions="true" className="flex flex-col items-end gap-1">
+        <p className="m-0 text-sm text-muted-foreground">{date}</p>
+        <div className="flex items-center gap-1">
+          {isPhone ? <Button variant="ghost" onClick={onBack}>{i18n._({ id: "Lists", message: "Lists" })}</Button> : null}
+          {canManage ? <ListMenu title={list.title} onRename={onRename} onChangeIcon={onChangeIcon} onDelete={onDelete} share={share} /> : null}
+        </div>
+      </div>
     </header>
     <section className="min-h-0 flex-1 overflow-y-auto px-4" aria-label={labelFor(list)}>
       {openItems.length === 0 && doneItems.length === 0 ? <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
