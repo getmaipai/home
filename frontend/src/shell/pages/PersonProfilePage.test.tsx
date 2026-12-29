@@ -107,6 +107,9 @@ function stubProfileAndLimitsFetch(puts: Array<{ url: string; method: string; bo
   return () => { globalThis.fetch = original; };
 }
 
+// Each allowance row shows its value with a Change button; the number is typed in a dialog.
+const allowanceButtons = () => [...document.querySelectorAll<HTMLButtonElement>('[id="settings-person.allowance"] button')].filter((button) => button.textContent === "Change");
+
 describe("PersonProfilePage", () => {
   test("shows a person's overview and profile details", async () => {
     const restore = stubFetch({});
@@ -162,7 +165,7 @@ describe("PersonProfilePage", () => {
       expect(await view.findByRole("tab", { name: "Limits" })).toBeTruthy();
       expect(view.getByRole("tab", { name: "Limits" }).getAttribute("aria-selected")).toBe("true");
       expect(await view.findByText("Daily time limits for Bramble.")).toBeTruthy();
-      expect(document.querySelectorAll('[id="settings-person.allowance"] input[type="number"]').length).toBe(9);
+      expect(allowanceButtons().length).toBe(9);
       expect(document.querySelector('[id="settings-person.storage"]')).toBeTruthy();
       expect(view.getByText("Storage")).toBeTruthy();
       expect(view.queryByText("My storage")).toBeNull();
@@ -189,7 +192,7 @@ describe("PersonProfilePage", () => {
     try {
       const view = renderProfile("/people/person-bramble?tab=limits", viewer({ role }));
       expect(await view.findByText("Daily time limits for Bramble.")).toBeTruthy();
-      await waitFor(() => expect(document.querySelectorAll('[id="settings-person.allowance"] input[type="number"]').length).toBe(9));
+      await waitFor(() => expect(allowanceButtons().length).toBe(9));
       expect(document.querySelector('[data-setting-key="weather.places"]')).toBeNull();
       expect(document.querySelector('[id="settings-weather.places"]')).toBeNull();
       expect(view.queryByText("Weather places")).toBeNull();
@@ -316,10 +319,13 @@ describe("PersonProfilePage", () => {
     const restore = stubProfileAndLimitsFetch(puts);
     try {
       const view = renderProfile("/people/person-bramble?tab=limits", viewer({ role: "owner" }));
-      const row = await view.findByLabelText("Allowance 1");
+      await view.findByText("Daily time limits for Bramble.");
+      await waitFor(() => expect(allowanceButtons().length).toBe(9));
       const allowanceName = ["allowance", "0", "daily_minutes"].join(".");
+      fireEvent.click(allowanceButtons()[0]!);
+      const row = await view.findByRole("spinbutton", { name: "Allowance 1" });
       fireEvent.change(row, { target: { value: "45" } });
-      fireEvent.blur(row);
+      fireEvent.click(view.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(puts).toContainEqual({
         url: "/api/settings", method: "PUT", body: { scope: "person:person-bramble", key: allowanceName, value: 45 },
       }));

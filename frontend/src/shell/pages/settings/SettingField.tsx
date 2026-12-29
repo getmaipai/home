@@ -72,7 +72,6 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
     return () => { if (before) control.setAttribute("aria-describedby", before); else control.removeAttribute("aria-describedby"); };
   }, [error, errorId]);
   const resolved = setting.resolved as MergedSetting["resolved"] & Pick<ResolvedSetting, "does" | "state" | "reason"> & { locked?: boolean };
-  const [draft, setDraft] = useState<string>(String(resolved.value ?? ""));
   // A guardian holds this switch for a minor: the minor sees it, with who sets it, and cannot change it.
   const held = resolved.locked === true && (def.key === "coding.person.terminal" || def.key === "brief.teen.enabled");
   if (held) disabled = true;
@@ -83,6 +82,9 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
   const [secretSaving, setSecretSaving] = useState(false);
   const [permissionMessage, setPermissionMessage] = useState<string | null>(null);
   const [companionsOffOpen, setCompanionsOffOpen] = useState(false);
+  const [valueEditing, setValueEditing] = useState(false);
+  const [valueDraft, setValueDraft] = useState(String(resolved.value ?? ""));
+  const [valueSaving, setValueSaving] = useState(false);
 
   async function commitSecret() {
     if (!secretDraft) return;
@@ -96,29 +98,23 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
   }
 
   useEffect(() => {
-    setDraft(String(resolved.value ?? ""));
-  }, [resolved.value]);
+    if (!valueEditing) setValueDraft(String(resolved.value ?? ""));
+  }, [resolved.value, valueEditing]);
 
-  async function commitDraft() {
-    const trimmed = draft.trim();
-    // A text setting whose default is empty can be saved blank (the folder
-    // and address fields, where blank means "use the built-in one").
+  async function commitValueDraft() {
+    const trimmed = valueDraft.trim();
     const blankAllowed = def.selector === "text" && def.default === "" && String(resolved.value ?? "") !== "";
-    if (trimmed === "" && !blankAllowed) {
-      setDraft(String(resolved.value ?? ""));
-      return;
-    }
+    if (trimmed === "" && !blankAllowed) return;
     let value: unknown = trimmed;
     if (def.selector === "number") {
       const n = Number(trimmed);
-      if (Number.isNaN(n)) {
-        setDraft(String(resolved.value ?? ""));
-        return;
-      }
+      if (trimmed === "" || Number.isNaN(n)) return;
       value = n;
     }
+    setValueSaving(true);
     const ok = await onChange(value);
-    if (!ok) setDraft(String(resolved.value ?? ""));
+    setValueSaving(false);
+    if (ok) setValueEditing(false);
   }
 
   async function handleSwitchChange(value: boolean) {
@@ -225,45 +221,41 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
         </SelectContent>
       </Select>
     );
-  } else if (def.selector === "number") {
+  } else if (["number", "time", "text"].includes(def.selector)) {
+    const timeNotSet = def.selector === "time" && resolved.value == null;
+    const currentValue = def.selector === "number" && typeof resolved.value === "number"
+      ? String(resolved.value)
+      : String(resolved.value ?? "");
+    const closeValue = () => {
+      if (valueSaving) return;
+      setValueDraft(String(resolved.value ?? ""));
+      setValueEditing(false);
+    };
     const range = def.range as { min?: number; max?: number } | undefined;
     control = (
-      <div className="w-32 max-w-full shrink-0">
-        <Input
-          type="number"
-          min={range?.min}
-          max={range?.max}
-          value={draft}
-          disabled={disabled}
-          onChange={(e) => { setDraft(e.target.value); onEdit?.(); }}
-          onBlur={commitDraft}
-          aria-label={settingLabel(def)}
-        />
-      </div>
-    );
-  } else if (def.selector === "time") {
-    control = <div className="flex items-center gap-2"><div className="w-40 max-w-full shrink-0"><Input type="time" value={String(resolved.value ?? "")} disabled={disabled} onChange={(e) => void onChange(e.target.value)} aria-label={def.key} /></div>{resolved.value == null && (def.key.includes(".quiet_hours.")
-      ? <><span className="text-sm text-muted-foreground">{i18n._({ id: "Inheriting household hours", message: "Inheriting household hours" })}</span><Button type="button" variant="link" onClick={onReset} disabled={disabled}>{i18n._({ id: "Use household hours", message: "Use household hours" })}</Button></>
-      : <span className="text-supporting text-muted-foreground">{i18n._({ id: "Not set", message: "Not set" })}</span>)}
-      {/* HOME-05: a time with no default (study mode's window) is cleared back to "not set" here. */}
-      {resolved.value != null && def.default === null && !def.key.includes(".quiet_hours.") && <Button type="button" variant="link" onClick={onReset} disabled={disabled}>{i18n._({ id: "Clear", message: "Clear" })}</Button>}</div>;
-  } else if (def.selector === "text") {
-    control = (
-      <div className="w-64 max-w-full">
-        {def.key === "chat.talk_preferences" ? <><Textarea
-          value={draft}
-          disabled={disabled}
-          onChange={(e) => { setDraft(e.target.value); onEdit?.(); }}
-          onBlur={commitDraft}
-          maxLength={600}
-          aria-label={settingLabel(def)}
-        />{def.help ? <ItemDescription clamp={false}>{def.help}</ItemDescription> : null}</> : <Input
-          value={draft}
-          disabled={disabled}
-          onChange={(e) => { setDraft(e.target.value); onEdit?.(); }}
-          onBlur={commitDraft}
-          aria-label={settingLabel(def)}
-        />}
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 max-w-64 truncate text-supporting text-muted-foreground">{timeNotSet ? i18n._({ id: "Not set", message: "Not set" }) : currentValue || i18n._({ id: "Not set", message: "Not set" })}</span>
+        <Button type="button" variant="outline" disabled={disabled} onClick={() => { setValueDraft(String(resolved.value ?? "")); setValueEditing(true); }}>
+          {i18n._({ id: "Change", message: "Change" })}
+        </Button>
+        {def.selector === "time" && resolved.value == null && def.key.includes(".quiet_hours.") ? <>
+          <span className="text-sm text-muted-foreground">{i18n._({ id: "Inheriting household hours", message: "Inheriting household hours" })}</span>
+          <Button type="button" variant="link" onClick={onReset} disabled={disabled}>{i18n._({ id: "Use household hours", message: "Use household hours" })}</Button>
+        </> : null}
+        {def.selector === "time" && resolved.value != null && def.default === null && !def.key.includes(".quiet_hours.") ? <Button type="button" variant="link" onClick={onReset} disabled={disabled}>{i18n._({ id: "Clear", message: "Clear" })}</Button> : null}
+        <Dialog open={valueEditing} onOpenChange={(open) => { if (!open) closeValue(); }}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{settingLabel(def)}</DialogTitle></DialogHeader>
+            {def.selector === "number" ? <Input type="number" min={range?.min} max={range?.max} value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commitValueDraft(); } }} aria-label={settingLabel(def)} /> : null}
+            {def.selector === "time" ? <Input type="time" value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commitValueDraft(); } }} aria-label={def.key} /> : null}
+            {def.selector === "text" && def.key === "chat.talk_preferences" ? <>{<Textarea value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} maxLength={600} aria-label={settingLabel(def)} />}{def.help ? <ItemDescription clamp={false}>{def.help}</ItemDescription> : null}</> : null}
+            {def.selector === "text" && def.key !== "chat.talk_preferences" ? <Input value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commitValueDraft(); } }} aria-label={settingLabel(def)} /> : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={valueSaving} onClick={closeValue}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
+              <Button type="button" disabled={disabled || valueSaving} onClick={commitValueDraft}>{valueSaving ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save", message: "Save" })}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   } else if (def.selector === "person" && (def.range as { multiple?: boolean } | undefined)?.multiple) {
