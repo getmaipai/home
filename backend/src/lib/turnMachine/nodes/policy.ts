@@ -399,7 +399,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
-    // After an account read only reads follow, plus the writes that always ask first (archive, unsubscribe).
+    // After an account read only reads follow, plus the writes that always ask first (archive, needs action, unsubscribe).
     if (hasSuccessfulAccountRead(state.outcomes ?? []) && !isAllowedFollowupCall(call.tool, (call.args ?? {}) as Record<string, unknown>)) {
       noteRefusal("not_available", call.tool);
       entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "not_available" } });
@@ -758,12 +758,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded") } });
           continue;
         }
+        // No card for a label no linked account can hold (Gmail and Microsoft keep labels outside IMAP keywords).
+        if (action === "needs_action" && !listAccounts(state.actor.id).some((item) => item.status === "active" && item.verbs.includes("mail_send") && item.provider !== "google" && item.provider !== "microsoft")) {
+          noteRefusal("not_available", call.tool);
+          entries.push({ proposal, decision: { allow: false, reason: "not_available", say: "I cannot add that label to a Gmail or Microsoft account yet. I can still tell you which mail needs action." } });
+          continue;
+        }
         // Only the yes to this card: a task's standing grant never names the message.
         const message = mailRefFor(state, id)!;
         const answered = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool;
         if (answered && input.preConfirmed!.request.args.message !== message) {
-          noteRefusal("ungrounded_args", "id", "Search for the message again before archiving it.");
-          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded"), say: "That card is out of date, so nothing was archived. Ask me to archive the message again." } });
+          noteRefusal("ungrounded_args", "id", `Search for the message again before ${action === "archive" ? "archiving" : "marking"} it.`);
+          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded"), say: action === "archive" ? "That card is out of date, so nothing was archived. Ask me to archive the message again." : "That card is out of date, so nothing was marked. Ask me to mark the message again." } });
           continue;
         }
         const resumedYes = answered && JSON.stringify(input.preConfirmed!.request.args) === JSON.stringify(args);

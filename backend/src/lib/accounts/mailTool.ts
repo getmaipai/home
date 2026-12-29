@@ -36,6 +36,9 @@ import { isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 /** The tool id the model calls and the audit row names. */
 export const MAIL_TOOL_ID = "mail";
 /** The five things this tool does: three reads (search, read, who), two writes. */
+/** The server answered but dropped the custom keyword. */
+class LabelNotKept extends Error {}
+
 export const MAIL_ACTIONS = ["search", "read", "who", "draft", "send", "archive", "needs_action"] as const;
 /** Per run object: at most this many searches and reads, so one question cannot page through the whole mailbox. */
 export const MAIL_BUDGET = { searches: 5, reads: 10 } as const;
@@ -50,6 +53,8 @@ const SEARCH_RESULT_MAX = 5_800;
 const SEARCH_BODY_MAX = 1_500;
 /** The one label a needs_action write adds: an IMAP keyword, so it carries no space. */
 const NEEDS_ACTION_LABEL = "NeedsAction";
+/** IMAP keywords are case-insensitive. */
+const hasNeedsAction = (flags: readonly string[]): boolean => flags.some((flag) => flag.toLowerCase() === NEEDS_ACTION_LABEL.toLowerCase());
 const BUDGET_SENTENCE = "I have used my mail lookups for this question. Ask again to look further.";
 const WRITE_BUDGET_SENTENCE = "I have used my mail writes for this question. Ask again to write more.";
 
@@ -595,7 +600,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
       if (!item) return refuse(`That message is no longer available to ${archive ? "archive" : "mark"}.`);
       const folder = item.folder.toLowerCase() === "inbox" ? "Archive" : item.folder;
       if (archive && folder === item.folder) return done(writeSuccess("That message is already archived.", {}), true, 1);
-      if (!archive && item.flags.includes(NEEDS_ACTION_LABEL)) return done(writeSuccess("That message is already marked.", {}), true, 1);
+      if (!archive && hasNeedsAction(item.flags)) return done(writeSuccess("That message is already marked.", {}), true, 1);
       const actionId = options?.turnId ?? callId;
       const entry = await withJournal({ personId: actor.id, actionId, batchId: actionId, tool: "mail", taint: options?.conversationTaint ?? runTaint(options?.context ?? [], options?.conversationTaint) },
         async () => ({ snapshot: item, what: archive ? "archive one message" : "label one message as needing action" }), async () => {
@@ -604,11 +609,17 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
             return { result: null, restore: session.restoreFor?.move(account.id, [{ uid: item.id, from: item.folder, to: folder }]) ?? { kind: "imap_move_back", account: account.id, moves: [{ uid: item.id, from: item.folder, to: folder }] } };
           }
           await session.setFlags(item.folder, item.id, [NEEDS_ACTION_LABEL], []);
-          // A server that keeps no custom keywords drops the write silently, so read it back.
-          if (!(await session.locate([item.id]))[0]?.flags.includes(NEEDS_ACTION_LABEL)) throw new MailError("failed");
+          // A server that keeps no custom keywords drops the write silently, so read it back. A read that
+          // fails after the write went through keeps the Undo entry.
+          let after: string[] | undefined;
+          try { after = (await session.locate([item.id]))[0]?.flags; } catch { after = undefined; }
+          if (after && !hasNeedsAction(after)) throw new LabelNotKept();
           return { result: null, restore: { kind: "imap_flags_back", account: account.id, folder: item.folder, items: [{ uid: item.id, add: [], remove: [NEEDS_ACTION_LABEL] }] } };
         });
       return done(writeSuccess(`${archive ? "Archived that message" : "Labeled that message NeedsAction"}. You can undo this from the turn.`, { undoId: entry.entryId }), true, 1);
+    } catch (error) {
+      if (error instanceof LabelNotKept) return refuse("Your mail server does not keep the NeedsAction label, so nothing was marked. Flag it in your mail app instead.");
+      throw error;
     } finally { await session.close(); }
   }
 

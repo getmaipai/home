@@ -39,10 +39,10 @@ export function isAllowedAccountReadCall(tool: string, args: Record<string, unkn
 
 /** The writes a follow-up round may still propose: each one stops for the person's yes to exactly what it will do, so
  * text in a mail they just read can ask but never act. */
-const APPROVAL_GATED_ACTIONS: Readonly<Record<string, string>> = { mail: "archive", mail_lists: "unsubscribe" };
+const APPROVAL_GATED_ACTIONS: Readonly<Record<string, readonly string[]>> = { mail: ["archive", "needs_action"], mail_lists: ["unsubscribe"] };
 
 export function isAllowedFollowupCall(tool: string, args: Record<string, unknown>): boolean {
-  return isAllowedAccountReadCall(tool, args) || APPROVAL_GATED_ACTIONS[tool] === args.action && args.action !== undefined;
+  return isAllowedAccountReadCall(tool, args) || (typeof args.action === "string" && (APPROVAL_GATED_ACTIONS[tool]?.includes(args.action) ?? false));
 }
 
 export function accountReadOnlyTools<T extends { id: string }>(tools: readonly T[]): T[] {
