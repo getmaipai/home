@@ -10,6 +10,10 @@ import { runReminderAction } from "@/lib/reminderActions";
 import { createRepeatingReminder } from "@/lib/repeatReminders";
 import { registerPackageNotificationTypes } from "@/lib/notificationTypes";
 import { setValue } from "@/lib/settings";
+import { runPlugin } from "@/lib/plugins";
+import { commandsNode } from "@/lib/turnMachine/nodes/commands";
+import { classifyTurnSignal } from "@/lib/turnSignal";
+import type { TurnState } from "@/lib/turnMachine/contract";
 
 let people: ReturnType<typeof createBenchPeople>;
 beforeEach(() => {
@@ -68,4 +72,34 @@ test("a repeating reminder queues one next occurrence however often this one com
   expect(pending()).toHaveLength(2);
   runReminderAction(people.owner, "complete_reminder", { reminder: "bins" });
   expect(pending()).toHaveLength(1);
+});
+
+test("asking for one reminder to nag turns it on for that reminder only, with the switch off", async () => {
+  const run = await runPlugin("remind", people.owner, { expression: "in 5 minutes to feed the fish", until_done: true });
+  expect(run.ok && run.value.reply?.text).toContain("every 10 minutes until you mark it done");
+  await fireNext();
+  expect(pending()).toHaveLength(1);
+  await fireNext();
+  expect(pending()).toHaveLength(1);
+  runReminderAction(people.owner, "complete_reminder", { reminder: "feed the fish" });
+  expect(pending()).toHaveLength(0);
+});
+
+test("a repeating reminder asked to nag keeps nagging on its next occurrence", async () => {
+  const run = await runPlugin("remind", people.owner, { expression: "every day at 6pm to feed the fish", until_done: true });
+  expect(run.ok).toBe(true);
+  await fireNext();
+  expect(pending()).toHaveLength(2);
+  expect(pending().every((job) => JSON.parse(job.inputs).untilDone === true)).toBe(true);
+});
+
+test("a remind-me line with a second clause goes to the model, which can set the flag", async () => {
+  const ask = async (utterance: string) => {
+    const state = { actor: people.owner, surface: "chat", turnId: "t", conversationId: "c", temporary: false, utterance, signal: classifyTurnSignal({ text: utterance, ageBand: "adult", commandOpeners: new Set(["remind"]) }) } as unknown as TurnState;
+    return (await commandsNode(state, { utterance }, new AbortController().signal)).output.matched;
+  };
+  expect(await ask("remind me in 5 minutes to feed the fish and keep nagging me until it's done")).toBe(false);
+  expect(await ask("remind me in 5 minutes to feed the fish. Keep nagging me")).toBe(false);
+  expect(jobs()).toHaveLength(0);
+  expect(await ask("remind me in 5 minutes to call Nadia and Oliver")).toBe(true);
 });

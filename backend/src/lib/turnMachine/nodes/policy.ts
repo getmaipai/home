@@ -374,8 +374,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const denyMemoHit = (proposal: ActionProposal, call: ToolCall): boolean => {
     if (!state.conversationId || !isDenied({ conversationId: state.conversationId, tool: call.tool, args: proposal.request.args })) return false;
     recordToolAudit({ personId: state.actor.id, tool: call.tool, action: typeof proposal.request.args.action === "string" ? proposal.request.args.action : "unknown", decision: "never", band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), temporary: state.temporary });
-    noteRefusal("not_available");
-    entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
+    noteRefusal("declined_earlier");
+    entries.push({ proposal, decision: { allow: false, reason: "declined_earlier" } });
     return true;
   };
 

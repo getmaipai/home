@@ -21,6 +21,7 @@ import {
   reminderPayloadText,
   isRemindForOther,
   REMIND_FOR_PREFIX,
+  REMIND_UNTIL_DONE_PREFIX,
 } from "@/lib/alarmCalls";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -575,7 +576,7 @@ export const WEATHER_NO_PLACE_NOTE = "I don't know where you are yet, so I can't
  * ("list:add_items:milk"). ASSIST-REMIND-01: so do its reminder cancel and list phrases ("reminder:cancel:..."). A plain
  * reminder carries none, so its op text is unchanged. */
 function remindInputs(inputs: Record<string, unknown>): Record<string, unknown> {
-  const { action, list: _list, items: _items, for: _for, ...rest } = inputs;
+  const { action, list: _list, items: _items, for: _for, until_done: untilDone, ...rest } = inputs;
   if (isRemindForOther(inputs)) {
     return { ...rest, action: REMIND_FOR_PREFIX, expression: JSON.stringify({ for: String(inputs.for), expression: String(inputs.expression ?? "") }) };
   }
@@ -600,7 +601,8 @@ function remindInputs(inputs: Record<string, unknown>): Record<string, unknown> 
   const expression = typeof rest.expression === "string"
     ? (neutralizeReservedPrefix(rest.expression) as string).replace(/^(\s*)(lists?):/i, "$1$2 ")
     : rest.expression;
-  return { ...rest, expression, action: "" };
+  const newAction = untilDone === true && (!action || action === "create_reminder") ? REMIND_UNTIL_DONE_PREFIX : "";
+  return { ...rest, expression, action: newAction };
 }
 
 /** ASSIST-REMIND-01: timer's alarm phrases carry a structured `action` folded into the op text ("alarm:set:..."). A plain

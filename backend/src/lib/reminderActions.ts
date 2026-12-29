@@ -195,7 +195,7 @@ export function runReminderAction(
   if (action === "complete_reminder") {
     close(job, "done");
     const series = reminderInputsOf(job).taskId;
-    if (series) queueNextReminder(series, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))));
+    if (series) queueNextReminder(series, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))), reminderInputsOf(job).untilDone);
     const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
     const tail = !row || row.status === "pending" ? STILL_IN_REMINDERS : "";
     return { reply: `Marked done: ${task}.${tail}`, action: "complete", when_text: "", undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };

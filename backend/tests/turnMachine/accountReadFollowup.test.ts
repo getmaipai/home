@@ -143,10 +143,16 @@ describe("account read follow-up through the turn machine", () => {
       expect(result.ok && result.value.reply.text).toContain("leave@example.com");
       expect(result.ok && result.value.reply.text).toContain("Nothing will be sent until you say yes");
       if (!result.ok) return;
-      await runTurnNext(people.owner, "chat", "No", { conversationId: result.value.conversation_id, ask_answer: { turn_id: result.value.turn_id, approved: false } });
+      const before = step;
+      const no = await runTurnNext(people.owner, "chat", "No", { conversationId: result.value.conversation_id, ask_answer: { turn_id: result.value.turn_id, approved: false } });
+      // Deny is answered by code: the model never gets to say chat cannot unsubscribe.
+      expect(no.ok && no.value.reply.text).toBe("Okay, I won't. Nothing was done.");
+      expect(step).toBe(before);
       AGAIN = step;
       const again = await runTurnNext(people.owner, "chat", "Unsubscribe me from the Nova Garden Club mailing list", { conversationId: result.value.conversation_id });
       expect(again.ok && again.value.reply.text).not.toContain("until you say yes");
+      // A repeat is refused in words that never say Home cannot unsubscribe.
+      expect(again.ok && again.value.reply.text).toBe("You said no to that earlier in this chat, so I haven't asked again.");
     });
   });
 

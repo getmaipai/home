@@ -42,6 +42,9 @@ export function alarmFoldFor(tool: string, action: unknown): string | null {
 /** The private prefix of a reminder for another household member (the `for` argument), followed by JSON. */
 export const REMIND_FOR_PREFIX = "reminder:for:";
 
+/** The private prefix of a new reminder that keeps coming back until done (the `until_done` argument). */
+export const REMIND_UNTIL_DONE_PREFIX = "reminder:until_done:";
+
 /** A new reminder with a `for` name on it. Any other action ignores `for`. */
 export function isRemindForOther(args: Record<string, unknown> | undefined): boolean {
   const action = args?.action;

@@ -242,6 +242,8 @@ export interface RunTurnNextOpts {
 
 /** A typed refusal of a pending approval: the whole message is no, nope or nah, optionally followed by thanks, thank you, don't or stop, with
  * trailing punctuation. Anything longer goes to the model with the approval in context. Text never approves; only a tap does. */
+const DENIED_REPLY = "Okay, I won't. Nothing was done.";
+
 export function isTypedRefusal(text: string): boolean {
   // rule: approval.typed_no (docs/plans/turn-rule-literals-2026-12-24.md)
   return /^(?:no|nope|nah)(?:[,\s]+(?:thanks|thank you|don'?t|stop))?[\s.!]*$/i.test(text.trim());
@@ -598,6 +600,8 @@ interface BegunTurn {
   approvalOfferReply?: string;
   /** HOME-01: this message answered a task question waiting in the helper thread; the task resumed and no model turn runs. */
   helperAnswerReply?: string;
+  /** The fixed answer to a no on a confirm card; no model runs. */
+  deniedReply?: string;
   captureDecision?: CaptureDecision;
 }
 
@@ -1080,6 +1084,9 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const approvalOfferReply = approvalOffer && answeredCard === approvalOffer
     ? typedNo || (askAnswer && "approved" in askAnswer && !askAnswer.approved) ? "Okay, I'll keep asking." : "Okay, I won't ask before this anymore."
     : undefined;
+  // A no on any other card is answered by code: left to the model, it claimed Home could not do the thing at all.
+  const deniedReply = answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer" && !blockedPendingAnswer && isTypedRefusal(text)
+    ? DENIED_REPLY : undefined;
   // HOME-08 capture sessions: a brain dump over several turns is answered by code, one line a turn, until "save it" or "cancel".
   let captureDecision = !approvalOfferReply && surface === "chat" && !temporary && !bare && opts.ephemeral !== true && !opts.background && opts.inbound !== true && !pendingAsk && !supersedes && !continuation && !(opts.images?.length) && !(opts.audio?.length)
     ? captureDecisionFor({ conversationId: conversation.id, actor, band, text }) ?? undefined : undefined;
@@ -1161,8 +1168,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
 // Keep a lifetime error observer so XState cannot rethrow a late failure globally; the waiter still receives in-turn errors.
     machineActor.subscribe({ error: (error) => { if (abortSignal.aborted && !state.speculation) console.warn(`[turn] a node failed after the turn was stopped: ${error instanceof Error ? error.name : "unknown"}`); } });
     // Answering the stop-asking offer is the whole turn: no model or tool runs for it.
-    if (!approvalOfferReply && !captureDecision && !helperAnswered) machineActor.start();
-    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}), ...(helperAnswered ? { helperAnswerReply: HELPER_ANSWER_ACK } : {}), ...(captureDecision ? { captureDecision } : {}) } };
+    if (!approvalOfferReply && !deniedReply && !captureDecision && !helperAnswered) machineActor.start();
+    return { ok: true, value: { lease, state, machineActor, abortSignal, startedAt, temporary, conversationId: conversation.id, ...(offerContext ? { offerContext } : {}), ...(approvalOfferReply ? { approvalOfferReply } : {}), ...(deniedReply ? { deniedReply } : {}), ...(helperAnswered ? { helperAnswerReply: HELPER_ANSWER_ACK } : {}), ...(captureDecision ? { captureDecision } : {}) } };
   } catch (err) {
     lease.release();
     throw err;
@@ -1191,7 +1198,7 @@ async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
     if (begun.approvalOfferReply) return buildTurnValue(begun.state, begun.startedAt, "confirm", begun.approvalOfferReply);
     if (begun.helperAnswerReply) return buildTurnValue(begun.state, begun.startedAt, "policy", begun.helperAnswerReply);
     if (begun.captureDecision) return buildTurnValue(begun.state, begun.startedAt, "confirm", await runCaptureDecision({ decision: begun.captureDecision, conversationId: begun.conversationId, actor: begun.state.actor, text: begun.state.utterance, turnId: begun.state.turnId, surface: begun.state.surface }));
-    const value = await runMachine(begun);
+    const value = begun.deniedReply ? buildTurnValue(begun.state, begun.startedAt, "confirm", begun.deniedReply) : await runMachine(begun);
     const pending = getPendingAsk(begun.conversationId);
     if (pending?.kind === "confirm" && pending.queueAdvance && pending.writeQueue?.length && pending.actorId === begun.state.actor.id) {
       const [next, ...rest] = pending.writeQueue;

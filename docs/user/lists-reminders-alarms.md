@@ -39,7 +39,8 @@ Turn on **Checked-off items** in **Settings** to hear when someone else checks s
 - Say "Remind me tomorrow at noon to walk the dog."
 - Say "Remind me every Tuesday at 6 to take the bins out." It repeats on every day, weekdays, weekends or the days you name. **Done** closes this time only. Cancelling ends it. Monthly and yearly repeats are not offered.
 - Adults can say "Remind Nadia at 6 to feed the fish." MaiPai asks first, then reminds that person once, with your name on it. Saying no changes nothing.
-- To be reminded until you act, turn on **Remind me until it is done** in **Settings**. A reminder then comes back every 10 minutes, up to 12 times, until you press **Done** in Coming up or delete it.
+- For one reminder, ask in chat: "Remind me at 6 to take my pills, and keep reminding me until I do it." It comes back every 10 minutes, up to 12 times, until you press **Done** in Coming up or delete it.
+- For every reminder, turn on **Remind me until it is done** in **Settings**. A reminder then comes back every 10 minutes, up to 12 times, until you press **Done** in Coming up or delete it.
 - Say "What reminders do I have?"
 - Say "Cancel the reminder to call Nadia."
 - Say "Snooze my reminder" or "Snooze that reminder." The reminder comes back later.

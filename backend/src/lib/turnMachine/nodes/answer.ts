@@ -120,6 +120,7 @@ export function policyRefusalLine(reason: PolicyRefusedReason): string {
   if (reason === "video_not_here") return VIDEO_NOT_HERE_LINE;
   if (reason === "video_refused_minor") return VIDEO_REFUSAL_LINE.minor_sexual;
   if (reason === "min_role" || reason === "not_available") return NOT_AVAILABLE_LINE;
+  if (reason === "declined_earlier") return "You said no to that earlier in this chat, so I haven't asked again.";
   if (reason === "temporary_mode") return "I can't save anything in a temporary chat.";
   if (reason === "anonymous_speaker") return "I don't know who's talking yet, so I can't use anyone's memories.";
   if (reason === "crisis_state") return "Let's stay with this for now. I'm here.";

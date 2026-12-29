@@ -104,7 +104,7 @@ import { handleAlarmChat, clockText, daysPhrase } from "@/lib/alarmChat";
 import { parseAlarmCall, parseListCall, parseReminderPayload, type AlarmCall, type ListCall } from "@/lib/alarmCalls";
 import { lastReminderIdFor, runReminderAction } from "@/lib/reminderActions";
 import { remindTarget } from "@/lib/remindFor";
-import { REMIND_FOR_PREFIX } from "@/lib/alarmCalls";
+import { REMIND_FOR_PREFIX, REMIND_UNTIL_DONE_PREFIX } from "@/lib/alarmCalls";
 import { checkReply } from "@/lib/filter/textGate";
 import type { BlockCapture } from "@/lib/packageBlocks";
 import { cachedFetch, CACHE_NOT_MODIFIED, packageCacheResponse } from "@/lib/packageCache";
@@ -3091,20 +3091,22 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           }
         }
         requirePermission("reminders:write");
-        const repeating = parseRepeatingReminder(text);
-        const parsed = repeating ?? parseReminder(text);
+        const untilDone = text.startsWith(REMIND_UNTIL_DONE_PREFIX);
+        const words = untilDone ? text.slice(REMIND_UNTIL_DONE_PREFIX.length) : text;
+        const repeating = parseRepeatingReminder(words);
+        const parsed = repeating ?? parseReminder(words);
         let jobId: string;
         let whenTextOfSet = parsed.when_text;
         if (repeating) {
           // The same hub clock the one-time path reads the words in.
           const first = new Date(repeating.when);
           const time = `${String(first.getHours()).padStart(2, "0")}:${String(first.getMinutes()).padStart(2, "0")}`;
-          const made = createRepeatingReminder(actor.id, repeating.task, { time, days: repeating.days, zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
+          const made = createRepeatingReminder(actor.id, repeating.task, { time, days: repeating.days, zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }, undefined, untilDone);
           if (!made) throw new HostError("invalid_input", "The reminder could not be saved. Please try again.");
           jobId = made.jobId;
           whenTextOfSet = `${daysPhrase(repeating.days)} at ${clockText(time)}`;
         } else {
-          const result = scheduleCoreJob(actor, "reminders.fire", parsed.when, { task: parsed.task });
+          const result = scheduleCoreJob(actor, "reminders.fire", parsed.when, { task: parsed.task, ...(untilDone ? { untilDone } : {}) });
           if (!result.ok) mapWriteFailure(result.status, result.error);
           jobId = result.value.id;
         }
@@ -3118,7 +3120,9 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           action: "remind",
           inverse: { kind: "cancel_reminder", id: jobId },
         });
-        return { task: parsed.task, when_text: whenTextOfSet, action: "set", undo_id: receipt.id };
+        // The reply reads from when_text, so the person hears that this one repeats.
+        const said = untilDone ? `${whenTextOfSet}, then every 10 minutes until you mark it done` : whenTextOfSet;
+        return { task: parsed.task, when_text: said, action: "set", undo_id: receipt.id };
       },
     },
     timers: {
