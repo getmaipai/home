@@ -39,7 +39,7 @@ export function FamilyPage({ person }: { person: Roster }) {
     i18n._({ id: "{count, plural, one {# companion} other {# companions}}", message: "{count, plural, one {# companion} other {# companions}}", values: { count: details.length } }),
   ].join(" · ");
 
-  return <div className="flex min-h-0 w-full flex-1 flex-col gap-8 overflow-y-auto p-4 md:p-6" data-testid="family-page">
+  return <div className="flex min-h-0 w-full flex-1 flex-col gap-8 overflow-y-auto p-4 max-sm:pb-[var(--phone-nav-offset)] md:p-6" data-testid="family-page">
     <AsyncState data={peopleQuery.data} error={peopleQuery.isError} isFetching={peopleQuery.isFetching} onRetry={() => peopleQuery.refetch()} errorMessage={errorLine(peopleQuery.error, i18n._({ id: "Could not load the household.", message: "Could not load the household." }))} loadingLabel={i18n._({ id: "Loading household", message: "Loading household" })}>
       {(roster) => {
         const ordered = [...roster].sort((a, b) => a.id === person.id ? -1 : b.id === person.id ? 1 : 0);

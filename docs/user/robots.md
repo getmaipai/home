@@ -92,7 +92,7 @@ The first line from a TV can still get an answer if it has the name in it, befor
 
 A room is the **Area** you gave a robot, on its **Access** page.
 
-1. Open **Settings**, then **Devices**.
+1. Open **Settings**, **Devices**, then **Robots**.
 2. Under **Announce to a room**, pick the room.
 3. Type what to say, then press **Announce**. Every robot in that room that is answering reads it out.
 
