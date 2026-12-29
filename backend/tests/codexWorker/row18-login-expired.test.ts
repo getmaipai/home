@@ -23,7 +23,7 @@ describe("Codex row 18: the login runs out mid-turn", () => {
     const pid = lines.find((l) => l.pid !== undefined).pid as number;
     for (let i = 0; i < 40 && alive(pid); i++) await new Promise((r) => setTimeout(r, 50));
     expect(alive(pid)).toBe(false);
-    expect(codingFailureLine("outside_login")).toMatch(/Settings, Account, Connected accounts/);
+    expect(codingFailureLine("outside_login")).toMatch(/Settings, Account, Agent accounts/);
     const sid = kept.get("csess-row18a"); expect(sid).toBeTruthy();
 
     const again = codexRig("resume", { proc: 1, store });

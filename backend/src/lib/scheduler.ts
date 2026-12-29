@@ -617,12 +617,12 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   // has no conditional step). `row.personId` is always set:
   // scheduleCoreJob's own only caller path.
   "reminders.fire": async (row) => {
-    const { task, taskId, nag, from } = reminderInputsOf(row);
-    const on = !!row.personId && getSettingValueForPerson(row.personId, "reminders.repeat_until_done") === true;
+    const { task, taskId, nag, from, untilDone } = reminderInputsOf(row);
+    const on = untilDone === true || !!row.personId && getSettingValueForPerson(row.personId, "reminders.repeat_until_done") === true;
     // REMIND-NAG-01: a reminder already coming back is dropped quietly once the person turns the switch off.
     if (nag && !on) return;
     // The next occurrence is queued before the alert, so a failed send never ends a series. A repeat of one occurrence queues none.
-    if (taskId && !nag) queueNextReminder(taskId, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
+    if (taskId && !nag) queueNextReminder(taskId, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))), untilDone);
     if (on) nagAgain(row, nag?.left ?? NAG_TIMES);
     // REMIND-OTHER: the sender's name goes with the words, and a recipient who muted that sender is not told.
     const sender = from ? db.select({ name: people.displayName }).from(people).where(eq(people.id, from)).get() : undefined;

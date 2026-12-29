@@ -1,4 +1,6 @@
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
+import { lastReminderIdFor, resolveReminder } from "@/lib/reminderActions";
+import { jobLabel } from "@/lib/alarmChat";
 import { MAKE_BAND_TOOL_ID } from "@/lib/music/band";
 import { EDIT_TOOL_OBJECT, isStudioTool } from "@/lib/music/studioTools";
 import { GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, musicAudienceOf, musicRefusalFor } from "@/lib/music/tool";
@@ -53,6 +55,7 @@ import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool"
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
+import { planMealieShopping } from "@/lib/mealie/tool";
 import { SELF_KNOWLEDGE_TOOL_ID } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
@@ -373,8 +376,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const denyMemoHit = (proposal: ActionProposal, call: ToolCall): boolean => {
     if (!state.conversationId || !isDenied({ conversationId: state.conversationId, tool: call.tool, args: proposal.request.args })) return false;
     recordToolAudit({ personId: state.actor.id, tool: call.tool, action: typeof proposal.request.args.action === "string" ? proposal.request.args.action : "unknown", decision: "never", band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), temporary: state.temporary });
-    noteRefusal("not_available");
-    entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
+    noteRefusal("declined_earlier");
+    entries.push({ proposal, decision: { allow: false, reason: "declined_earlier" } });
     return true;
   };
 
@@ -717,6 +720,25 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       if (!allowed || tainted) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else if (call.tool === MEALIE_TOOL_ID && args.action === "add_to_list") {
+        // MEAL-TO-LIST: a write. The card names the exact lines, and the parked call carries them, so the yes writes what was shown.
+        const write: ActionProposal = { kind: "side_effecting", request: proposal.request };
+        const yes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+        if (yes) entries.push({ proposal: write, decision: { allow: true } });
+        else {
+          const plan = await planMealieShopping(typeof args.query === "string" ? args.query : undefined);
+          if (!plan.ok) {
+            noteRefusal("ungrounded_args", "query", plan.line);
+            entries.push({ proposal: write, decision: { allow: false, reason: "ungrounded_args", say: plan.line } });
+          } else {
+            rewriteArgs(args, { action: "add_to_list", ...(typeof args.query === "string" ? { query: args.query } : {}), items: plan.items });
+            if (denyMemoHit(write, call)) continue;
+            parkDenyMemo(call, args);
+            noteRefusal("confirm_needed");
+            const rest = plan.more ? `\n(${plan.more} more do not fit and are left off.)` : "";
+            entries.push({ proposal: write, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Add these to the shopping list?\n${plan.items.join("\n")}${rest}`, capabilities: ["lists:write"], consequential: false } } });
+          }
+        }
       } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
@@ -1258,8 +1280,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
           continue;
         }
-        if (brake.decision === "ask") {
-          const prompt = sendTo ? `Set a reminder for ${sendTo}?` : action === "delete_list" || action === "clear_list"
+        // REMIND-NAG-03: making an existing reminder keep coming back asks first, naming the reminder that would change. When the
+        // words match none or several, nothing is written: the call runs and answers with that.
+        const nagWords = call.tool === "remind" && action === "edit_reminder" && args.until_done === true && !speakerIsAnonymous(state)
+          ? resolveReminder(state.actor, String(args.reminder ?? args.expression ?? ""), { lastReminderId: lastReminderIdFor(state.actor.id) }) : undefined;
+        const nagTask = nagWords?.ok ? jobLabel(nagWords.job.inputs) : undefined;
+        if (brake.decision === "ask" || nagTask) {
+          const prompt = nagTask ? `Keep reminding you about "${nagTask}" until it is done?` : sendTo ? `Set a reminder for ${sendTo}?` : action === "delete_list" || action === "clear_list"
             ? `Delete this list and its ${itemCount ?? 0} items?`
             : action === "delete_reminder" || action === "cancel_reminder"
             ? "Delete this reminder?"

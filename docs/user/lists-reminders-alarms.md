@@ -23,6 +23,12 @@ Say one of these.
 
 You'll know it worked when MaiPai says it added the item, or reads your list back.
 
+If Mealie is connected, say "Add the ingredients for pancakes to the shopping list" (or "add this week's ingredients"). MaiPai shows the exact lines and adds them only when you say yes.
+
+## Shopping by store section
+
+The shopping list groups what you need by store section, such as Dairy and eggs or Frozen. Your AI names the section a moment after you add something. If it picks the wrong one, press the three dots beside the item and pick another. Home uses your choice again the next time you add the same thing.
+
 ## Share your own list
 
 Open your list, press the three dots and pick **Share**. Choose who may use it. They can see it, add to it, tick items and edit them. It shows for them under **Shared with me**. Only you can rename it, delete it or remove items. Nobody else can open it, an owner or admin included. Children can't share a list.
@@ -37,12 +43,18 @@ Turn on **Checked-off items** in **Settings** to hear when someone else checks s
 - Say "Remind me tomorrow at noon to walk the dog."
 - Say "Remind me every Tuesday at 6 to take the bins out." It repeats on every day, weekdays, weekends or the days you name. **Done** closes this time only. Cancelling ends it. Monthly and yearly repeats are not offered.
 - Adults can say "Remind Nadia at 6 to feed the fish." MaiPai asks first, then reminds that person once, with your name on it. Saying no changes nothing.
-- To be reminded until you act, turn on **Remind me until it is done** in **Settings**. A reminder then comes back every 10 minutes, up to 12 times, until you press **Done** in Coming up or delete it.
+- For one reminder, ask in chat: "Remind me at 6 to take my pills, and keep reminding me until I do it." It comes back every 10 minutes, up to 12 times, until you press **Done** in Coming up or delete it.
+- For a reminder you already have, turn on **Wider list, reminder and alarm tools** in **Settings**, then ask: "Keep nagging me about the pills." MaiPai asks before it changes it.
+- For every reminder, turn on **Remind me until it is done** in **Settings**. A reminder then comes back every 10 minutes, up to 12 times, until you press **Done** in Coming up or delete it.
 - Say "What reminders do I have?"
 - Say "Cancel the reminder to call Nadia."
 - Say "Snooze my reminder" or "Snooze that reminder." The reminder comes back later.
 
 After you set a reminder, the chat shows **Reminder set for** and the time. Tap **Undo** within 10 minutes if it is wrong.
+
+## Chores
+
+Open **Trackers** and choose **Chore chart**. Each row is a chore, who does it (or **Anyone**) and a **Done** box. The boxes start again every Monday; you can change that to every day or never at the bottom of the chart. Earlier ticks stay in the history. Children see their own chores and the ones for anyone.
 
 ## Alarms and timers
 

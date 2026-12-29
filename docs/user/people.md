@@ -61,6 +61,18 @@ Only an owner or admin can change these controls:
 - On that same page, **Cartoon pictures a child can make each day** starts at 20. Changing one of the child's own cartoons counts as one picture. **Cartoon videos a child can make each day** starts at 5. Set either limit to 0 for none.
 - Open **Family**, choose the child, then open **Limits**. **This child can make cartoon pictures and videos** starts on while the home switch is on. Turn it off to stop cartoons for that child. Only owners and admins see **Limits**.
 
+## Emergency and allergy cards
+
+Keep a card for each person and pet: allergies, medical conditions, medicines, who to call, their doctor or vet, and notes.
+
+1. Open **Family** and scroll to **Emergency cards**.
+2. Press **Open** next to a name, type what belongs on the card, then **Save card**.
+3. To let everyone at home read it, turn on **Let everyone at home read this card**. It is off until you do.
+
+Adults and teens write their own card. An admin writes a child's card, a pet's card and the card of someone with no account. A child can read their own card. An admin cannot see another adult's or teen's card unless it is shared. Guests and paired devices, such as robots, never see a card. The assistant does not read cards, so it cannot answer from them.
+
+The card is stored encrypted on your hub. Deleting it clears it; a backup made earlier still holds it.
+
 ## Still need help?
 
 If someone can't sign in, or you don't see the account options you expect, see [Fix a problem](fix-a-problem.md).

@@ -27,16 +27,15 @@ describe("alarm settings declarations", () => {
     }
   });
 
-  test("children and teens see the keys and Clock area lists them", () => {
+  test("children and teens see the keys, under Notifications", () => {
     for (const { key } of keys) {
       expect(CHILD_VISIBLE_SETTING_KEYS).toContain(key);
       expect(TEEN_VISIBLE_SETTING_KEYS).toContain(key);
     }
-    const area = getSettingsAreas().areas.find((item) => item.id === "clock");
-    expect(area?.title).toBe("Clock");
-    expect(area?.sections.flatMap((section) => section.cards?.flatMap((card) => card.group === "person.clock" ? keys.map((item) => item.key) : []) ?? [])).toEqual(keys.map((item) => item.key));
+    const pages = getSettingsAreas().areas.find((item) => item.id === "settings")?.sections.find((item) => item.id === "notifications")?.pages ?? [];
+    expect(pages.find((page) => page.id === "alarms")?.cards?.map((card) => card.group)).toEqual(["person.clock"]);
     const entry = getRegistry().find((key) => key.key === "alarms.sound")!;
-    expect(placeSetting(entry, { role: "child", band: "child", capabilities: new Set() })).toMatchObject({ area: "clock" });
+    expect(placeSetting(entry, { role: "child", band: "child", capabilities: new Set() })).toMatchObject({ area: "settings", section: "notifications", page: "alarms" });
   });
 
   test("a child and teen can change only their own values, and an invalid choice is refused", async () => {

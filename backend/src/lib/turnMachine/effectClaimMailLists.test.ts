@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { checkEffects, receiptEffects } from "./effectClaim";
+import { checkEffects, checkWriteClaims, receiptEffects } from "./effectClaim";
 import { MAIL_LISTS_TOOL_ID } from "@/lib/accounts/mailListsTool";
 
 test("mailing list unsubscribe has no sent receipt when no request was sent", () => {
@@ -25,4 +25,17 @@ test("successful sender listing backs found_mail, including a partial index, whi
   const failed = { ...raw, status: "failed" } as never;
   expect(receiptEffects([failed], true).has("found_mail")).toBe(false);
   expect(receiptEffects([partial], true).has("sent")).toBe(false);
+});
+
+test("a saved rule that lists matching mail backs found_mail, one with no matches does not", () => {
+  const saved = (count: number) => ({ packageId: MAIL_LISTS_TOOL_ID, status: "succeeded", args: { action: "rule_add" }, result: { data: { count } } }) as never;
+  expect(receiptEffects([saved(1)], true).has("found_mail")).toBe(true);
+  expect(receiptEffects([saved(0)], true).has("found_mail")).toBe(false);
+});
+
+test("saying a saved mail rule was saved is not replaced by the memory line", async () => {
+  const judge = async () => JSON.stringify({ effects: ["memory_saved"] });
+  const saved = { packageId: MAIL_LISTS_TOOL_ID, status: "succeeded", args: { action: "rule_add" }, result: { data: { count: 1 } } } as never;
+  expect((await checkWriteClaims("Done, I saved that rule.", [saved], judge)).text).toBe("Done, I saved that rule.");
+  expect((await checkWriteClaims("Done, I saved that rule.", [], judge)).text).not.toBe("Done, I saved that rule.");
 });

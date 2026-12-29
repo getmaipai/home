@@ -3,12 +3,6 @@ import areasFile from "@maipai/spec/settings/areas.json";
 import { applyHomeAreaLayout, HOME_SUB_PAGES } from "@maipai/home-backend/src/lib/settingsSubPages";
 import type { SettingsAreaDef } from "@maipai/ui/src/settings/settingsAudience";
 
-const clockArea: SettingsAreaDef = {
-  id: "clock", title: "Clock", audience: { min_role: "child" },
-  groups: [{ label: "Clock", sections: ["clock"] }],
-  sections: [{ id: "clock", label: "Clock", icon: "clock", kind: "keys", scope: "person", cards: [{ scope: "person", group: "person.clock", label: "Alarms" }] }],
-};
-
 function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsAreaDef["sections"][number] {
   const robots = { min_role: "admin" as const, needs: ["robots.enabled"] };
   // The robot's settings pages (and the ones that open from them) are the spec's.
@@ -31,7 +25,7 @@ function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsA
   };
 }
 
-export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown as SettingsAreaDef[]), clockArea].map((area) => ({
+export const SETTINGS_AREAS: SettingsAreaDef[] = (areasFile.areas as unknown as SettingsAreaDef[]).map((area) => ({
   ...area,
   sections: area.sections.map((section): SettingsAreaDef["sections"][number] => {
     // SETTINGS-RD-07: Devices is rows that open detail pages; the robot's old tabs are pages too.
@@ -74,6 +68,14 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
       section.cards = (section.cards ?? []).map((card) => ({ ...card, links: card.links?.map((link) => link.label === "Signed-in devices" ? { ...link, href: "/settings/account/profile/devices" } : link) }));
       addPage("memories", "Memories", { view: "account.memories" });
       addPage("advanced", "Advanced", { cards: [{ label: "Session lock", group: "person.security", scope: "person", levels: ["expert"], min_role: "admin" }, { label: "AI developer settings", group: "household.ai_developer", scope: "household", levels: ["expert"], min_role: "admin" }], min_role: "admin" });
+    }
+    if (area.id === "settings" && section.id === "system") {
+      // One home: the AI developer keys live on Privacy and memory, Advanced.
+      const developer = pages.find((page) => page.id === "developer");
+      if (developer) developer.cards = (developer.cards ?? []).filter((card) => card.group !== "household.ai_developer");
+      // Drives are chosen per AI feature on AI and models; Storage links there (one home).
+      const storage = pages.find((page) => page.id === "storage");
+      if (storage) storage.cards = [...(storage.cards ?? []), { label: "AI model drives", min_role: "admin", links: [{ label: "Where AI models are stored", href: "/settings/ai-media/models" }] }];
     }
     if (area.id === "settings" && section.id === "account") {
       // The terminal switch sits with the coding keys, as it did on the old Coding tab.

@@ -32,6 +32,25 @@ export function getSettingsAreas(): AreasFile {
     for (const area of cached.areas) for (const section of area.sections) {
       if (section.cards) section.cards = section.cards.filter((card) => card.group !== "household.news");
     }
+    // One home: the AI developer keys live on Privacy and memory, Advanced (settings redesign, section 3).
+    const systemSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "system");
+    const developerPage = systemSection?.pages?.find((candidate) => candidate.id === "developer");
+    if (developerPage) developerPage.cards = (developerPage.cards ?? []).filter((card) => card.group !== "household.ai_developer");
+    // The menu draws Agent accounts under Account (frontend settingsAreas.ts); messages and search name it too.
+    const accountSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "account");
+    if (accountSection?.pages && !accountSection.pages.some((candidate) => candidate.id === "agent-accounts")) {
+      accountSection.pages = [...accountSection.pages, { id: "agent-accounts", label: "Agent accounts", view: "account.agent_accounts", min_role: "adult", needs: ["coding.allowed_for_me"] } as NonNullable<typeof accountSection.pages>[number]];
+    }
+    // Groups whose rows are drawn outside the settings pages, so no page places them.
+    cached.not_placed = [
+      ...cached.not_placed,
+      { scope: "household", group: "companions", reason: "Speech sound rates are set on each companion's own page." },
+      { scope: "person", group: "person.rest", reason: "A parent sets quiet time and study on the child's Family page; the person never sees it." },
+      { scope: "person", group: "weather", reason: "Drawn by the Weather app's own settings." },
+      { scope: "household", group: "household.weather", reason: "Drawn by the Weather app's own settings." },
+      { scope: "person", group: "news", reason: "Drawn by the News app's own settings." },
+      { scope: "person", group: "maps", reason: "Maps has no app yet (PLACE-MAPS-01); there is nothing to draw its two keys with." },
+    ];
     // ACCT-UI-02, MAIL-SEND-ALLOWLIST-01: Home-owned cards on the Apps integrations tab until a shared spec tag carries them.
     const appsSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "connections");
     const page = (id: string) => appsSection?.pages?.find((candidate) => candidate.id === id);
@@ -98,11 +117,6 @@ export function getSettingsAreas(): AreasFile {
       if (target) target.pages = [...(target.pages ?? []), ...structuredClone(extra.filter((added) => !target.pages?.some((existing) => existing.id === added.id)))];
     }
     for (const target of settings?.sections ?? []) if (target.pages) target.pages = applyHomeAreaLayout(target.id, target.pages);
-    // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
-    if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
-      id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],
-      sections: [{ id: "clock", label: "Clock", kind: "keys", cards: [{ scope: "person", group: "person.clock", label: "Alarms" }] }],
-    } as AreasFile["areas"][number]);
   }
   return cached;
 }

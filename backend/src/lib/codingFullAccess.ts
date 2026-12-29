@@ -22,7 +22,7 @@ const policyLine = (personId: string, worker: string): string | null => {
 
 export const FULL_ACCESS_WARNING = "Full access: this agent stops asking before it changes files or runs commands in this session's folder. It cannot leave the folder, and pushes and new websites still ask.";
 export const FULL_ACCESS_OFF_LINE = "Full access is turned off for this home. Ask an admin to turn it on in Settings, AI and media, Coding, then try again.";
-export const FULL_ACCESS_FENCE_LINE = "Full access is not available on this computer right now. Choose another level, or ask an admin to check Settings, Account, Connected accounts.";
+export const FULL_ACCESS_FENCE_LINE = "Full access is not available on this computer right now. Choose another level, or ask an admin to check Settings, Account, Agent accounts.";
 export const FULL_ACCESS_WORKER_LINE = "Full access is for Claude Code and Codex sessions. This session runs on another worker.";
 export const FULL_ACCESS_ADULT_LINE = "Only the adult who owns this session can choose Full access.";
 

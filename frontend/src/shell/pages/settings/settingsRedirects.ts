@@ -11,6 +11,8 @@ const moved = (legacyMap as { moved?: Array<{ old: { section: string; tab?: stri
 /** Where an old Settings address (`/settings/ai?tab=engines`, `/settings/media?tab=styles`) lives now, or undefined when it did not move. A tab with no row of its own follows its section's row. */
 export function movedSettingsTarget(section: string | undefined, tab: string | undefined, key?: string, device?: string): string | undefined {
   if (!section) return undefined;
+  // The Clock area is now the Alarms and reminders page under Notifications.
+  if (section === "clock" && !tab) return `/settings/notifications/alarms${key ? `#${key}` : ""}`;
   if ((section === "account/profile" || (section === "account" && device === "profile")) && (tab === "pin" || tab === "password")) return `/settings/account/profile/${tab}`;
   if (section === "devices" && device && tab && ["overview", "behaviour", "behavior", "access"].includes(tab)) return `/settings/devices/${encodeURIComponent(device)}/${tab === "behaviour" ? "behavior" : tab}`;
   const destinations: Record<string, string> = {
@@ -19,7 +21,7 @@ export function movedSettingsTarget(section: string | undefined, tab: string | u
     "ai:advanced": "/settings/ai-media/coding", "ai:coding": "/settings/ai-media/coding",
     "chat:general": "/settings/assistant/chat", "chat:personalization": "/settings/assistant/personality", "chat:skills": "/settings/assistant/skills", "chat:shortcuts": "/settings/look/shortcuts", "chat:coding": "/settings/account/coding",
     "voice:voice": "/settings/assistant/voice", "voice:device": "/settings/assistant/this-device", "voice:robot": "/settings/assistant/robot", "voice:listening": "/settings/assistant/music", "voice:playback": "/settings/assistant/music",
-    "data:data": "/settings/privacy-memory/memories", "data:advanced": "/settings/privacy-memory/advanced", "data:developer": "/settings/system/developer",
+    "data:data": "/settings/privacy-memory/memories", "data:advanced": "/settings/privacy-memory/advanced", "data:developer": "/settings/privacy-memory/advanced",
     "privacy:privacy": "/settings/people-safety/children", "privacy:sites": "/settings/people-safety/blocked-sites", "privacy:children": "/settings/people-safety/children",
     "stack:models": "/settings/ai-media/models", "stack:styles": "/settings/ai-media/pictures", "stack:general": "/settings/system/stack-admin", "stack:engines": "/settings/system/stack-admin", "stack:monitor": "/status", "stack:maintain": "/settings/system/stack-admin",
     "media:styles": "/settings/ai-media/pictures", "media:pictures": "/settings/ai-media/pictures", "media:videos": "/settings/ai-media/videos", "media:music": "/settings/ai-media/music", "media:voices": "/settings/ai-media/voices", "media:commands": "/settings/ai-media/commands",

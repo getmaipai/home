@@ -10,6 +10,7 @@ import { Badge } from "@maipai/ui/src/ui/badge";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ROLE_LABELS, isProfileClosedTo } from "@/apps/people/roles";
 import { api, type DeviceInfo, type Entity, type PersonRosterEntry, type Roster, type CompanionList, type CompanionDetail } from "@/lib/api";
+import { CareCards } from "@/apps/people/CareCards";
 import { useTabItem } from "@/shell/tabIdentity";
 import { errorLine } from "@/lib/hubReachability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
@@ -38,7 +39,7 @@ export function FamilyPage({ person }: { person: Roster }) {
     i18n._({ id: "{count, plural, one {# companion} other {# companions}}", message: "{count, plural, one {# companion} other {# companions}}", values: { count: details.length } }),
   ].join(" · ");
 
-  return <div className="flex min-h-0 w-full flex-1 flex-col gap-8 overflow-y-auto p-4 md:p-6" data-testid="family-page">
+  return <div className="flex min-h-0 w-full flex-1 flex-col gap-8 overflow-y-auto p-4 max-sm:pb-(--phone-nav-offset) md:p-6" data-testid="family-page">
     <AsyncState data={peopleQuery.data} error={peopleQuery.isError} isFetching={peopleQuery.isFetching} onRetry={() => peopleQuery.refetch()} errorMessage={errorLine(peopleQuery.error, i18n._({ id: "Could not load the household.", message: "Could not load the household." }))} loadingLabel={i18n._({ id: "Loading household", message: "Loading household" })}>
       {(roster) => {
         const ordered = [...roster].sort((a, b) => a.id === person.id ? -1 : b.id === person.id ? 1 : 0);
@@ -77,6 +78,7 @@ export function FamilyPage({ person }: { person: Roster }) {
               {robots.map((robot) => <Link key={robot.id} to={`/settings/devices/${encodeURIComponent(robot.id)}?tab=overview`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div data-testid={`family-robot-${robot.id}`}><Card surface="flat"><div className="flex items-center gap-4"><BotIcon aria-hidden className="size-10 text-muted-foreground" /><div><p className="text-row font-semibold">{robot.name}</p><p className="text-supporting text-muted-foreground">{[i18n._({ id: "Robot", message: "Robot" }), robot.online ? i18n._({ id: "Online", message: "Online" }) : i18n._({ id: "Offline", message: "Offline" }), robot.area].filter(Boolean).join(" · ")}</p></div></div></Card></div></Link>)}
             </div>
           </section> : null}
+          <CareCards />
           {ordered.length === 0 && pets.length === 0 && robots.length === 0 ? <EmptyState icon="users" text={i18n._({ id: "No family members yet.", message: "No family members yet." })} /> : null}
         </>;
       }}

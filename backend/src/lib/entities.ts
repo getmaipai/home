@@ -8,6 +8,7 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { entities, people, relationships } from "@/db/schema";
 import { newEntityId } from "@/lib/id";
+import { deleteCardsOfEntities } from "@/lib/careCards";
 import { nextHlc } from "@/lib/hlc";
 import { validateEntity } from "@maipai/spec/records/ts/validate.js";
 import { relationshipTypes } from "@maipai/spec/records/ts/validate.js";
@@ -287,6 +288,7 @@ export function deleteEntity(actor: { id: string; role: string }, id: string): O
   const now = new Date().toISOString();
   db.transaction(() => {
     db.update(entities).set({ deletedAt: now, updatedAt: now, hlc: nextHlc() }).where(eq(entities.id, id)).run();
+    deleteCardsOfEntities([id]);
     // Soft-delete every live relationship whose from_id or to_id is this
     // entity, twin rows included. Only rows not already soft-deleted are
     // touched, so an earlier deletedAt is preserved.

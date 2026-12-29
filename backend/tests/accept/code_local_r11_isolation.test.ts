@@ -35,7 +35,7 @@ type R = { method: string; suffix: string; body?: unknown; query?: string; item?
 const SESSION_ROUTES: R[] = [
   { method: "GET", suffix: "" }, { method: "DELETE", suffix: "" },
   { method: "GET", suffix: "/terminal" }, { method: "GET", suffix: "/conversation" },
-  { method: "POST", suffix: "/compact" },
+  { method: "POST", suffix: "/compact" }, { method: "POST", suffix: "/next-suggestion" },
   { method: "GET", suffix: "/children" }, { method: "POST", suffix: "/children", body: { brief: "Look at this" } },
   { method: "GET", suffix: "/commands" }, { method: "GET", suffix: "/context-files" },
   { method: "POST", suffix: "/send-to-agent", body: { message_id: "m1" } }, { method: "POST", suffix: "/add-to-project", body: { message_id: "m1", part_index: 0 } },

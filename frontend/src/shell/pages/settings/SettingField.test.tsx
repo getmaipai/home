@@ -97,9 +97,10 @@ test("a text setting whose default is empty can be saved blank", async () => {
   const def = SettingsKey.parse({ key: "test.blank_text", scope: "household", selector: "text", default: "", label: "Folder", level: "basic", lives_in: "household.test", honoured_by: ["home"] });
   const onChange = mock(async () => true);
   const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: "/tmp/books", source: "user", label: def.label, level: "basic", secret: false } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  fireEvent.click(view.getByRole("button", { name: "Change" }));
   const input = view.getByRole("textbox", { name: "Folder" });
   fireEvent.change(input, { target: { value: "" } });
-  fireEvent.blur(input);
+  fireEvent.click(view.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(onChange).toHaveBeenCalledWith(""));
 });
 
@@ -107,12 +108,30 @@ test("talk preference uses a 600 character textarea and saves through the settin
   const def = SettingsKey.parse({ key: "chat.talk_preferences", scope: "person", selector: "text", range: { max: 600 }, default: "", label: "How I like to be talked to", help: "Tell every companion how you like to be talked to. Only you see this.", level: "basic", lives_in: "person.memory", honoured_by: ["home"] });
   const onChange = mock(async () => true);
   const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: "", source: "default", label: def.label, help: def.help, level: "basic", secret: false } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  fireEvent.click(view.getByRole("button", { name: "Change" }));
   const textarea = view.getByRole("textbox", { name: def.label }) as HTMLTextAreaElement;
   expect(textarea.maxLength).toBe(600);
   expect(view.getByText(def.help!)).toBeTruthy();
   fireEvent.change(textarea, { target: { value: "Please be warm and explain unfamiliar terms." } });
-  fireEvent.blur(textarea);
+  fireEvent.click(view.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(onChange).toHaveBeenCalledWith("Please be warm and explain unfamiliar terms."));
+});
+
+test("closing a value dialog discards its draft and failed saves keep it open", async () => {
+  const def = SettingsKey.parse({ key: "test.dialog_text", scope: "person", selector: "text", default: "home", label: "Place name", level: "basic", lives_in: "person.test", honoured_by: ["home"] });
+  const onChange = mock(async () => false);
+  const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: "home", source: "user", label: def.label, level: "basic", secret: false } } as MergedSetting} onChange={onChange} onReset={() => {}} />);
+  fireEvent.click(view.getByRole("button", { name: "Change" }));
+  const input = view.getByRole("textbox", { name: "Place name" });
+  fireEvent.change(input, { target: { value: "new place" } });
+  fireEvent.click(view.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith("new place"));
+  expect(view.getByRole("dialog")).toBeTruthy();
+  expect((view.getByRole("textbox", { name: "Place name" }) as HTMLInputElement).value).toBe("new place");
+  fireEvent.click(view.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+  fireEvent.click(view.getByRole("button", { name: "Change" }));
+  expect((view.getByRole("textbox", { name: "Place name" }) as HTMLInputElement).value).toBe("home");
 });
 
 test("a guardian-held switch is shown read-only to the minor with who sets it, and an adult can still toggle it", async () => {

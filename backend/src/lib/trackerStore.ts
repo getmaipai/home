@@ -29,14 +29,17 @@ export type CellValue = string | number | boolean;
 export interface TrackerColumn { id: string; name: string; kind: TrackerKind }
 export interface ColumnInput { id?: string; name: string; kind: TrackerKind }
 
-export interface TrackerStarter { id: "chore_chart" | "habit_tracker"; title: string; scope: TrackerScope; columns: ColumnInput[] }
+export type TrackerRepeat = "daily" | "weekly";
+/** A person cell may hold this instead of a person: the chore is for whoever does it. */
+export const ANYONE = "anyone";
+export interface TrackerStarter { id: "chore_chart" | "habit_tracker"; title: string; scope: TrackerScope; columns: ColumnInput[]; repeat?: TrackerRepeat }
 export const TRACKER_STARTERS: readonly TrackerStarter[] = [
-  { id: "chore_chart", title: "Chore chart", scope: "household", columns: [{ name: "Chore", kind: "text" }, { name: "Who", kind: "person" }, { name: "Day", kind: "text" }, { name: "Done", kind: "check" }] },
+  { id: "chore_chart", title: "Chore chart", scope: "household", repeat: "weekly", columns: [{ name: "Chore", kind: "text" }, { name: "Who", kind: "person" }, { name: "Day", kind: "text" }, { name: "Done", kind: "check" }] },
   { id: "habit_tracker", title: "Habit tracker", scope: "person", columns: [{ name: "Habit", kind: "text" }, { name: "Date", kind: "date" }, { name: "Done", kind: "check" }, { name: "Note", kind: "text" }] },
 ];
 
 export interface TrackerView {
-  id: string; scope: TrackerScope; owner_person_id: string; title: string; columns: TrackerColumn[]; row_count: number;
+  id: string; scope: TrackerScope; owner_person_id: string; title: string; columns: TrackerColumn[]; row_count: number; repeat: TrackerRepeat | null;
   /** May change the shape and the text of this tracker. */
   can_edit: boolean;
   /** May tick a check cell. Everyone who can see the tracker. */
@@ -66,7 +69,7 @@ const liveRows = (trackerId: string): RowRow[] => db.select().from(trackerRows).
 
 function toView(actor: Actor, row: TrackerRow, rowCount: number): TrackerView {
   return {
-    id: row.id, scope: row.scope, owner_person_id: row.ownerPersonId, title: row.title, columns: columnsOf(row), row_count: rowCount,
+    id: row.id, scope: row.scope, owner_person_id: row.ownerPersonId, title: row.title, columns: columnsOf(row), row_count: rowCount, repeat: row.repeat,
     can_edit: !limited(actor), can_check: true, provenance: row.provenance, created_at: row.createdAt, updated_at: row.updatedAt,
   };
 }
@@ -79,11 +82,33 @@ function mayTouchRow(actor: Actor, columns: TrackerColumn[], row: RowRow): boole
   const personColumns = columns.filter((c) => c.kind === "person");
   if (personColumns.length === 0) return true;
   const cells = cellsOf(row);
-  return personColumns.some((c) => cells[c.id] === actor.id);
+  return personColumns.some((c) => cells[c.id] === actor.id || cells[c.id] === ANYONE);
 }
 const rowsFor = (actor: Actor, tracker: TrackerRow): RowRow[] => { const columns = columnsOf(tracker); return liveRows(tracker.id).filter((r) => mayTouchRow(actor, columns, r)); };
 
-const toRowView = (row: RowRow): TrackerRowView => ({ id: row.id, position: row.position, cells: cellsOf(row), created_at: row.createdAt, updated_at: row.updatedAt });
+/** Local midnight that starts the current day, or the current week (Monday). */
+function periodStart(repeat: TrackerRepeat, now: Date): Date {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (repeat === "weekly") start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  return start;
+}
+
+/** The cells as they read now. On a repeating tracker a check box is ticked only when its latest tick is this period's and says ticked. */
+function liveCells(tracker: TrackerRow, row: RowRow, now = new Date()): Record<string, CellValue> {
+  const cells = cellsOf(row);
+  if (!tracker.repeat) return cells;
+  const since = periodStart(tracker.repeat, now).toISOString();
+  const checks = columnsOf(tracker).filter((c) => c.kind === "check" && cells[c.id] === true);
+  if (checks.length === 0) return cells;
+  const ticks = db.select().from(trackerTicks).where(and(eq(trackerTicks.trackerId, tracker.id), eq(trackerTicks.rowId, row.id))).orderBy(desc(trackerTicks.createdAt), desc(trackerTicks.hlc)).all();
+  for (const column of checks) {
+    const last = ticks.find((t) => t.columnId === column.id);
+    if (!last || last.createdAt < since || last.value !== "true") cells[column.id] = false;
+  }
+  return cells;
+}
+
+const toRowView = (tracker: TrackerRow, row: RowRow): TrackerRowView => ({ id: row.id, position: row.position, cells: liveCells(tracker, row), created_at: row.createdAt, updated_at: row.updatedAt });
 
 /** The tracker this person may see, or undefined. A personal tracker is its owner's alone, whatever the role. */
 function visible(actor: Actor, id: string): TrackerRow | undefined {
@@ -148,6 +173,7 @@ function checkCell(column: TrackerColumn, value: unknown): Result<CellValue | un
         const day = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
         return day && day.toISOString().slice(0, 10) === text ? { ok: true, value: text } : fail(400, `${label} needs a date written YYYY-MM-DD, like 2026-12-24.`);
       }
+      if (text.toLowerCase() === ANYONE) return { ok: true, value: ANYONE };
       const id = personId(text);
       return id ? { ok: true, value: id } : fail(400, `There is no one named "${text.slice(0, 60)}" in your home. Pick someone from the list.`);
     }
@@ -187,10 +213,10 @@ function merge(base: Record<string, CellValue>, patch: Record<string, CellValue 
 
 // ---- trackers --------------------------------------------------------------------------------------------------------------------
 
-export interface TrackerCreate { title?: string; columns?: ColumnInput[]; scope?: TrackerScope; starter?: string; source?: "hub" | "chat" }
+export interface TrackerCreate { title?: string; columns?: ColumnInput[]; scope?: TrackerScope; starter?: string; source?: "hub" | "chat"; repeat?: TrackerRepeat | null }
 
 /** The draft behind a create call, checked without writing: the same rules the write uses. */
-function draftOf(actor: Actor, input: TrackerCreate): TrackerResult<{ title: string; columns: TrackerColumn[]; scope: TrackerScope }> {
+function draftOf(actor: Actor, input: TrackerCreate): TrackerResult<{ title: string; columns: TrackerColumn[]; scope: TrackerScope; repeat: TrackerRepeat | null }> {
   if (limited(actor)) return fail(403, LOOK_ONLY);
   const starter = input.starter ? TRACKER_STARTERS.find((s) => s.id === input.starter) : undefined;
   if (input.starter && !starter) return fail(400, "There is no starter like that. Pick the chore chart or the habit tracker.");
@@ -200,7 +226,7 @@ function draftOf(actor: Actor, input: TrackerCreate): TrackerResult<{ title: str
   if (!columns.ok) return columns;
   const scope = input.scope ?? starter?.scope ?? "household";
   if (scope !== "household" && scope !== "person") return fail(400, "A tracker is for the household or for you alone.");
-  return { ok: true, value: { title: title.value, columns: columns.value, scope } };
+  return { ok: true, value: { title: title.value, columns: columns.value, scope, repeat: input.repeat === undefined ? starter?.repeat ?? null : input.repeat } };
 }
 
 /** Why this tracker could not be made, in plain words, or null when it can. */
@@ -221,7 +247,7 @@ export function createTracker(actor: Actor, input: TrackerCreate): TrackerResult
   if (problem) return fail(400, problem);
   const now = new Date().toISOString();
   const row: TrackerRow = {
-    id: newTrackerId(), scope: draft.value.scope, ownerPersonId: actor.id, title: draft.value.title, columns: JSON.stringify(draft.value.columns),
+    id: newTrackerId(), scope: draft.value.scope, ownerPersonId: actor.id, title: draft.value.title, columns: JSON.stringify(draft.value.columns), repeat: draft.value.repeat,
     provenance: input.source ?? "hub", hlc: nextHlc(), createdAt: now, updatedAt: now, deletedAt: null,
   };
   db.insert(trackers).values(row).run();
@@ -239,7 +265,7 @@ export function getTracker(actor: Actor, id: string): TrackerResult<TrackerDetai
   const row = visible(actor, id);
   if (!row) return notFound();
   const rows = rowsFor(actor, row);
-  return { ok: true, value: { ...toView(actor, row, rows.length), rows: rows.map(toRowView) } };
+  return { ok: true, value: { ...toView(actor, row, rows.length), rows: rows.map((r) => toRowView(row, r)) } };
 }
 
 /** A tracker the person names by id, or by its title (any case) when the id is not given. */
@@ -252,12 +278,13 @@ export function findTracker(actor: Actor, ref: { id?: string; title?: string }):
   return hits.length === 0 ? fail(404, `There is no tracker called "${(ref.title ?? "").slice(0, 60)}".`) : fail(400, `More than one tracker is called "${(ref.title ?? "").slice(0, 60)}". Use its id.`);
 }
 
-export function updateTracker(actor: Actor, id: string, edit: { title?: string; columns?: ColumnInput[] }): TrackerResult<TrackerView> {
+export function updateTracker(actor: Actor, id: string, edit: { title?: string; columns?: ColumnInput[]; repeat?: TrackerRepeat | null }): TrackerResult<TrackerView> {
   const row = visible(actor, id);
   if (!row) return notFound();
   if (limited(actor)) return fail(403, LOOK_ONLY);
   const patch: Partial<TrackerRow> = {};
   if (edit.title !== undefined) { const t = checkTitle(edit.title); if (!t.ok) return t; patch.title = t.value; }
+  if (edit.repeat !== undefined) patch.repeat = edit.repeat;
   let dropped: string[] = [];
   if (edit.columns !== undefined) {
     const before = columnsOf(row);
@@ -317,7 +344,7 @@ export function addRow(actor: Actor, trackerId: string, values: unknown): Tracke
     for (const column of startedTicked) writeTick({ trackerId, rowId: row.id, columnId: column.id, value: true, personId: actor.id, now });
     db.update(trackers).set({ updatedAt: now, hlc: nextHlc() }).where(eq(trackers.id, trackerId)).run();
   });
-  return { ok: true, value: toRowView(row) };
+  return { ok: true, value: toRowView(visible(actor, trackerId)!, row) };
 }
 
 /** The one writer of a tick: append-only, the person is the one the caller took from the session. */
@@ -342,8 +369,8 @@ export function updateRow(actor: Actor, trackerId: string, rowId: string, values
   if (!patch.ok) return patch;
   if (limited(actor) && Object.keys(patch.value).some((id) => columns.find((c) => c.id === id)?.kind !== "check")) return fail(403, LOOK_ONLY);
   const now = new Date().toISOString();
-  const before = cellsOf(row);
-  const after = merge(before, patch.value);
+  const before = liveCells(tracker, row);
+  const after = merge(cellsOf(row), patch.value);
   const next = { cells: JSON.stringify(after), updatedAt: now, hlc: nextHlc() };
   // A check that really flipped is one append-only tick by the signed-in person (never a person from the request); setting a box to what it
   // already holds writes nothing. The cell and its tick are one write.
@@ -352,7 +379,7 @@ export function updateRow(actor: Actor, trackerId: string, rowId: string, values
     db.update(trackerRows).set(next).where(eq(trackerRows.id, rowId)).run();
     for (const column of flipped) writeTick({ trackerId, rowId, columnId: column.id, value: after[column.id] === true, personId: actor.id, now });
   });
-  return { ok: true, value: toRowView({ ...row, ...next }) };
+  return { ok: true, value: toRowView(tracker, { ...row, ...next }) };
 }
 
 // ---- who ticked what, when ---------------------------------------------------------------------------------------------------------
@@ -398,15 +425,16 @@ export function deleteRow(actor: Actor, trackerId: string, rowId: string): Track
 
 /** Undo for a delete: the row comes back in its old place. */
 export function restoreRow(actor: Actor, trackerId: string, rowId: string): TrackerResult<TrackerRowView> {
-  if (!visible(actor, trackerId)) return notFound();
+  const tracker = visible(actor, trackerId);
+  if (!tracker) return notFound();
   const row = rowOf(trackerId, rowId);
   if (!row) return rowNotFound();
   if (limited(actor)) return fail(403, LOOK_ONLY);
-  if (!row.deletedAt) return { ok: true, value: toRowView(row) };
+  if (!row.deletedAt) return { ok: true, value: toRowView(tracker, row) };
   if (liveRows(trackerId).length >= TRACKER_ROWS_MAX) return fail(400, `This tracker already has ${TRACKER_ROWS_MAX} rows. Delete some before bringing one back.`);
   const next = { deletedAt: null, updatedAt: new Date().toISOString(), hlc: nextHlc() };
   db.update(trackerRows).set(next).where(eq(trackerRows.id, rowId)).run();
-  return { ok: true, value: toRowView({ ...row, ...next }) };
+  return { ok: true, value: toRowView(tracker, { ...row, ...next }) };
 }
 
 // ---- export ----------------------------------------------------------------------------------------------------------------------
@@ -428,7 +456,7 @@ export function trackerCsv(actor: Actor, id: string): TrackerResult<{ filename: 
       if (c.kind === "check") return value === true ? "yes" : "no";
       if (value === undefined) return "";
       if (c.kind === "number") return String(value);
-      if (c.kind === "person") return defuse(names.get(String(value)) ?? "");
+      if (c.kind === "person") return defuse(value === ANYONE ? "Anyone" : names.get(String(value)) ?? "");
       return defuse(String(value));
     })));
   }
@@ -446,7 +474,7 @@ export function describeCells(columns: TrackerColumn[], cells: Record<string, Ce
   const names = new Map(db.select().from(people).all().map((p) => [p.id, p.displayName]));
   return columns.filter((c) => cells[c.id] !== undefined).map((c) => {
     const value = cells[c.id]!;
-    return `${c.name} = ${c.kind === "check" ? (value === true ? "yes" : "no") : c.kind === "person" ? (names.get(String(value)) ?? String(value)) : String(value)}`;
+    return `${c.name} = ${c.kind === "check" ? (value === true ? "yes" : "no") : c.kind === "person" ? (value === ANYONE ? "Anyone" : names.get(String(value)) ?? String(value)) : String(value)}`;
   }).join(", ");
 }
 

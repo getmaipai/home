@@ -2,7 +2,7 @@
 // `reminders.fire` core scheduled job. Which reminder a person means is decided here, in code, from their own pending
 // reminders only; the model never picks an id. One definition per operation: the old `reminder:cancel:` and
 // `reminder:list:` folds map to delete and show.
-import { endReminderSeries, queueNextReminder, reminderInputsOf, reviveReminderSeries, updateReminderSeries } from "@/lib/repeatReminders";
+import { endReminderSeries, queueNextReminder, reminderInputsOf, reviveReminderSeries, setUntilDone, updateReminderSeries } from "@/lib/repeatReminders";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { scheduledJobs, toolUndo } from "@/db/schema";
@@ -142,11 +142,12 @@ export function restoreReminder(actor: Pick<PersonRow, "id">, id: string): boole
 }
 
 /** Undo for snooze and edit: back to the old time (and old task text when given). Only the person's own pending reminder. */
-export function rescheduleReminder(actor: Pick<PersonRow, "id">, id: string, nextRunAt: string, task?: string): boolean {
+export function rescheduleReminder(actor: Pick<PersonRow, "id">, id: string, nextRunAt: string, task?: string, untilDone?: boolean): boolean {
   const row = ownPendingRow(actor.id, id);
   if (!row || row.status !== "pending") return false;
   const inputs = task === undefined ? row.inputs : JSON.stringify({ ...(JSON.parse(row.inputs) as Record<string, unknown>), task });
   db.update(scheduledJobs).set({ nextRunAt, when: nextRunAt, inputs }).where(eq(scheduledJobs.id, id)).run();
+  if (untilDone !== undefined) setUntilDone({ ...row, inputs }, untilDone);
   return true;
 }
 
@@ -195,7 +196,7 @@ export function runReminderAction(
   if (action === "complete_reminder") {
     close(job, "done");
     const series = reminderInputsOf(job).taskId;
-    if (series) queueNextReminder(series, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))));
+    if (series) queueNextReminder(series, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))), reminderInputsOf(job).untilDone);
     const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
     const tail = !row || row.status === "pending" ? STILL_IN_REMINDERS : "";
     return { reply: `Marked done: ${task}.${tail}`, action: "complete", when_text: "", undo: { action, inverse: { kind: "restore_reminder", id: job.id } } };
@@ -226,6 +227,20 @@ function editReminder(
   now: Date,
 ): ReminderActionResult {
   const newTask = payload.task?.trim().slice(0, MAX_TASK);
+  // REMIND-NAG-03: asked to keep coming back and nothing else changed.
+  const nagged = payload.untilDone === true && !reminderInputsOf(job).untilDone;
+  if (!newTask && !payload.when && payload.untilDone) {
+    if (nagged) setUntilDone(job, true);
+    const row = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, job.id)).get();
+    const when = whenText(new Date(before));
+    return {
+      reply: `Okay, I'll keep reminding you about ${oldTask} (${when}) every ten minutes until it is done.${row && reminderInputsOf(row).untilDone ? "" : NOT_SAVED}`,
+      action: "edit",
+      when_text: when,
+      schedule_task: oldTask,
+      ...(nagged ? { undo: { action: "edit_reminder", inverse: { kind: "reschedule_reminder" as const, id: job.id, nextRunAt: before, untilDone: false } } } : {}),
+    };
+  }
   if (!newTask && !payload.when) {
     return { reply: "What should I change about that reminder, the words or the time?", action: "edit", when_text: "" };
   }
@@ -240,7 +255,7 @@ function editReminder(
     }
   }
   const task = newTask || oldTask;
-  rescheduleReminder(actor, job.id, nextRunAt, task);
+  rescheduleReminder(actor, job.id, nextRunAt, task, nagged ? true : undefined);
   const series = reminderInputsOf(job).taskId;
   if (series) {
     const moved = new Date(nextRunAt);
@@ -257,6 +272,6 @@ function editReminder(
     action: "edit",
     when_text: when,
     schedule_task: task,
-    undo: { action: "edit_reminder", inverse: { kind: "reschedule_reminder", id: job.id, nextRunAt: before, task: oldTask } },
+    undo: { action: "edit_reminder", inverse: { kind: "reschedule_reminder", id: job.id, nextRunAt: before, task: oldTask, ...(nagged ? { untilDone: false } : {}) } },
   };
 }

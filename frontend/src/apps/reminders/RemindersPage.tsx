@@ -14,6 +14,7 @@ import { CreateListSheet } from "./CreateListSheet";
 import { RemindersIcon } from "./remindersIcon";
 import { ListColumn } from "./ListColumn";
 import { ListMain } from "./ListMain";
+import type { Aisle } from "./aisles";
 import { DeviceSchedulesView } from "./DeviceSchedulesView";
 import { TaskSchedulesView } from "./TaskSchedulesView";
 import { PriceWatchesView } from "./PriceWatchesView";
@@ -56,7 +57,8 @@ export function RemindersPage() {
   const queryClient = useQueryClient();
   const person = useContext(WakeWordPersonContext);
   const isPhone = useBreakpoint().width < 640;
-  const listsQuery = useQuery({ queryKey: LISTS_QUERY_KEY, queryFn: api.lists });
+  // A just-added shopping item gets its store section a moment later, so look again while one is waiting.
+  const listsQuery = useQuery({ queryKey: LISTS_QUERY_KEY, queryFn: api.lists, refetchInterval: (query) => query.state.data?.some((list) => list.kind === "shopping" && list.items.some((item) => !item.done && !item.aisle && Date.now() - Date.parse(item.created_at) < 60_000)) ? 3000 : false });
   const comingQuery = useQuery({ queryKey: COMING_QUERY_KEY, queryFn: api.comingUp });
   // HOUSE-04: device schedules are adults only for now; a teen or child never asks for them or sees the entry.
   const showDevices = person?.role === "owner" || person?.role === "admin" || person?.role === "adult";
@@ -119,6 +121,11 @@ export function RemindersPage() {
     return action.run(() => api.editListItem(selected.id, itemId, done).then(() => undefined));
   }
 
+  function setAisle(itemId: string, aisle: Aisle) {
+    if (!selected) return Promise.resolve(undefined);
+    return action.run(() => api.setListItemAisle(selected.id, itemId, aisle).then(() => undefined));
+  }
+
   function clearDone() {
     if (!selected) return Promise.resolve(undefined);
     return action.run(() => api.clearDoneListItems(selected.id).then(() => undefined));
@@ -176,6 +183,7 @@ export function RemindersPage() {
         onBack={() => setPhoneShowingList(false)}
         onAdd={addItem}
         onToggle={toggleItem}
+        onAisle={setAisle}
         onClearDone={clearDone}
         onRename={renameList}
         onChangeIcon={changeIcon}

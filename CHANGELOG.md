@@ -8,11 +8,13 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 ## [Unreleased]
 
 ### Added
+- Shopping list: open items are grouped by store section. Your AI names the section; you can change it, and your choice is kept.
 - Voice: a made voice can keep an optional model file and index beside its recording. Home sends their signed addresses with speech when present and includes them in backups.
 - Voice: recording voices are offered beside any Stack voice engine whose built-in voice says it can speak a clip (`clips`), so a new engine needs no change in Home. Older Stacks keep working through the previous engine list.
 - Hosted browser: the page sends numbers about its picture (rate, gaps, drops, decoder queue, sizes; never an address or page content) every 5 s, and the relay adds its own counts per open session. Home keeps the last 200 in `data/logs/browser-telemetry.jsonl`, to trace a choppy picture.
 
 ### Fixed
+- Morning note: it now arrives. A full tool offer that also matched the note words stopped the turn before the model, and a person with mail but no calendar had the note replaced by a calendar line.
 - Hosted browser relay: once a video frame is dropped on a slow link, the delta frames after it are dropped too until the next key frame (they would only break the picture); the page asks for that key frame every 500 ms.
 
 ### Fixed

@@ -308,6 +308,8 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   // A picture in an adult's chat with pictures and video ready passes the cap: the screen reader gives way first (identify_thing still looks at the
   // picture), then the self-description, so a turn is answered rather than failed.
   for (const id of ["investigate_screen", "self_knowledge"]) { if (candidates.size <= cap) break; candidates.delete(id); }
+  // BRIEF-CAP-01: a message that only matched the note words must not fail a full offer; the note tools give way, writing ones first.
+  for (const id of [...NOTES_TOOL_IDS].reverse()) { if (candidates.size <= cap) break; candidates.delete(id); }
   if (moneyEntry && candidates.size < cap) candidates.set("money", moneyEntry);
   const ordered = [...candidates.values()].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   while (ordered.length > cap && (NOTES_TOOL_IDS.includes(ordered.at(-1)!.id as typeof NOTES_TOOL_IDS[number]) || ordered.at(-1)!.id === GUIDED_STEP_TOOL_ID)) ordered.pop();

@@ -1,6 +1,6 @@
 import { __resetMusicJobsForTests } from "@/lib/music/store";
 import { installFakeLoraStack } from "./helpers/fakeLoraStack";
-import { savedTemplates, musicJobs } from "@/db/schema";
+import { careCards, savedTemplates, musicJobs } from "@/db/schema";
 import { tmpdir } from "node:os";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
@@ -225,6 +225,7 @@ export function resetDb(): void {
   db.delete(openQuestions).run(); // ASK-01: references people
   db.delete(replyConstraints).run(); // CONS-01: conversation-scoped constraints
   db.delete(replyFeedback).run(); // FEED-01: references people and turns
+  db.delete(careCards).run(); // CARE-CARD-01: references entities
   db.delete(relationships).run();
   db.delete(entities).run();
   db.delete(receivedBackups).run();

@@ -243,6 +243,9 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
           continue;
         }
       }
+      // REMIND-NAG-02: a new reminder line that says more than one thing (a second clause or sentence) may carry an ask the
+      // closed pattern cannot read, so the model takes it and fills the tool's arguments. No words are matched.
+      if (id === "remind" && pattern === "remind me *" && (state.signal.clauses.length > 1 || [...new Intl.Segmenter(undefined, { granularity: "sentence" }).segment(captured)].length > 1)) continue;
       // ASSIST-LISTS-01: the shopping-list phrases belong to `remind`; the builder maps them to a structured list action.
       const listAction = id === "remind" ? remindListAction(pattern) : null;
       // A removal is destructive, so the phrase acts only for a known speaker whose household lets list changes happen at

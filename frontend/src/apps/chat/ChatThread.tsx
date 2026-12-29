@@ -1,5 +1,5 @@
 import { useChatDraft } from "./chatDrafts";
-import { JUMP_BAND_OFFSET } from "@/apps/chat/threadJumpBand";
+import { useJumpOffset } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { ChatWorkspaceCards } from "@/shell/ChatWorkspaceCards";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
@@ -120,6 +120,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   /** False for a shared or read-only thread opened by someone other than its owner. */
   viewerIsOwner?: boolean;
 }) {
+  const jumpOffset = useJumpOffset();
   const rootRef = useRef<HTMLDivElement>(null);
   const ageBand = useContext(ChatAgeBandContext);
   const adultBand = !isMinor({ age_band: ageBand, role: "child" });
@@ -416,7 +417,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
           sendButtonTourId="chat.send"
           temporary={temporary}
           slashCommands={allSlashCommands}
-          scrollToBottomOffset={JUMP_BAND_OFFSET}
+          scrollToBottomOffset={jumpOffset}
           components={{
             ...THREAD_SLOTS,
             composerSuggestion: true,

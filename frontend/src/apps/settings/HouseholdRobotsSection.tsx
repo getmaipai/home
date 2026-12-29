@@ -22,6 +22,7 @@ import { StackChanInstallDialog } from "@/apps/settings/StackChanInstallDialog";
 import { RobotSelfTests } from "@/apps/settings/RobotSelfTests";
 import { safeDashboardHref } from "@/apps/settings/RobotBody";
 import { RobotActions } from "@/apps/settings/RobotActions";
+import { RoomAnnounce } from "@/apps/settings/RoomAnnounce";
 import { RobotPasswordRow } from "@/apps/settings/RobotPasswordSection";
 import { ShowRobotPassword } from "@/apps/settings/RobotPasswordShown";
 import { RobotWifi } from "@/apps/settings/RobotWifi";
@@ -93,6 +94,7 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
         }
         if (open) return <RobotDetail key={open.id} device={open} tab={tab} role={role} onClose={() => {}} />;
         return (
+          <div className="flex flex-col gap-4 max-sm:pb-(--phone-nav-offset)">
           <Card>
             <CardHeader><CardTitle>{i18n._({ id: "Robots", message: "Robots" })}</CardTitle><CardAction><Button size="lg" onClick={() => setParams((p) => { const n = new URLSearchParams(p); n.set("addRobot", "1"); return n; })}>{i18n._({ id: "Add a robot", message: "Add a robot" })}</Button></CardAction></CardHeader>
             <CardContent>{robots.length === 0 ? <EmptyState icon="inbox" text={i18n._({ id: "No robots yet.", message: "No robots yet." })} /> : (
@@ -110,6 +112,8 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
               </ItemGroup>
             )}</CardContent>
           </Card>
+          <RoomAnnounce robots={robots} />
+          </div>
         );
       }}
     </AsyncState>

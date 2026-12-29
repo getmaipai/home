@@ -24,6 +24,7 @@ import {
   shareList,
 } from "@/lib/lists";
 import { List } from "@maipai/spec/gen/ts/list.js";
+import { AISLES } from "@/lib/listAisles";
 import { parseQuickAddReminder } from "@/lib/reminderParsing";
 import { refusalBody } from "@/lib/result";
 
@@ -235,7 +236,7 @@ const editItemRoute = createRoute({
     body: {
       content: {
         "application/json": {
-          schema: z.object({ text: z.string().min(1).max(500).optional(), done: z.boolean().optional(), due_at: z.string().nullable().optional() }),
+          schema: z.object({ text: z.string().min(1).max(500).optional(), done: z.boolean().optional(), due_at: z.string().nullable().optional(), aisle: z.enum(AISLES).optional() }),
         },
       },
     },

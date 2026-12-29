@@ -42,6 +42,9 @@ export function alarmFoldFor(tool: string, action: unknown): string | null {
 /** The private prefix of a reminder for another household member (the `for` argument), followed by JSON. */
 export const REMIND_FOR_PREFIX = "reminder:for:";
 
+/** The private prefix of a new reminder that keeps coming back until done (the `until_done` argument). */
+export const REMIND_UNTIL_DONE_PREFIX = "reminder:until_done:";
+
 /** A new reminder with a `for` name on it. Any other action ignores `for`. */
 export function isRemindForOther(args: Record<string, unknown> | undefined): boolean {
   const action = args?.action;
@@ -171,6 +174,8 @@ export interface ReminderPayload {
   task?: string;
   /** Edit: the new time, in the person's words. */
   when?: string;
+  /** Edit: keep coming back until it is done (the `until_done` argument). */
+  untilDone?: boolean;
 }
 
 /** The op text after the private prefix: the plain words when only a name is given, else a JSON object. */
@@ -179,8 +184,9 @@ export function reminderPayloadText(inputs: Record<string, unknown>): string {
   const minutes = typeof inputs.minutes === "number" && Number.isFinite(inputs.minutes) ? Math.round(inputs.minutes) : undefined;
   const task = typeof inputs.task === "string" && inputs.task.trim() ? inputs.task.trim() : undefined;
   const when = typeof inputs.when === "string" && inputs.when.trim() ? inputs.when.trim() : undefined;
-  if (minutes === undefined && task === undefined && when === undefined) return words;
-  const payload: ReminderPayload = { reminder: words, ...(minutes !== undefined ? { minutes } : {}), ...(task ? { task } : {}), ...(when ? { when } : {}) };
+  const untilDone = inputs.until_done === true;
+  if (minutes === undefined && task === undefined && when === undefined && !untilDone) return words;
+  const payload: ReminderPayload = { reminder: words, ...(minutes !== undefined ? { minutes } : {}), ...(task ? { task } : {}), ...(when ? { when } : {}), ...(untilDone ? { untilDone } : {}) };
   return JSON.stringify(payload);
 }
 
@@ -195,6 +201,7 @@ export function parseReminderPayload(rest: string): ReminderPayload {
           ...(typeof parsed.minutes === "number" ? { minutes: parsed.minutes } : {}),
           ...(typeof parsed.task === "string" ? { task: parsed.task } : {}),
           ...(typeof parsed.when === "string" ? { when: parsed.when } : {}),
+          ...(parsed.untilDone === true ? { untilDone: true } : {}),
         };
       }
     } catch {

@@ -1,12 +1,12 @@
 // INSTALL-SPLIT-01: the setup wizard installs the MaiPai Stack on "this computer" and never on "another computer".
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { fstatSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dataDir } from "@/lib/paths";
+import { classDir, dataDir } from "@/lib/paths";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import { getInstallStatus, resetInstallStatusCache } from "@/lib/installStatus";
-import { __setEngineInstallRunnerForTests, engineInstallStatus, startEngineInstall } from "@/lib/stackInstall";
+import { __runDirectForTests, __setEngineInstallRunnerForTests, engineInstallStatus, startEngineInstall } from "@/lib/stackInstall";
 import { beginInstall } from "@/lib/installActions";
 import { replaceSetupStep } from "@/lib/setupState";
 import { TestClient } from "./client";
@@ -177,5 +177,20 @@ describe("POST /api/setup/engine-install", () => {
   test("is closed once Home has an owner", async () => {
     await owner();
     expect((await new TestClient().post("/api/setup/engine-install", {})).status).toBe(409);
+  });
+});
+
+describe("running the install step directly", () => {
+  test("does not keep the log file open after the script is started", () => {
+    const root = mkdtempSync(join(tmpdir(), "install-fd-"));
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(join(root, "scripts", "install.sh"), "#!/bin/bash\n");
+    __runDirectForTests(root);
+    const log = statSync(join(classDir("logs"), "stack-install.log"));
+    const held = Array.from({ length: 1024 }, (_, fd) => fd).filter((fd) => {
+      try { const s = fstatSync(fd); return s.ino === log.ino && s.dev === log.dev; } catch { return false; }
+    });
+    rmSync(root, { recursive: true, force: true });
+    expect(held).toEqual([]);
   });
 });

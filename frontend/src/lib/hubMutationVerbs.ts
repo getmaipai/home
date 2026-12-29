@@ -77,6 +77,7 @@ const COULD_NOT: Record<string, () => string> = {
   "delete the reminder": () => i18n._({ id: "Could not delete the reminder.", message: "Could not delete the reminder." }),
   "run the schedule": () => i18n._({ id: "Could not run the schedule.", message: "Could not run the schedule." }),
   "check the price watch": () => i18n._({ id: "Could not check the price watch.", message: "Could not check the price watch." }),
+  "change when the boxes start again": () => i18n._({ id: "Could not change when the boxes start again.", message: "Could not change when the boxes start again." }),
 };
 
 export const HUB_MUTATION_VERBS: readonly string[] = Object.keys(COULD_NOT);

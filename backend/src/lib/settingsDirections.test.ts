@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import areas from "@maipai/spec/settings/areas.json";
+import { getSettingsAreas } from "./settingsAreas";
 
 const root = join(import.meta.dir, "../../..");
 // These point at the phone's, browser's or computer's own Settings app, not Home's.
@@ -10,7 +10,8 @@ const OTHER_SETTINGS_APPS = /Settings > (General|Security|Websites|Sound|Privacy
 const OTHER_APP_FILES = /(micGate\.tsx|micPermission\.ts)$/;
 
 type Section = { label: string; pages?: Array<{ label: string }> };
-const sections: Section[] = (areas as unknown as { areas: Array<{ sections: Section[] }> }).areas.flatMap((area) => area.sections);
+// The menu as Home serves it: the spec file plus the pages Home adds at run time.
+const sections: Section[] = (getSettingsAreas() as unknown as { areas: Array<{ sections: Section[] }> }).areas.flatMap((area) => area.sections);
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -535,7 +535,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
   { id: "task.finished", link: "/chat", level: "passive", audience: "person", template: "A task you scheduled has run.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // LIST-CHECKOFF-01: fixed words and the list's title only; never the item or who did it.
-  { id: "list.checked_off", link: "/lists", level: "passive", audience: "person", template: "Someone checked off an item on {list}.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "list.checked_off", link: "/reminders", level: "passive", audience: "person", template: "Someone checked off an item on {list}.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // PRICEWATCH-01: the two things a price watch tells its owner.
   { id: "task.failed", link: "/scheduled", level: "passive", audience: "person", template: "A scheduled task did not run. Open Scheduled to check it.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.triggered", link: "/scheduled", level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
@@ -563,7 +563,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // toggle key for this id is a settings-registry change; declaring it configurable here is what lets that key attach
   // when it lands). `{mailbox}` is the account's own label - the one thing this line may name; the provider's error
   // text stays out of it (rule 6a).
-  { id: "proactive.check_failed", link: "/settings/account/profile", level: "time_sensitive", audience: "person", template: "Home could not check {mailbox}. Open Settings, Account, Connected accounts, and sign in to it again.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "proactive.check_failed", link: "/settings/account/connected-accounts", level: "time_sensitive", audience: "person", template: "Home could not check {mailbox}. Open Settings, Account, Connected accounts, and sign in to it again.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // TIER-LEASE-04 (docs/design/tier-lease-2026-11-22.md sections 5 and 6, S6): the one away-notification of the shared tier lease: the holder was released for a waiting job while on
   // another page. Kinds only, no person, title or id (rule 6a); the notice line (backend/src/lib/tierLeaseCopy.ts) says the same words when they are back on the page.
   { id: "tier_lease.released", link: null, noLinkReason: "The same words show on the page the person is on when they return; there is no separate screen for a released lease.", level: "passive", audience: "person", template: "Max was released so a waiting job could run. It switches back when you type.", configurable: true, defaultChannels: ["in_app"], toast: true },

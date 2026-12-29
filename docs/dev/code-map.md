@@ -188,7 +188,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/liveVoiceSession.tsx` | WAKE_SESSION_IDLE_CLOSE_MS, BARGE_IN_ARM_DELAY_MS, DUPLEX_PAUSE_AFTER_MS, DUPLEX_FALSE_INTERRUPTION_MS, DUPLEX_CONFIRM_MS, REACTION_MIN_WORDS |
 | `frontend/src/apps/chat/pictureAdultMark.tsx` | usePictureAdultMark |
 | `frontend/src/apps/chat/replyLanguage.tsx` | REPLY_LANGUAGE_CHOICES, replyLanguageLabel, rememberReplyLanguage, recallReplyLanguage, ReplyLanguageContext, useReplyLanguageState |
-| `frontend/src/apps/chat/threadJumpBand.tsx` | JUMP_BAND_OFFSET, useJumpBand |
+| `frontend/src/apps/chat/threadJumpBand.tsx` | JUMP_BAND_OFFSET, useJumpOffset, useJumpBand |
 | `frontend/src/apps/chat/useNewHero.tsx` | useNewHero |
 | `frontend/src/apps/chat/videoAdultMark.tsx` | useVideoAdultMark |
 | `frontend/src/apps/chat/voiceSessionContext.tsx` | VoiceSessionProvider, useVoiceSession |
@@ -243,6 +243,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/notes/NoteHistory.tsx` | NoteHistory |
 | `frontend/src/apps/notes/NoteSuggestions.tsx` | NoteSuggestions |
 | `frontend/src/apps/notes/NotesPage.tsx` | NotesPage |
+| `frontend/src/apps/people/CareCards.tsx` | CareCards |
 | `frontend/src/apps/people/FaceEnrollmentBody.tsx` | canViewFaceEnrollment, FaceEnrollmentBody |
 | `frontend/src/apps/people/FaceEnrollmentPage.tsx` | FaceEnrollmentPage |
 | `frontend/src/apps/people/NewPersonForm.tsx` | NewPersonForm |
@@ -337,6 +338,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotStatusHistory.tsx` | powerLine, positionLine, RobotStatusHistory |
 | `frontend/src/apps/settings/RobotToldToday.tsx` | toldLine, RobotToldToday |
 | `frontend/src/apps/settings/RobotWifi.tsx` | RobotWifi |
+| `frontend/src/apps/settings/RoomAnnounce.tsx` | announceRooms, RoomAnnounce |
 | `frontend/src/apps/settings/RoutingStatsSection.tsx` | RoutingStatsSection |
 | `frontend/src/apps/settings/SafetyChangesSection.tsx` | SafetyChangesSection |
 | `frontend/src/apps/settings/ServiceConnections.tsx` | ServiceConnections |
@@ -689,7 +691,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, SEARCH_ROWS_MAX, mailAllowed |
 | `backend/src/lib/accounts/mailTrigger.ts` | TRIGGER_POLL_MS, TRIGGER_RUNS_PER_HOUR, isPollDue, readFromAddress, pollMailTrigger, imapHeaderSource |
 | `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, UNSUBSCRIBE_MAIL_BODY, readMailto, applyUnsubscribePlan, defaultPostOneClick |
-| `backend/src/lib/accounts/morningNote.ts` | morningNoteChecks |
+| `backend/src/lib/accounts/morningNote.ts` | notePrompt, morningNoteChecks |
 | `backend/src/lib/accounts/muteFromAlert.ts` | muteSenderFromAlert, muteThreadFromAlert |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
 | `backend/src/lib/accounts/oauthRoutes.ts` | googleScopes, microsoftScopes, oauthMessage, oauthRoutes |
@@ -726,7 +728,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/agentRun/summary.ts` | SUMMARY_LEAD_LINE, summaryFromOutcomes |
 | `backend/src/lib/aiCopy.ts` | aiCopy |
 | `backend/src/lib/alarmActions.ts` | ALARM_ACTION_NAMES, resolveAlarm, runAlarmAction |
-| `backend/src/lib/alarmCalls.ts` | alarmFoldFor, REMIND_FOR_PREFIX, isRemindForOther, isAlarmActionCall, isListAction, LIST_CALL_PREFIX |
+| `backend/src/lib/alarmCalls.ts` | alarmFoldFor, REMIND_FOR_PREFIX, REMIND_UNTIL_DONE_PREFIX, isRemindForOther, isAlarmActionCall, isListAction |
 | `backend/src/lib/alarmChat.ts` | daysPhrase, clockText, whenText, jobLabel, handleAlarmChat |
 | `backend/src/lib/alarms.ts` | syncAlarmJob, listAlarms, createAlarm, updateAlarm, skipNext, deleteAlarm |
 | `backend/src/lib/allowance.ts` | dailyMinutesAllowed |
@@ -809,6 +811,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/cardAnswerState.ts` | cardAnswerState |
 | `backend/src/lib/cardEdit.ts` | mergeCardEdit |
 | `backend/src/lib/cardEditableFields.ts` | cardEditableFields |
+| `backend/src/lib/careCards.ts` | CareCardInput, listCareSubjects, saveCareCard, deleteCardsOfEntities, removeCareCard |
 | `backend/src/lib/careNotices.ts` | CARE_REFRESH_MS, CARE_TICK_MS, POSTURE_LOOK_MS, createPostureWatch, startCareNotices |
 | `backend/src/lib/cast.ts` | MAX_CAST, REAL_REFUSED_LINE, listCast, TEMPORARY_CAST_LINE, resolveCast, castRefsOf |
 | `backend/src/lib/castLook.ts` | MAX_LOOK_SOURCES, LOOK_MINOR_LINE, LOOK_OWNER_LINE, LOOK_NO_PHOTOS_LINE, LOOK_FAILED_LINE, __setLookSheetMakerForTests |
@@ -1369,6 +1372,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/linkedCompanionsMigration.ts` | recordLastMigration, readLastMigration, migrateForksToLinks |
 | `backend/src/lib/listActionNames.ts` | LIST_ACTIONS |
 | `backend/src/lib/listActions.ts` | PARENT_CAN_DO_THAT, runListAction |
+| `backend/src/lib/listAisles.ts` | AISLES, __setAisleCompleterForTests, sortAisles, queueAisleSort |
 | `backend/src/lib/listContext.ts` | lastListContextFor |
 | `backend/src/lib/listResolver.ts` | similarity, fuzzy, visibleListById, resolveList, resolveItems, isListPronoun |
 | `backend/src/lib/lists.ts` | canSeeList, listLists, getList, shareList, createList, findOrCreateStandingList |
@@ -1412,8 +1416,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/mcp/schemaSanitiser.ts` | sanitiseSchema |
 | `backend/src/lib/mdns.ts` | mdnsHostLabel, advertiseMdns, stopMdnsAdvertisement, isMdnsAdvertising |
 | `backend/src/lib/mealie/ids.ts` | MEALIE_TOOL_ID |
-| `backend/src/lib/mealie/mealie.ts` | fetchMealie |
-| `backend/src/lib/mealie/tool.ts` | MEALIE_ACTIONS, visibleMealieInstances, mealieAllowed, mealieToolSpec, runMealieTool |
+| `backend/src/lib/mealie/mealie.ts` | fetchMealieIngredients, fetchMealie |
+| `backend/src/lib/mealie/tool.ts` | MEALIE_ACTIONS, MEALIE_ITEMS_MAX, visibleMealieInstances, mealieAllowed, mealieToolSpec, planMealieShopping |
 | `backend/src/lib/media/access.ts` | isMediaAdmin, discoveryAllowed, allowlistMode, noDiscovery, sourceVisibleTo, liveSourceById |
 | `backend/src/lib/media/albumCoverStore.ts` | ALBUM_ART_KEY, COVER_PATH_PREFIX, COVER_TYPES, albumArtEnabled, coverDir, albumCoverFile |
 | `backend/src/lib/media/albumCovers.ts` | coverArtArchiveFetch, runAlbumCoverPass, kickAlbumCovers |
@@ -2121,7 +2125,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stackEngine.ts` | getStackUrl, assertStackUrlConfigAllowed, checkStackUrlAtBoot, isRemoteStackSelected, engineComputerAwayFromHome, isStackConfigured |
 | `backend/src/lib/stackGeneral.ts` | readStackGeneral |
 | `backend/src/lib/stackHealthSync.ts` | readStackMemoryLedger, syncStackHealthIssues, syncHostGuardIssue |
-| `backend/src/lib/stackInstall.ts` | NO_ENGINE_INSTALL, __setEngineInstallRunnerForTests, engineInstallStatus, startEngineInstall |
+| `backend/src/lib/stackInstall.ts` | NO_ENGINE_INSTALL, __runDirectForTests, __setEngineInstallRunnerForTests, engineInstallStatus, startEngineInstall |
 | `backend/src/lib/stackLookSheet.ts` | stackLookSheetEnabled, LOOK_SHEET_BLOCKED_LINE, STACK_SHEET_MAX_REFERENCES, SHEET_RETRIES, __setStackLookToolsForTests, useStackLookSheet |
 | `backend/src/lib/stackRequirement.ts` | STACK_REQUIREMENT_ISSUE, syncStackRequirementIssue |
 | `backend/src/lib/stackRestart.ts` | STACK_BACK_MAX_MS, isStackRestart, waitForStackBack |

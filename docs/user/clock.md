@@ -43,4 +43,4 @@ Open the **Stopwatch** tab and press **Start**. Press **Lap** to mark a lap. Pre
 
 ## Alarm settings
 
-Your alarm choices are also in **Settings**, then **Clock**.
+Your alarm choices are also in **Settings**, then **Notifications**, then **Alarms and reminders**.

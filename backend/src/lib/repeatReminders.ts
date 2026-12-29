@@ -11,8 +11,8 @@ import { nextOccurrence, type JobRow } from "@/lib/scheduler";
 import { recordOf, type TaskRow } from "@/lib/schedules/store";
 
 export type RepeatRule = { time: string; days: number[]; zone: string };
-/** `nag` is set on a reminder that is coming back until done: how many times are left. */
-type ReminderInputs = { task?: string; taskId?: string; nag?: { left: number }; from?: string };
+/** `untilDone` is a reminder asked to keep coming back, whatever the person's switch says; `nag` is set once it is coming back. */
+type ReminderInputs = { task?: string; taskId?: string; nag?: { left: number }; from?: string; untilDone?: boolean };
 
 export const reminderInputsOf = (job: Pick<JobRow, "inputs">): ReminderInputs => {
   try { return JSON.parse(job.inputs) as ReminderInputs; } catch { return {}; }
@@ -25,18 +25,18 @@ const pendingOf = (taskId: string): JobRow[] => db.select().from(scheduledJobs)
   .where(and(eq(scheduledJobs.job, "reminders.fire"), eq(scheduledJobs.status, "pending")))
   .all().filter((job) => reminderInputsOf(job).taskId === taskId);
 
-function insertOccurrence(row: TaskRow, at: Date): string {
+function insertOccurrence(row: TaskRow, at: Date, untilDone?: boolean): string {
   const id = newJobId();
   const task = (JSON.parse(row.what) as { text?: string }).text ?? "";
   db.insert(scheduledJobs).values({
-    id, kind: "core", packageId: "core", job: "reminders.fire", personId: row.person, inputs: JSON.stringify({ task, taskId: row.id }),
+    id, kind: "core", packageId: "core", job: "reminders.fire", personId: row.person, inputs: JSON.stringify({ task, taskId: row.id, ...(untilDone ? { untilDone } : {}) }),
     when: at.toISOString(), recurring: false, nextRunAt: at.toISOString(), status: "pending", createdAt: new Date().toISOString(),
   }).run();
   return id;
 }
 
 /** Saves the record and its first occurrence. Null when the record does not pass the spec or nothing would ever fire. */
-export function createRepeatingReminder(personId: string, task: string, rule: RepeatRule, now: Date = new Date()): { jobId: string; at: Date } | null {
+export function createRepeatingReminder(personId: string, task: string, rule: RepeatRule, now: Date = new Date(), untilDone?: boolean): { jobId: string; at: Date } | null {
   const at = nextOccurrence({ ...rule, after: now });
   if (!at) return null;
   const stamp = now.toISOString();
@@ -49,17 +49,17 @@ export function createRepeatingReminder(personId: string, task: string, rule: Re
   const parsed = ScheduledTask.safeParse(recordOf(row));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return null;
   db.insert(scheduledTasks).values(row).run();
-  return { jobId: insertOccurrence(row, at), at };
+  return { jobId: insertOccurrence(row, at, untilDone), at };
 }
 
 /** Queues the occurrence after `after`, unless one is already waiting. Does nothing for a deleted series. */
-export function queueNextReminder(taskId: string, after: Date): void {
+export function queueNextReminder(taskId: string, after: Date, untilDone?: boolean): void {
   const row = live(taskId);
   if (!row || row.time === null || row.days === null || row.zone === null) return;
   // A job that is nagging about an occurrence already fired is not the next one.
   if (pendingOf(taskId).some((job) => !reminderInputsOf(job).nag)) return;
   const at = nextOccurrence({ time: row.time, days: JSON.parse(row.days) as number[], zone: row.zone, after });
-  if (at) insertOccurrence(row, at);
+  if (at) insertOccurrence(row, at, untilDone);
 }
 
 /** Deleting the reminder ends the series: the record is tombstoned and no occurrence stays waiting. */
@@ -83,6 +83,15 @@ export function updateReminderSeries(taskId: string, patch: { task?: string; tim
     ...(patch.task ? { what: JSON.stringify({ targets: [], text: patch.task.slice(0, 200) }) } : {}),
     updatedAt: now.toISOString(), hlc: nextHlc(),
   }).where(eq(scheduledTasks.id, taskId)).run();
+}
+
+/** REMIND-NAG-03: turns "until it is done" on or off for a waiting reminder, and for every waiting occurrence of its series. */
+export function setUntilDone(job: JobRow, on: boolean): void {
+  const taskId = reminderInputsOf(job).taskId;
+  for (const row of taskId ? pendingOf(taskId) : [job]) {
+    const { untilDone: _old, ...rest } = reminderInputsOf(row);
+    db.update(scheduledJobs).set({ inputs: JSON.stringify(on ? { ...rest, untilDone: true } : rest) }).where(eq(scheduledJobs.id, row.id)).run();
+  }
 }
 
 export const NAG_TIMES = 12;

@@ -40,7 +40,7 @@ export type CameraAlertPreview = { result: number; send: boolean; reason: string
 export type TrackerKind = "text" | "number" | "check" | "date" | "person";
 export type TrackerColumnView = { id: string; name: string; kind: TrackerKind };
 export type TrackerCells = Record<string, string | number | boolean>;
-export type TrackerView = { id: string; scope: "household" | "person"; owner_person_id: string; title: string; columns: TrackerColumnView[]; row_count: number; can_edit: boolean; can_check: boolean; provenance: string; created_at: string; updated_at: string };
+export type TrackerView = { id: string; scope: "household" | "person"; owner_person_id: string; title: string; columns: TrackerColumnView[]; row_count: number; repeat?: "daily" | "weekly" | null; can_edit: boolean; can_check: boolean; provenance: string; created_at: string; updated_at: string };
 export type TrackerRowView = { id: string; position: number; cells: TrackerCells; created_at: string; updated_at: string };
 export type TrackerDetail = TrackerView & { rows: TrackerRowView[] };
 /** Who ticked a check, and when (the spec's TrackerTick plus the person's display name). Newest first from the hub. */
@@ -1507,6 +1507,7 @@ export const api = {
   trackerTicks: (id: string) => request<TrackerTickView[]>(`/api/trackers/${encodeURIComponent(id)}/ticks`),
   createTracker: (body: TrackerCreateBody) => request<TrackerView>("/api/trackers", { method: "POST", body: JSON.stringify(body) }),
   renameTracker: (id: string, title: string) => request<TrackerView>(`/api/trackers/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ title }) }),
+  setTrackerRepeat: (id: string, repeat: "daily" | "weekly" | null) => request<TrackerView>(`/api/trackers/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ repeat }) }),
   deleteTracker: (id: string) => request<{ id: string }>(`/api/trackers/${encodeURIComponent(id)}`, { method: "DELETE" }),
   addTrackerRow: (id: string, cells: Record<string, string | number | boolean | null> = {}) => request<TrackerRowView>(`/api/trackers/${encodeURIComponent(id)}/rows`, { method: "POST", body: JSON.stringify({ cells }) }),
   setTrackerCells: (id: string, rowId: string, cells: Record<string, string | number | boolean | null>) => request<TrackerRowView>(`/api/trackers/${encodeURIComponent(id)}/rows/${encodeURIComponent(rowId)}`, { method: "PATCH", body: JSON.stringify({ cells }) }),
@@ -1532,6 +1533,7 @@ export const api = {
   shareList: (listId: string, people: string[]) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/shared-with`, { method: "PUT", body: JSON.stringify({ people }) }),
   deleteList: (listId: string) => request<{ id: string }>(`/api/lists/${encodeURIComponent(listId)}`, { method: "DELETE" }),
   editListItem: (listId: string, itemId: string, done: boolean) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ done }) }),
+  setListItemAisle: (listId: string, itemId: string, aisle: NonNullable<ListRecord["items"][number]["aisle"]>) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ aisle }) }),
   clearDoneListItems: (listId: string) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/clear-done`, { method: "POST" }),
   companionAvatar: (companionId?: string) => request<CompanionAvatarView>(`/api/companions/avatar${companionId ? `?companion=${encodeURIComponent(companionId)}` : ""}`),
   mediaBudget: () => request<MediaBudgetResponse>("/api/media/budget"),

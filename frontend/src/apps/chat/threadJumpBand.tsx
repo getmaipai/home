@@ -8,18 +8,37 @@ export const JUMP_BAND_OFFSET = -56;
 
 const PILL = '[data-slot="aui_jump-to-latest"]';
 
-function pillShowing(): boolean {
-  return Array.from(document.querySelectorAll<HTMLElement>(PILL)).some((pill) => !pill.hidden);
+type Place = "hidden" | "row" | "above";
+const ROW = 44;
+
+/** A queue tall enough to scroll (approval cards on a phone) has no room for the pill's row: whatever row it got would cover a card. */
+function place(): Place {
+  const pill = Array.from(document.querySelectorAll<HTMLElement>(PILL)).find((p) => !p.hidden);
+  if (!pill) return "hidden";
+  const queue = (pill.closest(".aui-thread-viewport-footer") ?? document).querySelector<HTMLElement>('[data-slot="aui_composer-queue"]');
+  if (!queue) return "row";
+  const max = parseFloat(getComputedStyle(queue).maxHeight);
+  // Measured as if the row were there, so drawing or dropping it never flips the answer.
+  const content = queue.scrollHeight - (queue.querySelector('[data-slot="thread-jump-band"]') ? ROW : 0);
+  // A max-height given in dvh computes to pixels in a browser; anything unreadable keeps the row.
+  return content + ROW > max ? "above" : "row";
 }
 
 function subscribe(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
-  observer.observe(document.body, { attributes: true, attributeFilter: ["hidden"], subtree: true });
-  return () => observer.disconnect();
+  observer.observe(document.body, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true });
+  window.addEventListener("resize", onChange);
+  return () => { observer.disconnect(); window.removeEventListener("resize", onChange); };
 }
 
-/** The reserved row for the Jump to latest pill, to be drawn first in a footer queue slot; null (and so no space) while the pill is hidden. */
+const usePlace = (): Place => useSyncExternalStore(subscribe, place, () => "hidden" as const);
+
+/** The pill's offset: inside the reserved row, or (0) its own place above the footer when the queue scrolls. */
+export function useJumpOffset(): number {
+  return usePlace() === "above" ? 0 : JUMP_BAND_OFFSET;
+}
+
+/** The reserved row for the Jump to latest pill, to be drawn first in a footer queue slot; null (and so no space) while the pill is hidden or the queue scrolls. */
 export function useJumpBand(): ReactNode {
-  const showing = useSyncExternalStore(subscribe, pillShowing, () => false);
-  return showing ? <div data-slot="thread-jump-band" aria-hidden="true" className="h-11 shrink-0" /> : null;
+  return usePlace() === "row" ? <div data-slot="thread-jump-band" aria-hidden="true" className="h-11 shrink-0" /> : null;
 }

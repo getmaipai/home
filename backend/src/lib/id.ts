@@ -405,3 +405,8 @@ export function newCodingWorktreeId(): string {
 export function newCodingCheckpointId(): string {
   return `cp-${randomSuffix(10)}`;
 }
+
+/** Matches spec/schemas/care-card.schema.json's `^card-[a-z0-9]{6,}$`. */
+export function newCareCardId(): string {
+  return `card-${randomSuffix(10)}`;
+}

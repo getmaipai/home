@@ -18,7 +18,7 @@ describe("Clock settings card", () => {
       { key: "alarms.volume", scope: "person", selector: "select", range: { options: ["low", "medium", "high"] }, default: "high", label: "Alarm volume", level: "basic", lives_in: "person.clock", honoured_by: ["home"], secret: false },
       { key: "alarms.snooze_minutes", scope: "person", selector: "select", range: { options: ["5", "10", "15", "30", "60"] }, default: "10", label: "Snooze duration", level: "basic", lives_in: "person.clock", honoured_by: ["home"], secret: false },
     ] });
-    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/clock"]}><Routes><Route element={<FullLayout />}><Route path="settings/:section?" element={<SettingsAreaPage person={makePerson("adult")} onPersonChange={() => {}} />} /></Route></Routes></MemoryRouter>);
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/settings/clock"]}><Routes><Route element={<FullLayout />}><Route path="settings/:section?/:detailId?" element={<SettingsAreaPage person={makePerson("adult")} onPersonChange={() => {}} />} /></Route></Routes></MemoryRouter>);
     await waitFor(() => expect(view.getByText("Alarm sound")).toBeTruthy());
     expect(view.getByText("Alarm volume")).toBeTruthy();
     expect(view.getByText("Snooze duration")).toBeTruthy();

@@ -108,17 +108,34 @@ function localRuleSamples(account: LinkedAccountWire, rule: MailRule): MessageFa
     } finally { index.close(); }
   } catch { return []; }
 }
+/** Models often omit a rule's name, so what it matches names it. The card and the yes must build the same one. */
+function ruleName(args: { name?: string; from?: string; to?: string; subject?: string; listId?: string }): string {
+  if (args.name?.trim()) return args.name;
+  const match = args.from || args.to || args.subject || args.listId;
+  return match ? `Mail rule for ${match}`.slice(0, 80) : "";
+}
+/** The rule in the person's words: what it matches, then what it does. */
+function ruleSentence(rule: MailRule): string {
+  const { from, to, subject, listId } = rule.when;
+  const { moveTo, label, archive } = rule.then;
+  const when = [from && `the sender contains "${from}"`, to && `it is addressed to "${to}"`, subject && `the subject contains "${subject}"`, listId && `it comes from the list "${listId}"`].filter(Boolean).join(" and ");
+  const then = [moveTo && `move it to "${moveTo}"`, label && `label it "${label}"`, archive && "archive it"].filter(Boolean).join(" and ");
+  return `When ${when}, Home will ${then}.`;
+}
+const NO_RULE = "Tell me which mail the rule is for (a sender or a subject) and what to do with it: archive, move or label.";
 export function mailListsApprovalPrompt(actor: { id: string }, args: Record<string, unknown>, callId = "mail_lists", record = true, conversationId = ""): { prompt: string; valid: boolean; hash?: string } {
   const parsed = Args.safeParse(args);
   if (parsed.success && parsed.data.action === "rule_add") {
     const account = listAccounts(actor.id).find((x) => x.person_id === actor.id && x.status === "active" && x.verbs.includes("mail_read"));
-    if (!account || !parsed.data.name) return { prompt: "A connected mail account and a complete rule proposal are needed.", valid: false };
-    const rule = proposedRule({ id: "preview", name: parsed.data.name, when: { from: parsed.data.from, to: parsed.data.to, subject: parsed.data.subject, listId: parsed.data.listId }, then: { moveTo: parsed.data.moveTo, label: parsed.data.label, archive: parsed.data.archive } });
+    if (!account) return { prompt: "Connect a mail account in Settings first, then ask me for the rule again.", valid: false };
+    let rule: MailRule; try { rule = proposedRule({ id: "preview", name: ruleName(parsed.data), when: { from: parsed.data.from, to: parsed.data.to, subject: parsed.data.subject, listId: parsed.data.listId }, then: { moveTo: parsed.data.moveTo, label: parsed.data.label, archive: parsed.data.archive } }); } catch { return { prompt: NO_RULE, valid: false }; }
     const hash = sendArgsHash({ account: account.id, to: [JSON.stringify(rule)], subject: "rule_add", body: "local mail rule" });
     if (record) { parkSend(hash); approvalHashes.set(approvalKey(actor.id, args, conversationId), hash); }
     const samples = localRuleSamples(account, rule).slice(0, 5);
     const hasWrite = account.verbs.includes("mail_send");
-    return { valid: true, hash, prompt: `Approve this Home-local rule for new messages on ${account.account}?\nWhen: ${JSON.stringify(rule.when)}\nThen: ${JSON.stringify(rule.then)}\nMatching messages from the local mail copy (up to 5):${samples.length ? `\n${samples.map((m) => `• ${m.from} — ${m.subject}`).join("\n")}` : "\nNone found."}${hasWrite ? "" : "\nThis account has no mail_send permission, so no rule actions will run."}\nNothing runs until you approve.` };
+    const note = hasWrite ? "" : "This account is not allowed to change mail, so the rule will not do anything.\n\n";
+    const matches = samples.length ? `Mail it matches now (up to 5):\n\n${samples.map((m) => `- ${m.from}: ${m.subject}`).join("\n")}` : "No mail matches it yet.";
+    return { valid: true, hash, prompt: `Approve this rule for new mail on ${account.account}?\n\n${ruleSentence(rule)}\n\n${matches}\n\n${note}Nothing runs until you approve.` };
   }
   if (!parsed.success || parsed.data.action !== "unsubscribe") return { prompt: "Request mailing list unsubscribes?", valid: false };
   const account = (listAccounts(actor.id).find((x) => x.person_id === actor.id && x.status === "active" && x.verbs.includes("mail_read")) ?? null);
@@ -166,12 +183,12 @@ export async function runMailListsTool(input: { actor: { id: string; role: strin
     const store = (deps.ruleStore ?? openLocalRuleStore)(actor.id, account.id);
     if (parsed.data.action === "rules_list") { const rules = store.rules(); const firings = store.log(); emit("do", rules.length); return done([rules.length ? rules.map((r) => `${r.id}: ${r.name} (${r.status ?? "approved"})`).join("\n") : "No mail rules are saved.", firings.length ? `Recent firings:\n${firings.map((f) => `${f.id}: ${f.ruleId} (${f.undone ? "undone" : "applied"})`).join("\n")}` : "No rule firings are recorded."].join("\n")); }
     if (parsed.data.action === "rule_add") {
-      let rule: MailRule; try { rule = proposedRule({ id: "preview", name: parsed.data.name ?? "", when: { from: parsed.data.from, to: parsed.data.to, subject: parsed.data.subject, listId: parsed.data.listId }, then: { moveTo: parsed.data.moveTo, label: parsed.data.label, archive: parsed.data.archive } }); } catch { emit("never"); return fail("A rule needs a name, a match, and a label, move, or archive action.", "bad_arguments"); }
+      let rule: MailRule; try { rule = proposedRule({ id: "preview", name: ruleName(parsed.data), when: { from: parsed.data.from, to: parsed.data.to, subject: parsed.data.subject, listId: parsed.data.listId }, then: { moveTo: parsed.data.moveTo, label: parsed.data.label, archive: parsed.data.archive } }); } catch { emit("never"); return fail(NO_RULE, "bad_arguments"); }
       const expectedHash = sendArgsHash({ account: account.id, to: [JSON.stringify(rule)], subject: "rule_add", body: "local mail rule" });
-      if (input.approved !== true || approvalHashes.get(approvalKey(actor.id, input.args as Record<string, unknown>, chatOf(input.run))) !== expectedHash) { emit("ask"); const preview = mailListsApprovalPrompt(actor, { ...parsed.data, id: "preview" }, callId, true, chatOf(input.run)); const prompt = preview.valid ? preview : { prompt: `Approve this Home-local rule for new messages on ${account.account}?\nWhen: ${JSON.stringify(rule.when)}\nThen: ${JSON.stringify(rule.then)}\nNothing runs until you approve.` }; if (!preview.valid) approvalHashes.set(approvalKey(actor.id, input.args as Record<string, unknown>, chatOf(input.run)), expectedHash); return outcomeOf({ callId, packageId: MAIL_LISTS_TOOL_ID, status: "failed", via: "tool_call", args: { action: "rule_add" }, durationMs: 0, errorCode: "confirm_needed", userMessage: prompt.prompt } as Parameters<typeof outcomeOf>[0]); }
+      if (input.approved !== true || approvalHashes.get(approvalKey(actor.id, input.args as Record<string, unknown>, chatOf(input.run))) !== expectedHash) { emit("ask"); const preview = mailListsApprovalPrompt(actor, { ...parsed.data, id: "preview" }, callId, true, chatOf(input.run)); const prompt = preview.valid ? preview : { prompt: `Approve this rule for new mail on ${account.account}?\n\n${ruleSentence(rule)}\n\nNothing runs until you approve.` }; if (!preview.valid) approvalHashes.set(approvalKey(actor.id, input.args as Record<string, unknown>, chatOf(input.run)), expectedHash); return outcomeOf({ callId, packageId: MAIL_LISTS_TOOL_ID, status: "failed", via: "tool_call", args: { action: "rule_add" }, durationMs: 0, errorCode: "confirm_needed", userMessage: prompt.prompt } as Parameters<typeof outcomeOf>[0]); }
       approvalHashes.delete(approvalKey(actor.id, input.args as Record<string, unknown>, chatOf(input.run)));
       if (!account.verbs.includes("mail_send")) { emit("never"); return fail("This account has no mail_send permission, so the rule was not approved and nothing will run.", "permission_missing"); }
-      try { const existing = store.rules().find((saved) => saved.name === rule.name); const id = existing?.id ?? `rule-${crypto.randomUUID()}`; rule = { ...rule, id }; const samples = (deps.ruleSamples ?? localRuleSamples)(account, rule); if (existing) store.replace?.(rule); else createLocalRule(store, rule); const approved = approveLocalRule(store, id, actor.id, actor.id, samples); emit("answered_yes"); return done(`Approved Home-local rule ${approved.rule.name}. It applies to new messages while Home is running and this account stays connected.${samples.length ? ` Sample matches: ${samples.slice(0, 5).map((m) => `${m.from} — ${m.subject}`).join("; ")}` : " No matching messages were in the local mail copy at approval."}`, "rule_add", samples.length); } catch { emit("never"); return fail("The rule could not be saved.", "unavailable"); }
+      try { const existing = store.rules().find((saved) => saved.name === rule.name); const id = existing?.id ?? `rule-${crypto.randomUUID()}`; rule = { ...rule, id }; const samples = (deps.ruleSamples ?? localRuleSamples)(account, rule); if (existing) store.replace?.(rule); else createLocalRule(store, rule); const approved = approveLocalRule(store, id, actor.id, actor.id, samples); emit("answered_yes"); return done(`Saved the rule "${approved.rule.name}". It applies to new mail while Home is running and this account stays connected.${samples.length ? ` Sample matches: ${samples.slice(0, 5).map((m) => `${m.from}: ${m.subject}`).join("; ")}` : " No matching messages were in the local mail copy at approval."}`, "rule_add", samples.length); } catch { emit("never"); return fail("The rule could not be saved.", "unavailable"); }
     }
     if (parsed.data.action === "rule_remove") {
       if (!parsed.data.id || !store.rules().some((r) => r.id === parsed.data.id)) { emit("never"); return fail("That rule was not found in your account.", "not_found"); }

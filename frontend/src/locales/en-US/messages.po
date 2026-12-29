@@ -239,7 +239,7 @@ msgid "{count, plural, one {# change is waiting} other {# changes are waiting}}"
 msgstr "{count, plural, one {# change is waiting} other {# changes are waiting}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:38
+#: src/shell/pages/FamilyPage.tsx:39
 msgid "{count, plural, one {# companion} other {# companions}}"
 msgstr "{count, plural, one {# companion} other {# companions}}"
 
@@ -346,12 +346,12 @@ msgstr "{count, plural, one {# line will be cut.} other {# lines will be cut.}}"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryItems.tsx:160
-#: src/shell/pages/FamilyPage.tsx:35
+#: src/shell/pages/FamilyPage.tsx:36
 msgid "{count, plural, one {# person} other {# people}}"
 msgstr "{count, plural, one {# person} other {# people}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:36
+#: src/shell/pages/FamilyPage.tsx:37
 msgid "{count, plural, one {# pet} other {# pets}}"
 msgstr "{count, plural, one {# pet} other {# pets}}"
 
@@ -371,7 +371,7 @@ msgid "{count, plural, one {# result} other {# results}}"
 msgstr "{count, plural, one {# result} other {# results}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:37
+#: src/shell/pages/FamilyPage.tsx:38
 msgid "{count, plural, one {# robot} other {# robots}}"
 msgstr "{count, plural, one {# robot} other {# robots}}"
 
@@ -462,7 +462,7 @@ msgid "{count, plural, one {Forget # memory? This cannot be undone.} other {Forg
 msgstr "{count, plural, one {Forget # memory? This cannot be undone.} other {Forget # memories? This cannot be undone.}}"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:199
+#: src/apps/reminders/RemindersPage.tsx:207
 msgid "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 msgstr "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 
@@ -609,7 +609,7 @@ msgid "{count} tools allowed"
 msgstr "{count} tools allowed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:279
+#: src/shell/pages/UpdatesPage.tsx:291
 msgid "{count} updates ready"
 msgstr "{count} updates ready"
 
@@ -1126,7 +1126,7 @@ msgid "{name} ({audience} only)"
 msgstr "{name} ({audience} only)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:362
+#: src/shell/pages/UpdatesPage.tsx:374
 msgid "{name} {version} is ready"
 msgstr "{name} {version} is ready"
 
@@ -1156,7 +1156,7 @@ msgid "{name} conversations"
 msgstr "{name} conversations"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:185
+#: src/apps/settings/HouseholdRobotsSection.tsx:189
 msgid "{name} could not be forgotten. Check the connection and try again."
 msgstr "{name} could not be forgotten. Check the connection and try again."
 
@@ -1314,7 +1314,7 @@ msgid "{name} restarted."
 msgstr "{name} restarted."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:101
+#: src/apps/settings/HouseholdRobotsSection.tsx:103
 msgid "{name} settings"
 msgstr "{name} settings"
 
@@ -1449,6 +1449,11 @@ msgid "notification.media_time_up"
 msgstr "{name}'s daily screen time ran out. You can add more minutes for today."
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:95
+msgid "{name}'s emergency card"
+msgstr "{name}'s emergency card"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/NotesFoldersSection.tsx:14
 msgid "{name}'s notes"
 msgstr "{name}'s notes"
@@ -1495,7 +1500,7 @@ msgid "{names}. "
 msgstr "{names}. "
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:287
+#: src/shell/pages/UpdatesPage.tsx:299
 msgid "{ok} of {total} updated. {failed} did not work."
 msgstr "{ok} of {total} updated. {failed} did not work."
 
@@ -1597,6 +1602,16 @@ msgid "{result} hop {id}. To fix: {fix}"
 msgstr "{result} hop {id}. To fix: {fix}"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:115
+msgid "{role} name"
+msgstr "{role} name"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:116
+msgid "{role} phone"
+msgstr "{role} phone"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/AdminPages.es.test.tsx:118
 #: src/shell/pages/performance/EnginesHealthBody.tsx:50
 msgid "{roles, plural, one {# role} other {# roles}}, {engines, plural, one {# engine} other {# engines}} -"
@@ -1613,7 +1628,7 @@ msgid "{row}: {category}"
 msgstr "{row}: {category}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:239
+#: src/apps/settings/HouseholdRobotsSection.tsx:243
 msgid "{running}. Ready: {available}."
 msgstr "{running}. Ready: {available}."
 
@@ -1957,7 +1972,7 @@ msgid "1 turn"
 msgstr "1 turn"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:278
+#: src/shell/pages/UpdatesPage.tsx:290
 msgid "1 update ready"
 msgstr "1 update ready"
 
@@ -2226,7 +2241,7 @@ msgid "A few things reach the internet, because you asked them to. Every one is 
 msgstr "A few things reach the internet, because you asked them to. Every one is listed below, in full. If it is not on this list, it does not happen."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "A few things to pick up"
 msgstr "A few things to pick up"
 
@@ -2882,12 +2897,12 @@ msgid "Accept: {title}"
 msgstr "Accept: {title}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:253
+#: src/apps/settings/HouseholdRobotsSection.tsx:257
 msgid "Access"
 msgstr "Access"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2688
+#: src/lib/settingCopy.generated.ts:2689
 msgid "area.Access and engine"
 msgstr "Access and engine"
 
@@ -2912,7 +2927,7 @@ msgid "Access to a computer"
 msgstr "Access to a computer"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2689
+#: src/lib/settingCopy.generated.ts:2690
 msgid "area.Account"
 msgstr "Account"
 
@@ -2985,7 +3000,7 @@ msgid "Activity"
 msgstr "Activity"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2690
+#: src/lib/settingCopy.generated.ts:2691
 msgid "area.Activity"
 msgstr "Activity"
 
@@ -3039,7 +3054,7 @@ msgstr "Ad time could not be loaded. Check your connection and reload to try aga
 #: src/apps/chat/composerAddMenu.tsx:327
 #: src/apps/chat/composerAddMenu.tsx:338
 #: src/apps/chat/composerAddMenu.tsx:347
-#: src/apps/reminders/ListMain.tsx:80
+#: src/apps/reminders/ListMain.tsx:99
 #: src/apps/settings/PronunciationsEditor.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:188
 #: src/shell/pages/CompanionsPage.tsx:361
@@ -3060,6 +3075,11 @@ msgstr "Add a backup place"
 #: src/apps/trackers/TrackerList.tsx:63
 msgid "Add a column"
 msgstr "Add a column"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:111
+msgid "Add a contact"
+msgstr "Add a contact"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:234
@@ -3102,7 +3122,7 @@ msgid "Add a project"
 msgstr "Add a project"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:97
+#: src/apps/settings/HouseholdRobotsSection.tsx:99
 #: src/shell/pages/settings/settingsViews.tsx:165
 msgid "Add a robot"
 msgstr "Add a robot"
@@ -3199,8 +3219,8 @@ msgid "Add an audio or video file with the plus button, then pick the new voice.
 msgstr "Add an audio or video file with the plus button, then pick the new voice."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:79
-#: src/apps/reminders/ListMain.tsx:79
+#: src/apps/reminders/ListMain.tsx:98
+#: src/apps/reminders/ListMain.tsx:98
 msgid "Add an item"
 msgstr "Add an item"
 
@@ -3273,7 +3293,7 @@ msgid "Add robot"
 msgstr "Add robot"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:67
+#: src/apps/trackers/TrackerPage.tsx:76
 msgid "Add row"
 msgstr "Add row"
 
@@ -3304,7 +3324,7 @@ msgid "Add speaker"
 msgstr "Add speaker"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:61
+#: src/apps/reminders/ListMain.tsx:83
 msgid "Add the first thing and we'll keep it here for you."
 msgstr "Add the first thing and we'll keep it here for you."
 
@@ -3618,7 +3638,7 @@ msgid "setting.tools.mail.roles.option_label.adults"
 msgstr "Adults"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2691
+#: src/lib/settingCopy.generated.ts:2692
 msgid "area.Adults"
 msgstr "Adults"
 
@@ -3724,7 +3744,7 @@ msgid "Advanced"
 msgstr "Advanced"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2692
+#: src/lib/settingCopy.generated.ts:2693
 msgid "area.Advanced"
 msgstr "Advanced"
 
@@ -3774,12 +3794,12 @@ msgid "Agent"
 msgstr "Agent"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2693
+#: src/lib/settingCopy.generated.ts:2694
 msgid "area.Agent accounts"
 msgstr "Agent accounts"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2694
+#: src/lib/settingCopy.generated.ts:2695
 msgid "area.Agent usage"
 msgstr "Agent usage"
 
@@ -3829,6 +3849,11 @@ msgid "area.AI developer settings"
 msgstr "AI developer settings"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2687
+msgid "area.AI model drives"
+msgstr "AI model drives"
+
+#. js-lingui-explicit-id
 #: src/apps/setup/StorageStep.tsx:22
 msgid "AI models"
 msgstr "AI models"
@@ -3839,7 +3864,7 @@ msgid "AI server"
 msgstr "AI server"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2687
+#: src/lib/settingCopy.generated.ts:2688
 msgid "area.AI settings"
 msgstr "AI settings"
 
@@ -3875,7 +3900,7 @@ msgid "Alarm"
 msgstr "Alarm"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2695
+#: src/lib/settingCopy.generated.ts:2696
 msgid "area.Alarm and camera"
 msgstr "Alarm and camera"
 
@@ -3902,9 +3927,9 @@ msgid "Alarms"
 msgstr "Alarms"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2696
-msgid "area.Alarms"
-msgstr "Alarms"
+#: src/lib/settingCopy.generated.ts:2697
+msgid "area.Alarms and reminders"
+msgstr "Alarms and reminders"
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:43
@@ -3938,7 +3963,7 @@ msgid "Alert me when MaiPai is closed"
 msgstr "Alert me when MaiPai is closed"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2697
+#: src/lib/settingCopy.generated.ts:2698
 msgid "area.Alerts"
 msgstr "Alerts"
 
@@ -3967,7 +3992,7 @@ msgid "All {count}"
 msgstr "All {count}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:288
+#: src/shell/pages/UpdatesPage.tsx:300
 msgid "All {total} updated."
 msgstr "All {total} updated."
 
@@ -4047,7 +4072,7 @@ msgid "All time"
 msgstr "All time"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:57
+#: src/apps/trackers/TrackerPage.tsx:66
 msgid "All trackers"
 msgstr "All trackers"
 
@@ -4071,6 +4096,11 @@ msgstr "All voices"
 #: src/lib/settingCopy.generated.ts:1468
 msgid "setting.notifications.read_aloud.option_label.all-brief"
 msgstr "All-brief"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:19
+msgid "Allergies"
+msgstr "Allergies"
 
 #. js-lingui-explicit-id
 #: src/apps/code/useSelfEditConfirm.tsx:42
@@ -4494,8 +4524,14 @@ msgstr "Anna"
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:48
 #: src/apps/settings/RobotActions.tsx:55
+#: src/apps/settings/RoomAnnounce.tsx:71
 msgid "Announce"
 msgstr "Announce"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RoomAnnounce.tsx:54
+msgid "Announce to a room"
+msgstr "Announce to a room"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:265
@@ -4651,6 +4687,11 @@ msgid "Any"
 msgstr "Any"
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerCells.tsx:40
+msgid "Anyone"
+msgstr "Anyone"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1021
 msgid "setting.generation.household_likeness.help"
 msgstr "Anyone in the home may make things with or of any household member. Turn it off to stop that."
@@ -4721,7 +4762,7 @@ msgid "setting.ui.appearance.label"
 msgstr "Appearance"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2698
+#: src/lib/settingCopy.generated.ts:2699
 msgid "area.Appearance"
 msgstr "Appearance"
 
@@ -4751,7 +4792,7 @@ msgid "Applies from the next step"
 msgstr "Applies from the next step"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:240
+#: src/shell/pages/settings/SettingsAreaPage.tsx:248
 msgid "Applies to everyone at home"
 msgstr "Applies to everyone at home"
 
@@ -4779,7 +4820,7 @@ msgstr "Applies to the whole song. Drag on the ruler to pick a part."
 #: src/shell/ChatWorkspaceCards.tsx:47
 #: src/shell/ChatWorkspaceCards.tsx:47
 #: src/shell/library/TranscriptFindReplace.tsx:109
-#: src/shell/pages/UpdatesPage.tsx:246
+#: src/shell/pages/UpdatesPage.tsx:233
 msgid "Apply"
 msgstr "Apply"
 
@@ -4942,12 +4983,12 @@ msgid "Archived chats"
 msgstr "Archived chats"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2699
+#: src/lib/settingCopy.generated.ts:2700
 msgid "area.Are the fans and temperatures fine?"
 msgstr "Are the fans and temperatures fine?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:253
+#: src/apps/settings/HouseholdRobotsSection.tsx:257
 #: src/shell/pages/performance/DiskHardwareBody.tsx:28
 msgid "Area"
 msgstr "Area"
@@ -5040,7 +5081,7 @@ msgid "setting.ui.home_layout.option_label.ask"
 msgstr "Ask first"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2700
+#: src/lib/settingCopy.generated.ts:2701
 msgid "area.Ask in plain words. Nothing changes until you approve."
 msgstr "Ask in plain words. Nothing changes until you approve."
 
@@ -5149,7 +5190,7 @@ msgid "Assigned"
 msgstr "Assigned"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2701
+#: src/lib/settingCopy.generated.ts:2702
 msgid "area.Assistant"
 msgstr "Assistant"
 
@@ -5361,6 +5402,11 @@ msgid "setting.tts.voice_id.option_label.azelma"
 msgstr "Azelma"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:22
+msgid "Baby"
+msgstr "Baby"
+
+#. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:58
 #: src/apps/people/FaceEnrollmentPage.tsx:95
 #: src/apps/settings/EngineLinkCredentialSection.tsx:285
@@ -5426,7 +5472,7 @@ msgid "Back to profile"
 msgstr "Back to profile"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:195
+#: src/apps/settings/HouseholdRobotsSection.tsx:199
 msgid "Back to robots"
 msgstr "Back to robots"
 
@@ -5536,7 +5582,7 @@ msgid "Backups"
 msgstr "Backups"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2702
+#: src/lib/settingCopy.generated.ts:2703
 msgid "area.Backups"
 msgstr "Backups"
 
@@ -5544,6 +5590,11 @@ msgstr "Backups"
 #: ../backend/src/lib/notificationCopy.ts:17
 msgid "notification.backups.target_failing"
 msgstr "Backups to {target} have failed {count} times in a row: {message}"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:13
+msgid "Bakery"
+msgstr "Bakery"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceSettings.tsx:19
@@ -5610,12 +5661,12 @@ msgid "Bark encryption key"
 msgstr "Bark encryption key"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2703
+#: src/lib/settingCopy.generated.ts:2704
 msgid "area.Bark on iPhone"
 msgstr "Bark on iPhone"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2704
+#: src/lib/settingCopy.generated.ts:2705
 msgid "area.Bark server"
 msgstr "Bark server"
 
@@ -5671,12 +5722,12 @@ msgid "Battery"
 msgstr "Battery"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:220
+#: src/apps/settings/HouseholdRobotsSection.tsx:224
 msgid "Battery {level}%"
 msgstr "Battery {level}%"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:220
+#: src/apps/settings/HouseholdRobotsSection.tsx:224
 msgid "Battery {level}%, charging"
 msgstr "Battery {level}%, charging"
 
@@ -5846,7 +5897,7 @@ msgid "Blocked"
 msgstr "Blocked"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2705
+#: src/lib/settingCopy.generated.ts:2706
 msgid "area.Blocked sites"
 msgstr "Blocked sites"
 
@@ -6021,7 +6072,7 @@ msgid "Body software {version}"
 msgstr "Body software {version}"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2706
+#: src/lib/settingCopy.generated.ts:2707
 msgid "area.Book downloads"
 msgstr "Book downloads"
 
@@ -6083,7 +6134,7 @@ msgid "Bot options"
 msgstr "Bot options"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:238
+#: src/apps/settings/HouseholdRobotsSection.tsx:242
 msgid "Bot software on this computer"
 msgstr "Bot software on this computer"
 
@@ -6133,7 +6184,7 @@ msgid "Break bumper"
 msgstr "Break bumper"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2707
+#: src/lib/settingCopy.generated.ts:2708
 msgid "area.Brief and follow-ups"
 msgstr "Brief and follow-ups"
 
@@ -6310,7 +6361,7 @@ msgid "By {name}"
 msgstr "By {name}"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2708
+#: src/lib/settingCopy.generated.ts:2709
 msgid "area.By age group"
 msgstr "By age group"
 
@@ -6321,7 +6372,7 @@ msgid "Calendar"
 msgstr "Calendar"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2709
+#: src/lib/settingCopy.generated.ts:2710
 msgid "area.Calendar"
 msgstr "Calendar"
 
@@ -6412,7 +6463,7 @@ msgid "setting.perception.camera_rooms.label"
 msgstr "Camera room names"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2710
+#: src/lib/settingCopy.generated.ts:2711
 msgid "area.Cameras (Frigate)"
 msgstr "Cameras (Frigate)"
 
@@ -6469,6 +6520,7 @@ msgstr "Can use it now"
 #: src/apps/memory/PersonMemories.tsx:121
 #: src/apps/money/MoneyPage.tsx:30
 #: src/apps/notes/NoteHistory.tsx:56
+#: src/apps/people/CareCards.tsx:128
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/projects/AddProjectForm.tsx:73
@@ -6476,7 +6528,7 @@ msgstr "Can use it now"
 #: src/apps/projects/WorktreeRow.tsx:70
 #: src/apps/projects/WorktreeRow.tsx:88
 #: src/apps/reminders/ErrandsView.tsx:88
-#: src/apps/reminders/RemindersPage.tsx:202
+#: src/apps/reminders/RemindersPage.tsx:210
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
 #: src/apps/scheduled/PersonalWatchRows.tsx:107
 #: src/apps/settings/AddRobotSection.tsx:301
@@ -6517,16 +6569,17 @@ msgstr "Can use it now"
 #: src/shell/pages/MusicSongDetails.tsx:144
 #: src/shell/pages/PodcastSegmentsPage.tsx:45
 #: src/shell/pages/settings/RuntimeSkills.tsx:96
-#: src/shell/pages/settings/SettingField.tsx:172
-#: src/shell/pages/settings/SettingField.tsx:313
+#: src/shell/pages/settings/SettingField.tsx:171
+#: src/shell/pages/settings/SettingField.tsx:254
+#: src/shell/pages/settings/SettingField.tsx:306
 #: src/shell/pages/settings/SettingsRenderer.tsx:184
 #: src/shell/pages/status/StatusBoard.tsx:72
 #: src/shell/pages/status/StatusComponents.tsx:161
 #: src/shell/pages/StorageMove.tsx:134
 #: src/shell/pages/StoragePage.tsx:250
 #: src/shell/pages/TrashPage.tsx:67
-#: src/shell/pages/UpdatesPage.tsx:385
-#: src/shell/pages/UpdatesPage.tsx:403
+#: src/shell/pages/UpdatesPage.tsx:397
+#: src/shell/pages/UpdatesPage.tsx:415
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -6536,8 +6589,8 @@ msgid "Cancel enrollment"
 msgstr "Cancel enrollment"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Cancel install"
 msgstr "Cancel install"
 
@@ -6568,7 +6621,7 @@ msgid "Cancel the {label} download"
 msgstr "Cancel the {label} download"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Cancel the install and forget {name}?"
 msgstr "Cancel the install and forget {name}?"
 
@@ -6700,7 +6753,7 @@ msgid "Captions unavailable"
 msgstr "Captions unavailable"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2711
+#: src/lib/settingCopy.generated.ts:2712
 msgid "area.Care notices"
 msgstr "Care notices"
 
@@ -6759,7 +6812,8 @@ msgstr "Certainly."
 #: src/apps/settings/RobotPasswordSection.tsx:163
 #: src/apps/settings/SafetyChangesSection.tsx:53
 #: src/shell/pages/musicComposerMode.ts:122
-#: src/shell/pages/settings/SettingField.tsx:180
+#: src/shell/pages/settings/SettingField.tsx:153
+#: src/shell/pages/settings/SettingField.tsx:239
 msgid "Change"
 msgstr "Change"
 
@@ -6853,6 +6907,11 @@ msgstr "Change repeat"
 #: src/apps/settings/RobotPasswordSection.tsx:163
 msgid "Change robot password"
 msgstr "Change robot password"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ListMain.tsx:45
+msgid "Change section for {item}"
+msgstr "Change section for {item}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:337
@@ -7050,7 +7109,7 @@ msgid "setting.access.tier.max.option_label.chat"
 msgstr "Chat"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2712
+#: src/lib/settingCopy.generated.ts:2713
 msgid "area.Chat"
 msgstr "Chat"
 
@@ -7209,7 +7268,7 @@ msgstr "Chat needs a reboot. Ask a grown-up."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiModelsPage.tsx:37
-#: src/lib/settingCopy.generated.ts:2713
+#: src/lib/settingCopy.generated.ts:2714
 msgid "area.Chat pause"
 msgstr "Chat pause"
 
@@ -7245,7 +7304,7 @@ msgid "Chat showcase"
 msgstr "Chat showcase"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2714
+#: src/lib/settingCopy.generated.ts:2715
 msgid "area.Chat tuning"
 msgstr "Chat tuning"
 
@@ -7291,7 +7350,7 @@ msgid "Check"
 msgstr "Check"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2715
+#: src/lib/settingCopy.generated.ts:2716
 msgid "area.Check addresses"
 msgstr "Check addresses"
 
@@ -7306,6 +7365,11 @@ msgstr "Check again"
 #: src/apps/trackers/TrackerList.tsx:17
 msgid "Check box"
 msgstr "Check box"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:31
+msgid "Check boxes start again"
+msgstr "Check boxes start again"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:268
@@ -7555,7 +7619,7 @@ msgid "Checkpoint saved."
 msgstr "Checkpoint saved."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2716
+#: src/lib/settingCopy.generated.ts:2717
 msgid "area.Checks"
 msgstr "Checks"
 
@@ -7637,7 +7701,7 @@ msgid "Children"
 msgstr "Children"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2717
+#: src/lib/settingCopy.generated.ts:2718
 msgid "area.Children and teens"
 msgstr "Children and teens"
 
@@ -8446,7 +8510,7 @@ msgid "Cleanup list did not load"
 msgstr "Cleanup list did not load"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:248
+#: src/shell/pages/settings/SettingField.tsx:245
 #: src/shell/pages/status/StatusBoard.tsx:45
 #: src/shell/pages/UiShowcasePage.tsx:97
 msgid "Clear"
@@ -8498,7 +8562,7 @@ msgid "Clear automatic locks"
 msgstr "Clear automatic locks"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:75
+#: src/apps/reminders/ListMain.tsx:94
 msgid "Clear done"
 msgstr "Clear done"
 
@@ -8586,11 +8650,6 @@ msgid "Clock"
 msgstr "Clock"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2718
-msgid "area.Clock"
-msgstr "Clock"
-
-#. js-lingui-explicit-id
 #: src/apps/clock/ClockPage.tsx:40
 msgid "Clock sections"
 msgstr "Clock sections"
@@ -8622,6 +8681,7 @@ msgstr "Clone settings"
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:227
+#: src/apps/people/CareCards.tsx:128
 #: src/apps/scheduled/PersonalWatchRows.tsx:101
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
@@ -9036,7 +9096,7 @@ msgid "Compact conversation"
 msgstr "Compact conversation"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:555
+#: src/apps/code/CodeThread.tsx:556
 msgid "Compacting this conversation."
 msgstr "Compacting this conversation."
 
@@ -9056,7 +9116,7 @@ msgstr "Companies, markets, jobs, prices, the economy and personal money."
 #: src/apps/settings/RobotCompanionChoices.tsx:66
 #: src/apps/settings/RobotCompanionChoices.tsx:75
 #: src/shell/pages/dashboard/ArrangeHome.tsx:106
-#: src/shell/pages/FamilyPage.tsx:66
+#: src/shell/pages/FamilyPage.tsx:67
 msgid "Companion"
 msgstr "Companion"
 
@@ -9184,8 +9244,8 @@ msgstr "Computers, phones, the internet, software, artificial intelligence, gadg
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
 #: src/shell/pages/settings/HouseSettings.tsx:52
 #: src/shell/pages/settings/SettingsRenderer.tsx:194
-#: src/shell/pages/UpdatesPage.tsx:390
-#: src/shell/pages/UpdatesPage.tsx:407
+#: src/shell/pages/UpdatesPage.tsx:402
+#: src/shell/pages/UpdatesPage.tsx:419
 msgid "Confirm"
 msgstr "Confirm"
 
@@ -9195,7 +9255,7 @@ msgid "Confirm passcode"
 msgstr "Confirm passcode"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:399
+#: src/shell/pages/UpdatesPage.tsx:411
 msgid "Confirm rollback."
 msgstr "Confirm rollback."
 
@@ -9301,7 +9361,7 @@ msgid "Connecting to the StackChan. This takes up to 30 seconds."
 msgstr "Connecting to the StackChan. This takes up to 30 seconds."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:214
+#: src/apps/settings/HouseholdRobotsSection.tsx:218
 #: src/shell/pages/settings/HouseSettings.tsx:47
 #: src/shell/pages/settings/HouseSettings.tsx:47
 msgid "Connection"
@@ -9327,6 +9387,21 @@ msgstr "Connector preset"
 #: src/lib/settingCopy.generated.ts:2728
 msgid "area.Connectors"
 msgstr "Connectors"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:106
+msgid "Contact name"
+msgstr "Contact name"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:107
+msgid "Contact phone"
+msgstr "Contact phone"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:108
+msgid "Contact relation"
+msgstr "Contact relation"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:417
@@ -9863,6 +9938,11 @@ msgid "Could not change this synth's status. Check your connection and try again
 msgstr "Could not change this synth's status. Check your connection and try again."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:80
+msgid "Could not change when the boxes start again."
+msgstr "Could not change when the boxes start again."
+
+#. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:362
 msgid "Could not change who may hear that memory. Check your connection and try again."
 msgstr "Could not change who may hear that memory. Check your connection and try again."
@@ -9960,6 +10040,11 @@ msgstr "Could not delete that project. Try again."
 #: src/lib/hubMutationVerbs.ts:31
 msgid "Could not delete the alarm."
 msgstr "Could not delete the alarm."
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:127
+msgid "Could not delete the card. Check the connection and try again."
+msgstr "Could not delete the card. Check the connection and try again."
 
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:63
@@ -10247,7 +10332,7 @@ msgid "Could not load performance."
 msgstr "Could not load performance."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:49
+#: src/shell/pages/FamilyPage.tsx:50
 msgid "Could not load pets."
 msgstr "Could not load pets."
 
@@ -10267,7 +10352,7 @@ msgid "Could not load quick timers. Check your connection and try again."
 msgstr "Could not load quick timers. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:207
+#: src/apps/reminders/RemindersPage.tsx:215
 msgid "Could not load reminders. Check your connection and try again."
 msgstr "Could not load reminders. Check your connection and try again."
 
@@ -10282,7 +10367,7 @@ msgid "Could not load reply timing."
 msgstr "Could not load reply timing."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:50
+#: src/shell/pages/FamilyPage.tsx:51
 msgid "Could not load robots."
 msgstr "Could not load robots."
 
@@ -10347,6 +10432,11 @@ msgid "Could not load the draft test cases."
 msgstr "Could not load the draft test cases."
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:41
+msgid "Could not load the emergency cards. Check the connection and try again."
+msgstr "Could not load the emergency cards. Check the connection and try again."
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:683
 msgid "Could not load the face models"
 msgstr "Could not load the face models"
@@ -10367,7 +10457,7 @@ msgid "Could not load the household"
 msgstr "Could not load the household"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:42
+#: src/shell/pages/FamilyPage.tsx:43
 #: src/shell/pages/PersonProfilePage.tsx:70
 msgid "Could not load the household."
 msgstr "Could not load the household."
@@ -10379,7 +10469,7 @@ msgid "Could not load the household. Check your connection and try again."
 msgstr "Could not load the household. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:87
+#: src/apps/settings/HouseholdRobotsSection.tsx:88
 msgid "Could not load the household's robots."
 msgstr "Could not load the household's robots."
 
@@ -10464,7 +10554,7 @@ msgid "Could not load Today. Refresh Home to try again."
 msgstr "Could not load Today. Refresh Home to try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:328
+#: src/shell/pages/UpdatesPage.tsx:340
 msgid "Could not load updates."
 msgstr "Could not load updates."
 
@@ -10705,7 +10795,7 @@ msgid "Could not open this session. Try again."
 msgstr "Could not open this session. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:76
+#: src/apps/trackers/TrackerPage.tsx:85
 msgid "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
 msgstr "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
 
@@ -11060,7 +11150,12 @@ msgid "Could not save the budget."
 msgstr "Could not save the budget."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:172
+#: src/apps/people/CareCards.tsx:129
+msgid "Could not save the card. Check the connection and try again."
+msgstr "Could not save the card. Check the connection and try again."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/HouseholdRobotsSection.tsx:176
 msgid "Could not save the dashboard address. Check that it starts with http:// or https:// and try again."
 msgstr "Could not save the dashboard address. Check that it starts with http:// or https:// and try again."
 
@@ -11122,7 +11217,7 @@ msgid "Could not save this note."
 msgstr "Could not save this note."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:165
+#: src/apps/settings/HouseholdRobotsSection.tsx:169
 msgid "Could not save this robot. Check the connection and try again."
 msgstr "Could not save this robot. Check the connection and try again."
 
@@ -11211,6 +11306,7 @@ msgstr "Could not send that to {name}."
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:37
 #: src/apps/settings/RobotBody.tsx:178
+#: src/apps/settings/RoomAnnounce.tsx:49
 msgid "Could not send that to {name}. Check that it is switched on, then try again."
 msgstr "Could not send that to {name}. Check that it is switched on, then try again."
 
@@ -11414,7 +11510,7 @@ msgid "Could not watch that price."
 msgstr "Could not watch that price."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:352
+#: src/shell/pages/UpdatesPage.tsx:364
 msgid "Couldn't check for robot updates: {robotsError}"
 msgstr "Couldn't check for robot updates: {robotsError}"
 
@@ -11489,7 +11585,7 @@ msgid "Couldn't make it talk: this picture has not been cleared for lip sync."
 msgstr "Couldn't make it talk: this picture has not been cleared for lip sync."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:355
+#: src/shell/pages/UpdatesPage.tsx:367
 msgid "Couldn't read installed reference sets for updates: {referenceError}"
 msgstr "Couldn't read installed reference sets for updates: {referenceError}"
 
@@ -11588,7 +11684,7 @@ msgstr "Create key"
 #. js-lingui-explicit-id
 #: src/apps/reminders/CreateListSheet.tsx:41
 #: src/apps/reminders/ListColumn.tsx:51
-#: src/apps/reminders/RemindersPage.tsx:35
+#: src/apps/reminders/RemindersPage.tsx:36
 msgid "Create list"
 msgstr "Create list"
 
@@ -11835,6 +11931,11 @@ msgid "Daily: {practice}"
 msgstr "Daily: {practice}"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:15
+msgid "Dairy and eggs"
+msgstr "Dairy and eggs"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:44
 #: src/shell/music/MusicPlayerBar.tsx:169
 msgid "Dance"
@@ -11856,12 +11957,12 @@ msgid "setting.ui.appearance.option_label.dark"
 msgstr "Dark"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:255
+#: src/apps/settings/HouseholdRobotsSection.tsx:259
 msgid "Dashboard"
 msgstr "Dashboard"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:255
+#: src/apps/settings/HouseholdRobotsSection.tsx:259
 msgid "Dashboard address"
 msgstr "Dashboard address"
 
@@ -12224,7 +12325,7 @@ msgstr "Delete ‘{name}’?"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:206
 #: src/shell/pages/CompanionsPage.tsx:197
 msgid "Delete {name}?"
 msgstr "Delete {name}?"
@@ -12251,6 +12352,11 @@ msgid "Delete all samples"
 msgstr "Delete all samples"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:127
+msgid "Delete card"
+msgstr "Delete card"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1975
 msgid "Delete chat and {media}"
 msgstr "Delete chat and {media}"
@@ -12269,7 +12375,7 @@ msgid "Delete forever?"
 msgstr "Delete forever?"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:203
+#: src/apps/reminders/RemindersPage.tsx:211
 msgid "Delete list"
 msgstr "Delete list"
 
@@ -12350,7 +12456,7 @@ msgid "Delete this task?"
 msgstr "Delete this task?"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:30
+#: src/apps/trackers/TrackerPage.tsx:39
 msgid "Delete this tracker and all its rows?"
 msgstr "Delete this tracker and all its rows?"
 
@@ -12360,7 +12466,7 @@ msgid "Delete timer"
 msgstr "Delete timer"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:31
+#: src/apps/trackers/TrackerPage.tsx:40
 msgid "Delete tracker"
 msgstr "Delete tracker"
 
@@ -12576,7 +12682,7 @@ msgstr "Detailed pictures"
 #: src/shell/pages/dashboard/TodaySection.tsx:198
 #: src/shell/pages/EnginesPage.tsx:149
 #: src/shell/pages/EnginesPage.tsx:202
-#: src/shell/pages/UpdatesPage.tsx:235
+#: src/shell/pages/UpdatesPage.tsx:222
 msgid "Details"
 msgstr "Details"
 
@@ -12726,6 +12832,7 @@ msgstr "Digital"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:49
+#: src/apps/settings/RoomAnnounce.tsx:65
 msgid "Dinner is ready"
 msgstr "Dinner is ready"
 
@@ -12864,6 +12971,11 @@ msgid "Do not tell me about this again"
 msgstr "Do not tell me about this again"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:70
+msgid "Doctor"
+msgstr "Doctor"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:2232
 #: src/shell/pages/FilesPage.tsx:205
 msgid "Document"
@@ -12967,7 +13079,7 @@ msgid "Done"
 msgstr "Done"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:70
+#: src/apps/reminders/ListMain.tsx:89
 msgid "Done ({count})"
 msgstr "Done ({count})"
 
@@ -13239,6 +13351,11 @@ msgid "Drawing your character..."
 msgstr "Drawing your character..."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:19
+msgid "Drinks"
+msgstr "Drinks"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/StorageLocationsSection.tsx:52
 #: src/shell/pages/StorageLocationsSection.tsx:74
 msgid "Drive"
@@ -13328,6 +13445,11 @@ msgstr "During quiet hours or when the room is dark, the face turns black, the s
 #: src/lib/settingCopy.generated.ts:1505
 msgid "setting.person.chat_quiet.enabled.help"
 msgstr "During quiet time the companion starts no chats and sends no messages on its own, and a typed message gets one short line saying when chat opens again. Safety and emergency help always work."
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:110
+msgid "Each contact needs both a name and a phone number."
+msgstr "Each contact needs both a name and a phone number."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2374
@@ -13540,6 +13662,11 @@ msgstr "Email people"
 #: src/shell/pages/performance/QueuesBody.tsx:13
 msgid "Embedding retry"
 msgstr "Embedding retry"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:40
+msgid "Emergency cards"
+msgstr "Emergency cards"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/RestoreFlow.tsx:57
@@ -13996,6 +14123,7 @@ msgstr "Every child protection applies, whichever companion is chosen."
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:11
 #: src/apps/reminders/TaskSchedulesView.tsx:23
+#: src/apps/trackers/TrackerPage.tsx:34
 msgid "Every day"
 msgstr "Every day"
 
@@ -14055,9 +14183,14 @@ msgid "Every voice Home can speak with. Home's default voice is used by anyone, 
 msgstr "Every voice Home can speak with. Home's default voice is used by anyone, and any robot, with no voice of their own."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:35
+msgid "Every week"
+msgstr "Every week"
+
+#. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:45
 #: src/apps/settings/AiLevelAccess.tsx:23
-#: src/apps/trackers/TrackerPage.tsx:63
+#: src/apps/trackers/TrackerPage.tsx:72
 #: src/shell/pages/CompanionAudienceDialog.tsx:53
 msgid "Everyone"
 msgstr "Everyone"
@@ -14140,7 +14273,7 @@ msgid "Everything is running. Up for {uptime}."
 msgstr "Everything is running. Up for {uptime}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:276
+#: src/shell/pages/UpdatesPage.tsx:288
 msgid "Everything is up to date"
 msgstr "Everything is up to date"
 
@@ -14319,7 +14452,7 @@ msgid "Export chat as text"
 msgstr "Export chat as text"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:66
+#: src/apps/trackers/TrackerPage.tsx:75
 msgid "Export CSV"
 msgstr "Export CSV"
 
@@ -14447,8 +14580,8 @@ msgstr "Falling"
 #: src/shell/pageHeaderTitle.tsx:99
 #: src/shell/pages/ActivityPage.tsx:34
 #: src/shell/pages/CompanionsPage.tsx:349
-#: src/shell/pages/FamilyPage.tsx:23
-#: src/shell/pages/FamilyPage.tsx:47
+#: src/shell/pages/FamilyPage.tsx:24
+#: src/shell/pages/FamilyPage.tsx:48
 msgid "Family"
 msgstr "Family"
 
@@ -14964,7 +15097,7 @@ msgid "Folder restored."
 msgstr "Folder restored."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:137
+#: src/apps/chat/ChatThread.tsx:138
 msgid "Folder status is unavailable."
 msgstr "Folder status is unavailable."
 
@@ -15192,6 +15325,16 @@ msgid "For"
 msgstr "For"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:98
+msgid "For an emergency. Only what you type here is saved, and the assistant never reads it."
+msgstr "For an emergency. Only what you type here is saved, and the assistant never reads it."
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:99
+msgid "For an emergency. You can read this card but not change it."
+msgstr "For an emergency. You can read this card but not change it."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:267
 msgid "For children"
 msgstr "For children"
@@ -15286,7 +15429,7 @@ msgid "Forget {name} on this robot?"
 msgstr "Forget {name} on this robot?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Forget {name}?"
 msgstr "Forget {name}?"
 
@@ -15328,8 +15471,8 @@ msgid "Forget this place"
 msgstr "Forget this place"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Forget this robot"
 msgstr "Forget this robot"
 
@@ -15617,6 +15760,16 @@ msgid "Frontal"
 msgstr "Frontal"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:16
+msgid "Frozen"
+msgstr "Frozen"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:12
+msgid "Fruit and vegetables"
+msgstr "Fruit and vegetables"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:170
 #: src/shell/pages/MusicLibrary.tsx:93
 msgid "Full"
@@ -15669,7 +15822,7 @@ msgid "Full path of the new folder"
 msgstr "Full path of the new folder"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:368
+#: src/shell/pages/UpdatesPage.tsx:380
 msgid "Full release page"
 msgstr "Full release page"
 
@@ -16204,24 +16357,24 @@ msgstr "Go ahead?"
 
 #. js-lingui-explicit-id
 #: src/apps/code/UndoPreview.tsx:27
-#: src/shell/pages/UpdatesPage.tsx:377
-#: src/shell/pages/UpdatesPage.tsx:397
+#: src/shell/pages/UpdatesPage.tsx:389
+#: src/shell/pages/UpdatesPage.tsx:409
 msgid "Go back"
 msgstr "Go back"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:240
-#: src/shell/pages/UpdatesPage.tsx:249
+#: src/shell/pages/UpdatesPage.tsx:227
+#: src/shell/pages/UpdatesPage.tsx:236
 msgid "Go back to {tag}"
 msgstr "Go back to {tag}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:399
+#: src/shell/pages/UpdatesPage.tsx:411
 msgid "Go back to {tag}?"
 msgstr "Go back to {tag}?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:380
+#: src/shell/pages/UpdatesPage.tsx:392
 msgid "Go back to {tag}? Home is unavailable for a few minutes. Your data returns to the copy saved before the last update; anything added since is kept on the Home computer but no longer shown."
 msgstr "Go back to {tag}? Home is unavailable for a few minutes. Your data returns to the copy saved before the last update; anything added since is kept on the Home computer but no longer shown."
 
@@ -16643,7 +16796,7 @@ msgid "Hide details"
 msgstr "Hide details"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:70
+#: src/apps/reminders/ListMain.tsx:89
 msgid "Hide done"
 msgstr "Hide done"
 
@@ -16678,7 +16831,7 @@ msgid "setting.content.own_unrated.label"
 msgstr "Hide unrated items"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:341
+#: src/shell/pages/UpdatesPage.tsx:353
 msgid "Hide up-to-date items"
 msgstr "Hide up-to-date items"
 
@@ -17649,7 +17802,7 @@ msgid "Home is ready to turn on its secure address."
 msgstr "Home is ready to turn on its secure address."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:317
+#: src/shell/pages/UpdatesPage.tsx:329
 msgid "Home is restarting to move to {tag}. This page comes back by itself in a few minutes."
 msgstr "Home is restarting to move to {tag}. This page comes back by itself in a few minutes."
 
@@ -17915,10 +18068,11 @@ msgstr "Household"
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:161
 #: src/apps/notes/NoteSuggestions.tsx:42
+#: src/apps/reminders/aisles.ts:20
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
 #: src/apps/trackers/TrackerList.tsx:87
-#: src/apps/trackers/TrackerPage.tsx:61
+#: src/apps/trackers/TrackerPage.tsx:70
 msgid "Household"
 msgstr "Household"
 
@@ -17933,7 +18087,7 @@ msgid "Household commands"
 msgstr "Household commands"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:211
+#: src/shell/pages/settings/SettingField.tsx:208
 msgid "Household language"
 msgstr "Household language"
 
@@ -17964,7 +18118,7 @@ msgid "Household notes"
 msgstr "Household notes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:99
+#: src/apps/settings/HouseholdRobotsSection.tsx:101
 msgid "Household robots"
 msgstr "Household robots"
 
@@ -17974,7 +18128,7 @@ msgid "area.Household sounds"
 msgstr "Household sounds"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:292
+#: src/shell/pages/settings/SettingField.tsx:285
 msgid "Household storage cap"
 msgstr "Household storage cap"
 
@@ -19115,7 +19269,7 @@ msgid "setting.search.source_mode.wikimedia.option_label.inherit"
 msgstr "Inherit"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:245
+#: src/shell/pages/settings/SettingField.tsx:242
 msgid "Inheriting household hours"
 msgstr "Inheriting household hours"
 
@@ -19202,7 +19356,7 @@ msgid "Installed"
 msgstr "Installed"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:230
+#: src/apps/settings/HouseholdRobotsSection.tsx:234
 msgid "Installed {version}, recorded {date}. Ready to install: {available}."
 msgstr "Installed {version}, recorded {date}. Ready to install: {available}."
 
@@ -19333,7 +19487,7 @@ msgid "IP address"
 msgstr "IP address"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:221
+#: src/apps/settings/HouseholdRobotsSection.tsx:225
 msgid "IP address {ip}"
 msgstr "IP address {ip}"
 
@@ -19459,7 +19613,7 @@ msgid "It was stopped. Train again when you are ready."
 msgstr "It was stopped. Train again when you are ready."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 msgstr "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 
@@ -19667,7 +19821,7 @@ msgid "Keep in my Library"
 msgstr "Keep in my Library"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Keep installing"
 msgstr "Keep installing"
 
@@ -19680,10 +19834,10 @@ msgstr "Keep installing"
 #: src/apps/settings/ConnectedAccounts.tsx:221
 #: src/apps/settings/DevicesSection.tsx:142
 #: src/apps/settings/DevicesSection.tsx:223
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 #: src/apps/settings/PlacesSection.tsx:126
 #: src/apps/settings/PlacesSection.tsx:143
-#: src/apps/trackers/TrackerPage.tsx:30
+#: src/apps/trackers/TrackerPage.tsx:39
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
@@ -20281,13 +20435,13 @@ msgid "Last seen"
 msgstr "Last seen"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:204
-#: src/apps/settings/HouseholdRobotsSection.tsx:204
+#: src/apps/settings/HouseholdRobotsSection.tsx:208
+#: src/apps/settings/HouseholdRobotsSection.tsx:208
 msgid "Last seen {format}"
 msgstr "Last seen {format}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:204
+#: src/apps/settings/HouseholdRobotsSection.tsx:208
 msgid "Last seen {format} · IP address {ip}"
 msgstr "Last seen {format} · IP address {ip}"
 
@@ -20492,6 +20646,11 @@ msgstr "Let API keys work away from home through your Tailscale."
 #: src/lib/settingCopy.generated.ts:1026
 msgid "setting.generation.kids.label"
 msgstr "Let children make cartoon pictures and videos"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:122
+msgid "Let everyone at home read this card"
+msgstr "Let everyone at home read this card"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:181
@@ -21222,7 +21381,7 @@ msgid "Link your own mail and calendar so Home can answer questions about them. 
 msgstr "Link your own mail and calendar so Home can answer questions about them. Home keeps no copy of your mail. Your password is stored encrypted and is never shown again."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:206
 msgid "list"
 msgstr "list"
 
@@ -21284,7 +21443,7 @@ msgstr "Listening for ads {percent}%"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:120
-#: src/apps/settings/HouseholdRobotsSection.tsx:105
+#: src/apps/settings/HouseholdRobotsSection.tsx:107
 #: src/apps/settings/RobotBody.tsx:196
 msgid "Listening for sounds"
 msgstr "Listening for sounds"
@@ -21296,7 +21455,7 @@ msgstr "Listens to the tone of a pause, so a mid-sentence \"um\" does not cut th
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:50
-#: src/apps/reminders/ListMain.tsx:54
+#: src/apps/reminders/ListMain.tsx:74
 msgid "Lists"
 msgstr "Lists"
 
@@ -21613,7 +21772,7 @@ msgstr "Loading Home highlight"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:174
-#: src/shell/pages/FamilyPage.tsx:42
+#: src/shell/pages/FamilyPage.tsx:43
 #: src/shell/pages/SignInPage.tsx:89
 msgid "Loading household"
 msgstr "Loading household"
@@ -21712,7 +21871,7 @@ msgid "Loading reply timing"
 msgstr "Loading reply timing"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:87
+#: src/apps/settings/HouseholdRobotsSection.tsx:88
 #: src/apps/settings/RobotCards.tsx:25
 msgid "Loading robots"
 msgstr "Loading robots"
@@ -21739,7 +21898,7 @@ msgstr "Loading sessions"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:71
-#: src/shell/pages/settings/SettingsAreaPage.tsx:155
+#: src/shell/pages/settings/SettingsAreaPage.tsx:156
 #: src/shell/pages/settings/SettingsRenderer.tsx:207
 msgid "Loading settings"
 msgstr "Loading settings"
@@ -21849,7 +22008,7 @@ msgid "Loading undo history"
 msgstr "Loading undo history"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:329
+#: src/shell/pages/UpdatesPage.tsx:341
 msgid "Loading updates"
 msgstr "Loading updates"
 
@@ -23518,6 +23677,11 @@ msgid "Measures, fixes, then proves."
 msgstr "Measures, fixes, then proves."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:14
+msgid "Meat and fish"
+msgstr "Meat and fish"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:165
 #: src/shell/pageHeaderTitle.tsx:117
 #: src/shell/pages/MediaHomePage.tsx:25
@@ -23559,6 +23723,11 @@ msgid "Median total (ms)"
 msgstr "Median total (ms)"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:20
+msgid "Medical conditions"
+msgstr "Medical conditions"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1331
 msgid "setting.news.default_topics.adult.option.health"
 msgstr "Medicine, public health, fitness, nutrition, sleep and mental wellbeing."
@@ -23567,6 +23736,11 @@ msgstr "Medicine, public health, fitness, nutrition, sleep and mental wellbeing.
 #: src/lib/settingCopy.generated.ts:1357
 msgid "setting.news.default_topics.teen.option.health"
 msgstr "Medicine, public health, fitness, nutrition, sleep and mental wellbeing."
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:21
+msgid "Medicines"
+msgstr "Medicines"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:62
@@ -23771,7 +23945,7 @@ msgid "Microphone help"
 msgstr "Microphone help"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:62
+#: src/apps/settings/HouseholdRobotsSection.tsx:63
 msgid "Microphone level {level}"
 msgstr "Microphone level {level}"
 
@@ -24531,6 +24705,8 @@ msgstr "My styles"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:178
+#: src/apps/people/CareCards.tsx:106
+#: src/apps/people/CareCards.tsx:115
 #: src/apps/people/NewPersonForm.tsx:101
 #: src/apps/people/NewPersonForm.tsx:102
 #: src/apps/people/ProfileForm.tsx:172
@@ -24542,7 +24718,7 @@ msgstr "My styles"
 #: src/apps/settings/CodingSettings.tsx:143
 #: src/apps/settings/CodingSettings.tsx:150
 #: src/apps/settings/CodingSettings.tsx:152
-#: src/apps/settings/HouseholdRobotsSection.tsx:253
+#: src/apps/settings/HouseholdRobotsSection.tsx:257
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:100
 #: src/shell/library/useSaveAsCharacter.tsx:52
 #: src/shell/pages/FilesPage.tsx:490
@@ -24892,6 +25068,7 @@ msgstr "never"
 #: src/apps/settings/CodingSettings.tsx:34
 #: src/apps/settings/CodingSettings.tsx:143
 #: src/apps/settings/WithoutAsking.tsx:39
+#: src/apps/trackers/TrackerPage.tsx:33
 #: src/shell/pages/status/StatusBoard.tsx:113
 #: src/shell/pages/status/StatusBoard.tsx:113
 msgid "Never"
@@ -24938,7 +25115,7 @@ msgid "never connected"
 msgstr "never connected"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:104
+#: src/apps/settings/HouseholdRobotsSection.tsx:106
 msgid "Never connected"
 msgstr "Never connected"
 
@@ -25077,7 +25254,7 @@ msgstr "New project"
 #: src/apps/chat/chatHeaderBar.tsx:424
 #: src/apps/chat/chatHeaderBar.tsx:503
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:596
+#: src/apps/code/CodeThread.tsx:597
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -25466,6 +25643,12 @@ msgid "No cap set"
 msgstr "No cap set"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:25
+#: src/apps/people/CareCards.tsx:137
+msgid "No card yet"
+msgstr "No card yet"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsSectionContent.tsx:54
 #: src/shell/pages/settings/SettingsSectionContent.tsx:60
 msgid "No change was made."
@@ -25517,7 +25700,7 @@ msgid "No computer is paired yet. Pair one in Settings, under Coding, then give 
 msgstr "No computer is paired yet. Pair one in Settings, under Coding, then give access here."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:222
+#: src/apps/settings/HouseholdRobotsSection.tsx:226
 msgid "No connection details reported."
 msgstr "No connection details reported."
 
@@ -25605,7 +25788,7 @@ msgid "No faded memories."
 msgstr "No faded memories."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:80
+#: src/shell/pages/FamilyPage.tsx:82
 msgid "No family members yet."
 msgstr "No family members yet."
 
@@ -25735,7 +25918,7 @@ msgid "No note yet. The agent saves one when it learns something worth keeping a
 msgstr "No note yet. The agent saves one when it learns something worth keeping about this project."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:266
+#: src/shell/pages/UpdatesPage.tsx:278
 msgid "No notes for this version yet."
 msgstr "No notes for this version yet."
 
@@ -25871,7 +26054,7 @@ msgid "No recent use: {count, plural, one {# service} other {# services}}"
 msgstr "No recent use: {count, plural, one {# service} other {# services}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:366
+#: src/shell/pages/UpdatesPage.tsx:378
 msgid "No release notes were published for this version."
 msgstr "No release notes were published for this version."
 
@@ -25918,6 +26101,11 @@ msgid "No robot found on your network yet."
 msgstr "No robot found on your network yet."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RoomAnnounce.tsx:63
+msgid "No robot in this room is answering. Check that it is switched on."
+msgstr "No robot in this room is answering. Check that it is switched on."
+
+#. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:140
 msgid "settings.attention.robots.title"
 msgstr "No robots connected yet."
@@ -25928,7 +26116,7 @@ msgid "settings.attention.robots.empty"
 msgstr "No robots yet"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:98
+#: src/apps/settings/HouseholdRobotsSection.tsx:100
 msgid "No robots yet."
 msgstr "No robots yet."
 
@@ -25989,7 +26177,7 @@ msgid "No sessions yet. Start one."
 msgstr "No sessions yet. Start one."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:193
+#: src/shell/pages/settings/SettingsAreaPage.tsx:194
 #: src/shell/pages/settings/SettingsHomePage.tsx:119
 msgid "No settings match that search."
 msgstr "No settings match that search."
@@ -26477,7 +26665,7 @@ msgid "Not ready yet"
 msgstr "Not ready yet"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:231
+#: src/apps/settings/HouseholdRobotsSection.tsx:235
 msgid "Not recorded. Ready to install: {available}. Install the update from here to keep track."
 msgstr "Not recorded. Ready to install: {available}. Install the update from here to keep track."
 
@@ -26487,20 +26675,20 @@ msgid "Not reported"
 msgstr "Not reported"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:46
+#: src/apps/settings/HouseholdRobotsSection.tsx:47
 #: src/apps/settings/RobotBody.tsx:186
 msgid "Not responding"
 msgstr "Not responding"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:245
 #: src/shell/pages/status/StatusComponents.tsx:41
 #: src/shell/pages/status/StatusComponents.tsx:43
 msgid "Not running"
 msgstr "Not running"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:239
+#: src/apps/settings/HouseholdRobotsSection.tsx:243
 msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
@@ -26517,9 +26705,10 @@ msgstr "Not scanned for ads. Tap for details"
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:85
 #: src/apps/settings/RobotPasswordSection.tsx:163
-#: src/shell/pages/settings/SettingField.tsx:144
-#: src/shell/pages/settings/SettingField.tsx:178
-#: src/shell/pages/settings/SettingField.tsx:246
+#: src/shell/pages/settings/SettingField.tsx:141
+#: src/shell/pages/settings/SettingField.tsx:151
+#: src/shell/pages/settings/SettingField.tsx:237
+#: src/shell/pages/settings/SettingField.tsx:237
 msgid "Not set"
 msgstr "Not set"
 
@@ -26608,6 +26797,9 @@ msgstr "Noted."
 #: src/apps/notes/NotesPage.tsx:30
 #: src/apps/notes/NotesPage.tsx:149
 #: src/apps/notes/NotesPage.tsx:204
+#: src/apps/people/CareCards.tsx:119
+#: src/apps/people/CareCards.tsx:120
+#: src/apps/people/CareCards.tsx:144
 #: src/shell/coreLabels.ts:18
 msgid "Notes"
 msgstr "Notes"
@@ -26750,7 +26942,7 @@ msgid "Nothing new to apply."
 msgstr "Nothing new to apply."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:60
+#: src/apps/reminders/ListMain.tsx:82
 msgid "Nothing on the list yet"
 msgstr "Nothing on the list yet"
 
@@ -27283,12 +27475,12 @@ msgid "setting.robot.initiative.accept_phrases.label"
 msgstr "Offer acceptance phrases"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:204
-#: src/apps/settings/HouseholdRobotsSection.tsx:224
+#: src/apps/settings/HouseholdRobotsSection.tsx:208
+#: src/apps/settings/HouseholdRobotsSection.tsx:228
 #: src/apps/settings/robotLink.ts:18
 #: src/apps/settings/RobotStatusHistory.tsx:123
 #: src/shell/pages/EnginesPage.tsx:27
-#: src/shell/pages/FamilyPage.tsx:77
+#: src/shell/pages/FamilyPage.tsx:78
 msgid "Offline"
 msgstr "Offline"
 
@@ -27338,8 +27530,8 @@ msgid "Offline since {time}"
 msgstr "Offline since {time}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:104
-#: src/apps/settings/HouseholdRobotsSection.tsx:218
+#: src/apps/settings/HouseholdRobotsSection.tsx:106
+#: src/apps/settings/HouseholdRobotsSection.tsx:222
 msgid "Offline, last seen {time}"
 msgstr "Offline, last seen {time}"
 
@@ -27708,6 +27900,11 @@ msgid "failure.voice.listening_lost.adultNoRepairs"
 msgstr "One moment. Voice listening will be back in about a minute; then tap the waveform to start again."
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:102
+msgid "One on each line"
+msgstr "One on each line"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/SafetyChangesSection.tsx:64
 msgid "One person"
 msgstr "One person"
@@ -27733,12 +27930,12 @@ msgid "Ongoing since {time} · {duration}"
 msgstr "Ongoing since {time} · {duration}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:104
-#: src/apps/settings/HouseholdRobotsSection.tsx:107
-#: src/apps/settings/HouseholdRobotsSection.tsx:204
-#: src/apps/settings/HouseholdRobotsSection.tsx:224
+#: src/apps/settings/HouseholdRobotsSection.tsx:106
+#: src/apps/settings/HouseholdRobotsSection.tsx:109
+#: src/apps/settings/HouseholdRobotsSection.tsx:208
+#: src/apps/settings/HouseholdRobotsSection.tsx:228
 #: src/apps/settings/RobotStatusHistory.tsx:123
-#: src/shell/pages/FamilyPage.tsx:77
+#: src/shell/pages/FamilyPage.tsx:78
 msgid "Online"
 msgstr "Online"
 
@@ -27783,7 +27980,7 @@ msgid "Only an owner or admin can manage repairs."
 msgstr "Only an owner or admin can manage repairs."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:321
+#: src/shell/pages/UpdatesPage.tsx:333
 msgid "Only an owner or admin can manage updates."
 msgstr "Only an owner or admin can manage updates."
 
@@ -27820,7 +28017,7 @@ msgstr "Only if an adult sets it up on purpose, for a specific app or device you
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:51
 #: src/apps/trackers/TrackerList.tsx:87
-#: src/apps/trackers/TrackerPage.tsx:61
+#: src/apps/trackers/TrackerPage.tsx:70
 msgid "Only me"
 msgstr "Only me"
 
@@ -27948,6 +28145,7 @@ msgstr "Ooh, fun."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:112
 #: src/apps/code/codeThreadParts.tsx:178
+#: src/apps/people/CareCards.tsx:46
 #: src/shell/activityRows.tsx:21
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
@@ -27967,6 +28165,11 @@ msgstr "Ooh, fun."
 #: src/shell/pages/performance/EnginesHealthBody.tsx:30
 msgid "Open"
 msgstr "Open"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:46
+msgid "Open {name}'s emergency card"
+msgstr "Open {name}'s emergency card"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:90
@@ -28037,7 +28240,7 @@ msgid "Open Create"
 msgstr "Open Create"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:205
+#: src/apps/settings/HouseholdRobotsSection.tsx:209
 #: src/apps/settings/RobotBody.tsx:238
 msgid "Open dashboard"
 msgstr "Open dashboard"
@@ -28421,6 +28624,7 @@ msgid "original songs"
 msgstr "original songs"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:24
 #: src/apps/settings/DraftTestCasesSection.tsx:17
 #: src/apps/settings/ReferenceLibrarySettings.tsx:82
 msgid "Other"
@@ -28609,7 +28813,7 @@ msgid "Pair the computer that runs the AI. You can also do this later in Home se
 msgstr "Pair the computer that runs the AI. You can also do this later in Home settings, Engines and AI."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:47
+#: src/apps/settings/HouseholdRobotsSection.tsx:48
 #: src/apps/settings/RobotBody.tsx:197
 msgid "Paired"
 msgstr "Paired"
@@ -28660,6 +28864,11 @@ msgid "setting.companion.voice.pal.label"
 msgstr "Pal's voice"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:17
+msgid "Pantry"
+msgstr "Pantry"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2285
 msgid "setting.services.paperless.token.label"
 msgstr "Paperless-ngx API token"
@@ -28699,7 +28908,7 @@ msgstr "Passed"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:216
-#: src/shell/pages/settings/SettingsAreaPage.tsx:181
+#: src/shell/pages/settings/SettingsAreaPage.tsx:182
 #: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/pages/SignInPage.tsx:111
 msgid "Password"
@@ -28716,7 +28925,7 @@ msgid "Paste it here. It looks like abcd-efgh-ijkl-mnop. Do not use your Apple A
 msgstr "Paste it here. It looks like abcd-efgh-ijkl-mnop. Do not use your Apple Account password."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:151
+#: src/shell/pages/settings/SettingField.tsx:162
 msgid "Paste the new value"
 msgstr "Paste the new value"
 
@@ -28825,7 +29034,7 @@ msgid "setting.robot.face.color.option_label.peach"
 msgstr "Peach"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:53
+#: src/shell/pages/FamilyPage.tsx:54
 #: src/shell/pages/settings/settingsBackLink.ts:54
 msgid "People"
 msgstr "People"
@@ -28962,6 +29171,11 @@ msgid "Persona in effect:"
 msgstr "Persona in effect:"
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:21
+msgid "Personal care"
+msgstr "Personal care"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1555
 msgid "setting.person.quiet_hours.to.label"
 msgstr "Personal quiet hours end"
@@ -29001,7 +29215,7 @@ msgid "Personality notes"
 msgstr "Personality notes"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:76
+#: src/shell/pages/FamilyPage.tsx:77
 msgid "Pet"
 msgstr "Pet"
 
@@ -29011,7 +29225,12 @@ msgid "setting.tts.voice_id.option_label.peter_yearsley"
 msgstr "Peter Yearsley"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:74
+#: src/apps/reminders/aisles.ts:23
+msgid "Pets"
+msgstr "Pets"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/FamilyPage.tsx:75
 msgid "Pets and robots"
 msgstr "Pets and robots"
 
@@ -29156,6 +29375,8 @@ msgid "setting.search.blocklists.teen.option_label.blp-phishing"
 msgstr "Phishing sites"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:107
+#: src/apps/people/CareCards.tsx:116
 #: src/apps/settings/DevicesSection.tsx:26
 msgid "Phone"
 msgstr "Phone"
@@ -29574,7 +29795,7 @@ msgid "Pin"
 msgstr "Pin"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:181
+#: src/shell/pages/settings/SettingsAreaPage.tsx:182
 #: src/shell/pages/settings/settingsViews.tsx:82
 msgid "PIN"
 msgstr "PIN"
@@ -29712,8 +29933,8 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:63
-#: src/apps/chat/ChatThread.tsx:432
-#: src/apps/code/CodeThread.tsx:603
+#: src/apps/chat/ChatThread.tsx:433
+#: src/apps/code/CodeThread.tsx:604
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -29722,7 +29943,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:602
+#: src/apps/code/CodeThread.tsx:603
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} of {total}"
 
@@ -30226,7 +30447,7 @@ msgid "Previous song"
 msgstr "Previous song"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:223
+#: src/shell/pages/UpdatesPage.tsx:251
 msgid "Previous version {version}"
 msgstr "Previous version {version}"
 
@@ -30858,6 +31079,11 @@ msgid "setting.notifications.read_aloud.label"
 msgstr "Read notices aloud"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RoomAnnounce.tsx:62
+msgid "Read out by {names}."
+msgstr "Read out by {names}."
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:358
 #: src/apps/chat/chatHeaderBar.tsx:494
 #: src/shell/AmbientCompanionPane.tsx:404
@@ -31047,7 +31273,7 @@ msgid "Recently played"
 msgstr "Recently played"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:336
+#: src/shell/pages/UpdatesPage.tsx:348
 msgid "Recently updated"
 msgstr "Recently updated"
 
@@ -31239,6 +31465,11 @@ msgid "Related searches"
 msgstr "Related searches"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:108
+msgid "Relation"
+msgstr "Relation"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:85
 msgid "Release"
 msgstr "Release"
@@ -31294,7 +31525,7 @@ msgid "setting.reminders.repeat_until_done.label"
 msgstr "Remind me until it is done"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:88
+#: src/apps/reminders/RemindersPage.tsx:90
 msgid "Reminder"
 msgstr "Reminder"
 
@@ -31357,7 +31588,7 @@ msgstr "Remix this song"
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:151
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 #: src/apps/settings/HuggingFaceTokenSection.tsx:112
 #: src/apps/settings/PronunciationsEditor.tsx:69
 #: src/apps/settings/WithoutAsking.tsx:31
@@ -31531,7 +31762,7 @@ msgid "Remove the vocals"
 msgstr "Remove the vocals"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Remove this robot from the household."
 msgstr "Remove this robot from the household."
 
@@ -31922,7 +32153,7 @@ msgstr "Reset {text}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:126
-#: src/shell/pages/settings/SettingField.tsx:300
+#: src/shell/pages/settings/SettingField.tsx:293
 msgid "Reset to default"
 msgstr "Reset to default"
 
@@ -31981,12 +32212,12 @@ msgid "Restart {value}?"
 msgstr "Restart {value}?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:61
+#: src/apps/settings/HouseholdRobotsSection.tsx:62
 msgid "Restart guard is holding"
 msgstr "Restart guard is holding"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:245
 msgid "Restart needed"
 msgstr "Restart needed"
 
@@ -32001,7 +32232,7 @@ msgid "area.Restart, check, and repair."
 msgstr "Restart, check, and repair."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:60
+#: src/apps/settings/HouseholdRobotsSection.tsx:61
 msgid "Restarted itself {count, plural, one {# time} other {# times}}"
 msgstr "Restarted itself {count, plural, one {# time} other {# times}}"
 
@@ -32189,12 +32420,12 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
 #: src/apps/money/MoneyPage.tsx:47
-#: src/apps/reminders/RemindersPage.tsx:207
+#: src/apps/reminders/RemindersPage.tsx:215
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/apps/trackers/TrackerList.tsx:91
-#: src/apps/trackers/TrackerPage.tsx:76
+#: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/GlobalMiniPlayer.tsx:167
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
@@ -32438,10 +32669,10 @@ msgstr "Rivet's voice"
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:158
 #: src/apps/settings/DevicesSection.tsx:23
-#: src/apps/settings/HouseholdRobotsSection.tsx:193
+#: src/apps/settings/HouseholdRobotsSection.tsx:197
 #: src/apps/settings/RobotBody.tsx:193
 #: src/apps/settings/RobotPasswordSection.tsx:163
-#: src/shell/pages/FamilyPage.tsx:77
+#: src/shell/pages/FamilyPage.tsx:78
 msgid "Robot"
 msgstr "Robot"
 
@@ -32476,7 +32707,7 @@ msgid "setting.person.robot.topics.label"
 msgstr "Robot conversation topics"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:228
+#: src/apps/settings/HouseholdRobotsSection.tsx:232
 msgid "Robot firmware"
 msgstr "Robot firmware"
 
@@ -32541,7 +32772,7 @@ msgid "Robot nearby"
 msgstr "Robot nearby"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:200
+#: src/apps/settings/HouseholdRobotsSection.tsx:204
 msgid "Robot pages"
 msgstr "Robot pages"
 
@@ -32551,7 +32782,7 @@ msgid "area.Robot password"
 msgstr "Robot password"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:254
+#: src/apps/settings/HouseholdRobotsSection.tsx:258
 #: src/apps/settings/RobotPasswordSection.tsx:142
 #: src/apps/settings/RobotPasswordSection.tsx:163
 #: src/apps/settings/RobotPasswordSection.tsx:163
@@ -32574,7 +32805,7 @@ msgid "area.Robot settings"
 msgstr "Robot settings"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:212
+#: src/apps/settings/HouseholdRobotsSection.tsx:216
 msgid "Robot software"
 msgstr "Robot software"
 
@@ -32649,7 +32880,7 @@ msgid "area.Robots"
 msgstr "Robots"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:97
+#: src/apps/settings/HouseholdRobotsSection.tsx:99
 msgid "Robots"
 msgstr "Robots"
 
@@ -32702,6 +32933,11 @@ msgstr "Role: {role}"
 #: src/shell/pages/EnginesPage.tsx:216
 msgid "Roles"
 msgstr "Roles"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RoomAnnounce.tsx:56
+msgid "Room"
+msgstr "Room"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:43
@@ -32764,7 +33000,7 @@ msgid "area.Routines"
 msgstr "Routines"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:49
+#: src/apps/trackers/TrackerPage.tsx:58
 msgid "Row deleted."
 msgstr "Row deleted."
 
@@ -32858,7 +33094,7 @@ msgid "Running {n} commands"
 msgstr "Running {n} commands"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:363
+#: src/shell/pages/UpdatesPage.tsx:375
 msgid "Running {version}. What is new:"
 msgstr "Running {version}. What is new:"
 
@@ -33069,7 +33305,8 @@ msgstr "Saturday"
 #: src/apps/settings/VoiceLibraryBrowser.tsx:252
 #: src/shell/pages/MusicSongDetails.tsx:143
 #: src/shell/pages/MusicSpeechPage.tsx:110
-#: src/shell/pages/settings/SettingField.tsx:161
+#: src/shell/pages/settings/SettingField.tsx:174
+#: src/shell/pages/settings/SettingField.tsx:255
 #: src/shell/pages/settings/WebSearchSettings.tsx:105
 msgid "Save"
 msgstr "Save"
@@ -33106,6 +33343,11 @@ msgid "Save Bark settings"
 msgstr "Save Bark settings"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:129
+msgid "Save card"
+msgstr "Save card"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:158
 msgid "Save changes"
 msgstr "Save changes"
@@ -33116,7 +33358,7 @@ msgid "setting.coding.write_parts_first.label"
 msgstr "Save coding messages to the chat copy first"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:255
+#: src/apps/settings/HouseholdRobotsSection.tsx:259
 msgid "Save dashboard address"
 msgstr "Save dashboard address"
 
@@ -33132,13 +33374,13 @@ msgstr "Save goal"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:154
-#: src/apps/trackers/TrackerPage.tsx:28
+#: src/apps/trackers/TrackerPage.tsx:29
 #: src/shell/pages/FilesPage.tsx:492
 msgid "Save name"
 msgstr "Save name"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:253
+#: src/apps/settings/HouseholdRobotsSection.tsx:257
 msgid "Save name and area"
 msgstr "Save name and area"
 
@@ -33311,6 +33553,11 @@ msgid "Saved versions"
 msgstr "Saved versions"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:28
+msgid "Saved, not shared"
+msgstr "Saved, not shared"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/BarkSettings.tsx:34
 #: src/apps/settings/BarkSettings.tsx:35
 msgid "Saved; enter a new key to replace it"
@@ -33367,16 +33614,18 @@ msgstr "Saving your face samples…"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:180
+#: src/apps/people/CareCards.tsx:129
 #: src/apps/people/FaceEnrollmentPage.tsx:631
 #: src/apps/people/ProfileForm.tsx:194
 #: src/apps/people/ProfileForm.tsx:199
-#: src/apps/settings/HouseholdRobotsSection.tsx:253
-#: src/apps/settings/HouseholdRobotsSection.tsx:255
+#: src/apps/settings/HouseholdRobotsSection.tsx:257
+#: src/apps/settings/HouseholdRobotsSection.tsx:259
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/SignInSecretSection.tsx:70
 #: src/shell/pages/MusicComposer.tsx:155
 #: src/shell/pages/MusicSpeechPage.tsx:110
-#: src/shell/pages/settings/SettingField.tsx:161
+#: src/shell/pages/settings/SettingField.tsx:174
+#: src/shell/pages/settings/SettingField.tsx:255
 #: src/shell/pages/status/StatusBoard.tsx:114
 msgid "Saving…"
 msgstr "Saving…"
@@ -34250,6 +34499,7 @@ msgstr "sending messages"
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:55
 #: src/apps/settings/RobotWifi.tsx:66
+#: src/apps/settings/RoomAnnounce.tsx:71
 msgid "Sending…"
 msgstr "Sending…"
 
@@ -34287,6 +34537,11 @@ msgstr "Sensitive subjects with teen controls"
 #: src/apps/settings/RobotActions.tsx:35
 msgid "Sent the announcement to {name}."
 msgstr "Sent the announcement to {name}."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RoomAnnounce.tsx:46
+msgid "Sent the announcement to {names}."
+msgstr "Sent the announcement to {names}."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeThreadParts.tsx:116
@@ -34372,9 +34627,9 @@ msgstr "Sessions"
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:85
 #: src/apps/settings/RobotPasswordSection.tsx:163
-#: src/shell/pages/settings/SettingField.tsx:144
-#: src/shell/pages/settings/SettingField.tsx:178
-#: src/shell/pages/settings/SettingField.tsx:180
+#: src/shell/pages/settings/SettingField.tsx:141
+#: src/shell/pages/settings/SettingField.tsx:151
+#: src/shell/pages/settings/SettingField.tsx:153
 msgid "Set"
 msgstr "Set"
 
@@ -34414,7 +34669,7 @@ msgid "Set as default"
 msgstr "Set as default"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:297
+#: src/shell/pages/settings/SettingField.tsx:290
 #: src/shell/pages/settings/SettingsSectionContent.tsx:109
 #: src/shell/pages/settings/SettingsSectionContent.tsx:132
 msgid "Set by a guardian"
@@ -34918,12 +35173,17 @@ msgid "shared with {count, plural, one {# person} other {# people}}"
 msgstr "shared with {count, plural, one {# person} other {# people}}"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:27
+msgid "Shared with everyone at home"
+msgstr "Shared with everyone at home"
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:75
 msgid "Shared with me"
 msgstr "Shared with me"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "Shared with you"
 msgstr "Shared with you"
 
@@ -34981,7 +35241,7 @@ msgid "setting.ease.reading_level.option.plain"
 msgstr "Shorter sentences and everyday words."
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:62
+#: src/apps/trackers/TrackerPage.tsx:71
 #: src/shell/pages/CompanionsPage.tsx:275
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
 #: src/shell/pages/MusicLibrary.tsx:222
@@ -34989,7 +35249,7 @@ msgid "Show"
 msgstr "Show"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:342
+#: src/shell/pages/UpdatesPage.tsx:354
 msgid "Show {count} up-to-date items"
 msgstr "Show {count} up-to-date items"
 
@@ -35464,7 +35724,7 @@ msgid "Signed in. The list is up to date."
 msgstr "Signed in. The list is up to date."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:181
+#: src/shell/pages/settings/SettingsAreaPage.tsx:182
 #: src/shell/pages/settings/settingsViews.tsx:85
 msgid "Signed-in devices"
 msgstr "Signed-in devices"
@@ -35952,6 +36212,11 @@ msgid "setting.urgent.enabled.help"
 msgstr "Smoke, a child with something dangerous, a fall nobody answers, a crying child, a stranger at the door, self-harm or injury. Home speaks calmly and tells the adults; it states the kind and who, never what was said or seen."
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:18
+msgid "Snacks"
+msgstr "Snacks"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53
 msgid "Snapshot {date} · {count, plural, one {# article} other {# articles}}"
 msgstr "Snapshot {date} · {count, plural, one {# article} other {# articles}}"
@@ -36000,7 +36265,7 @@ msgid "setting.robot.wake.soft_word_sensitivity.label"
 msgstr "Soft wake word sensitivity"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:211
+#: src/apps/settings/HouseholdRobotsSection.tsx:215
 msgid "Software"
 msgstr "Software"
 
@@ -37323,7 +37588,7 @@ msgid "Stop these reply alerts?"
 msgstr "Stop these reply alerts?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Stop this robot's installation."
 msgstr "Stop this robot's installation."
 
@@ -37983,9 +38248,9 @@ msgid "Task"
 msgstr "Task"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:430
 #: src/apps/chat/ChatThread.tsx:431
-#: src/apps/code/CodeThread.tsx:601
+#: src/apps/chat/ChatThread.tsx:432
+#: src/apps/code/CodeThread.tsx:602
 msgid "Task list"
 msgstr "Task list"
 
@@ -38366,7 +38631,7 @@ msgid "Test against recent events"
 msgstr "Test against recent events"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:234
+#: src/apps/settings/HouseholdRobotsSection.tsx:238
 msgid "Test build"
 msgstr "Test build"
 
@@ -38566,7 +38831,7 @@ msgstr "That did not send. Try again."
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
-#: src/apps/reminders/RemindersPage.tsx:207
+#: src/apps/reminders/RemindersPage.tsx:215
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/AddVoiceForm.tsx:106
 #: src/apps/settings/AddVoiceForm.tsx:154
@@ -38613,7 +38878,7 @@ msgstr "That did not send. Try again."
 #: src/apps/settings/VoiceManagerSection.tsx:102
 #: src/apps/settings/VoiceManagerSection.tsx:103
 #: src/apps/trackers/TrackerList.tsx:91
-#: src/apps/trackers/TrackerPage.tsx:76
+#: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/AmbientCompanionPane.tsx:205
 #: src/shell/AmbientCompanionPane.tsx:308
 #: src/shell/AmbientCompanionPane.tsx:402
@@ -38645,8 +38910,8 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/EnginesPage.tsx:114
 #: src/shell/pages/EnginesPage.tsx:140
 #: src/shell/pages/EnginesPage.tsx:154
-#: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
+#: src/shell/pages/FamilyPage.tsx:51
 #: src/shell/pages/FilesPage.tsx:473
 #: src/shell/pages/FilesPage.tsx:489
 #: src/shell/pages/MusicLibrary.tsx:242
@@ -38676,10 +38941,10 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/StorageMove.tsx:92
 #: src/shell/pages/StoragePage.tsx:211
 #: src/shell/pages/StoragePage.tsx:231
-#: src/shell/pages/UpdatesPage.tsx:315
-#: src/shell/pages/UpdatesPage.tsx:319
-#: src/shell/pages/UpdatesPage.tsx:352
-#: src/shell/pages/UpdatesPage.tsx:355
+#: src/shell/pages/UpdatesPage.tsx:327
+#: src/shell/pages/UpdatesPage.tsx:331
+#: src/shell/pages/UpdatesPage.tsx:364
+#: src/shell/pages/UpdatesPage.tsx:367
 #: src/shell/Routes.tsx:564
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
@@ -38705,7 +38970,7 @@ msgstr "That didn't work"
 #: src/apps/settings/AiFeatureModes.tsx:56
 #: src/apps/settings/AiToolParts.tsx:70
 #: src/shell/pages/EnginesPage.tsx:98
-#: src/shell/pages/UpdatesPage.tsx:136
+#: src/shell/pages/UpdatesPage.tsx:144
 msgid "That didn't work. Try again."
 msgstr "That didn't work. Try again."
 
@@ -38790,7 +39055,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "That message is more than I can read in one go on this computer, so I couldn't answer it."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:408
+#: src/apps/chat/ChatThread.tsx:409
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "That message is no longer available. This chat is open at the end."
 
@@ -39659,7 +39924,7 @@ msgid "The idle loop is still installed. Choose Try again to continue from here.
 msgstr "The idle loop is still installed. Choose Try again to continue from here."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:185
+#: src/apps/settings/HouseholdRobotsSection.tsx:189
 msgid "The install could not be cancelled. Check the connection and try again."
 msgstr "The install could not be cancelled. Check the connection and try again."
 
@@ -40100,7 +40365,7 @@ msgstr "The people you pick can see this list, add to it, tick items and edit th
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:283
-#: src/shell/pages/settings/SettingField.tsx:310
+#: src/shell/pages/settings/SettingField.tsx:303
 msgid "The person may have grown attached to their AI companions. Turn them off with care. Their companion and personality data will be kept."
 msgstr "The person may have grown attached to their AI companions. Turn them off with care. Their companion and personality data will be kept."
 
@@ -41320,7 +41585,7 @@ msgid "This reply was cut off. Send your message again."
 msgstr "This reply was cut off. Send your message again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "This revokes its enrollment code and deletes its saved firmware backup."
 msgstr "This revokes its enrollment code and deletes its saved firmware backup."
 
@@ -41340,7 +41605,7 @@ msgid "api.error.robot_part_unreported"
 msgstr "This robot did not report that part."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:220
+#: src/apps/settings/HouseholdRobotsSection.tsx:224
 msgid "This robot does not report its battery"
 msgstr "This robot does not report its battery"
 
@@ -41350,7 +41615,7 @@ msgid "api.error.robot_offline"
 msgstr "This robot is offline. Check that it is on and on your Wi-Fi, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:232
+#: src/apps/settings/HouseholdRobotsSection.tsx:236
 msgid "This robot runs a test firmware. Updating from here is off so it keeps its tailnet."
 msgstr "This robot runs a test firmware. Updating from here is off so it keeps its tailnet."
 
@@ -41651,7 +41916,7 @@ msgid "setting.robot.timers.enabled.label"
 msgstr "Timers and alarms on this robot"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:59
+#: src/apps/settings/HouseholdRobotsSection.tsx:60
 msgid "Timers: {count}"
 msgstr "Timers: {count}"
 
@@ -41889,18 +42154,18 @@ msgid "Trace"
 msgstr "Trace"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:58
+#: src/apps/trackers/TrackerPage.tsx:67
 msgid "Tracker"
 msgstr "Tracker"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:22
+#: src/apps/trackers/TrackerPage.tsx:23
 msgid "Tracker deleted."
 msgstr "Tracker deleted."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:47
-#: src/apps/trackers/TrackerPage.tsx:25
+#: src/apps/trackers/TrackerPage.tsx:26
 msgid "Tracker name"
 msgstr "Tracker name"
 
@@ -42155,8 +42420,8 @@ msgstr "Try a phrase"
 #: src/shell/pages/dashboard/ArrangeHome.tsx:94
 #: src/shell/pages/EnginesPage.tsx:140
 #: src/shell/pages/EnginesPage.tsx:154
-#: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
+#: src/shell/pages/FamilyPage.tsx:51
 #: src/shell/pages/FilesPage.tsx:371
 #: src/shell/pages/MusicLibrary.tsx:203
 #: src/shell/pages/musicSongStatus.tsx:44
@@ -42261,7 +42526,7 @@ msgstr "Turn it off with a code first, then set it up again."
 #. js-lingui-explicit-id
 #: src/apps/settings/TwoStepSignInSection.tsx:52
 #: src/apps/settings/UsersSection.tsx:284
-#: src/shell/pages/settings/SettingField.tsx:314
+#: src/shell/pages/settings/SettingField.tsx:307
 msgid "Turn off"
 msgstr "Turn off"
 
@@ -42624,7 +42889,7 @@ msgid "Unattended"
 msgstr "Unattended"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:76
+#: src/shell/pages/FamilyPage.tsx:77
 msgid "Unconfirmed"
 msgstr "Unconfirmed"
 
@@ -42663,7 +42928,7 @@ msgstr "Understood the request"
 #: src/apps/reminders/TaskGrants.tsx:89
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
-#: src/apps/trackers/TrackerPage.tsx:49
+#: src/apps/trackers/TrackerPage.tsx:58
 #: src/lib/draft/DraftControls.tsx:24
 #: src/shell/library/TranscriptPanel.tsx:428
 #: src/shell/MediaPlayerRegistration.tsx:97
@@ -42748,8 +43013,8 @@ msgid "unknown"
 msgstr "unknown"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:234
-#: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:238
+#: src/apps/settings/HouseholdRobotsSection.tsx:245
 #: src/apps/settings/RobotBody.tsx:215
 #: src/apps/settings/RobotBody.tsx:231
 #: src/apps/settings/RobotBody.tsx:232
@@ -42905,7 +43170,7 @@ msgid "Until a date"
 msgstr "Until a date"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:210
+#: src/shell/pages/settings/SettingField.tsx:207
 msgid "Until storage runs low"
 msgstr "Until storage runs low"
 
@@ -42972,10 +43237,10 @@ msgid "Up to {minutes, plural, one {# minute} other {# minutes}} on this compute
 msgstr "Up to {minutes, plural, one {# minute} other {# minutes}} on this computer."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:234
-#: src/apps/settings/HouseholdRobotsSection.tsx:241
+#: src/apps/settings/HouseholdRobotsSection.tsx:238
+#: src/apps/settings/HouseholdRobotsSection.tsx:245
 #: src/shell/library/TranscriptCaptionTracks.tsx:127
-#: src/shell/pages/UpdatesPage.tsx:344
+#: src/shell/pages/UpdatesPage.tsx:356
 msgid "Up to date"
 msgstr "Up to date"
 
@@ -42985,18 +43250,18 @@ msgid "Upbeat"
 msgstr "Upbeat"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:237
-#: src/shell/pages/UpdatesPage.tsx:243
+#: src/shell/pages/UpdatesPage.tsx:224
+#: src/shell/pages/UpdatesPage.tsx:230
 msgid "Update"
 msgstr "Update"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:300
+#: src/shell/pages/UpdatesPage.tsx:312
 msgid "Update all ({count})"
 msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:234
+#: src/apps/settings/HouseholdRobotsSection.tsx:238
 #: src/shell/Routes.tsx:810
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
@@ -43015,27 +43280,27 @@ msgid "Update firmware."
 msgstr "Update firmware."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:377
+#: src/shell/pages/UpdatesPage.tsx:389
 msgid "Update MaiPai Home"
 msgstr "Update MaiPai Home"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:306
+#: src/shell/pages/UpdatesPage.tsx:318
 msgid "Update progress"
 msgstr "Update progress"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:218
+#: src/shell/pages/UpdatesPage.tsx:246
 msgid "Update ready"
 msgstr "Update ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:381
+#: src/shell/pages/UpdatesPage.tsx:393
 msgid "Update to {tag}? Home is unavailable for a few minutes. Your data is copied first, and if the new version does not start, Home puts this one back."
 msgstr "Update to {tag}? Home is unavailable for a few minutes. Your data is copied first, and if the new version does not start, Home puts this one back."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:282
+#: src/shell/pages/UpdatesPage.tsx:294
 msgid "Update when you are ready. Nothing changes until you press the button."
 msgstr "Update when you are ready. Nothing changes until you press the button."
 
@@ -43052,7 +43317,7 @@ msgstr "Updated {when}"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:104
 #: src/shell/pages/dashboard/Attention.tsx:26
-#: src/shell/pages/UpdatesPage.tsx:112
+#: src/shell/pages/UpdatesPage.tsx:120
 #: src/shell/Routes.tsx:330
 msgid "Updates"
 msgstr "Updates"
@@ -43073,17 +43338,17 @@ msgid "Updates lets you review and apply it."
 msgstr "Updates lets you review and apply it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:335
+#: src/shell/pages/UpdatesPage.tsx:347
 msgid "Updates ready"
 msgstr "Updates ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:285
+#: src/shell/pages/UpdatesPage.tsx:297
 msgid "Updating {name} ({done} of {total})"
 msgstr "Updating {name} ({done} of {total})"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:63
+#: src/apps/settings/HouseholdRobotsSection.tsx:64
 msgid "Updating its software"
 msgstr "Updating its software"
 
@@ -43093,8 +43358,8 @@ msgid "Updating MaiPai Home"
 msgstr "Updating MaiPai Home"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:243
-#: src/shell/pages/UpdatesPage.tsx:246
+#: src/shell/pages/UpdatesPage.tsx:230
+#: src/shell/pages/UpdatesPage.tsx:233
 msgid "Updating..."
 msgstr "Updating..."
 
@@ -43158,6 +43423,7 @@ msgstr "Urgent"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:53
+#: src/apps/settings/RoomAnnounce.tsx:69
 msgid "Urgent"
 msgstr "Urgent"
 
@@ -43261,7 +43527,7 @@ msgid "Use DuckDuckGo"
 msgstr "Use DuckDuckGo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingField.tsx:245
+#: src/shell/pages/settings/SettingField.tsx:243
 msgid "Use household hours"
 msgstr "Use household hours"
 
@@ -43303,7 +43569,7 @@ msgid "Use the account your family's phones and tablets will use."
 msgstr "Use the account your family's phones and tablets will use."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:157
+#: src/apps/settings/HouseholdRobotsSection.tsx:161
 #: src/apps/settings/RobotCompanionChoices.tsx:95
 msgid "Use the companion's voice"
 msgstr "Use the companion's voice"
@@ -43566,7 +43832,7 @@ msgid "Version {tag}"
 msgstr "Version {tag}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:262
+#: src/shell/pages/UpdatesPage.tsx:274
 msgid "Version {version}"
 msgstr "Version {version}"
 
@@ -43606,6 +43872,11 @@ msgstr "Very short sentences and the simplest words."
 #: src/lib/settingCopy.generated.ts:806
 msgid "setting.ease.reading_level.option_label.very_simple"
 msgstr "Very Simple"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:70
+msgid "Vet"
+msgstr "Vet"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:21
@@ -44049,7 +44320,7 @@ msgid "Waiting for a price check"
 msgstr "Waiting for a price check"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:45
+#: src/apps/settings/HouseholdRobotsSection.tsx:46
 #: src/apps/settings/RobotBody.tsx:186
 msgid "Waiting for first report"
 msgstr "Waiting for first report"
@@ -44095,7 +44366,7 @@ msgid "Waiting for the model's first words"
 msgstr "Waiting for the model's first words"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:223
+#: src/apps/settings/HouseholdRobotsSection.tsx:227
 msgid "Waiting for the robot to check in."
 msgstr "Waiting for the robot to check in."
 
@@ -44554,7 +44825,7 @@ msgid "area.What is it doing right now?"
 msgstr "What is it doing right now?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:229
+#: src/shell/pages/UpdatesPage.tsx:257
 msgid "What is new"
 msgstr "What is new"
 
@@ -44624,7 +44895,7 @@ msgid "What MaiPai says back"
 msgstr "What MaiPai says back"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "What needs doing"
 msgstr "What needs doing"
 
@@ -44726,6 +44997,11 @@ msgid "What to do"
 msgstr "What to do"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RoomAnnounce.tsx:64
+msgid "What to say"
+msgstr "What to say"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:102
 msgid "What was asked and run"
 msgstr "What was asked and run"
@@ -44746,7 +45022,7 @@ msgid "setting.persona.assistant_name.help"
 msgstr "What you call your assistant. It shows in chat, on your Home page and on your alerts. Leave it empty to use the companion's own name."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:263
+#: src/shell/pages/UpdatesPage.tsx:275
 msgid "What's new"
 msgstr "What's new"
 
@@ -45023,6 +45299,11 @@ msgid "Where a reply's time goes"
 msgstr "Where a reply's time goes"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2866
+msgid "area.Where AI models are stored"
+msgstr "Where AI models are stored"
+
+#. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:39
 msgid "Where it runs and what it may do."
 msgstr "Where it runs and what it may do."
@@ -45045,7 +45326,7 @@ msgid "Where the engine runs"
 msgstr "Where the engine runs"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2866
+#: src/lib/settingCopy.generated.ts:2867
 msgid "area.Where the Stack keeps its files, and how full each drive is."
 msgstr "Where the Stack keeps its files, and how full each drive is."
 
@@ -45135,12 +45416,12 @@ msgid "setting.person.quiet_hours.days.does"
 msgstr "Which days your own quiet hours start."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2868
+#: src/lib/settingCopy.generated.ts:2869
 msgid "area.Which features are on, and which model does each one use?"
 msgstr "Which features are on, and which model does each one use?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2867
+#: src/lib/settingCopy.generated.ts:2868
 msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 msgstr "Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 
@@ -45185,7 +45466,7 @@ msgid "setting.generation.picture_quick_model.help"
 msgstr "Which model makes Quick pictures. ERNIE follows your words closely. FLUX.2 Klein also changes pictures and is the backup. If the one you pick is not on this computer, Quick uses the other."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2869
+#: src/lib/settingCopy.generated.ts:2870
 msgid "area.Which model terms have been accepted?"
 msgstr "Which model terms have been accepted?"
 
@@ -45302,7 +45583,7 @@ msgid "Who can use {tier}"
 msgstr "Who can use {tier}"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2870
+#: src/lib/settingCopy.generated.ts:2871
 msgid "area.Who can use Coding"
 msgstr "Who can use Coding"
 
@@ -45380,7 +45661,7 @@ msgid "Who is {name} for?"
 msgstr "Who is {name} for?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2871
+#: src/lib/settingCopy.generated.ts:2872
 msgid "area.Who is connected"
 msgstr "Who is connected"
 
@@ -45403,6 +45684,12 @@ msgstr "Who may hear this"
 #: src/apps/trackers/TrackerList.tsx:48
 msgid "Who sees it"
 msgstr "Who sees it"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:104
+#: src/apps/people/CareCards.tsx:140
+msgid "Who to call"
+msgstr "Who to call"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:386
@@ -45452,7 +45739,7 @@ msgid "Why it matters, in one sentence"
 msgstr "Why it matters, in one sentence"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:219
+#: src/apps/settings/HouseholdRobotsSection.tsx:223
 msgid "Wi-Fi {signal}"
 msgstr "Wi-Fi {signal}"
 
@@ -45650,7 +45937,7 @@ msgstr "Working on the picture"
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:139
 #: src/apps/settings/DevicesSection.tsx:220
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 #: src/apps/settings/RobotWifi.tsx:56
 #: src/shell/library/TranscriptCaptionTracks.tsx:71
 #: src/shell/library/TranscriptFindReplace.tsx:45
@@ -45920,14 +46207,19 @@ msgid "Yes"
 msgstr "Yes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Yes, cancel install"
 msgstr "Yes, cancel install"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:30
+#: src/apps/trackers/TrackerPage.tsx:39
 msgid "Yes, delete it"
 msgstr "Yes, delete it"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:127
+msgid "Yes, delete this card"
+msgstr "Yes, delete this card"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:95
@@ -45951,7 +46243,7 @@ msgstr "Yes, forget everything"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/LearnedFacts.tsx:56
-#: src/apps/settings/HouseholdRobotsSection.tsx:256
+#: src/apps/settings/HouseholdRobotsSection.tsx:260
 msgid "Yes, forget it"
 msgstr "Yes, forget it"
 
@@ -46002,7 +46294,7 @@ msgid "you"
 msgstr "you"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2872
+#: src/lib/settingCopy.generated.ts:2873
 msgid "area.You"
 msgstr "You"
 
@@ -46033,7 +46325,7 @@ msgid "You answered a request"
 msgstr "You answered a request"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/UpdatesPage.tsx:281
+#: src/shell/pages/UpdatesPage.tsx:293
 msgid "You are on the latest version of everything. We check again every day."
 msgstr "You are on the latest version of everything. We check again every day."
 
@@ -46058,7 +46350,7 @@ msgid "You asked: {asked}. Made from: {made}"
 msgstr "You asked: {asked}. Made from: {made}"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:71
+#: src/apps/trackers/TrackerPage.tsx:80
 msgid "You can look at this tracker and check things off."
 msgstr "You can look at this tracker and check things off."
 
@@ -46467,7 +46759,7 @@ msgid "Your computers"
 msgstr "Your computers"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2873
+#: src/lib/settingCopy.generated.ts:2874
 msgid "area.Your connections"
 msgstr "Your connections"
 
@@ -46522,7 +46814,7 @@ msgid "Your current text stays in history."
 msgstr "Your current text stays in history."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2874
+#: src/lib/settingCopy.generated.ts:2875
 msgid "area.Your data"
 msgstr "Your data"
 
@@ -46615,7 +46907,7 @@ msgid "Your key. Save it now; Home will show it only once."
 msgstr "Your key. Save it now; Home will show it only once."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2875
+#: src/lib/settingCopy.generated.ts:2876
 msgid "area.Your keys"
 msgstr "Your keys"
 
@@ -46625,7 +46917,7 @@ msgid "Your library"
 msgstr "Your library"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:49
+#: src/apps/reminders/ListMain.tsx:66
 msgid "YOUR LIST"
 msgstr "YOUR LIST"
 
@@ -46701,7 +46993,7 @@ msgid "Your own filler, like \"so yeah,\" (optional)"
 msgstr "Your own filler, like \"so yeah,\" (optional)"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "Your own list"
 msgstr "Your own list"
 
