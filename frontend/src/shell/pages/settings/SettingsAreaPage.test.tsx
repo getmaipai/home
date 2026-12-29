@@ -279,7 +279,6 @@ describe("the settings route", () => {
     const developer = open(makePerson("owner"), "/settings/system/developer");
     expect(await developer.findByText("Audio outside screen time")).toBeTruthy();
     // The two AI developer keys have one home, Privacy and memory, Advanced.
-    expect(await developer.findByText("Assistant access")).toBeTruthy();
     expect(developer.queryByText("Selected chat model")).toBeNull();
     expect(developer.queryByText("MaiPai Stack address")).toBeNull();
   });

@@ -15,6 +15,7 @@ import { PersonMultiSelect } from "@/shell/pages/settings/PersonMultiSelect";
 import { LocationSetting } from "@/shell/pages/settings/placeAdapter";
 import { requestBrowserAlertPermission } from "@/shell/BrowserAlerts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/dashboard/components/ui/dialog";
 import { FieldError } from "@maipai/ui/src/dashboard/components/ui/field";
 import { formatBytes } from "@maipai/ui/src/format";
 
@@ -143,42 +144,42 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
   if (resolved.secret && SECRETS_WITH_DEDICATED_FLOWS.has(def.key)) {
     control = <span className="text-sm text-muted-foreground">{resolved.isSet ? i18n._({ id: "Set", message: "Set" }) : i18n._({ id: "Not set", message: "Not set" })}</span>;
   } else if (resolved.secret) {
-    control = secretEditing ? (
-      <div className="flex flex-col gap-2">
-        <div className="w-64 max-w-full">
-          <Input
-            type="password"
-            placeholder={i18n._({ id: "Paste the new value", message: "Paste the new value" })}
-            value={secretDraft}
-            disabled={secretSaving}
-            onChange={(e) => setSecretDraft(e.target.value)}
-            aria-label={settingLabel(def)}
-            autoComplete="off"
-          />
-        </div>
-        <div className="flex gap-2">
-          <Button type="button" disabled={secretSaving || !secretDraft} onClick={commitSecret}>
-            {secretSaving ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save", message: "Save" })}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={secretSaving}
-            onClick={() => {
-              setSecretDraft("");
-              setSecretEditing(false);
-            }}
-          >
-            {i18n._({ id: "Cancel", message: "Cancel" })}
-          </Button>
-        </div>
-      </div>
-    ) : (
+    // The stored value is never shown; a new one is typed in a dialog (settings redesign, section 6).
+    const closeSecret = () => {
+      if (secretSaving) return;
+      setSecretDraft("");
+      setSecretEditing(false);
+    };
+    control = (
       <div className="flex items-center gap-3">
         <span className="text-sm text-muted-foreground">{resolved.isSet ? i18n._({ id: "Set", message: "Set" }) : i18n._({ id: "Not set", message: "Not set" })}</span>
         <Button type="button" variant="outline" disabled={disabled} onClick={() => setSecretEditing(true)}>
           {resolved.isSet ? i18n._({ id: "Change", message: "Change" }) : i18n._({ id: "Set", message: "Set" })}
         </Button>
+        <Dialog open={secretEditing} onOpenChange={(open) => { if (!open) closeSecret(); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{settingLabel(def)}</DialogTitle>
+            </DialogHeader>
+            <Input
+              type="password"
+              placeholder={i18n._({ id: "Paste the new value", message: "Paste the new value" })}
+              value={secretDraft}
+              disabled={secretSaving}
+              onChange={(e) => setSecretDraft(e.target.value)}
+              aria-label={settingLabel(def)}
+              autoComplete="off"
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={secretSaving} onClick={closeSecret}>
+                {i18n._({ id: "Cancel", message: "Cancel" })}
+              </Button>
+              <Button type="button" disabled={secretSaving || !secretDraft} onClick={commitSecret}>
+                {secretSaving ? i18n._({ id: "Saving…", message: "Saving…" }) : i18n._({ id: "Save", message: "Save" })}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   } else if (def.selector === "boolean") {

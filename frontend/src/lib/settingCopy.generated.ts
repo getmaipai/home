@@ -2698,7 +2698,6 @@ export const AREA_COPY: Record<string, () => string> = {
   "Are the fans and temperatures fine?": () => i18n._({ id: "area.Are the fans and temperatures fine?", message: "Are the fans and temperatures fine?" }),
   "Ask in plain words. Nothing changes until you approve.": () => i18n._({ id: "area.Ask in plain words. Nothing changes until you approve.", message: "Ask in plain words. Nothing changes until you approve." }),
   "Assistant": () => i18n._({ id: "area.Assistant", message: "Assistant" }),
-  "Assistant access": () => i18n._({ id: "area.Assistant access", message: "Assistant access" }),
   "Backups": () => i18n._({ id: "area.Backups", message: "Backups" }),
   "Bark on iPhone": () => i18n._({ id: "area.Bark on iPhone", message: "Bark on iPhone" }),
   "Bark server": () => i18n._({ id: "area.Bark server", message: "Bark server" }),

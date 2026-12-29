@@ -79,7 +79,6 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown
       // One home: the AI developer keys live on Privacy and memory, Advanced.
       const developer = pages.find((page) => page.id === "developer");
       if (developer) developer.cards = (developer.cards ?? []).filter((card) => card.group !== "household.ai_developer");
-      if (developer) developer.cards = [...(developer.cards ?? []), { label: "Assistant access", view: "home.assistant_keys", min_role: "admin" }];
       // Drives are chosen per AI feature on AI and models; Storage links there (one home).
       const storage = pages.find((page) => page.id === "storage");
       if (storage) storage.cards = [...(storage.cards ?? []), { label: "AI model drives", min_role: "admin", links: [{ label: "Where AI models are stored", href: "/settings/ai-media/models" }] }];

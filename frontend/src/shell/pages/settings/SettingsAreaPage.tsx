@@ -126,6 +126,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const policyViewer: SettingsViewer = useMemo(() => ({ ...viewer, role: person.role === "owner" ? "admin" : viewer.role, capabilities: ready ? capabilities : [] }), [viewer, person.role, ready, capabilities]);
   const groups = registry ? visibleGroups(area, policyViewer, registry, "home") : [];
   const active = groups.flatMap((group) => group.sections).find((section) => section.id === sectionId);
+  const installed = useQuery({ queryKey: ["updates"], queryFn: () => api.updates(), enabled: area.id === "settings" && active?.id === "system" && (person.role === "owner" || person.role === "admin"), retry: false });
   const activePage = area.id === "settings" ? active?.pages?.find((page) => page.id === routeDetailId) : undefined;
   // A page of a section (`/settings/<section>/<page>`) is not a detail id.
   const detailId = packageArea || activePage ? undefined : routeDetailId;
@@ -211,6 +212,12 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       : <SettingsSectionContent section={active} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={currentTab} />;
   }
 
+  // A page row shows its current value where the page is about one (settings redesign, rule 4).
+  const pageValues: Record<string, string> | undefined = area.id !== "settings" ? undefined
+    : active?.id === "account" ? { profile: person.display_name }
+    : active?.id === "system" && installed.data?.installed_version ? { updates: installed.data.installed_version }
+    : undefined;
+
   const detailName = area.id === "settings" && active?.id === "devices" && detailId && !activePage
     ? robotQuery.data?.find((device) => device.id === detailId)?.name ?? active.label
     : undefined;
@@ -224,6 +231,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       area={area}
       viewer={viewer}
       registry={registry}
+      pageValues={pageValues}
       honouredBy="home"
       activeSection={active?.id}
       activePage={activePage?.id}
