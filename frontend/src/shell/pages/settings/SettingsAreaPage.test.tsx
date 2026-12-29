@@ -277,9 +277,11 @@ describe("the settings route", () => {
     fixture?.restore();
     fixture = null;
     const developer = open(makePerson("owner"), "/settings/system/developer");
-    expect(await developer.findByText("Selected chat model")).toBeTruthy();
-    expect(await developer.findByText("MaiPai Stack address")).toBeTruthy();
     expect(await developer.findByText("Audio outside screen time")).toBeTruthy();
+    // The two AI developer keys have one home, Privacy and memory, Advanced.
+    expect(await developer.findByText("Assistant access")).toBeTruthy();
+    expect(developer.queryByText("Selected chat model")).toBeNull();
+    expect(developer.queryByText("MaiPai Stack address")).toBeNull();
   });
 
   test("Offline books does not draw the Search tab web search block", async () => {

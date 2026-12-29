@@ -19,7 +19,7 @@ export function movedSettingsTarget(section: string | undefined, tab: string | u
     "ai:advanced": "/settings/ai-media/coding", "ai:coding": "/settings/ai-media/coding",
     "chat:general": "/settings/assistant/chat", "chat:personalization": "/settings/assistant/personality", "chat:skills": "/settings/assistant/skills", "chat:shortcuts": "/settings/look/shortcuts", "chat:coding": "/settings/account/coding",
     "voice:voice": "/settings/assistant/voice", "voice:device": "/settings/assistant/this-device", "voice:robot": "/settings/assistant/robot", "voice:listening": "/settings/assistant/music", "voice:playback": "/settings/assistant/music",
-    "data:data": "/settings/privacy-memory/memories", "data:advanced": "/settings/privacy-memory/advanced", "data:developer": "/settings/system/developer",
+    "data:data": "/settings/privacy-memory/memories", "data:advanced": "/settings/privacy-memory/advanced", "data:developer": "/settings/privacy-memory/advanced",
     "privacy:privacy": "/settings/people-safety/children", "privacy:sites": "/settings/people-safety/blocked-sites", "privacy:children": "/settings/people-safety/children",
     "stack:models": "/settings/ai-media/models", "stack:styles": "/settings/ai-media/pictures", "stack:general": "/settings/system/stack-admin", "stack:engines": "/settings/system/stack-admin", "stack:monitor": "/status", "stack:maintain": "/settings/system/stack-admin",
     "media:styles": "/settings/ai-media/pictures", "media:pictures": "/settings/ai-media/pictures", "media:videos": "/settings/ai-media/videos", "media:music": "/settings/ai-media/music", "media:voices": "/settings/ai-media/voices", "media:commands": "/settings/ai-media/commands",

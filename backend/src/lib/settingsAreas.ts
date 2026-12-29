@@ -32,6 +32,20 @@ export function getSettingsAreas(): AreasFile {
     for (const area of cached.areas) for (const section of area.sections) {
       if (section.cards) section.cards = section.cards.filter((card) => card.group !== "household.news");
     }
+    // One home: the AI developer keys live on Privacy and memory, Advanced (settings redesign, section 3).
+    const systemSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "system");
+    const developerPage = systemSection?.pages?.find((candidate) => candidate.id === "developer");
+    if (developerPage) developerPage.cards = (developerPage.cards ?? []).filter((card) => card.group !== "household.ai_developer");
+    // Groups whose rows are drawn outside the settings pages, so no page places them.
+    cached.not_placed = [
+      ...cached.not_placed,
+      { scope: "household", group: "companions", reason: "Speech sound rates are set on each companion's own page." },
+      { scope: "person", group: "person.rest", reason: "A parent sets quiet time and study on the child's Family page; the person never sees it." },
+      { scope: "person", group: "weather", reason: "Drawn by the Weather app's own settings." },
+      { scope: "household", group: "household.weather", reason: "Drawn by the Weather app's own settings." },
+      { scope: "person", group: "news", reason: "Drawn by the News app's own settings." },
+      { scope: "person", group: "maps", reason: "Maps has no app yet (PLACE-MAPS-01); there is nothing to draw its two keys with." },
+    ];
     // ACCT-UI-02, MAIL-SEND-ALLOWLIST-01: Home-owned cards on the Apps integrations tab until a shared spec tag carries them.
     const appsSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "connections");
     const page = (id: string) => appsSection?.pages?.find((candidate) => candidate.id === id);

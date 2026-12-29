@@ -52,6 +52,7 @@ const AgentUsageLazy = lazyNamed(() => import("@/apps/settings/AgentUsage"), "Ag
 const AgentUsageSettings: ComponentType<SettingsViewProps> = (props) => <Suspense fallback={<RouteFallback variant="settings" />}><AgentUsageLazy person={props.person} /></Suspense>;
 import { ConnectedAccountsSettings } from "@/apps/settings/ConnectedAccounts";
 import { HouseSettings } from "@/shell/pages/settings/HouseSettings";
+import { AssistantKeysSettings } from "@/apps/settings/AssistantKeysSettings";
 import { RoutinesView } from "@/shell/pages/settings/RoutinesView";
 import { ComputersAdmin } from "@/apps/settings/ComputersAdmin";
 import { AgentAdminStatus } from "@/apps/settings/AgentAdminStatus";
@@ -131,6 +132,7 @@ function DeviceAppearanceSettings() { return <DeviceAppearanceControl />; }
 function CodingPeople({ person }: SettingsViewProps) { return <FeatureAccess viewer={person} feature="code" />; }
 function ChatSkillsSettings({ person }: SettingsViewProps) { return <ChatSkillsSection person={person} />; }
 function ChatShortcutsSettings() { return <ChatShortcutsView />; }
+function HomeAssistantKeysSettings({ person }: SettingsViewProps) { return <AssistantKeysSettings viewer={person} />; }
 function HomeCommandsSettings({ person }: SettingsViewProps) { return <CommandsSection person={person} management />; }
 function HomeVoiceCatalogSettings() { useTabItem(i18n._({ id: "Voices", message: "Voices" })); return <div className="flex min-w-0 flex-col gap-14"><VoiceManagerSection /><HuggingFaceTokenSection /></div>; }
 
@@ -217,6 +219,7 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.media_kids": MediaKidsView,
   "account.device_appearance": DeviceAppearanceSettings,
   "chat.skills": ChatSkillsSettings,
+  "home.assistant_keys": HomeAssistantKeysSettings,
   "chat.shortcuts": ChatShortcutsSettings,
 };
 
