@@ -68059,6 +68059,16 @@
                       "row_count": {
                         "type": "integer"
                       },
+                      "repeat": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                          "daily",
+                          "weekly",
+                          null
+                        ],
+                        "description": "How often the check boxes start again; null never."
+                      },
                       "can_edit": {
                         "type": "boolean",
                         "description": "You may change this tracker's columns and text. False for a child or guest."
@@ -68084,6 +68094,7 @@
                       "title",
                       "columns",
                       "row_count",
+                      "repeat",
                       "can_edit",
                       "can_check",
                       "provenance",
@@ -68235,6 +68246,16 @@
                     "row_count": {
                       "type": "integer"
                     },
+                    "repeat": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "daily",
+                        "weekly",
+                        null
+                      ],
+                      "description": "How often the check boxes start again; null never."
+                    },
                     "can_edit": {
                       "type": "boolean",
                       "description": "You may change this tracker's columns and text. False for a child or guest."
@@ -68260,6 +68281,7 @@
                     "title",
                     "columns",
                     "row_count",
+                    "repeat",
                     "can_edit",
                     "can_check",
                     "provenance",
@@ -68473,6 +68495,16 @@
                     "row_count": {
                       "type": "integer"
                     },
+                    "repeat": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "daily",
+                        "weekly",
+                        null
+                      ],
+                      "description": "How often the check boxes start again; null never."
+                    },
                     "can_edit": {
                       "type": "boolean",
                       "description": "You may change this tracker's columns and text. False for a child or guest."
@@ -68542,6 +68574,7 @@
                     "title",
                     "columns",
                     "row_count",
+                    "repeat",
                     "can_edit",
                     "can_check",
                     "provenance",
@@ -68602,6 +68635,16 @@
                 "properties": {
                   "title": {
                     "type": "string"
+                  },
+                  "repeat": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "daily",
+                      "weekly",
+                      null
+                    ],
+                    "description": "Start the check boxes again every day or every week (Monday)."
                   },
                   "columns": {
                     "type": "array",
@@ -68700,6 +68743,16 @@
                     "row_count": {
                       "type": "integer"
                     },
+                    "repeat": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "daily",
+                        "weekly",
+                        null
+                      ],
+                      "description": "How often the check boxes start again; null never."
+                    },
                     "can_edit": {
                       "type": "boolean",
                       "description": "You may change this tracker's columns and text. False for a child or guest."
@@ -68725,6 +68778,7 @@
                     "title",
                     "columns",
                     "row_count",
+                    "repeat",
                     "can_edit",
                     "can_check",
                     "provenance",
