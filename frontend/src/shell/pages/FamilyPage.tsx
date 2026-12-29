@@ -10,6 +10,7 @@ import { Badge } from "@maipai/ui/src/ui/badge";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ROLE_LABELS, isProfileClosedTo } from "@/apps/people/roles";
 import { api, type DeviceInfo, type Entity, type PersonRosterEntry, type Roster, type CompanionList, type CompanionDetail } from "@/lib/api";
+import { CareCards } from "@/apps/people/CareCards";
 import { useTabItem } from "@/shell/tabIdentity";
 import { errorLine } from "@/lib/hubReachability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
@@ -77,6 +78,7 @@ export function FamilyPage({ person }: { person: Roster }) {
               {robots.map((robot) => <Link key={robot.id} to={`/settings/devices/${encodeURIComponent(robot.id)}?tab=overview`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div data-testid={`family-robot-${robot.id}`}><Card surface="flat"><div className="flex items-center gap-4"><BotIcon aria-hidden className="size-10 text-muted-foreground" /><div><p className="text-row font-semibold">{robot.name}</p><p className="text-supporting text-muted-foreground">{[i18n._({ id: "Robot", message: "Robot" }), robot.online ? i18n._({ id: "Online", message: "Online" }) : i18n._({ id: "Offline", message: "Offline" }), robot.area].filter(Boolean).join(" · ")}</p></div></div></Card></div></Link>)}
             </div>
           </section> : null}
+          <CareCards />
           {ordered.length === 0 && pets.length === 0 && robots.length === 0 ? <EmptyState icon="users" text={i18n._({ id: "No family members yet.", message: "No family members yet." })} /> : null}
         </>;
       }}

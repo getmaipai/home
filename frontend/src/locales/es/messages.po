@@ -257,7 +257,7 @@ msgid "{count, plural, one {# change is waiting} other {# changes are waiting}}"
 msgstr "{count, plural, one {# cambio pendiente} other {# cambios pendientes}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:38
+#: src/shell/pages/FamilyPage.tsx:39
 msgid "{count, plural, one {# companion} other {# companions}}"
 msgstr ""
 
@@ -369,12 +369,12 @@ msgstr "{count, plural, one {Se recortará # línea.} other {Se recortarán # l�
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryItems.tsx:160
-#: src/shell/pages/FamilyPage.tsx:35
+#: src/shell/pages/FamilyPage.tsx:36
 msgid "{count, plural, one {# person} other {# people}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:36
+#: src/shell/pages/FamilyPage.tsx:37
 msgid "{count, plural, one {# pet} other {# pets}}"
 msgstr ""
 
@@ -396,7 +396,7 @@ msgid "{count, plural, one {# result} other {# results}}"
 msgstr "{count, plural, one {# resultado} other {# resultados}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:37
+#: src/shell/pages/FamilyPage.tsx:38
 msgid "{count, plural, one {# robot} other {# robots}}"
 msgstr ""
 
@@ -1600,6 +1600,11 @@ msgid "notification.media_time_up"
 msgstr "Se acabó el tiempo de pantalla diario de {name}. Puedes añadir más minutos para hoy."
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:95
+msgid "{name}'s emergency card"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/NotesFoldersSection.tsx:14
 msgid "{name}'s notes"
 msgstr ""
@@ -1762,6 +1767,16 @@ msgstr "{result} salto {id}: {detail}. Para arreglarlo: {fix}"
 #, needs-review
 msgid "{result} hop {id}. To fix: {fix}"
 msgstr "{result} salto {id}. Para arreglarlo: {fix}"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:115
+msgid "{role} name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:116
+msgid "{role} phone"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/AdminPages.es.test.tsx:118
@@ -3339,6 +3354,11 @@ msgid "Add a column"
 msgstr "Agregar una columna"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:111
+msgid "Add a contact"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/musicCreateForm.ts:234
 msgid "Add a few more descriptors, such as the mood or the genre."
 msgstr "Añade algunos descriptores más, como el ánimo o el género."
@@ -4437,6 +4457,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1468
 msgid "setting.notifications.read_aloud.option_label.all-brief"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:19
+msgid "Allergies"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7035,6 +7060,7 @@ msgstr ""
 #: src/apps/memory/LearnedFacts.tsx:71
 #: src/apps/memory/PersonMemories.tsx:121
 #: src/apps/notes/NoteHistory.tsx:56
+#: src/apps/people/CareCards.tsx:128
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/projects/AddProjectForm.tsx:73
@@ -9409,6 +9435,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:226
+#: src/apps/people/CareCards.tsx:128
 #: src/apps/scheduled/PersonalWatchRows.tsx:101
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
@@ -9876,7 +9903,7 @@ msgstr ""
 #: src/apps/settings/RobotCompanionChoices.tsx:66
 #: src/apps/settings/RobotCompanionChoices.tsx:75
 #: src/shell/pages/dashboard/ArrangeHome.tsx:106
-#: src/shell/pages/FamilyPage.tsx:66
+#: src/shell/pages/FamilyPage.tsx:67
 msgid "Companion"
 msgstr ""
 
@@ -10163,6 +10190,21 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2727
 msgid "area.Connectors"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:106
+msgid "Contact name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:107
+msgid "Contact phone"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:108
+msgid "Contact relation"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10836,6 +10878,11 @@ msgid "Could not delete the alarm."
 msgstr "No se pudo eliminar la alarma."
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:127
+msgid "Could not delete the card. Check the connection and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:60
 msgid "Could not delete the goal."
 msgstr ""
@@ -11146,7 +11193,7 @@ msgid "Could not load performance."
 msgstr "No se pudo cargar el rendimiento."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:49
+#: src/shell/pages/FamilyPage.tsx:50
 #, needs-review
 msgid "Could not load pets."
 msgstr "No se pudieron cargar las mascotas."
@@ -11186,7 +11233,7 @@ msgid "Could not load reply timing."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:50
+#: src/shell/pages/FamilyPage.tsx:51
 msgid "Could not load robots."
 msgstr ""
 
@@ -11259,6 +11306,11 @@ msgid "Could not load the draft test cases."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:41
+msgid "Could not load the emergency cards. Check the connection and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:683
 #, needs-review
 msgid "Could not load the face models"
@@ -11281,7 +11333,7 @@ msgid "Could not load the household"
 msgstr "No se pudo cargar el hogar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:42
+#: src/shell/pages/FamilyPage.tsx:43
 #: src/shell/pages/PersonProfilePage.tsx:70
 #, needs-review
 msgid "Could not load the household."
@@ -12015,6 +12067,11 @@ msgstr "No se pudo guardar la alarma."
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:24
 msgid "Could not save the Bark settings."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:129
+msgid "Could not save the card. Check the connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -13336,6 +13393,11 @@ msgid "Delete all samples"
 msgstr "Eliminar todas las muestras"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:127
+msgid "Delete card"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1975
 #, needs-review
 msgid "Delete chat and {media}"
@@ -14010,6 +14072,11 @@ msgid "Do not tell me about this again"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:70
+msgid "Doctor"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:2232
 #: src/shell/pages/FilesPage.tsx:205
 #, needs-review
@@ -14535,6 +14602,11 @@ msgid "setting.person.chat_quiet.enabled.help"
 msgstr "Durante el tiempo de silencio, la compañía no inicia chats ni envía mensajes por su cuenta, y si escribes un mensaje recibes una línea corta que dice cuándo se abre el chat otra vez. La ayuda de seguridad y de emergencia siempre funciona."
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:110
+msgid "Each contact needs both a name and a phone number."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2374
 msgid "setting.synths.real_people.option.ask"
 msgstr ""
@@ -14751,6 +14823,11 @@ msgstr ""
 #, needs-review
 msgid "Embedding retry"
 msgstr "Reintento de embedding"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:40
+msgid "Emergency cards"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/RestoreFlow.tsx:57
@@ -15759,8 +15836,8 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:99
 #: src/shell/pages/ActivityPage.tsx:34
 #: src/shell/pages/CompanionsPage.tsx:349
-#: src/shell/pages/FamilyPage.tsx:23
-#: src/shell/pages/FamilyPage.tsx:47
+#: src/shell/pages/FamilyPage.tsx:24
+#: src/shell/pages/FamilyPage.tsx:48
 #, needs-review
 msgid "Family"
 msgstr "Familia"
@@ -16566,6 +16643,16 @@ msgstr "Sigue de cerca tus palabras."
 #. js-lingui-explicit-id
 #: src/apps/reminders/RoutineDraftView.tsx:92
 msgid "For"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:98
+msgid "For an emergency. Only what you type here is saved, and the assistant never reads it."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:99
+msgid "For an emergency. You can read this card but not change it."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22385,6 +22472,11 @@ msgid "setting.generation.kids.label"
 msgstr "Permitir a los niños crear imágenes y vídeos de dibujos animados"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:122
+msgid "Let everyone at home read this card"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:181
 #, needs-review
 msgid "setting.coding.api.enabled.help"
@@ -23589,7 +23681,7 @@ msgstr "Cargando destacado de Home"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:174
-#: src/shell/pages/FamilyPage.tsx:42
+#: src/shell/pages/FamilyPage.tsx:43
 #: src/shell/pages/SignInPage.tsx:89
 #, needs-review
 msgid "Loading household"
@@ -25700,6 +25792,11 @@ msgid "Median total (ms)"
 msgstr "Mediana total (ms)"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:20
+msgid "Medical conditions"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1331
 #, needs-review
 msgid "setting.news.default_topics.adult.option.health"
@@ -25708,6 +25805,11 @@ msgstr "Medicina, salud pública, ejercicio, nutrición, sueño y bienestar ment
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1357
 msgid "setting.news.default_topics.teen.option.health"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:21
+msgid "Medicines"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -26744,6 +26846,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:178
+#: src/apps/people/CareCards.tsx:106
+#: src/apps/people/CareCards.tsx:115
 #: src/apps/people/NewPersonForm.tsx:101
 #: src/apps/people/NewPersonForm.tsx:102
 #: src/apps/people/ProfileForm.tsx:172
@@ -27746,6 +27850,12 @@ msgid "No cap set"
 msgstr "Sin límite definido"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:25
+#: src/apps/people/CareCards.tsx:137
+msgid "No card yet"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsSectionContent.tsx:54
 #: src/shell/pages/settings/SettingsSectionContent.tsx:60
 #, needs-review
@@ -27898,7 +28008,7 @@ msgid "No faded memories."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:80
+#: src/shell/pages/FamilyPage.tsx:82
 msgid "No family members yet."
 msgstr ""
 
@@ -28973,6 +29083,9 @@ msgstr "Anotado."
 #: src/apps/notes/NotesPage.tsx:30
 #: src/apps/notes/NotesPage.tsx:149
 #: src/apps/notes/NotesPage.tsx:204
+#: src/apps/people/CareCards.tsx:119
+#: src/apps/people/CareCards.tsx:120
+#: src/apps/people/CareCards.tsx:144
 #: src/shell/coreLabels.ts:18
 #, needs-review
 msgid "Notes"
@@ -29699,7 +29812,7 @@ msgstr ""
 #: src/apps/settings/robotLink.ts:18
 #: src/apps/settings/RobotStatusHistory.tsx:123
 #: src/shell/pages/EnginesPage.tsx:27
-#: src/shell/pages/FamilyPage.tsx:77
+#: src/shell/pages/FamilyPage.tsx:78
 msgid "Offline"
 msgstr ""
 
@@ -30158,6 +30271,11 @@ msgid "failure.voice.listening_lost.adultNoRepairs"
 msgstr "Un momento. La escucha por voz volverá en un minuto; luego toca la forma de onda para empezar de nuevo."
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:102
+msgid "One on each line"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/SafetyChangesSection.tsx:64
 msgid "One person"
 msgstr ""
@@ -30190,7 +30308,7 @@ msgstr "En curso desde {time} · {duration}"
 #: src/apps/settings/HouseholdRobotsSection.tsx:204
 #: src/apps/settings/HouseholdRobotsSection.tsx:224
 #: src/apps/settings/RobotStatusHistory.tsx:123
-#: src/shell/pages/FamilyPage.tsx:77
+#: src/shell/pages/FamilyPage.tsx:78
 msgid "Online"
 msgstr ""
 
@@ -30415,6 +30533,7 @@ msgstr "Ah, qué divertido."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:112
 #: src/apps/code/codeThreadParts.tsx:178
+#: src/apps/people/CareCards.tsx:46
 #: src/shell/activityRows.tsx:21
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
@@ -30435,6 +30554,11 @@ msgstr "Ah, qué divertido."
 #, needs-review
 msgid "Open"
 msgstr "Abrir"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:46
+msgid "Open {name}'s emergency card"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:90
@@ -31379,7 +31503,7 @@ msgid "setting.robot.face.color.option_label.peach"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:53
+#: src/shell/pages/FamilyPage.tsx:54
 #: src/shell/pages/settings/settingsBackLink.ts:54
 #, needs-review
 msgid "People"
@@ -31572,7 +31696,7 @@ msgid "Personality notes"
 msgstr "Notas sobre la personalidad"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:76
+#: src/shell/pages/FamilyPage.tsx:77
 msgid "Pet"
 msgstr ""
 
@@ -31588,7 +31712,7 @@ msgid "Pets"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:74
+#: src/shell/pages/FamilyPage.tsx:75
 msgid "Pets and robots"
 msgstr ""
 
@@ -31735,6 +31859,8 @@ msgid "setting.search.blocklists.teen.option_label.blp-phishing"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:107
+#: src/apps/people/CareCards.tsx:116
 #: src/apps/settings/DevicesSection.tsx:26
 #, needs-review
 msgid "Phone"
@@ -33996,6 +34122,11 @@ msgid "Related searches"
 msgstr "Búsquedas relacionadas"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:108
+msgid "Relation"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:85
 msgid "Release"
 msgstr ""
@@ -35328,7 +35459,7 @@ msgstr "Voz de Rivet"
 #: src/apps/settings/HouseholdRobotsSection.tsx:193
 #: src/apps/settings/RobotBody.tsx:193
 #: src/apps/settings/RobotPasswordSection.tsx:163
-#: src/shell/pages/FamilyPage.tsx:77
+#: src/shell/pages/FamilyPage.tsx:78
 msgid "Robot"
 msgstr ""
 
@@ -36032,6 +36163,11 @@ msgid "Save Bark settings"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:129
+msgid "Save card"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:158
 msgid "Save changes"
 msgstr ""
@@ -36254,6 +36390,11 @@ msgid "Saved versions"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:28
+msgid "Saved, not shared"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/BarkSettings.tsx:34
 #: src/apps/settings/BarkSettings.tsx:35
 msgid "Saved; enter a new key to replace it"
@@ -36315,6 +36456,7 @@ msgstr "Guardando tus muestras faciales…"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:180
+#: src/apps/people/CareCards.tsx:129
 #: src/apps/people/FaceEnrollmentPage.tsx:631
 #: src/apps/people/ProfileForm.tsx:194
 #: src/apps/people/ProfileForm.tsx:199
@@ -38020,6 +38162,11 @@ msgstr "Compartido por personas que ya no están aquí"
 #, needs-review
 msgid "shared with {count, plural, one {# person} other {# people}}"
 msgstr "compartido con {count, plural, one {# persona} other {# personas}}"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:27
+msgid "Shared with everyone at home"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:75
@@ -42055,8 +42202,8 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/EnginesPage.tsx:114
 #: src/shell/pages/EnginesPage.tsx:140
 #: src/shell/pages/EnginesPage.tsx:154
-#: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
+#: src/shell/pages/FamilyPage.tsx:51
 #: src/shell/pages/FilesPage.tsx:473
 #: src/shell/pages/FilesPage.tsx:489
 #: src/shell/pages/MusicLibrary.tsx:242
@@ -45847,8 +45994,8 @@ msgstr ""
 #: src/shell/pages/dashboard/ArrangeHome.tsx:94
 #: src/shell/pages/EnginesPage.tsx:140
 #: src/shell/pages/EnginesPage.tsx:154
-#: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
+#: src/shell/pages/FamilyPage.tsx:51
 #: src/shell/pages/FilesPage.tsx:371
 #: src/shell/pages/MusicLibrary.tsx:203
 #: src/shell/pages/musicSongStatus.tsx:44
@@ -46376,7 +46523,7 @@ msgid "Unattended"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FamilyPage.tsx:76
+#: src/shell/pages/FamilyPage.tsx:77
 #, needs-review
 msgid "Unconfirmed"
 msgstr "Sin confirmar"
@@ -47430,6 +47577,11 @@ msgstr "Frases muy cortas y palabras simples."
 #, needs-review
 msgid "setting.ease.reading_level.option_label.very_simple"
 msgstr "Muy simple"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:70
+msgid "Vet"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:21
@@ -49384,6 +49536,12 @@ msgid "Who sees it"
 msgstr "Quién lo ve"
 
 #. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:104
+#: src/apps/people/CareCards.tsx:140
+msgid "Who to call"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:386
 #, needs-review
 msgid "Who uses it"
@@ -49942,6 +50100,11 @@ msgstr ""
 #: src/apps/trackers/TrackerPage.tsx:39
 msgid "Yes, delete it"
 msgstr "Sí, eliminar"
+
+#. js-lingui-explicit-id
+#: src/apps/people/CareCards.tsx:127
+msgid "Yes, delete this card"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RuntimeSkills.tsx:95

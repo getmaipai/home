@@ -406,6 +406,8 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM inferred_likes WHERE person_id = ?").run(personId);
   // Who ticked a household tracker check names the person, so their ticks go with them (ticks on their personal trackers go with the tracker).
   sqlite.query("DELETE FROM tracker_ticks WHERE person_id = ?").run(personId);
+  // CARE-CARD-01: the person's emergency card goes with them, for real.
+  sqlite.query("DELETE FROM care_cards WHERE entity_id IN (SELECT id FROM entities WHERE account_person_id = ?)").run(personId);
   // Projects and worktrees name a person's own folders and branches; the folders under their coding folder go with the person (projectDirsAfterCommit).
   const hadCodingProjects = sqlite.query("SELECT 1 FROM coding_projects WHERE person_id = ? LIMIT 1").get(personId) !== null;
   sqlite.query("DELETE FROM coding_worktrees WHERE person_id = ?").run(personId);

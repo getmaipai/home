@@ -3883,3 +3883,17 @@ export const goalReviews = sqliteTable("goal_reviews", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("goal_reviews_goal_idx").on(t.goalId, t.createdAt)]);
+
+// CARE-CARD-01: the emergency and allergy card of a person or pet (spec care-card). Everything medical, the contacts and the notes are
+// one sealed value (lib/secrets.ts); only who it is about and who may read it are in the clear. One live card per entity.
+export const careCards = sqliteTable("care_cards", {
+  id: text("id").primaryKey(),
+  entityId: text("entity_id").notNull().references(() => entities.id),
+  shared: integer("shared", { mode: "boolean" }).notNull().default(false),
+  sealed: text("sealed"), // encrypted JSON; cleared when the card is deleted
+  source: text("source").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  hlc: text("hlc").notNull(),
+}, (table) => [uniqueIndex("care_cards_entity_live").on(table.entityId).where(sql`deleted_at IS NULL`)]);
