@@ -58,7 +58,7 @@ async function lookAndAsk(picture: Uint8Array): Promise<string> {
   robot.faceAt(0);
   robot.wake();
   await Bun.sleep(30_000);
-  const asked = () => stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  const asked = () => stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that") && !m.includes("You name conversations")).at(-1) ?? ""; // the chat title request quotes the question too, and arrives later
   // On a loaded machine the robot can take longer than 30 s to get the question to the model: keep waiting for it, up to 180 s in all.
   for (const until = Date.now() + 150_000; !asked() && Date.now() < until;) await Bun.sleep(500);
   const text = asked();

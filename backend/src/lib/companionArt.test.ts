@@ -118,7 +118,7 @@ describe("companion art model resolution", () => {
     __resetFeatureLevelsForTests();
     const runId = await startStateTakes({ actor, companionId: id, states: ["idle"], count: 1 });
     expect(runId).toBeTruthy();
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    for (let i = 0; i < 500 && !calls.some((call) => call.kind === "video"); i++) await new Promise((resolve) => setTimeout(resolve, 10)); // the take run submits in the background; a busy machine needs more than a tick
     expect(calls.find((call) => call.kind === "video")?.model).toBe("ltx25-q8");
   });
 

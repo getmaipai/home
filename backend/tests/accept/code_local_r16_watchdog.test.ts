@@ -137,7 +137,7 @@ describe("R16b: the wall-clock cap (already worked)", () => {
   test("the cap per turn stops the turn cleanly: stopped as timed_out, exec cut, slot freed, idle state", async () => {
     __setSessionCapForTests(1);
     const s = await sage(); const a = await s.open("Long one"); const b = await s.open("Next one");
-    __setBudgetMsForTests(40);
+    __setBudgetMsForTests(1_500); // wide enough that a busy machine still sees the second turn queued before the first is capped
     const ta = await s.send(a, "go"); await settled();
     const tb = await s.send(b, "go"); await settled();
     expect(turnState(tb)).toBe("queued");
