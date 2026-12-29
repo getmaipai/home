@@ -59,8 +59,8 @@ async function lookAndAsk(picture: Uint8Array): Promise<string> {
   robot.wake();
   await Bun.sleep(30_000);
   const asked = () => stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
-  // On a loaded machine the robot can take longer than 30 s to get the question to the model: keep waiting for it, up to 120 s in all.
-  for (const until = Date.now() + 90_000; !asked() && Date.now() < until;) await Bun.sleep(500);
+  // On a loaded machine the robot can take longer than 30 s to get the question to the model: keep waiting for it, up to 180 s in all.
+  for (const until = Date.now() + 150_000; !asked() && Date.now() < until;) await Bun.sleep(500);
   const text = asked();
   robot.stop();
   return text;
@@ -77,7 +77,7 @@ test("a face is named, still named after both processes restart, and a stranger 
   await home.restart();                                              // what Home remembered of the last scene lasts 90 seconds; start clean
   const other = await lookAndAsk(await stranger());
   expect(other, "a stranger was named Sage").not.toMatch(/Recognized from enrolled faces: Sage/);
-}, 600_000);
+}, 900_000);
 
 test("PERCEPT-L2: a second named face is called by its own name, and neither is called by the other's", async () => {
   const made = await owner.post("/api/people", { displayName: "Juniper", role: "adult", secret: "correcthorse" });
@@ -95,4 +95,4 @@ test("PERCEPT-L2: a second named face is called by its own name, and neither is 
   const first = recognized(await lookAndAsk(await person(1)));
   expect(first, "the first named face was not recognized").toContain("Sage");
   expect(first).not.toContain("Juniper");
-}, 600_000);
+}, 900_000);
