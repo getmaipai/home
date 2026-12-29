@@ -2,7 +2,7 @@ import { describe, expect, test, beforeAll, afterAll } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount, TEST_TIMEOUT_MS } from "./shardTests";
+import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount, TEST_TIMEOUT_MS, planSize, MAX_FILES_PER_PROCESS } from "./shardTests";
 
 describe("balance", () => {
   test("every file lands in exactly one shard", () => {
@@ -674,4 +674,12 @@ describe("hand-run test scripts", () => {
       expect(pkg.scripts.test).toContain(`--timeout ${TEST_TIMEOUT_MS}`);
     });
   }
+});
+
+test("no test process takes more than the file cap, however few workers there are", () => {
+  expect(planSize(2237, 2)).toBe(8);
+  expect(planSize(100, 4)).toBe(4);
+  const files = Array.from({ length: 2237 }, (_, i) => `tests/f${i}.test.ts`);
+  const plan = balance(files, {}, planSize(files.length, 2));
+  expect(Math.max(...plan.map((shard) => shard.length))).toBeLessThanOrEqual(MAX_FILES_PER_PROCESS);
 });

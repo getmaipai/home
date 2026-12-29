@@ -102,6 +102,15 @@ export function discoverTests(dir: string, root = "."): string[] {
   return [...new Set(out)].sort();
 }
 
+/** One test process runs at most about this many files. Bun keeps file descriptors open across test files, and past about 10,240 open
+ * macOS refuses every posix_spawn with EBADF (2026-12-29: 108 false failures in a 1,100-file shard). */
+export const MAX_FILES_PER_PROCESS = 300;
+
+/** How many processes to split `files` into: at least one per worker, and enough that none takes more than the cap. */
+export function planSize(files: number, workers: number): number {
+  return Math.max(workers, Math.ceil(files / MAX_FILES_PER_PROCESS));
+}
+
 /**
  * Longest-processing-time-first bin packing: heaviest file to the lightest
  * shard. A file with no recorded time gets the median of the recorded ones
@@ -568,7 +577,7 @@ export async function run(opts: RunOptions): Promise<number> {
   });
   const requestedWorkers = opts.shards === undefined ? maxWorkers : Math.max(1, Math.min(opts.shards, maxWorkers));
   const n = files.length === 0 ? 0 : requestedWorkers;
-  const plan = balance(files, allTimings[label] ?? {}, n);
+  const plan = balance(files, allTimings[label] ?? {}, planSize(files.length, n));
   const started = Date.now();
   const scratch = mkdtempSync(join(tmpdir(), "maipai-gate-shards-"));
   console.log(`shard: ${label}: ${files.length} parallel files in ${plan.length} shards; ${serialFiles.length} serial; ${skipped.length} skipped (workers capped by ${shardPeakGb.toFixed(2)} GB measured/bootstrap peak, engine reserve ${engineGb.toFixed(2)} GB, pressure ${initialResources.pressureLevel})`);
@@ -778,7 +787,7 @@ export async function run(opts: RunOptions): Promise<number> {
       continue;
     }
     // Under pressure: one worker at a time, and only with room for two worker peaks. The source throttle hook caps the rest.
-    const cap = underPressure ? (roomForOne(resources) ? 1 : 0) : sourceThrottleCap(currentCap);
+    const cap = underPressure ? (roomForOne(resources) ? 1 : 0) : Math.min(n, sourceThrottleCap(currentCap)); // extra processes queue; they never add concurrency
     if (active.size >= cap || nextShard >= plan.length) {
       if (active.size > 0) {
         await Promise.race([...active].map((shard) => shard.done));

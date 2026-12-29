@@ -1,4 +1,5 @@
 // NEWS-04: optional Key points. Stored articles only; failure leaves the reader alone.
+import { isAdultBand } from "@/lib/audience";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -57,7 +58,7 @@ export function storedKeyPoints(storyId: string, band: AgeBand, reader?: Pass): 
     const parsed = Summary.safeParse(JSON.parse(cached.summary));
     if (!parsed.success || !safe(parsed.data, band)) return null;
     // This read answers at once and cannot ask the judge: a candidate waits for summarizeStory, which can.
-    if (band === "adult" && isMinorContentCandidate(wordsOf(parsed.data))) return null;
+    if (isAdultBand(band) && isMinorContentCandidate(wordsOf(parsed.data))) return null;
     return { text: [parsed.data.intro, ...parsed.data.points.map((point) => `\u2022 ${point}`)].join("\n"), band };
   } catch { return null; }
 }

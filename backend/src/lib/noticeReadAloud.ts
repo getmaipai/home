@@ -1,6 +1,7 @@
 // COMP-14: a brief or urgent notice is said aloud by the person's own companion on the speaker-capable device that person
 // used last. One delivery path: the existing `announce` device command (what the robot already speaks), called from
 // notifications.ts after the notice is stored, so a failure here can never lose the notice.
+import { isAdultBand } from "@/lib/audience";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { devices } from "@/db/schema";
@@ -68,7 +69,7 @@ export function readAloudNotice(type: NotificationType, recipient: PersonRow, li
     const band = speakerAgeBand(recipient, now);
     const said = type.privacy === true ? GENERIC_LINE : readAloudText(line) || GENERIC_LINE;
     // This caller answers at once, so it cannot ask the judge: a line that would need it is announced, not read. The words stay in the bell.
-    const text = band === "adult" && isMinorContentCandidate(said) ? GENERIC_LINE : said;
+    const text = isAdultBand(band) && isMinorContentCandidate(said) ? GENERIC_LINE : said;
     if (evaluateSafety(text, band, "reply").flagged) return "unsafe";
     const companion = notificationCompanionFor(recipient);
     const voiceId = voiceForSpeech({ actor: recipient, deviceId: device.id, companionVoice: companion ? companionOwnVoice(companion.id) : undefined });

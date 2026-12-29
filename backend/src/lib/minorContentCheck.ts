@@ -6,6 +6,7 @@
 //      that is unavailable, late or unreadable withholds as well: a check that cannot run on a candidate fails closed.
 // A child's and a teen's text never comes here; their full floor (lib/safety.ts) decides without a model, as before.
 // Nothing here logs, stores or returns the text.
+import { isAdultBand } from "@/lib/audience";
 import { detectCsam } from "@maipai/spec/safety/ts/signals.js";
 import type { SafetyResult } from "@maipai/spec/gen/ts/safety-result.js";
 import type { AgeBand } from "@/lib/audience";
@@ -104,7 +105,7 @@ export async function reviewMinorContent(passage: MinorContentPassage, ctx: Revi
 
 /** Both stages for a caller that holds the whole text and can await. False for a child or teen: their own floor decides. */
 export async function minorContentWithheld(text: string, band: AgeBand, ctx: ReviewContext): Promise<boolean> {
-  return band === "adult" && isMinorContentCandidate(text) && await reviewMinorContent({ before: "", text }, ctx) === "withhold";
+  return isAdultBand(band) && isMinorContentCandidate(text) && await reviewMinorContent({ before: "", text }, ctx) === "withhold";
 }
 
 /** The refusal a withheld adult text reads as: the csam category added to whatever `base` already carried (a crisis signal keeps its

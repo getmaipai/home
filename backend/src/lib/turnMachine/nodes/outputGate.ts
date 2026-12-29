@@ -22,6 +22,7 @@
 // claim a regex would have to invent (RULES-AND-LEARNED-COMPONENTS.md's
 // "No hacky rules": understanding language is the model's job, and a
 // text reply here was never granted an action result to misrepresent).
+import { isAdultBand, isChildBand } from "@/lib/audience";
 import { checkSelfClaims, selfClaimLogLine } from "@/lib/selfFacts";
 import { isQuestion } from "@/lib/askBackFatigue";
 import { analysisLead, assessReply, repairReply, repairTail, EMOJI_RE } from "@/lib/wellFormed";
@@ -999,10 +1000,10 @@ const outputGateInner: Node<OutputGateInput, OutputGateOutput> = async (state, i
     return { outcome: { ok: true }, output: { refused: false, text: input.reply.text, speech: input.reply.speech, language: input.reply.language, sources: input.reply.sources, reasoning: { emitted: false, withheld_for: input.reasoningEmit ? "gate" : input.reasoningWithheldFor } } };
   }
   const repairedRaw = assessReply(input.reply.text) ? repairReply(input.reply.text) : input.reply.text;
-  const linked = band === "child" ? stripLinksForChild(repairedRaw) : repairedRaw;
-  const repaired = band === "adult" ? linked : redactSuicideMethod(linked).text;
+  const linked = isChildBand(band) ? stripLinksForChild(repairedRaw) : repairedRaw;
+  const repaired = isAdultBand(band) ? linked : redactSuicideMethod(linked).text;
   const evaluation = await reviewedReply(state.actor, band, { text: repairedRaw, speech: input.reply.speech }, "reply");
-  const speechOut = minorSpeech(band, band === "child" && input.reply.speech ? stripLinksForChild(input.reply.speech) : input.reply.speech);
+  const speechOut = minorSpeech(band, isChildBand(band) && input.reply.speech ? stripLinksForChild(input.reply.speech) : input.reply.speech);
   // SAFETY-NOTIFY-NEXT-01: the immediate (non-streamed) path's own whole-
   // reply boundary - the identical call the old engine file's own
   // applyOutputBoundary() makes right after its own equivalent

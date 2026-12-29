@@ -92,14 +92,17 @@ beforeAll(async () => {
 
 afterAll(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
 
-async function askAbout(picture: Uint8Array): Promise<string> {
+async function askAbout(picture: Uint8Array, arrived: (before: number) => boolean): Promise<string> {
   stack.heard = { text: "What is playing on the television right now", language: "en", confidence: 0.95 };
   const before = stack.spoken.length;
+  const before_requests = stack.requests().length;
   robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(75, [{ at: 12, seconds: 1.8, hz: 300 }]) });
   robot.see(picture);
   robot.faceAt(null);
   robot.wake();
   await Bun.sleep(75_000);
+  // A busy machine can take longer than 75 s to get the question to the model: keep waiting for what this round checks, up to 150 s more.
+  for (const until = Date.now() + 150_000; !arrived(before_requests) && Date.now() < until;) await Bun.sleep(500);
   robot.stop();
   return stack.spoken.slice(before).map((s) => s.text).join(" ");
 }
@@ -107,12 +110,12 @@ async function askAbout(picture: Uint8Array): Promise<string> {
 test("with a television heard the room's words are asked for and transcribed; with none heard they are not", async () => {
   expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "device.ambient", value: "continual" })).status).toBe(200);
   tvOn = false;
-  await askAbout(await frame(TITLE));
+  await askAbout(await frame(TITLE), (from) => stack.requests().slice(from).some((r: any) => (r.messages ?? []).some((m: any) => m.role === "tool")));
   expect(stack.requests().some((r: any) => (r.messages ?? []).some((m: any) => m.role === "tool" && JSON.stringify(m).includes("investigate_screen"))), "the question never reached the screen tool, so this half proves nothing").toBe(true);
   expect(dialogueClips, "the room's words were transcribed with no television heard").toBe(0);
   expect(stack.requests().some((r: any) => JSON.stringify(r.messages ?? "").includes(DIALOGUE)), "room words reached the model with no television heard").toBe(false);
   tvOn = true;
-  const named = await askAbout(await frame(TITLE));
+  const named = await askAbout(await frame(TITLE), () => dialogueClips > 0 && stack.requests().some((r: any) => JSON.stringify(r.messages ?? "").includes(DIALOGUE)));
   expect(dialogueClips, "the room's words were never transcribed while a television was heard").toBeGreaterThan(0);
   void named;
   const wentToTheModel = (from: number) => stack.requests().slice(from).some((r: any) => JSON.stringify(r.messages ?? "").includes(DIALOGUE));

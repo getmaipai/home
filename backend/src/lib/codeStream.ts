@@ -4,6 +4,7 @@
 // the floor, reasoning parts are dropped, and only then are the engine's own frames replayed. That is stricter than a sentence at a time and keeps
 // the wires unmodified; the sentence-grain version, and the teen setting that may pick the adult's mode, belong to CODE-TEEN-01.
 // While a held stream waits, a comment line goes out now and then so a tool does not give up on a quiet connection.
+import { isAdultBand } from "@/lib/audience";
 import { classifyFrame, createFrameParser, errorFrame, noteUsage, type CodeWire, type Frame, type Usage } from "@/lib/codeWire";
 import { REVIEW_STRETCH_CHARS, isMinorContentCandidate, reviewMinorContent } from "@/lib/minorContentCheck";
 import { codingFloor, crisisText, outputRefusalLine } from "@/lib/codeSafety";
@@ -57,7 +58,7 @@ export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOp
   let reviewing = false;
   let urgent = false;
   const parked: string[] = [];
-  const parks = !strict && o.band === "adult";
+  const parks = !strict && isAdultBand(o.band);
 
   const send = (text: string) => { try { controller.enqueue(enc.encode(text)); } catch { /* the client is gone */ } };
   const out = (raw: string) => { if (strict) buffered.push(raw); else if (reviewing) parked.push(raw); else send(raw); };
