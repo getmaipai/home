@@ -1,3 +1,4 @@
+import { commandTicket } from "@/lib/codeCommandId";
 import { clearChatDrafts } from "@/apps/chat/chatDrafts";
 import { isDeviceRevoked, removeAllOfflineMedia } from "@/lib/offlineMedia";
 import { isLongRunningPath } from "@/lib/longRunningPaths";
@@ -59,7 +60,7 @@ export type HouseScheduleItem = { id: string; what: string; when: string; state:
 export type McpConnectorView = { id: string; name: string; enabled: boolean; transport: { kind: "http"; url: string } | { kind: "stdio"; command: string; args: string[] }; pins: Record<string, string>; tools: { name: string; description: string; changed: boolean; approved: boolean }[]; has_token: boolean; preset: string | null; installed: boolean | null };
 /** One row of GET /api/settings/connectors/presets: a ready-made connector shape the hub knows how to launch. */
 export type McpConnectorPreset = { key: string; name: string; launch: "supervised_stdio" | "http"; read_only: boolean; advanced: boolean; admin_only: boolean; installed: boolean; tool_allowlist: string[] };
-export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null; companion_id?: string | null };
+export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id?: string | null; companion_id?: string | null; skill_id?: string | null };
 export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
 export type Errand = { id: string; goal: string; status: "working" | "waiting" | "paused" | "done" | "stopped" | "failed"; step: "look" | "compare" | "ask" | "finish"; plan: string[] | null; plan_progress: number | null; result: string | null; question: string | null; choices: { title: string; detail?: string; url: string }[]; sources: { title: string; url: string }[]; link: string | null; error: string | null; call_sheet: { phone: string | null; tel: string | null; hours: string; script: string; outcome: string | null } | null; created_at: string; companion_id?: string | null; household?: "private" | "adults" | "family"; mine?: boolean; can_control?: boolean; step_times?: (string | null)[]; questions?: { question: string; asked_at: string; answer: string | null; answered_at: string | null }[]; step_actions?: { step: number; line: string; read_back: string }[]; house_grants?: ErrandHouseGrant[]; page_reads?: { step: number; at: string; where: string; refused: string | null }[]; updated_at?: string };
 export type ErrandHouseGrant = { id: string; kind: "house_actions"; label: string; scope: string[]; uses_left: number; uses_max: number; expires_at: string; state: "live" | "used_up" | "expired" | "revoked" };
@@ -73,7 +74,7 @@ export type TaskGrantKinds = { kinds: { kind: string; label: string; undoable: b
 export type TaskGrant = { id: string; kind: string; label: string; uses_left: number; uses_max: number; expires_at: string; scope_note: string; state: "live" | "used_up" | "expired" | "revoked" };
 export type TaskGrantUse = { id: string; grant_id: string; kind: string; summary: string; at: string; undo_id: string | null };
 export type TaskGrants = { grants: TaskGrant[]; uses: TaskGrantUse[] };
-export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[]; folder_id?: string; grants?: TaskGrantInput[] };
+export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[]; folder_id?: string; skill_id?: string; grants?: TaskGrantInput[] };
 export type HouseSchedules = { schedules: HouseScheduleItem[]; others: number | null };
 export type ComingUpItem = { id: string; kind: "alarm" | "reminder" | "timer"; text: string; at: string; total_seconds?: number };
 export type QuickTimerView = { id: string; name: string; minutes: number; position: number };
@@ -777,7 +778,18 @@ export interface StackSelfUpdateProjection {
   notes?: string | null; notesUrl?: string | null;
 }
 
+/** OPS-03: updating and rolling back Home itself. */
+export interface SelfUpdateState {
+  available: boolean;
+  reason: string | null;
+  can_rollback: boolean;
+  pending: { action: "update" | "rollback"; tag: string } | null;
+  last: { action: "update" | "rollback"; from: string | null; to: string; result: "running" | "ok" | "failed_unchanged" | "rolled_back" | "rollback_failed" | "refused" | "busy" | "interrupted"; at: number } | null;
+}
+
 export interface UpdateProjection extends AppUpdateProjection {
+  /** OPS-03: null for anyone but an owner or admin; absent on older hubs. */
+  self_update?: SelfUpdateState | null;
   /** True only when the latest release is really newer than the running build; absent on older hubs. */
   updateAvailable?: boolean;
   /** OPS-04: the installed build's label; absent when the hub cannot read its install record or is an older hub. */
@@ -972,6 +984,10 @@ export interface HelperInstall { result: "installed" | "no_toolchain" | "nobody_
 export interface SetupCloseApps { installed: boolean; can_install: boolean; apps: { bundleId: string; name: string }[] }
 export interface HostTuneView { supported: boolean; items: HostTuneItem[] }
 
+export type CalendarScreenEvent = { title: string; start: string; end: string; all_day: boolean; location: string | null; calendar: string };
+
+export type MoneyBudget = { id: string; category: string; amount: number; spent: number; currency: string };
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -1074,6 +1090,13 @@ function jsonHeaders(given?: HeadersInit): Headers {
   return headers;
 }
 
+// A Headers object spreads to nothing, so the id is set on a copy of it.
+function withCommandId(given: HeadersInit | undefined, extra: Record<string, string>): Headers {
+  const headers = new Headers(given);
+  for (const [name, value] of Object.entries(extra)) headers.set(name, value);
+  return headers;
+}
+
 function tryParseJson(text: string): { value: unknown } | undefined {
   try { return { value: JSON.parse(text) as unknown }; } catch { return undefined; }
 }
@@ -1096,11 +1119,13 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
   const { timeoutMs: askedTimeoutMs, ...rest } = init ?? {};
   const timeoutMs = effectiveTimeout(path, askedTimeoutMs, rest);
   const { signal, clear } = withTimeout(timeoutMs);
+  const command = commandTicket(path, rest);
   try {
+    const headers = rest.body instanceof FormData ? rest.headers : jsonHeaders(rest.headers);
     const res = await fetch(path, {
       ...rest,
       credentials: "include",
-      headers: rest.body instanceof FormData ? rest.headers : jsonHeaders(rest.headers),
+      headers: command ? withCommandId(headers, command.headers) : headers,
       // A code review (2026-09-04) found this unconditionally overwrote
       // whatever `signal` a caller passed via `init` - harmless today
       // (no call site passes its own signal), but silently discarding a
@@ -1117,6 +1142,8 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
     if (!res.ok) {
       if (isDeviceRevoked(res.status, body)) await removeAllOfflineMedia();
       if (res.status === 401 && !isSignInCall(path)) handleSignedOut();
+      // Home has this command and has not answered it: the same command sent again keeps its id.
+      if (res.headers.get("x-command-pending")) command?.lost();
       throw new ApiError(typeof body.error === "string" ? body.error : res.statusText, res.status, typeof body.code === "string" ? body.code : undefined, typeof body.next === "string" ? body.next : undefined, typeof body.retryAfter === "number" ? body.retryAfter : undefined, body.fields && typeof body.fields === "object" ? body.fields as Record<string, string> : undefined, Array.isArray(body.reasons) ? (body.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, Array.isArray(body.missing_keyframes) ? (body.missing_keyframes as unknown[]).filter((state): state is string => typeof state === "string") : undefined, body.go_back_to === "look" || body.go_back_to === "animations" ? body.go_back_to : undefined, typeof body.existing_id === "string" ? body.existing_id : undefined, typeof body.reason_code === "string" ? body.reason_code : undefined, body.answer_state === "answered" || body.answer_state === "expired" ? body.answer_state : undefined);
     }
     if (parsed === undefined) {
@@ -1126,6 +1153,8 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
     }
     return parsed.value as T;
   } catch (err) {
+    // No answer at all (not an HTTP error): the same command sent again keeps its id.
+    if (!(err instanceof ApiError)) command?.lost();
     if (isAbortError(err)) {
       throw new ApiError(HOME_DID_NOT_ANSWER(), 0, "timeout");
     }
@@ -1424,6 +1453,10 @@ export const api = {
   answerTask: (id: string, answer: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ answer }) }),
   errandOutcome: (id: string, outcome: string) => request<Errand>(`/api/errands/${encodeURIComponent(id)}/outcome`, { method: "POST", body: JSON.stringify({ outcome }) }),
   errandAction: (id: string, action: "pause" | "resume" | "cancel") => request<Errand>(`/api/errands/${encodeURIComponent(id)}/${action}`, { method: "POST" }),
+  calendarEvents: (from: string, days: number) => request<{ connected: boolean; reconnect: boolean; more: boolean; events: CalendarScreenEvent[] }>(`/api/calendar/events?from=${encodeURIComponent(from)}&days=${days}`),
+  moneyBudgets: () => request<MoneyBudget[]>("/api/money/budgets"),
+  addMoneyBudget: (body: { category: string; amount: number }) => request<MoneyBudget>("/api/money/budgets", { method: "POST", body: JSON.stringify(body) }),
+  saveMoneyBudget: ({ id, ...body }: { id: string; category: string; amount: number }) => request<MoneyBudget>(`/api/money/budgets/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
   priceWatches: () => request<PriceWatch[]>("/api/price-watches"),
   createPriceWatch: (body: { url: string; below: number; label?: string }) => request<PriceWatch>("/api/price-watches", { method: "POST", body: JSON.stringify(body) }),
   confirmPriceWatch: (id: string) => request<PriceWatch>(`/api/price-watches/${encodeURIComponent(id)}/confirm`, { method: "POST" }),
@@ -1435,6 +1468,7 @@ export const api = {
   turnSchedules: () => request<TurnSchedules>("/api/turn-schedules"),
   createTurnSchedule: (body: TurnScheduleCreate) => request<TurnSchedule>("/api/turn-schedules", { method: "POST", body: JSON.stringify(body) }),
   cancelTurnSchedule: (id: string) => request<{ ok: true }>(`/api/turn-schedules/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  setTurnScheduleSkill: (id: string, skillId: string | null) => request<TurnSchedule>(`/api/turn-schedules/${encodeURIComponent(id)}/skill`, { method: "PUT", body: JSON.stringify({ skill_id: skillId }) }),
   pauseTurnSchedule: (id: string, paused: boolean) => request<{ ok: true }>(`/api/turn-schedules/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   /** TASK-05: what a task may do without asking: the closed list, one task's grants and history, and revoking one. */
   taskGrantKinds: () => request<TaskGrantKinds>("/api/turn-schedules/grant-kinds"),
@@ -2327,6 +2361,8 @@ export const api = {
   // HOME-STACK-05: the Stack's own maintenance actions - each a real
   // network call through the Stack, owner/admin (or backups.run) only,
   // same as checkForUpdate() above.
+  updateHome: (tag: string) => request<{ ok: true; tag: string }>("/api/updates/app/apply", { method: "POST", body: JSON.stringify({ tag }) }),
+  rollbackHome: (tag: string) => request<{ ok: true; tag: string }>("/api/updates/app/rollback", { method: "POST", body: JSON.stringify({ tag }) }),
   checkStackUpdates: () => request<StackUpdatesProjection>("/api/updates/stack/check", { method: "POST" }),
   applyStackEngineUpdate: (name: string) => request<{ applied: boolean; tag: string | null; previous: string | null }>(`/api/updates/stack/engines/${encodeURIComponent(name)}/apply`, { method: "POST" }),
   rollbackStackEngine: (name: string, tag: string) => request<{ ok: true; tag: string }>(`/api/updates/stack/engines/${encodeURIComponent(name)}/rollback`, { method: "POST", body: JSON.stringify({ tag }) }),

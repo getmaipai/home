@@ -160,7 +160,7 @@ describe("Pi rounds (protocol 2)", () => {
     const { state, project } = setup();
     const hub = fakeHub();
     const helper = await connected(state, hub);
-    expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ protocol: 2 });
+    expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ protocol: 3 });
     hub.send(run("proj", { message: "blocked" }));
     await until(() => hub.frames.some((f) => f.t === "done"));
     expect(hub.frames.find((f) => f.t === "event")!.line).toContain("MAIPAI_NEEDS_APPROVAL");
@@ -504,4 +504,37 @@ test("a refused pairing stores nothing", async () => {
 
 test("plain http to a hub that is not this computer is refused", async () => {
   await expect(pair({ state: openState(temp("state")), keys, hub: "http://192.0.2.10:3000", code: "ABCD1234", name: "t" })).rejects.toThrow(/https/);
+});
+
+describe("restore points (protocol 3)", () => {
+  test("inside the sandbox: a snapshot, the change list, the test, and an undo that leaves the person's edit", async () => {
+    const { state, project } = setup();
+    const git = (...args: string[]) => expect(Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: project }).exitCode).toBe(0);
+    git("init", "-q");
+    writeFileSync(join(project, "app.txt"), "one\n");
+    writeFileSync(join(project, "mine.txt"), "mine\n");
+    git("add", "-A"); git("commit", "-qm", "start");
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    const session = randomUUID();
+    const ask = async (op: string, extra: Record<string, unknown> = {}) => {
+      const id = randomUUID();
+      hub.send({ t: "folder", id, session_id: session, folder: "proj", level: "folders", op, ...extra });
+      await until(() => hub.frames.some((f) => f.id === id), 20_000);
+      return hub.frames.find((f) => f.id === id) as Record<string, any>;
+    };
+    const before = (await ask("snapshot")).tree as string;
+    writeFileSync(join(project, "app.txt"), "two\n");
+    const turns = [{ before, after: (await ask("snapshot")).tree as string }];
+    writeFileSync(join(project, "mine.txt"), "my own edit\n");
+    const plan = await ask("plan", { turns });
+    expect(plan.changes).toEqual([{ path: "app.txt", additions: 1, deletions: 1, binary: false }]);
+    expect(plan.restore).toEqual(["app.txt"]);
+    expect((await ask("restore", { turns })).ok).toBe(true);
+    expect(readFileSync(join(project, "app.txt"), "utf8")).toBe("one\n");
+    expect(readFileSync(join(project, "mine.txt"), "utf8")).toBe("my own edit\n");
+    expect(readdirSync(join(project, ".git")).filter((n) => n.includes("index") && n.startsWith("maipai"))).toEqual([]);
+    expect((await ask("test")).ok).toBe(true);
+    await helper.close(); hub.stop();
+  }, 60_000);
 });

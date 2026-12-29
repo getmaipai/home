@@ -3,13 +3,13 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { scheduleActor } from "@/lib/schedules/guard";
-import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules, runTurnScheduleNow, setTurnSchedulePaused, TURN_TEXT_MAX } from "@/lib/schedules/turnSchedules";
+import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules, runTurnScheduleNow, setTurnSchedulePaused, setTurnScheduleSkill, TURN_TEXT_MAX } from "@/lib/schedules/turnSchedules";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { currentCompanionId } from "@/lib/companionsApp";
 import { DEFAULT_GRANT_DAYS, DEFAULT_GRANT_USES, GRANT_KINDS, MAX_GRANT_DAYS, MAX_GRANT_USES, createGrant, isNeverGrantable, listGrantUses, listGrants, revokeGrant } from "@/lib/taskGrants";
 
 const REFUSED = { error: "Scheduled tasks are for adults signed in on their own profile." };
-const View = z.object({ id: z.string(), text: z.string(), once_at: z.string().nullable(), time: z.string().nullable(), days: z.array(z.number()).nullable(), zone: z.string().nullable(), state: z.string(), next_run: z.string().nullable(), folder_id: z.string().nullable(), companion_id: z.string().nullable(), always_notify: z.boolean(), last_run_at: z.string().nullable(), last_outcome: z.string().nullable() });
+const View = z.object({ id: z.string(), text: z.string(), once_at: z.string().nullable(), time: z.string().nullable(), days: z.array(z.number()).nullable(), zone: z.string().nullable(), state: z.string(), next_run: z.string().nullable(), folder_id: z.string().nullable(), companion_id: z.string().nullable(), always_notify: z.boolean(), last_run_at: z.string().nullable(), last_outcome: z.string().nullable(), skill_id: z.string().nullable() });
 const GrantBody = z.object({ kind: z.string().min(1).max(60), uses: z.number().int().min(1).max(MAX_GRANT_USES).optional(), expires_days: z.number().int().min(1).max(MAX_GRANT_DAYS).optional(), scope_note: z.string().max(200).optional() }).openapi("TaskGrantInput");
 const GrantView = z.object({ id: z.string(), kind: z.string(), label: z.string(), uses_left: z.number(), uses_max: z.number(), expires_at: z.string(), scope_note: z.string(), state: z.enum(["live", "used_up", "expired", "revoked"]) });
 const GrantUseView = z.object({ id: z.string(), grant_id: z.string(), kind: z.string(), summary: z.string(), at: z.string(), undo_id: z.string().nullable() });
@@ -19,6 +19,8 @@ const Body = z.object({
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
   days: z.array(z.number().int().min(1).max(7)).optional(),
   folder_id: z.string().min(1).optional(),
+  /** HOME-10: a saved skill whose instructions apply when the task runs. */
+  skill_id: z.string().min(1).optional(),
   always_notify: z.boolean().optional(),
   /** TASK-05: what the person lets this task do without asking, ticked at hand-off. Absent or empty means nothing. */
   grants: z.array(GrantBody).max(GRANT_KINDS.length).optional(),
@@ -50,6 +52,10 @@ const cancelRoute = createRoute({
 const pauseRoute = createRoute({ method: "post", path: "/{id}/pause", tags: ["ScheduledJobs"], summary: "Pause or resume my scheduled task", middleware: [requireAuth] as const,
   request: { params: z.object({ id: z.string().min(1) }), body: { content: { "application/json": { schema: z.object({ paused: z.boolean() }) } } } },
   responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Updated." }, ...errorResponses({ 401: "Sign in to change a task", 403: "Not available", 404: "No such task of yours" }) },
+});
+const skillRoute = createRoute({ method: "put", path: "/{id}/skill", tags: ["ScheduledJobs"], summary: "Choose the saved skill my scheduled task uses", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: z.string().min(1) }), body: { content: { "application/json": { schema: z.object({ skill_id: z.string().min(1).nullable() }) } }, required: true } },
+  responses: { 200: { content: { "application/json": { schema: View } }, description: "Updated." }, ...errorResponses({ 400: "That skill cannot be used", 401: "Sign in to change a task", 403: "Not available", 404: "No such task of yours" }) },
 });
 const runRoute = createRoute({ method: "post", path: "/{id}/run", tags: ["ScheduledJobs"], summary: "Run my scheduled task now", middleware: [requireAuth] as const,
   request: { params: z.object({ id: z.string().min(1) }) },
@@ -112,7 +118,7 @@ turnSchedulesRoutes.openapi(createRouteDef, (c) => {
     if (isNeverGrantable(grant.kind)) return c.json({ error: "That always needs you. Buying, moving money, writing to someone new, deleting, changing a password and acting for someone else can never be allowed without asking." }, 400);
     if (!GRANT_KINDS.some((item) => item.kind === grant.kind)) return c.json({ error: "Pick one of the actions on the list." }, 400);
   }
-  const result = createTurnSchedule({ person: { id: person.id, role: person.role }, text: body.text, onceAt: body.once_at, time: body.time, days: body.days, folderId: body.folder_id, alwaysNotify: body.always_notify, companionId: currentCompanionId(person) });
+  const result = createTurnSchedule({ person: { id: person.id, role: person.role }, text: body.text, onceAt: body.once_at, time: body.time, days: body.days, folderId: body.folder_id, skillId: body.skill_id, alwaysNotify: body.always_notify, companionId: currentCompanionId(person) });
   if (result.ok) {
     for (const grant of body.grants ?? []) createGrant({ person: { id: person.id, role: person.role }, taskId: result.task.id, grant });
     return c.json(result.task, 200);
@@ -132,6 +138,12 @@ turnSchedulesRoutes.openapi(pauseRoute, (c) => {
   if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
   const result = setTurnSchedulePaused(person.id, c.req.valid("param").id, c.req.valid("json").paused);
   return result.ok ? c.json({ ok: true as const }, 200) : c.json({ error: result.text }, 404);
+});
+turnSchedulesRoutes.openapi(skillRoute, (c) => {
+  const person = c.get("person");
+  if (!scheduleActor({ id: person.id, role: person.role })) return c.json(REFUSED, 403);
+  const result = setTurnScheduleSkill(person.id, c.req.valid("param").id, c.req.valid("json").skill_id);
+  return result.ok ? c.json(result.task, 200) : c.json({ error: result.text }, result.reason === "invalid" ? 400 : 404);
 });
 turnSchedulesRoutes.openapi(runRoute, (c) => {
   const person = c.get("person");

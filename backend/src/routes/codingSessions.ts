@@ -1,3 +1,4 @@
+import { spokenLineFor } from "@/lib/codingSpokenApproval";
 import { FULL_ACCESS_WARNING, fullAccessOffered } from "@/lib/codingFullAccess";
 import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNetworkReading } from "@/lib/codingNetworkAllowlist";
 import { sandboxNetworkReply } from "@/lib/codingSandbox";
@@ -26,7 +27,7 @@ import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/coding
 import { addMediaToProject, sendToAgent } from "@/lib/codingRouting";
 import { AttachmentList, attachmentNoticeFor, prepareAttachments } from "@/lib/codingAttachments";
 import { withLocalAttachments } from "@/lib/codingLocalTurnAttach";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, turnWaitInfo, undoToCheckpoint, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, turnWaitInfo, undoToCheckpoint, previewUndo, activeTurnOf, answerQuestion, compactCodingSession } from "@/lib/codingTurns";
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
@@ -36,6 +37,7 @@ import { newStreamState, streamDelta } from "@/lib/codingStreamDelta";
 import { pageCodingMessages } from "@/lib/codingTranscript";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { generateNextCodeMessage } from "@/lib/followUpSuggestions";
+import { codingJournalRev, codingMessageIdsChangedSince } from "@/lib/codingJournal";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
@@ -56,7 +58,7 @@ import type { PersonRow } from "@/types";
 export const codingSessionsRoutes = apiRouter();
 
 // A session on a paired computer has no workspace on this hub: nothing here reads, writes, applies or pushes one for it.
-const HUB_WORKSPACE = /\/(upload|tree|files?|handoff|changes|apply|apply-plan|undo|push|pull-request|terminal)(\/|$)/;
+const HUB_WORKSPACE = /\/(upload|tree|files?|handoff|apply|apply-plan|push|pull-request|terminal)(\/|$)/;
 codingSessionsRoutes.use("/:id/*", requireAuth, async (c, next) => {
   const row = HUB_WORKSPACE.test(new URL(c.req.url).pathname) ? getSessionRow(c.get("person").id, c.req.param("id") ?? "") : null;
   // The dev workbench answers Changes for its demo sessions itself (lib/codingWorkspaceView.ts); every other hub-workspace path stays refused for a computer session.
@@ -208,13 +210,13 @@ codingSessionsRoutes.openapi(getR, async (c) => {
 // A resumable transcript transport. Only persisted, gated parts are read here.
 const streamR = createRoute({
   method: "get", path: "/{id}/stream", tags: ["Code"], summary: "Stream stored Code messages as NDJSON", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam, query: z.object({ after: z.coerce.number().int().min(0).default(0) }) },
+  request: { params: sessionIdParam, query: z.object({ after: z.coerce.number().int().min(0).default(0), /** The journal cursor of the last `cursor` line; 0 on a first connect. With it the stream sends `cursor` lines and the changes made since. */ since: z.coerce.number().int().min(0).optional() }) },
   responses: { 200: { content: { "application/x-ndjson": { schema: z.string() } }, description: "Persisted message frames, heartbeat, and end." }, ...errorResponses(errors), 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Code is not available" }, 404: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Session not found" } },
 });
 codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
   const id = c.req.param("id");
   if (!/^csess-[a-z0-9]{6,}$/.test(id)) return c.json({ error: "Not found" }, 404);
-  const query = z.object({ after: z.coerce.number().int().min(0).default(0) }).safeParse({ after: c.req.query("after") });
+  const query = z.object({ after: z.coerce.number().int().min(0).default(0), since: z.coerce.number().int().min(0).optional() }).safeParse({ after: c.req.query("after"), since: c.req.query("since") });
   if (!query.success) return c.json({ error: "The cursor must be a non-negative integer." }, 400);
   const person = c.get("person");
   const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
@@ -225,6 +227,8 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       const encoder = new TextEncoder(); const state = newStreamState(query.data.after);
+      // CODE-08: a client that names a journal cursor is told the changes it missed and, after each batch, where the journal now stands.
+      let rev = query.data.since; let toldRev = -1;
       // CODE-08 step 5c: only the replay (a stream that starts at 0, its first read) may come from the chat copy; the source is chosen before the first byte and every later read, and every cursor reconnect, uses the old reader.
       let replay = query.data.after === 0;
       let closed = false;
@@ -239,7 +243,10 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
             // Only the replay reads the whole transcript; every later wake reads the new tail and the messages the change journal names.
             const initial = replay ? readCodingMessagesFromParts(id, person) : undefined;
             replay = false;
-            for (const frame of streamDelta(person, id, state, generation, initial).frames) write(frame);
+            const nowRev = rev === undefined ? 0 : codingJournalRev();
+            const journaled = rev ? codingMessageIdsChangedSince(id, rev) : [];
+            for (const frame of streamDelta(person, id, state, generation, initial, journaled).frames) write(frame);
+            if (rev !== undefined) { rev = nowRev; if (nowRev !== toldRev) { write({ type: "cursor", rev: nowRev }); toldRev = nowRev; } }
             const beforeWait = codingChangeGeneration(id);
             await waitForCodingChange(id, abort, 15_000, generation);
             if (!abort.aborted && codingChangeGeneration(id) === beforeWait) write({ type: "heartbeat" });
@@ -341,6 +348,18 @@ codingSessionsRoutes.openapi(messageR, async (c) => {
     const sent = sendMessage(person, id, body.text, attachments);
     return c.json(attachments ? { ...sent, attachment_notice: attachmentNoticeFor(getSessionRow(person.id, id)?.worker) } : sent, 202);
   } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const spokenLineR = createRoute({
+  method: "get", path: "/{id}/spoken-line", tags: ["Code"], summary: "The line spoken when a turn the person started by voice ends, built from what Home checked", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ line: z.string() }) } }, description: "The line." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(spokenLineR, async (c) => {
+  const person = c.get("person");
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  const line = await spokenLineFor(person, c.req.valid("param").id);
+  return line === null ? c.json({ error: "That session was not found. It may have been deleted." }, 404) : c.json({ line }, 200);
 });
 
 // P2-T9: the person's own pick on a companion answer. The server reads the text from the thread; the client only names the message.
@@ -556,12 +575,12 @@ codingSessionsRoutes.openapi(removeAllowanceR, (c) => {
 const answerR = createRoute({
   method: "post", path: "/{id}/requests/{request}", tags: ["Code"], summary: "Answer a held request from the agent (allow or deny), and how long an allow lasts",
   middleware: [requireAuth] as const,
-  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ answer: z.enum(["allow", "deny"]), scope: z.enum(["once", "session"]).default("once") }).strict() } } } },
+  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ answer: z.enum(["allow", "deny"]), scope: z.enum(["once", "session"]).default("once"), instead: z.string().trim().max(2000).optional() }).strict() } } } },
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Answered." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(answerR, (c) => {
   const p = c.req.valid("param");
-  try { answerHostRequest(c.get("person"), p.id, p.request, c.req.valid("json").answer, c.req.valid("json").scope); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { answerHostRequest(c.get("person"), p.id, p.request, c.req.valid("json").answer, c.req.valid("json").scope, c.req.valid("json").instead); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 /** W2-A: the person answers one of the agent's numbered questions. The answer goes out as the next message, so queueing and limits apply. */
@@ -628,6 +647,15 @@ const pushR = createRoute({
 });
 codingSessionsRoutes.openapi(pushR, async (c) => {
   try { await pushCodingSession(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const undoPreviewR = createRoute({
+  method: "get", path: "/{id}/undo/preview", tags: ["Code"], summary: "What Undo would change; nothing is touched", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, query: z.object({ checkpoint_id: z.string() }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ available: z.boolean(), files: z.array(z.string()), count: z.number() }) } }, description: "The files; available is false when the engine cannot list them." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(undoPreviewR, async (c) => {
+  try { return c.json(await previewUndo(c.get("person"), c.req.valid("param").id, c.req.valid("query").checkpoint_id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const undoR = createRoute({

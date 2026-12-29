@@ -1,3 +1,5 @@
+import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
+import { approvalAnswer } from "@/apps/code/approvalAnswer";
 import { useState } from "react";
 import { isAdultBand, isAdultRole } from "@/lib/audience";
 import { i18n } from "@lingui/core";
@@ -7,7 +9,9 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { useCodeSessionLive } from "@/apps/code/useCodeSessionLive";
 import { codeApi, type CodeMessage } from "@/apps/code/codeApi";
 import type { ApplyPlan } from "@/apps/code/codeApi";
-import { approvalWords, questionChoices } from "@/apps/code/codeTranscript";
+import { approvalWords, computerWords, questionChoices } from "@/apps/code/codeTranscript";
+import { notify } from "@/lib/notify";
+import { errorLine } from "@/lib/hubReachability";
 import { useChatWorkspace, useEmbeddedThread } from "./chatWorkspacePane";
 import { ChatWorkspaceFooter } from "./ChatWorkspaceFooter";
 
@@ -34,10 +38,9 @@ function ChatWorkspaceRequests({ person }: { person: Person }) {
   const waiting = messages.flatMap((message) => message.parts).reverse().find((part) => part.type === "approval" && part.status === "pending" || part.type === "question" && part.answered === undefined);
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }), queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }), queryClient.invalidateQueries({ queryKey: ["code-sessions"] })]); };
   // S15: when the session's own thread is on the page it draws these requests; a second card would answer the same one twice.
-  const requestCard = embeddedThread === sessionId ? null : waiting?.type === "approval" ? (() => {
-    const words = approvalWords(waiting.effect);
-    return <Card key={waiting.request_id}><CardContent><p className="text-row">{words.title}</p><p className="text-supporting">{words.subtitle}</p><div className="flex gap-2"><Button size="sm" onClick={() => void codeApi.answer(sessionId, waiting.request_id, "allow", "once").then(refresh)}>{i18n._({ id: "Allow", message: "Allow" })}</Button><Button size="sm" variant="outline" onClick={() => void codeApi.answer(sessionId, waiting.request_id, "deny", "once").then(refresh)}>{i18n._({ id: "Don't allow", message: "Don't allow" })}</Button></div></CardContent></Card>;
-  })() : waiting?.type === "question" ? <Card key={waiting.request_id}><CardContent><form onSubmit={(event) => { event.preventDefault(); const answer = draft.trim(); if (!answer) return; void codeApi.answerQuestion(sessionId, waiting.request_id, answer).then(() => { setDraft(""); return refresh(); }); }}><p className="text-row">{waiting.question}</p>{waiting.options.length ? <div className="flex flex-wrap gap-2">{questionChoices(waiting.options).map((choice) => <Button key={choice.id} type="button" size="sm" variant="outline" onClick={() => { void codeApi.answerQuestion(sessionId, waiting.request_id, choice.label).then(refresh); }}>{choice.label}</Button>)}</div> : null}<input aria-label={i18n._({ id: "Your answer", message: "Your answer" })} value={draft} onChange={(event) => setDraft(event.target.value)} /><Button type="submit" size="sm" disabled={!draft.trim()}>{i18n._({ id: "Send", message: "Send" })}</Button></form></CardContent></Card> : null;
+  const requestCard = embeddedThread === sessionId ? null : waiting?.type === "approval" ? <ApprovalCard key={waiting.request_id} state="request" width="fill" title={approvalWords(waiting.effect).title} subtitle={waiting.where ? computerWords(waiting.where) : approvalWords(waiting.effect).subtitle} {...(waiting.detail ? { detail: waiting.detail } : {})} {...(waiting.change ? { change: waiting.change } : {})}
+    {...approvalAnswer(sessionId, waiting.request_id, refresh, (error) => { notify.warning(errorLine(error, i18n._({ id: "That did not work. Open the session in Code and try again.", message: "That did not work. Open the session in Code and try again." }))); })} />
+  : waiting?.type === "question" ? <Card key={waiting.request_id}><CardContent><form onSubmit={(event) => { event.preventDefault(); const answer = draft.trim(); if (!answer) return; void codeApi.answerQuestion(sessionId, waiting.request_id, answer).then(() => { setDraft(""); return refresh(); }); }}><p className="text-row">{waiting.question}</p>{waiting.options.length ? <div className="flex flex-wrap gap-2">{questionChoices(waiting.options).map((choice) => <Button key={choice.id} type="button" size="sm" variant="outline" onClick={() => { void codeApi.answerQuestion(sessionId, waiting.request_id, choice.label).then(refresh); }}>{choice.label}</Button>)}</div> : null}<input aria-label={i18n._({ id: "Your answer", message: "Your answer" })} value={draft} onChange={(event) => setDraft(event.target.value)} /><Button type="submit" size="sm" disabled={!draft.trim()}>{i18n._({ id: "Send", message: "Send" })}</Button></form></CardContent></Card> : null;
   const files = view.data.session.changes.files;
   const canApply = view.data.session.repo.kind === "hub_folder" && files > 0;
   if (!requestCard && !canApply) return null;

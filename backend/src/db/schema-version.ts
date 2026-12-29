@@ -53,7 +53,10 @@ import type { Database } from "bun:sqlite";
 // P2-T8: coding_sessions.parent_session_id, parent_kind; coding_helpers (a worker's own helper as a summary row)
 // P2 admin: coding_outside_sends (counts of what was sent to an outside agent; the admin audit)
 // CARE-CARD-01: care_cards, the emergency and allergy card of a person or pet
-export const CURRENT_SCHEMA_VERSION = 251;
+// ROUTINE-SKILL-01: skill_id on scheduled_tasks
+// MONEY-01: money_budgets and money_expenses tables
+// CODE-08: coding_change_journal (written by triggers on coding_messages) and coding_commands (command ids)
+export const CURRENT_SCHEMA_VERSION = 252;
 
 export class SchemaTooNewError extends Error {
   constructor(

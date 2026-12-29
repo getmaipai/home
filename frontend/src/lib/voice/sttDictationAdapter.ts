@@ -270,6 +270,13 @@ export function createSttDictationAdapter(deps: SttDictationDeps): DictationAdap
             speech.notify({ transcript: message.v, isFinal: false });
             break;
           case "final": {
+            // The hub took these words as the answer to the waiting approval card: they are not a message.
+            if ("approval" in message && message.approval) {
+              const nothing = { transcript: "", isFinal: true };
+              speech.notify(nothing);
+              finish("stopped", nothing);
+              break;
+            }
             speech.notify({ transcript: message.v, isFinal: true });
             // finish() BEFORE onFinalReady(), not after - reentrancy,
             // not just tidiness. Verified against @assistant-ui/core's

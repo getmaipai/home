@@ -189,7 +189,7 @@ describe("a session on a paired computer", () => {
   });
   test("no hub workspace is opened for it: files and handoff are refused too", async () => {
     const { p, s } = await session();
-    for (const path of ["files", "handoff", "changes"]) {
+    for (const path of ["files", "handoff"]) {
       const res = await app.request(`https://localhost/api/code/sessions/${s.id}/${path}`, { headers: { host: "localhost", cookie: cookieFor(p.id) } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
       expect([path, res.status]).toEqual([path, 409]);
     }

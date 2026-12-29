@@ -320,6 +320,8 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   // them. A source they owned stays for the household (owner cleared); one only they could see is put in the trash.
   const mediaNow = new Date().toISOString();
   sqlite.query("DELETE FROM price_watches WHERE person_id = ?").run(personId);
+  sqlite.query("DELETE FROM money_budgets WHERE person_id = ?").run(personId);
+  sqlite.query("DELETE FROM money_expenses WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM errands WHERE person_id = ?").run(personId);
   // HOME-08: a person's own trackers (Notes, Journal, Log and any they made) go with them; their rows are deleted first. Household trackers stay.
   // Goals first (and their reviews), so no goal.practice_tracker_id points at a tracker deleted just below. A goal is its person's alone.
@@ -485,6 +487,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM coding_queued_messages WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM api_keys WHERE session_id IN (SELECT id FROM coding_sessions WHERE person_id = ?)").run(personId);
   sqlite.query("DELETE FROM coding_events WHERE person_id = ?").run(personId);
+  sqlite.query("DELETE FROM coding_commands WHERE person_id = ?").run(personId); // stored command answers hold what the person typed and saw
   bumpTranscriptGeneration();
   sqlite.query("DELETE FROM coding_messages WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_sessions WHERE person_id = ?").run(personId);

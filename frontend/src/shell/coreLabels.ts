@@ -21,6 +21,8 @@ export function coreLabel(to: string): string | undefined {
     case "/browser": return i18n._({ id: "Browser", message: "Browser" });
     case "/activity": return i18n._({ id: "Activity", message: "Activity" });
     case "/scheduled": return i18n._({ id: "Scheduled", message: "Scheduled" });
+    case "/calendar": return i18n._({ id: "Calendar", message: "Calendar" });
+    case "/money": return i18n._({ id: "Money", message: "Money" });
     case "/trackers": return i18n._({ id: "Trackers", message: "Trackers" });
     case "/goals": return i18n._({ id: "Goals", message: "Goals" });
     default: return undefined;
@@ -29,6 +31,8 @@ export function coreLabel(to: string): string | undefined {
 
 export function coreDescription(to: string): string | undefined {
   switch (to) {
+    case "/money": return i18n._({ id: "Your monthly budgets, kept on your hub.", message: "Your monthly budgets, kept on your hub." });
+    case "/calendar": return i18n._({ id: "Your coming events, from the calendar you linked.", message: "Your coming events, from the calendar you linked." });
     case "/scheduled": return i18n._({ id: "Everything set to run later: schedules, watches, routines and reminders.", message: "Everything set to run later: schedules, watches, routines and reminders." });
     case "/trackers": return i18n._({ id: "Keep a chore chart, a habit tracker or any small table, for the household or just you.", message: "Keep a chore chart, a habit tracker or any small table, for the household or just you." });
     case "/goals": return i18n._({ id: "Keep a goal and why it matters, review it with a guide, and mark a daily practice.", message: "Keep a goal and why it matters, review it with a guide, and mark a daily practice." });

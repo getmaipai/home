@@ -1,9 +1,12 @@
 // SHIP-FIX-1: data/ is closed to the account that ships, so the running hub reports what ship.sh used to read from it.
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { app } from "@/app";
 import { CURRENT_SCHEMA_VERSION } from "@/db/schema-version";
+import { __resetFamilyActivityForTests } from "@/lib/familyActivity";
 
 describe("GET /api/health/ship", () => {
+  // In one process an earlier file's turn can still be counted; this test is about the facts, not that count.
+  beforeEach(() => __resetFamilyActivityForTests());
   test("answers without a sign-in with the schema, the applied migrations and the refused apps", async () => {
     const res = await app.request("/api/health/ship", { headers: { host: "localhost" } });
     expect(res.status).toBe(200);

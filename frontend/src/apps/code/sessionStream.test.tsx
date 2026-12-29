@@ -70,3 +70,21 @@ test("unmount aborts the request", async () => {
   const { page } = mount(); await waitFor(() => expect(signal).toBeDefined());
   page.unmount(); expect(signal?.aborted).toBe(true);
 });
+
+test("a reconnect names the journal cursor, and an update to a message outside the held window is left out", async () => {
+  const streams = [stream(), stream()]; const urls: string[] = [];
+  globalThis.fetch = mock((input: RequestInfo | URL) => { urls.push(String(input)); return Promise.resolve(new Response(streams[urls.length - 1]!.body)); }) as never;
+  const { page } = mount([message("m5", 5, "held")]);
+  await waitFor(() => expect(urls.length).toBe(1));
+  expect(urls[0]).toContain("since=0");
+  await act(async () => {
+    streams[0]!.push({ type: "cursor", rev: 41 });
+    streams[0]!.push({ seq: 2, type: "coding_message_update", data: message("m2", 2, "older than the window") });
+    streams[0]!.push({ seq: 5, type: "coding_message_update", data: message("m5", 5, "edited") });
+  });
+  await page.findByText("edited");
+  expect(page.queryByText("older than the window")).toBeNull();
+  await act(async () => { streams[0]!.close(); });
+  await waitFor(() => expect(urls.length).toBe(2), { timeout: 2000 });
+  expect(urls[1]).toContain("after=5&since=41");
+});

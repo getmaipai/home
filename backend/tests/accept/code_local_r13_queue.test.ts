@@ -18,7 +18,7 @@ let rig: ReturnType<typeof startRig>; let client: TestClient; let actor: { id: s
 const hosts: CodingHost[] = []; const asks: Promise<string>[] = [];
 async function fresh(askFirst = false) {
   hosts.length = 0; asks.length = 0;
-  rig = startRig({ script: async (host) => { hosts.push(host); if (askFirst && hosts.length === 1) asks.push(host.permit({ effect: "command", detail: { command: "ls" } })); } });
+  rig = startRig({ script: async (host) => { hosts.push(host); if (askFirst && hosts.length === 1) asks.push(host.permit({ effect: "command", detail: { command: "make" } })); } });
   client = new TestClient();
   await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;

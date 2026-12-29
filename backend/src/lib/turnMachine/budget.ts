@@ -252,6 +252,9 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   // before `write_prompt`, and the rarely used tools in ASSISTANT_SWAP_ORDER give way to it.
   const assistantEntry = candidates.get("assistant");
   candidates.delete("assistant");
+  // MONEY-01 (RULES rule 1): `money` is set aside while every other offer is placed, so it can never take an existing tool's place.
+  const moneyEntry = candidates.get("money");
+  candidates.delete("money");
   // VIDEO-FRAME-TO-PICTURE-01: the still capture gives way before the established video tools when a measured model has a tight tool cap.
   if (candidates.size > cap) candidates.delete("video.frame_to_picture");
 
@@ -307,6 +310,7 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   for (const id of ["investigate_screen", "self_knowledge"]) { if (candidates.size <= cap) break; candidates.delete(id); }
   // BRIEF-CAP-01: a message that only matched the note words must not fail a full offer; the note tools give way, writing ones first.
   for (const id of [...NOTES_TOOL_IDS].reverse()) { if (candidates.size <= cap) break; candidates.delete(id); }
+  if (moneyEntry && candidates.size < cap) candidates.set("money", moneyEntry);
   const ordered = [...candidates.values()].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   while (ordered.length > cap && (NOTES_TOOL_IDS.includes(ordered.at(-1)!.id as typeof NOTES_TOOL_IDS[number]) || ordered.at(-1)!.id === GUIDED_STEP_TOOL_ID)) ordered.pop();
   if (ordered.length > cap) {

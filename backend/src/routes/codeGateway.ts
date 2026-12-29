@@ -17,6 +17,7 @@
 //  12. the floor   the engine's answer, out: text, reasoning and tool arguments; reasoning dropped for a minor; crisis resources added when due
 // A failure at any step answers in the wire's own error shape with a sentence that says what went wrong and what to do. No log line or error body carries a
 // key, a prompt, a name, a host or an address (rule 6a); the one event recorded is `coding.api_request` with a status class and a duration.
+import { AgentAsk, askRound } from "@/lib/codingApprovalWait";
 import { noteModelCall } from "@/lib/codingModelTrouble";
 import { tailnetServeAllows } from "@/lib/tailnetNode";
 import { Hono, type Context } from "hono";
@@ -228,6 +229,18 @@ const limit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
 for (const [path, wire] of [["/messages", "messages"], ["/messages/count_tokens", "count_tokens"], ["/responses", "responses"], ["/chat/completions", "chat"]] as const) {
   codeGatewayRoutes.post(path, viaTransport, requireApiKey("code", door), limit, (c) => proxy(c, wire));
 }
+
+// A Code session's own agent holds a call here until the person answers its card (lib/codingApprovalWait.ts). Answering is the person's own signed-in route;
+// this one can only ask.
+codeGatewayRoutes.post("/approvals", viaTransport, requireApiKey("code", door), limit, async (c) => {
+  const { sessionId } = c.get("apiKey");
+  if (!sessionId) return refuse(c, 403, "Only a Code session's own agent can ask for an approval. Start a session in Code.", "not_a_session");
+  const ask = AgentAsk.safeParse(await c.req.json().catch(() => undefined));
+  if (!ask.success) return refuse(c, 400, "That approval request could not be read. Update the engine, then send the message again.", "invalid_request");
+  const reply = await askRound(sessionId, ask.data);
+  if (!reply) return refuse(c, 409, "No turn of this session is running, so nothing was asked. Send a message first.", "no_turn");
+  return c.json(reply, 200, { "cache-control": "no-store" });
+});
 
 codeGatewayRoutes.get("/models", viaTransport, requireApiKey("code", door), async (c) => {
   const started = Date.now();

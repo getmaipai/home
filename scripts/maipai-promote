@@ -3,10 +3,10 @@ set -euo pipefail
 ROOT="${MAIPAI_INSTALL_ROOT:-/usr/local/maipai-home}"
 MIRROR="/usr/local/maipai-home-src.git"
 REMOTE="https://github.com/getmaipai/home.git"
-usage() { echo "usage: maipai-promote <7-40 lowercase hex SHA> | --rollback [<tag>] | --repair | --check" >&2; }
+usage() { echo "usage: maipai-promote <7-40 lowercase hex SHA> | --rollback [<tag>] | --update <tag> | --repair | --check" >&2; }
 fail() { echo "maipai-promote: $1" >&2; exit "${2:-1}"; }
 [[ "$(id -u)" == 0 ]] || fail "run it with sudo." 77
-[[ $# == 1 || ( $# == 2 && "$1" == --rollback ) ]] || { usage; exit 64; }
+[[ ( $# == 1 && "$1" != --update ) || ( $# == 2 && ( "$1" == --rollback || "$1" == --update ) ) ]] || { usage; exit 64; }
 owner_of() { stat -c '%u' "$1" 2>/dev/null || stat -f '%u' "$1" 2>/dev/null; }
 mirror_safe() { [[ -d "$MIRROR" && "$(owner_of "$MIRROR")" == 0 && -z "$(find "$MIRROR" \( -perm -002 -o -perm -020 \) -print -quit 2>/dev/null)" ]]; }
 refresh_mirror() { if [[ ! -d "$MIRROR" ]]; then git clone --bare "$REMOTE" "$MIRROR"; else git -C "$MIRROR" fetch --prune --tags origin '+refs/heads/*:refs/heads/*'; fi; }
@@ -23,7 +23,29 @@ repair() {
     bash "$ROOT/scripts/install.sh" --repair
   fi
 }
+# OPS-03: the keeper's update to a published release, asked for on the Updates page. Not in the sudo rule. Only a tag on main that
+# is newer than what runs, so it cannot be used to put an older version back.
+update() {
+  local tag="$1" sha current
+  refresh_mirror >&2 || fail "could not refresh $MIRROR; check Git access and retry." 70
+  mirror_safe || fail "$MIRROR is not safely root-owned; secure it as root before retrying." 70
+  sha="$(git -C "$MIRROR" rev-parse --verify "refs/tags/${tag}^{commit}")" || fail "release $tag is not in the mirror; nothing was changed." 3
+  git -C "$MIRROR" merge-base --is-ancestor "$sha" main || fail "release $tag is not on main; nothing was changed." 3
+  current="$(tr -d '[:space:]' 2>/dev/null < "$ROOT/.installed-tag" || true)"
+  if [[ "$current" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    [[ "$current" != "$tag" && "$(printf '%s\n%s\n' "$current" "$tag" | sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n1)" == "$tag" ]] || fail "$tag is not newer than $current; nothing was changed." 3
+  elif [[ "$current" =~ ^sha-([0-9a-f]{7})$ ]]; then
+    git -C "$MIRROR" merge-base --is-ancestor "${BASH_REMATCH[1]}" "$sha" || fail "$tag does not include the installed build $current; nothing was changed." 3
+  else
+    fail "the installed version cannot be read; nothing was changed." 3
+  fi
+  tmp="$(mktemp -d)" || fail "could not create a temporary folder; check disk space and retry." 70
+  trap 'rm -rf "$tmp"' EXIT
+  git -C "$MIRROR" archive "$sha" scripts/install.sh | tar -x -C "$tmp" || fail "could not extract the release installer; nothing was changed." 70
+  MAIPAI_SOURCE_MIRROR="$MIRROR" MAIPAI_SOURCE_REMOTE="$REMOTE" bash "$tmp/scripts/install.sh" --version "$tag"
+}
 case "$1" in
+  --update) [[ "$2" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { usage; exit 64; }; status=0; update "$2" || status=$?; exit "$status" ;;
   --check) echo ok; exit 0 ;;
   --repair) status=0; repair || status=$?; exit "$status" ;;
   --rollback) rb_args=(); if [[ $# == 2 ]]; then [[ "$2" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|sha-[0-9a-f]{7})$ ]] || { usage; exit 64; }; rb_args=(--to "$2"); fi

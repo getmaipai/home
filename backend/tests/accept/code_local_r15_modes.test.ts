@@ -18,7 +18,7 @@ let calls0 = () => 0;
 let rig: ReturnType<typeof startRig>; let client: TestClient; let actor: { id: string };
 afterEach(() => rig?.restore());
 const line = (v: unknown) => JSON.stringify(v) + "\n";
-const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "write", args: { path }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "write", path })}` }] } });
+const blockedWrite = (path: string) => line({ type: "tool_execution_end", toolName: "edit", args: { path, edits: [{ oldText: "a", newText: "b" }] }, isError: true, result: { content: [{ type: "text", text: `MAIPAI_NEEDS_APPROVAL ${JSON.stringify({ tool: "edit", path })}` }] } });
 const text = (t: string) => line({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: t } });
 const round = (events: string[], gate?: Promise<void>) => (async function* (): AsyncIterable<ExecChunk> { await gate; for (const t of events) yield { stream: "stdout", text: t }; yield { exit: 0 }; })();
 

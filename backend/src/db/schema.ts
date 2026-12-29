@@ -313,7 +313,7 @@ export const codingSessions = sqliteTable("coding_sessions", {
   /** CODE-AGENT-01: the sandbox snapshots a session can go back to (spec coding-session.checkpoints), newest last. */
   /** The pull request Home opened for the session (spec coding-session.pull_request). */
   pullRequest: text("pull_request", { mode: "json" }).$type<{ url: string; number: number; draft: boolean }>(),
-  checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number; /** P2 rewind: a git restore point taken at the end of a turn (lib/codingCheckpoints.ts); absent on a sandbox snapshot. */ git?: { tree: string; head: string | null; message_id: string | null; turn_id: string; previous_id: string | null; pinned?: boolean; hidden?: boolean } }[]>(),
+  checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number; /** P2 rewind: a git restore point taken at the end of a turn (lib/codingCheckpoints.ts); absent on a sandbox snapshot. */ git?: { tree: string; /** A paired computer's turn: the tree it started from (lib/codingComputerHistory.ts). */ before?: string; head: string | null; message_id: string | null; turn_id: string; previous_id: string | null; pinned?: boolean; hidden?: boolean } }[]>(),
   usage: text("usage", { mode: "json" }).$type<{ input_tokens: number; output_tokens: number }>().notNull(),
   changes: text("changes", { mode: "json" }).$type<{ files: number; additions: number; deletions: number }>().notNull(),
   tests: text("tests", { mode: "json" }).$type<{ exit: number; summary: string; command: string } | null>(),
@@ -370,6 +370,25 @@ export const codingQueuedMessages = sqliteTable("coding_queued_messages", {
   text: text("text").notNull(),
   createdAt: text("created_at").notNull(),
 }, (t) => [index("coding_queued_messages_session_idx").on(t.sessionId, t.position)]);
+
+// CODE-08: one row per changed message, moved to a new `rev` on every change. SQLite triggers (the migration) write it in the same transaction as the
+// message itself, so a change is journaled before any reader can send it to a client. Ids only, never content.
+export const codingChangeJournal = sqliteTable("coding_change_journal", {
+  rev: integer("rev").primaryKey({ autoIncrement: true }),
+  sessionId: text("session_id").notNull().references(() => codingSessions.id, { onDelete: "cascade" }),
+  messageId: text("message_id").notNull(),
+}, (t) => [uniqueIndex("coding_change_journal_message_idx").on(t.messageId), index("coding_change_journal_session_idx").on(t.sessionId, t.rev)]);
+
+// CODE-08: the Code commands already received, by the id the client sent with each, so a resend answers the same and runs nothing again.
+export const codingCommands = sqliteTable("coding_commands", {
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  id: text("id").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  /** Null while the command is running (or if the hub stopped during it). */
+  status: integer("status"),
+  body: text("body"),
+  createdAt: text("created_at").notNull(),
+}, (t) => [primaryKey({ columns: [t.personId, t.id] })]);
 
 // CODE-AGENT-01: the person's audit trail (spec coding-event). Person scope, owner only; household logs never read it.
 export const codingEvents = sqliteTable("coding_events", {
@@ -3420,6 +3439,8 @@ export const scheduledTasks = sqliteTable("scheduled_tasks", {
   // PROJECT-DELIVERY-01: the person's own project a turn task's chat joins when it runs; Home-internal, not on the spec record.
   folderId: text("folder_id"),
   companionId: text("companion_id"),
+  // HOME-10: the saved runtime skill (`rs-...`) this turn task applies when it runs; Home-internal, not on the spec record.
+  skillId: text("skill_id"),
   // AUTO-04: what a repeating scheduled turn last delivered (a short hash and the text), whether to skip the quiet check, and its last run for the history.
   alwaysNotify: integer("always_notify", { mode: "boolean" }).notNull().default(false),
   lastResultHash: text("last_result_hash"),
@@ -3883,6 +3904,35 @@ export const goalReviews = sqliteTable("goal_reviews", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("goal_reviews_goal_idx").on(t.goalId, t.createdAt)]);
+
+/** MONEY-01: a person's own monthly limit for one category (spec money-budget). Local only: no bank connection feeds it. */
+export const moneyBudgets = sqliteTable("money_budgets", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  monthlyCents: integer("monthly_cents").notNull(),
+  currency: text("currency").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("money_budgets_person_idx").on(table.personId)]);
+
+/** MONEY-01: one expense a person said yes to on a card (spec money-expense). */
+export const moneyExpenses = sqliteTable("money_expenses", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull(),
+  note: text("note"),
+  spentOn: text("spent_on").notNull(),
+  createdAt: text("created_at").notNull(),
+  deletedAt: text("deleted_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("money_expenses_person_idx").on(table.personId, table.spentOn)]);
 
 // CARE-CARD-01: the emergency and allergy card of a person or pet (spec care-card). Everything medical, the contacts and the notes are
 // one sealed value (lib/secrets.ts); only who it is about and who may read it are in the clear. One live card per entity.

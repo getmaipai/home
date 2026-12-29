@@ -3,6 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+import { APPROVAL_ARM_MS } from "./approvalAnswer";
 import { CodeThread, type CodeThreadState } from "./CodeThread";
 import { codeApi, type CodeMessage, type CodeSession, type CodeTier } from "./codeApi";
 
@@ -35,7 +36,7 @@ function answering() {
     if (String(input).includes("/requests/")) sent.push(`${init?.method} ${String(input)} ${String(init?.body)}`);
     return Promise.resolve(Response.json({ ok: true }));
   }) as unknown as typeof fetch;
-  return { sent, onAnswer: ((id, answer, scope) => codeApi.answer("csess-keys", id, answer, scope)) as CodeThreadState["onAnswer"] };
+  return { sent, onAnswer: ((id, answer, scope) => codeApi.answer("csess-keys", id, answer, scope).then(() => "sent" as const)) as CodeThreadState["onAnswer"] };
 }
 
 for (const [name, sessionScope, key, expected] of [
@@ -47,6 +48,7 @@ for (const [name, sessionScope, key, expected] of [
     const { sent, onAnswer } = answering();
     const view = open([held(sessionScope)], onAnswer);
     await waitFor(() => expect(view.container.textContent).toContain("bun test ./tests/example.test.ts"));
+    await new Promise((r) => setTimeout(r, APPROVAL_ARM_MS + 100)); // the card takes no answer before it has armed
     fireEvent.keyDown(document, { key });
     await waitFor(() => expect(sent).toEqual([`POST /api/code/sessions/csess-keys/requests/creq-a ${expected}`]));
   });

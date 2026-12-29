@@ -28,6 +28,8 @@ describe("read-only account follow-up", () => {
   test("a follow-up may propose archive and unsubscribe, which ask first, and no other write", () => {
     expect(isAllowedFollowupCall("mail_lists", { action: "unsubscribe" })).toBe(true);
     expect(isAllowedFollowupCall("mail", { action: "archive" })).toBe(true);
+    // Search, then mark: the follow-up round keeps the second approval-gated mail write.
+    expect(isAllowedFollowupCall("mail", { action: "needs_action" })).toBe(true);
     for (const [tool, action] of [["mail", "send"], ["mail", "draft"], ["mail_lists", "rule_add"], ["mail_lists", "vip_add"], ["calendar", "change"]]) {
       expect(isAllowedFollowupCall(tool!, { action })).toBe(false);
     }

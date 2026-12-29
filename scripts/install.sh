@@ -1157,8 +1157,8 @@ RestartSec=60
 [Install]
 WantedBy=multi-user.target
 EOF
-    # A repair reinstall runs under the keeper itself: restarting it here would stop the repair.
-    if [ "${MAIPAI_REPAIR:-}" != "1" ]; then
+    # A repair reinstall or an update from the Updates page runs under the keeper itself: restarting it here would stop the run.
+    if [ "${MAIPAI_REPAIR:-}" != "1" ] && [ "${MAIPAI_FROM_KEEPER:-}" != "1" ]; then
       systemctl daemon-reload || true
       systemctl enable maipai-home-keeper.service || true
       systemctl restart maipai-home-keeper.service || log "The Home keeper did not start. It starts at the next restart."
@@ -1185,7 +1185,7 @@ EOF
 </plist>
 EOF
     chmod 0644 "$KEEPER_PLIST_PATH"
-    if [ "${MAIPAI_REPAIR:-}" != "1" ]; then
+    if [ "${MAIPAI_REPAIR:-}" != "1" ] && [ "${MAIPAI_FROM_KEEPER:-}" != "1" ]; then
       launchctl bootout system "$KEEPER_PLIST_PATH" 2>/dev/null || true
       launchctl bootstrap system "$KEEPER_PLIST_PATH" 2>/dev/null || log "The Home keeper did not start. It starts at the next restart."
     fi
@@ -2761,6 +2761,7 @@ commons_archive_sha256() {
     ui-v0.5.1047) printf '%s\n' "7b0343e8a0e9a9a15f243015d2c9aeb2a34c7197d1ae0fe67ca671426afcee5a" ;;
     ui-v0.5.1048) printf '%s\n' "fc8cccc48a33da80a2286046ec33a78d6fa87f5e10c847fc0b254c5625e78cc4" ;;
     spec-v0.1.635) printf '%s\n' "10210f375fe7b485866b746843b9ce76328eb446b43b8f68c8bf11414c4040b9" ;;
+    code-agent-v0.2.6) printf '%s\n' "83bdc39e55c0cd44abac656f7d2d3cd0d18226278486b21876649d6ebd1c9382" ;;
     ui-v0.5.1049) printf '%s\n' "1374974cf5f1e1135e73daa873b032e62f678a5be2de7b97b961278388830c7a" ;;
     ui-v0.5.1050) printf '%s\n' "87c3789f13fc7ccde434c02bcbb0bb53b1a81c5c91898d5af6b2ac29bc602da8" ;;
     spec-v0.1.636) printf '%s\n' "cf4089fe6ca2184f2a737a7d943cffcb4215de935390745fcb91751f7a0a87a4" ;;
@@ -3855,6 +3856,8 @@ main() {
       || die "the source for ${tag} cannot be installed by this installer. Nothing was changed."
     # From here a failure can leave files half replaced, so the exit handler must not say none were.
     INSTALL_STAGE="replaced"
+    # The keeper reads this after an update from the Updates page: from here a failure has to be rolled back.
+    : > "${install_root}/.upgrade-replaced"
     # rsync --delete so a file the new release removed also disappears
     # here (a plain cp -a only ever adds/overwrites) - but data/,
     # backups/, received-backups/ (lib/paths.ts's own layout, all three
@@ -3868,7 +3871,7 @@ main() {
       --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/upgrade-backups \
       --exclude=/node_modules --exclude=/backend/node_modules --exclude=/frontend/node_modules --exclude=/.deps-hash \
       --exclude=/.installed-tag --exclude=/.previous-tag --exclude=/.migrations-started --exclude=/.stack-port-base --exclude=/.port-chosen --exclude=/.install-user \
-      --exclude=/.install.lock --exclude=/known-good.jsonl --exclude=/.keeper \
+      --exclude=/.install.lock --exclude=/.upgrade-replaced --exclude=/known-good.jsonl --exclude=/.keeper \
       "${install_root}.new/" "${install_root}/"
     rm -rf "${install_root}.new"
     INSTALL_STAGE="replaced"

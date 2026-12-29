@@ -149,6 +149,9 @@ export function expandEvents(icsText: string, from: Date, to: Date, strict = fal
   return out;
 }
 
+/** The day of a DATE value: ical.js gives it as local midnight, so read it back with the local getters. */
+const dayOfDate = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 /** Classify any thrown error into a CalendarFailureKind without keeping its text. */
 export function classifyError(err: unknown): CalendarFailureKind {
   const e = err as {
@@ -377,8 +380,8 @@ export function openCaldavSession(
                   id: "",
                   calendar: cal.url,
                   title: ev.title,
-                  start: ev.start.toISOString(),
-                  end: ev.end.toISOString(),
+                  start: ev.allDay ? dayOfDate(ev.start) : ev.start.toISOString(),
+                  end: ev.allDay ? dayOfDate(ev.end) : ev.end.toISOString(),
                   allDay: ev.allDay,
                   ...(ev.location !== undefined ? { location: ev.location } : {}),
                   readOnly,

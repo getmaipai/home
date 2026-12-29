@@ -404,7 +404,7 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
     const standing = context.filter((item) => item.standing).map((item) => `- ${item.text.replace(STANDING_PREFIX, "")}`);
     addBlock("standing", "turn", standing.join("\n"));
     if (standing.length > 0) userContent += `\n\nStanding instructions, obey them in this reply:\n${standing.join("\n")}`;
-    // A skill the person picked is their own request, so it sits outside the data wrapper, right before their words.
+    // A skill the person picked (or a routine's chosen skill, HOME-10) is their own instruction, so it sits outside the data wrapper, right before their words.
     for (const item of context.filter((entry) => entry.source === "skill")) { addBlock(item.id, "turn", item.text); userContent += `\n\n${item.text}`; }
     userContent += `\n\nThe person's words:\n${utterance}`;
   }

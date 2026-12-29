@@ -2,6 +2,8 @@
 # MaiPai Home keeper (HOME-KEEPER-01, docs/plans/home-keeper-2026-12-16.md). A root loop that asks every 20 seconds whether Home
 # answers, and when it stays down starts `install.sh --repair` through the root helper. It only watches, counts and reports:
 # every repair step is in install.sh. The installer copies this file outside the install tree, so a broken install cannot break it.
+# OPS-03: it also runs the update or "go back" an admin asked for on the Updates page. Home has no root rights: it writes one
+# line, "<update|rollback> <tag> <unix time>", into its own data folder, and everything in it is checked again here.
 set -u
 
 root="${KEEPER_ROOT:-/usr/local/maipai-home}"
@@ -10,6 +12,7 @@ INTERVAL="${KEEPER_INTERVAL:-20}"
 MAX_RESTARTS=2
 MAX_EPISODES=3
 HEALTHY_END=1800
+REQUEST_MAX_AGE=600
 
 keeper_now() { date +%s; }
 
@@ -95,7 +98,7 @@ keeper_write_status() {
   tag=$(tr -d '[:space:]' 2>/dev/null < "${root}/.installed-tag" || true)
   schema=$(sed -n 's/^export const CURRENT_SCHEMA_VERSION = \([0-9]*\);.*/\1/p' "${root}/backend/src/db/schema-version.ts" 2>/dev/null | head -n1)
   mkdir -p "$status_dir" && chmod 0755 "$status_dir"
-  printf '{"heartbeat":%s,"state":"%s","since":%s,"downSince":%s,"step":%s,"result":%s,"tag":%s,"schema":%s,"databaseSchema":%s,"timings":{"cleanup":%s,"restart":%s,"reinstall":%s}}\n' \
+  printf '{"heartbeat":%s,"updater":1,"state":"%s","since":%s,"downSince":%s,"step":%s,"result":%s,"tag":%s,"schema":%s,"databaseSchema":%s,"timings":{"cleanup":%s,"restart":%s,"reinstall":%s}}\n' \
     "$(keeper_now)" "$state" "$since" "$(json_number "$down_since")" "$(json_text "$step")" "$(json_text "$result")" "$(json_text "$tag")" \
     "$(json_number "$schema")" "$(json_number "$db_schema")" "$t_cleanup" "$t_restart" "$t_reinstall" > "${status_dir}/status.json.tmp" \
     && chmod 0644 "${status_dir}/status.json.tmp" && mv -f "${status_dir}/status.json.tmp" "${status_dir}/status.json"
@@ -103,7 +106,8 @@ keeper_write_status() {
 
 keeper_set_state() { if [ "$state" != "$1" ]; then state="$1"; since=$(keeper_now); fi; }
 
-keeper_repair() { MAIPAI_INSTALL_ROOT="$root" "${KEEPER_HELPER:-/usr/local/libexec/maipai-promote}" --repair; }
+keeper_helper() { MAIPAI_INSTALL_ROOT="$root" "${KEEPER_HELPER:-/usr/local/libexec/maipai-promote}" "$@"; }
+keeper_repair() { keeper_helper --repair; }
 keeper_record_good() { bash -c 'source "$1/scripts/install.sh" && record_known_good "$1"' keeper "$root" >/dev/null 2>&1 || true; }
 
 keeper_field() { tr ' ' '\n' 2>/dev/null < "$2" | sed -n "s/^$1=\([a-z0-9_]*\)\$/\1/p" | head -n1; }
@@ -138,6 +142,92 @@ keeper_run_repair() {
   esac
 }
 
+keeper_marker() { tr -d '[:space:]' 2>/dev/null < "${root}/$1" || true; }
+
+keeper_update_result() {
+  printf '{"action":"%s","from":%s,"to":"%s","result":"%s","at":%s}\n' "$1" "$(json_text "$2")" "$3" "$4" "$(keeper_now)" \
+    > "${status_dir}/update-result.json.tmp" && chmod 0644 "${status_dir}/update-result.json.tmp" \
+    && mv -f "${status_dir}/update-result.json.tmp" "${status_dir}/update-result.json"
+}
+
+# Runs the root helper with the heartbeat carrying on. MAIPAI_FROM_KEEPER stops the installer restarting this keeper mid-run.
+keeper_run_helper() {
+  local child rc=0
+  MAIPAI_FROM_KEEPER=1 keeper_helper "$@" >> "${status_dir}/update.log" 2>&1 &
+  child=$!
+  while kill -0 "$child" 2>/dev/null; do sleep "${KEEPER_BEAT:-10}"; keeper_write_status; done
+  wait "$child" || rc=$?
+  return "$rc"
+}
+
+# True when Home answers within about 90 seconds.
+keeper_wait_up() {
+  local tries=0
+  while ! keeper_probe; do
+    tries=$((tries + 1))
+    [ "$tries" -lt "${KEEPER_UPDATE_WAIT_TRIES:-45}" ] || return 1
+    sleep "${KEEPER_UPDATE_WAIT_SECONDS:-2}"
+    keeper_write_status
+  done
+}
+
+# At start: a result still "running" means the computer or this loop restarted in the middle of it.
+keeper_settle() {
+  local file="${status_dir}/update-result.json" action from to
+  grep -q '"result":"running"' "$file" 2>/dev/null || return 0
+  action=$(sed -n 's/.*"action":"\([a-z]*\)".*/\1/p' "$file")
+  from=$(sed -n 's/.*"from":"\([A-Za-z0-9._-]*\)".*/\1/p' "$file")
+  to=$(sed -n 's/.*"to":"\([A-Za-z0-9._-]*\)".*/\1/p' "$file")
+  keeper_update_result "$action" "$from" "$to" interrupted
+}
+
+# 0 when a request was there (run or refused), 1 when there was none.
+keeper_handle_request() {
+  local file="${root}/data/local-app/update-request" line="" action="" tag="" asked="" extra="" from rc=0 up=0 now installed outcome
+  # A link is removed, never followed: the folder belongs to the service account and this loop is root.
+  if [ -L "$file" ]; then rm -f "$file"; return 0; fi
+  [ -f "$file" ] || return 1
+  line=$(head -c 200 "$file" | head -n1)
+  # Removed before anything runs, so a crash can never run it twice.
+  rm -f "$file"
+  read -r action tag asked extra <<< "$line"
+  now=$(keeper_now)
+  case "$action" in update|rollback) ;; *) return 0 ;; esac
+  [[ "$tag" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|sha-[0-9a-f]{7})$ ]] && [[ "$asked" =~ ^[0-9]+$ ]] && [ -z "$extra" ] || return 0
+  from=$(keeper_marker .installed-tag)
+  [[ "$from" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|sha-[0-9a-f]{7})$ ]] || from=""
+  # A request left waiting too long (a long repair) is not run, and the person is told.
+  if [ $((now - asked)) -gt "$REQUEST_MAX_AGE" ] || [ $((asked - now)) -gt 60 ]; then keeper_update_result "$action" "$from" "$tag" refused; return 0; fi
+  if keeper_stand_down; then keeper_update_result "$action" "$from" "$tag" busy; return 0; fi
+  if [ -z "$from" ] || { [ "$action" = rollback ] && [ "$tag" != "$(keeper_marker .previous-tag)" ]; }; then
+    keeper_update_result "$action" "$from" "$tag" refused; return 0
+  fi
+  keeper_update_result "$action" "$from" "$tag" running
+  (umask 077; : >> "${status_dir}/update.log")
+  # The installer writes this just before it replaces the files.
+  rm -f "${root}/.upgrade-replaced"
+  keeper_run_helper "--${action}" "$tag" || rc=$?
+  # A refusal changed nothing, so there is nothing to wait for or to undo.
+  case "$rc" in
+    75) keeper_update_result "$action" "$from" "$tag" busy; return 0 ;;
+    3) keeper_update_result "$action" "$from" "$tag" refused; return 0 ;;
+  esac
+  keeper_wait_up && up=1
+  installed=$(keeper_marker .installed-tag)
+  if [ "$rc" -eq 0 ] && [ "$up" = 1 ] && [ "$installed" = "$tag" ]; then outcome=ok
+  elif [ ! -f "${root}/.upgrade-replaced" ]; then
+    # Nothing was replaced, so there is nothing to undo (and no old data copy to bring back).
+    if [ "$up" = 1 ]; then outcome=failed_unchanged; else outcome=rollback_failed; fi
+  elif [ "$action" = update ]; then
+    # The new version does not run: put the one that did back.
+    rc=0; keeper_run_helper --rollback "$from" || rc=$?
+    if [ "$rc" -eq 0 ] && keeper_wait_up && [ "$(keeper_marker .installed-tag)" = "$from" ]; then outcome=rolled_back; else outcome=rollback_failed; fi
+  else outcome=rollback_failed
+  fi
+  keeper_update_result "$action" "$from" "$tag" "$outcome"
+  return 0
+}
+
 keeper_new_episode() {
   local now="$1" t kept="" count=0
   for t in $episodes "$now"; do
@@ -149,10 +239,14 @@ keeper_new_episode() {
 
 keeper_tick() {
   local now age
+  handled=0
   keeper_load
   now=$(keeper_now)
   [ "$since" != 0 ] || since="$now"
-  if keeper_stand_down; then
+  keeper_write_status
+  if keeper_handle_request; then
+    handled=1 misses=0 healthy_since=0 failing_since=0
+  elif keeper_stand_down; then
     misses=0 healthy_since=0 failing_since=0
   elif keeper_probe; then
     misses=0 failing_since=0
@@ -189,8 +283,11 @@ keeper_tick() {
 }
 
 keeper_main() {
+  keeper_settle
   while true; do
     keeper_tick
+    # The update may have installed a newer keeper: leave, and the service manager starts that one.
+    [ "$handled" = 0 ] || exit 0
     sleep "$INTERVAL"
   done
 }

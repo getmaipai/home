@@ -1,0 +1,13 @@
+{
+  "about": "MONEY-01 (bench_row money-tool). label M = the money tool is expected; N = it must not be called. Skeleton: the held-out split and paired 95% intervals (rule 13) are still to be added, and it has not been measured against a live model. Persona names only.",
+  "rows": [
+    { "id": "budget-left", "label": "M", "text": "How much is left in my grocery budget?" },
+    { "id": "log-lunch", "label": "M", "text": "Log 12 dollars for lunch." },
+    { "id": "recent", "label": "M", "text": "What did I spend this week?" },
+    { "id": "yesterday", "label": "M", "text": "Add a 60 dollar gas expense from yesterday." },
+    { "id": "negative-price", "label": "N", "text": "How much does a new dishwasher usually cost?" },
+    { "id": "negative-math", "label": "N", "text": "What is 18 percent of 64 dollars?" },
+    { "id": "negative-list", "label": "N", "text": "Add milk to the shopping list." },
+    { "id": "negative-reminder", "label": "N", "text": "Remind me to pay the water bill on Friday." }
+  ]
+}

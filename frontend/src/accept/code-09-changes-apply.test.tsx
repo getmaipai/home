@@ -23,6 +23,7 @@ beforeEach(() => {
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input); const method = init?.method ?? "GET"; calls.push(`${method} ${path}`);
     if (path.endsWith("/changes")) return Promise.resolve(Response.json({ available: true, files: [{ path: "src/a.ts", additions: 1, deletions: 0, binary: false }], diff: "", truncated: false }));
+    if (path.includes("/undo/preview")) return Promise.resolve(Response.json({ available: true, files: ["src/a.ts"], count: 1 }));
     if (path.endsWith("/apply/undo")) return Promise.resolve(Response.json({ ok: true }));
     if (path.endsWith("/undo")) return Promise.resolve(Response.json({ ok: true }));
     if (path.endsWith("/apply")) return Promise.resolve(method === "POST"
@@ -44,8 +45,12 @@ async function openChangesTab() {
   await waitFor(() => expect(getChatWorkspace().tabs.map((tab) => tab.id)).toContain("code-changes"));
   const tab = getChatWorkspace().tabs.find((t) => t.id === "code-changes")!;
   expect(tab.label).toBe("Changes");
-  return render(wrap(<>{tab.content}</>));
+  const view = render(wrap(<>{tab.content}</>));
+  // The pane re-reads the published tabs; this draws the latest content the same way.
+  latest = () => view.rerender(wrap(<>{getChatWorkspace().tabs.find((t) => t.id === "code-changes")!.content}</>));
+  return view;
 }
+let latest = () => {};
 
 describe("chat workspace Changes tab: apply and undo", () => {
   test("Apply to my folder shows the plan, Apply writes once, Undo puts the folder back", async () => {
@@ -90,6 +95,9 @@ describe("chat workspace Changes tab: apply and undo", () => {
     await openChangesTab();
     const body = within(document.body);
     fireEvent.click(await body.findByRole("button", { name: "Undo" }));
+    // Undo shows what would change first; "Go back" is the act.
+    await waitFor(() => { act(() => latest()); expect((body.getByRole("button", { name: "Go back" }) as HTMLButtonElement).disabled).toBe(false); });
+    fireEvent.click(body.getByRole("button", { name: "Go back" }));
     await waitFor(() => expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/session-a/undo"))).toBe(true));
   });
 });

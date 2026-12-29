@@ -22,5 +22,5 @@ export interface RoundApproval { mode: "ask" | "auto_edit" | "plan"; allowWrites
 /** The approval record one Pi round carries. Plan strips every allowance, so a grant given under an earlier mode cannot write once the person switched to plan. */
 export function localApprovalJson(input: RoundApproval): string {
   const plan = input.mode === "plan"; const auto = input.mode === "auto_edit";
-  return JSON.stringify({ mode: input.mode, allowWrites: auto && input.allowWrites, allowCommands: auto && input.allowCommands, grants: plan ? [] : input.grants });
+  return JSON.stringify({ mode: input.mode, allowWrites: auto && input.allowWrites, allowCommands: auto && input.allowCommands, grants: plan ? [] : input.grants, wait: true });
 }

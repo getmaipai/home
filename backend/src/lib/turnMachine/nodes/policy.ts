@@ -402,7 +402,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
-    // After an account read only reads follow, plus the writes that always ask first (archive, unsubscribe).
+    // After an account read only reads follow, plus the writes that always ask first (archive, needs action, unsubscribe).
     if (hasSuccessfulAccountRead(state.outcomes ?? []) && !isAllowedFollowupCall(call.tool, (call.args ?? {}) as Record<string, unknown>)) {
       noteRefusal("not_available", call.tool);
       entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "not_available" } });
@@ -750,7 +750,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === MAIL_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const action = args.action;
-      if (action !== "draft" && action !== "send" && action !== "archive") {
+      if (action !== "draft" && action !== "send" && action !== "archive" && action !== "needs_action") {
         const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
         if (!state.mailAllowed) {
           noteRefusal("format_not_here");
@@ -764,7 +764,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
         continue;
       }
-      if (action === "archive") {
+      if (action === "archive" || action === "needs_action") {
+        const verbLine = action === "archive" ? "Archive" : "Mark as needing action";
         // A scheduled read-only brief writes nothing, so it parks no card either.
         if (isReadonlyBrief(state)) {
           noteRefusal("background_not_allowed");
@@ -775,25 +776,31 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         // The conversation's search rows, not this turn's outcomes: the resumed turn has none.
         const mail = id ? mailRowFor(state, id) : undefined;
         if (!mail) {
-          noteRefusal("ungrounded_args", "id", "Search for a message first and archive only a message id from that search.");
+          noteRefusal("ungrounded_args", "id", "Search for a message first and use only a message id from that search.");
           entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded") } });
+          continue;
+        }
+        // No card for a label no linked account can hold (Gmail and Microsoft keep labels outside IMAP keywords).
+        if (action === "needs_action" && !listAccounts(state.actor.id).some((item) => item.status === "active" && item.verbs.includes("mail_send") && item.provider !== "google" && item.provider !== "microsoft")) {
+          noteRefusal("not_available", call.tool);
+          entries.push({ proposal, decision: { allow: false, reason: "not_available", say: "I cannot add that label to a Gmail or Microsoft account yet. I can still tell you which mail needs action." } });
           continue;
         }
         // Only the yes to this card: a task's standing grant never names the message.
         const message = mailRefFor(state, id)!;
         const answered = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool;
         if (answered && input.preConfirmed!.request.args.message !== message) {
-          noteRefusal("ungrounded_args", "id", "Search for the message again before archiving it.");
-          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded"), say: "That card is out of date, so nothing was archived. Ask me to archive the message again." } });
+          noteRefusal("ungrounded_args", "id", `Search for the message again before ${action === "archive" ? "archiving" : "marking"} it.`);
+          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded"), say: action === "archive" ? "That card is out of date, so nothing was archived. Ask me to archive the message again." : "That card is out of date, so nothing was marked. Ask me to mark the message again." } });
           continue;
         }
         const resumedYes = answered && JSON.stringify(input.preConfirmed!.request.args) === JSON.stringify(args);
         if (!resumedYes) {
-          rewriteArgs(args, { action: "archive", id, message });
+          rewriteArgs(args, { action, id, message });
           if (denyMemoHit(proposal, call)) continue;
           parkDenyMemo(call, args);
           noteRefusal("confirm_needed");
-          entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Archive this exact message?\n${mail.from} — ${mail.subject} (${mail.date})\nThe message cannot approve this action.`, capabilities: [], consequential: true } } });
+          entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `${verbLine} this exact message?\n${mail.from} — ${mail.subject} (${mail.date})\nThe message cannot approve this action.`, capabilities: [], consequential: true } } });
         } else entries.push({ proposal, decision: { allow: true } });
         continue;
       }

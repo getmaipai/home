@@ -197,6 +197,52 @@ test("archive is offered with mail write access and archives only the approved s
   expect(approved.status).toBe("succeeded");
 });
 
+test("needs_action labels only the searched message the person said yes to", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: [{ ...rows(1)[0]!, id: "<one@example.com>" }] });
+  let flags: string[] = [];
+  const organizer = { locate: async (ids: string[]) => ids.map((id) => ({ id, folder: "INBOX", flags: [...flags] })), moveMessage: async () => {}, setFlags: async (_f: string, _id: string, add: string[]) => { flags.push(...add); }, close: async () => {}, trashFolder: async () => "Trash" };
+  const run = {};
+  const deps = { openSession: () => Promise.resolve(fake.session), openOrganize: async () => organizer as never };
+  await invoke({ actor: p, args: { action: "search" }, run, fake }).promise;
+  const denied = await invoke({ actor: p, args: { action: "needs_action", id: "m1" }, run, fake, deps, write: { approved: false, context: [] } }).promise;
+  expect(denied.status).toBe("rejected");
+  expect(flags).toEqual([]);
+  const marked = await invoke({ actor: p, args: { action: "needs_action", id: "m1" }, run, fake, deps, write: { approved: true, context: [] } }).promise;
+  expect(marked.status).toBe("succeeded");
+  expect(flags).toEqual(["NeedsAction"]);
+});
+
+test("needs_action says so when the mail server keeps no such label", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ searchRows: [{ ...rows(1)[0]!, id: "<one@example.com>" }] });
+  const organizer = { locate: async (ids: string[]) => ids.map((id) => ({ id, folder: "INBOX", flags: [] })), moveMessage: async () => {}, setFlags: async () => {}, close: async () => {}, trashFolder: async () => "Trash" };
+  const run = {};
+  const deps = { openSession: () => Promise.resolve(fake.session), openOrganize: async () => organizer as never };
+  await invoke({ actor: p, args: { action: "search" }, run, fake }).promise;
+  const out = await invoke({ actor: p, args: { action: "needs_action", id: "m1" }, run, fake, deps, write: { approved: true, context: [] } }).promise;
+  expect(out.status).toBe("rejected");
+  expect(JSON.stringify(out)).toContain("does not keep the NeedsAction label");
+});
+
+test("needs_action reads the label back without regard to case, and keeps Undo when the read back fails", async () => {
+  const p = person("owner");
+  link(p.id);
+  for (const readBack of [async () => ["needsaction"], async () => { throw new Error("gone"); }]) {
+    const fake = fakeSession({ searchRows: [{ ...rows(1)[0]!, id: "<one@example.com>" }] });
+    let written = false;
+    const organizer = { locate: async (ids: string[]) => { const flags = written ? await readBack() : []; return ids.map((id) => ({ id, folder: "INBOX", flags })); }, moveMessage: async () => {}, setFlags: async () => { written = true; }, close: async () => {}, trashFolder: async () => "Trash" };
+    const run = {};
+    const deps = { openSession: () => Promise.resolve(fake.session), openOrganize: async () => organizer as never };
+    await invoke({ actor: p, args: { action: "search" }, run, fake }).promise;
+    const out = await invoke({ actor: p, args: { action: "needs_action", id: "m1" }, run, fake, deps, write: { approved: true, context: [] } }).promise;
+    expect(out.status).toBe("succeeded");
+    expect(textOf(out)).toContain("You can undo this");
+  }
+});
+
 test("mail row and read metadata use the person's local weekday and time", async () => {
   const p = person("owner");
   link(p.id);
@@ -464,10 +510,10 @@ test("the spec lists writes only with canWrite and stays under 1000 characters",
   expect(props(ro).reply_to).toBeUndefined();
   expect(props(ro).body).toBeUndefined();
   const rw = mailToolSpec(two, { canWrite: true });
-  expect(enumOf(rw)).toEqual(["search", "read", "draft", "send", "archive"]);
+  expect(enumOf(rw)).toEqual(["search", "read", "draft", "send", "archive", "needs_action"]);
   // CONTACTS-RESOLVE-01: `who` joins between the reads and the writes, and only with canWho.
   expect(enumOf(mailToolSpec(two, { canWho: true }))).toEqual(["search", "read", "who"]);
-  expect(enumOf(mailToolSpec(two, { canWrite: true, canWho: true }))).toEqual(["search", "read", "who", "draft", "send", "archive"]);
+  expect(enumOf(mailToolSpec(two, { canWrite: true, canWho: true }))).toEqual(["search", "read", "who", "draft", "send", "archive", "needs_action"]);
   expect(props(mailToolSpec(two, { canWrite: true, canWho: true })).name).toBeUndefined();
   expect(props(rw).to).toBeDefined();
   expect(props(rw).reply_to).toBeDefined();

@@ -270,3 +270,18 @@ test("a strict read asks tsdav for every object, not only names ending .ics", as
   await session.list({ from: "2026-12-01T00:00:00Z", to: "2026-12-02T00:00:00Z", strict: true });
   expect(filters[0]!("https://caldav.example.com/cal/1/abc123")).toBe(true);
 });
+
+test("an all-day event is a bare date, even on a hub east of UTC", async () => {
+  const before = process.env.TZ;
+  process.env.TZ = "Europe/Berlin";
+  try {
+    const cal: DavCalendarLike = { url: "https://caldav.example.com/home/" };
+    const data = ics([veventBlock({ uid: "h", start: "20260302", end: "20260303" }).replace("DTSTART:", "DTSTART;VALUE=DATE:").replace("DTEND:", "DTEND;VALUE=DATE:")]);
+    const session = await openCaldavSession(CREDS, PRESET, { createClient: () => fakeClient({ calendars: [cal], objectsByCalendar: { [cal.url]: [{ url: `${cal.url}h.ics`, data }] } }) });
+    const [row] = await session.list({ from: "2026-03-01T00:00:00Z", to: "2026-03-05T00:00:00Z" });
+    expect([row!.start, row!.end, row!.allDay]).toEqual(["2026-03-02", "2026-03-03", true]);
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+});

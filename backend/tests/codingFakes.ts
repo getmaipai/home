@@ -27,6 +27,7 @@ export function fakeSandbox() {
     start: async ({ sessionId }) => { events.push(`start:${sessionId}`); },
     stop: async (id) => { events.push(`stop:${id}`); },
     destroy: async (id) => { events.push(`destroy:${id}`); },
+    snapshot: async () => ({ id: "snap-fake-00000000", files: 1 }),
     restoreCheckpoint: async ({ sessionId, checkpointId }) => { events.push(`restore:${sessionId}:${checkpointId}`); },
   };
   return { sandbox, events };

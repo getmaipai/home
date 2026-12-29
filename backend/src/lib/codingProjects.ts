@@ -17,6 +17,7 @@ import { gitCredentialFor, listGitConnections, markGitConnectionFailing, type Gi
 import { gitAllowsFileRemotes, GitHostError, runGit, scanTree, userFor } from "@/lib/gitHost";
 import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { nextHlc } from "@/lib/hlc";
+import { holdForRestore } from "@/lib/codingCheckpoints";
 import { newCodingCheckpointId, newCodingProjectId, newCodingWorktreeId, randomSuffix } from "@/lib/id";
 import { appendLogLine } from "@/lib/log";
 import * as pg from "@/lib/codingProjectGit";
@@ -256,23 +257,50 @@ export async function addCheckpoint(person: PersonRow, projectId: string, id: st
   const text = (label ?? "").trim().slice(0, 120) || "Checkpoint";
   const snap = await guard(() => pg.snapshot(dir, wt.id, cpId, text, identOf(person)));
   const entry = { id: cpId, at: now(), label: text, files: snap.files, head: snap.head, commit: snap.commit };
-  const kept = [...wt.checkpoints, entry];
-  const dropped = kept.splice(0, Math.max(0, kept.length - MAX_CHECKPOINTS));
-  for (const d of dropped) await pg.git(dir, ["update-ref", "-d", `${pg.CHECKPOINT_REF_PREFIX}/${wt.id}/${d.id}`]);
-  touch(wt.id, { checkpoints: kept });
+  await keepCheckpoint(wt, dir, entry);
   return { id: entry.id, at: entry.at, label: entry.label, files: entry.files };
 }
 export async function listCheckpoints(person: PersonRow, projectId: string, id: string): Promise<CheckpointWire[]> {
   requireCodingAccess(person);
   return ownWorktree(person, projectId, id).wt.checkpoints.map(({ id: cp, at, label, files }) => ({ id: cp, at, label, files }));
 }
-export async function undoToCheckpoint(person: PersonRow, projectId: string, id: string, checkpointId: string): Promise<void> {
+/** Adds a checkpoint to the worktree's list; the oldest drop off (their refs too), never the one named in `keep`. */
+async function keepCheckpoint(wt: WorktreeRow, dir: string, entry: WorktreeRow["checkpoints"][number], keep?: string): Promise<void> {
+  const kept = [...wt.checkpoints, entry];
+  while (kept.length > MAX_CHECKPOINTS) {
+    const [dropped] = kept.splice(kept.findIndex((c) => c.id !== keep), 1);
+    await pg.git(dir, ["update-ref", "-d", `${pg.CHECKPOINT_REF_PREFIX}/${wt.id}/${dropped!.id}`]);
+  }
+  touch(wt.id, { checkpoints: kept });
+}
+
+/** The person's own worktree, its folder and the checkpoint asked for. */
+async function checkpointIn(person: PersonRow, projectId: string, id: string, checkpointId: string) {
   requireCodingAccess(person);
   const { project, wt } = ownWorktree(person, projectId, id);
   const cp = wt.checkpoints.find((c) => c.id === checkpointId);
   if (!cp) throw new CodingSessionError("not_found", "That checkpoint was not found. Pick one from the list.");
   const dir = await liveDir(person, project, wt);
-  await guard(() => pg.restore(dir, cp));
+  // Going back moves whatever branch is checked out, so it must be the worktree's own: never one the person works on.
+  if ((await guard(() => pg.headBranch(dir))) !== wt.branch) throw new CodingSessionError("busy", `This worktree is no longer on its own branch, so Home will not go back. Switch it to ${wt.branch}, then try again.`);
+  return { wt, cp, dir };
+}
+
+export async function previewUndo(person: PersonRow, projectId: string, id: string, checkpointId: string): Promise<{ files: string[]; count: number; commits: number }> {
+  const { cp, dir } = await checkpointIn(person, projectId, id, checkpointId);
+  return guard(() => pg.previewRestore(dir, cp));
+}
+
+/** Refused while the session's turn runs; the current state is saved as "Before going back" first. */
+export async function undoToCheckpoint(person: PersonRow, projectId: string, id: string, checkpointId: string): Promise<void> {
+  const { wt, cp, dir } = await checkpointIn(person, projectId, id, checkpointId);
+  const release = holdForRestore(wt.sessionId ?? wt.id);
+  try {
+    const beforeId = newCodingCheckpointId();
+    const snap = await guard(() => pg.snapshot(dir, wt.id, beforeId, "Before going back", identOf(person)));
+    await keepCheckpoint(wt, dir, { id: beforeId, at: now(), label: "Before going back", files: snap.files, head: snap.head, commit: snap.commit }, cp.id);
+    await guard(() => pg.restore(dir, cp));
+  } finally { release(); }
   appendLogLine(`coding worktree_undone`);
 }
 

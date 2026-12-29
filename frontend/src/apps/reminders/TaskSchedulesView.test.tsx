@@ -29,3 +29,11 @@ test("with a project, the picker is offered", async () => {
   const view = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [], can_run: true }} onChanged={changed} />);
   await waitFor(() => expect(view.getByLabelText("Project for the result")).toBeTruthy());
 });
+
+test("a saved skill can be chosen for a task, and a named skill shows on its row", async () => {
+  globalThis.fetch = mock((input: RequestInfo | URL) => Promise.resolve(Response.json(String(input).includes("/api/runtime-skills") ? { skills: [{ id: "rs-aaaaaaaa", name: "Morning brief" }], limits: {} } : {}))) as unknown as typeof fetch;
+  const task = { id: "sched-aaaaaa", text: "Tell me about today.", once_at: null, time: "08:00", days: [], zone: "UTC", state: "paused", next_run: null, skill_id: "rs-aaaaaaaa" };
+  const view = renderWithQueryClient(<TaskSchedulesView data={{ tasks: [task], can_run: true }} onChanged={() => {}} />);
+  await waitFor(() => expect(view.getByLabelText("Skill for this task")).toBeTruthy());
+  expect(view.getByLabelText("Skill for task: Tell me about today.").textContent).toContain("Morning brief");
+});

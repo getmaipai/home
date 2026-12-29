@@ -180,7 +180,7 @@ describe("a hung turn", () => {
     await clock.advance(61_000); await clock.advance(21_000); await turnFinished(t.turn_id);
     const before = JSON.stringify(listCodingMessages(a.id, s.id));
     host!.emit({ kind: "text", text: "late words" }); host!.stream?.({ kind: "text_delta", detail: { text: "late", channel: "answer" } });
-    expect(await host!.permit({ effect: "command", detail: { command: "ls" } })).toBe("deny");
+    expect(await host!.permit({ effect: "command", detail: { command: "make" } })).toBe("deny");
     expect(JSON.stringify(listCodingMessages(a.id, s.id))).toBe(before);
   });
   test("a cold start longer than the quiet limit is not silence: the clock starts with the agent", async () => {
@@ -198,7 +198,7 @@ describe("a hung turn", () => {
   test("an ask answered just before the quiet limit does not stop the turn right after", async () => {
     const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.turn_quiet_seconds", 60); setHouseholdSettingValue("coding.ask_expire_minutes", 30);
     let answered = ""; let again = "";
-    const asker: CodingAgent = { runTurn: async (i) => { answered = await i.host.permit({ effect: "command", detail: { command: "ls" } }); again = "ran"; return new Promise<never>(() => undefined); } };
+    const asker: CodingAgent = { runTurn: async (i) => { answered = await i.host.permit({ effect: "command", detail: { command: "make" } }); again = "ran"; return new Promise<never>(() => undefined); } };
     setCodingRuntime({ agent: asker, sandbox: sandbox.sandbox });
     const a = person(); const s = createCodingSession(a, input(14)); const t = submitTurn(a, s.id, "ask"); await settled();
     await clock.advance(50_000); // the quiet clock is nearly out when the person answers
@@ -225,7 +225,7 @@ describe("an unanswered ask", () => {
     const clock = fakeClock(); __setWatchClockForTests(clock);
     setHouseholdSettingValue("coding.turn_quiet_seconds", 60); setHouseholdSettingValue("coding.ask_expire_minutes", 5); __setExternalCapForTests(1);
     let answer = "";
-    const asker: CodingAgent = { runTurn: async (i) => { answer = await i.host.permit({ effect: "command", detail: { command: "ls" } }); return new Promise<never>(() => undefined); } };
+    const asker: CodingAgent = { runTurn: async (i) => { answer = await i.host.permit({ effect: "command", detail: { command: "make" } }); return new Promise<never>(() => undefined); } };
     setCodingRuntime({ agent: asker, sandbox: sandbox.sandbox });
     const a = person(); const s1 = createCodingSession(a, { ...input(4) }); const s2 = createCodingSession(a, { ...input(5) });
     const t1 = submitTurn(a, s1.id, "x", { runsOn: "external" }); await settled();
@@ -243,7 +243,7 @@ describe("an unanswered ask", () => {
     const clock = fakeClock(); __setWatchClockForTests(clock); setHouseholdSettingValue("coding.ask_expire_minutes", 5);
     const a = person(); const s = createCodingSession(a, input(6)); const ac = new AbortController();
     const host = createTurnHost({ sessionId: s.id, personId: a.id, signal: ac.signal });
-    const p = host.permit({ effect: "command", detail: { command: "ls" } }); await settled();
+    const p = host.permit({ effect: "command", detail: { command: "make" } }); await settled();
     const card = listCodingMessages(a.id, s.id).flatMap((m) => m.parts).find((x) => x.type === "approval");
     answerHostRequest(a, s.id, (card as { request_id: string }).request_id, "allow");
     expect(await p).toBe("allow"); await clock.advance(10 * 60_000);
@@ -279,7 +279,7 @@ describe("session caps on a live turn", () => {
 describe("a restart", () => {
   test("a turn that was running and an ask that waited are settled with the plain restarted line, and every slot is free", async () => {
     setHouseholdSettingValue("coding.turn_quiet_seconds", 600); __setExternalCapForTests(1);
-    const asker: CodingAgent = { runTurn: async (i) => { await i.host.permit({ effect: "command", detail: { command: "ls" } }); return {}; } };
+    const asker: CodingAgent = { runTurn: async (i) => { await i.host.permit({ effect: "command", detail: { command: "make" } }); return {}; } };
     setCodingRuntime({ agent: asker, sandbox: sandbox.sandbox });
     const a = person(); const s = createCodingSession(a, { ...input(9) });
     submitTurn(a, s.id, "x", { runsOn: "external" }); await settled();

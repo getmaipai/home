@@ -2,7 +2,8 @@
 // header for scope and why packages/models/sidecars aren't here).
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
-import { requireAuth, requireRoleOrGrant } from "@/middleware/auth";
+import { requireAuth, requireRole, requireRoleOrGrant } from "@/middleware/auth";
+import { requestSelfUpdate, selfUpdateState } from "@/lib/homeSelfUpdate";
 import { enginePrevious, rememberEnginePrevious, forgetEnginePrevious } from "@/lib/enginePrevious";
 import { appUpdateAvailable, installedTag, previousTag, releaseNoteFor, cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
 import { isStackConfigured } from "@/lib/stackEngine";
@@ -71,8 +72,17 @@ const StackSelfUpdateSchema = z.object({
   notes: z.string().nullable().openapi({ description: "The available release's notes from GitHub; null when there is no newer release or GitHub did not answer." }),
   notesUrl: z.string().nullable(),
 });
+// OPS-03: updating and rolling back Home itself; additive, and null for anyone who is not an owner or admin.
+const SelfUpdateSchema = z.object({
+  available: z.boolean().openapi({ description: "Whether this install can update itself from this page." }),
+  reason: z.string().nullable().openapi({ description: "Why it cannot, in plain words." }),
+  can_rollback: z.boolean(),
+  pending: z.object({ action: z.enum(["update", "rollback"]), tag: z.string() }).nullable(),
+  last: z.object({ action: z.enum(["update", "rollback"]), from: z.string().nullable(), to: z.string(), result: z.enum(["running", "ok", "failed_unchanged", "rolled_back", "rollback_failed", "refused", "busy", "interrupted"]), at: z.number() }).nullable(),
+});
 const UpdatesResponseSchema = UpdateProjectionSchema.extend({
-  previous_version: z.string().nullable().openapi({ description: "The build that was live before the installed one; null when none is recorded. Shown only: the shipper rolls the app back." }),
+  self_update: SelfUpdateSchema.nullable(),
+  previous_version: z.string().nullable().openapi({ description: "The build that was live before the installed one; null when none is recorded." }),
   installed_version: z.string().optional().openapi({ description: "The installed build's label read from the install record; absent when it cannot be read." }),
   release_note: z.string().nullable().openapi({ description: "Plain-words note (markdown) for the newest known release, or for the installed one when the newest has none; null when no note was written." }),
   updateAvailable: z.boolean().openapi({ description: "True only when the latest release is really newer than the running build (a shipped sha-label build compares by commit)." }),
@@ -100,9 +110,11 @@ const getRoute = createRoute({
 });
 updatesRoutes.openapi(getRoute, async (c) => {
   const cached = cachedUpdateProjection();
+  const { role } = c.get("person");
   const tag = installedTag();
   const app = {
     ...cached,
+    self_update: role === "owner" || role === "admin" ? selfUpdateState() : null,
     updateAvailable: await appUpdateAvailable(cached),
     ...(tag ? { installed_version: tag } : {}),
     previous_version: previousTag(),
@@ -147,6 +159,25 @@ const checkRoute = createRoute({
   },
 });
 updatesRoutes.openapi(checkRoute, async (c) => c.json(await checkForUpdates(), 200));
+
+// OPS-03: owner or admin only, no grant: this replaces the whole app.
+const appTagBody = { body: { content: { "application/json": { schema: z.object({ tag: z.string().openapi({ description: "The version the person confirmed." }) }) } } } };
+const appActionResponses = {
+  202: { content: { "application/json": { schema: z.object({ ok: z.literal(true), tag: z.string() }) } }, description: "Asked for. Home restarts within a minute or so." },
+  ...errorResponses({ 401: "Not signed in", 403: "Not owner/admin", 409: "That version cannot be asked for now", 503: "This install cannot update itself" }),
+};
+for (const [action, path, summary] of [
+  ["update", "/app/apply", "Update Home to the newest release"],
+  ["rollback", "/app/rollback", "Put the previous version of Home back"],
+] as const) {
+  const route = createRoute({ method: "post", path, tags: ["Updates"], summary, middleware: [requireRole("owner", "admin")] as const, request: appTagBody, responses: appActionResponses });
+  updatesRoutes.openapi(route, async (c) => {
+    const { tag } = c.req.valid("json");
+    const result = await requestSelfUpdate(action, tag);
+    if (!result.ok) return respond(c, result);
+    return c.json({ ok: true as const, tag }, 202);
+  });
+}
 
 const nameParamSchema = z.object({ name: z.string().openapi({ param: { name: "name", in: "path" }, example: "llama-server" }) });
 

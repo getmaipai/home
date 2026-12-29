@@ -7,6 +7,7 @@ import { people, scheduledJobs, scheduledTasks } from "@/db/schema";
 import { ScheduledTask } from "@maipai/spec/gen/ts/scheduled-task.js";
 import { validateScheduledTask } from "@maipai/spec/records/ts/validate.js";
 import { checkFolderFor } from "@/lib/chatFolders";
+import { skillsAvailableTo } from "@/lib/runtimeSkills";
 import { nextHlc } from "@/lib/hlc";
 import { newScheduledTaskId } from "@/lib/id";
 import { newJobId } from "@/lib/id";
@@ -18,10 +19,10 @@ import { revokeGrantsForTask } from "@/lib/taskGrants";
 
 export const TURN_TEXT_MAX = 500;
 
-export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; folderId?: string; companionId?: string | null; alwaysNotify?: boolean; now?: Date };
+export type TurnScheduleInput = { person: SchedulePerson; text: string; onceAt?: string; time?: string; days?: number[]; zone?: string; folderId?: string; companionId?: string | null; skillId?: string; alwaysNotify?: boolean; now?: Date };
 /** What a change may touch: the words, or the time it runs. Anything left out keeps what the task already had. */
 export type TurnSchedulePatch = { text?: string; time?: string; days?: number[]; onceAt?: string; alwaysNotify?: boolean };
-export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id: string | null; companion_id: string | null; always_notify: boolean; last_run_at: string | null; last_outcome: string | null };
+export type TurnScheduleView = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null; folder_id: string | null; companion_id: string | null; always_notify: boolean; last_run_at: string | null; last_outcome: string | null; skill_id: string | null };
 export type TurnScheduleResult = { ok: true; task: TurnScheduleView } | { ok: false; reason: "not_allowed" | "invalid"; text: string };
 
 function viewOf(row: TaskRow, now: Date): TurnScheduleView {
@@ -29,7 +30,7 @@ function viewOf(row: TaskRow, now: Date): TurnScheduleView {
     id: row.id, text: (JSON.parse(row.what) as { text: string }).text, once_at: row.onceAt, time: row.time,
     days: row.days === null ? null : (JSON.parse(row.days) as number[]), zone: row.onceAt === null ? row.zone : null,
     state: row.state, next_run: row.state === "active" ? (nextRunOf(row, now)?.toISOString() ?? null) : null, folder_id: row.folderId, companion_id: row.companionId && LIVE_PERSONA_IDS.has(row.companionId) ? row.companionId : null,
-    always_notify: row.alwaysNotify, last_run_at: row.lastRunAt, last_outcome: row.lastOutcome,
+    always_notify: row.alwaysNotify, last_run_at: row.lastRunAt, last_outcome: row.lastOutcome, skill_id: row.skillId,
   };
 }
 
@@ -60,6 +61,8 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
     if (!folder.ok) return invalid("Pick one of your own projects, or none.");
     folderId = folder.value;
   }
+  const skill = checkSkill(input.person.id!, input.skillId ?? null);
+  if (!skill.ok) return invalid(skill.text);
   const zone = input.zone ?? defaultZone(input.person.id!);
   const stamp = now.toISOString();
   const row: TaskRow = {
@@ -67,7 +70,7 @@ export function createTurnSchedule(input: TurnScheduleInput): TurnScheduleResult
     onceAt: checked.onceAt, time: checked.time, days: checked.days === null ? null : JSON.stringify(checked.days), zone,
     what: JSON.stringify({ targets: [], text: checked.text }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]", deliverOn: null,
     provenance: "app", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId, companionId: carriedCompanionId(input.person.id!, input.companionId),
-    alwaysNotify: input.alwaysNotify === true, lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null,
+    skillId: skill.value, alwaysNotify: input.alwaysNotify === true, lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null,
   };
   const parsed = ScheduledTask.safeParse(recordOf(row));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return invalid("I could not save that task. Check the time and try again.");
@@ -101,6 +104,28 @@ function clearPendingFires(taskId: string): void {
   for (const job of db.select().from(scheduledJobs).where(and(eq(scheduledJobs.job, HUB_FIRE_JOB), eq(scheduledJobs.status, "pending"))).all()) {
     if ((JSON.parse(job.inputs) as { taskId?: unknown }).taskId === taskId) db.update(scheduledJobs).set({ status: "cancelled" }).where(eq(scheduledJobs.id, job.id)).run();
   }
+}
+
+/** HOME-10: a routine may name only a saved skill its owner can use, the same check chat makes (skillsAvailableTo). */
+function checkSkill(personId: string, skillId: string | null): { ok: true; value: string | null } | { ok: false; text: string } {
+  if (skillId === null) return { ok: true, value: null };
+  const person = db.select().from(people).where(eq(people.id, personId)).get();
+  return person && skillsAvailableTo(person).some((skill) => skill.id === skillId) ? { ok: true, value: skillId } : { ok: false, text: "That skill is not available to you. Pick another skill, or none." };
+}
+
+/** Names, changes or clears (null) the saved skill one of the person's own scheduled messages applies. */
+export function setTurnScheduleSkill(personId: string, taskId: string, skillId: string | null, now: Date = new Date()): TurnScheduleResult {
+  if (!actorOf(personId)) return { ok: false, reason: "not_allowed", text: "Only an adult can change a scheduled task. Ask an adult in your household to set it up." };
+  const row = ownRow(personId, taskId);
+  if (!row) return { ok: false, reason: "not_allowed", text: "There is no scheduled task like that. Refresh the list and try again." };
+  const skill = checkSkill(personId, skillId);
+  if (!skill.ok) return { ok: false, reason: "invalid", text: skill.text };
+  const stamp = now.toISOString();
+  // A new skill changes how the answer reads, so the next run is delivered instead of compared with the old one ("" is "no baseline").
+  const baseline = skill.value === row.skillId ? {} : { lastResultHash: null, lastResultText: "" };
+  const next: TaskRow = { ...row, ...baseline, skillId: skill.value, updatedAt: stamp, hlc: nextHlc() };
+  db.update(scheduledTasks).set({ ...baseline, skillId: next.skillId, updatedAt: stamp, hlc: next.hlc }).where(eq(scheduledTasks.id, taskId)).run();
+  return { ok: true, task: viewOf(next, now) };
 }
 
 /** Changes one of the person's own scheduled messages, then queues its next run again. Someone else's task is refused. */

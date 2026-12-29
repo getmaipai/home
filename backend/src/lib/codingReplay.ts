@@ -35,7 +35,7 @@ export function createReplayAgent(script: ReplayStep[] = REPLAY_SCRIPT): CodingA
         if (signal.aborted) break;
         await pause(step.delayMs ?? 0, signal);
         if (step.permitFile) {
-          const answer = await host.permit({ effect: "file_write", detail: { path: step.permitFile } });
+          const answer = await host.permit({ effect: "file_write", detail: { path: step.permitFile }, change: { kind: "edit", complete: true, edits: [{ before: "return notes.sort((a, b) => a.at - b.at);", after: "return notes.sort((a, b) => b.at - a.at);" }] } });
           if (answer === "allow") host.emit({ kind: "file_write", path: step.permitFile });
           else host.emit({ kind: "text", text: "Understood, I left that file as it was." });
         } else if (step.event) host.emit(step.event);

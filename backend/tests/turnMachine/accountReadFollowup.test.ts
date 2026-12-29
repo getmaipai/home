@@ -302,8 +302,8 @@ describe("account read follow-up through the turn machine", () => {
         expect(proposed).toEqual([["mail", "calendar", "websearch"]]);
         const mailSpec = followup?.tools?.find((t) => t.function.name === "mail")?.function.parameters as { properties?: { action?: { enum?: string[] } } } | undefined;
         const calendarSpec = followup?.tools?.find((t) => t.function.name === "calendar")?.function.parameters as { properties?: { action?: { enum?: string[] } } } | undefined;
-        // Archive stays offered: it stops for a yes naming the message. Send does not.
-        expect(mailSpec?.properties?.action?.enum).toEqual(["search", "read", "archive"]);
+        // Archive and the needs-action label stay offered: each stops for a yes naming the message. Send does not.
+        expect(mailSpec?.properties?.action?.enum).toEqual(["search", "read", "archive", "needs_action"]);
         expect(calendarSpec?.properties?.action?.enum).toEqual(["list", "free"]);
         expect(result.ok && result.kind).toBe("immediate");
         if (result.ok && result.kind === "immediate") {

@@ -434,3 +434,11 @@ test("every recorded URL starts with the fixed Graph base", async () => {
   expect(GRAPH_HOST).toBe("https://graph.microsoft.com");
   for (const c of calls) expect(c.url.startsWith(`${BASE}/`)).toBe(true);
 });
+
+test("an all-day event is a bare date, so no timezone moves it a day", async () => {
+  const day = (date: string) => ({ dateTime: `${date}T00:00:00.0000000`, timeZone: "UTC" });
+  const { fn } = makeFetch([{ json: { value: [eventJson({ isAllDay: true, start: day("2026-03-02"), end: day("2026-03-03") })] } }]);
+  const session = await openGraphCalendarSession({ tokenSource: token(), fetch: fn });
+  const [row] = await session.list({ from: "2026-03-01T00:00:00.000Z", to: "2026-03-05T00:00:00.000Z", calendar: "cal-1" });
+  expect([row!.start, row!.end, row!.allDay]).toEqual(["2026-03-02", "2026-03-03", true]);
+});

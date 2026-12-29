@@ -1,0 +1,2 @@
+// The fence's own protected names (lib/codingBridge.ts PROTECTED_NAME) and dotfiles, as git pathspecs. No imports: the computer's helper uses it too.
+export const SNAPSHOT_EXCLUDES = [":(exclude,glob)**/.*", ":(exclude,glob)**/.*/**", ...["env", "secret", "credential", "token", "passw", "key", "config", "auth", "cert", "pem", "id_rsa", "netrc", "npmrc"].flatMap((w) => [`:(exclude,icase,glob)**/*${w}*`, `:(exclude,icase,glob)**/*${w}*/**`])];
