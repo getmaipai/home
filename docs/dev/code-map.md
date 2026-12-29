@@ -731,7 +731,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/allowance.ts` | dailyMinutesAllowed |
 | `backend/src/lib/almanacCompute.ts` | WEEKDAYS, parseDateQuestion, computeDateAnswer, dateRelation |
 | `backend/src/lib/ambientListener.ts` | makeAmbientListener |
-| `backend/src/lib/answerBlocks.ts` | filterAnswerBlocks |
+| `backend/src/lib/answerBlocks.ts` | withoutWithheldBlocks, filterAnswerBlocks |
 | `backend/src/lib/answerImages/cache.ts` | putAnswerImage, getAnswerImage, clearAnswerImageCacheForTests, clearTemporaryAnswerImages, __setAnswerImageCacheCapForTests, sweepAnswerImages |
 | `backend/src/lib/answerImages/fetch.ts` | __setAnswerImageDnsLookupForTests, __resetAnswerImageFetchForTests, libraryImageUrl, parseLibraryImageUrl, fetchAnswerImages |
 | `backend/src/lib/answerImages/gallery.ts` | SHOW_IMAGES_PRODUCER, GALLERY_VISIBLE, ANSWER_IMAGES_MAX_CANDIDATES, galleryProps, collectShownPictures, galleryBlockFor |
@@ -1529,6 +1529,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryVoice.ts` | PROMOTED_SOURCE_PREFIX, promotedSource, promotedNoteIdOf, originalSourceOf, originalSourceSql, sourceIn |
 | `backend/src/lib/memoryWording.ts` | nameTheSpeaker |
 | `backend/src/lib/mentionedCastArgs.ts` | withMentionedCast |
+| `backend/src/lib/minorContentCheck.ts` | MINOR_CONTENT_JUDGE_TIMEOUT_MS, __setMinorContentCheckForTests, isMinorContentCandidate, reviewMinorContent, minorContentWithheld, withheldResult |
 | `backend/src/lib/modelCatalog.ts` | CATALOG, kvCacheBytes, weightsBytes, usableChatBudgetBytes, fitsWithin, recommend |
 | `backend/src/lib/modelDownload.ts` | __setDownloadIdleTimeoutForTests, __setDownloadRetryDelayScaleForTests, sweepStaleDownloads, sha256OfFile, downloadUrl |
 | `backend/src/lib/modelDownloadJobs.ts` | getJob, listJobs, recoverInterruptedJobsAtBoot, extractDownloadedArchive, startSelectJob |
@@ -1837,7 +1838,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/proactivePause.ts` | proactivePaused, unpromptedLevelOf |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
-| `backend/src/lib/projects/gate.ts` | gateText |
+| `backend/src/lib/projects/gate.ts` | gateOwnWords, gateText |
 | `backend/src/lib/projects/machine.ts` | STEP_DEADLINE_MS, projectMachine |
 | `backend/src/lib/projects/post.ts` | postedProjectArtifact, postProjectResult |
 | `backend/src/lib/projects/projectTypes.ts` | sentenceInitial, registerProjectType, getProjectType, listProjectTypes, __resetProjectTypesForTests |
@@ -1975,7 +1976,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/runInGroups.ts` | runInGroups |
 | `backend/src/lib/runtimeSkills.ts` | NAME_MAX, WHEN_MAX, INSTRUCTIONS_MAX, RUNTIME_SKILL_VERSIONS_KEPT, RUNTIME_SKILLS_MAX, CORRECTION_MAX |
 | `backend/src/lib/safeSearch.ts` | safeSearchDefaultFor, safeSearchStrictness, safeSearchModeFor, applySafeSearchLimits, resolveSafeSearchLevel, safeSearchNumericLevel |
-| `backend/src/lib/safety.ts` | evaluateSafety, forOutput, carriesCrisisSignal, evaluateReply, refusePackageReplyIfUnsafe |
+| `backend/src/lib/safety.ts` | evaluateSafety, forOutput, carriesCrisisSignal, evaluateReply, evaluateReviewedReply, refusePackageReplyIfUnsafe |
 | `backend/src/lib/safetyAlarm.ts` | safetySensorMappings, refreshSafetyAlarmSensors, initSafetyAlarm, applyAlarmAction, applyRobotAlarmAction, listActiveSafetyAlarms |
 | `backend/src/lib/sayEvidence.ts` | sayFields |
 | `backend/src/lib/scene.ts` | SCENE_TTL, weatherCacheLease, getWeatherCue, setWeatherCue, setWeatherFailure, dropWeatherCue |
