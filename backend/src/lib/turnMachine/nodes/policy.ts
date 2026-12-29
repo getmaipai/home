@@ -53,6 +53,7 @@ import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool"
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
+import { planMealieShopping } from "@/lib/mealie/tool";
 import { SELF_KNOWLEDGE_TOOL_ID } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
@@ -717,6 +718,25 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       if (!allowed || tainted) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else if (call.tool === MEALIE_TOOL_ID && args.action === "add_to_list") {
+        // MEAL-TO-LIST: a write. The card names the exact lines, and the parked call carries them, so the yes writes what was shown.
+        const write: ActionProposal = { kind: "side_effecting", request: proposal.request };
+        const yes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+        if (yes) entries.push({ proposal: write, decision: { allow: true } });
+        else {
+          const plan = await planMealieShopping(typeof args.query === "string" ? args.query : undefined);
+          if (!plan.ok) {
+            noteRefusal("ungrounded_args", "query", plan.line);
+            entries.push({ proposal: write, decision: { allow: false, reason: "ungrounded_args", say: plan.line } });
+          } else {
+            rewriteArgs(args, { action: "add_to_list", ...(typeof args.query === "string" ? { query: args.query } : {}), items: plan.items });
+            if (denyMemoHit(write, call)) continue;
+            parkDenyMemo(call, args);
+            noteRefusal("confirm_needed");
+            const rest = plan.more ? `\n(${plan.more} more do not fit and are left off.)` : "";
+            entries.push({ proposal: write, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Add these to the shopping list?\n${plan.items.join("\n")}${rest}`, capabilities: ["lists:write"], consequential: false } } });
+          }
+        }
       } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }

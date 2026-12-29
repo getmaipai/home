@@ -4,6 +4,17 @@ import { instanceLanFetch, type ConnectorInstance, type InstanceDeps } from "@/l
 export type MealieResult = { ok: true; value: unknown } | { ok: false; kind: "not_configured" | "unreachable" | "unauthorized" | "bad_response" };
 type MealieFailure = Extract<MealieResult, { ok: false }>;
 const RecipesSchema = z.object({ items: z.array(z.object({ name: z.string(), slug: z.string(), totalTime: z.string().optional(), total_time: z.string().optional() })).optional() });
+// MEAL-TO-LIST: one recipe's ingredient lines, as Mealie shows them.
+const IngredientsSchema = z.object({ recipeIngredient: z.array(z.object({ display: z.string().nullish(), note: z.string().nullish(), originalText: z.string().nullish() })).default([]) });
+
+export async function fetchMealieIngredients(instance: ConnectorInstance, slug: string, deps: InstanceDeps = {}): Promise<MealieResult> {
+  const result = await get(instance, `/api/recipes/${encodeURIComponent(slug)}`, deps);
+  if (!result.ok) return result;
+  const parsed = IngredientsSchema.safeParse(result.value);
+  if (!parsed.success) return { ok: false, kind: "bad_response" };
+  return { ok: true, value: parsed.data.recipeIngredient.map((i) => (i.display || i.originalText || i.note || "").trim()).filter(Boolean) };
+}
+
 const PlanSchema = z.array(z.record(z.string(), z.unknown())).or(z.object({ items: z.array(z.record(z.string(), z.unknown())).optional() }));
 
 async function get(instance: ConnectorInstance, path: string, deps: InstanceDeps): Promise<{ ok: true; value: unknown } | MealieFailure> {
@@ -33,5 +44,5 @@ export async function fetchMealie(instance: ConnectorInstance, action: "plan" | 
   const parsed = PlanSchema.safeParse(result.value);
   if (!parsed.success) return { ok: false, kind: "bad_response" };
   const rows = Array.isArray(parsed.data) ? parsed.data : parsed.data.items ?? [];
-  return { ok: true, value: rows.map((row) => ({ date: row.date ?? row.entryDate ?? "", meal_type: row.entryType ?? row.meal_type ?? "", recipe: (row.recipe as { name?: string } | undefined)?.name ?? row.recipeName ?? "" })) };
+  return { ok: true, value: rows.map((row) => ({ date: row.date ?? row.entryDate ?? "", meal_type: row.entryType ?? row.meal_type ?? "", recipe: (row.recipe as { name?: string } | undefined)?.name ?? row.recipeName ?? "", slug: (row.recipe as { slug?: string } | undefined)?.slug ?? "" })) };
 }

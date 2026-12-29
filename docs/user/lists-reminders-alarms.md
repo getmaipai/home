@@ -23,6 +23,8 @@ Say one of these.
 
 You'll know it worked when MaiPai says it added the item, or reads your list back.
 
+If Mealie is connected, say "Add the ingredients for pancakes to the shopping list" (or "add this week's ingredients"). MaiPai shows the exact lines and adds them only when you say yes.
+
 ## Share your own list
 
 Open your list, press the three dots and pick **Share**. Choose who may use it. They can see it, add to it, tick items and edit them. It shows for them under **Shared with me**. Only you can rename it, delete it or remove items. Nobody else can open it, an owner or admin included. Children can't share a list.
