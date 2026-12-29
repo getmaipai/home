@@ -88,6 +88,16 @@ A Reachy Mini running the MaiPai Agent also tells Home where a voice comes from 
 
 The first line from a TV can still get an answer if it has the name in it, before the robot has looked there twice. One person on a phone call in view of the robot can still be mistaken for talking to it.
 
+## Announce to a room
+
+A room is the **Area** you gave a robot, on its **Access** page.
+
+1. Open **Settings**, then **Devices**.
+2. Under **Announce to a room**, pick the room.
+3. Type what to say, then press **Announce**. Every robot in that room that is answering reads it out.
+
+Turn on **Urgent** to have it said even when the robot would hold a normal one back. You cannot announce by asking in chat.
+
 ## Tell a robot what to do with your voice
 
 Say its name, then one short request. The robot does it and answers with one short line, such as "Okay, quieter."
