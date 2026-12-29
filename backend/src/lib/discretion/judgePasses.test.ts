@@ -42,5 +42,7 @@ describe("discretion judge passes", () => {
     expect(JSON.parse(seen[1] as string).stored).toBe("Lucia told the family at dinner.");
     expect(seen.length).toBe(2);
     expect(JUDGE_SYSTEM).toContain("`stored`, when present");
+    expect(JUDGE_SYSTEM).toContain("Judge a recap, hint, or hand-back");
+    expect(JUDGE_SYSTEM).toContain("the underlying content is unavailable, hold it");
   });
 });
