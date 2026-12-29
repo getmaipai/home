@@ -1,12 +1,12 @@
 import { i18n } from "@lingui/core";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { getIcon } from "@maipai/ui/src/icons";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { Progress } from "@maipai/ui/src/dashboard/components/ui/progress";
 import { Badge } from "@maipai/ui/src/dashboard/components/ui/badge";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -108,7 +108,15 @@ function checkedLine(row: UpdateRow): string {
     : i18n._({ id: "Not checked yet", message: "Not checked yet" });
 }
 
+const PHONE = "(max-width: 639px)";
+const subscribePhone = (changed: () => void) => {
+  const query = window.matchMedia?.(PHONE);
+  query?.addEventListener("change", changed);
+  return () => query?.removeEventListener("change", changed);
+};
+
 export function UpdatesPage({ person }: { person: Roster }) {
+  const narrow = useSyncExternalStore(subscribePhone, () => !!window.matchMedia?.(PHONE).matches, () => false);
   useTabItem(i18n._({ id: "Updates", message: "Updates" }));
   const canManage = isOwnerOrAdminRole(person.role);
   // While Home is restarting itself the page asks again every few seconds, so the answer appears by itself.
@@ -209,11 +217,30 @@ export function UpdatesPage({ person }: { person: Roster }) {
     const hasDetail = waiting && Boolean(row.notes || row.notesUrl || reason);
     const isBusy = busyIds.has(row.kind === "stack" ? "stack:self" : `engine:${row.name}`);
     const rollbackTag = row.kind === "engine" ? row.previous ?? undefined : undefined;
+    const actions = (
+      <ItemActions>
+          {hasDetail ? <Button type="button" variant="outline" onClick={() => setDetail(row)}>{i18n._({ id: "Details", message: "Details" })}</Button> : null}
+          {waiting && homeTag ? (
+            <Button type="button" onClick={() => setPendingHome({ action: "update", tag: homeTag })}>{i18n._({ id: "Update", message: "Update" })}</Button>
+          ) : null}
+          {homeBack ? (
+            <Button type="button" variant="outline" onClick={() => setPendingHome({ action: "rollback", tag: homeBack })}>{i18n._({ id: "Go back to {tag}", message: "Go back to {tag}", values: { tag: homeBack } })}</Button>
+          ) : null}
+          {row.kind === "stack" && waiting && row.canApply && row.available ? (
+            <Button type="button" disabled={isBusy} onClick={() => void applyStackSelf(row.available!)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Update", message: "Update" })}</Button>
+          ) : null}
+          {row.kind === "engine" && waiting ? (
+            <Button type="button" disabled={isBusy} onClick={() => void applyEngine(row.name)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Apply", message: "Apply" })}</Button>
+          ) : null}
+          {rollbackTag ? (
+            <Button type="button" variant="outline" disabled={isBusy} onClick={() => setPendingRollback({ name: row.name, tag: rollbackTag })}>{i18n._({ id: "Go back to {tag}", message: "Go back to {tag}", values: { tag: rollbackTag } })}</Button>
+          ) : null}
+      </ItemActions>
+    );
     return (
       <Item key={row.id} variant="outline" data-testid={`update-row-${row.id}`}>
         <ItemMedia variant="icon"><Icon aria-hidden="true" /></ItemMedia>
-        {/* A floor on the text column, so on a phone the buttons wrap under it instead of squeezing the versions away. */}
-        <ItemContent className="min-w-48">
+        <ItemContent>
           <ItemTitle>
             {row.name}
             {waiting ? <Badge tone="warning">{i18n._({ id: "Update ready", message: "Update ready" })}</Badge> : null}
@@ -232,24 +259,8 @@ export function UpdatesPage({ person }: { person: Roster }) {
             </div>
           ) : null}
         </ItemContent>
-        <ItemActions>
-          {hasDetail ? <Button type="button" variant="outline" onClick={() => setDetail(row)}>{i18n._({ id: "Details", message: "Details" })}</Button> : null}
-          {waiting && homeTag ? (
-            <Button type="button" onClick={() => setPendingHome({ action: "update", tag: homeTag })}>{i18n._({ id: "Update", message: "Update" })}</Button>
-          ) : null}
-          {homeBack ? (
-            <Button type="button" variant="outline" onClick={() => setPendingHome({ action: "rollback", tag: homeBack })}>{i18n._({ id: "Go back to {tag}", message: "Go back to {tag}", values: { tag: homeBack } })}</Button>
-          ) : null}
-          {row.kind === "stack" && waiting && row.canApply && row.available ? (
-            <Button type="button" disabled={isBusy} onClick={() => void applyStackSelf(row.available!)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Update", message: "Update" })}</Button>
-          ) : null}
-          {row.kind === "engine" && waiting ? (
-            <Button type="button" disabled={isBusy} onClick={() => void applyEngine(row.name)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Apply", message: "Apply" })}</Button>
-          ) : null}
-          {rollbackTag ? (
-            <Button type="button" variant="outline" disabled={isBusy} onClick={() => setPendingRollback({ name: row.name, tag: rollbackTag })}>{i18n._({ id: "Go back to {tag}", message: "Go back to {tag}", values: { tag: rollbackTag } })}</Button>
-          ) : null}
-        </ItemActions>
+        {/* On a phone the buttons take their own line, so they never squeeze the versions away. */}
+        {narrow ? <ItemFooter>{actions}</ItemFooter> : actions}
       </Item>
     );
   }
