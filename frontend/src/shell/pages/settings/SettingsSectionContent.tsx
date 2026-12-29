@@ -166,7 +166,8 @@ export function SettingsSectionContent(props: SectionContentProps) {
   const viewProps = { person, onPersonChange, tab: props.tab };
   // The place calls (search, save, rename) are made only on a page that draws a location row, and not at all in Incognito.
   const { on: incognito } = useIncognitoContext();
-  const closedPush = useClosedPushSettings(person.id);
+  const closedPushAllowed = ["owner", "admin", "adult"].includes(viewer.role);
+  const closedPush = useClosedPushSettings(person.id, closedPushAllowed);
   const drawsPlaces = section.kind === "keys" && (section.cards ?? []).some((card) => registry.some((k) => k.selector === ("location" as string) && k.lives_in === card.group && k.scope === card.scope));
   const places = { household: usePlaceAdapter("household", { enabled: drawsPlaces, incognito }), person: usePlaceAdapter("person", { enabled: drawsPlaces, incognito }) };
   const tabView = section.tabs?.find((item) => item.id === props.tab)?.view;

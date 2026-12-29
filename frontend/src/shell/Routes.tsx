@@ -477,7 +477,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const chatWaitingProps = chatCountProps(useChatWaitingCount(person.id, isAdultBand(person.age_band)));
   useShellCodeAttention(person.id, isAdultBand(person.age_band));
   const pendingUpdates = usePendingUpdates(person);
-  const activityPopover = useActivityPopoverProps(!isGuestRole(person.role), person.age_band);
+  const activityPopover = useActivityPopoverProps(!isGuestRole(person.role), person.age_band, person.role === "owner" || person.role === "admin");
   const taskFloat = useTaskFloatProps(!isGuestRole(person.role));
   // LEFTNAV-APPS-01: the installed package apps this person may open (the hub's list, minus an Incognito-blocked app
   // while Incognito is on), pinned ones in the rail and all of them in the launcher at its foot.

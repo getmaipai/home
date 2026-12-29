@@ -16,16 +16,17 @@ function unsupportedReason() {
   return null;
 }
 
-export function useClosedPushSettings(personId: string) {
+export function useClosedPushSettings(personId: string, allowed: boolean) {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!allowed) return;
     let active = true;
     void api.closedPushStatus(closedPushDeviceId()).then((state) => { if (active) setEnabled(state.enabled); }).catch(() => {});
     return () => { active = false; };
-  }, [personId]);
+  }, [personId, allowed]);
 
   async function toggle() {
     setMessage(null);

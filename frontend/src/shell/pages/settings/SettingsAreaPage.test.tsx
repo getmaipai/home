@@ -173,6 +173,21 @@ describe("the settings route", () => {
     expect(pages.find((page) => page.id === "telegram-coding")).toMatchObject({ needs: ["coding.allowed_for_me"] });
   });
 
+  test("the adults-only notice switches are offered to adults only", () => {
+    const pages = SETTINGS_AREAS.find((area) => area.id === "settings")!.sections.find((section) => section.id === "notifications")!.pages!;
+    expect(pages.find((page) => page.id === "telegram-adults")).toMatchObject({ min_role: "adult", cards: [{ group: "person.telegram_adults" }] });
+  });
+
+  test("without asking is not declared for adults", () => {
+    const page = SETTINGS_AREAS.find((area) => area.id === "settings")!.sections.find((section) => section.id === "people-safety")!.pages!.find((item) => item.id === "without-asking");
+    expect(page?.min_role).toBe("admin");
+  });
+
+  test("notice copy uses plain words", () => {
+    const strings = JSON.stringify(SETTINGS_AREAS.find((area) => area.id === "settings")!.sections);
+    expect(strings).not.toContain("JSON map");
+  });
+
   test("only an owner or admin sees the Who is connected page; an adult does not", async () => {
     const adult = open(makePerson("adult"), "/settings/devices");
     expect(await adult.findByText("An owner or admin sets this.")).toBeTruthy();

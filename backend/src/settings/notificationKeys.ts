@@ -171,7 +171,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when a child or teen's profile band updates on a birthday",
     level: "basic",
-    lives_in: "person.telegram_home",
+    lives_in: "person.telegram_adults",
     honoured_by: ["home"],
   }),
   // Session F, step 7: lib/notificationTypes.ts's "approvals.requested".
@@ -182,7 +182,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     default: false,
     label: "Telegram me when someone is asking for approval",
     level: "basic",
-    lives_in: "person.telegram",
+    lives_in: "person.telegram_adults",
     honoured_by: ["home"],
   }),
   // Session F, step 8: lib/notificationTypes.ts's "backups.target_failing".

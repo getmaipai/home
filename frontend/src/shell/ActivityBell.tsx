@@ -68,10 +68,10 @@ export function activityBlocked(enabled: boolean, ageBand: string | undefined, l
   return enabled && !isChildBand(ageBand) && (level === "degraded" || level === "offline");
 }
 
-export function useRunStatus(enabled: boolean, ageBand?: string) {
+export function useRunStatus(enabled: boolean, ageBand?: string, canReadComputer = false) {
   const feed = useActivityFeed(enabled);
   const { summary } = useStatusSummary();
-  const computer = useQuery({ queryKey: ["ai-stack-resources-summary"], queryFn: () => requestJson<ComputerSummary>("/api/ai/stack/resources/summary"), enabled, refetchInterval: 5_000, retry: false });
+  const computer = useQuery({ queryKey: ["ai-stack-resources-summary"], queryFn: () => requestJson<ComputerSummary>("/api/ai/stack/resources/summary"), enabled: enabled && canReadComputer, refetchInterval: 5_000, retry: false });
   const tasks = activityPopoverItems(feed.items);
   const running = tasks.find((item) => item.state === "running");
   const noticeRows = feed.items.filter((row) => row.source === "notice");
@@ -87,11 +87,11 @@ export function useRunStatus(enabled: boolean, ageBand?: string) {
 }
 
 /** The props for the kit ActivityPopover, rendered directly by the shell header (RULES.md rule 9: no wrapper component around a kit Element). */
-export function useActivityPopoverProps(enabled: boolean, ageBand?: string) {
+export function useActivityPopoverProps(enabled: boolean, ageBand?: string, canReadComputer = false) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const feed = useActivityFeed(enabled);
-  const runStatus = useRunStatus(enabled, ageBand);
+  const runStatus = useRunStatus(enabled, ageBand, canReadComputer);
   const noticeRows = feed.items.filter((row) => row.source === "notice");
   const senderIds = [...new Set(noticeRows.flatMap((row) => row.sender ? [row.sender.companion_id] : []))];
   const stills = useCompanionStills(senderIds);
