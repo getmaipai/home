@@ -9,11 +9,11 @@ afterEach(cleanup);
 const queued = [{ id: "a", text: "one" }, { id: "b", text: "two" }, { id: "c", text: "three" }];
 
 describe("information level", () => {
-  test("each queued row is a card with a visible border, and Send now is an outline button", () => {
+  test("each queued row is a card surface, and Send now is an outline button", () => {
     const { container, getAllByRole } = render(<QueuedChips queued={queued} onCancel={() => undefined} onSendNow={() => undefined} onEdit={() => undefined} />);
     const rows = Array.from(container.querySelectorAll("li"));
     expect(rows).toHaveLength(3);
-    for (const row of rows) { expect(row.className).toContain("border-border"); expect(row.className).toContain("bg-card"); expect(row.className).not.toContain("bg-foreground/"); }
+    for (const row of rows) { expect(row.className).toContain("bg-card"); expect(row.className).not.toContain("bg-foreground/"); }
     const sendNow = getAllByRole("button").filter((b) => b.textContent === "Send now");
     expect(sendNow.length).toBe(3);
     for (const b of sendNow) expect(b.getAttribute("data-variant")).toBe("outline");

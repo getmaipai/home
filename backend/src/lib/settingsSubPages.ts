@@ -36,6 +36,7 @@ export const HOME_SUB_PAGES: Readonly<Record<string, readonly AreaPage[]>> = {
     house("home-assistant-advanced", "Home Assistant sign-in", "home-assistant", "household.integrations_advanced"),
     house("bark-server", "Bark server", undefined, "household.service_bark"),
     // The connections section is an admin's: the page is too, so it is never broader than before.
+    page("mail-people", "Email people", "mail-calendar", "person.mail", "person", "admin"),
     page("your-keys", "Your keys", "mail-calendar", "person.integrations_keys", "person", "admin"),
   ],
   system: [
