@@ -177,6 +177,7 @@ const EXEMPT: Record<string, string> = {
   "lib/placeLabels.ts": "asks where an object word usually sits (strict JSON: a height and nearby object words) to aim the robot's search; no person details go in and no text reaches a person",
   "lib/placeLookup.ts": "reads labels, brands and models from a masked survey frame as strict JSON, sanitized and stored as background data; never a reply, and a turn that reads it carries the topic block and passes the output gate",
   "lib/turnMachine/bareCompare.ts": "bare mode is owner and admin only and refused for a minor (routes/turn.ts)",
+  "lib/minorContentCheck.ts": "a yes or no judge over text about to reach an adult, for the one content line fixed for everyone; it writes no reply, and nothing is stored, searched or sent",
   "lib/listAisles.ts": "names a store section from a fixed list for each shopping item, as strict JSON; it writes no text that reaches a person",
   "lib/longform/stages.ts": "writes the treatment, bible and outline of an adult's own long production (make_production is offered to adults on their own written screen only); shown only to that adult, nothing is searched or looked up",
   "lib/films/plan.ts": "writes a JSON shot list for an adult's own film (make_film is offered to adults on their own written screen only); the plan is shown only to that adult, and every picture, clip and the finished film made from it passes the delivery checks before anyone sees it",
