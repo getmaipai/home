@@ -54,6 +54,11 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
       else if (found && (action === "search" || action === "read")) receipts.add("found_mail");
     }
     if (outcome.packageId === MAIL_LISTS_TOOL_ID && found && action === "senders") receipts.add("found_mail");
+    // A saved rule reads back the mail it matches, so a reply naming that mail is backed.
+    if (outcome.packageId === MAIL_LISTS_TOOL_ID && found && action === "rule_add"
+      && Number((outcome.result?.data as { count?: unknown } | undefined)?.count ?? 0) > 0) receipts.add("found_mail");
+    // "I saved the rule" reads as a memory claim to the judge; the saved rule or VIP sender backs it.
+    if (outcome.packageId === MAIL_LISTS_TOOL_ID && (action === "rule_add" || action === "vip_add")) receipts.add("memory_saved");
     if (outcome.packageId === MAIL_LISTS_TOOL_ID && action === "unsubscribe"
       && Number((outcome.result?.data as { count?: unknown } | undefined)?.count ?? 0) > 0) receipts.add("sent");
     if (outcome.packageId === CODE_TOOL_ID) {

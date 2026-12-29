@@ -223,6 +223,20 @@ describe("mailing lists unsubscribe", () => {
     expect((await runMailListsTool({ ...base, args: { action: "rule_remove", id: savedId } })).status).toBe("succeeded");
     expect(store.rules()).toHaveLength(0);
   });
+  test("a rule with no name is named after what it matches and still waits for a yes", async () => {
+    const store = memoryRuleStore();
+    const ruleDeps = { ...deps, accounts: () => [{ ...account, verbs: ["mail_read", "mail_send"] } as LinkedAccountWire], ruleStore: () => store };
+    const base = { actor: { id: "person-a", role: "adult" }, band: "adult", callId: "unnamed-rule", run: {}, allowed: true, deps: ruleDeps } as const;
+    const args = { action: "rule_add", from: "one@example.com", archive: true };
+    expect((await runMailListsTool({ ...base, args })).errorCode).toBe("confirm_needed");
+    expect(store.rules()).toEqual([]);
+    expect((await runMailListsTool({ ...base, args, approved: true })).status).toBe("succeeded");
+    expect(store.rules()[0]).toMatchObject({ name: "Mail rule for one@example.com" });
+    const card = mailListsApprovalPrompt(base.actor, args, "unnamed-rule", false);
+    if (card.valid) { expect(card.prompt).toContain('When the sender contains "one@example.com", Home will archive it.'); expect(card.prompt).not.toContain("{"); }
+    const nothingToDo = await runMailListsTool({ ...base, args: { action: "rule_add", from: "one@example.com" } });
+    expect(nothingToDo.userMessage).toContain("Tell me which mail the rule is for");
+  });
   test("changed rule content gets a Home id and must be approved before replacing the old rule", async () => {
     const store = memoryRuleStore();
     const ruleDeps = { ...deps, accounts: () => [{ ...account, verbs: ["mail_read", "mail_send"] } as LinkedAccountWire], ruleStore: () => store };
