@@ -7,12 +7,14 @@ import { createBenchPeople } from "../scripts/bench/conversationRunner";
 import { resetDb } from "./reset-db";
 import { runDueJobs, scheduleCoreJob } from "@/lib/scheduler";
 import { runReminderAction } from "@/lib/reminderActions";
+import { runUndo } from "@/lib/toolUndo";
 import { createRepeatingReminder } from "@/lib/repeatReminders";
 import { registerPackageNotificationTypes } from "@/lib/notificationTypes";
-import { setValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { runPlugin } from "@/lib/plugins";
 import { commandsNode } from "@/lib/turnMachine/nodes/commands";
 import { classifyTurnSignal } from "@/lib/turnSignal";
+import { policyNode } from "@/lib/turnMachine/nodes/policy";
 import type { TurnState } from "@/lib/turnMachine/contract";
 
 let people: ReturnType<typeof createBenchPeople>;
@@ -102,4 +104,25 @@ test("a remind-me line with a second clause goes to the model, which can set the
   expect(await ask("remind me in 5 minutes to feed the fish. Keep nagging me")).toBe(false);
   expect(jobs()).toHaveLength(0);
   expect(await ask("remind me in 5 minutes to call Nadia and Oliver")).toBe(true);
+});
+
+// REMIND-NAG-03: "keep nagging me" about a reminder that already exists.
+test("the call from chat turns it on for the existing reminder, and Undo turns it off", async () => {
+  make();
+  const result = await runPlugin("remind", people.owner, { action: "edit_reminder", expression: "keep nagging me about the pills", reminder: "pills", until_done: true });
+  expect(result.ok).toBe(true);
+  expect(jobs()).toHaveLength(1);
+  expect(JSON.parse(pending()[0]!.inputs).untilDone).toBe(true);
+  const undoId = (result as unknown as { value: { data: { undo_id: string } } }).value.data.undo_id;
+  expect(runUndo(people.owner, undoId)).toMatchObject({ ok: true });
+  expect(JSON.parse(pending()[0]!.inputs).untilDone).toBeUndefined();
+});
+
+test("the chat call to nag an existing reminder asks first, naming it; words that match nothing write nothing and ask nothing", async () => {
+  make();
+  expect(setHouseholdSettingValue("tools.assist.widened", true).ok).toBe(true); // only the wider schema has `action`
+  const state = { actor: people.owner, surface: "chat", speakerEvidence: undefined, context: [], crisis: false, temporary: false, utterance: "keep nagging me about the pills and the dentist" } as unknown as TurnState;
+  const ask = (reminder: string) => policyNode(state, { calls: [{ id: reminder, tool: "remind", args: { action: "edit_reminder", expression: "pills", reminder, until_done: true } }] }, new AbortController().signal);
+  expect((await ask("pills")).output.entries[0]?.decision).toMatchObject({ allow: false, reason: "confirm_needed", ask: { prompt: 'Keep reminding you about "take pills" until it is done?' } });
+  expect((await ask("dentist")).output.entries[0]?.decision).toMatchObject({ allow: true });
 });

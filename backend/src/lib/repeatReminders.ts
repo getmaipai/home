@@ -85,6 +85,15 @@ export function updateReminderSeries(taskId: string, patch: { task?: string; tim
   }).where(eq(scheduledTasks.id, taskId)).run();
 }
 
+/** REMIND-NAG-03: turns "until it is done" on or off for a waiting reminder, and for every waiting occurrence of its series. */
+export function setUntilDone(job: JobRow, on: boolean): void {
+  const taskId = reminderInputsOf(job).taskId;
+  for (const row of taskId ? pendingOf(taskId) : [job]) {
+    const { untilDone: _old, ...rest } = reminderInputsOf(row);
+    db.update(scheduledJobs).set({ inputs: JSON.stringify(on ? { ...rest, untilDone: true } : rest) }).where(eq(scheduledJobs.id, row.id)).run();
+  }
+}
+
 export const NAG_TIMES = 12;
 const NAG_MINUTES = 10;
 

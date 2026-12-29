@@ -593,7 +593,7 @@ function remindInputs(inputs: Record<string, unknown>): Record<string, unknown> 
   if (reminderFold) {
     // ASSIST-REMIND-01 part B: which reminder, and any new time, task or snooze minutes, ride in the op text after the prefix.
     const { reminder: _reminder, minutes: _minutes, task: _task, when: _when, ...kept } = rest;
-    return { ...kept, expression: reminderPayloadText(rest), action: reminderFold };
+    return { ...kept, expression: reminderPayloadText({ ...rest, reminder: _reminder, minutes: _minutes, task: _task, when: _when, until_done: untilDone }), action: reminderFold };
   }
   // The `list:` and `reminder:` prefixes are the host's private signal for a list or reminder-engine call. A reminder whose
   // own text starts with one must never be read as one, or a model-supplied expression could reach the engine without the

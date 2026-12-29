@@ -1,4 +1,6 @@
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
+import { lastReminderIdFor, resolveReminder } from "@/lib/reminderActions";
+import { jobLabel } from "@/lib/alarmChat";
 import { MAKE_BAND_TOOL_ID } from "@/lib/music/band";
 import { EDIT_TOOL_OBJECT, isStudioTool } from "@/lib/music/studioTools";
 import { GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, musicAudienceOf, musicRefusalFor } from "@/lib/music/tool";
@@ -1271,8 +1273,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
           continue;
         }
-        if (brake.decision === "ask") {
-          const prompt = sendTo ? `Set a reminder for ${sendTo}?` : action === "delete_list" || action === "clear_list"
+        // REMIND-NAG-03: making an existing reminder keep coming back asks first, naming the reminder that would change. When the
+        // words match none or several, nothing is written: the call runs and answers with that.
+        const nagWords = call.tool === "remind" && action === "edit_reminder" && args.until_done === true && !speakerIsAnonymous(state)
+          ? resolveReminder(state.actor, String(args.reminder ?? args.expression ?? ""), { lastReminderId: lastReminderIdFor(state.actor.id) }) : undefined;
+        const nagTask = nagWords?.ok ? jobLabel(nagWords.job.inputs) : undefined;
+        if (brake.decision === "ask" || nagTask) {
+          const prompt = nagTask ? `Keep reminding you about "${nagTask}" until it is done?` : sendTo ? `Set a reminder for ${sendTo}?` : action === "delete_list" || action === "clear_list"
             ? `Delete this list and its ${itemCount ?? 0} items?`
             : action === "delete_reminder" || action === "cancel_reminder"
             ? "Delete this reminder?"

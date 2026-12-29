@@ -40,7 +40,7 @@ export type UndoInverse =
   | { kind: "list_context"; listId: string; itemIds: string[] }
   | { kind: "batch"; inverses: UndoInverse[] }
   | { kind: "restore_reminder"; id: string }
-  | { kind: "reschedule_reminder"; id: string; nextRunAt: string; task?: string }
+  | { kind: "reschedule_reminder"; id: string; nextRunAt: string; task?: string; untilDone?: boolean }
   | { kind: "house_restore"; calls: Array<{ domain: string; service: string; data: Record<string, unknown> }> }
   /** CAL-WRITE-01: a calendar write's inverse. Async, so applyInverse returns false here and accounts/calWrite.ts runs it via session.applyUndo. */
   | { kind: "calendar_undo"; undo: CalendarUndo }
@@ -178,7 +178,7 @@ function applyInverse(actor: PersonRow, inverse: UndoInverse, now: Date, runServ
   if (inverse.kind === "cancel_reminder") return cancelJob(actor, inverse.id).ok;
   if (inverse.kind === "cancel_sent_reminder") return cancelSentReminder(actor, inverse.id);
   if (inverse.kind === "restore_reminder") return restoreReminder(actor, inverse.id);
-  if (inverse.kind === "reschedule_reminder") return rescheduleReminder(actor, inverse.id, inverse.nextRunAt, inverse.task);
+  if (inverse.kind === "reschedule_reminder") return rescheduleReminder(actor, inverse.id, inverse.nextRunAt, inverse.task, inverse.untilDone);
   if (inverse.kind === "remove_item") return removeItem(actor, inverse.listId, inverse.itemId).ok;
   if (inverse.kind === "restore_list") {
     const list = db.select().from(lists).where(eq(lists.id, inverse.listId)).get();

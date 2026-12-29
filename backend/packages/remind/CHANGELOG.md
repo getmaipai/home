@@ -6,6 +6,7 @@ All notable changes to the Reminders package, in [Keep a Changelog](https://keep
 
 ### Added
 
+- With the wider tools on, `until_done` with `edit_reminder` makes an existing reminder keep coming back, after a yes.
 - `until_done`: one new reminder can be asked to come back every 10 minutes until it is marked done.
 
 ## [0.1.0] - 2026-09-06
