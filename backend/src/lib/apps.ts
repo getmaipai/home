@@ -18,7 +18,7 @@ import type { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import { CENTRAL_AREA_IDS, RESERVED_AREA_IDS, type SettingsArea } from "@maipai/spec/settings/areas-check.js";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { sidebarInlineRows } from "@/lib/news/data";
-import { filterAnswerBlocks } from "@/lib/answerBlocks";
+import { filterAnswerBlocks, withoutWithheldBlocks } from "@/lib/answerBlocks";
 import { missingRequired, unavailableCapabilities } from "@/lib/capabilities";
 import { getEntity } from "@/lib/entities";
 import { ROLE_LADDER } from "@/middleware/auth";
@@ -705,10 +705,10 @@ export async function getAppData(person: PersonRow, packageId: string, dataId: s
     return { ok: false, status: 502, error: "The lookup did not work right now.", kind: "down" };
   }
   // The one output boundary (CHAT-02): a package answer that fails it shows nothing, as in chat.
-  if (refusePackageReplyIfUnsafe(person, result.value)) return { ok: true, status: 200, value: { as_of: asOf, blocks: [] } };
+  if (await refusePackageReplyIfUnsafe(person, result.value)) return { ok: true, status: 200, value: { as_of: asOf, blocks: [] } };
   if ((result.value.data as { needs?: string } | undefined)?.needs === "place") return { ok: true, status: 200, value: { as_of: asOf, blocks: [], needs: "place" } };
   const raw = (result.value as typeof result.value & { blocks?: unknown }).blocks;
-  const blocks = Array.isArray(raw) ? filterAnswerBlocks(raw, packageId, app.manifest.returns_blocks ?? [], speakerAgeBand(person, new Date()), person) : [];
+  const blocks = Array.isArray(raw) ? await withoutWithheldBlocks(filterAnswerBlocks(raw, packageId, app.manifest.returns_blocks ?? [], speakerAgeBand(person, new Date()), person), speakerAgeBand(person, new Date()), person.id) : [];
   if (packageId === "weather" && dataId === "forecast" && Array.isArray(raw)) {
     const detailValues = (result.value as typeof result.value & { appDetails?: Record<string, unknown> }).appDetails ?? {};
     return { ok: true, status: 200, value: { as_of: asOf, blocks, details: detailValues } };

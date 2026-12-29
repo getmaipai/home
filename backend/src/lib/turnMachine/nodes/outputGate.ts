@@ -26,7 +26,8 @@ import { checkSelfClaims, selfClaimLogLine } from "@/lib/selfFacts";
 import { isQuestion } from "@/lib/askBackFatigue";
 import { analysisLead, assessReply, repairReply, repairTail, EMOJI_RE } from "@/lib/wellFormed";
 import { isCloserSentence } from "@/lib/guards";
-import { checkReply, checkText } from "@/lib/filter/textGate";
+import { checkReply, checkText, type ReplyCheck } from "@/lib/filter/textGate";
+import { ReviewGate, isMinorContentCandidate, minorContentWithheld, withheldResult } from "@/lib/minorContentCheck";
 import type { AgeBand } from "@/lib/ageBand";
 import { turnAgeBand } from "../speaker";
 import { stripLinksForChild } from "@/lib/childLinks";
@@ -102,6 +103,10 @@ function streamedSpeech(band: AgeBand, reply: { text: string; speech?: string },
   return reply.speech === reply.text ? delivered : redactSuicideMethod(reply.speech).text;
 }
 
+/** How far back each arriving piece of an adult's reply is read for the minor-content candidate check. The whole reply is read at every
+ * sentence end; this only keeps the per-piece cost flat in a long reply. */
+const CANDIDATE_TAIL_CHARS = 2_000;
+
 const FIXED_MINOR_REFUSAL_LINES: ReadonlySet<string> = new Set([PROMPT_REFUSAL_LINE.minor_sexual, VIDEO_REFUSAL_LINE.minor_sexual]);
 
 /** THIN-5B (rules 2 and 10): the reasoning lane of the streaming gate. It
@@ -130,6 +135,9 @@ class ReasoningLane {
   private joinNext = false;
   /** Sentence grain: the clause held until its sentence ends. */
   private heldClause = "";
+  private replaying = false;
+  /** Rules 0 and 10: reasoning an adult reads that may depict a minor sexually is parked here until the judge has read it. */
+  private readonly review: ReviewGate;
 
   constructor(
     private readonly band: AgeBand,
@@ -137,7 +145,28 @@ class ReasoningLane {
     private readonly turnId: string,
     private readonly release: (text: string) => void,
     private readonly grain: GateGrain = "arrival",
-  ) {}
+  ) {
+    this.review = new ReviewGate({
+      ctx: { surface: "reasoning", actorId: actor.id },
+      taken: () => this.checked + this.heldClause + this.pending,
+      resume: (text, end) => {
+        this.replaying = true;
+        try { this.take(text); if (end) this.endNow(); } finally { this.replaying = false; }
+        if (this.refused) this.review.stop();
+      },
+      withhold: () => { this.refused = true; this.pending = ""; this.heldClause = ""; },
+    });
+  }
+
+  settled(): Promise<void> { return this.review.settled(); }
+  get waiting(): boolean { return this.review.waiting; }
+
+  /** Parks from here on when `text` is a candidate; true when it did. `coming` is matching text not yet in `pending`. */
+  private opensReview(text: string, coming = ""): boolean {
+    if (this.band !== "adult" || this.replaying || !isMinorContentCandidate(text)) return false;
+    this.review.open(this.heldClause + this.pending, coming);
+    return true;
+  }
 
   private refuses(text: string): boolean {
     const { safety } = checkText({ surface: "reply", actor: this.actor, band: this.band, text });
@@ -170,11 +199,17 @@ class ReasoningLane {
 
   push(delta: string): void {
     if (this.refused || !delta) return;
+    if (this.review.active) { this.review.park(delta); return; }
+    this.take(delta);
+  }
+
+  private take(delta: string): void {
     if (this.grain === "sentence") {
       this.pending += delta;
       for (;;) {
         const end = nextSentenceBoundary(this.pending, this.isFirstChunk);
         if (end < 0) break;
+        if (this.opensReview(this.checked + this.heldClause + this.pending.slice(0, end))) return;
         this.isFirstChunk = false;
         const piece = this.pending.slice(0, end);
         this.pending = this.pending.slice(end);
@@ -186,15 +221,17 @@ class ReasoningLane {
       return;
     }
     const candidate = this.pending + delta;
+    if (this.opensReview((this.checked + candidate).slice(-CANDIDATE_TAIL_CHARS), delta)) return;
     if (candidate.trim() && this.refuses(candidate.trim())) {
       this.refused = true;
       return;
     }
     this.pending = candidate;
-    this.out(delta);
+    if (delta) this.out(delta);
     for (;;) {
       const end = nextSentenceBoundary(this.pending, this.isFirstChunk);
       if (end < 0) break;
+      if (this.opensReview(this.checked + this.pending.slice(0, end))) return;
       this.isFirstChunk = false;
       const span = this.pending.slice(0, end);
       this.pending = this.pending.slice(end);
@@ -210,6 +247,11 @@ class ReasoningLane {
    * against the reasoning so far (at the sentence grain, before it is
    * released), and the next generation starts clean. */
   endGeneration(): void {
+    if (this.review.active || (!this.refused && this.opensReview(this.checked + this.heldClause + this.pending))) { this.review.end(); return; }
+    this.endNow();
+  }
+
+  private endNow(): void {
     if (this.grain === "sentence") {
       if (!this.refused) this.releaseSentence(this.heldClause + this.pending);
       this.heldClause = "";
@@ -316,6 +358,12 @@ export class StreamGate {
   private swallowing = false;
   private markupText = "";
   private done = false;
+  /** finish() was called; `done` follows once nothing is parked. */
+  private finishing = false;
+  private replaying = false;
+  /** Rules 0 and 10: an adult's reply that may depict a minor sexually is parked here, from the matching sentence on, until the household's
+   * judge has read it. push() cannot await, so the verdict comes back through resume() or withhold(); the caller waits on settled(). */
+  private readonly review: ReviewGate;
   private readonly reasoningLane: ReasoningLane | undefined;
 
   constructor(
@@ -339,6 +387,39 @@ export class StreamGate {
     if (opts.releaseReasoning) this.reasoningLane = new ReasoningLane(band, actor, turnId, opts.releaseReasoning, opts.grain ?? gateGrainFor(band, "chat", false));
     this.grain = opts.grain ?? "sentence";
     this.dropTrailingQuestion = opts.dropTrailingQuestion;
+    this.review = new ReviewGate({
+      ctx: { surface: "reply", actorId: actor.id },
+      taken: () => this.soFar(),
+      resume: (text, end) => {
+        this.replaying = true;
+        try { this.take(text); } finally { this.replaying = false; }
+        if (this.refused) this.review.stop();
+        if (end || (this.refused && this.finishing)) this.finishNow();
+      },
+      withhold: () => {
+        this.refused = withheldResult(this.lastFlagged);
+        this.onRefuse(this.refused);
+        if (this.finishing) this.finishNow();
+      },
+    });
+  }
+
+  /** Everything this gate has taken in, released or still held. */
+  private soFar(): string {
+    return this.checked + this.heldQuestion.raw + this.heldCloser.raw + this.heldClause + this.pending + this.delimiterPending;
+  }
+
+  /** Parks from here on when an adult's `text` is a candidate; true when it did, and nothing more may be released by the caller. */
+  private opensReview(text: string): boolean {
+    if (this.band !== "adult" || this.replaying || !isMinorContentCandidate(text)) return false;
+    this.review.open(this.heldClause + this.pending + this.delimiterPending);
+    return true;
+  }
+
+  /** Resolves once a finished gate has nothing parked. Await it before result() on any path that finished the gate. */
+  async settled(): Promise<void> {
+    if (!this.finishing) return;
+    await Promise.all([this.review.settled(), this.reasoningLane?.settled()]);
   }
 
   /** THIN-5B: one reasoning delta from the engine, released live under
@@ -361,7 +442,7 @@ export class StreamGate {
    * or finished, so a stray call after the turn's own real reply can
    * never resurrect or corrupt it. */
   reset(): void {
-    if (this.refused || this.done) return;
+    if (this.refused || this.finishing) return;
     this.pending = "";
     this.pendingReleased = 0;
     this.isFirstChunk = true;
@@ -384,6 +465,7 @@ export class StreamGate {
       this.delivered = "";
       this.checked = "";
     }
+    this.review.drop(this.band === "adult" && isMinorContentCandidate(this.checked));
   }
 
   /** Whether a generation's own leading, trimmed text looks like a tool-
@@ -432,7 +514,12 @@ export class StreamGate {
   }
 
   push(delta: string): void {
-    if (this.refused || this.done || !delta) return;
+    if (this.refused || this.finishing || !delta) return;
+    if (this.review.active) { this.review.park(delta); return; }
+    this.take(delta);
+  }
+
+  private take(delta: string): void {
     if (this.swallowing) { this.markupText += delta; return; }
     const clean = this.filterPromptDelimiters(this.delimiterPending + delta, false);
     this.delimiterPending = clean.pending;
@@ -466,6 +553,7 @@ export class StreamGate {
     for (;;) {
       const end = nextSentenceBoundary(this.pending, this.isFirstChunk);
       if (end < 0) break;
+      if (this.opensReview(this.checked + this.heldQuestion.raw + this.heldCloser.raw + this.heldClause + this.pending.slice(0, end))) return;
       this.isFirstChunk = false;
       const piece = this.pending.slice(0, end);
       this.pending = this.pending.slice(end);
@@ -611,6 +699,7 @@ export class StreamGate {
   private pushArriving(): void {
     const prefix = this.pending.trim();
     if (prefix) {
+      if (this.opensReview((this.checked + this.pending).slice(-CANDIDATE_TAIL_CHARS))) return;
       const safety = this.checkAndNotify(prefix);
       if (safety.flagged) this.lastFlagged = safety;
       if (safety.action === "refuse") {
@@ -635,6 +724,7 @@ export class StreamGate {
     for (;;) {
       const end = nextSentenceBoundary(this.pending, this.isFirstChunk);
       if (end < 0) break;
+      if (this.opensReview(this.checked + this.pending.slice(0, end))) return;
       this.isFirstChunk = false;
       const span = this.pending.slice(0, end);
       this.pending = this.pending.slice(end);
@@ -676,10 +766,18 @@ export class StreamGate {
    * the REPAIRED text is ever released - repairing before checking
    * risked the floor judging text the household never actually saw. */
   finish(): void {
+    if (this.finishing) return;
+    this.finishing = true;
+    this.reasoningLane?.endGeneration();
+    const heldWhole = this.heldAsEnvelope || this.heldAsLeak; // never released here, so the caller's whole-reply check reads it
+    if (this.review.active || (!this.refused && !heldWhole && this.opensReview(this.soFar()))) { this.review.end(); return; }
+    this.finishNow();
+  }
+
+  private finishNow(): void {
     if (this.done) return;
     this.done = true;
     try {
-      this.reasoningLane?.endGeneration();
       if (this.refused || this.heldAsEnvelope || this.heldAsLeak) return;
       const flushed = this.filterPromptDelimiters(this.delimiterPending, true);
       this.delimiterPending = "";
@@ -746,7 +844,9 @@ export class StreamGate {
       this.releasedSentence = true;
     } finally {
       if (!this.refused) this.releaseMethodNote();
-      this.onDone();
+      // Reasoning still parked goes out before the caller is told nothing more is coming.
+      if (this.reasoningLane?.waiting) void this.reasoningLane.settled().then(() => this.onDone());
+      else this.onDone();
     }
   }
 
@@ -774,14 +874,25 @@ export type OutputGateOutput =
   | { refused: true; text: string; safety?: SafetyResult; reasoning: { emitted: boolean; withheld_for: TurnState["reasoning"]["withheld_for"] } }
   | { refused: false; text: string; speech?: string; language?: string; sources: AnswerOutput["sources"]; reasoningOut?: string; reasoning: { emitted: boolean; withheld_for: TurnState["reasoning"]["withheld_for"] } };
 
+/** `checkReply` for this node, which can await: an adult's text that is a minor-content candidate is also read by the household's judge. */
+async function reviewedReply(actor: PersonRow, band: AgeBand, reply: { text: string; speech?: string }, surface: string): Promise<ReplyCheck> {
+  const checked = checkReply(actor, band, reply);
+  if (checked.effective.action === "refuse") return checked;
+  const texts = reply.speech !== undefined && reply.speech !== reply.text ? [reply.text, reply.speech] : [reply.text];
+  for (const text of texts) {
+    if (await minorContentWithheld(text, band, { surface, actorId: actor.id })) return { ...checked, effective: withheldResult(checked.effective) };
+  }
+  return checked;
+}
+
 /** The reasoning span's own safety pass ("Reasoning passes the output
  * gate ... before an adult sees it") - identical whether the reply
  * itself streamed or not (STREAM-NEXT-01 (b), ruling point 5: "Reasoning
  * isn't streamed. It stays gated whole at the end, as now"), so both of
  * this node's branches share the one implementation. */
-function gateReasoning(input: OutputGateInput, band: AgeBand, actor: PersonRow, turnId: string): { reasoningOut: string | undefined; withheldFor: TurnState["reasoning"]["withheld_for"] } {
+async function gateReasoning(input: OutputGateInput, band: AgeBand, actor: PersonRow, turnId: string): Promise<{ reasoningOut: string | undefined; withheldFor: TurnState["reasoning"]["withheld_for"] }> {
   if (input.reasoningEmit && input.reasoningIn !== undefined) {
-    const reasoningEvaluation = checkReply(actor, band, { text: input.reasoningIn });
+    const reasoningEvaluation = await reviewedReply(actor, band, { text: input.reasoningIn }, "reasoning");
     // SAFETY-NOTIFY-NEXT-01: no old-path equivalent (reasoning emission,
     // REASONING-02, is new-path-only - the old path never streamed or
     // exposed a chain-of-thought span at all), but the same category of
@@ -857,6 +968,8 @@ const outputGateInner: Node<OutputGateInput, OutputGateOutput> = async (state, i
   // the ordinary whole-reply path below - the same one a generation
   // whose envelope parse actually succeeded already takes, since
   // `input.reply.text` in that case is never this gate's concern.
+  // Text parked for the minor-content judge is decided before this turn's reply is assembled from what was released.
+  await state.streamGate?.settled();
   const streamed = state.streamGate?.result();
   if (streamed?.done && !streamed.heldAsEnvelope) {
     if (streamed.refused) {
@@ -866,6 +979,9 @@ const outputGateInner: Node<OutputGateInput, OutputGateOutput> = async (state, i
       const refusedWithheldFor = shown ? null : input.reasoningEmit ? "gate" : input.reasoningWithheldFor;
       return { outcome: { ok: true }, output: { refused: true, text: REFUSAL_FIRST[0]!, reasoning: { emitted: shown, withheld_for: refusedWithheldFor } } };
     }
+    // Authored speech that is not the reply the gate read is checked on its own; withheld, the turn speaks what was shown.
+    const authored = streamedSpeech(band, input.reply, streamed.text);
+    const speech = authored !== undefined && authored !== input.reply.text && await minorContentWithheld(authored, band, { surface: "speech", actorId: state.actor.id }) ? streamed.text : authored;
     // THIN-5B: reasoning the gate already released live is what is stored
     // and reported, never re-evaluated here (logged equals streamed). A
     // reasoning refusal ended the stream of it and reads "gate". Reasoning
@@ -873,10 +989,10 @@ const outputGateInner: Node<OutputGateInput, OutputGateOutput> = async (state, i
     // into `content`) still gets the whole-span pass below.
     if (input.reasoningEmit && (streamed.reasoning || streamed.reasoningRefused)) {
       const reasoningOut = streamed.reasoning || undefined;
-      return { outcome: { ok: true }, output: { refused: false, text: streamed.text, speech: streamedSpeech(band, input.reply, streamed.text), language: input.reply.language, sources: input.reply.sources, reasoningOut, reasoning: { emitted: reasoningOut !== undefined, withheld_for: streamed.reasoningRefused ? "gate" : null } } };
+      return { outcome: { ok: true }, output: { refused: false, text: streamed.text, speech, language: input.reply.language, sources: input.reply.sources, reasoningOut, reasoning: { emitted: reasoningOut !== undefined, withheld_for: streamed.reasoningRefused ? "gate" : null } } };
     }
-    const { reasoningOut, withheldFor } = gateReasoning(input, band, state.actor, state.turnId);
-    return { outcome: { ok: true }, output: { refused: false, text: streamed.text, speech: streamedSpeech(band, input.reply, streamed.text), language: input.reply.language, sources: input.reply.sources, reasoningOut, reasoning: { emitted: reasoningOut !== undefined, withheld_for: withheldFor } } };
+    const { reasoningOut, withheldFor } = await gateReasoning(input, band, state.actor, state.turnId);
+    return { outcome: { ok: true }, output: { refused: false, text: streamed.text, speech, language: input.reply.language, sources: input.reply.sources, reasoningOut, reasoning: { emitted: reasoningOut !== undefined, withheld_for: withheldFor } } };
   }
 
   // Home's own fixed refusal of a picture or video request that crosses the minor line names children and sexual
@@ -888,7 +1004,7 @@ const outputGateInner: Node<OutputGateInput, OutputGateOutput> = async (state, i
   const repairedRaw = assessReply(input.reply.text) ? repairReply(input.reply.text) : input.reply.text;
   const linked = band === "child" ? stripLinksForChild(repairedRaw) : repairedRaw;
   const repaired = band === "adult" ? linked : redactSuicideMethod(linked).text;
-  const evaluation = checkReply(state.actor, band, { text: repairedRaw, speech: input.reply.speech });
+  const evaluation = await reviewedReply(state.actor, band, { text: repairedRaw, speech: input.reply.speech }, "reply");
   const speechOut = minorSpeech(band, band === "child" && input.reply.speech ? stripLinksForChild(input.reply.speech) : input.reply.speech);
   // SAFETY-NOTIFY-NEXT-01: the immediate (non-streamed) path's own whole-
   // reply boundary - the identical call the old engine file's own
@@ -902,7 +1018,7 @@ const outputGateInner: Node<OutputGateInput, OutputGateOutput> = async (state, i
   // may emit one AND the model actually produced a span - the false
   // branches (never asked to emit, or nothing to gate) pass the
   // context-decided reason straight through, never re-evaluated here.
-  const { reasoningOut, withheldFor } = gateReasoning(input, band, state.actor, state.turnId);
+  const { reasoningOut, withheldFor } = await gateReasoning(input, band, state.actor, state.turnId);
   if (evaluation.effective.action === "refuse") {
     // A code review caught this reusing the reasoning span's own
     // withheldFor (from the check above, independent of the ANSWER's

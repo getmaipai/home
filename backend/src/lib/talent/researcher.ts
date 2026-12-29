@@ -9,7 +9,7 @@ import { webSourcesFor } from "@/lib/retrieval/webSources";
 import { releaseShelfItems } from "@/lib/shelf/shelfRead";
 import { localDayKey, hubTimeZone } from "@/lib/news/dayParts";
 import { embedQueryForRecall, similarByVector, supersede, list } from "@/lib/memory";
-import { rememberBeat } from "@/lib/talent/life";
+import { rememberWrittenBeat } from "@/lib/talent/life";
 import { checkText } from "@/lib/talent/writer";
 import { updateSynth, synthById, type SynthRecord } from "@/lib/synths";
 import { listHouseholdCompanionIds } from "@/lib/householdCompanions";
@@ -182,11 +182,11 @@ export async function researchSynth(synth: SynthRecord, actor: PersonRow, opts: 
       const forgotten = existingRecords.some((r) => r.deleted_at && r.text === fact.text);
       if (forgotten) continue;
     }
-    const saved = rememberBeat(baseId, actor, { text: fact.text, category: "event", tier: "durable", source: `${RESEARCH_SOURCE}:${fact.source}`, valid_from: fact.date, fact_confidence: fact.confidence, confidence_evidence: [{ source: fact.source, at: now.toISOString(), kind: "web" }] });
+    const saved = await rememberWrittenBeat(baseId, actor, { text: fact.text, category: "event", tier: "durable", source: `${RESEARCH_SOURCE}:${fact.source}`, valid_from: fact.date, fact_confidence: fact.confidence, confidence_evidence: [{ source: fact.source, at: now.toISOString(), kind: "web" }] });
     if (saved.ok) facts++;
   }
   for (const view of data.views) {
-    const saved = rememberBeat(baseId, actor, { text: `On ${view.topic}: ${view.position}`, category: "preference", tier: "durable", source: `${RESEARCH_SOURCE}:${view.source}` });
+    const saved = await rememberWrittenBeat(baseId, actor, { text: `On ${view.topic}: ${view.position}`, category: "preference", tier: "durable", source: `${RESEARCH_SOURCE}:${view.source}` });
     if (saved.ok) views++;
   }
   if (minor !== synth.based_on.minor) {

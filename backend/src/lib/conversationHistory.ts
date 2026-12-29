@@ -72,7 +72,7 @@ import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings"
 import { robotCompanionOf } from "@/lib/robotCompanion";
 import { complete, type LlmMessage, completeBackground } from "@/lib/llm";
 import { countTokens } from "@/lib/tokenCount";
-import { evaluateReply } from "@/lib/safety";
+import { evaluateReviewedReply } from "@/lib/safety";
 import { ensureProvisionalTitle, refreshProvisionalTitle } from "@/lib/conversationTitle";
 import { resolveTurnBudgetWithStack } from "@/lib/turnMachine/budget";
 import { activeTurnCount } from "@/lib/turnActivity";
@@ -3591,8 +3591,8 @@ export function __conversationMemorySizesForTests(): { budgets: number; refused:
   return { budgets: lastHistoryBudgets.size, refused: foldRefusedUntil.size, hasBudget: (id) => lastHistoryBudgets.has(id), hasRefused: (id) => foldRefusedUntil.has(id) };
 }
 
-function passesFloor(text: string, band: AgeBand): boolean {
-  return evaluateReply({ text }, band).effective.action === "allow";
+async function passesFloor(text: string, band: AgeBand, actorId: string | null): Promise<boolean> {
+  return (await evaluateReviewedReply({ text }, band, { surface: "summary", actorId })).effective.action === "allow";
 }
 
 const CONDENSE_INSTRUCTIONS =
@@ -3636,9 +3636,9 @@ async function storeFold(conversation: Conversation, temporary: boolean, block: 
       // for plainer notes (a review: one flagged wording must not stop
       // compaction); a second refusal keeps the block verbatim and backs
       // off, so the same refused fold is not asked for on every turn.
-      if (!passesFloor(folded, band)) {
+      if (!await passesFloor(folded, band, person?.id ?? null)) {
         folded = await fold(`${FOLD_INSTRUCTIONS} ${PLAIN_NOTES_INSTRUCTION}`);
-        if (folded === null || !passesFloor(folded, band)) {
+        if (folded === null || !await passesFloor(folded, band, person?.id ?? null)) {
           setBounded(foldRefusedUntil, conversation.id, Date.now() + FOLD_REFUSED_BACKOFF_MS);
           log("summary fold withheld: it did not pass the output floor; the block stays verbatim");
           return false;
@@ -3654,7 +3654,7 @@ async function storeFold(conversation: Conversation, temporary: boolean, block: 
           { role: "system", content: CONDENSE_INSTRUCTIONS },
           { role: "user", content: `<notes>\n${folded}\n</notes>` },
         ]);
-        if (!shorter.ok || !shorter.text.trim() || !passesFloor(shorter.text.trim(), band)) break;
+        if (!shorter.ok || !shorter.text.trim() || !await passesFloor(shorter.text.trim(), band, person?.id ?? null)) break;
         folded = shorter.text.trim();
       }
       summary = folded;
@@ -3873,7 +3873,7 @@ export async function summarizeBeforeDelete(rows: ConversationTurnRow[]): Promis
         continue;
       }
       const band = speakerAgeBand(person, new Date());
-      if (!passesFloor(result.text, band)) {
+      if (!await passesFloor(result.text, band, person.id)) {
         console.log(`[conversationHistory] retention summary skipped for ${personId}: output floor refused it`);
         continue;
       }

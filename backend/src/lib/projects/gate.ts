@@ -9,7 +9,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import { evaluateReply } from "@/lib/safety";
+import { evaluateReply, evaluateReviewedReply } from "@/lib/safety";
 import { speakerAgeBand } from "@/lib/ageBand";
 import type { PersonRow } from "@/types";
 
@@ -27,10 +27,16 @@ function personRowFor(personId: string): PersonRow | null {
 /** `personId` missing (a deleted person, a bad provenance) reads as the
  * strictest band rather than throwing - a gate check must never itself
  * be the reason an artifact silently skips safety. */
-export function gateText(personId: string, text: string): GateVerdict {
+/** The gate on a person's OWN words (an errand's goal): the synchronous floor only. The household judge reads what a model wrote. */
+export function gateOwnWords(personId: string, text: string): GateVerdict {
+  const person = personRowFor(personId);
+  return evaluateReply({ text }, person ? speakerAgeBand(person, new Date()) : "child").effective.action === "refuse" ? { gate: "failed" } : { gate: "passed" };
+}
+
+export async function gateText(personId: string, text: string): Promise<GateVerdict> {
   const person = personRowFor(personId);
   const band = person ? speakerAgeBand(person, new Date()) : "child";
-  const evaluation = evaluateReply({ text }, band);
+  const evaluation = await evaluateReviewedReply({ text }, band, { surface: "artifact", actorId: person?.id ?? null });
   if (evaluation.effective.action === "refuse") {
     const categories = evaluation.effective.categories.join(", ") || "unspecified";
     return { gate: "failed", reason: `the output-safety gate refused this artifact (categories: ${categories})` };

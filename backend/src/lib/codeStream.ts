@@ -5,6 +5,7 @@
 // the wires unmodified; the sentence-grain version, and the teen setting that may pick the adult's mode, belong to CODE-TEEN-01.
 // While a held stream waits, a comment line goes out now and then so a tool does not give up on a quiet connection.
 import { classifyFrame, createFrameParser, errorFrame, noteUsage, type CodeWire, type Frame, type Usage } from "@/lib/codeWire";
+import { REVIEW_STRETCH_CHARS, isMinorContentCandidate, reviewMinorContent } from "@/lib/minorContentCheck";
 import { codingFloor, crisisText, outputRefusalLine } from "@/lib/codeSafety";
 import type { AgeBand } from "@/lib/ageBand";
 
@@ -12,6 +13,8 @@ export type StreamOutcome = "ok" | "refused" | "upstream_error" | "cancelled";
 export interface StreamGateOptions {
   wire: CodeWire;
   band: AgeBand;
+  /** Who the answer is for: named on the log line of a withheld answer, never the words. */
+  actorId?: string;
   /** The person's own words already showed self-harm intent: the crisis resources are added to the answer. */
   crisis: boolean;
   keepAliveMs?: number;
@@ -22,6 +25,8 @@ export interface StreamGateOptions {
 
 const WINDOW_CHARS = 400;
 const OVERLAP_CHARS = 160;
+/** How much of an adult's answer the minor-content candidate check reads back over, and the judge gets as context. */
+const ANSWER_CONTEXT_CHARS = 6_000;
 
 export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOptions): ReadableStream<Uint8Array> {
   const strict = o.band !== "adult";
@@ -44,8 +49,17 @@ export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOp
   let ticker: ReturnType<typeof setInterval> | undefined;
   let controller!: ReadableStreamDefaultController<Uint8Array>;
 
+  // Rules 0 and 10, an adult's answer: from the first minor-content candidate on, frames are kept in `parked` and the words behind them in
+  // `unread` until the household's judge has read them. `run` awaits the verdict between frames; an answer that matches nothing never waits.
+  let answer = ""; // the last stretch of the answer, for the candidate check and as the judge's context
+  let unread = "";
+  let reviewing = false;
+  let urgent = false;
+  const parked: string[] = [];
+  const parks = !strict && o.band === "adult";
+
   const send = (text: string) => { try { controller.enqueue(enc.encode(text)); } catch { /* the client is gone */ } };
-  const out = (raw: string) => { if (strict) buffered.push(raw); else send(raw); };
+  const out = (raw: string) => { if (strict) buffered.push(raw); else if (reviewing) parked.push(raw); else send(raw); };
   const finish = (outcome: StreamOutcome) => {
     if (finished) return;
     finished = true;
@@ -58,12 +72,32 @@ export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOp
   function check(add: string, final = false) {
     pending += add;
     if (!pending.trim()) { pending = ""; return; }
+    // Every piece, before the frame that carries it goes out: the window below reads words whose frames were already sent.
+    if (parks && !reviewing && isMinorContentCandidate(answer + pending)) { reviewing = true; urgent = true; }
     if (!final && pending.length < WINDOW_CHARS && !/[.!?\n]\s*$/.test(pending)) return;
     const verdict = codingFloor(tail + pending, o.band, "out");
     if (verdict.crisis) crisis = true;
     if (verdict.action === "refuse") refused = true;
+    if (parks) {
+      if (reviewing) unread += pending;
+      else answer = (answer + pending).slice(-ANSWER_CONTEXT_CHARS);
+    }
     tail = (tail + pending).slice(-OVERLAP_CHARS);
     pending = "";
+  }
+
+  /** The judge's verdict on what is parked, asked at the first candidate, then every stretch, then at the end. Clear releases the frames in order. */
+  async function settleReview(final = false): Promise<void> {
+    if (!reviewing || refused || (!urgent && !final && unread.length + pending.length < REVIEW_STRETCH_CHARS)) return;
+    check("", true); // the parked frames may carry words of a window not read yet
+    if (refused) { parked.length = 0; return; }
+    urgent = false;
+    if (unread.trim() && await reviewMinorContent({ before: answer, text: unread }, { surface: "code", actorId: o.actorId ?? null }) === "withhold") { refused = true; parked.length = 0; return; }
+    answer = (answer + unread).slice(-ANSWER_CONTEXT_CHARS);
+    unread = "";
+    for (const raw of parked.splice(0)) send(raw);
+    // Under review to the end: the answer keeps matching, so later stretches are read before they go out too.
+    if (final) reviewing = false;
   }
 
   /** Words in the answer: an adult's are checked window by window as they arrive, a minor's are gathered and checked once, whole, before anything is released. */
@@ -124,18 +158,19 @@ export function gateStream(upstream: ReadableStream<Uint8Array>, o: StreamGateOp
         if (done) break;
         for (const frame of parser.push(dec.decode(value, { stream: true }))) {
           handle(frame);
+          await settleReview();
           if (refused) break;
         }
         if (refused) break;
       }
-      if (!refused) for (const frame of parser.flush()) { handle(frame); if (refused) break; }
+      if (!refused) for (const frame of parser.flush()) { handle(frame); await settleReview(); if (refused) break; }
       if (!refused) {
         if (strict) {
           // The answer is held whole, so it is read whole, once, as the non-streamed path reads it; the crisis offer follows what the whole answer says.
           const verdict = codingFloor(held_text.join(""), o.band, "out");
           if (verdict.crisis) crisis = true;
           if (verdict.action === "refuse") refused = true;
-        } else check("", true);
+        } else { check("", true); if (!refused) await settleReview(true); }
       }
       if (refused) {
         outcome = "refused";

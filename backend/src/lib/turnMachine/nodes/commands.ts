@@ -328,7 +328,7 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
       const text = reply?.text ?? "Done.";
       // GENUI-05: a closed intent's visual (a reminder or timer card, the
       // shopping list) rides the same filter as a tool call's blocks.
-      const blockEvents = blockEventsFor(state, id, outcome.callId, (result.value as typeof result.value & { blocks?: unknown }).blocks, state.toolEvents ?? []);
+      const blockEvents = await blockEventsFor(state, id, outcome.callId, (result.value as typeof result.value & { blocks?: unknown }).blocks, state.toolEvents ?? []);
       return { outcome: okOutcome, output: { matched: true, text, speech: reply?.speech, language: reply?.language, outcome, ...(blockEvents.length > 0 ? { blockEvents } : {}) } };
     }
   }

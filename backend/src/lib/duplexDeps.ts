@@ -24,6 +24,7 @@ import { SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, SPECULATIVE_START_KEY, newS
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { evaluateReply } from "@/lib/safety";
+import { isMinorContentCandidate } from "@/lib/minorContentCheck";
 import { audienceBand } from "@/lib/audience";
 import { nameVoice, voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
@@ -643,7 +644,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // HOLDING-LINE-01: the big model is slow with its first words; the small one says a short holding line so the person knows they were heard.
     let started = false;
     const stopHolding = robotDeviceId && process.env.MAIPAI_ROBOT_HOLDING_LINE !== "off"
-      ? armHoldingLine({ text, deviceId: robotDeviceId, voice: ((p) => ({ ...p, name: p.display_name }))(resolvePersona(robotCompanionOf(robotDeviceId)?.id)), allow: (line) => speakerAgeBand(actor, new Date()) === "adult" || evaluateReply({ text: line }, speakerAgeBand(actor, new Date())).effective.action === "allow", silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
+      ? armHoldingLine({ text, deviceId: robotDeviceId, voice: ((p) => ({ ...p, name: p.display_name }))(resolvePersona(robotCompanionOf(robotDeviceId)?.id)), allow: (line) => speakerAgeBand(actor, new Date()) === "adult" ? !isMinorContentCandidate(line) /* a filler with no time to ask the judge: a fixed line is said instead */ : evaluateReply({ text: line }, speakerAgeBand(actor, new Date())).effective.action === "allow", silent: () => !started, onLine: (line) => { if (filler === null) { filler = line; wake(); } } })
       : () => {};
     // COMPANION-PROMPT-01: the quick reaction, off by default per robot (robot.quick_reaction). The small model writes at most one short reaction; it is spoken only while
     // the main reply has not started, and a first sentence of the reply that repeats it is dropped (cueEcho), so the robot never says the same thing twice.

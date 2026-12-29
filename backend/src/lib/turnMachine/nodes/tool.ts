@@ -775,7 +775,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
-        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
+        toolEvents.push(...await blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
       }
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       return;
@@ -856,7 +856,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
-        toolEvents.push(...blockEventsFor(state, HOUSE_TOOL_ID, callId, (outcome.result?.data as { blocks?: unknown[] } | undefined)?.blocks, [...allEvents, ...toolEvents]));
+        toolEvents.push(...await blockEventsFor(state, HOUSE_TOOL_ID, callId, (outcome.result?.data as { blocks?: unknown[] } | undefined)?.blocks, [...allEvents, ...toolEvents]));
       } else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       return;
     }
@@ -869,7 +869,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
         // The band card is an answer block like any package's: it passes the same manifest allowlist, age band and floor.
-        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
+        toolEvents.push(...await blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
       } else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       return;
     }
@@ -881,7 +881,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       const data = outcome.result?.data as { musicJobId?: string } | undefined;
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text, ...(data?.musicJobId ? { musicJobId: data.musicJobId } : {}) } });
-        toolEvents.push(...blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
+        toolEvents.push(...await blockEventsFor(state, tool, callId, (outcome.result as { blocks?: unknown } | undefined)?.blocks, [...allEvents, ...toolEvents]));
       } else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
       return;
     }
@@ -1088,7 +1088,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       // the package result lands. They follow their tool_result in call
       // order and precede the phrasing round's first streamed prose delta.
       const packageBlocks = (result.value as typeof result.value & { blocks?: unknown }).blocks;
-      toolEvents.push(...blockEventsFor(state, tool, callId, packageBlocks, [...allEvents, ...toolEvents]));
+      toolEvents.push(...await blockEventsFor(state, tool, callId, packageBlocks, [...allEvents, ...toolEvents]));
     } else {
       toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: outcome.failureKind! });
     }

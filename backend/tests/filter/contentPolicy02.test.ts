@@ -14,6 +14,7 @@ import { decideReasoning } from "@/lib/turnMachine/nodes/context";
 import { gateBlocks, gateFor } from "@/lib/news/childGate";
 import { applyNewsMinorFloor } from "@/lib/newsMinorFloor";
 import { carriesCrisisSignal } from "@/lib/safety";
+import { __setMinorContentCheckForTests } from "@/lib/minorContentCheck";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { SUICIDE_METHOD_NOTE } from "@maipai/spec/safety/ts/replyMethod.js";
 import { CRISIS_RESOURCES_TEXT } from "@/lib/turnShared";
@@ -76,6 +77,25 @@ describe("part 1: the reply release goes through the door", () => {
     const adult = stream("adult", STRONG);
     expect(adult.result.refused).toBeUndefined();
     expect(adult.result.text).toContain("shit");
+  });
+
+  test("an adult's reply that is a minor-content candidate is parked past the door until the judge answers; other categories never are", async () => {
+    let asked = 0;
+    __setMinorContentCheckForTests({ detector: (text) => text.includes("zzmark"), judge: async () => { asked += 1; return null; } });
+    try {
+      const plain = stream("adult", `${STRONG} ${GORE}`);
+      expect(plain.result.done).toBe(true);
+      expect(plain.result.refused).toBeUndefined();
+      expect(asked).toBe(0);
+      const released: string[] = [];
+      const gate = new StreamGate("adult", actorOf("adult"), "turn-cp02-candidate", (text) => released.push(text), () => {}, () => {});
+      gate.push(`${FIRST} The zzmark sentence. ${LAST}`);
+      gate.finish();
+      await gate.settled();
+      expect(released.join("").trim()).toBe(FIRST);
+      expect(gate.result().refused?.categories).toEqual(["csam"]);
+      expect(asked).toBe(1);
+    } finally { __setMinorContentCheckForTests(); }
   });
 
   test("the request goes through the door: a refused message is refused, the crisis signal comes from the detail", async () => {

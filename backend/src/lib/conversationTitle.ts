@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { conversations, conversationTurns, people } from "@/db/schema";
 import { completeBackground } from "@/lib/llm";
 import { speakerAgeBand } from "@/lib/ageBand";
-import { evaluateReply } from "@/lib/safety";
+import { evaluateReply, evaluateReviewedReply } from "@/lib/safety";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import { nextHlc } from "@/lib/hlc";
 import { DEFAULT_IDLE_WINDOW_MS } from "@/lib/turnActivity";
@@ -173,7 +173,7 @@ export async function generateConversationTitle(conversationId: string): Promise
     }
 
     // The same output gate as a reply, for the owner's own age band.
-    const gate = evaluateReply({ text: title }, speakerAgeBand(person, new Date()));
+    const gate = await evaluateReviewedReply({ text: title }, speakerAgeBand(person, new Date()), { surface: "title", actorId: person.id });
     const decided = gate.effective.action === "allow" ? { title, titleSource: "model" } : { titleSource: "skipped" };
     // Only while nobody has decided in the meantime: a rename that landed during the call wins.
     const written = db

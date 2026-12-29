@@ -75,12 +75,13 @@ function renderTemplate(template: string, project: Project, inputs: string[]): s
  * enough: it can only have left "running" by way of the timeout/skip
  * paths above, and there is no real retry path that would still be
  * "running" from an unrelated attempt. */
-function writeAndGateArtifact(project: Project, step: { id: string }, kind: ProjectArtifact["kind"], text: string): void {
+async function writeAndGateArtifact(project: Project, step: { id: string }, kind: ProjectArtifact["kind"], text: string): Promise<void> {
   if (stepStateFor(project, step.id).state !== "running") return;
   const dir = projectDir(project);
   const path = join(dir, `${step.id}.md`);
   writeFileSync(path, text, "utf8");
-  const verdict = gateText(project.provenance.person, text);
+  const verdict = await gateText(project.provenance.person, text);
+  if (stepStateFor(project, step.id).state !== "running") return; // timed out while the gate was reading
   const artifact: ProjectArtifact = { id: newProjectArtifactId(), kind, path, gate: verdict.gate, createdAt: new Date().toISOString() };
   project.artifacts.push(artifact);
   stepStateFor(project, step.id).artifactIds.push(artifact.id);
@@ -91,22 +92,22 @@ async function runTextStep(project: Project, step: PlanTextStep): Promise<void> 
   const prompt = renderTemplate(step.params.promptTemplate, project, step.params.inputs);
   const result = await complete("chat", topicMessagesForId(project.provenance.person, [{ role: "user", content: prompt }]));
   if (!result.ok) throw new Error(`the "${step.id}" step's model call failed: ${result.error}`);
-  writeAndGateArtifact(project, step, "document", result.value.text);
+  await writeAndGateArtifact(project, step, "document", result.value.text);
 }
 
-function runAssembleStep(project: Project, step: PlanAssembleStep): void {
+async function runAssembleStep(project: Project, step: PlanAssembleStep): Promise<void> {
   const assembler = getAssembler(step.params.assembler);
   if (!assembler) throw new Error(`the "${step.id}" step names an assembler ("${step.params.assembler}") that isn't registered`);
   const inputs = step.params.inputs.map((stepId) => ({ stepId, text: artifactText(project, stepId) }));
   const text = assembler(inputs);
-  writeAndGateArtifact(project, step, "document", text);
+  await writeAndGateArtifact(project, step, "document", text);
 }
 
 /** Re-runs the gate over its `target` step's already-produced artifacts,
  * mutating their `gate` verdict in place. Produces no new artifact of
  * its own; a target whose re-check flips passed->failed still throws,
  * the same as any other step failure. */
-function runGateStep(project: Project, step: PlanGateStep): void {
+async function runGateStep(project: Project, step: PlanGateStep): Promise<void> {
   const target = stepStateFor(project, step.params.target);
   if (target.artifactIds.length === 0) throw new Error(`the "${step.id}" gate step's target ("${step.params.target}") has no artifact to check`);
   assertClassFolder(projectsDir);
@@ -114,7 +115,7 @@ function runGateStep(project: Project, step: PlanGateStep): void {
   for (const artifactId of target.artifactIds) {
     const artifact = project.artifacts.find((a) => a.id === artifactId);
     if (!artifact) continue;
-    const verdict = gateText(project.provenance.person, readFileSync(artifact.path, "utf8"));
+    const verdict = await gateText(project.provenance.person, readFileSync(artifact.path, "utf8"));
     artifact.gate = verdict.gate;
     if (verdict.gate === "failed") refusedReason = verdict.reason;
   }
@@ -151,7 +152,7 @@ async function runToolStep(project: Project, step: PlanToolStep): Promise<void> 
   const result = await runPlugin(step.params.tool, owner, step.params.args);
   if (!result.ok) throw new Error(`the "${step.id}" step could not look that up: ${result.error}`);
   const found = result.value.data ? JSON.stringify(result.value.data, null, 2) : "";
-  writeAndGateArtifact(project, step, "document", [result.value.reply?.text ?? "", found].filter(Boolean).join("\n\n"));
+  await writeAndGateArtifact(project, step, "document", [result.value.reply?.text ?? "", found].filter(Boolean).join("\n\n"));
 }
 
 export async function executeStep(project: Project, step: PlanStep): Promise<void> {

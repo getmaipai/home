@@ -1717,9 +1717,10 @@ function startStream(actor: PersonRow, surface: Surface, text: string, begunValu
         logFailedTurn(state, actor, surface, text, failedValue);
       }
     })
-    .finally(() => {
+    .finally(async () => {
       begun.value.lease.release(); // THIN-0C: after the turn is logged (or failed), never before
       gate.finish(); // safety net - idempotent; closes the queue via onDone when model.ts's own successful-round finish() never ran (a generation failure before any drained, or an engine timeout)
+      await gate.settled(); // text parked for the minor-content judge is released or refused before the queue closes
       status.close();
       queue.close(); // idempotent
     });

@@ -15,6 +15,7 @@ import { turnActiveWithin } from "@/lib/turnActivity";
 import { loadContent, textOfBlocks } from "./article";
 import { publishedAtOf, releasedItem, storyIdOf } from "./cards";
 import { gateFor, sentencesOf } from "./childGate";
+import { minorContentWithheld } from "@/lib/minorContentCheck";
 import { rankStories } from "./rankStories";
 
 export const Summary = z.object({ intro: z.string().trim().min(1), points: z.array(z.string().trim().min(1)).min(3).max(5) });
@@ -106,6 +107,8 @@ export async function summarizeStory(storyId: string, band: AgeBand, reader?: Pa
       if (!result.ok) { console.warn("[news] summary model unavailable"); return null; }
       const parsed = Summary.safeParse(JSON.parse(result.text));
       if (!parsed.success || !safe(parsed.data, band)) return null;
+      // Model-written text an adult reads: read here, before it is stored, so what is stored is already decided.
+      if (await minorContentWithheld([parsed.data.intro, ...parsed.data.points].join("\n"), band, { surface: "news_summary", actorId: null })) return null;
       // The feed may have been removed while the model worked.
       if (!releasedItem({ personId: null, band }, item.id)) return null;
       if (shared) db.insert(newsStorySummaries).values({ storyId: id, band, summary: JSON.stringify(parsed.data), updatedAt: new Date().toISOString(), hlc: nextHlc(), provenance: "hub:news" }).onConflictDoNothing().run();
