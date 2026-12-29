@@ -11,7 +11,7 @@
 // Only state, stage and a plain-words problem leave this module. The
 // script's pid and the account the Stack runs as stay inside it.
 import { TIMEOUTS } from "@/lib/timeouts";
-import { existsSync, openSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, rmSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { dataDir, classDir } from "@/lib/paths";
@@ -52,12 +52,19 @@ function statusFile(): string { return join(dataDir, "stack-install.json"); }
 function runDirect(installDir: string): void {
   makeDir(classDir("logs"), { recursive: true });
   const fd = openSync(logFile(), "a");
-  const child = spawn("/bin/bash", [join(installDir, "scripts", "install.sh"), "--stack-only"], {
-    detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, MAIPAI_INSTALL_ROOT: installDir },
-  });
+  let child: ReturnType<typeof spawn>;
+  try {
+    child = spawn("/bin/bash", [join(installDir, "scripts", "install.sh"), "--stack-only"], {
+      detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, MAIPAI_INSTALL_ROOT: installDir },
+    });
+  } finally {
+    closeSync(fd); // the child has its own copy
+  }
   child.on("error", () => {});
   child.unref();
 }
+
+export const __runDirectForTests = runDirect;
 
 /** Linux: start the one root unit the sudoers rule allows. */
 function runViaSystemd(): void {
