@@ -94,7 +94,7 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
         }
         if (open) return <RobotDetail key={open.id} device={open} tab={tab} role={role} onClose={() => {}} />;
         return (
-          <div className="flex flex-col gap-4 max-sm:pb-[var(--phone-nav-offset)]">
+          <div className="flex flex-col gap-4 max-sm:pb-(--phone-nav-offset)">
           <Card>
             <CardHeader><CardTitle>{i18n._({ id: "Robots", message: "Robots" })}</CardTitle><CardAction><Button size="lg" onClick={() => setParams((p) => { const n = new URLSearchParams(p); n.set("addRobot", "1"); return n; })}>{i18n._({ id: "Add a robot", message: "Add a robot" })}</Button></CardAction></CardHeader>
             <CardContent>{robots.length === 0 ? <EmptyState icon="inbox" text={i18n._({ id: "No robots yet.", message: "No robots yet." })} /> : (
