@@ -1068,7 +1068,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/devices.ts` | createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability, CAPABILITIES_REPORTED |
 | `backend/src/lib/diagnostics.ts` | generateDiagnostics |
 | `backend/src/lib/dirtyBoot.ts` | osBootTimeMs, windowsEventIndicatesUncleanBoot, macosPanicReportsIndicateUncleanBoot, linuxPreviousBootLogIndicatesUncleanShutdown, bootFollowedUncleanShutdown, initCrashBootHold |
-| `backend/src/lib/diskPlan.ts` | shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting, freeBytesAt |
+| `backend/src/lib/diskPlan.ts` | homeDirections, shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting |
 | `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, tikaCommand |
 | `backend/src/lib/documentMediaTypes.ts` | DOCUMENT_MEDIA_TYPES, isDocumentMediaType |
 | `backend/src/lib/duplexDeps.ts` | splitSentences, partnerNameFor, makeDuplexDeps |
