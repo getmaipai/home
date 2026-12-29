@@ -217,7 +217,7 @@ export function startAnswerImages(state: TurnState, subject: string, kind = "", 
             ? { ...selection.set, visible: 1, items: selection.set.items.slice(0, 1) }
             : selection.set;
         entry.trace = selection.trace;
-        addGalleryBlock(state, entry);
+        return addGalleryBlock(state, entry);
       });
   };
   if (!many) {
@@ -235,12 +235,12 @@ export function startAnswerImages(state: TurnState, subject: string, kind = "", 
 
 /** The settled set as an `image_gallery` block event on the turn, through the one block filter. A set the filter
  * refuses (age band, output floor, a picture address that is not the hub's) leaves no block and the answer whole. */
-function addGalleryBlock(state: TurnState, entry: AnswerImageTurnState): void {
+async function addGalleryBlock(state: TurnState, entry: AnswerImageTurnState): Promise<void> {
   if (!entry.result) return;
   const raw = galleryBlockFor(entry.result, entry.subject, `show_images call ${entry.callId || "0"} in turn ${state.turnId}`, nextHlc());
   if (!raw) return;
-  const [event] = blockEventsFor(state, SHOW_IMAGES_TOOL_ID, entry.callId, [raw], state.toolEvents);
-  if (!event || event.t !== "block") return;
+  const [event] = await blockEventsFor(state, SHOW_IMAGES_TOOL_ID, entry.callId, [raw], state.toolEvents);
+  if (!event || event.t !== "block" || entry.superseded) return;
   entry.block = event;
   state.toolEvents.push(event);
 }

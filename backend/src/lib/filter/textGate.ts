@@ -3,6 +3,7 @@
  * and the news gate cannot await), returning what each caller already worked with: whether the text is held, and the floor's own
  * `SafetyResult` (so the crisis signal, the parent notice and the refusal shape are what they were before the door). Nothing here decides:
  * the door runs `minor-line` (today's floor) and, below X, `rules-check`; an adult's reply runs `minor-line` only.
+ * An adult's text gets no csam verdict from this synchronous read: the stream gate and the output node await lib/minorContentCheck.ts beside it.
  */
 import type { SafetyResult } from "@maipai/spec/gen/ts/safety-result.js";
 import type { AgeBand } from "@/lib/audience";

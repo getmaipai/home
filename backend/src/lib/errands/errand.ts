@@ -15,7 +15,7 @@ import { helperLinkForErrand } from "@/lib/helperThread";
 import { runPlugin } from "@/lib/plugins";
 import { urlCarriesPrivateDetails } from "@/lib/fetchPrivacy";
 import { householdPrivateDetails } from "@/lib/householdPrivateDetails";
-import { gateText } from "@/lib/projects/gate";
+import { gateOwnWords, gateText } from "@/lib/projects/gate";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { topicMessagesForId } from "@/lib/topicPrompt";
 import { recall } from "@/lib/memory";
@@ -270,7 +270,7 @@ function write(row: ErrandRow, change: Partial<ErrandRow>): ErrandRow | null {
 }
 
 export async function createErrand(personId: string, goal: string, companionId: string | null = null, visibility: Visibility = "private"): Promise<ErrandRow | "refused" | "full"> {
-  if (!isAdultPerson(personId) || gateText(personId, goal).gate === "failed") return "refused";
+  if (!isAdultPerson(personId) || gateOwnWords(personId, goal).gate === "failed") return "refused";
   if (listErrands(personId).filter((row) => isOpen(row.status)).length >= MAX_OPEN_ERRANDS) return "full";
   const now = new Date();
   const row: ErrandRow = {
@@ -338,7 +338,7 @@ async function buildCallSheet(row: ErrandRow, deps: ErrandDeps): Promise<CallShe
   try {
     const sheet = await deps.callSheet(row.goal, chosen, row.found, row.personId, row.companionId);
     const text = `${sheet.hours}\n${sheet.script}`;
-    if (gateText(row.personId, text).gate !== "passed") return null;
+    if ((await gateText(row.personId, text)).gate !== "passed") return null;
     return { phone: cleanPhone(String(sheet.phone ?? "")), hours: String(sheet.hours ?? "").slice(0, 200), script: String(sheet.script ?? "").slice(0, 800), outcome: null };
   } catch { return null; }
 }
@@ -388,7 +388,7 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         const work = await deps.runPlanStep(claimed.goal, current, claimed.found, person, claimed.pendingAnswer, claimed.companionId);
         if (work.question?.trim()) {
           const question = work.question.trim().slice(0, 1000);
-          if (gateText(claimed.personId, question).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
+          if ((await gateText(claimed.personId, question)).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
           if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await notifyErrand(claimed, "question");
           return;
         }
@@ -437,13 +437,13 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         const parsed = JSON.parse(answer.text) as { result: string; question: string | null };
         if (parsed.question?.trim()) {
           const question = parsed.question.trim().slice(0, 1000);
-          if (gateText(claimed.personId, question).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
+          if ((await gateText(claimed.personId, question)).gate !== "passed") return end(claimed, "failed", "It could not write a question it can show you.");
           if (write(claimed, { status: "waiting", question, pendingAnswer: null, waitStartedAt: (deps.now?.() ?? new Date()).toISOString(), planState: { ...state, asked: [...(state.asked ?? []), { question, asked_at: (deps.now?.() ?? new Date()).toISOString(), answer: null, answered_at: null }] } })) await notifyErrand(claimed, "question");
           return;
         }
         result = parsed.result;
       }
-      if (gateText(claimed.personId, result).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
+      if ((await gateText(claimed.personId, result)).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
       const progress = state.progress + 1;
       const notes = [...(state.result ? [state.result] : []), `${current}: ${result}`].join("\n");
       write(claimed, { found, result: notes, planState: { ...state, progress, result: notes, step_done_at: [...(state.step_done_at ?? []), (deps.now?.() ?? new Date()).toISOString()] }, step: progress === state.steps.length ? "finish" : "task_step", pendingAnswer: null, question: null });
@@ -452,14 +452,14 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
         { role: "system", content: "Write one short, direct answer to the person's goal using only the completed step notes. Do not concatenate the notes. Mention uncertainty or gaps clearly. Take no action." },
         { role: "user", content: `Goal: ${claimed.goal}\n\nResearch notes:\n${claimed.planState.result ?? ""}` },
       ], claimed.companionId), { temperature: 0.2 });
-      if (!final.ok || gateText(claimed.personId, final.text).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
+      if (!final.ok || (await gateText(claimed.personId, final.text)).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
       // Keep the pages it read as links, without their text, so the task page can list sources.
       const sources = claimed.found.map((item) => ({ title: item.title, url: item.url, text: "" }));
       let result = final.text;
       // The report format follows what happened: any errand that found pages comes back with its sources, whatever the goal said first.
       if (sources.length > 0) {
         const report = researchReportText({ goal: claimed.goal, answer: final.text, sources });
-        if (report && gateText(claimed.personId, report).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
+        if (report && (await gateText(claimed.personId, report)).gate !== "passed") return end(claimed, "failed", "It could not write a result it can show you.");
         result = report ?? final.text;
       }
       if (write(claimed, { status: "done", result, found: sources })) await notifyErrand(claimed, "done");
@@ -471,11 +471,13 @@ async function runStep(row: ErrandRow, person: PersonRow, deps: ErrandDeps): Pro
       write(claimed, { found, step: "compare" });
     } else if (claimed.step === "compare") {
       const urls = new Set(claimed.found.map((item) => item.url));
-      const choices = (await deps.compare(claimed.goal, claimed.found, claimed.personId, claimed.companionId))
+      const offered = (await deps.compare(claimed.goal, claimed.found, claimed.personId, claimed.companionId))
         .filter((item) => urls.has(item.url))
         .slice(0, 3)
         .map((item) => ({ title: String(item.title).slice(0, 160), detail: String(item.detail ?? "").slice(0, 400), url: item.url }))
-        .filter((item) => item.title && gateText(claimed.personId, `${item.title}\n${item.detail}`).gate === "passed");
+        .filter((item) => item.title);
+      const choices: typeof offered = [];
+      for (const item of offered) if ((await gateText(claimed.personId, `${item.title}\n${item.detail}`)).gate === "passed") choices.push(item);
       if (!choices.length) return end(claimed, "failed", "It could not find a choice it can show you.");
       write(claimed, { choices, step: "ask", question: "Which one should I open?" });
     } else if (claimed.step === "ask") {

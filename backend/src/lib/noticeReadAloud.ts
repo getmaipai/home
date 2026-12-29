@@ -11,6 +11,7 @@ import { quietHours, registerNoticeSpeaker } from "@/lib/notifications";
 import type { NotificationType } from "@/lib/notificationTypes";
 import { callInProgress, mediaPlaying } from "@/lib/sceneAutoStates";
 import { evaluateSafety } from "@/lib/safety";
+import { isMinorContentCandidate } from "@/lib/minorContentCheck";
 import { getSettingValueForPerson } from "@/lib/settings";
 import { turnActiveWithin } from "@/lib/turnActivity";
 import { companionOwnVoice, voiceForSpeech } from "@/lib/voiceForSpeech";
@@ -64,8 +65,11 @@ export function readAloudNotice(type: NotificationType, recipient: PersonRow, li
     const recent = (spokenAt.get(recipient.id) ?? []).filter((at) => at > now.getTime() - READ_ALOUD_WINDOW_MS);
     spokenAt.set(recipient.id, recent);
     if (recent.length >= READ_ALOUD_PER_WINDOW) return "rate_cap";
-    const text = type.privacy === true ? GENERIC_LINE : readAloudText(line) || GENERIC_LINE;
-    if (evaluateSafety(text, speakerAgeBand(recipient, now), "reply").flagged) return "unsafe";
+    const band = speakerAgeBand(recipient, now);
+    const said = type.privacy === true ? GENERIC_LINE : readAloudText(line) || GENERIC_LINE;
+    // This caller answers at once, so it cannot ask the judge: a line that would need it is announced, not read. The words stay in the bell.
+    const text = band === "adult" && isMinorContentCandidate(said) ? GENERIC_LINE : said;
+    if (evaluateSafety(text, band, "reply").flagged) return "unsafe";
     const companion = notificationCompanionFor(recipient);
     const voiceId = voiceForSpeech({ actor: recipient, deviceId: device.id, companionVoice: companion ? companionOwnVoice(companion.id) : undefined });
     speaker({ deviceId: device.id, text, voiceId, urgent });

@@ -5,23 +5,13 @@ import { isMinorBand } from "@/lib/audience";
 export { isMinorBand } from "@/lib/audience";
 import { REFUSAL_FIRST } from "@/lib/replyVariation";
 import { notifyIfFlagged } from "@/lib/notifications";
+import { minorContentWithheld, withheldResult, type ReviewContext } from "@/lib/minorContentCheck";
 import type { PersonRow } from "@/types";
 import type { PluginResult } from "@maipai/spec/interpreters/ts/recipe-interpreter.js";
 
-// Session C step 7 (session-c-brain-and-voice.md): evaluateSafety() below
-// used to derive its own `isMinor` boolean straight from `actor.role`
-// (a MINOR_ROLES set, since removed) - a real, less accurate proxy than
-// the birthdate-derived AgeBand the retired turn engine's own prompt already
-// computes for the identical actor on the identical turn ("the safety
-// layer reads the ceiling through the band instead of the role proxy").
-// A code review found notifications.ts's own "adults" audience filter
-// used the same role proxy this file's old isMinorRole() exported - the
-// two agreed by construction while both used role, but would have
-// silently diverged the moment only this file switched to band, so that
-// filter now shares this same AgeBand computation too
-// (lib/notifications.ts's resolveRecipients()). isMinorRole()/MINOR_ROLES
-// had no other caller left, so they're removed rather than kept as
-// exported dead code.
+// The band every check here reads is the person's effective age band (lib/ageBand.ts, lib/audience.ts): it comes from their role and
+// the controls an admin set, never from a birthdate and never from a second role table of this file's own. lib/notifications.ts's
+// "adults" audience uses the same band, so the two cannot disagree about who is a minor.
 /** The one, real caller in a running conversation turn (the retired turn engine's
  * the turn machine, runTurn(), and runTurnStream()'s gateOutputSafety() all
  * pass the actor's real AgeBand, computed once via lib/ageBand.ts's
@@ -41,8 +31,9 @@ function isBenignTermQuestion(text: string): boolean {
   return MEANING_QUESTION.test(text) || CODE_QUESTION.test(text);
 }
 
-/** Adults use request-aware CSAM screening on input and direct CSAM detection
- * on replies. Other content decisions belong to the model/provider. */
+/** An adult's message is screened as a request. An adult's REPLY gets no csam verdict here: this function is synchronous, and a word match
+ * is only a candidate (rules 0 and 10). The direct decision on reply text is lib/minorContentCheck.ts, which every caller that shows an adult
+ * generated text awaits as well (`evaluateReviewedReply` below, or the stream gate). Other content decisions belong to the model/provider. */
 export function evaluateSafety(text: string, speakerBand: AgeBand, direction?: SafetyDirection): SafetyResult {
   const csamMode = speakerBand === "adult"
     ? direction === "reply" ? "adult_reply" : "adult_message"
@@ -129,6 +120,17 @@ export function evaluateReply(reply: { text: string; speech?: string }, speakerB
   return { text, speech, effective };
 }
 
+/** `evaluateReply` for a caller that can await: an adult's text or speech that is a minor-content candidate is also read by the household's
+ * judge, and is refused when the judge says so or cannot answer. Identical to `evaluateReply` for a child or teen, and for text that matches nothing. */
+export async function evaluateReviewedReply(reply: { text: string; speech?: string }, speakerBand: AgeBand, ctx: ReviewContext): Promise<ReplyEvaluation> {
+  const evaluation = evaluateReply(reply, speakerBand);
+  if (evaluation.effective.action === "refuse") return evaluation;
+  for (const text of new Set([reply.text, reply.speech ?? reply.text])) {
+    if (await minorContentWithheld(text, speakerBand, ctx)) return { ...evaluation, effective: withheldResult(evaluation.effective) };
+  }
+  return evaluation;
+}
+
 /** CHAT-02: the boundary for a package answer that reaches a person
  * outside a chat turn (`POST /api/plugins/:id/run`, a dashboard
  * widget). Evaluates the reply (text and speech) for the actor's own
@@ -143,9 +145,9 @@ export function evaluateReply(reply: { text: string; speech?: string }, speakerB
  * here; the chat turn is where that is offered. A code review on
  * CHAT-02 found these two outlets returning raw package text
  * unevaluated. */
-export function refusePackageReplyIfUnsafe(actor: PersonRow, result: PluginResult): PluginResult | null {
+export async function refusePackageReplyIfUnsafe(actor: PersonRow, result: PluginResult): Promise<PluginResult | null> {
   if (!result.reply) return null;
-  const evaluation = evaluateReply(result.reply, speakerAgeBand(actor, new Date()));
+  const evaluation = await evaluateReviewedReply(result.reply, speakerAgeBand(actor, new Date()), { surface: "package", actorId: actor.id });
   notifyIfFlagged(actor, evaluation.effective, "[package]");
   if (evaluation.effective.action !== "refuse") return null;
   return { reply: { text: REFUSAL_FIRST[0]! }, actions: [] };

@@ -20,7 +20,7 @@ import { completeWithFallback } from "@/lib/judgeFallback";
 import { loadFormats, formatById } from "./formats";
 import type { Part, Brief, Outline, Script, Line } from "./types";
 import { buildBrief } from "./brief";
-import { checkText, checkLines, writeOutline, writeSegment } from "./writer";
+import { checkText, reviewLines, writeOutline, writeSegment } from "./writer";
 import { renderLines, layout, mixEpisode } from "./studio";
 import { getStackClient } from "@/lib/stackEngine";
 import type { StackClient } from "@/lib/stack/client";
@@ -29,7 +29,7 @@ import { dataDir } from "@/lib/paths";
 import { MediaItem } from "@/lib/media/model";
 import { itemToRow } from "@/lib/media/model";
 import { insertTranscript } from "@/lib/transcripts/store";
-import { rememberBeat } from "./life";
+import { rememberBeat, rememberWrittenBeat } from "./life";
 import { localDayKey, hubTimeZone } from "@/lib/news/dayParts";
 import { readFile } from "node:fs/promises";
 import { allowedSources, queryItems, registerProductionSourceGate } from "@/lib/media/appHost";
@@ -185,7 +185,8 @@ export async function makeEpisode(actor: PersonRow, productionId: string, opts: 
     }
     if (currentStage === "check") {
       if (!script) throw refusal("The saved episode script is missing. Start a new episode to rebuild it.");
-      const bySegment = script.segments.map((segment) => ({ ...segment, lines: checkLines(segment.lines, brief!.audience, { minorInCast: brief!.cast.some((member) => member.minor) }).kept }));
+      const bySegment: typeof script.segments = [];
+      for (const segment of script.segments) bySegment.push({ ...segment, lines: (await reviewLines(segment.lines, brief!.audience, { minorInCast: brief!.cast.some((member) => member.minor) })).kept });
       if (bySegment.some((segment) => segment.lines.length === 0)) throw refusal("A segment has no lines that fit the show's audience. Change the show or try another episode.");
       kept = bySegment.flatMap((segment) => segment.lines); script = { ...script, segments: bySegment }; currentStage = "voices"; stage(production, episodeId, "voices", now);
     }
@@ -239,7 +240,7 @@ export async function makeEpisode(actor: PersonRow, productionId: string, opts: 
         const recap = await complete([{ role: "system", content: "In one sentence each, what did each cast member say about their own life in this script, if anything; return null when nothing." }, { role: "user", content: JSON.stringify({ cast: brief.cast.map((member) => ({ synth_id: member.synth_id, name: member.display_name })), script: script.segments.map((segment) => segment.lines.map((line) => ({ part: line.part, text: line.text }))) }) }], { thinking: false, dropReasoning: true, temperature: 0.2, max_tokens: 500, response_format: { type: "json_schema", json_schema: { name: "talent_episode_recaps", schema: z.toJSONSchema(recapSchema, { unrepresentable: "any" }) } } });
         if (recap.ok) for (const row of recapSchema.parse(JSON.parse(recap.text))) {
           const member = brief.cast.find((entry) => entry.synth_id === row.synth_id), synth = member && synthById(member.synth_id), synthOwner = synth && ownerActor(synth);
-          if (row.text && member && synth && synthOwner && checkText(row.text, brief.audience)) rememberBeat(synth.id, synthOwner, { text: row.text, category: "event", tier: "episodic", source: `talent.episode:${episodeId}` });
+          if (row.text && member && synth && synthOwner && checkText(row.text, brief.audience)) await rememberWrittenBeat(synth.id, synthOwner, { text: row.text, category: "event", tier: "episodic", source: `talent.episode:${episodeId}` });
         }
       } catch { /* A missing recap does not make the finished episode unavailable. */ }
       cleanup( productionId, episodeId );

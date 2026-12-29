@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { completeBackground, type LlmMessage } from "@/lib/llm";
 import { evaluateReply } from "@/lib/safety";
+import { minorContentWithheld } from "@/lib/minorContentCheck";
 import { toSpokenText } from "@/lib/spokenText";
 import { composePersonaPrompt } from "@/lib/persona";
 import type { AgeBand } from "@/lib/ageBand";
@@ -46,6 +47,23 @@ export function checkLines(lines: Line[], band: AgeBand, opts: { minorInCast: bo
   }
   return { kept, cut };
 }
+/** `checkLines`, then the adult half of the floor: a kept line that is a minor-content candidate, alone or with the lines before it, is
+ * read by the household's judge and cut when it is withheld. */
+export async function reviewLines(lines: Line[], band: AgeBand, opts: { minorInCast: boolean }): Promise<{ kept: Line[]; cut: number }> {
+  const checked = checkLines(lines, band, opts);
+  if (!await withheld(checked.kept.map((line) => line.text).join("\n"), band)) return checked;
+  // The segment as a whole did not clear, so each line has to on its own; what is left is then read as a whole again.
+  const kept: Line[] = [];
+  let clearNextCutIn = false;
+  for (const line of checked.kept) {
+    if (await withheld(line.text, band)) { clearNextCutIn = line.timing.cut_in_at_word !== null; continue; }
+    kept.push(clearNextCutIn ? { ...line, timing: { ...line.timing, cut_in_at_word: null } } : line);
+    clearNextCutIn = false;
+  }
+  const clear = kept.length < checked.kept.length && !await withheld(kept.map((line) => line.text).join("\n"), band);
+  return clear ? { kept, cut: lines.length - kept.length } : { kept: [], cut: lines.length };
+}
+const withheld = (text: string, band: AgeBand): Promise<boolean> => minorContentWithheld(text, band, { surface: "show", actorId: null });
 function promptBrief(brief: Brief): string {
   return JSON.stringify({ ...brief, cast: brief.cast.map((member) => ({ ...member, minor_notice: member.minor ? "This synth is based on a minor." : undefined, absent: member.absent ? `absent: ${member.absent.text}; back: ${member.absent.back ?? "unknown"}` : null })) });
 }
@@ -90,7 +108,7 @@ export async function writeSegment(brief: Brief, outline: Outline, index: number
   const reply = await completeSafely(complete, [{ role: "system", content: `${SEGMENT_PROMPT}\n\n${leads}` }, { role: "user", content: user }], options(SegmentScriptSchema, "talent_segment"));
   const parsed = reply.ok ? parse(reply.text, SegmentScriptSchema) : null;
   if (!parsed) throw new TalentWriteError("This segment could not be written for this audience. Pick other sources or a different format.");
-  const checked = checkLines(parsed.lines, brief.audience, { minorInCast: brief.cast.some((member) => member.minor) });
+  const checked = await reviewLines(parsed.lines, brief.audience, { minorInCast: brief.cast.some((member) => member.minor) });
   if (checked.kept.length === 0) throw new TalentWriteError("This segment could not be written for this audience. Pick other sources or a different format.");
   return checked.kept;
 }

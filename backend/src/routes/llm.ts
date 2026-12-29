@@ -4,6 +4,7 @@ import { requireRole } from "@/middleware/auth";
 import { topicMessages } from "@/lib/topicPrompt";
 import { complete, personWithinTurnBudget, type LlmMessage, type LlmRole } from "@/lib/llm";
 import { evaluateSafety } from "@/lib/safety";
+import { minorContentWithheld } from "@/lib/minorContentCheck";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { notifyIfFlagged } from "@/lib/notifications";
 import type { AppEnv } from "@/types";
@@ -116,7 +117,7 @@ llmRoutes.post("/chat", requireRole("owner", "admin"), bodyLimit({ maxSize: 256 
   }
   const outputSafety = evaluateSafety(result.value.text, band, "reply");
   notifyIfFlagged(actor, outputSafety, "[llm]");
-  if (outputSafety.action === "refuse") {
+  if (outputSafety.action === "refuse" || await minorContentWithheld(result.value.text, band, { surface: "llm", actorId: actor.id })) {
     return c.json({ ...result.value, text: REFUSAL_TEXT });
   }
   return c.json(result.value);

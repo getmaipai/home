@@ -32,6 +32,7 @@ import {
   codingQueue, dailyTokenRefusal, maxStreamsFor, rateRefusal, recordApiRequest, refreshCodingSlots, streamCounter, streamIdleMs, tokenLedger,
   transportRefusal, type GateRefusal, type Slot,
 } from "@/lib/codeGate";
+import { minorContentWithheld } from "@/lib/minorContentCheck";
 import { alertIfMinor, bandOf, codingFloor, crisisText, inputRefusalLine, outputRefusalLine } from "@/lib/codeSafety";
 import {
   allRequestText, appendCrisis, CodeRequestError, errorBody, noteUsage, parseBody, personText, scanReply, shapeRequest, WIRE_PATH, wireOfPath,
@@ -194,7 +195,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
     const wantsStream = counts && body.stream === true && (upstream.headers.get("content-type") ?? "").includes("text/event-stream");
     if (wantsStream) {
       const stream = gateStream(upstream.body, {
-        wire, band, crisis, idleMs: streamIdleMs(),
+        wire, band, actorId: person.id, crisis, idleMs: streamIdleMs(),
         onFinish: ({ usage, outcome, outputChars }) => { settle(usage, outputChars); recordApiRequest(outcome === "ok" ? 200 : outcome === "refused" ? 403 : outcome === "cancelled" ? 499 : 502, started); },
       });
       return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream", "cache-control": "no-cache, no-store", "x-accel-buffering": "no" } });
@@ -212,8 +213,9 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
     settle(usage, replyScan.scan.text.length + replyScan.scan.args.length);
     if (wire === "count_tokens") return answer(new Response(JSON.stringify(reply), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }));
     const { scan, reply: scrubbed } = replyScan;
-    const out = codingFloor([minor ? "" : scan.reasoning, scan.text, scan.args].filter(Boolean).join("\n"), band, "out");
-    if (out.action === "refuse") return answer(refuse(c, 403, outputRefusalLine(band), "safety_refused"));
+    const words = [minor ? "" : scan.reasoning, scan.text, scan.args].filter(Boolean).join("\n");
+    const out = codingFloor(words, band, "out");
+    if (out.action === "refuse" || await minorContentWithheld(words, band, { surface: "code", actorId: person.id })) return answer(refuse(c, 403, outputRefusalLine(band), "safety_refused"));
     const final = crisis || out.crisis ? appendCrisis(wire, scrubbed, crisisText()) : scrubbed;
     return answer(new Response(JSON.stringify(final), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }));
   } catch {

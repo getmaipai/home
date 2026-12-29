@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { getSettingsAreas } from "./settingsAreas";
+import { homeDirections } from "./diskPlan";
 
 const root = join(import.meta.dir, "../../..");
 // These point at the phone's, browser's or computer's own Settings app, not Home's.
@@ -39,7 +40,9 @@ describe("directions to Settings", () => {
     for (const dir of ["backend/src", "frontend/src", "shared"]) {
       for (const file of files(join(root, dir))) {
         if (OTHER_APP_FILES.test(file)) continue;
-        readFileSync(file, "utf8").split("\n").forEach((line, index) => {
+        // The disk plan is the Stack's verbatim table; Home reads its notes through homeDirections, so check what a person sees.
+        const text = readFileSync(file, "utf8");
+        (file.endsWith("shared/diskPlan.json") ? homeDirections(text) : text).split("\n").forEach((line, index) => {
           if (/^\s*(\/\/|\/?\*|\{\/\*)/.test(line) || OTHER_SETTINGS_APPS.test(line)) return;
           for (const match of line.matchAll(/\bSettings(?:, then|,| >| →) (?=[A-Z])/g)) {
             const rest = line.slice(match.index + match[0].length);

@@ -22,7 +22,7 @@ import { listInstalledManifests, listPackageIds, loadManifestOnly, runPlugin } f
 import { routingStats } from "@/lib/conversationHistory";
 import { allPackageStatuses, getPackageStatus, runSmoke } from "@/lib/smoke";
 import { refusePackageReplyIfUnsafe } from "@/lib/safety";
-import { filterAnswerBlocks } from "@/lib/answerBlocks";
+import { filterAnswerBlocks, withoutWithheldBlocks } from "@/lib/answerBlocks";
 import { appAssetAllowed, appRunAllowed, getAppData, getAppPage, manifestForViewer, warmAppPage } from "@/lib/apps";
 import { assetResponse, cleanAssetPath, packageAssetFile } from "@/lib/packageAssets";
 import { newsRoutes } from "./newsRoutes";
@@ -220,7 +220,7 @@ pluginsRoutes.post("/:id/run", requireAuth, async (c) => {
     // person through this route the same as through chat, so it meets
     // the identical evaluator first; a refusal returns the canned
     // refusal shape, never the package text.
-    const refused = refusePackageReplyIfUnsafe(actor, result.value);
+    const refused = await refusePackageReplyIfUnsafe(actor, result.value);
     if (refused) return c.json(refused, 200);
   }
   if (!result.ok) {
@@ -234,7 +234,7 @@ pluginsRoutes.post("/:id/run", requireAuth, async (c) => {
     // honest line, or a handler's typed report) and meets the same
     // boundary as a successful answer before it leaves.
     if (result.status === 502) {
-      const fallback = refusePackageReplyIfUnsafe(actor, result.fallback_reply) ?? result.fallback_reply;
+      const fallback = await refusePackageReplyIfUnsafe(actor, result.fallback_reply) ?? result.fallback_reply;
       return c.json({ error: result.error, fallback_reply: fallback }, result.status);
     }
     return refuseWith(c, result);
@@ -245,7 +245,7 @@ pluginsRoutes.post("/:id/run", requireAuth, async (c) => {
   const { blocks: rawBlocks, ...rest } = result.value as typeof result.value & { blocks?: unknown };
   if (!Array.isArray(rawBlocks) || rawBlocks.length === 0) return c.json(rest);
   const loaded = loadManifestOnly(id);
-  const blocks = filterAnswerBlocks(rawBlocks, id, loaded.ok ? loaded.value.returns_blocks ?? [] : [], speakerAgeBand(actor, new Date()), actor);
+  const blocks = await withoutWithheldBlocks(filterAnswerBlocks(rawBlocks, id, loaded.ok ? loaded.value.returns_blocks ?? [] : [], speakerAgeBand(actor, new Date()), actor), speakerAgeBand(actor, new Date()), actor.id);
   return c.json(blocks.length > 0 ? { ...rest, blocks } : rest);
 });
 

@@ -15,6 +15,7 @@ import { turnActiveWithin } from "@/lib/turnActivity";
 import { loadContent, textOfBlocks } from "./article";
 import { publishedAtOf, releasedItem, storyIdOf } from "./cards";
 import { gateFor, sentencesOf } from "./childGate";
+import { isMinorContentCandidate, minorContentWithheld } from "@/lib/minorContentCheck";
 import { rankStories } from "./rankStories";
 
 export const Summary = z.object({ intro: z.string().trim().min(1), points: z.array(z.string().trim().min(1)).min(3).max(5) });
@@ -42,6 +43,9 @@ export function safe(summary: StorySummary, band: AgeBand): boolean {
   return true;
 }
 
+const wordsOf = (summary: StorySummary): string => [summary.intro, ...summary.points].join("\n");
+const withheld = (summary: StorySummary, band: AgeBand): Promise<boolean> => minorContentWithheld(wordsOf(summary), band, { surface: "news_summary", actorId: null });
+
 /** The stored Key points for a story, floored again at release; never calls the model. The kit draws `text` as plain lines.
  * CONTENT-POLICY-05: the stored rows are the plain age-group rows. A reader whose dials differ from their own age group's row (an admin's
  * override, or added filters) is never served one: nothing is stored for them, so they get nothing here and ask for a fresh one. */
@@ -52,6 +56,8 @@ export function storedKeyPoints(storyId: string, band: AgeBand, reader?: Pass): 
   try {
     const parsed = Summary.safeParse(JSON.parse(cached.summary));
     if (!parsed.success || !safe(parsed.data, band)) return null;
+    // This read answers at once and cannot ask the judge: a candidate waits for summarizeStory, which can.
+    if (band === "adult" && isMinorContentCandidate(wordsOf(parsed.data))) return null;
     return { text: [parsed.data.intro, ...parsed.data.points.map((point) => `\u2022 ${point}`)].join("\n"), band };
   } catch { return null; }
 }
@@ -84,7 +90,8 @@ export async function summarizeStory(storyId: string, band: AgeBand, reader?: Pa
     const cached = shared ? stored(id, band) : undefined;
     if (cached) {
       const parsed = Summary.safeParse(JSON.parse(cached.summary));
-      return parsed.success && safe(parsed.data, band) ? parsed.data : null;
+      // Read again at release like the floor: a row may be older than the minor-content check.
+      return parsed.success && safe(parsed.data, band) && !await withheld(parsed.data, band) ? parsed.data : null;
     }
     if (busy) return null;
     busy = true;
@@ -106,6 +113,7 @@ export async function summarizeStory(storyId: string, band: AgeBand, reader?: Pa
       if (!result.ok) { console.warn("[news] summary model unavailable"); return null; }
       const parsed = Summary.safeParse(JSON.parse(result.text));
       if (!parsed.success || !safe(parsed.data, band)) return null;
+      if (await withheld(parsed.data, band)) return null;
       // The feed may have been removed while the model worked.
       if (!releasedItem({ personId: null, band }, item.id)) return null;
       if (shared) db.insert(newsStorySummaries).values({ storyId: id, band, summary: JSON.stringify(parsed.data), updatedAt: new Date().toISOString(), hlc: nextHlc(), provenance: "hub:news" }).onConflictDoNothing().run();

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { and, eq, isNull } from "drizzle-orm";
 import { completeBackground, type LlmCompleteOptions } from "@/lib/llm";
 import { evaluateReply } from "@/lib/safety";
+import { minorContentWithheld } from "@/lib/minorContentCheck";
 import { remember, list, recall, embedQueryForRecall, similarByVector, registerCompanionReadGate, registerCompanionWriteGate, type MemoryOpResult } from "@/lib/memory";
 import { renderProfileCard, PROFILE_CARD_MAX_CHARS, PROFILE_CARD_MAX_LINES, type ProfileCard } from "@/lib/memoryProfile";
 import { synthById, synthFloor, synthPersona, maySeeSynth, type SynthRecord } from "@/lib/synths";
@@ -55,6 +56,17 @@ export function rememberBeat(synthId: string, actor: PersonRow, beat: { text: st
   return remember(actor, { text: beat.text, category: beat.category, tier: beat.tier, scope: "companion", companion_id: synthId, source: beat.source, importance: beat.importance ?? 0.5, child_disclosure: disclosure(synth), valid_from: memoryDate(beat.valid_from), valid_to: memoryDate(beat.valid_to, true), fact_confidence: beat.fact_confidence, confidence_evidence: beat.confidence_evidence });
 }
 
+/** `rememberBeat` for a line a model wrote: an adult synth's line that is a minor-content candidate is also read by the household's judge,
+ * and is not saved (the same 422) when it is withheld. A line a person typed is their own words and goes to `rememberBeat`. */
+export async function rememberWrittenBeat(...args: Parameters<typeof rememberBeat>): Promise<ReturnType<typeof rememberBeat>> {
+  const [synthId, actor, beat] = args;
+  const synth = synthById(synthId);
+  if (synth && await minorContentWithheld(beat.text, synthFloor(synth), { surface: "synth_memory", actorId: actor.id })) {
+    return { ok: false, status: 422, error: "That line is not suitable for this synth's audience, so it was not saved." };
+  }
+  return rememberBeat(...args);
+}
+
 registerCompanionReadGate((actor, id) => { const synth = synthById(id); return !!synth && maySeeSynth(actor, synth); });
 registerCompanionWriteGate((actor, id) => { const synth = synthById(id); return !!synth && (actor.id === synth.owner_person_id || actor.role === "owner" || actor.role === "admin"); });
 
@@ -75,7 +87,7 @@ export async function writeOrigin(synth: SynthRecord, actor: PersonRow, complete
     ...origin.memories.map((memory) => ({ text: memory.text, category: "event", tier: "episodic", source: LIFE_SOURCE, valid_from: memory.date, importance: 0.45 })),
   ];
   let written = 0;
-  for (const beat of beats) if (rememberBeat(synth.id, actor, beat).ok) written++;
+  for (const beat of beats) if ((await rememberWrittenBeat(synth.id, actor, beat)).ok) written++;
   if (synth.life.seed.trim()) {
     const seed = rememberBeat(synth.id, actor, { text: synth.life.seed.trim(), category: "state", tier: "durable", source: LIFE_SOURCE, valid_from: localDayKey(new Date(), hubTimeZone()), importance: 0.8 });
     if (seed.ok) written++;
@@ -111,7 +123,7 @@ export async function tickLife(synth: SynthRecord, actor: PersonRow, today: stri
   const vector = await embedQueryForRecall(item.text);
   if (vector && similarByVector(actor, vector, { scope: "companion", companionId: synth.id }).some((match) => match.cosine > 0.92)) return "none";
   const temporal = item.kind === "plan" || item.kind === "absence";
-  const write = rememberBeat(synth.id, actor, { text: item.text, category: temporal ? "state" : item.kind === "person" ? "relationship" : item.kind === "mood" ? "state" : "event", tier: "episodic", source: item.kind === "absence" ? `${LIFE_SOURCE}.absence` : LIFE_SOURCE, valid_from: temporal ? item.from : undefined, valid_to: temporal ? item.to : null, importance: 0.5 });
+  const write = await rememberWrittenBeat(synth.id, actor, { text: item.text, category: temporal ? "state" : item.kind === "person" ? "relationship" : item.kind === "mood" ? "state" : "event", tier: "episodic", source: item.kind === "absence" ? `${LIFE_SOURCE}.absence` : LIFE_SOURCE, valid_from: temporal ? item.from : undefined, valid_to: temporal ? item.to : null, importance: 0.5 });
   return write.ok ? "beat" : write.status === 422 ? "none" : "skipped";
 }
 

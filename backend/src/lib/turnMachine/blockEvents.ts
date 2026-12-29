@@ -5,7 +5,7 @@
 import type { AnswerBlock as AnswerBlockValue } from "@maipai/spec/gen/ts/answer-block.js";
 import type { TurnStreamEvent as ToolStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 import { loadManifestOnly } from "@/lib/plugins";
-import { filterAnswerBlocks } from "@/lib/answerBlocks";
+import { filterAnswerBlocks, withoutWithheldBlocks } from "@/lib/answerBlocks";
 import { carriesCrisisSignal } from "@/lib/safety";
 import type { TurnState } from "./contract";
 import { turnAgeBand } from "./speaker";
@@ -50,8 +50,10 @@ export function acceptPackageBlocks(state: TurnState, packageId: string, raw: un
 
 /** The `block` stream events for the blocks of one package result, in order,
  * each after the ids already in `events`. */
-export function blockEventsFor(state: TurnState, packageId: string, callId: string, raw: unknown, events: readonly ToolStreamEvent[]): ToolStreamEvent[] {
+export async function blockEventsFor(state: TurnState, packageId: string, callId: string, raw: unknown, events: readonly ToolStreamEvent[]): Promise<ToolStreamEvent[]> {
   if (!Array.isArray(raw) || raw.length === 0) return [];
   const seenIds = new Set(events.flatMap((event) => (event.t === "block" ? [event.block.id] : [])));
-  return acceptPackageBlocks(state, packageId, raw, seenIds).map((block) => ({ t: "block" as const, call_id: callId, block }));
+  const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+  const blocks = await withoutWithheldBlocks(acceptPackageBlocks(state, packageId, raw, seenIds), band, state.actor.id);
+  return blocks.map((block) => ({ t: "block" as const, call_id: callId, block }));
 }

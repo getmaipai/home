@@ -1,3 +1,4 @@
+import { minorContentWithheld } from "@/lib/minorContentCheck";
 import { AnswerBlock } from "@maipai/spec/gen/ts/answer-block.js";
 import type { AnswerBlock as AnswerBlockValue } from "@maipai/spec/gen/ts/answer-block.js";
 import type { AgeBand } from "@/lib/ageBand";
@@ -43,6 +44,17 @@ function hubImageSources(block: AnswerBlockValue): boolean {
       return false;
     }
   }) ?? false;
+}
+
+/** The adult half of the output floor for blocks already accepted below: a block whose words are a minor-content candidate is read by the
+ * household's judge and dropped when it is withheld. Its own step because the filter is synchronous; a block that matches nothing costs nothing. */
+export async function withoutWithheldBlocks(blocks: AnswerBlockValue[], band: AgeBand, actorId: string | null): Promise<AnswerBlockValue[]> {
+  const kept: AnswerBlockValue[] = [];
+  for (const block of blocks) {
+    const words = [...humanStrings({ alt: block.alt, provenance: block.provenance, props: block.props })].join("\n");
+    if (!await minorContentWithheld(words, band, { surface: "answer_block", actorId })) kept.push(block);
+  }
+  return kept;
 }
 
 /** Validate package blocks, enforce the manifest allowlist and apply the

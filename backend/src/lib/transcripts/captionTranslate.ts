@@ -8,7 +8,7 @@ import { translateItems, TranslateHeldError, type Completer as CoreCompleter } f
 import { hubCompleter } from "@/lib/translate/engine";
 import { LANGUAGES } from "@/lib/translate/languages";
 import { mediaBandOf } from "@/lib/media/band";
-import { evaluateReply } from "@/lib/safety";
+import { evaluateReviewedReply } from "@/lib/safety";
 import type { PersonRow } from "@/types";
 import { listCaptionTracks, type CaptionTrackSummary } from "./captions";
 import type { Cue } from "./cues";
@@ -61,7 +61,7 @@ export function startCaptionTranslation(actor: PersonRow, transcriptId: string, 
         to: language,
         kind: "subtitle",
         completer,
-        check: (outs) => evaluateReply({ text: outs.join("\n") }, band).effective.action !== "allow" ? HELD_MESSAGE : null,
+        check: async (outs) => (await evaluateReviewedReply({ text: outs.join("\n") }, band, { surface: "captions", actorId: actor.id })).effective.action !== "allow" ? HELD_MESSAGE : null,
         onProgress: (done, total) => { job.progress = total === 0 ? 1 : done / total; },
       });
       if (result.failed.length > 0) fail(MODEL_FAILURE);

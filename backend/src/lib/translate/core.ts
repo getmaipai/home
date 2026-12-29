@@ -46,7 +46,7 @@ function glossaryWords(glossary: Record<string, unknown> | undefined, to: string
 export async function translateItems(options: {
   items: string[]; from: string; to: string; kind: Kind; completer: Completer;
   keep?: string[]; spot?: boolean;
-  glossary?: Record<string, unknown>; accept?: (source: string, out: string) => boolean; dialect?: string; style?: string[]; check?: (outs: string[]) => string | null;
+  glossary?: Record<string, unknown>; accept?: (source: string, out: string) => boolean; dialect?: string; style?: string[]; check?: (outs: string[]) => string | null | Promise<string | null>;
   batchSize?: number; onProgress?: (done: number, total: number) => void;
 }): Promise<{ results: (string | null)[]; failed: number[]; newTerms: string[] }> {
   const { items, kind, completer } = options;
@@ -92,8 +92,8 @@ export async function translateItems(options: {
       const visible = masks[at[i]!]?.masked ?? sources[i]!;
       return wanted.every(([term, word]) => !new RegExp(`(?<![\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(visible) || out.toLowerCase().includes(word.toLowerCase()));
     });
-    const checked = (outs: string[]): void => {
-      const reason = options.check?.(outs);
+    const checked = async (outs: string[]): Promise<void> => {
+      const reason = await options.check?.(outs);
       if (reason !== undefined && reason !== null) throw new TranslateHeldError(reason);
     };
     const translateMasked = async (texts: string[], indices: number[]): Promise<string[] | null> => {
@@ -105,14 +105,14 @@ export async function translateItems(options: {
     let outs: string[] | null = await translateMasked(maskedBatch, batch.map((_, i) => i));
     if (kind !== "ui" && (!outs || !valid(outs, batch))) outs = await translateMasked(maskedBatch, batch.map((_, i) => i));
     if (outs && valid(outs, batch)) {
-      checked(outs);
+      await checked(outs);
       outs.forEach((out, i) => { results[start + i] = out; });
     } else {
       for (let i = 0; i < batch.length; i += 1) {
         const source = batch[i]!;
         const single = await translateMasked([maskedBatch[i]!], [i]);
         if (single && valid(single, [source], [i])) {
-          checked(single);
+          await checked(single);
           results[start + i] = single[0]!;
         }
         else failed.push(start + i);

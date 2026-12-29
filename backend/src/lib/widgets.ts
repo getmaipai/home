@@ -240,7 +240,7 @@ export async function getWidgetData(actor: PersonRow, packageId: string, widgetI
     // widget from the dashboard entirely.
     if (result.status === 502) {
       // #86: the fallback line meets the same boundary as a successful answer.
-      const fallback = refusePackageReplyIfUnsafe(actor, result.fallback_reply) ?? result.fallback_reply;
+      const fallback = await refusePackageReplyIfUnsafe(actor, result.fallback_reply) ?? result.fallback_reply;
       const text = fallback.reply?.text ?? "Couldn't load this right now.";
       return { ok: true, status: 200, value: { as_of: new Date().toISOString(), items: [{ title: text }], degraded: true } };
     }
@@ -248,7 +248,7 @@ export async function getWidgetData(actor: PersonRow, packageId: string, widgetI
   }
   // CHAT-02: the one output boundary, for text that reaches the
   // dashboard without a chat turn.
-  const text = (refusePackageReplyIfUnsafe(actor, result.value) ?? result.value).reply?.text ?? "";
+  const text = (await refusePackageReplyIfUnsafe(actor, result.value) ?? result.value).reply?.text ?? "";
   const card = packageId === "weather" ? widgetCardBlock(actor, (result.value as { blocks?: unknown }).blocks) : undefined;
   return { ok: true, status: 200, value: { as_of: new Date().toISOString(), items: [{ title: text }], ...(card ? { card } : {}) } };
 }
@@ -259,7 +259,7 @@ const COMING_UP_CARD_ROWS = 3;
 /** Next up (reminders) and Timers (running timers) read the person's own scheduled rows through the one coming-up list
  * the Coming up route already uses: no second reader. Nothing coming means no items, which Home hides. The text meets
  * the same output boundary as a package reply. */
-function comingUpWidget(actor: PersonRow, kind: "reminder" | "timer"): OpResult<WidgetData> {
+async function comingUpWidget(actor: PersonRow, kind: "reminder" | "timer"): Promise<OpResult<WidgetData>> {
   const now = Date.now();
   const rows = listComingUp(actor)
     .filter((row) => row.kind === kind && Date.parse(row.at) > now)
@@ -270,7 +270,7 @@ function comingUpWidget(actor: PersonRow, kind: "reminder" | "timer"): OpResult<
     ...(kind === "reminder" ? { value: whenText(new Date(row.at)) } : {}),
     at: row.at,
   }));
-  const unsafe = items.length > 0 && refusePackageReplyIfUnsafe(actor, { reply: { text: items.map((item) => item.title).join("\n") }, actions: [] }) !== null;
+  const unsafe = items.length > 0 && await refusePackageReplyIfUnsafe(actor, { reply: { text: items.map((item) => item.title).join("\n") }, actions: [] }) !== null;
   return { ok: true, status: 200, value: { as_of: new Date(now).toISOString(), items: unsafe ? [] : items } };
 }
 
