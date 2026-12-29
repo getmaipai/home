@@ -55,7 +55,7 @@ import type { Database } from "bun:sqlite";
 // ROUTINE-SKILL-01: skill_id on scheduled_tasks
 // MONEY-01: money_budgets and money_expenses tables
 // CODE-08: coding_change_journal (written by triggers on coding_messages) and coding_commands (command ids)
-export const CURRENT_SCHEMA_VERSION = 249;
+export const CURRENT_SCHEMA_VERSION = 250;
 
 export class SchemaTooNewError extends Error {
   constructor(

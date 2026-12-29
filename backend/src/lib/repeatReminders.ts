@@ -44,7 +44,7 @@ export function createRepeatingReminder(personId: string, task: string, rule: Re
     id: newScheduledTaskId(), person: personId, kind: "remind", executor: "hub", onceAt: null, time: rule.time, days: JSON.stringify(rule.days), zone: rule.zone,
     what: JSON.stringify({ targets: [], text: task.slice(0, 200) }), enabled: true, state: "active", pausedReason: null, externalRef: null, grantSnapshot: "[]",
     deliverOn: null, provenance: "chat", createdAt: stamp, updatedAt: stamp, hlc: nextHlc(), deletedAt: null, folderId: null, companionId: null,
-    alwaysNotify: false, lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null,
+    alwaysNotify: false, lastResultHash: null, lastResultText: null, lastRunAt: null, lastOutcome: null, skillId: null,
   };
   const parsed = ScheduledTask.safeParse(recordOf(row));
   if (!parsed.success || validateScheduledTask(parsed.data).length > 0) return null;

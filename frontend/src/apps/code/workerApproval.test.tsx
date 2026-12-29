@@ -35,7 +35,7 @@ function answering() {
     if (String(input).includes("/requests/")) sent.push(`${init?.method} ${String(input)} ${String(init?.body)}`);
     return Promise.resolve(Response.json({ ok: true }));
   }) as unknown as typeof fetch;
-  return { sent, onAnswer: ((id, answer, scope) => codeApi.answer("csess-keys", id, answer, scope)) as CodeThreadState["onAnswer"] };
+  return { sent, onAnswer: ((id, answer, scope) => codeApi.answer("csess-keys", id, answer, scope).then(() => "sent" as const)) as CodeThreadState["onAnswer"] };
 }
 
 for (const [name, sessionScope, key, expected] of [
