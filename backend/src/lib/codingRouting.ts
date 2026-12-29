@@ -7,7 +7,7 @@
 //  - addMediaToProject: copies one shared picture into the session's workspace, only when the person presses Add to project.
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { isOutsideAgentAudience } from "@/lib/audience";
+import { isOutsideAgentAudience, isTeenRole } from "@/lib/audience";
 import { repoRoot } from "@/lib/paths";
 import { readableItem } from "@/lib/media/access";
 import { serveItemArtwork, serveItemBytes } from "@/lib/media/serve";
@@ -28,7 +28,7 @@ function requireCompanionToCodeAllowed(person: PersonRow, sessionId: string): vo
   const refusal = codingSessionRefusal(person); if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (isOutsideAgentAudience(person)) return;
   const session = getSessionRow(person.id, sessionId);
-  if (person.role !== "teen" || !session || (session.worker ?? "local") !== "local") throw new CodingSessionError("not_allowed", "Only adults can send a companion's answer or picture to an outside coding agent. Ask an adult in your home.");
+  if (!isTeenRole(person.role) || !session || (session.worker ?? "local") !== "local") throw new CodingSessionError("not_allowed", "Only adults can send a companion's answer or picture to an outside coding agent. Ask an adult in your home.");
 }
 
 /** The label the agent sees in front of a text the person chose to send from the companion. One definition, used by the server and the tests. */

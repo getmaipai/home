@@ -59,6 +59,11 @@ export function isOutsideAgentAudience(person: Pick<PersonRow, "id" | "role" | "
   return !!person && isAdultBand(audienceBand(person)) && !isGuestRole(person.role);
 }
 
+/** A teen by role, not by age band: a guest given teen controls is not one. */
+export function isTeenRole(role: string): boolean {
+  return role === "teen";
+}
+
 /** An owner, an admin or an adult by role (not by age band). */
 export function isAdultRole(role: string): boolean {
   return role === "owner" || role === "admin" || role === "adult";
