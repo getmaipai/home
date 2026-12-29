@@ -1,6 +1,6 @@
 # Settings redesign: ten pages, no tabs, one home per topic (2026-12-26)
 
-Status: approved by Jesse on 2026-12-26 ("Build it", the whole design, including dropping the Stack menu copy). Nothing built.
+Status: approved by Jesse on 2026-12-26 ("Build it", the whole design, including dropping the Stack menu copy). Built and on `main` (2026-12-29), not yet shipped. Open: the four-role screen review (SETTINGS-RD-06) and phone pairing under Add a device, which has no screen yet.
 
 A settings audit on 2026-12-26 captured all 39 settings screens (1440 and 402 wide, demo data, signed in as owner). It found 20
 left-column entries, 2 to 6 tabs per page, 394 registry settings (225 household, 135 personal, 34 device), lists and repair
