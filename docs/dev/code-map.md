@@ -2109,7 +2109,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stackEngine.ts` | getStackUrl, assertStackUrlConfigAllowed, checkStackUrlAtBoot, isRemoteStackSelected, engineComputerAwayFromHome, isStackConfigured |
 | `backend/src/lib/stackGeneral.ts` | readStackGeneral |
 | `backend/src/lib/stackHealthSync.ts` | readStackMemoryLedger, syncStackHealthIssues, syncHostGuardIssue |
-| `backend/src/lib/stackInstall.ts` | NO_ENGINE_INSTALL, __setEngineInstallRunnerForTests, engineInstallStatus, startEngineInstall |
+| `backend/src/lib/stackInstall.ts` | NO_ENGINE_INSTALL, __runDirectForTests, __setEngineInstallRunnerForTests, engineInstallStatus, startEngineInstall |
 | `backend/src/lib/stackLookSheet.ts` | stackLookSheetEnabled, LOOK_SHEET_BLOCKED_LINE, STACK_SHEET_MAX_REFERENCES, SHEET_RETRIES, __setStackLookToolsForTests, useStackLookSheet |
 | `backend/src/lib/stackRequirement.ts` | STACK_REQUIREMENT_ISSUE, syncStackRequirementIssue |
 | `backend/src/lib/stackRestart.ts` | STACK_BACK_MAX_MS, isStackRestart, waitForStackBack |
