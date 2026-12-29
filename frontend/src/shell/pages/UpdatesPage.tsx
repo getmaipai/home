@@ -212,7 +212,8 @@ export function UpdatesPage({ person }: { person: Roster }) {
     return (
       <Item key={row.id} variant="outline" data-testid={`update-row-${row.id}`}>
         <ItemMedia variant="icon"><Icon aria-hidden="true" /></ItemMedia>
-        <ItemContent>
+        {/* A floor on the text column, so on a phone the buttons wrap under it instead of squeezing the versions away. */}
+        <ItemContent className="min-w-48">
           <ItemTitle>
             {row.name}
             {waiting ? <Badge tone="warning">{i18n._({ id: "Update ready", message: "Update ready" })}</Badge> : null}
