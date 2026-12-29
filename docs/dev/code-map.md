@@ -647,7 +647,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsWrite.ts` | describeOps, applyContactOps |
 | `backend/src/lib/accounts/contactsWriteCloud.ts` | GOOGLE_GROUPS_RESTORE, setGoogleContactGroups, googleGroupsRestoreRunner, setGraphContactCategories, setGraphContactNote |
 | `backend/src/lib/accounts/denyMemo.ts` | DENY_TTL_MS, PARK_TTL_MS, denyHash, recordAskAnswer, isDenied, parkAsk |
-| `backend/src/lib/accounts/familyFree.ts` | FAMILY_FREE_MAX_DAYS, familyDays, familyFree |
+| `backend/src/lib/accounts/familyFree.ts` | FAMILY_FREE_MAX_DAYS, FAMILY_FREE_DAYS_AHEAD, familyDays, familyWindow, FAMILY_WINDOW_SENTENCE, FAMILY_UNAVAILABLE_SENTENCE |
 | `backend/src/lib/accounts/fileExclusions.ts` | matchesFilePatterns, isExcluded |
 | `backend/src/lib/accounts/fileSession.ts` | FILE_TEXT_CAP, FileError |
 | `backend/src/lib/accounts/filesRead.ts` | FILE_TAINT, createFileReader |
