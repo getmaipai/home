@@ -688,7 +688,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, SEARCH_ROWS_MAX, mailAllowed |
 | `backend/src/lib/accounts/mailTrigger.ts` | TRIGGER_POLL_MS, TRIGGER_RUNS_PER_HOUR, isPollDue, readFromAddress, pollMailTrigger, imapHeaderSource |
 | `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, UNSUBSCRIBE_MAIL_BODY, readMailto, applyUnsubscribePlan, defaultPostOneClick |
-| `backend/src/lib/accounts/morningNote.ts` | morningNoteChecks |
+| `backend/src/lib/accounts/morningNote.ts` | notePrompt, morningNoteChecks |
 | `backend/src/lib/accounts/muteFromAlert.ts` | muteSenderFromAlert, muteThreadFromAlert |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
 | `backend/src/lib/accounts/oauthRoutes.ts` | googleScopes, microsoftScopes, oauthMessage, oauthRoutes |
