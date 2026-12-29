@@ -262,7 +262,7 @@ describe("the sound-effects model (MP-07)", () => {
     const done = getMusicJobFor(people.owner, id)!;
     expect(done.durationS).toBe(3);
     const file = db.select().from(attachments).where(eq(attachments.id, done.fileId!)).get();
-    expect(generationOf(file?.provenance ?? null)).toMatchObject({ kind: "sound", task: "sfx", model: { id: "stable-audio-3-small-sfx", licence: "Stability AI Community Licence; Gemma Terms of Use" }, commercial_use: "personal_only" });
+    expect(generationOf(file?.provenance ?? null)).toMatchObject({ kind: "sound", task: "sfx", model: { id: "stable-audio-3-small-sfx", licence: "Stability AI Community License; Gemma Terms of Use" }, commercial_use: "personal_only" });
     expect(file?.provenance).not.toContain("door slamming");
     expect(done.coverJobId).toBeNull(); expect(fake.align.submitted).toHaveLength(0);
   });
