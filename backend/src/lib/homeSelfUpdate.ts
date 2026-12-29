@@ -1,9 +1,10 @@
 // OPS-03: Home asks the root keeper (scripts/keeper/maipai-home-keeper) to update or roll back Home. Home runs without root, so it
 // only writes one line into its install's data folder; the keeper and the root helper check it again and do the work.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { makeDir } from "@/lib/classFolders";
 import { appUpdateAvailable, cachedUpdateProjection, installedTag, isNewerVersion, previousTag } from "@/lib/updates";
 
 const DEFAULT_STATUS = "/usr/local/var/maipai-home-keeper/status.json";
@@ -98,7 +99,7 @@ export async function requestSelfUpdate(action: SelfUpdateAction, tag: string): 
     return { ok: false, status: 409, error: "An update is already under way. Wait for it to finish." };
   }
   const path = requestPath();
-  if (!existsSync(dirname(path))) mkdirSync(dirname(path), { recursive: true });
+  makeDir(dirname(path), { recursive: true });
   writeFileSync(`${path}.tmp`, `${action} ${tag} ${now()}\n`, { mode: 0o600 });
   renameSync(`${path}.tmp`, path);
   return { ok: true, value: { tag } };
