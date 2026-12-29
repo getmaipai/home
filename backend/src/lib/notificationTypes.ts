@@ -535,7 +535,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
   { id: "task.finished", link: "/chat", level: "passive", audience: "person", template: "A task you scheduled has run.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // LIST-CHECKOFF-01: fixed words and the list's title only; never the item or who did it.
-  { id: "list.checked_off", link: "/lists", level: "passive", audience: "person", template: "Someone checked off an item on {list}.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "list.checked_off", link: "/reminders", level: "passive", audience: "person", template: "Someone checked off an item on {list}.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // PRICEWATCH-01: the two things a price watch tells its owner.
   { id: "task.failed", link: "/scheduled", level: "passive", audience: "person", template: "A scheduled task did not run. Open Scheduled to check it.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.triggered", link: "/scheduled", level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
