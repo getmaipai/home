@@ -14,6 +14,7 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 - Hosted browser: the page sends numbers about its picture (rate, gaps, drops, decoder queue, sizes; never an address or page content) every 5 s, and the relay adds its own counts per open session. Home keeps the last 200 in `data/logs/browser-telemetry.jsonl`, to trace a choppy picture.
 
 ### Fixed
+- Morning note: it now arrives. A full tool offer that also matched the note words stopped the turn before the model, and a person with mail but no calendar had the note replaced by a calendar line.
 - Hosted browser relay: once a video frame is dropped on a slow link, the delta frames after it are dropped too until the next key frame (they would only break the picture); the page asks for that key frame every 500 ms.
 
 ### Fixed
