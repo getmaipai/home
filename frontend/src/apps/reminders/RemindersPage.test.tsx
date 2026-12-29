@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 const stamp = "2026-10-29T12:00:00.000Z";
 function list(kind: "shopping" | "todo" | "custom", items: Array<{ id: string; text: string; done: boolean }> = []): ListRecord {
-  return { id: `list-${kind}123456`, scope: kind === "custom" ? "person" : "household", person: kind === "custom" ? "person-a" : null, shared_with: [], kind, title: kind === "shopping" ? "Shopping List" : kind === "todo" ? "To-Do List" : "Personal", icon: null, items: items.map((item) => ({ ...item, due_at: null, created_at: stamp })), source: "hub", created_at: stamp, updated_at: stamp, deleted_at: null, hlc: "1:0:household1" };
+  return { id: `list-${kind}123456`, scope: kind === "custom" ? "person" : "household", person: kind === "custom" ? "person-a" : null, shared_with: [], kind, title: kind === "shopping" ? "Shopping List" : kind === "todo" ? "To-Do List" : "Personal", icon: null, items: items.map((item) => ({ ...item, due_at: null, created_at: stamp, aisle: null, aisle_by: null })), source: "hub", created_at: stamp, updated_at: stamp, deleted_at: null, hlc: "1:0:household1" };
 }
 
 function withLists() {
@@ -45,7 +45,7 @@ function withLists() {
       const body = JSON.parse(String(init?.body)) as { text: string; parse_due?: boolean };
       const parsed = body.parse_due && body.text.includes("tomorrow at 5");
       const itemText = parsed ? body.text.replace(" tomorrow at 5", "") : body.text;
-      lists = lists.map((row) => row.id === add[1] ? { ...row, items: [...row.items, { id: "item-added123", text: itemText, done: false, due_at: parsed ? "2026-10-30T17:00:00.000Z" : null, created_at: stamp }] } : row);
+      lists = lists.map((row) => row.id === add[1] ? { ...row, items: [...row.items, { id: "item-added123", text: itemText, done: false, aisle: null, aisle_by: null, due_at: parsed ? "2026-10-30T17:00:00.000Z" : null, created_at: stamp }] } : row);
       return Promise.resolve(Response.json(lists.find((row) => row.id === add[1])));
     }
     const item = url.match(/\/api\/lists\/(list-[^/]+)\/items\/(item-[^/]+)$/);
@@ -273,7 +273,7 @@ describe("RemindersPage", () => {
     const tomorrowAt = new Date(tomorrow.setHours(17, 0, 0, 0)).toISOString();
     const todo = {
       ...list("todo"),
-      items: [{ id: "item-due123", text: "Due today", done: false, due_at: todayAt, created_at: stamp }],
+      items: [{ id: "item-due123", text: "Due today", done: false, aisle: null, aisle_by: null, due_at: todayAt, created_at: stamp }],
     };
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = String(input);
@@ -354,7 +354,7 @@ describe("RemindersPage failures", () => {
 
 describe("sharing a list (HOUSEHOLD-02)", () => {
   const me = { id: "person-a", role: "adult" } as unknown as Roster;
-  const theirs: ListRecord = { ...list("custom"), id: "list-theirs1234", person: "person-b", title: "Gifts", shared_with: ["person-a"], items: [{ id: "item-sock123", text: "Socks", done: true, due_at: null, created_at: stamp }] };
+  const theirs: ListRecord = { ...list("custom"), id: "list-theirs1234", person: "person-b", title: "Gifts", shared_with: ["person-a"], items: [{ id: "item-sock123", text: "Socks", done: true, aisle: null, aisle_by: null, due_at: null, created_at: stamp }] };
 
   test("a list shared with me sits under Shared with me and offers no menu or clear", async () => {
     const restore = withLists();

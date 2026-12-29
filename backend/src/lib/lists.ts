@@ -23,6 +23,7 @@ import { List } from "@maipai/spec/gen/ts/list.js";
 import type { List as ListT } from "@maipai/spec/gen/ts/list.js";
 import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { queueAisleSort } from "@/lib/listAisles";
 import { refusal } from "@/lib/result";
 import { trigger } from "@/lib/notifications";
 import { getSettingValueForPerson } from "@/lib/settings";
@@ -254,6 +255,7 @@ export function addItem(actor: { id: string; role: string }, listId: string, inp
   if (problems.length > 0) return { ok: false, status: 400, error: problems.join("; ") };
 
   db.update(lists).set(toRow(candidate.data)).where(eq(lists.id, listId)).run();
+  if (target.kind === "shopping") void queueAisleSort(listId);
   return { ok: true, status: 200, value: candidate.data };
 }
 
@@ -261,6 +263,8 @@ export interface ItemEdit {
   text?: string;
   done?: boolean;
   due_at?: string | null;
+  /** The person's own choice of store section; it is never replaced by the model's. */
+  aisle?: ListT["items"][number]["aisle"];
 }
 
 export function editItem(actor: { id: string; role: string }, listId: string, itemId: string, edit: ItemEdit): OpResult<ListT> {
@@ -275,7 +279,7 @@ export function editItem(actor: { id: string; role: string }, listId: string, it
     ...target,
     items: target.items.map((i) =>
       i.id === itemId
-        ? { ...i, text: edit.text ?? i.text, done: edit.done ?? i.done, due_at: edit.due_at !== undefined ? edit.due_at : i.due_at }
+        ? { ...i, text: edit.text ?? i.text, done: edit.done ?? i.done, due_at: edit.due_at !== undefined ? edit.due_at : i.due_at, ...(edit.aisle ? { aisle: edit.aisle, aisle_by: "person" as const } : {}) }
         : i,
     ),
     updated_at: now,

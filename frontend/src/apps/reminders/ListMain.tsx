@@ -8,10 +8,12 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { getIcon } from "@maipai/ui/src/icons";
 import { dueLabel, labelFor } from "./reminderTypes";
 import { ListMenu } from "./ListMenu";
+import { AISLES, aisleLabel, byAisle, type Aisle } from "./aisles";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
 import type { ListIcon } from "./reminderTypes";
 import { formatDate } from "@/lib/format";
 
-export function ListMain({ list, isPhone, canManage, sharedWithMe, onBack, onAdd, onToggle, onClearDone, onRename, onChangeIcon, onDelete, share }: {
+export function ListMain({ list, isPhone, canManage, sharedWithMe, onBack, onAdd, onToggle, onAisle, onClearDone, onRename, onChangeIcon, onDelete, share }: {
   list: ListRecord;
   isPhone: boolean;
   canManage: boolean;
@@ -21,6 +23,7 @@ export function ListMain({ list, isPhone, canManage, sharedWithMe, onBack, onAdd
   onBack: () => void;
   onAdd: (text: string) => Promise<boolean | undefined>;
   onToggle: (itemId: string, done: boolean) => Promise<unknown>;
+  onAisle: (itemId: string, aisle: Aisle) => Promise<unknown>;
   onClearDone: () => Promise<unknown>;
   onRename: (title: string) => Promise<unknown>;
   onChangeIcon: (icon: ListIcon) => Promise<unknown>;
@@ -33,6 +36,20 @@ export function ListMain({ list, isPhone, canManage, sharedWithMe, onBack, onAdd
   const EmptyIcon = getIcon("sparkles");
   const tagline = sharedWithMe ? i18n._({ id: "Shared with you", message: "Shared with you" }) : list.kind === "shopping" ? i18n._({ id: "A few things to pick up", message: "A few things to pick up" }) : list.kind === "todo" ? i18n._({ id: "What needs doing", message: "What needs doing" }) : i18n._({ id: "Your own list", message: "Your own list" });
   const date = formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" });
+
+  const row = (item: ListRecord["items"][number]) => <li key={item.id} className="flex min-h-12 items-center gap-3 py-3">
+    <Checkbox checked={false} onCheckedChange={(checked) => void onToggle(item.id, checked === true)} aria-label={item.text} />
+    <span className="flex-1">{item.text}</span>
+    {item.due_at ? <span data-due-chip="true" className="text-supporting text-muted-foreground">{dueLabel(item.due_at)}</span> : null}
+    {list.kind === "shopping" ? <DropdownMenu>
+      <DropdownMenuTrigger asChild><Button variant="ghost" aria-label={i18n._({ id: "Change section for {item}", message: "Change section for {item}", values: { item: item.text } })}>•••</Button></DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={item.aisle ?? ""} onValueChange={(value) => void onAisle(item.id, value as Aisle)}>
+          {AISLES.map((aisle) => <DropdownMenuRadioItem key={aisle} value={aisle}>{aisleLabel(aisle)}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu> : null}
+  </li>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,13 +81,10 @@ export function ListMain({ list, isPhone, canManage, sharedWithMe, onBack, onAdd
         <span className="rounded-2xl bg-primary/10 p-5"><EmptyIcon aria-hidden className="size-9 text-primary" /></span>
         <EmptyState icon="inbox" text={i18n._({ id: "Nothing on the list yet", message: "Nothing on the list yet" })} />
         <p className="m-0 text-muted-foreground">{i18n._({ id: "Add the first thing and we'll keep it here for you.", message: "Add the first thing and we'll keep it here for you." })}</p>
-      </div> : <ul className="m-0 list-none p-0">
-        {openItems.map((item) => <li key={item.id} className="flex min-h-12 items-center gap-3 py-3">
-          <Checkbox checked={false} onCheckedChange={(checked) => void onToggle(item.id, checked === true)} aria-label={item.text} />
-          <span className="flex-1">{item.text}</span>
-          {item.due_at ? <span data-due-chip="true" className="text-supporting text-muted-foreground">{dueLabel(item.due_at)}</span> : null}
-        </li>)}
-      </ul>}
+      </div> : list.kind !== "shopping" ? <ul className="m-0 list-none p-0">{openItems.map(row)}</ul> : byAisle(openItems).map((group) => <section key={group.aisle ?? "unsorted"} aria-label={group.aisle ? aisleLabel(group.aisle) : undefined}>
+        {group.aisle ? <h2 className="m-0 pt-3 text-supporting font-medium text-muted-foreground">{aisleLabel(group.aisle)}</h2> : null}
+        <ul className="m-0 list-none p-0">{group.items.map(row)}</ul>
+      </section>)}
       {doneItems.length ? <>
         <Button variant="ghost" onClick={() => setShowDone((value) => !value)} aria-expanded={showDone}>{showDone ? i18n._({ id: "Hide done", message: "Hide done" }) : i18n._({ id: "Done ({count})", message: "Done ({count})", values: { count: doneItems.length } })}</Button>
         {showDone ? <ul className="m-0 list-none p-0">{doneItems.map((item) => <li key={item.id} data-done="true" className="flex min-h-12 items-center gap-3 border-b py-2 text-muted-foreground">

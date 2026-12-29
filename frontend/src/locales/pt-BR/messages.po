@@ -448,7 +448,7 @@ msgid "{count, plural, one {Forget # memory? This cannot be undone.} other {Forg
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:199
+#: src/apps/reminders/RemindersPage.tsx:207
 msgid "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 msgstr ""
 
@@ -2209,7 +2209,7 @@ msgid "A few things reach the internet, because you asked them to. Every one is 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "A few things to pick up"
 msgstr ""
 
@@ -3022,7 +3022,7 @@ msgstr ""
 #: src/apps/chat/composerAddMenu.tsx:327
 #: src/apps/chat/composerAddMenu.tsx:338
 #: src/apps/chat/composerAddMenu.tsx:347
-#: src/apps/reminders/ListMain.tsx:85
+#: src/apps/reminders/ListMain.tsx:99
 #: src/apps/settings/PronunciationsEditor.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:188
 #: src/shell/pages/CompanionsPage.tsx:361
@@ -3183,8 +3183,8 @@ msgid "Add an audio or video file with the plus button, then pick the new voice.
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:84
-#: src/apps/reminders/ListMain.tsx:84
+#: src/apps/reminders/ListMain.tsx:98
+#: src/apps/reminders/ListMain.tsx:98
 msgid "Add an item"
 msgstr ""
 
@@ -3284,7 +3284,7 @@ msgid "Add speaker"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:66
+#: src/apps/reminders/ListMain.tsx:83
 msgid "Add the first thing and we'll keep it here for you."
 msgstr ""
 
@@ -5345,6 +5345,11 @@ msgid "setting.tts.voice_id.option_label.azelma"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:22
+msgid "Baby"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:58
 #: src/apps/people/FaceEnrollmentPage.tsx:95
 #: src/apps/settings/EngineLinkCredentialSection.tsx:285
@@ -5528,6 +5533,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:17
 msgid "notification.backups.target_failing"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:13
+msgid "Bakery"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -6447,7 +6457,7 @@ msgstr ""
 #: src/apps/projects/WorktreeRow.tsx:67
 #: src/apps/projects/WorktreeRow.tsx:76
 #: src/apps/reminders/ErrandsView.tsx:88
-#: src/apps/reminders/RemindersPage.tsx:202
+#: src/apps/reminders/RemindersPage.tsx:210
 #: src/apps/scheduled/PersonalWatchRows.tsx:68
 #: src/apps/scheduled/PersonalWatchRows.tsx:107
 #: src/apps/settings/AddRobotSection.tsx:301
@@ -6822,6 +6832,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:163
 msgid "Change robot password"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ListMain.tsx:45
+msgid "Change section for {item}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8487,7 +8502,7 @@ msgid "Clear automatic locks"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:80
+#: src/apps/reminders/ListMain.tsx:94
 msgid "Clear done"
 msgstr ""
 
@@ -10254,7 +10269,7 @@ msgid "Could not load quick timers. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:207
+#: src/apps/reminders/RemindersPage.tsx:215
 msgid "Could not load reminders. Check your connection and try again."
 msgstr ""
 
@@ -11571,7 +11586,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/CreateListSheet.tsx:41
 #: src/apps/reminders/ListColumn.tsx:51
-#: src/apps/reminders/RemindersPage.tsx:35
+#: src/apps/reminders/RemindersPage.tsx:36
 msgid "Create list"
 msgstr ""
 
@@ -11819,6 +11834,11 @@ msgstr ""
 #, needs-review
 msgid "Daily: {practice}"
 msgstr "Diário: {practice}"
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:15
+msgid "Dairy and eggs"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:44
@@ -12210,7 +12230,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:206
 #: src/shell/pages/CompanionsPage.tsx:197
 msgid "Delete {name}?"
 msgstr ""
@@ -12255,7 +12275,7 @@ msgid "Delete forever?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:203
+#: src/apps/reminders/RemindersPage.tsx:211
 msgid "Delete list"
 msgstr ""
 
@@ -12963,7 +12983,7 @@ msgid "Done"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:75
+#: src/apps/reminders/ListMain.tsx:89
 msgid "Done ({count})"
 msgstr ""
 
@@ -13237,6 +13257,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:100
 msgid "Drawing your character..."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:19
+msgid "Drinks"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15628,6 +15653,16 @@ msgid "Frontal"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:16
+msgid "Frozen"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:12
+msgid "Fruit and vegetables"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:170
 #: src/shell/pages/MusicLibrary.tsx:93
 msgid "Full"
@@ -16653,7 +16688,7 @@ msgid "Hide details"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:75
+#: src/apps/reminders/ListMain.tsx:89
 msgid "Hide done"
 msgstr ""
 
@@ -17910,6 +17945,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:161
 #: src/apps/notes/NoteSuggestions.tsx:42
+#: src/apps/reminders/aisles.ts:20
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
 #: src/apps/trackers/TrackerList.tsx:87
@@ -21227,7 +21263,7 @@ msgid "Link your own mail and calendar so Home can answer questions about them. 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:206
 msgid "list"
 msgstr ""
 
@@ -21301,7 +21337,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListColumn.tsx:50
-#: src/apps/reminders/ListMain.tsx:57
+#: src/apps/reminders/ListMain.tsx:74
 msgid "Lists"
 msgstr ""
 
@@ -23507,6 +23543,11 @@ msgstr ""
 #: src/apps/code/codeTranscript.ts:271
 msgid "Measures, fixes, then proves."
 msgstr "Mede, corrige e comprova."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:14
+msgid "Meat and fish"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:165
@@ -26728,7 +26769,7 @@ msgid "Nothing new to apply."
 msgstr "Nada novo para aplicar."
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:65
+#: src/apps/reminders/ListMain.tsx:82
 msgid "Nothing on the list yet"
 msgstr ""
 
@@ -28400,6 +28441,7 @@ msgid "original songs"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:24
 #: src/apps/settings/DraftTestCasesSection.tsx:17
 #: src/apps/settings/ReferenceLibrarySettings.tsx:82
 msgid "Other"
@@ -28636,6 +28678,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:464
 msgid "setting.companion.voice.pal.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:17
+msgid "Pantry"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -28941,6 +28988,11 @@ msgid "Persona in effect:"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:21
+msgid "Personal care"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1555
 msgid "setting.person.quiet_hours.to.label"
 msgstr "Fim do horário de silêncio pessoal"
@@ -28988,6 +29040,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2529
 msgid "setting.tts.voice_id.option_label.peter_yearsley"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:23
+msgid "Pets"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -31282,7 +31339,7 @@ msgid "setting.reminders.repeat_until_done.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:88
+#: src/apps/reminders/RemindersPage.tsx:90
 msgid "Reminder"
 msgstr ""
 
@@ -32180,7 +32237,7 @@ msgstr ""
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
-#: src/apps/reminders/RemindersPage.tsx:207
+#: src/apps/reminders/RemindersPage.tsx:215
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
@@ -34931,7 +34988,7 @@ msgid "Shared with me"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "Shared with you"
 msgstr ""
 
@@ -35945,6 +36002,11 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:2604
 msgid "setting.urgent.enabled.help"
 msgstr "Fumaça, uma criança com algo perigoso, uma queda que ninguém atende, uma criança chorando, um estranho à porta, automutilação ou ferimento. A Home fala com calma e avisa os adultos; diz o tipo de aviso e quem, nunca o que foi dito ou visto."
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/aisles.ts:18
+msgid "Snacks"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53
@@ -38580,7 +38642,7 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
-#: src/apps/reminders/RemindersPage.tsx:207
+#: src/apps/reminders/RemindersPage.tsx:215
 #: src/apps/scheduled/ScheduledPage.tsx:53
 #: src/apps/settings/AddVoiceForm.tsx:106
 #: src/apps/settings/AddVoiceForm.tsx:154
@@ -44632,7 +44694,7 @@ msgid "What MaiPai says back"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "What needs doing"
 msgstr ""
 
@@ -46635,7 +46697,7 @@ msgid "Your library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:49
+#: src/apps/reminders/ListMain.tsx:66
 msgid "YOUR LIST"
 msgstr ""
 
@@ -46708,7 +46770,7 @@ msgid "Your own filler, like \"so yeah,\" (optional)"
 msgstr "Sua própria palavra de apoio, como \"então,\" (opcional)"
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListMain.tsx:34
+#: src/apps/reminders/ListMain.tsx:37
 msgid "Your own list"
 msgstr ""
 

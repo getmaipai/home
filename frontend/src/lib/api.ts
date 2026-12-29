@@ -1499,6 +1499,7 @@ export const api = {
   shareList: (listId: string, people: string[]) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/shared-with`, { method: "PUT", body: JSON.stringify({ people }) }),
   deleteList: (listId: string) => request<{ id: string }>(`/api/lists/${encodeURIComponent(listId)}`, { method: "DELETE" }),
   editListItem: (listId: string, itemId: string, done: boolean) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ done }) }),
+  setListItemAisle: (listId: string, itemId: string, aisle: NonNullable<ListRecord["items"][number]["aisle"]>) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ aisle }) }),
   clearDoneListItems: (listId: string) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/clear-done`, { method: "POST" }),
   companionAvatar: (companionId?: string) => request<CompanionAvatarView>(`/api/companions/avatar${companionId ? `?companion=${encodeURIComponent(companionId)}` : ""}`),
   mediaBudget: () => request<MediaBudgetResponse>("/api/media/budget"),
