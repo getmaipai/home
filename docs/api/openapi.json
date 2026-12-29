@@ -62799,6 +62799,128 @@
                             "created_at": {
                               "type": "string",
                               "format": "date-time"
+                            },
+                            "aisle": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "produce"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bakery"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "meat_seafood"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "dairy_eggs"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "frozen"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "pantry"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "snacks"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "drinks"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "household"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "personal_care"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "baby"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "pets"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "other"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "nullable": true,
+                                  "enum": [
+                                    null
+                                  ]
+                                },
+                                {
+                                  "nullable": true
+                                }
+                              ],
+                              "default": null,
+                              "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                            },
+                            "aisle_by": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "model"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "person"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "nullable": true,
+                                  "enum": [
+                                    null
+                                  ]
+                                },
+                                {
+                                  "nullable": true
+                                }
+                              ],
+                              "default": null,
+                              "description": "Who set aisle. A person's choice is never replaced by the model's."
                             }
                           },
                           "required": [
@@ -63201,6 +63323,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -63499,6 +63743,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -63899,6 +64265,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -64305,6 +64793,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -64649,6 +65259,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -64792,6 +65524,24 @@
                   "due_at": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "aisle": {
+                    "type": "string",
+                    "enum": [
+                      "produce",
+                      "bakery",
+                      "meat_seafood",
+                      "dairy_eggs",
+                      "frozen",
+                      "pantry",
+                      "snacks",
+                      "drinks",
+                      "household",
+                      "personal_care",
+                      "baby",
+                      "pets",
+                      "other"
+                    ]
                   }
                 }
               }
@@ -64989,6 +65739,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -65304,6 +66176,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -65612,6 +66606,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
@@ -65920,6 +67036,128 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "aisle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "produce"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bakery"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "meat_seafood"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "dairy_eggs"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "frozen"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pantry"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "snacks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "drinks"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "personal_care"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "baby"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pets"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Only meaningful for kind: shopping. The store section the item is shown under. Null until it is sorted."
+                          },
+                          "aisle_by": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "model"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "Who set aisle. A person's choice is never replaced by the model's."
                           }
                         },
                         "required": [
