@@ -22,8 +22,6 @@ export const HOME_SUB_PAGES: Readonly<Record<string, readonly AreaPage[]>> = {
     page("bark", "Bark on iPhone", undefined, "person.notify_bark", "person"),
     page("mail-alerts", "Mail and calendar alerts", undefined, "person.notify_mail", "person", "adult"),
     page("brief", "Brief and follow-ups", undefined, "person.notify_brief", "person", "teen"),
-    // Approval requests and birthday band changes are only ever sent to adults, so only adults are offered the switches.
-    page("telegram-adults", "Approvals and family changes", "telegram", "person.telegram_adults", "person", "adult"),
   ],
   "people-safety": [
     house("notice-care", "Care notices", "notice", "household.notice_care"),
