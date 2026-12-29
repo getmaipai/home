@@ -240,6 +240,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/notes/NoteHistory.tsx` | NoteHistory |
 | `frontend/src/apps/notes/NoteSuggestions.tsx` | NoteSuggestions |
 | `frontend/src/apps/notes/NotesPage.tsx` | NotesPage |
+| `frontend/src/apps/people/CareCards.tsx` | CareCards |
 | `frontend/src/apps/people/FaceEnrollmentBody.tsx` | canViewFaceEnrollment, FaceEnrollmentBody |
 | `frontend/src/apps/people/FaceEnrollmentPage.tsx` | FaceEnrollmentPage |
 | `frontend/src/apps/people/NewPersonForm.tsx` | NewPersonForm |
@@ -334,6 +335,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotStatusHistory.tsx` | powerLine, positionLine, RobotStatusHistory |
 | `frontend/src/apps/settings/RobotToldToday.tsx` | toldLine, RobotToldToday |
 | `frontend/src/apps/settings/RobotWifi.tsx` | RobotWifi |
+| `frontend/src/apps/settings/RoomAnnounce.tsx` | announceRooms, RoomAnnounce |
 | `frontend/src/apps/settings/RoutingStatsSection.tsx` | RoutingStatsSection |
 | `frontend/src/apps/settings/SafetyChangesSection.tsx` | SafetyChangesSection |
 | `frontend/src/apps/settings/ServiceConnections.tsx` | ServiceConnections |
@@ -806,6 +808,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/cardAnswerState.ts` | cardAnswerState |
 | `backend/src/lib/cardEdit.ts` | mergeCardEdit |
 | `backend/src/lib/cardEditableFields.ts` | cardEditableFields |
+| `backend/src/lib/careCards.ts` | CareCardInput, listCareSubjects, saveCareCard, deleteCardsOfEntities, removeCareCard |
 | `backend/src/lib/careNotices.ts` | CARE_REFRESH_MS, CARE_TICK_MS, POSTURE_LOOK_MS, createPostureWatch, startCareNotices |
 | `backend/src/lib/cast.ts` | MAX_CAST, REAL_REFUSED_LINE, listCast, TEMPORARY_CAST_LINE, resolveCast, castRefsOf |
 | `backend/src/lib/castLook.ts` | MAX_LOOK_SOURCES, LOOK_MINOR_LINE, LOOK_OWNER_LINE, LOOK_NO_PHOTOS_LINE, LOOK_FAILED_LINE, __setLookSheetMakerForTests |
