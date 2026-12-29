@@ -9078,7 +9078,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversa"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:550
+#: src/apps/code/CodeThread.tsx:551
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversa."
 
@@ -9909,6 +9909,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:136
 msgid "Could not change this synth's status. Check your connection and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:77
+msgid "Could not change when the boxes start again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15082,7 +15087,7 @@ msgid "Folder restored."
 msgstr "Pasta restaurada."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:137
+#: src/apps/chat/ChatThread.tsx:138
 msgid "Folder status is unavailable."
 msgstr ""
 
@@ -25218,7 +25223,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:424
 #: src/apps/chat/chatHeaderBar.tsx:503
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:591
+#: src/apps/code/CodeThread.tsx:592
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -29891,8 +29896,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
-#: src/apps/chat/ChatThread.tsx:432
-#: src/apps/code/CodeThread.tsx:598
+#: src/apps/chat/ChatThread.tsx:433
+#: src/apps/code/CodeThread.tsx:599
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:37
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -29901,7 +29906,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:597
+#: src/apps/code/CodeThread.tsx:598
 msgid "Plan {done} of {total}"
 msgstr "Plano {done} de {total}"
 
@@ -38234,9 +38239,9 @@ msgid "Task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:430
 #: src/apps/chat/ChatThread.tsx:431
-#: src/apps/code/CodeThread.tsx:596
+#: src/apps/chat/ChatThread.tsx:432
+#: src/apps/code/CodeThread.tsx:597
 msgid "Task list"
 msgstr ""
 
@@ -39040,7 +39045,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:408
+#: src/apps/chat/ChatThread.tsx:409
 msgid "That message is no longer available. This chat is open at the end."
 msgstr ""
 

@@ -9888,7 +9888,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:550
+#: src/apps/code/CodeThread.tsx:551
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversación."
 
@@ -10769,6 +10769,11 @@ msgstr "No se pudo cambiar la compañía de este chat."
 #, needs-review
 msgid "Could not change this synth's status. Check your connection and try again."
 msgstr "No se pudo cambiar el estado de este synth. Revisa tu conexión e inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:77
+msgid "Could not change when the boxes start again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:362
@@ -16409,7 +16414,7 @@ msgid "Folder restored."
 msgstr "Carpeta restaurada."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:137
+#: src/apps/chat/ChatThread.tsx:138
 msgid "Folder status is unavailable."
 msgstr ""
 
@@ -27451,7 +27456,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:424
 #: src/apps/chat/chatHeaderBar.tsx:503
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:591
+#: src/apps/code/CodeThread.tsx:592
 #: src/apps/code/NewSession.tsx:234
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -32487,8 +32492,8 @@ msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:62
-#: src/apps/chat/ChatThread.tsx:432
-#: src/apps/code/CodeThread.tsx:598
+#: src/apps/chat/ChatThread.tsx:433
+#: src/apps/code/CodeThread.tsx:599
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:37
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -32497,7 +32502,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:597
+#: src/apps/code/CodeThread.tsx:598
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} de {total}"
 
@@ -41516,9 +41521,9 @@ msgid "Task"
 msgstr "Tarea"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:430
 #: src/apps/chat/ChatThread.tsx:431
-#: src/apps/code/CodeThread.tsx:596
+#: src/apps/chat/ChatThread.tsx:432
+#: src/apps/code/CodeThread.tsx:597
 msgid "Task list"
 msgstr ""
 
@@ -42390,7 +42395,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "Ese mensaje es más grande de lo que puedo leer de una vez en este ordenador, así que no pude responderlo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:408
+#: src/apps/chat/ChatThread.tsx:409
 #, needs-review
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "Ese mensaje ya no está disponible. Este chat se abre al final."

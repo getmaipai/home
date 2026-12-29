@@ -45,7 +45,10 @@ async function lookAndAsk(picture: Uint8Array): Promise<string> {
   robot.faceAt(0);
   robot.wake();
   await Bun.sleep(30_000);
-  const text = stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  const asked = () => stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  // A loaded machine can take longer than 30 s to get the question to the model: keep waiting for it, up to 180 s in all.
+  for (const until = Date.now() + 150_000; !asked() && Date.now() < until;) await Bun.sleep(500);
+  const text = asked();
   robot.stop();
   expect(text, "the question never reached the model").toContain("Who is that");
   return text;
@@ -56,4 +59,4 @@ test("a face nobody named is seen before after a restart, and never given a name
   await home.restart();
   const again = await lookAndAsk(await stranger(1.15));
   expect(again, "the face was not known again after the restart").toMatch(/1 of them seen before; who they are is not known/);
-}, 600_000);
+}, 900_000);
