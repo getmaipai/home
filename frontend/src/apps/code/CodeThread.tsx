@@ -3,7 +3,7 @@
 // passes data and fills the kit's own slots: ComposerQueue (held request cards, the waiting line, failures), ComposerNotice (the status line), ComposerFooterEnd
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
 import { useDictationProblemCard } from "@/apps/chat/useDictationProblemCard";
-import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
+import { useJumpBand, useJumpOffset } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -471,6 +471,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   state: CodeThreadState; messages: readonly CodeMessage[]; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void;
   onSend: (text: string, attachments?: CodeAttachment[]) => Promise<void>; onStop: () => void; tree: readonly TreeEntry[]; earlier?: ThreadEarlierOptions;
 }) {
+  const jumpOffset = useJumpOffset();
   const { session } = state;
   const phone = useIsPhoneLayout();
   const sessionId = session.id;
@@ -597,7 +598,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section></InThreadTop> : null}
-        <Thread scrollToBottomOffset={JUMP_BAND_OFFSET} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
+        <Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>

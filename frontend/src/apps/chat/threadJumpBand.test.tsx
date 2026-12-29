@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
-import { JUMP_BAND_OFFSET, useJumpBand } from "@/apps/chat/threadJumpBand";
+import { JUMP_BAND_OFFSET, useJumpBand, useJumpOffset } from "@/apps/chat/threadJumpBand";
 
 afterEach(cleanup);
 
@@ -15,11 +15,31 @@ function pill(hidden: boolean) {
 }
 
 function JumpBand() { return <>{useJumpBand()}</>; }
+function Offset() { return <span data-testid="offset">{useJumpOffset()}</span>; }
 
 describe("the jump-to-latest band", () => {
   test("the offset puts the pill's top at the footer's top edge, inside the reserved row", () => {
     // top = -3.5rem (-56px) - offset
     expect(-56 - JUMP_BAND_OFFSET).toBe(0);
+  });
+
+  test("a queue that scrolls gets no row, and the pill goes above the footer, off the waiting cards", async () => {
+    const button = pill(true);
+    const queue = document.createElement("div");
+    queue.setAttribute("data-slot", "aui_composer-queue");
+    queue.style.maxHeight = "325px";
+    Object.defineProperty(queue, "scrollHeight", { configurable: true, value: 670 });
+    document.body.append(queue);
+    const view = render(<div><JumpBand /><Offset /></div>);
+    await act(async () => { button.hidden = false; await new Promise((r) => setTimeout(r, 20)); });
+    expect(view.container.querySelector('[data-slot="thread-jump-band"]')).toBeNull();
+    expect(view.getByTestId("offset").textContent).toBe("0");
+    // A short queue keeps the reserved row.
+    await act(async () => { Object.defineProperty(queue, "scrollHeight", { configurable: true, value: 100 }); queue.append(document.createElement("p")); await new Promise((r) => setTimeout(r, 20)); });
+    expect(view.container.querySelector('[data-slot="thread-jump-band"]')).not.toBeNull();
+    expect(view.getByTestId("offset").textContent).toBe(String(JUMP_BAND_OFFSET));
+    button.remove();
+    queue.remove();
   });
 
   test("draws nothing while the pill is hidden, so the footer keeps its height", () => {
