@@ -58,6 +58,7 @@ export const HLC_BEARING_TABLES = [
   "transcript_revisions",
   "thing_memory",
   "caption_tracks",
+  "care_cards",
   "integrations",
   "scheduled_tasks",
   "linked_accounts",

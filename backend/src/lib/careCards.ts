@@ -2,6 +2,7 @@
 // the person reads their own card, and writes and shares it unless they are a child; an owner or admin manages a child's card, a pet's card and
 // the card of a person with no account; anyone else signed in (never a guest) reads a card only once it is shared. Nothing here is logged,
 // put in chat, memory, search, prompts or notifications, and a card that may not be read answers the same as a missing one.
+import { isChildRole, isGuestRole } from "@/lib/audience";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { CareCard } from "@maipai/spec/gen/ts/care-card.js";
 import { db } from "@/db";
@@ -38,25 +39,25 @@ function targets(): Target[] {
   const out: Target[] = [];
   for (const row of rows) {
     const account = row.accountPersonId ? byId.get(row.accountPersonId) : undefined;
-    if (row.accountPersonId && (!account || account.role === "guest")) continue;
+    if (row.accountPersonId && (!account || isGuestRole(account.role))) continue;
     out.push({ id: row.id, entityId: row.id, name: account?.displayName ?? row.name, kind: row.kind as "person" | "pet", account: account ?? null });
   }
   for (const member of members) {
-    if (member.role === "guest" || taken.has(member.id)) continue;
+    if (isGuestRole(member.role) || taken.has(member.id)) continue;
     out.push({ id: member.id, entityId: null, name: member.displayName, kind: "person", account: member });
   }
   return out;
 }
 
 function manages(actor: PersonRow, target: Target): boolean {
-  if (actor.role === "guest") return false;
+  if (isGuestRole(actor.role)) return false;
   if (!target.account) return isOwnerOrAdmin(actor);
-  if (actor.id === target.account.id) return actor.role !== "child";
-  return target.account.role === "child" && isOwnerOrAdmin(actor);
+  if (actor.id === target.account.id) return !isChildRole(actor.role);
+  return isChildRole(target.account.role) && isOwnerOrAdmin(actor);
 }
 
 function mayRead(actor: PersonRow, target: Target, row: CardRow | undefined): boolean {
-  if (actor.role === "guest") return false;
+  if (isGuestRole(actor.role)) return false;
   return actor.id === target.account?.id || manages(actor, target) || row?.shared === true;
 }
 
@@ -71,7 +72,7 @@ function cardOf(row: CardRow): CareCard {
 
 /** The people and pets whose card `actor` may write, plus those whose card they may read. Another adult's unshared card is not listed at all. */
 export function listCareSubjects(actor: PersonRow): CareSubject[] {
-  if (actor.role === "guest") return [];
+  if (isGuestRole(actor.role)) return [];
   return targets().flatMap((target) => {
     const row = target.entityId ? liveCard(target.entityId) : undefined;
     const canEdit = manages(actor, target);

@@ -1,3 +1,4 @@
+import type { SurveyThing } from "@/lib/placeMemory";
 /** Stable vocabulary for matching room landmarks and naming newly found places. */
 const SYNONYMS: Record<string, string> = {
   "macbook": "laptop", "notebook computer": "laptop",
@@ -89,3 +90,10 @@ export function requestUnknownPrior(label: string): void {
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { settingsValues } from "@/db/schema";
+
+/** The robot names the room from the things that make it its own. A person can rename it. */
+export function nameFor(things: SurveyThing[]): string {
+  const labels = fixedFirstLabels(things.filter((one) => one.class === "object").map((one) => one.label)).slice(0, 2);
+  if (labels.length === 0) return "A new room";
+  return `The room with the ${labels.join(" and the ")}`;
+}

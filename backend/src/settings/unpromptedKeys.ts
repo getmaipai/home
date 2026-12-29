@@ -1,8 +1,7 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
-export const UNPROMPTED_DIAL_KEY = "unprompted.dial";
-/** Pause all: read through lib/proactivePause.ts. It never changes the individual switches. */
-export const PROACTIVE_PAUSED_KEY = "proactive.paused";
+import { PROACTIVE_PAUSED_KEY, UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeyNames";
+export { PROACTIVE_PAUSED_KEY, UNPROMPTED_DIAL_KEY };
 export const UNPROMPTED_SETTINGS_KEYS = [SettingsKey.parse({
   key: PROACTIVE_PAUSED_KEY, scope: "person", selector: "boolean", default: false, label: "Pause everything",
   help: "Stops scheduled messages, morning notes and other things you did not just ask for. Reminders, alarms, timers and safety messages still arrive. Your other choices are kept.",

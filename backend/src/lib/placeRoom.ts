@@ -11,7 +11,7 @@ import type { PersonRow } from "@/types";
 import { resolveLocale } from "@/lib/locale";
 import { notificationLanguage } from "@/lib/i18nServer";
 import { speakerAgeBand } from "@/lib/ageBand";
-import { clearPlaceCandidate, nameFor } from "@/lib/placeSurvey";
+import { nameFor } from "@/lib/placeLabels";
 import { createPlace, listPlaces, recordSighting, renamePlace, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 
 /** A person's word for a room is capped here, the same cap the scene tool's own labels use. */
@@ -36,6 +36,9 @@ export interface PendingQuestion {
   expiresAt: number;
 }
 
+// Told when a person names a room. A list, not an import: the turn's context reads this file, and lib/placeSurvey.ts reaches face
+// recognition, which the picture path must never load (VISION-02c).
+export const roomNamedListeners = new Set<(deviceId: string) => void>();
 const current = new Map<string, CurrentPlace>();
 const questions = new Map<string, PendingQuestion>();
 
@@ -191,7 +194,7 @@ export function namePendingRoom(input: { deviceId?: string | null; actor?: Perso
   if (!name) return { text: line("need_name", {}, lang) };
   const now = input.now ?? new Date().toISOString();
   const deviceId = input.deviceId ?? "";
-  clearPlaceCandidate(deviceId);
+  for (const listener of roomNamedListeners) listener(deviceId);
   const pending = pendingQuestion(deviceId);
   const sameName = listPlaces().find((place) => place.name.trim().toLowerCase() === name.toLowerCase());
   if (sameName) {

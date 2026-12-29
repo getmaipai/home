@@ -14,7 +14,7 @@ import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
 import { isDeviceConnected } from "@/lib/deviceCommands";
 import { getHouseholdSettingValue, getPersonSettingValue, setValue } from "@/lib/settings";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
-import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
+import { UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeyNames";
 import { isAdultRole } from "@/lib/audience";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ToolSpec } from "@/lib/llm";
