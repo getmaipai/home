@@ -11,6 +11,8 @@ const moved = (legacyMap as { moved?: Array<{ old: { section: string; tab?: stri
 /** Where an old Settings address (`/settings/ai?tab=engines`, `/settings/media?tab=styles`) lives now, or undefined when it did not move. A tab with no row of its own follows its section's row. */
 export function movedSettingsTarget(section: string | undefined, tab: string | undefined, key?: string, device?: string): string | undefined {
   if (!section) return undefined;
+  // The Clock area is now the Alarms and reminders page under Notifications.
+  if (section === "clock" && !tab) return `/settings/notifications/alarms${key ? `#${key}` : ""}`;
   if ((section === "account/profile" || (section === "account" && device === "profile")) && (tab === "pin" || tab === "password")) return `/settings/account/profile/${tab}`;
   if (section === "devices" && device && tab && ["overview", "behaviour", "behavior", "access"].includes(tab)) return `/settings/devices/${encodeURIComponent(device)}/${tab === "behaviour" ? "behavior" : tab}`;
   const destinations: Record<string, string> = {

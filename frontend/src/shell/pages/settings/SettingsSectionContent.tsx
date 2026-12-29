@@ -134,7 +134,7 @@ function keysCard(card: Card, viewer: SettingsViewer, props: SectionContentProps
     optionsFrom: modelOptions(),
     includeExpert: (props.section.id === "system" && (props.tab === "network" || props.tab === "developer")) || (props.section.id === "privacy-memory" && props.tab === "advanced"),
   };
-  const renderer = group === "person.coding" ? <CodingTerminalRenderer {...rendererProps} /> : group === "profile.ease" || group === "profile.ease_reading" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : props.section.id === "clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
+  const renderer = group === "person.coding" ? <CodingTerminalRenderer {...rendererProps} /> : group === "profile.ease" || group === "profile.ease_reading" ? <EaseCardRenderer viewingSelf={viewer.selfId === props.person.id} {...rendererProps} /> : group === "person.clock" ? <ClockCardRenderer {...rendererProps} /> : <SettingsRenderer {...rendererProps} />;
   if (props.section.id === "system" && props.tab === "network") return <>{renderer}{group === "household.network" && (viewer.role === "owner" || viewer.role === "admin") ? <Button asChild variant="outline"><Link to="/setup/away" state={{ from: returnPath }}>{i18n._({ id: "Set up away access", message: "Set up away access" })}</Link></Button> : null}</>;
   if (!card.collapsed) return renderer;
   const focused = props.focusKey !== undefined && props.registry.some((k) => k.key === props.focusKey && k.lives_in === group && k.scope === scope);

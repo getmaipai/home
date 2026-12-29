@@ -3,12 +3,6 @@ import areasFile from "@maipai/spec/settings/areas.json";
 import { applyHomeAreaLayout, HOME_SUB_PAGES } from "@maipai/home-backend/src/lib/settingsSubPages";
 import type { SettingsAreaDef } from "@maipai/ui/src/settings/settingsAudience";
 
-const clockArea: SettingsAreaDef = {
-  id: "clock", title: "Clock", audience: { min_role: "child" },
-  groups: [{ label: "Clock", sections: ["clock"] }],
-  sections: [{ id: "clock", label: "Clock", icon: "clock", kind: "keys", scope: "person", cards: [{ scope: "person", group: "person.clock", label: "Alarms" }] }],
-};
-
 function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsAreaDef["sections"][number] {
   const robots = { min_role: "admin" as const, needs: ["robots.enabled"] };
   // The robot's settings pages (and the ones that open from them) are the spec's.
@@ -31,7 +25,7 @@ function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsA
   };
 }
 
-export const SETTINGS_AREAS: SettingsAreaDef[] = [...(areasFile.areas as unknown as SettingsAreaDef[]), clockArea].map((area) => ({
+export const SETTINGS_AREAS: SettingsAreaDef[] = (areasFile.areas as unknown as SettingsAreaDef[]).map((area) => ({
   ...area,
   sections: area.sections.map((section): SettingsAreaDef["sections"][number] => {
     // SETTINGS-RD-07: Devices is rows that open detail pages; the robot's old tabs are pages too.

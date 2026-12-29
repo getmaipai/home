@@ -117,11 +117,6 @@ export function getSettingsAreas(): AreasFile {
       if (target) target.pages = [...(target.pages ?? []), ...structuredClone(extra.filter((added) => !target.pages?.some((existing) => existing.id === added.id)))];
     }
     for (const target of settings?.sections ?? []) if (target.pages) target.pages = applyHomeAreaLayout(target.id, target.pages);
-    // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
-    if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
-      id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],
-      sections: [{ id: "clock", label: "Clock", kind: "keys", cards: [{ scope: "person", group: "person.clock", label: "Alarms" }] }],
-    } as AreasFile["areas"][number]);
   }
   return cached;
 }
