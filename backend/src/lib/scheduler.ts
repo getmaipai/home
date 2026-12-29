@@ -617,14 +617,16 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   // has no conditional step). `row.personId` is always set:
   // scheduleCoreJob's own only caller path.
   "reminders.fire": async (row) => {
-    const { task, taskId, nag } = reminderInputsOf(row);
+    const { task, taskId, nag, from } = reminderInputsOf(row);
     const on = !!row.personId && getSettingValueForPerson(row.personId, "reminders.repeat_until_done") === true;
     // REMIND-NAG-01: a reminder already coming back is dropped quietly once the person turns the switch off.
     if (nag && !on) return;
     // The next occurrence is queued before the alert, so a failed send never ends a series. A repeat of one occurrence queues none.
     if (taskId && !nag) queueNextReminder(taskId, new Date(Math.max(Date.now(), Date.parse(row.nextRunAt))));
     if (on) nagAgain(row, nag?.left ?? NAG_TIMES);
-    await trigger("remind.due", { task: task ?? "" }, { personId: row.personId ?? undefined, ...(on ? { repeatKey: nagKey(row) } : {}) });
+    // REMIND-OTHER: the sender's name goes with the words, and a recipient who muted that sender is not told.
+    const sender = from ? db.select({ name: people.displayName }).from(people).where(eq(people.id, from)).get() : undefined;
+    await trigger("remind.due", { task: sender ? `${task ?? ""} (${sender.name})` : task ?? "" }, { personId: row.personId ?? undefined, ...(from ? { mutedSenderId: from } : {}), ...(on ? { repeatKey: nagKey(row) } : {}) });
   },
   "alarms.fire": async (row) => {
     const { task, alarmId } = JSON.parse(row.inputs) as { task: string; alarmId?: string };

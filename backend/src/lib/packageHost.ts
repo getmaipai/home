@@ -103,6 +103,9 @@ import { recordListContext, recordUndo, undoLatest, type UndoInverse } from "@/l
 import { handleAlarmChat, clockText, daysPhrase } from "@/lib/alarmChat";
 import { parseAlarmCall, parseListCall, parseReminderPayload, type AlarmCall, type ListCall } from "@/lib/alarmCalls";
 import { lastReminderIdFor, runReminderAction } from "@/lib/reminderActions";
+import { remindTarget } from "@/lib/remindFor";
+import { REMIND_FOR_PREFIX } from "@/lib/alarmCalls";
+import { checkReply } from "@/lib/filter/textGate";
 import type { BlockCapture } from "@/lib/packageBlocks";
 import { cachedFetch, CACHE_NOT_MODIFIED, packageCacheResponse } from "@/lib/packageCache";
 import { backoffSeconds, parseRetryAfter } from "@/lib/httpCachePolicy";
@@ -122,6 +125,7 @@ import { passFor, passForSurface } from "@/lib/filter/pass";
 import { createHash } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { scheduledJobs } from "@/db/schema";
+import { isAdultBand } from "@/lib/audience";
 import { db } from "@/db";
 import { timerStatusReply } from "@/lib/timerStatus";
 import { parseHTML } from "linkedom";
@@ -2535,6 +2539,35 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
     }
   }
 
+  // REMIND-OTHER: an adult's one-time reminder for another member. The policy node has already asked the sender.
+  function runRemindForOther(payload: { for: string; expression: string }): { task: string; when_text: string; action: string; undo_id?: string } {
+    requirePermission("reminders:write");
+    const band = runtime.band ?? speakerAgeBand(actor, new Date());
+    const say = (line: string) => {
+      if (runtime.capture) runtime.capture.alarm = { task: line, when_text: "", action: "remind_other" };
+      return { task: line, when_text: "", action: "remind_other" };
+    };
+    if (!isAdultBand(band) || !["owner", "admin", "adult"].includes(actor.role)) return say("Only an adult can set a reminder for someone else.");
+    const target = remindTarget(actor, payload.for);
+    if (target.kind === "unknown") return say(`I don't know anyone called ${target.name} in this household. Say their name as it shows in Home.`);
+    if (target.kind === "ambiguous") return say(`More than one person here is called ${target.name}. Say their full name.`);
+    if (target.kind === "self") return say("That reminder is for you. Ask again without a name.");
+    const name = target.person.displayName;
+    if (parseRepeatingReminder(payload.expression)) return say("I can't repeat a reminder for someone else yet. Ask for one time.");
+    const parsed = parseReminder(payload.expression);
+    // The recipient's own content floor applies to words another person puts in front of them.
+    const checked = checkReply(target.person, speakerAgeBand(target.person, new Date()), { text: parsed.task });
+    if (checked.effective.action === "refuse") return say(`I can't send that reminder to ${name}.`);
+    const made = scheduleCoreJob(target.person, "reminders.fire", parsed.when, { task: parsed.task, from: actor.id });
+    if (!made.ok) mapWriteFailure(made.status, made.error);
+    if (!db.select().from(scheduledJobs).where(eq(scheduledJobs.id, made.value.id)).get()) throw new HostError("invalid_input", "The reminder could not be saved. Please try again.");
+    recordToolAudit({ personId: actor.id, tool: manifest.id, action: "create_reminder", decision: "do", band });
+    const receipt = recordUndo({ personId: actor.id, turnId: turn?.id, tool: manifest.id, action: "remind", inverse: { kind: "cancel_sent_reminder", id: made.value.id } });
+    const line = `I'll remind ${name}: ${parsed.task} (${parsed.when_text}).`;
+    if (runtime.capture) runtime.capture.alarm = { task: line, when_text: parsed.when_text, action: "remind_other", undo_id: receipt.id };
+    return { task: line, when_text: parsed.when_text, action: "remind_other", undo_id: receipt.id };
+  }
+
   // capability_missing is the closest fit errors.json has ("A required
   // capability... is not present on this node"), used here for "the
   // real host hasn't wired this RPC at all yet" too, which is a
@@ -3046,6 +3079,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
         undo_id?: string;
       } {
         if (manifest.id === "remind") {
+          if (text.startsWith(REMIND_FOR_PREFIX)) return runRemindForOther(JSON.parse(text.slice(REMIND_FOR_PREFIX.length)) as { for: string; expression: string });
           const listCall = parseRemindListCall(text);
           if (listCall) return runRemindListCall(listCall);
           const structuredList = parseListCall(text);

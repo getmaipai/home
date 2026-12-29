@@ -8,6 +8,7 @@
         "minLength": 1,
         "description": "For a reminder: what to remember and when, in the person's words. For a list action: the item text or new name when no other field fits."
       },
+      "for": { "type": "string", "maxLength": 80, "description": "Only when a new reminder is for another household member: that person's name." },
       "action": {
         "type": "string",
         "enum": [

@@ -1109,7 +1109,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   if (answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer" &&
       (typedYes || (askAnswer && "approved" in askAnswer && askAnswer.approved)) && preConfirmed && !askAnswer?.edit &&
       isAdultBand(band) && !speakerIsAnonymous(speaker) && surface === "chat" && !temporary && opts.ephemeral !== true &&
-      !answeredCard.consequential && !answeredCard.tapOnly) {
+      !answeredCard.consequential && !answeredCard.tapOnly && !answeredCard.args.for) {
     const tool = answeredCard.packageId;
     const action = typeof answeredCard.args.action === "string" && answeredCard.args.action.length > 0 ? answeredCard.args.action : tool;
     if (!mandatoryConfirm(action, tool)) {

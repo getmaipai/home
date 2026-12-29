@@ -19,6 +19,8 @@ import {
   listCallText,
   neutralizeReservedPrefix,
   reminderPayloadText,
+  isRemindForOther,
+  REMIND_FOR_PREFIX,
 } from "@/lib/alarmCalls";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -573,7 +575,10 @@ export const WEATHER_NO_PLACE_NOTE = "I don't know where you are yet, so I can't
  * ("list:add_items:milk"). ASSIST-REMIND-01: so do its reminder cancel and list phrases ("reminder:cancel:..."). A plain
  * reminder carries none, so its op text is unchanged. */
 function remindInputs(inputs: Record<string, unknown>): Record<string, unknown> {
-  const { action, list: _list, items: _items, ...rest } = inputs;
+  const { action, list: _list, items: _items, for: _for, ...rest } = inputs;
+  if (isRemindForOther(inputs)) {
+    return { ...rest, action: REMIND_FOR_PREFIX, expression: JSON.stringify({ for: String(inputs.for), expression: String(inputs.expression ?? "") }) };
+  }
   if ((action === "add_items" || action === "show_list") && isShoppingPatternCall(inputs)) {
     return { ...rest, action: `list:${action}:` };
   }

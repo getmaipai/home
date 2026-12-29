@@ -12,7 +12,7 @@ import { recordOf, type TaskRow } from "@/lib/schedules/store";
 
 export type RepeatRule = { time: string; days: number[]; zone: string };
 /** `nag` is set on a reminder that is coming back until done: how many times are left. */
-type ReminderInputs = { task?: string; taskId?: string; nag?: { left: number } };
+type ReminderInputs = { task?: string; taskId?: string; nag?: { left: number }; from?: string };
 
 export const reminderInputsOf = (job: Pick<JobRow, "inputs">): ReminderInputs => {
   try { return JSON.parse(job.inputs) as ReminderInputs; } catch { return {}; }

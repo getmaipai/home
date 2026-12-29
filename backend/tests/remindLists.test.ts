@@ -150,7 +150,7 @@ describe("remind owns the shopping list closed patterns", () => {
     expect(loaded.value.args).toEqual({
       type: "object",
       required: ["expression"],
-      properties: { expression: { type: "string", minLength: 1 } },
+      properties: { expression: { type: "string", minLength: 1 }, for: { type: "string", maxLength: 80, description: "Only when a new reminder is for another household member: that person's name." } },
     });
   });
 

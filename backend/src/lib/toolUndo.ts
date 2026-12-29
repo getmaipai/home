@@ -1,7 +1,8 @@
 import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { db } from "@/db";
-import { toolUndo, scheduledJobs, lists, notes, noteChunks, noteLinks, noteProposals } from "@/db/schema";
+import { toolUndo, scheduledJobs, lists, notes, noteChunks, noteLinks, noteProposals, people } from "@/db/schema";
+import { reminderInputsOf } from "@/lib/repeatReminders";
 import { newToolUndoId } from "@/lib/id";
 import { cancelJob } from "@/lib/scheduler";
 import {
@@ -21,6 +22,8 @@ import { isVaultReadOnly, READ_ONLY_MESSAGE, vaultPath, vaultRoot, type VaultSco
 
 export type UndoInverse =
   | { kind: "cancel_reminder"; id: string }
+  // REMIND-OTHER: takes back a reminder sent to someone else; the job is theirs, so only its own sender may.
+  | { kind: "cancel_sent_reminder"; id: string }
   | { kind: "remove_item"; listId: string; itemId: string }
   | { kind: "restore_list"; listId: string }
   | { kind: "remove_list"; listId: string }
@@ -173,6 +176,7 @@ function applyInverse(actor: PersonRow, inverse: UndoInverse, now: Date, runServ
     })();
   }
   if (inverse.kind === "cancel_reminder") return cancelJob(actor, inverse.id).ok;
+  if (inverse.kind === "cancel_sent_reminder") return cancelSentReminder(actor, inverse.id);
   if (inverse.kind === "restore_reminder") return restoreReminder(actor, inverse.id);
   if (inverse.kind === "reschedule_reminder") return rescheduleReminder(actor, inverse.id, inverse.nextRunAt, inverse.task);
   if (inverse.kind === "remove_item") return removeItem(actor, inverse.listId, inverse.itemId).ok;
@@ -313,4 +317,11 @@ export function undoLatest(actor: PersonRow, now = new Date()): { done: boolean;
   if (!row) return { done: false, reply: "There is nothing to undo." };
   const result = runUndo(actor, row.id, now);
   return result.ok ? { done: true, reply: "Undone." } : { done: false, reply: "I couldn't undo that." };
+}
+
+function cancelSentReminder(actor: PersonRow, jobId: string): boolean {
+  const job = db.select().from(scheduledJobs).where(eq(scheduledJobs.id, jobId)).get();
+  if (!job || !job.personId || reminderInputsOf(job).from !== actor.id) return false;
+  const recipient = db.select().from(people).where(eq(people.id, job.personId)).get();
+  return !!recipient && cancelJob(recipient, jobId).ok;
 }

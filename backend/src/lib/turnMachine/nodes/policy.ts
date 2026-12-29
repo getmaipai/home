@@ -47,7 +47,8 @@ import { isDenied, parkAsk } from "@/lib/accounts/denyMemo";
 import { LIST_ACTIONS } from "@/lib/listActions";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { mandatoryConfirm } from "@/lib/mandatoryConfirm";
-import { isAlarmActionCall } from "@/lib/alarmCalls";
+import { isAlarmActionCall, isRemindForOther } from "@/lib/alarmCalls";
+import { remindTarget } from "@/lib/remindFor";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
@@ -1233,7 +1234,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         }
         // STEER-09: a stored "always allow" is not honored for a mandatory-confirm action; read at call time, the stored row stays.
         if (written === "ask" || (written === "allow" && mandatoryConfirm(action, brakeTool))) mode = "ask";
-        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, plainRules, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
+        // REMIND-OTHER: a reminder for another member always asks the sender, whatever a stored "always allow" says.
+        const other = call.tool === "remind" && isRemindForOther(args) && isAdultBand(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId)) ? remindTarget(state.actor, args.for) : undefined;
+        const sendTo = other?.kind === "other" ? other.person.displayName : undefined;
+        if (sendTo) mode = "ask";
+        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, plainRules: sendTo ? plainRules.filter((rule) => rule.decision !== "allow") : plainRules, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
         const auditBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
         recordToolAudit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
         if (brake.reason === "parent_required") {
@@ -1247,7 +1252,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
           continue;
         }
         if (brake.decision === "ask") {
-          const prompt = action === "delete_list" || action === "clear_list"
+          const prompt = sendTo ? `Set a reminder for ${sendTo}?` : action === "delete_list" || action === "clear_list"
             ? `Delete this list and its ${itemCount ?? 0} items?`
             : action === "delete_reminder" || action === "cancel_reminder"
             ? "Delete this reminder?"

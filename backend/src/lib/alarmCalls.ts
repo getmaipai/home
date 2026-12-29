@@ -39,11 +39,20 @@ export function alarmFoldFor(tool: string, action: unknown): string | null {
   return folds && Object.hasOwn(folds, action) ? folds[action]! : null;
 }
 
+/** The private prefix of a reminder for another household member (the `for` argument), followed by JSON. */
+export const REMIND_FOR_PREFIX = "reminder:for:";
+
+/** A new reminder with a `for` name on it. Any other action ignores `for`. */
+export function isRemindForOther(args: Record<string, unknown> | undefined): boolean {
+  const action = args?.action;
+  return typeof args?.for === "string" && args.for.trim().length > 0 && (action === undefined || action === "" || action === "create_reminder");
+}
+
 /** Whether this call is an alarm action on `timer`, a reminder action on `remind`, or one of the list actions on `remind`.
  * Such a call is refused for an unidentified speaker, because these engines answer for the signed-in person. */
 export function isAlarmActionCall(tool: string, args: Record<string, unknown> | undefined): boolean {
   if (alarmFoldFor(tool, args?.action) !== null) return true;
-  return tool === "remind" && isListAction(args?.action);
+  return tool === "remind" && (isListAction(args?.action) || isRemindForOther(args));
 }
 
 const LIST_ACTION_NAMES: ReadonlySet<string> = new Set(LIST_ACTIONS);

@@ -15,6 +15,7 @@ import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { isAdultBand } from "@/lib/audience";
+import { isRemindForOther } from "@/lib/alarmCalls";
 
 export type GrantKind = "send_reply_to_known_contact" | "add_calendar_event" | "set_reminder" | "house_scene";
 export interface GrantKindInfo { kind: GrantKind; label: string; tool: string; undoable: boolean }
@@ -120,7 +121,7 @@ export function grantKindFor(tool: string, args: Record<string, unknown>): Grant
     const scenes = targets.length > 0 && targets.every((item) => typeof item === "object" && item !== null && (item as { kind?: unknown }).kind === "scene");
     return scenes && (action === "turn_on" || action === "activate") ? "house_scene" : null;
   }
-  if (tool === "remind") return action === "" || action === "set_reminder" ? "set_reminder" : null;
+  if (tool === "remind") return !isRemindForOther(args) && (action === "" || action === "set_reminder") ? "set_reminder" : null;
   return null;
 }
 
