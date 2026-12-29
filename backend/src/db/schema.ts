@@ -3773,6 +3773,8 @@ export const trackers = sqliteTable("trackers", {
   ownerPersonId: text("owner_person_id").notNull().references(() => people.id),
   title: text("title").notNull(),
   columns: text("columns").notNull(),
+  // CHORES-01: how often the check boxes start again. Null never. Nothing is reset: a box reads as ticked only for a tick in this period.
+  repeat: text("repeat", { enum: ["daily", "weekly"] }),
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
   createdAt: text("created_at").notNull(),

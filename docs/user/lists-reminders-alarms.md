@@ -44,6 +44,10 @@ Turn on **Checked-off items** in **Settings** to hear when someone else checks s
 
 After you set a reminder, the chat shows **Reminder set for** and the time. Tap **Undo** within 10 minutes if it is wrong.
 
+## Chores
+
+Open **Trackers** and choose **Chore chart**. Each row is a chore, who does it (or **Anyone**) and a **Done** box. The boxes start again every Monday; you can change that to every day or never at the bottom of the chart. Earlier ticks stay in the history. Children see their own chores and the ones for anyone.
+
 ## Alarms and timers
 
 - Say "Set an alarm for 7."

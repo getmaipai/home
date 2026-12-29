@@ -3243,7 +3243,7 @@ msgid "Add robot"
 msgstr "Add robot"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:67
+#: src/apps/trackers/TrackerPage.tsx:76
 msgid "Add row"
 msgstr "Add row"
 
@@ -4012,7 +4012,7 @@ msgid "All time"
 msgstr "All time"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:57
+#: src/apps/trackers/TrackerPage.tsx:66
 msgid "All trackers"
 msgstr "All trackers"
 
@@ -4605,6 +4605,11 @@ msgstr "ANTHROPIC_BASE_URL={codingHome}/code/v1 ANTHROPIC_API_KEY=maipai_key_...
 #: src/apps/settings/VoiceLibraryBrowser.tsx:199
 msgid "Any"
 msgstr "Any"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerCells.tsx:40
+msgid "Anyone"
+msgstr "Anyone"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1021
@@ -7238,6 +7243,11 @@ msgstr "Check again"
 #: src/apps/trackers/TrackerList.tsx:17
 msgid "Check box"
 msgstr "Check box"
+
+#. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:31
+msgid "Check boxes start again"
+msgstr "Check boxes start again"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:268
@@ -10621,7 +10631,7 @@ msgid "Could not open this session. Try again."
 msgstr "Could not open this session. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:76
+#: src/apps/trackers/TrackerPage.tsx:85
 msgid "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
 msgstr "Could not open this tracker. It may have been deleted. Go back to your trackers and try again."
 
@@ -12252,7 +12262,7 @@ msgid "Delete this task?"
 msgstr "Delete this task?"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:30
+#: src/apps/trackers/TrackerPage.tsx:39
 msgid "Delete this tracker and all its rows?"
 msgstr "Delete this tracker and all its rows?"
 
@@ -12262,7 +12272,7 @@ msgid "Delete timer"
 msgstr "Delete timer"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:31
+#: src/apps/trackers/TrackerPage.tsx:40
 msgid "Delete tracker"
 msgstr "Delete tracker"
 
@@ -13896,6 +13906,7 @@ msgstr "Every child protection applies, whichever companion is chosen."
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:11
 #: src/apps/reminders/TaskSchedulesView.tsx:23
+#: src/apps/trackers/TrackerPage.tsx:34
 msgid "Every day"
 msgstr "Every day"
 
@@ -13955,9 +13966,14 @@ msgid "Every voice Home can speak with. Home's default voice is used by anyone, 
 msgstr "Every voice Home can speak with. Home's default voice is used by anyone, and any robot, with no voice of their own."
 
 #. js-lingui-explicit-id
+#: src/apps/trackers/TrackerPage.tsx:35
+msgid "Every week"
+msgstr "Every week"
+
+#. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:45
 #: src/apps/settings/AiLevelAccess.tsx:23
-#: src/apps/trackers/TrackerPage.tsx:63
+#: src/apps/trackers/TrackerPage.tsx:72
 #: src/shell/pages/CompanionAudienceDialog.tsx:53
 msgid "Everyone"
 msgstr "Everyone"
@@ -14219,7 +14235,7 @@ msgid "Export chat as text"
 msgstr "Export chat as text"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:66
+#: src/apps/trackers/TrackerPage.tsx:75
 msgid "Export CSV"
 msgstr "Export CSV"
 
@@ -17790,7 +17806,7 @@ msgstr "Household"
 #: src/apps/settings/SafetyChangesSection.tsx:64
 #: src/apps/settings/UsersSection.tsx:190
 #: src/apps/trackers/TrackerList.tsx:87
-#: src/apps/trackers/TrackerPage.tsx:61
+#: src/apps/trackers/TrackerPage.tsx:70
 msgid "Household"
 msgstr "Household"
 
@@ -19555,7 +19571,7 @@ msgstr "Keep installing"
 #: src/apps/settings/HouseholdRobotsSection.tsx:256
 #: src/apps/settings/PlacesSection.tsx:126
 #: src/apps/settings/PlacesSection.tsx:143
-#: src/apps/trackers/TrackerPage.tsx:30
+#: src/apps/trackers/TrackerPage.tsx:39
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
@@ -24736,6 +24752,7 @@ msgstr "never"
 #: src/apps/settings/CodingSettings.tsx:34
 #: src/apps/settings/CodingSettings.tsx:143
 #: src/apps/settings/WithoutAsking.tsx:39
+#: src/apps/trackers/TrackerPage.tsx:33
 #: src/shell/pages/status/StatusBoard.tsx:113
 #: src/shell/pages/status/StatusBoard.tsx:113
 msgid "Never"
@@ -27639,7 +27656,7 @@ msgstr "Only if an adult sets it up on purpose, for a specific app or device you
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:51
 #: src/apps/trackers/TrackerList.tsx:87
-#: src/apps/trackers/TrackerPage.tsx:61
+#: src/apps/trackers/TrackerPage.tsx:70
 msgid "Only me"
 msgstr "Only me"
 
@@ -32009,7 +32026,7 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/apps/trackers/TrackerList.tsx:91
-#: src/apps/trackers/TrackerPage.tsx:76
+#: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/GlobalMiniPlayer.tsx:167
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
@@ -32579,7 +32596,7 @@ msgid "area.Routines"
 msgstr "Routines"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:49
+#: src/apps/trackers/TrackerPage.tsx:58
 msgid "Row deleted."
 msgstr "Row deleted."
 
@@ -32946,7 +32963,7 @@ msgstr "Save goal"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:154
-#: src/apps/trackers/TrackerPage.tsx:28
+#: src/apps/trackers/TrackerPage.tsx:29
 #: src/shell/pages/FilesPage.tsx:492
 msgid "Save name"
 msgstr "Save name"
@@ -34795,7 +34812,7 @@ msgid "setting.ease.reading_level.option.plain"
 msgstr "Shorter sentences and everyday words."
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:62
+#: src/apps/trackers/TrackerPage.tsx:71
 #: src/shell/pages/CompanionsPage.tsx:275
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
 #: src/shell/pages/MusicLibrary.tsx:222
@@ -38408,7 +38425,7 @@ msgstr "That did not send. Try again."
 #: src/apps/settings/VoiceManagerSection.tsx:102
 #: src/apps/settings/VoiceManagerSection.tsx:103
 #: src/apps/trackers/TrackerList.tsx:91
-#: src/apps/trackers/TrackerPage.tsx:76
+#: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/AmbientCompanionPane.tsx:205
 #: src/shell/AmbientCompanionPane.tsx:308
 #: src/shell/AmbientCompanionPane.tsx:402
@@ -41662,18 +41679,18 @@ msgid "Trace"
 msgstr "Trace"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:58
+#: src/apps/trackers/TrackerPage.tsx:67
 msgid "Tracker"
 msgstr "Tracker"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:22
+#: src/apps/trackers/TrackerPage.tsx:23
 msgid "Tracker deleted."
 msgstr "Tracker deleted."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerList.tsx:47
-#: src/apps/trackers/TrackerPage.tsx:25
+#: src/apps/trackers/TrackerPage.tsx:26
 msgid "Tracker name"
 msgstr "Tracker name"
 
@@ -42436,7 +42453,7 @@ msgstr "Understood the request"
 #: src/apps/reminders/TaskGrants.tsx:89
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
-#: src/apps/trackers/TrackerPage.tsx:49
+#: src/apps/trackers/TrackerPage.tsx:58
 #: src/lib/draft/DraftControls.tsx:24
 #: src/shell/library/TranscriptPanel.tsx:428
 #: src/shell/MediaPlayerRegistration.tsx:97
@@ -45677,7 +45694,7 @@ msgid "Yes, cancel install"
 msgstr "Yes, cancel install"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:30
+#: src/apps/trackers/TrackerPage.tsx:39
 msgid "Yes, delete it"
 msgstr "Yes, delete it"
 
@@ -45805,7 +45822,7 @@ msgid "You asked: {asked}. Made from: {made}"
 msgstr "You asked: {asked}. Made from: {made}"
 
 #. js-lingui-explicit-id
-#: src/apps/trackers/TrackerPage.tsx:71
+#: src/apps/trackers/TrackerPage.tsx:80
 msgid "You can look at this tracker and check things off."
 msgstr "You can look at this tracker and check things off."
 

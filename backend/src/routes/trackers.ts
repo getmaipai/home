@@ -17,7 +17,7 @@ const Cells = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]
 const CellsInput = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).describe(`Column id (or column name) to value; null clears a cell. Text is up to ${TRACKER_CELL_MAX} characters.`);
 const Scope = z.enum(["household", "person"]).describe("household: everyone reads it. person: only you.");
 const TrackerView = z.object({
-  id: z.string(), scope: Scope, owner_person_id: z.string(), title: z.string(), columns: z.array(Column), row_count: z.number().int(),
+  id: z.string(), scope: Scope, owner_person_id: z.string(), title: z.string(), columns: z.array(Column), row_count: z.number().int(), repeat: z.enum(["daily", "weekly"]).nullable().describe("How often the check boxes start again; null never."),
   can_edit: z.boolean().describe("You may change this tracker's columns and text. False for a child or guest."),
   can_check: z.boolean().describe("You may tick its check cells."),
   provenance: z.string(), created_at: z.string(), updated_at: z.string(),
@@ -66,7 +66,7 @@ trackersRoutes.openapi(getRoute, (c) => respond(c, getTracker(c.get("person"), c
 
 const patchRoute = createRoute({
   method: "patch", path: "/{id}", tags: ["Trackers"], summary: "Rename a tracker or change its columns", middleware: [requireAuth] as const,
-  request: { params: Params, body: body(z.object({ title: z.string().optional(), columns: z.array(ColumnInput).max(TRACKER_COLUMNS_MAX).optional().describe("The whole column list in order. A column left out is dropped with its cells; a column's kind cannot change.") })) },
+  request: { params: Params, body: body(z.object({ title: z.string().optional(), repeat: z.enum(["daily", "weekly"]).nullable().optional().describe("Start the check boxes again every day or every week (Monday)."), columns: z.array(ColumnInput).max(TRACKER_COLUMNS_MAX).optional().describe("The whole column list in order. A column left out is dropped with its cells; a column's kind cannot change.") })) },
   responses: { 200: { content: { "application/json": { schema: TrackerView } }, description: "The tracker after the change." }, ...errorResponses({ ...refusals }) },
 });
 trackersRoutes.openapi(patchRoute, (c) => respond(c, updateTracker(c.get("person"), c.req.valid("param").id, c.req.valid("json"))));

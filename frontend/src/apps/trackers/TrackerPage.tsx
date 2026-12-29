@@ -14,7 +14,8 @@ import { TrackerTable } from "./TrackerTable";
 import type { CellValue } from "./TrackerCells";
 
 /** The tracker's name and a delete with one more look first. Only for someone who may edit it. */
-function TrackerSettings({ id, title, onDone }: { id: string; title: string; onDone: () => void }) {
+function TrackerSettings({ id, title, repeat, onDone }: { id: string; title: string; repeat: "daily" | "weekly" | null; onDone: () => void }) {
+  const again = useHubMutation({ verb: "change when the boxes start again", mutationFn: (next: "daily" | "weekly" | null) => api.setTrackerRepeat(id, next), onSuccess: onDone });
   const navigate = useNavigate();
   const [name, setName] = useState(title);
   const [sure, setSure] = useState(false);
@@ -26,6 +27,14 @@ function TrackerSettings({ id, title, onDone }: { id: string; title: string; onD
       <Input id="tracker-name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
     </div>
     <Button variant="outline" disabled={rename.busy || !name.trim() || name.trim() === title} onClick={() => void rename.run(name.trim())}>{i18n._({ id: "Save name", message: "Save name" })}</Button>
+    <div className="flex flex-col gap-1">
+      <label htmlFor="tracker-repeat" className="text-supporting text-muted-foreground">{i18n._({ id: "Check boxes start again", message: "Check boxes start again" })}</label>
+      <select id="tracker-repeat" value={repeat ?? ""} disabled={again.busy} className="h-12 rounded-md border border-input bg-transparent px-2 text-body" onChange={(event) => void again.run(event.currentTarget.value === "daily" ? "daily" : event.currentTarget.value === "weekly" ? "weekly" : null)}>
+        <option value="">{i18n._({ id: "Never", message: "Never" })}</option>
+        <option value="daily">{i18n._({ id: "Every day", message: "Every day" })}</option>
+        <option value="weekly">{i18n._({ id: "Every week", message: "Every week" })}</option>
+      </select>
+    </div>
     {sure
       ? <><span>{i18n._({ id: "Delete this tracker and all its rows?", message: "Delete this tracker and all its rows?" })}</span><Button disabled={remove.busy} onClick={() => void remove.run()}>{i18n._({ id: "Yes, delete it", message: "Yes, delete it" })}</Button><Button variant="outline" onClick={() => setSure(false)}>{i18n._({ id: "Keep it", message: "Keep it" })}</Button></>
       : <Button variant="outline" onClick={() => setSure(true)}>{i18n._({ id: "Delete tracker", message: "Delete tracker" })}</Button>}
@@ -72,7 +81,7 @@ export function TrackerPage({ id }: { id: string }) {
       <TickStampsContext.Provider value={latestTicks(ticks.data)}>
         <TrackerTable tracker={tracker} people={people} who={who} busy={remove.busy} onSave={(rowId, columnId, value) => void save.run({ rowId, columnId, value })} onDelete={(rowId) => void remove.run(rowId)} />
       </TickStampsContext.Provider>
-      {tracker.can_edit ? <TrackerSettings key={tracker.title} id={id} title={tracker.title} onDone={refresh} /> : null}
+      {tracker.can_edit ? <TrackerSettings key={tracker.title} id={id} title={tracker.title} repeat={tracker.repeat ?? null} onDone={refresh} /> : null}
     </> : detail.isLoading ? null : <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not open this tracker. It may have been deleted. Go back to your trackers and try again.", message: "Could not open this tracker. It may have been deleted. Go back to your trackers and try again." })} action={{ label: i18n._({ id: "Retry", message: "Retry" }), onSelect: () => void detail.refetch() }} />}
   </section>;
 }

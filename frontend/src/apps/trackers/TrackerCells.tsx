@@ -37,6 +37,7 @@ export function TrackerCell({ column, row, label, canEdit, canCheck, people, onS
       onChange={(event) => onSave(row.id, column.id, event.currentTarget.value === "" ? null : event.currentTarget.value)}
     >
       <option value="">{i18n._({ id: "Nobody", message: "Nobody" })}</option>
+      <option value="anyone">{i18n._({ id: "Anyone", message: "Anyone" })}</option>
       {people.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}
     </select>;
   }
