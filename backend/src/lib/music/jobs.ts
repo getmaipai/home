@@ -288,7 +288,7 @@ export function plainSoundFailure(code: string): string {
   const prefix = "I couldn't make that sound.";
   switch (code) {
     case "not_installed": return `${prefix} The sound effects model is not installed. An admin can add it in Settings, AI and media, AI and models.`;
-    case "licence_required": return `${prefix} An admin needs to accept the sound effects model's licence in Settings, AI and media, AI and models first.`;
+    case "licence_required": return `${prefix} An admin needs to accept the sound effects model's license in Settings, AI and media, AI and models first.`;
     case "silent": return `${prefix} The model made silence. Try describing the sound differently.`;
     case "bad_range": case "too_long": return `${prefix} Ask for a length from 1 to 47 seconds and a shorter description.`;
     case "queue_full": return `${prefix} Other sounds are waiting. Try again when one finishes.`;

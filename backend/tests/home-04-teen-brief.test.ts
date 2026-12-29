@@ -166,7 +166,7 @@ test("audit: everything the teen brief's own files reach is allow-listed, transi
   const root = join(SRC, "lib", "teenBriefChecks.ts");
   const out = scanReachable(root, resolveIn(SRC), (spec) => spec in BOUNDARIES);
   expect(out.forbidden).toEqual([]);
-  expect(out.reached.map((f) => f.replace(SRC + "/", "")).sort()).toEqual(["lib/teenBrief.ts", "lib/teenBriefChecks.ts", "lib/teenBriefSources.ts"]);
+  expect(out.reached.map((f) => f.replace(SRC + "/", "")).sort()).toEqual(["lib/proactivePause.ts", "lib/teenBrief.ts", "lib/teenBriefChecks.ts", "lib/teenBriefSources.ts", "lib/unpromptedDial.ts", "settings/unpromptedKeyNames.ts"]); // the pause switch is read here; both files are walked like the rest
   // The four providers' direct imports name no mail, memory, account, conversation or calendar module, except activity's errand list (its rows are dropped by the reader).
   for (const provider of ["alarmChat", "reminderActions", "sceneWeather", "activity"]) {
     const text = readFileSync(join(SRC, "lib", `${provider}.ts`), "utf8");

@@ -3091,9 +3091,9 @@ describe("FAST-04: literal patterns before the embed, a stream that starts befor
         const value = events[events.length - 1]!.value as { source: string; plugin_id?: string; routing?: { tier: string }; reply: { text: string; speech?: string } };
         expect(value.source).toBe("plugin");
         expect(value.plugin_id).toBe("remember");
-        // The one path phrases the confirmation with the model (rule 1), so the
-        // reply is the scripted phrasing, not the package's fixed variants.
-        expect(value.reply.text).toBe("Got it, Friday is pizza night.");
+        // A write is confirmed by the sentence the tool wrote from its receipt, never the model's own account of it
+        // (lib/turnMachine/writeConfirm.ts), so the scripted phrasing is replaced.
+        expect(REMEMBER_CONFIRM_VARIANTS).toContain(value.reply.text);
         expect(value.routing?.tier).toBe("tool");
         expect(turnActiveWithin(0)).toBe(false); // the lease released exactly once, on the stream's own exhaustion
       },

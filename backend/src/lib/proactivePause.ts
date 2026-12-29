@@ -1,6 +1,6 @@
 // Pause all: the one reader of a person's pause switch, and of the unprompted dial with the pause applied (a paused person reads as "off").
 import { getSettingValueForPerson } from "@/lib/settings";
-import { PROACTIVE_PAUSED_KEY, UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeys";
+import { PROACTIVE_PAUSED_KEY, UNPROMPTED_DIAL_KEY } from "@/settings/unpromptedKeyNames";
 import type { UnpromptedLevel } from "@/lib/unpromptedDial";
 
 export function proactivePaused(personId: string): boolean {

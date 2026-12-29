@@ -8,19 +8,18 @@ import { activeTurnCount } from "@/lib/turnActivity";
 import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 import { getDeviceById } from "@/lib/devices";
 import { ACCEPT_SCORE, rankPlaces } from "@/lib/placeMatch";
-import { noteFinishedSurvey } from "@/lib/placeRoom";
+import { noteFinishedSurvey, roomNamedListeners } from "@/lib/placeRoom";
 import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings, type ReadThing } from "@/lib/placeLookup";
 import type { ThingClass } from "@/lib/placeMatch";
-import { canonicalPlaceLabel, fixedFirstLabels } from "@/lib/placeLabels";
+import { canonicalPlaceLabel, nameFor } from "@/lib/placeLabels";
+export { nameFor };
+import { PLACE_MODEL_ID, PLACE_MODEL_SHA256 } from "@/lib/placeModel";
+export { PLACE_MODEL_ID, PLACE_MODEL_SHA256 };
 import { setRobotBearingOffset } from "@/lib/findAim";
 import { recognize } from "@/lib/perception/recognize";
 import type { Geometry } from "@/lib/findThing";
 import { directionOf } from "@/lib/findThing";
 import { DEFAULT_ROBOT_GEOMETRY, geometryOf } from "@/lib/robotGeometry";
-
-/** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
-export const PLACE_MODEL_ID = "image-tool-dinov2-base";
-export const PLACE_MODEL_SHA256 = "320d1012a6fc65b101fc85ca30ee7a47b2e4f6a2e8bd78fb9d7036def0e30cb0";
 
 const MAX_FRAMES = 12;
 const SURVEY_TTL_MS = 10 * 60_000;
@@ -64,6 +63,7 @@ export function __resetSurveysForTests(): void {
 
 /** A person's room name resolves any waiting first-survey candidate immediately. */
 export function clearPlaceCandidate(deviceId: string): void { candidates.delete(deviceId); }
+roomNamedListeners.add(clearPlaceCandidate);
 
 let depsForTests: SurveyDeps | null = null;
 /** Test seam: a survey without a Stack. */
@@ -145,13 +145,6 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   open.set(key, entry);
   const recognized = entry.views.length >= RECOGNIZE_AFTER_FRAMES && matchSurvey({ views: entry.views, things: entry.things }).verdict === "known";
   return { ok: true, frames: entry.views.length, recognized };
-}
-
-/** The robot names the room from the things that make it its own. A person can rename it. */
-export function nameFor(things: SurveyThing[]): string {
-  const labels = fixedFirstLabels(things.filter((one) => one.class === "object").map((one) => one.label)).slice(0, 2);
-  if (labels.length === 0) return "A new room";
-  return `The room with the ${labels.join(" and the ")}`;
 }
 
 export type FinishOutcome =

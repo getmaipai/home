@@ -196,9 +196,11 @@ export function listChatFolders(actor: PersonRow, opts: ListOptions = {}): ChatF
     }
   }
   const needle = opts.q?.trim().toLowerCase() ?? "";
+  // A search of signs alone ("%") has no words to match loosely; without this every project would pass.
+  const needleWords = fuzzyWords(needle);
   const views = rows
     .filter((row) => (opts.archived ? row.archivedAt !== null : row.archivedAt === null))
-    .filter((row) => needle === "" || row.name.toLowerCase().includes(needle) || row.description.toLowerCase().includes(needle) || fuzzyWords(needle).every((word) => fuzzyWords(row.name).some((candidate) => fuzzyWordMatch(word, candidate))))
+    .filter((row) => needle === "" || row.name.toLowerCase().includes(needle) || row.description.toLowerCase().includes(needle) || needleWords.length > 0 && needleWords.every((word) => fuzzyWords(row.name).some((candidate) => fuzzyWordMatch(word, candidate))))
     .map((row) => ({ row, access: folderAccess(actor, row) }))
     .filter((e): e is { row: ChatFolderRow; access: FolderAccess } => e.access !== null)
     .map(({ row, access }) => toView(actor, row, access));

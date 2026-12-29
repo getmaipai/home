@@ -81,6 +81,7 @@ const TABLE: ReadonlyArray<readonly [string, string, number]> = [
   ["newTranscriptId", "transcript-", 10],
   ["newTranscriptRevisionId", "trev-", 10],
   ["newCaptionTrackId", "caption-", 10],
+  ["newCareCardId", "card-", 10],
   ["newIntegrationId", "integ-", 10],
   ["newScheduledTaskId", "sched-", 10],
   ["newErrandId", "errand-", 10],

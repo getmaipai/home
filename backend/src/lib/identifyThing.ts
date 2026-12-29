@@ -14,7 +14,7 @@ import type { PersonRow } from "@/types";
 import { askPictureBytes } from "@/lib/chatPictures";
 import { describeMark, matchMark, type AskPicture } from "@/lib/perception/logoMark";
 import { rememberedMarks } from "@/lib/perception/thingMemory";
-import { PLACE_MODEL_ID, PLACE_MODEL_SHA256 } from "@/lib/placeSurvey";
+import { PLACE_MODEL_ID, PLACE_MODEL_SHA256 } from "@/lib/placeModel";
 import { answerUpload } from "@/lib/perception/chatUpload";
 import { identifyLogo, teachLogo } from "@/lib/perception/logoMemory";
 import { forgetKnown, knowOnce } from "@/lib/perception/knowOnce";

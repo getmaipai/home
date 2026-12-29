@@ -17,7 +17,6 @@ import { requestBrowserAlertPermission } from "@/shell/BrowserAlerts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/dashboard/components/ui/dialog";
 import { FieldError } from "@maipai/ui/src/dashboard/components/ui/field";
-import { formatBytes } from "@maipai/ui/src/format";
 
 /** SHELL-05's own per-key control: the registry-selector-to-primitive
  * mapping docs/SETTINGS.md's generic renderer calls for, pointed at the
@@ -60,6 +59,9 @@ interface SettingFieldProps {
 
 export function SettingField({ setting, onChange: saveChange, onReset, disabled, selfPersonId, optionsFrom, error, onEdit }: SettingFieldProps) {
   const { def } = setting;
+  // A byte cap is stored in bytes and read and typed in GB (the registry's display_scale).
+  const displayScale = (def as typeof def & { display_scale?: number }).display_scale ?? 1;
+  const inDisplayUnits = (value: unknown) => typeof value === "number" && displayScale !== 1 ? String(value / displayScale) : String(value ?? "");
   const onChange = (value: unknown) => { onEdit?.(); return saveChange(value); };
   const errorId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -83,7 +85,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
   const [permissionMessage, setPermissionMessage] = useState<string | null>(null);
   const [companionsOffOpen, setCompanionsOffOpen] = useState(false);
   const [valueEditing, setValueEditing] = useState(false);
-  const [valueDraft, setValueDraft] = useState(String(resolved.value ?? ""));
+  const [valueDraft, setValueDraft] = useState(inDisplayUnits(resolved.value));
   const [valueSaving, setValueSaving] = useState(false);
 
   async function commitSecret() {
@@ -98,7 +100,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
   }
 
   useEffect(() => {
-    if (!valueEditing) setValueDraft(String(resolved.value ?? ""));
+    if (!valueEditing) setValueDraft(inDisplayUnits(resolved.value));
   }, [resolved.value, valueEditing]);
 
   async function commitValueDraft() {
@@ -109,7 +111,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
     if (def.selector === "number") {
       const n = Number(trimmed);
       if (trimmed === "" || Number.isNaN(n)) return;
-      value = n;
+      value = n * displayScale;
     }
     setValueSaving(true);
     const ok = await onChange(value);
@@ -223,19 +225,19 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
     );
   } else if (["number", "time", "text"].includes(def.selector)) {
     const timeNotSet = def.selector === "time" && resolved.value == null;
-    const currentValue = def.selector === "number" && typeof resolved.value === "number"
-      ? String(resolved.value)
-      : String(resolved.value ?? "");
+    const currentValue = displayScale === 1
+      ? String(resolved.value ?? "")
+      : resolved.value ? `${inDisplayUnits(resolved.value)} GB` : "";
     const closeValue = () => {
       if (valueSaving) return;
-      setValueDraft(String(resolved.value ?? ""));
+      setValueDraft(inDisplayUnits(resolved.value));
       setValueEditing(false);
     };
     const range = def.range as { min?: number; max?: number } | undefined;
     control = (
       <div className="flex items-center gap-3">
         <span className="min-w-0 max-w-64 truncate text-supporting text-muted-foreground">{timeNotSet ? i18n._({ id: "Not set", message: "Not set" }) : currentValue || i18n._({ id: "Not set", message: "Not set" })}</span>
-        <Button type="button" variant="outline" disabled={disabled} onClick={() => { setValueDraft(String(resolved.value ?? "")); setValueEditing(true); }}>
+        <Button type="button" variant="outline" disabled={disabled} onClick={() => { setValueDraft(inDisplayUnits(resolved.value)); setValueEditing(true); }}>
           {i18n._({ id: "Change", message: "Change" })}
         </Button>
         {def.selector === "time" && resolved.value == null && def.key.includes(".quiet_hours.") ? <>
@@ -246,7 +248,7 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
         <Dialog open={valueEditing} onOpenChange={(open) => { if (!open) closeValue(); }}>
           <DialogContent>
             <DialogHeader><DialogTitle>{settingLabel(def)}</DialogTitle></DialogHeader>
-            {def.selector === "number" ? <Input type="number" min={range?.min} max={range?.max} value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commitValueDraft(); } }} aria-label={settingLabel(def)} /> : null}
+            {def.selector === "number" ? <Input type="number" min={range?.min == null ? undefined : range.min / displayScale} max={range?.max == null ? undefined : range.max / displayScale} step={displayScale === 1 ? undefined : "any"} value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commitValueDraft(); } }} aria-label={settingLabel(def)} /> : null}
             {def.selector === "time" ? <Input type="time" value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commitValueDraft(); } }} aria-label={def.key} /> : null}
             {def.selector === "text" && def.key === "chat.talk_preferences" ? <>{<Textarea value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} maxLength={600} aria-label={settingLabel(def)} />}{def.help ? <ItemDescription clamp={false}>{def.help}</ItemDescription> : null}</> : null}
             {def.selector === "text" && def.key !== "chat.talk_preferences" ? <Input value={valueDraft} disabled={disabled || valueSaving} onChange={(e) => { setValueDraft(e.target.value); onEdit?.(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commitValueDraft(); } }} aria-label={settingLabel(def)} /> : null}
@@ -283,7 +285,6 @@ export function SettingField({ setting, onChange: saveChange, onReset, disabled,
     <div className="flex min-h-14 flex-col items-start gap-2 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
       <div className="flex min-w-0 flex-col gap-0.5">
         {def.key === "companions.allowed" ? <span className="flex min-h-12 items-center text-row">{settingLabel(def)}</span> : <span className="text-row">{def.key === "storage.household.cap_bytes" ? i18n._({ id: "Household storage cap", message: "Household storage cap" }) : settingLabel(def)}</span>}
-        {def.key === "storage.household.cap_bytes" && typeof resolved.value === "number" ? <ItemDescription clamp={false}>{formatBytes(resolved.value)}</ItemDescription> : null}
         {resolved.does && !["do", "ask"].includes(resolved.does) ? <ItemDescription clamp={false}>{settingDoes(def, resolved.does)}</ItemDescription> : null}
         {resolved.state && !["do", "ask"].includes(resolved.state) ? <ItemDescription clamp={false}>{settingState(resolved.state)}</ItemDescription> : null}
         {resolved.reason ? <ItemDescription clamp={false}>{settingReason(resolved.reason)}</ItemDescription> : null}

@@ -119,7 +119,7 @@ describe("turn cancellation generations", () => {
     expect(turns.find((turn) => turn.id === turnId)?.replyText).toBe(stored?.replyText);
   }, 10_000);
 
-  test("a cancel that lands after the reply finished generating still stores only the heard part, and the unheard part rides into the next turn once", async () => {
+  test("a cancel that lands after the reply finished generating still stores only the heard part, and the unheard part rides into the next two turns, then is gone", async () => {
     const { client } = await owner();
     const response = await client.post("/api/turn/stream", { text: "say a short answer", spoken: true });
     const events = await readNdjson(response);
@@ -133,7 +133,8 @@ describe("turn cancellation generations", () => {
     expect(stored!.replyText.length).toBeGreaterThan(0);
     expect(takeInterruptedReply(stored!.conversationId!, stored!.personId, "turn-next")).toContain(full.slice(heardChars).trim().slice(0, 10));
     expect(takeInterruptedReply(stored!.conversationId!, stored!.personId, "turn-next")).toContain(full.slice(heardChars).trim().slice(0, 10));
-    expect(takeInterruptedReply(stored!.conversationId!, stored!.personId, "turn-after")).toBeNull();
+    expect(takeInterruptedReply(stored!.conversationId!, stored!.personId, "turn-after")).toContain(full.slice(heardChars).trim().slice(0, 10));
+    expect(takeInterruptedReply(stored!.conversationId!, stored!.personId, "turn-third")).toBeNull();
   }, 10_000);
 
   test("a temporary chat's in-memory window is cut to the heard part too", async () => {
