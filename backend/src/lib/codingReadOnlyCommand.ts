@@ -21,7 +21,8 @@ function parts(command: string): { text: string; glob: boolean }[][] | null {
       if (ch === "|" && text[i + 1] === "|") return null;
       if (ch === "&") i++;
       push(); all.push([]);
-    } else if (";&<>()$`\\\n\r{}".includes(ch)) return null;
+    } else if (ch === "#" && word === null) return null; // a comment can hide a quote, and with it the lines after
+    else if (";&<>()$`\\\n\r{}".includes(ch)) return null;
     else { if ("*?[".includes(ch)) glob = true; word = (word ?? "") + ch; }
   }
   if (quote) return null;
@@ -33,7 +34,9 @@ const PLAIN = new Set(["ls", "cat", "head", "tail", "wc", "pwd", "grep", "stat",
 const FIND_FLAGS = new Set(["-name", "-iname", "-path", "-ipath", "-type", "-maxdepth", "-mindepth", "-newer", "-size", "-mtime", "-mmin", "-print", "-print0", "-empty", "-not", "-o", "-a", "-and", "-or", "-prune", "-regex", "-L", "-H", "-P"]);
 const GIT_READS = new Set(["status", "diff", "log", "show"]);
 const RG_RUNS = /^(--pre|--hostname-bin|--search-zip|-[A-Za-z]*z)/;
-const GIT_REACHES = /^(--output|--ext-diff|--textconv|--exec)/;
+const GIT_REACHES = ["--output", "--ext-diff", "--textconv", "--exec"];
+/** git takes any unambiguous start of a long option, so a shortened spelling reaches too. */
+const gitReaches = (arg: string): boolean => { const name = arg.split("=")[0]!; return name.length > 2 && name.startsWith("--") && GIT_REACHES.some((f) => f.startsWith(name) || name.startsWith(f)); };
 
 function readsOnly(words: { text: string; glob: boolean }[]): boolean {
   const [first, ...rest] = words.map((w) => w.text) as [string, ...string[]];
@@ -43,7 +46,7 @@ function readsOnly(words: { text: string; glob: boolean }[]): boolean {
   if (words.some((w) => w.glob)) return false;
   if (first === "rg") return !rest.some((a) => RG_RUNS.test(a));
   if (first === "find") return rest.every((a) => !a.startsWith("-") || /^-\d/.test(a) || FIND_FLAGS.has(a));
-  if (first === "git") return GIT_READS.has(rest[0] ?? "") && !rest.some((a) => GIT_REACHES.test(a));
+  if (first === "git") return GIT_READS.has(rest[0] ?? "") && !rest.some(gitReaches);
   return false;
 }
 

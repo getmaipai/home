@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { app } from "@/app";
 import { createSessionKey } from "@/lib/apiKeys";
 import { answerHostRequest, createTurnHost } from "@/lib/codingBridge";
+import { askRound, openAskRound } from "@/lib/codingApprovalWait";
 import { createPiAgent, MAX_APPROVAL_ASKS } from "@/lib/codingPi";
 import { createCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
@@ -141,4 +142,13 @@ describe("an older agent that can only block and run again", () => {
   test("a delete cannot be listed, so it is not whole", async () => {
     expect((await cardFor("bash", { command: "rm -rf build" }, { command: "rm -rf build" })).change).toEqual({ kind: "delete", complete: false });
   });
+});
+
+test("a reused call id with a different command is asked again", async () => {
+  const seen: string[] = [];
+  const close = openAskRound("reused-id", async (a) => { seen.push(a.command!); return { answer: seen.length === 1 ? "allow" : "deny" }; });
+  expect(await askRound("reused-id", { id: "call_0", tool: "bash", command: "bun add x" })).toEqual({ state: "answered", answer: "allow" });
+  expect(await askRound("reused-id", { id: "call_0", tool: "bash", command: "rm -rf data" })).toEqual({ state: "answered", answer: "deny" });
+  expect(seen).toEqual(["bun add x", "rm -rf data"]);
+  close();
 });
