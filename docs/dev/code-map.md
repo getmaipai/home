@@ -723,7 +723,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/agentRun/summary.ts` | SUMMARY_LEAD_LINE, summaryFromOutcomes |
 | `backend/src/lib/aiCopy.ts` | aiCopy |
 | `backend/src/lib/alarmActions.ts` | ALARM_ACTION_NAMES, resolveAlarm, runAlarmAction |
-| `backend/src/lib/alarmCalls.ts` | alarmFoldFor, isAlarmActionCall, isListAction, LIST_CALL_PREFIX, LIST_WORDS_MAX, LIST_ITEMS_MAX |
+| `backend/src/lib/alarmCalls.ts` | alarmFoldFor, REMIND_FOR_PREFIX, isRemindForOther, isAlarmActionCall, isListAction, LIST_CALL_PREFIX |
 | `backend/src/lib/alarmChat.ts` | daysPhrase, clockText, whenText, jobLabel, handleAlarmChat |
 | `backend/src/lib/alarms.ts` | syncAlarmJob, listAlarms, createAlarm, updateAlarm, skipNext, deleteAlarm |
 | `backend/src/lib/allowance.ts` | dailyMinutesAllowed |
@@ -1869,6 +1869,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/referenceSearch.ts` | searchReference |
 | `backend/src/lib/register.ts` | countWords, SHORT_QUESTION_WORDS, SHORT_QUESTION_MAX_WORDS, CUT_IN_MAX_WORDS, planFor, planLine |
 | `backend/src/lib/relationships.ts` | createRelationship, listRelationships, calledAdminForOwnSettings, updateRelationship, promoteToStated, findRelationship |
+| `backend/src/lib/remindFor.ts` | remindTarget |
 | `backend/src/lib/reminderActions.ts` | pendingReminders, resolveReminder, lastReminderIdFor, restoreReminder, rescheduleReminder, runReminderAction |
 | `backend/src/lib/reminderParsing.ts` | parseReminder, parseRepeatingReminder, parseQuickAddReminder, parseAlarmRequest, parseTimerDuration |
 | `backend/src/lib/remoteStackSettings.ts` | REMOTE_ENGINE_HOST_KEY, REMOTE_ALLOW_TAILNET_KEY, ENGINE_WHERE_KEY, REMOTE_ENGINE_ADDRESS_ERROR, REMOTE_ENGINE_TAILNET_ERROR, REMOTE_ENGINE_TAILNET_DISABLE_ERROR |
