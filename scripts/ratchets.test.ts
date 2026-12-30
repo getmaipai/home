@@ -39,6 +39,12 @@ describe("ratchets", () => {
       const r = run(f); expect(r.status).toBe(0); expect(r.stdout).toContain("routes=5 ");
     } finally { f.cleanup(); }
   });
+  test("a hand-raised baseline already committed on the base commit is still caught", () => {
+    const f = fixture(); try {
+      const b = JSON.parse(readFileSync(f.base, "utf8")); b.counts.routes = 9; writeFileSync(f.base, JSON.stringify(b)); commit(f, "raise by hand");
+      const r = cmd(f.root, ["bun", script, "--root", f.root, "--baseline", f.base, "--base", "HEAD", "--no-write"]); expect(r.status).toBe(1); expect(r.stderr).toContain("hand-raised");
+    } finally { f.cleanup(); }
+  });
   test("rise fails without a trailer, trailer updates baseline and history", () => {
     const f = fixture(); try {
       put(f.root, "backend/src/routes.ts", 'import { Hono } from "hono"; const app = new Hono(); app.get("/one", () => "ok"); app.post("/two", () => "ok");\n'); commit(f, "add route");

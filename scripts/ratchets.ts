@@ -181,9 +181,16 @@ function readBaseBaseline(root: string, base: string): Partial<Baseline> | undef
   try { return JSON.parse(raw) as Baseline; } catch { return; }
 }
 function getBase(root: string, explicit?: string): string | undefined {
-  if (explicit) return explicit;
-  if (process.env.LAND_DIFF_BASE) return process.env.LAND_DIFF_BASE;
-  for (const ref of ["refs/pipeline/main", "origin/main"]) { const b = git(root, ["merge-base", "HEAD", ref], true); if (b) return b; }
+  const named = explicit ?? process.env.LAND_DIFF_BASE;
+  let base = named;
+  if (!base) {
+    // Both mains may exist; the newer merge base keeps other people's commits out of the range.
+    for (const ref of ["refs/pipeline/main", "origin/main"]) {
+      const found = git(root, ["merge-base", "HEAD", ref], true);
+      if (found && (!base || git(root, ["merge-base", base, found], true) === base)) base = found;
+    }
+  }
+  return base;
 }
 function trailerReasons(root: string, base?: string): Map<string, string> {
   const out = new Map<string, string>(); if (!base) return out;
@@ -201,13 +208,19 @@ export async function run(args = process.argv.slice(2)): Promise<number> {
   if (!existsSync(o.baseline)) { console.error(`ratchets: baseline ${o.baseline} is missing. Run bash scripts/ratchets.sh --init and commit the baseline.`); return 1; }
   let baseline: Baseline;
   try { baseline = JSON.parse(readFileSync(o.baseline, "utf8")) as Baseline; } catch (e) { console.error(`ratchets: cannot read baseline ${o.baseline}: ${String(e)}`); return 1; }
-  const base = getBase(o.root, o.base), committed = base ? readBaseBaseline(o.root, base) : undefined, reasons = trailerReasons(o.root, base);
+  const base = getBase(o.root, o.base);
+  // Checking main itself after a landing, base is HEAD: also compare with the commit before, so a committed hand raise still shows.
+  const atHead = !!base && git(o.root, ["rev-parse", "--verify", "-q", `${base}^{commit}`], true) === git(o.root, ["rev-parse", "HEAD"], true);
+  const previous = atHead ? git(o.root, ["rev-parse", "--verify", "-q", "HEAD~1"], true) : "";
+  const committed = [base, previous].flatMap((ref) => (ref ? readBaseBaseline(o.root, ref)?.counts ?? [] : []));
+  const reasons = trailerReasons(o.root, previous || base);
   const next = { counts: { ...baseline.counts }, history: [...(baseline.history ?? [])] }; let failed = false, changed = false;
   for (const key of KEYS) {
     const old = baseline.counts?.[key];
     if (typeof old !== "number") { console.error(`ratchets: baseline has no numeric ${key}. Run bash scripts/ratchets.sh --init.`); failed = true; continue; }
     const current = counts[key];
-    if (committed?.counts && typeof committed.counts[key] === "number" && old > committed.counts[key] && !reasons.has(key)) { console.error(`ratchets: baseline for ${key} was hand-raised from ${committed.counts[key]} to ${old}; add Ratchet-raise: ${key} <reason> to the commit message.`); failed = true; }
+    const lowest = Math.min(...committed.map((c) => c[key]).filter((n) => typeof n === "number"));
+    if (old > lowest && !reasons.has(key)) { console.error(`ratchets: baseline for ${key} was hand-raised from ${lowest} to ${old}; add Ratchet-raise: ${key} <reason> to the commit message.`); failed = true; }
     if (current > old) {
       const reason = reasons.get(key);
       if (!reason) { console.error(`ratchets: ${key} rose from ${old} to ${current}. Remove what was added, or state why: add the line "Ratchet-raise: ${key} <reason>" to the commit message, then run bash scripts/ratchets.sh and commit scripts/ratchets-baseline.json.`); failed = true; }
