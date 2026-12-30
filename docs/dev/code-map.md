@@ -851,7 +851,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codeStream.ts` | gateStream |
 | `backend/src/lib/codeWire.ts` | WIRE_PATH, CodeRequestError, parseBody, personText, DEFAULT_OUTPUT_TOKENS, shapeRequest |
 | `backend/src/lib/codeWorkspaceConversations.ts` | ensureWorkspaceConversation, workspaceConversationForSession, mirrorSessionToConversation, mirrorConversationToSession, ensureWorkspaceConversationsFor, setAfterWorkspaceSessionSelectionForTest |
-| `backend/src/lib/coding/chatTool.ts` | CODE_TOOL_ID, CODE_ACTIONS, validCodeArgs, codeToolSpec, codeAllowed, codeAskPrompt |
+| `backend/src/lib/coding/chatTool.ts` | validCodeArgs, codeAllowed, codeAskPrompt, runCodeTool |
+| `backend/src/lib/coding/toolSpec.ts` | CODE_TOOL_ID, CODE_ACTIONS, CODE_ARGS_SCHEMA, codeToolSpec |
 | `backend/src/lib/codingAccounts.ts` | PROVIDERS, LOGIN_AGENTS, mayHaveExternalCredential, setApiKey, clearApiKey, apiKeyForRun |
 | `backend/src/lib/codingAcp.ts` | ACP_ADAPTERS, ACP_WORKERS, PI_RPC_WORKERS, PI_ACP_PIN, MCP_PASSTHROUGH_WORKERS, usesAcp |
 | `backend/src/lib/codingAcpClient.ts` | AcpError, AcpClient |
@@ -1419,7 +1420,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/mdns.ts` | mdnsHostLabel, advertiseMdns, stopMdnsAdvertisement, isMdnsAdvertising |
 | `backend/src/lib/mealie/ids.ts` | MEALIE_TOOL_ID |
 | `backend/src/lib/mealie/mealie.ts` | fetchMealieIngredients, fetchMealie |
-| `backend/src/lib/mealie/tool.ts` | MEALIE_ACTIONS, MEALIE_ITEMS_MAX, visibleMealieInstances, mealieAllowed, mealieToolSpec, planMealieShopping |
+| `backend/src/lib/mealie/spec.ts` | MEALIE_ACTIONS, mealieToolSpec |
+| `backend/src/lib/mealie/tool.ts` | MEALIE_ITEMS_MAX, visibleMealieInstances, mealieAllowed, planMealieShopping, runMealieTool |
 | `backend/src/lib/media/access.ts` | isMediaAdmin, discoveryAllowed, allowlistMode, noDiscovery, sourceVisibleTo, liveSourceById |
 | `backend/src/lib/media/albumCoverStore.ts` | ALBUM_ART_KEY, COVER_PATH_PREFIX, COVER_TYPES, albumArtEnabled, coverDir, albumCoverFile |
 | `backend/src/lib/media/albumCovers.ts` | coverArtArchiveFetch, runAlbumCoverPass, kickAlbumCovers |
