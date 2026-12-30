@@ -391,6 +391,7 @@ describe("the Code app page", () => {
   test("the session meta line, the repository labels and server errors are translated strings", () => {
     expect(codeErrorLine(new ApiError("forbidden", 403), "x")).toMatch(/Ask a household admin/);
     expect(codeErrorLine(new ApiError("The hub said no.", 500), "x")).toBe("The hub said no.");
+    expect(codeErrorLine(new ApiError("Coding on another computer is not available on this home yet.", 403), "x")).toBe("Coding on another computer is not available on this home yet.");
     const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
     expect(read("./SessionList.tsx")).not.toMatch(/`\+\$\{/);
     expect(read("./NewSession.tsx")).not.toMatch(/"GitHub" : "Gitea"\}`/);

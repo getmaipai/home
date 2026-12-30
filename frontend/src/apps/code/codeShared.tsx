@@ -7,9 +7,13 @@ import { errorLine } from "@/lib/hubReachability";
 import { ChatConnectionBanner } from "@/apps/chat/chatConnectionBanner";
 import { ConnectionStateContext, DraftConversationContext, type ConnectionState } from "@/apps/chat/chatThreadContexts";
 
-/** The line for a failed Code request: the hub's own words, except a refusal (403), which names what to do. */
+/** The line for a failed Code request: the hub's own words, and for a refusal (403) with no words of its own, what to do. */
 export function codeErrorLine(error: unknown, fallback: string): string {
-  if (error instanceof ApiError && error.status === 403) return i18n._({ id: "Coding is not turned on for you. Ask a household admin to turn Coding on for you in Settings, then open Code again.", message: "Coding is not turned on for you. Ask a household admin to turn Coding on for you in Settings, then open Code again." });
+  if (error instanceof ApiError && error.status === 403) {
+    const advice = i18n._({ id: "Coding is not turned on for you. Ask a household admin to turn Coding on for you in Settings, then open Code again.", message: "Coding is not turned on for you. Ask a household admin to turn Coding on for you in Settings, then open Code again." });
+    const said = errorLine(error, advice);
+    return /\s/.test(said) ? said : advice;
+  }
   return errorLine(error, fallback);
 }
 
