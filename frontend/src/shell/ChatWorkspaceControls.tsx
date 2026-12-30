@@ -11,7 +11,7 @@ import { TierChip, TierSegment, type TierId } from "@maipai/ui/src/elements/tier
 import { Input } from "@maipai/ui/src/ui/input";
 import { codeApi, type CodeSession } from "@/apps/code/codeApi";
 import { ContextRing } from "@/apps/code/ContextRing";
-import { tierOptions } from "@/apps/code/NewSession";
+import { TIER_ICONS, tierOptions } from "@/apps/code/NewSession";
 import { noteModeChange } from "./modeChangeHint";
 import { useSelfEditConfirm } from "@/apps/code/useSelfEditConfirm";
 import { useCodeSessionLive } from "@/apps/code/useCodeSessionLive";
@@ -63,7 +63,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
       </DropdownMenuRadioGroup>
       {compact ? <><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel>{i18n._({ id: "Level", message: "Level" })}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={session.tier ?? "standard"} onValueChange={(next) => { if (next && (tiers.data?.tiers.length ?? 0) > 1) void changeTier(next as TierId); }}>
-          {(tiers.data?.tiers.length ?? 0) > 1 ? tiers.data!.tiers.map((id) => <DropdownMenuRadioItem key={id} value={id}>{tierWord(id)}</DropdownMenuRadioItem>) : <DropdownMenuRadioItem value={session.tier ?? "standard"}>{tierWord(session.tier ?? "standard")}</DropdownMenuRadioItem>}
+          {(tiers.data?.tiers.length ?? 0) > 1 ? tiers.data!.tiers.map((id) => { const Icon = getIcon(TIER_ICONS[id]); return <DropdownMenuRadioItem key={id} value={id}><Icon aria-hidden />{tierWord(id)}</DropdownMenuRadioItem>; }) : <DropdownMenuRadioItem value={session.tier ?? "standard"}>{tierWord(session.tier ?? "standard")}</DropdownMenuRadioItem>}
         </DropdownMenuRadioGroup></DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuLabel><ContextRing context={threadContext(view.data, context.data)} storage={storage.data} labelled /></DropdownMenuLabel></DropdownMenuGroup></> : null}
     </DropdownMenuContent>
   </DropdownMenu>;

@@ -45,7 +45,8 @@ export function environmentWords(environment: CodeEnvironment, others: readonly 
 }
 
 /** The kit's tier options for the tiers the hub offers (a tier left out is not drawn). */
-export const tierOptions = (tiers: readonly CodeTier[]): TierOptionDef[] => tiers.map((id) => ({ id, label: tierWord(id) }));
+export const TIER_ICONS: Record<CodeTier, string> = { standard: "gauge", boost: "zap", max: "brain" };
+export const tierOptions = (tiers: readonly CodeTier[]): TierOptionDef[] => tiers.map((id) => ({ id, label: tierWord(id), icon: TIER_ICONS[id] }));
 
 const ProblemContext = createContext("");
 /** The folder chip's state, read by the composer footer's start slot (the kit draws the slot; this page owns the choice). */

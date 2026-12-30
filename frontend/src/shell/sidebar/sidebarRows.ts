@@ -114,6 +114,13 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
       ...(nested && parentThread ? { parentId: parentThread } : {}),
     };
   }
+  // Labeled sections of the one list, only when it holds both kinds; otherwise the day groups stay.
+  const coding = new Set(threadOf.values());
+  if (coding.size > 0 && coding.size < threads.length) {
+    const chats = { label: i18n._({ id: "Chats", message: "Chats" }), icon: KIND_ICON.chat, order: 0 };
+    const code = { label: i18n._({ id: "Coding", message: "Coding" }), icon: KIND_ICON.code, order: 1 };
+    for (const [id, row] of Object.entries(out)) row.section = coding.has(id) ? code : chats;
+  }
   return out;
 }
 

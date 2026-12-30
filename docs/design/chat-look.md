@@ -59,6 +59,25 @@ Durations are 150, 200, 260 and 300 ms. Entering uses `cubic-bezier(.215,.61,.35
 
 A reader who scrolled up is not moved. Following stops 60 px from the end and resumes within 24 px.
 
+## Token for each detail
+
+The look is the `console` look in the kit's `tokens.css`. It applies while the chat is on screen, and `ui.look` can later apply it everywhere.
+
+| Detail | Token |
+|---|---|
+| Page, text, tertiary text | `--background`, `--foreground`, `--muted-foreground` |
+| Card and popover surface | `--card`, `--popover` |
+| Accent ink and focus ring | `--primary`, `--ring` |
+| Hover and quiet fill | `--accent`, `--muted` |
+| Hairline; border | `--hairline`; `--border`, `--input` |
+| Danger; waiting | `--destructive`; `--status-attention-ink` |
+| Rounded face | `--font-sans` |
+| Card radius; composer box; one-row capsule | `--radius-card`; `--composer-radius`, `--composer-unified-radius`; `--composer-compact-radius` |
+| Message size and line height | `--aui-message-font-size`, `--aui-message-line-height` |
+| Durations 150, 200, 260, 300 ms | `--motion-duration-quick`, `-base`, `-move`, `-slow` |
+| Enter, leave, move curves | `--motion-ease-enter`, `-leave`, `-move` |
+| Reading column | `--thread-max-width`, set by Home |
+
 ## Parts and the Element for each
 
 Each part uses the kit Element named. "Gap" is a prop or variant to add in `commons` before Home uses it. Each gap is confirmed against the Element's source when its slice starts.
@@ -104,7 +123,7 @@ Two columns, the conversation list and the chat, with files and canvas in the on
 | Feature | Place |
 |---|---|
 | Boost and Max | `tier-segment` in the composer row; a queued state on the working line |
-| Chat, coding and agents | Labeled sections of one chat, as list labels and transcript dividers |
+| Chat and coding | "Chats" and "Coding" labels with icons in the list, once it holds both kinds; day labels otherwise |
 | Role-aware states | A part a role may not use is absent, never locked (RULES C10) |
 | Media results | Existing job, image, video and music Elements on the skin's card |
 
@@ -124,7 +143,7 @@ Each kit gap lands in `commons` with a test, is tagged and pinned, then used. A 
 
 ## Custom parts
 
-None yet.
+None. Every part above is a kit Element, a prop or a variant.
 
 ## Kit variants used
 
@@ -137,8 +156,11 @@ None yet.
 - Composer buttons: `Thread` `composerControls="disc"`, because the default Add and mic are bare glyphs. One row is a capsule (`--composer-compact-radius`); the taller new-chat box takes `--composer-unified-radius`.
 - Status line: `status-footer` `variant="line"`, a dot-separated footnote with no rule or meter.
 - Thought line: the step count is `thoughtProcessLabel`'s second argument.
+- List sections: `thread-list` row `section`, because the list grouped only by day.
+- Session state: the row mark is a shape per state (needs you, failed), because a dot differed by color only. Working keeps the activity mark.
+- Level control: `tier-segment` option `icon`; the header menu draws the same icons.
 
-Not yet matched: the 56 px bar, 36 px buttons and 17 px field (the owner's smaller composer sizes, COMPOSER-SIZE-01, stay), the running step's file or command, and the typing bubble beside the working line.
+Not matched: an agents section (no chat row carries an agent kind apart from coding), transcript dividers between sections, a done mark on a row, a role label (a part a role may not use is absent), the 56 px bar, 36 px buttons and 17 px field (the owner's smaller composer sizes, COMPOSER-SIZE-01, stay), the running step's file or command, and the typing bubble beside the working line. Media cards use the kit's job, image, video and music Elements on the skin's card.
 
 ## Open decision
 
