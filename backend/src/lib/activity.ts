@@ -130,29 +130,29 @@ export function pictureActivityItem(actor: PersonRow, job: NonNullable<ReturnTyp
   return { ...base, state: "done", line: audience === "child" ? null : job.request.wordsNote ?? null, percent: null, typicalMinutes: null, thumbnailUrl: job.files[0] ? `/api/files/${job.files[0].id}/thumb?w=320` : null };
 }
 
-function pictureItems(actor: PersonRow): ActivityItem[] {
-  const ids = db.select({ id: pictureJobs.id }).from(pictureJobs)
+function pictureItems(actor: PersonRow, only?: string[]): ActivityItem[] {
+  const ids = only?.map((id) => ({ id })) ?? db.select({ id: pictureJobs.id }).from(pictureJobs)
     .where(and(eq(pictureJobs.personId, actor.id), isNull(pictureJobs.purpose))).orderBy(desc(pictureJobs.updatedAt)).limit(PER_SOURCE_LIMIT).all();
   const out: ActivityItem[] = [];
   for (const { id } of ids) {
     const job = getPictureJob(actor, id);
-    if (!job || !recent(job.updatedAt)) continue;
+    if (!job || job.purpose || !(only || recent(job.updatedAt))) continue;
     const item = pictureActivityItem(actor, job);
     if (item) out.push(item);
   }
   return out;
 }
 
-function videoItems(actor: PersonRow): ActivityItem[] {
+function videoItems(actor: PersonRow, only?: string[]): ActivityItem[] {
   const audience = audienceOf(actor);
-  const ids = db.select({ id: videoJobs.id }).from(videoJobs).where(eq(videoJobs.personId, actor.id)).orderBy(desc(videoJobs.updatedAt)).limit(PER_SOURCE_LIMIT).all();
+  const ids = only?.map((id) => ({ id })) ?? db.select({ id: videoJobs.id }).from(videoJobs).where(eq(videoJobs.personId, actor.id)).orderBy(desc(videoJobs.updatedAt)).limit(PER_SOURCE_LIMIT).all();
   const out: ActivityItem[] = [];
   // VF-FILMDOCK-01: while a film runs, its shot clips are part of the film's own row (`filmItems`), not separate "Making a video" rows.
   const foldedIntoFilm = new Set(listFilmRunsInStates(["planning", "running"]).filter((run) => run.person_id === actor.id && !run.parent_id).flatMap((run) => filmShotJobIds(run.id)));
   for (const { id } of ids) {
     if (foldedIntoFilm.has(id)) continue;
     const job = getVideoJobFor(actor, id);
-    if (!job || job.state === "cancelled" || !recent(job.updatedAt)) continue;
+    if (!job || job.state === "cancelled" || !(only || recent(job.updatedAt))) continue;
     if (videoJobLockState(actor, job) !== "open") continue;
     // A finished clip whose Library file is gone is not a result (the Create feed drops it the same way).
     if (job.state === "done" && (!job.files[0] || !fileIsLive(actor, job.files[0].id))) continue;
@@ -167,12 +167,12 @@ function videoItems(actor: PersonRow): ActivityItem[] {
   return out;
 }
 
-function songItems(actor: PersonRow): ActivityItem[] {
+function songItems(actor: PersonRow, only?: string[]): ActivityItem[] {
   const audience = audienceOf(actor);
-  const rows = db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), inArray(musicJobs.task, ["text2music", "cover", "repaint", "extend", "remake", "variation", "effect", "stems"]))).orderBy(desc(musicJobs.updatedAt)).limit(PER_SOURCE_LIMIT).all();
+  const rows = db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), only ? inArray(musicJobs.id, only) : undefined, inArray(musicJobs.task, ["text2music", "cover", "repaint", "extend", "remake", "variation", "effect", "stems"]))).orderBy(desc(musicJobs.updatedAt)).limit(only ? only.length : PER_SOURCE_LIMIT).all();
   const out: ActivityItem[] = [];
   for (const row of rows) {
-    if (row.state === "cancelled" || !recent(row.updatedAt)) continue;
+    if (row.state === "cancelled" || !(only || recent(row.updatedAt))) continue;
     const job = getMusicJobFor(actor, row.id);
     if (job && musicJobLockState(job, actor) !== "open") continue;
     if (row.fileId && !fileIsOpenFor(actor, row.fileId)) continue;
@@ -294,6 +294,18 @@ function errandItems(actor: PersonRow, shared = true): ActivityItem[] {
 
 function allItems(actor: PersonRow, shared = true): ActivityItem[] {
   return [...pictureItems(actor), ...videoItems(actor), ...songItems(actor), ...otherItems(actor), ...filmItems(actor), ...errandItems(actor, shared)].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** PREP-29: the rows for exactly these media jobs, however old, under the same lock and child rules. */
+export function activityItemsFor(actor: PersonRow, ids: { picture?: string[]; video?: string[]; song?: string[] }): ActivityItem[] {
+  return [...(ids.picture?.length ? pictureItems(actor, ids.picture) : []), ...(ids.video?.length ? videoItems(actor, ids.video) : []), ...(ids.song?.length ? songItems(actor, ids.song) : [])];
+}
+
+/** PREP-29: one of the viewer's own rows by its id, cleared from the list or not, under the same lock and child rules. */
+export function activityItem(actor: PersonRow, id: string): ActivityItem | null {
+  const [source, key] = id.split(":");
+  if (key && (source === "picture" || source === "video" || source === "song")) return activityItemsFor(actor, { [source]: [key] })[0] ?? null;
+  return allItems(actor).find((item) => item.id === id) ?? null;
 }
 
 /** The viewer's own work, newest change first, without the rows they cleared. */

@@ -1,5 +1,6 @@
 // ACTIVITY-01b: the common visible state for background work. This module
 // only records and projects state; producer engines retain execution.
+import { waitingCard } from "@/lib/waitingCard";
 import { listCodingSessions } from "@/lib/codingSessions";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { and, eq, isNotNull } from "drizzle-orm";
@@ -145,16 +146,9 @@ export function listJobsForViewer(actor: PersonRow): Record<string, unknown>[] {
     .where(and(eq(conversations.personId, actor.id), eq(conversations.status, "open"), isNotNull(conversations.pendingAsk)))
     .all();
   for (const chat of waitingChats) {
-    let kind: unknown;
-    try { kind = (JSON.parse(chat.pendingAsk ?? "null") as { kind?: unknown } | null)?.kind; } catch { kind = undefined; }
-    if (kind !== "confirm") continue;
-    let pending: { kind?: string; actorId?: string; expiresAt?: string; turnId?: string; prompt?: string } = {};
-    try { pending = (JSON.parse(chat.pendingAsk ?? "null") as typeof pending | null) ?? {}; } catch { pending = {}; }
-    // Older confirms have no actorId. The conversation's personId above is
-    // the ownership gate, so these remain visible only to that owner.
-    if (pending?.actorId && pending.actorId !== actor.id) continue;
-    if (pending?.expiresAt && Date.parse(pending.expiresAt) <= Date.now()) continue;
-    visible.push({ id: `ask:${chat.id}`, kind: "chat_ask", startedBy: actor.id, actorId: pending?.actorId, expiresAt: pending?.expiresAt, forPerson: actor.id, title: chat.title?.trim() || "A chat", prompt: pending?.prompt ?? "", turnId: pending?.turnId, state: "waiting_for_you", conversationId: chat.id, createdAt: chat.createdAt, updatedAt: chat.updatedAt, actions: ["open"], });
+    const pending = waitingCard(chat.pendingAsk, actor.id);
+    if (!pending) continue;
+    visible.push({ id: `ask:${chat.id}`, kind: "chat_ask", startedBy: actor.id, actorId: pending.actorId, expiresAt: pending.expiresAt, forPerson: actor.id, title: chat.title?.trim() || "A chat", prompt: pending.prompt ?? "", turnId: pending.turnId, state: "waiting_for_you", conversationId: chat.id, createdAt: chat.createdAt, updatedAt: chat.updatedAt, actions: ["open"], });
   }
   // PC-CHATCODE-01: the viewer's own coding sessions that are running or waiting, with where each runs. Owner only; the answers stay on the cards.
   for (const session of listCodingSessions(actor)) {
