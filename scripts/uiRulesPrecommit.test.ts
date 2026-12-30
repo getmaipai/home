@@ -43,7 +43,7 @@ beforeAll(() => {
   mkdirSync(join(dir, "frontend/src/shell"), { recursive: true });
   cpSync(join(REPO, "frontend/src/shell/workspacePaneSignal.ts"), join(dir, "frontend/src/shell/workspacePaneSignal.ts"));
   // I18N-F1: the test preload imports `../src/i18n`, which reads the `.po` catalogs through `@/` (tsconfig paths) and lingui's config.
-  for (const f of ["frontend/tsconfig.json", "frontend/lingui.config.ts", "frontend/src/i18n.ts", "frontend/src/supportedLocales.ts"]) cpSync(join(REPO, f), join(dir, f));
+  for (const f of ["frontend/tsconfig.json", "frontend/lingui.config.ts", "frontend/src/i18n.ts", "frontend/src/supportedLocales.ts", "frontend/src/shell/workspacePaneSignal.ts"]) cpSync(join(REPO, f), join(dir, f));
   cpSync(join(REPO, "frontend/src/locales"), join(dir, "frontend/src/locales"), { recursive: true });
   cpSync(join(REPO, "scripts/ui-rules-precommit.sh"), join(dir, "scripts/ui-rules-precommit.sh"));
   symlinkSync(join(REPO, "node_modules"), join(dir, "node_modules"));
