@@ -10,6 +10,7 @@ import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/up
 import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
 import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceoverToolSpec, MAKE_INSPIRED_VOICE_TOOL_ID, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
 import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
+import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
 
 export interface RegisteredTool {
   name: string;
@@ -93,6 +94,14 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
     offer: { mode: "conditional", gate: "mediaWriterAllowed", bench_row: "write-prompt-tool", priority: 4 },
     who: { roles: "any", flag: "writePromptAllowed" },
     access: "read", undo: "none", approval: "none", audit: "none", taint: "refuse", refusal: "format_not_here",
+  },
+  {
+    name: FRAME_TO_PICTURE_TOOL_ID,
+    listSpec: frameToPictureToolSpec,
+    turnSpec: () => frameToPictureToolSpec(),
+    offer: { mode: "conditional", gate: "videoFrameToPictureAllowed", bench_row: "video-frame-to-picture-tool", priority: 3 },
+    who: { roles: "any", flag: "videoFrameToPictureAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "video_not_here",
   },
 ];
 

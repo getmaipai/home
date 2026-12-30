@@ -32,7 +32,6 @@ import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { registeredTool } from "@/lib/toolRegistry";
-import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -68,7 +67,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   // WRITE-PROMPT-CHAT-01: offered with the picture or video tool (gate: either is on); the newest tool, so it gives way first past the cap.
   fromRegistry("write_prompt"),
   // VIDEO-FRAME-TO-PICTURE-01: the Home engine's native frame extraction tool shares the finished-video gate.
-  { id: FRAME_TO_PICTURE_TOOL_ID, offer: { mode: "conditional", gate: "videoFrameToPictureAllowed", bench_row: "video-frame-to-picture-tool", priority: 3 }, spec: frameToPictureToolSpec },
+  fromRegistry("video.frame_to_picture"),
   fromRegistry("make_inspired_voice"),
   { id: HOUSE_TOOL_ID, offer: { mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 }, spec: () => ({ id: HOUSE_TOOL_ID, description: "Find or control permitted home devices.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // AGENT-SVC-01: read-only service status over the household's Uptime Kuma instances; adults only (lib/uptime/tool.ts).
