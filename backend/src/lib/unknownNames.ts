@@ -331,6 +331,10 @@ function notAName(text: string, word: string, at: number, tags: ReadonlySet<stri
   return false;
 }
 
+/** A model code, letters then a digit ("p1s", "X1C", "MK4"): after a name it names a
+ * product, never a person. A time or an ordinal ("5pm", "3rd") starts with the digit. */
+const MODEL_CODE_RE = /^\p{L}+\d[\p{L}\d]*$/u;
+
 /** The proper nouns the tagger finds, plus a sentence-initial
  * capitalized word it left as a plain noun (the tagger cannot tell
  * "Clover borrowed" from "Dinner is"; the frames below can). Multi-word
@@ -359,7 +363,7 @@ function candidatesIn(text: string, known: ReadonlySet<string> = new Set(), rece
     // A model number after a name is the name's ("Rivet 3", "Cosmo 7"),
     // LOOKUP-02's subjects; never after a name the household knows ("I
     // told Nadia 3 times", a review).
-    if (open && /^\d+[a-z]?$/i.test(word) && !known.has(open.name.toLowerCase()) && !/[,.;:!?]/.test(text.slice(open.at, term.offset.start))) {
+    if (open && (/^\d+[a-z]?$/i.test(word) || MODEL_CODE_RE.test(word)) && !known.has(open.name.toLowerCase()) && !/[,.;:!?]/.test(text.slice(open.at, term.offset.start))) {
       open = { name: `${open.name} ${word}`, at: open.at, tokens: open.tokens + 1, tags: new Set([...open.tags, ...tags]) };
       continue;
     }
@@ -414,7 +418,7 @@ export function resolveNames(text: string, signal: TurnSignal | undefined, known
   // report's source) join the tagger's, so "my sister Nadia says" is
   // never missed at the start of a sentence.
   for (const clause of signal?.clauses ?? []) {
-    if (clause.subject.kind === "named" && clause.subject.name && !candidates.some((c) => c.name.toLowerCase() === clause.subject.name!.toLowerCase())) {
+    if (clause.subject.kind === "named" && clause.subject.name && !candidates.some((c) => namePattern(clause.subject.name!).test(c.name))) {
       const at = text.search(namePattern(clause.subject.name));
       if (at >= 0 && !NOT_A_NAME.has(clause.subject.name.toLowerCase())) candidates.push({ name: clause.subject.name, at, tokens: clause.subject.name.split(/\s+/).length, tags: new Set() });
     }
