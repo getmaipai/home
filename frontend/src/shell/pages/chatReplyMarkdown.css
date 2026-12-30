@@ -15,7 +15,7 @@
 
 /* PRO-LOOK-CHAT-01: tune only the Thread's own design tokens. Its shipped
    compact composer keeps its attachment and voice affordances while taking
-   the same pill radius and surface step as the rest of the chat controls. */
+   the same surface step as the rest of the chat controls. */
 html[data-pro-look] .aui-root.aui-thread-root {
   --thread-max-width: 45rem !important;
 }
@@ -27,16 +27,7 @@ html[data-pro-look] [data-slot="chat-pane"] {
   --composer-compact-bg: var(--surface-1);
   --composer-compact-border: transparent;
   --composer-compact-border-focus: color-mix(in oklab, var(--foreground) 18%, transparent);
-  --composer-compact-radius: var(--radius-pill);
   --composer-compact-text-size: 0.875rem;
-}
-
-/* At phone width the composer is nearly as wide as the screen: a full pill
-   draws its focus border as an oval, so it takes the card radius there. */
-@media (max-width: 639px) {
-  html[data-pro-look] [data-slot="chat-pane"] {
-    --composer-compact-radius: var(--radius-card);
-  }
 }
 
 /* EmptyStateSuggestion's shipped `paper` surface reads --background. Scope

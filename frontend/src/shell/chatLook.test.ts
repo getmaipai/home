@@ -13,3 +13,8 @@ describe("chat look", () => {
     expect(tokens).not.toContain("aui-user-message-content");
   });
 });
+
+test("Home leaves the chat look's type and composer radius alone", () => {
+  const css = ["tokens.css", "pages/chatReplyMarkdown.css"].map((f) => readFileSync(join(import.meta.dir, f), "utf8")).join("\n");
+  for (const token of ["--aui-message-font-size:", "--aui-message-line-height:", "--composer-compact-radius:"]) expect(css).not.toContain(token);
+});

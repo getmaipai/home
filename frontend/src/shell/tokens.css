@@ -161,11 +161,9 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
   --thread-max-width: 45rem !important;
 }
 
-/* I14 thread type system: body 15px at 1.5, the action bar sits inside the 24px turn gap,
+/* I14 thread type system: body size and line height come from the chat look; the action bar sits inside the 24px turn gap,
  * and the status strip is 13px in the UI face. */
 .aui-root.aui-thread-root {
-  --aui-message-font-size: 0.9375rem;
-  --aui-message-line-height: 1.5;
   --aui-message-action-bar-overlap: 1.875rem;
   /* Meta text in a thread (speaker, notes, tool lines) is 13px. */
   --text-supporting: 0.8125rem;

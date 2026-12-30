@@ -82,10 +82,10 @@ describe("Home's one stylesheet over the shipped reply markdown (UI-1)", () => {
   });
 });
 
-describe("phone composer shape", () => {
-  // A full pill round a one-line box draws its focus border as an oval at phone width.
-  test("at phone width the compact composer takes the card radius, not the pill", () => {
+describe("composer shape", () => {
+  // The chat look owns the radius (24px), so a phone never gets the full pill that drew an oval.
+  test("Home does not override the chat look's compact composer radius", () => {
     const css = readFileSync(join(import.meta.dir, "chatReplyMarkdown.css"), "utf8");
-    expect(css).toMatch(/@media \(max-width: 639px\) {\s*html\[data-pro-look\] \[data-slot="chat-pane"\] {\s*--composer-compact-radius:\s*var\(--radius-card\)/);
+    expect(css).not.toContain("--composer-compact-radius:");
   });
 });
