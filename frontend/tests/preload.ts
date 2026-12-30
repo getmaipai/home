@@ -105,6 +105,11 @@ let windowFetchBeforeTest = window.fetch;
 const dismissToasts = (await import("sonner")).toast.dismiss;
 // - window.matchMedia: PersonPages.es.test.tsx stubs it before each test and nothing put it back, so the Library viewer in the next
 //   file drew without its "Save as an element" button. It goes back to what it was before the test, the same way as the address.
+// - Methods on the DOM prototypes, and the shell's folder-pane flag: a test assigned an inherited scrollIntoView back onto HTMLElement (an
+//   own copy that hid a later file's override on Element) and a shell left the flag set; five tests failed only in the full run.
+const { setWorkspacePaneOpen } = await import("../src/shell/workspacePaneSignal");
+const patchedPrototypes = [Element.prototype, HTMLElement.prototype] as const;
+let prototypesBeforeTest: PropertyDescriptorMap[] = [];
 let urlBeforeTest = window.location.href;
 let matchMediaBeforeTest = window.matchMedia;
 let htmlClassBeforeTest = document.documentElement.className;
@@ -119,6 +124,7 @@ let sessionStorageDescriptorBeforeTest: PropertyDescriptor | undefined;
 beforeEach(() => {
   fetchBeforeTest = globalThis.fetch;
   windowFetchBeforeTest = window.fetch;
+  prototypesBeforeTest = patchedPrototypes.map((proto) => Object.getOwnPropertyDescriptors(proto));
   urlBeforeTest = window.location.href;
   matchMediaBeforeTest = window.matchMedia;
   htmlClassBeforeTest = document.documentElement.className;
@@ -133,6 +139,15 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   dismissToasts();
+  setWorkspacePaneOpen(false);
+  patchedPrototypes.forEach((proto, i) => {
+    const before = prototypesBeforeTest[i];
+    if (!before) return;
+    for (const key of Object.getOwnPropertyNames(proto)) {
+      if (!Object.hasOwn(before, key)) { delete (proto as unknown as Record<string, unknown>)[key]; continue; }
+      if (Object.getOwnPropertyDescriptor(proto, key)!.value !== before[key]!.value) Object.defineProperty(proto, key, before[key]!);
+    }
+  });
   // Bun fake timers replace Date as well as timer functions. A test that
   // forgets useRealTimers otherwise leaves the next file running on its clock.
   try { (globalThis as unknown as { jest?: { useRealTimers?: () => void } }).jest?.useRealTimers?.(); } catch { /* test may already have reset timers */ }
