@@ -1,5 +1,6 @@
 // PREP-29: the coding session's plan record (spec coding-session.plan). This file is its only writer. A task's state is the
 // agent's claim; the hub changes it in one case, when nothing is running any more. Item text is redacted and never logged.
+import { statusChanged } from "@/lib/codingStatusSignal";
 import { goalAfterNewPlan } from "@/lib/codingGoal";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -19,6 +20,7 @@ const planOf = (sessionId: string) => db.select({ plan: codingSessions.plan }).f
 
 function write(sessionId: string, plan: CodingPlanRecord): void {
   db.update(codingSessions).set({ plan, updatedAt: plan.updated_at, hlc: plan.hlc }).where(eq(codingSessions.id, sessionId)).run();
+  statusChanged(sessionId);
 }
 
 const plain = (text: string, max: number): string => redactCredentials(text).text.replace(/\s+/g, " ").trim().slice(0, max);

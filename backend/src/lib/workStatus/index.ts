@@ -29,3 +29,8 @@ export function workStatus(person: PersonRow, ref: { kind: string; id: string },
   if (isGuestRole(person.role)) return null;
   return Object.hasOwn(SUPPLIERS, ref.kind) ? SUPPLIERS[ref.kind]!.status(person, ref.id, read) : null;
 }
+
+export function workSteps(person: PersonRow, ref: { kind: string; id: string }, task: string): WorkStatusStep[] | null {
+  if (person.role === "guest") return null;
+  return Object.hasOwn(SUPPLIERS, ref.kind) ? (SUPPLIERS[ref.kind]!.steps?.(person, ref.id, task) ?? null) : null;
+}

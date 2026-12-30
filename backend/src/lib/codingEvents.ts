@@ -1,6 +1,7 @@
 // CODE-AGENT-01: the person's audit trail for a Code session (spec coding-event). Person scope, owner only, exportable with the session. It holds what the
 // spec's `detail` says for each kind, credential-redacted and length-capped; `secret_found` carries a path and a line, never the value. Household logs
 // never read this table: they get typed events with ids and counts only (rule 6a), written by the callers through appendLogLine.
+import { statusChanged } from "@/lib/codingStatusSignal";
 import { and, eq, sql } from "drizzle-orm";
 import { CodingEvent } from "@maipai/spec/gen/ts/coding-event.js";
 import { db } from "@/db";
@@ -19,6 +20,7 @@ const MAX_TEXT = 500;
 const clip = (v: unknown): unknown => (typeof v === "string" && v.length > MAX_TEXT ? `${v.slice(0, MAX_TEXT)}...` : v);
 
 /** Writes one line of the trail. Returns the number of credentials removed from it (a count), so a caller can log that and nothing else. */
+const STATUS_KINDS = new Set<CodingEventKind>(["file_write", "push", "pull_request", "folder_apply"]);
 export function recordCodingEvent(input: { sessionId: string; personId: string; kind: CodingEventKind; detail: Record<string, unknown> }): { id: string; redacted: number } {
   // Redact first, then clip: a token that straddles the cut would otherwise survive as an undetectable fragment.
   const clean = redactDeep(input.detail);
@@ -27,6 +29,7 @@ export function recordCodingEvent(input: { sessionId: string; personId: string; 
   const row = { id: newCodingEventId(), sessionId: input.sessionId, personId: input.personId, at, kind: input.kind, detail: clean.value, provenance: "Recorded by the Code agent bridge", hlc: nextHlc() };
   CodingEvent.parse({ id: row.id, session_id: row.sessionId, at, kind: row.kind, detail: row.detail, provenance: row.provenance, hlc: row.hlc });
   db.insert(codingEvents).values(row).run();
+  if (STATUS_KINDS.has(input.kind)) statusChanged(input.sessionId); // PREP-31: these are facts the progress read shows
   return { id: row.id, redacted: clean.found };
 }
 

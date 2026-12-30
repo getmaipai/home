@@ -3,6 +3,7 @@
 // runs the secret check on the hub's clean copy (lib/codingShare.ts, gitleaks), so a missing or failing scan, a refused push or a refused token stops it before any
 // host call: it fails closed. Only the session's own branch is the head; the base is the session's base branch. The token reaches the host only in the request header,
 // over the outbound guard (https, public address, no redirects), and never appears in an error, a log or a record.
+import { statusChanged } from "@/lib/codingStatusSignal";
 import { TIMEOUTS } from "@/lib/timeouts";
 import { eq } from "drizzle-orm";
 import { assertNotPrivateHost, guardedFetch, SsrfBlockedError, type DnsLookup } from "@maipai/core/src/ssrfGuard";
@@ -62,6 +63,7 @@ export async function createCodingPullRequest(person: PersonRow, sessionId: stri
   if (!link || typeof made.number !== "number" || made.number < 1) throw new CodingSessionError("bad_input", "The host answered, but not with a pull request Home can show. Check the repository on the host.");
   const pr: PullRequestWire = { url: link, number: Math.floor(made.number), draft: made.draft === true || (credential.kind === "gitea" && draft) };
   db.update(codingSessions).set({ pullRequest: pr, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(codingSessions.id, sessionId)).run();
+  statusChanged(sessionId);
   recordCodingEvent({ sessionId, personId: person.id, kind: "pull_request", detail: { url: pr.url } });
   appendLogLine(`coding pull_request_opened session=${sessionId} person=${person.id}`);
   return pr;

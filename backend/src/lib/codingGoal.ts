@@ -2,6 +2,7 @@
 // model then words it, through the text gate for the person's age band. A failure, a refusal or a busy engine leaves the clip. It never blocks a turn and
 // never goes to an outside provider. The model sees the person's message only: no output, file text or agent prose. A later message changes the goal
 // only when the plan it leads to replaces the whole old one (lib/codingPlan.ts).
+import { statusChanged } from "@/lib/codingStatusSignal";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
@@ -30,7 +31,7 @@ const pending = new Set<Promise<void>>();
 export async function goalLabelsSettled(): Promise<void> { while (pending.size) await Promise.all([...pending]); }
 
 const rowOf = (sessionId: string) => db.select().from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
-const write = (sessionId: string, goal: Goal): void => { db.update(codingSessions).set({ goal, hlc: nextHlc() }).where(eq(codingSessions.id, sessionId)).run(); };
+const write = (sessionId: string, goal: Goal): void => { db.update(codingSessions).set({ goal, hlc: nextHlc() }).where(eq(codingSessions.id, sessionId)).run(); statusChanged(sessionId); };
 
 const lineOf = (text: string): string => clipLine((text.split("\n").find((l) => /[\p{L}\p{N}]/u.test(l)) ?? "").trim(), 120);
 

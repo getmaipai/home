@@ -22,7 +22,7 @@ export function codingSteps(person: PersonRow, sessionId: string, taskId: string
     return [WorkStatusStep.parse({
       id: `${message.id}:${index}`,
       label: clipLine(part.tool === "command" ? `Ran ${part.summary}` : part.tool === "file_write" ? `Wrote ${part.summary}` : `Read ${part.summary}`, 200),
-      state: part.status, exit: part.exit_code ?? null, duration_ms: null, tail: part.output?.slice(-20_000) ?? null, full: null,
+      state: part.status, exit: part.exit_code ?? null, duration_ms: null, tail: part.output?.slice(-20_000) ?? null, full: part.output_ref ? { kind: "coding-output", id: part.output_ref } : null,
     })];
   }));
 }

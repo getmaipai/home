@@ -1,4 +1,5 @@
 import { spokenLineFor } from "@/lib/codingSpokenApproval";
+import { workStatus } from "@/lib/workStatus";
 import { FULL_ACCESS_WARNING, fullAccessOffered } from "@/lib/codingFullAccess";
 import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNetworkReading } from "@/lib/codingNetworkAllowlist";
 import { sandboxNetworkReply } from "@/lib/codingSandbox";
@@ -32,7 +33,7 @@ import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
 import { readCodingMessagePageFromParts, readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
-import { codingChangeGeneration, waitForCodingChange } from "@/lib/codingStream";
+import { codingChangeGeneration, codingStatusRev, waitForCodingChange } from "@/lib/codingStream";
 import { newStreamState, streamDelta } from "@/lib/codingStreamDelta";
 import { pageCodingMessages } from "@/lib/codingTranscript";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -87,9 +88,11 @@ async function view(person: PersonRow, id: string) {
   const computer = computerOfEnvironment(session.environment_id);
   const runsOn = computer ? { computer: computer.name, branch: null } : { computer: "Home", branch: await workspaceBranch(person.id, id) };
   const row = getSessionRow(person.id, id)!;
-  return { outside_notice: outsideNoticeFor(row.worker), context_meter: contextMeterOf(id), runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn), reason: turnWaitInfo(person, turn)?.kind ?? null } : null, requests: pendingRequestsFor(person.id, id), children: childrenOf(person, id), helpers: listHelperSummaries(person, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
+  return { work_status: workStatus(person, { kind: "coding", id }), outside_notice: outsideNoticeFor(row.worker), context_meter: contextMeterOf(id), runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn), reason: turnWaitInfo(person, turn)?.kind ?? null } : null, requests: pendingRequestsFor(person.id, id), children: childrenOf(person, id), helpers: listHelperSummaries(person, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
 }
 const ViewSchema = z.object({
+  /** PREP-31: the same object GET /api/work-status returns for this session; null when the person may not read it. */
+  work_status: z.record(z.string(), z.any()).nullable(),
   /** P2-T3: the disclosure for an outside agent (prompts and workspace text go to that provider); null for the local coder. */
   outside_notice: z.string().nullable(),
   /** The adapter's last context-window reading ({used, size} in tokens); null when it reported none. */
@@ -230,6 +233,7 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
       const encoder = new TextEncoder(); const state = newStreamState(query.data.after);
       // CODE-08: a client that names a journal cursor is told the changes it missed and, after each batch, where the journal now stands.
       let rev = query.data.since; let toldRev = -1;
+      let statusRev = codingStatusRev(id); // PREP-31: a change to the progress read is one `coding_status` frame; a closed panel ignores it
       // CODE-08 step 5c: only the replay (a stream that starts at 0, its first read) may come from the chat copy; the source is chosen before the first byte and every later read, and every cursor reconnect, uses the old reader.
       let replay = query.data.after === 0;
       let closed = false;
@@ -247,6 +251,7 @@ codingSessionsRoutes.get("/:id/stream", requireAuth, (c) => {
             const nowRev = rev === undefined ? 0 : codingJournalRev();
             const journaled = rev ? codingMessageIdsChangedSince(id, rev) : [];
             for (const frame of streamDelta(person, id, state, generation, initial, journaled).frames) write(frame);
+            if (codingStatusRev(id) !== statusRev) { statusRev = codingStatusRev(id); write({ type: "coding_status", seq: state.cursor, rev: statusRev }); }
             if (rev !== undefined) { rev = nowRev; if (nowRev !== toldRev) { write({ type: "cursor", rev: nowRev }); toldRev = nowRev; } }
             const beforeWait = codingChangeGeneration(id);
             await waitForCodingChange(id, abort, 15_000, generation);

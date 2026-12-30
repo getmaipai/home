@@ -11,6 +11,16 @@ type JournalEntry = { generation: number; messageId: string | null };
 const journals = new Map<string, JournalEntry[]>();
 const JOURNAL_MAX = 256;
 
+const STATUS_ONLY = "status";
+const statusRevs = new Map<string, number>();
+/** How often this session's progress has changed since the hub started. */
+export function codingStatusRev(sessionId: string): number { return statusRevs.get(sessionId) ?? 0; }
+/** The progress read (plan, goal, state, results) changed with no message changing: wake readers without asking them to reread the transcript. */
+export function notifyCodingStatus(sessionId: string): void {
+  statusRevs.set(sessionId, codingStatusRev(sessionId) + 1);
+  notifyCodingChange(sessionId, STATUS_ONLY);
+}
+
 /** Wake readers after a persisted transcript change. `messageId` names the one message whose parts changed or were appended. */
 export function notifyCodingChange(sessionId: string, messageId: string | null = null): void {
   const generation = (generations.get(sessionId) ?? 0) + 1;
@@ -56,7 +66,7 @@ export function codingChangesSince(sessionId: string, generation: number): { ids
   const journal = journals.get(sessionId) ?? [];
   if (!journal.length || journal[0]!.generation > generation + 1) return { ids, complete: false };
   for (const entry of journal) {
-    if (entry.generation <= generation) continue;
+    if (entry.generation <= generation || entry.messageId === STATUS_ONLY) continue;
     if (!entry.messageId) return { ids, complete: false };
     ids.add(entry.messageId);
   }

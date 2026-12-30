@@ -2,6 +2,7 @@
 // spec `coding-session`. Its `tier` is the person's stored wish: it survives a restart, and every turn clamps it again and writes the corrected value
 // back (`correctStoredTier`). `model_id` is provenance written from the agent's reply, never a choice, and Home never maps a tier to a model (rule E).
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
+import { statusChanged } from "@/lib/codingStatusSignal";
 import { clearRunningPlanItems } from "@/lib/codingPlan";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { workerOutLine } from "@/lib/codingWorkerOut";
@@ -348,6 +349,7 @@ export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "ti
   db.update(codingSessions).set({ ...patch, updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
   // PREP-29: every way a turn ends (finished, stopped, watchdog, restart) comes through here.
   if (patch.state && !["queued", "starting", "working", "needs_you"].includes(patch.state)) clearRunningPlanItems(id);
+  if (patch.state || patch.tests !== undefined || patch.title !== undefined) statusChanged(id);
 }
 
 /** Append in one SQLite write: the JSON array length and insertion are evaluated under the same write lock. */
@@ -381,6 +383,7 @@ export function addCheckpoint(sessionId: string, checkpoint: { id: string; label
   if (!row || !/^[A-Za-z0-9_.-]{1,80}$/.test(checkpoint.id)) return false;
   const list = [...(row.checkpoints ?? []).filter((c) => c.id !== checkpoint.id), { id: checkpoint.id, at: new Date().toISOString(), label: checkpoint.label.slice(0, 120) || "Checkpoint", files: Math.max(0, Math.floor(checkpoint.files)) }].slice(-MAX_CHECKPOINTS);
   db.update(codingSessions).set({ checkpoints: list, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(codingSessions.id, sessionId)).run();
+  statusChanged(sessionId);
   return true;
 }
 
