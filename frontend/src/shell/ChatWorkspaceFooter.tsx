@@ -30,7 +30,7 @@ export function ChatWorkspaceFooterView({ facts, activity }: { facts: WorkspaceF
   const Chevron = getIcon(open ? "chevron-down" : "chevron-up");
   // The status row is the last thing drawn, so the activity words and the fold handle hang from the bottom: a row drawn above it (the picker) is never under them.
   return <>
-    {open ? <StatusFooter {...rest} /> : null}
+    {open ? <StatusFooter {...rest} variant="line" /> : null}
     {open && activity ? <span data-slot="status-activity" className="pointer-events-none absolute right-9 bottom-0 flex min-h-6 items-center"><ActivityFact text={activity} /></span> : null}
     <span className={open ? "absolute right-0 bottom-0" : "self-end"}><Button variant="ghost" size="icon-xs" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((was) => !was)}><Chevron aria-hidden="true" /></Button></span>
   </>;

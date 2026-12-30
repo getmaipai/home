@@ -41,7 +41,7 @@ A kit skin scoped to the chat holds these, so the rest of Home is unchanged (RUL
 | Hairline | text at 10% | #FFECD7 at 10% |
 | Border | #F0E2D2 | #3A2F26 |
 
-The user bubble is derived from the page color: a step toward the ink in the accent hue, at 5.5:1 contrast or better. Cards keep the kit's own card surface, edge and shadow, with a 22 px radius; frosted panels and their own shadow are not part of this design. The bubble radius is 22 with an 8 px tail corner; the composer radius is 24.
+The user bubble is derived from the page color: a step toward the ink in the accent hue, at 5.5:1 contrast or better. Cards keep the kit's own card surface, edge and shadow, with a 22 px radius; frosted panels and their own shadow are not part of this design. The bubble radius is 22 with an 8 px tail corner; the one-row composer is a capsule and the taller box is 24.
 
 Durations are 150, 200, 260 and 300 ms. Entering uses `cubic-bezier(.215,.61,.355,1)`, leaving `(.55,.055,.675,.19)`, moving `(.645,.045,.355,1)`.
 
@@ -76,7 +76,7 @@ Each part uses the kit Element named. "Gap" is a prop or variant to add in `comm
 | Working line | Mark, word, elapsed time in a fixed slot, running step | `running-line`, `activity-glyph`, `thinking-indicator` | Word rotation and time props gap |
 | Question card | Numbered option tiles, at least 44 px | `question-flow`, `option-list` | Skin |
 | Approval card | Command block, two equal buttons, deny with a reason | `approval-card` | Skin |
-| Composer | One row: add, field 1 to 6 lines, mic, send or stop; radius 24 | `composer` | Single-row variant gap |
+| Composer | One row: add, field 1 to 6 lines, mic, send or stop; capsule | `composer` | Disc controls |
 | Attachments | 56 px tiles, progress veil, failed mark | `composer-attachments`, `attachment` | Skin |
 | Dictation | Box morphs to transcript, waveform, cancel, stop, send | `composer-voice` | Waveform size gap |
 | Command and mention list | Above the box, about 5 rows | `composer-trigger-popover` | Skin |
@@ -134,7 +134,11 @@ None yet.
 - Diffs: `inline-diff` `wrap` (`code-diff` already had it).
 - Jump to latest: no kit change; Home's reserved row follows the follow-up chips down.
 
-Not yet matched: the step count in the thought line, the running step's file or command, the typing bubble beside the working line, and the composer and status line.
+- Composer buttons: `Thread` `composerControls="disc"`, because the default Add and mic are bare glyphs. One row is a capsule (`--composer-compact-radius`); the taller new-chat box takes `--composer-unified-radius`.
+- Status line: `status-footer` `variant="line"`, a dot-separated footnote with no rule or meter.
+- Thought line: the step count is `thoughtProcessLabel`'s second argument.
+
+Not yet matched: the 56 px bar, 36 px buttons and 17 px field (the owner's smaller composer sizes, COMPOSER-SIZE-01, stay), the running step's file or command, and the typing bubble beside the working line.
 
 ## Open decision
 

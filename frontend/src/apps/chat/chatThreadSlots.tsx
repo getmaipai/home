@@ -792,6 +792,17 @@ export function ChatStarterPills() {
 // cross-fade; a screen reader hears "Thinking" once and "Done thinking" at the
 // end, never each word. Finished, the kit's `thoughtProcessLabel` gives
 // "Thought process, Ns". Words reveal nothing, so every age band gets them.
+/** The steps of the run of thinking and tool parts that holds `index`, named once: only that run's first thought gets a number. */
+export function stepCount(parts: readonly { type: string }[], index: number): number | undefined {
+  const step = (i: number) => parts[i]?.type === "reasoning" || parts[i]?.type === "tool-call";
+  let from = index;
+  while (step(from - 1)) from--;
+  let to = index;
+  while (step(to + 1)) to++;
+  if (parts.slice(from, index).some((part) => part.type === "reasoning")) return undefined;
+  return to - from + 1;
+}
+
 export function ReasoningGroup({ children, group }: PropsWithChildren<{ group: ThreadGroupPart }>) {
   const running = group.status.type === "running";
   const person = useContext(WakeWordPersonContext);
@@ -800,6 +811,10 @@ export function ReasoningGroup({ children, group }: PropsWithChildren<{ group: T
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [seconds, setSeconds] = useState<number | undefined>(undefined);
   const word = useThinkingWord(running);
+  const first = group.indices?.[0] ?? 0;
+  // A group drawn outside a message (no parts to read) simply has no count.
+  const steps = useAuiState((s) => { try { return stepCount(s.message.parts, first); } catch { return undefined; } });
+  const doneLabel = (s?: number) => thoughtProcessLabel(s, steps);
   useEffect(() => {
     if (running) {
       setStartedAt((t) => t ?? Date.now());
@@ -820,9 +835,9 @@ export function ReasoningGroup({ children, group }: PropsWithChildren<{ group: T
     >
       <ReasoningTrigger
         active={running}
-        label={running ? word : thoughtProcessLabel()}
+        label={running ? word : doneLabel()}
         duration={running ? undefined : seconds}
-        doneLabel={thoughtProcessLabel}
+        doneLabel={doneLabel}
         announce={running ? STATIC_THINKING_WORD : seconds !== undefined ? DONE_THINKING_ANNOUNCEMENT : undefined}
       />
       <ReasoningContent aria-busy={running}>
