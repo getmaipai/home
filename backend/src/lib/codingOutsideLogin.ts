@@ -7,6 +7,7 @@
 // signs in with the program in a terminal on the hub (state `terminal_required`).
 import { disconnectPersonLogin, personAgentEnv } from "@/lib/codingPersonHome";
 import { forgetLoginState, loginReadyFor, type LoginAgent } from "@/lib/codingAccounts";
+import { allowOwnOutsideWorker } from "@/lib/codingOutsideAdmin";
 import { resumeAfterReconnect } from "@/lib/codingReconnect";
 import { codingProgramPath } from "@/lib/codingAgentInstall";
 
@@ -71,7 +72,7 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
     if (!active(a)) return;
     const ready = exit === 0 ? await loginReadyFor(personId, agent).catch(() => false) : false;
     if (!active(a)) return;
-    if (ready) { finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", M.failed);
+    if (ready) { if (agent === "codex") allowOwnOutsideWorker(personId, "codex"); finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", M.failed);
   }, () => { clearTimeout(timer); linkSeen(); finish("failed", M.failed); });
   // Only the link and the display code are kept; the output is held in memory just until both are whole, then dropped.
   let tail = "";

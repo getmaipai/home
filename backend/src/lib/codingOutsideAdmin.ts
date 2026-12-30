@@ -4,6 +4,13 @@
 //  - how many outside sessions the person may run at once (`coding.person.max_external_sessions`, inside the home cap).
 // The checks run on the server at create and at every send. They sit on top of the adult check and the person's own account check, never in place of them.
 // The admin sees a yes or no per person and worker, and the level: never prompts, titles or usage (RULES.md 6a).
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { isOwnerOrAdmin } from "@/lib/access";
+import { isOutsideAgentAudience } from "@/lib/audience";
+import { setValue } from "@/lib/settings";
+import type { PersonRow } from "@/types";
 import { getSettingValueForPerson } from "@/lib/settings";
 import type { CodingWorker } from "@/lib/codingTurns";
 
@@ -60,4 +67,12 @@ export function outsideOverviewFor(personIds: readonly string[]): OutsidePersonR
     const p = outsidePolicyFor(id);
     return { person_id: id, claude_code: p.workers.includes("claude-code"), codex: p.workers.includes("codex"), claude_api: p.workers.includes("claude-api"), max_mode: p.maxMode, max_external_sessions: p.maxExternalSessions };
   });
+}
+
+/** PREP-34: the person who manages Home turns an outside agent on for themself by connecting their own account to it (there is nobody else
+ *  to ask). Anyone else's list stays an admin's decision. */
+export function allowOwnOutsideWorker(personId: string, worker: OutsideWorker): void {
+  const me = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
+  if (!me || !isOwnerOrAdmin(me) || !isOutsideAgentAudience(me) || outsideWorkerAllowed(personId, worker)) return;
+  setValue(me, `person:${personId}`, "coding.person.outside_workers", [...outsidePolicyFor(personId).workers, worker]);
 }

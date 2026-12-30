@@ -717,8 +717,12 @@ conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
   if (!conversation || conversation.personId !== actor.id || conversation.status === "deleted") return c.json({ error: "Conversation not found." }, 404);
   if (conversation.codingSessionId) return c.json({ error: "This conversation already has a workspace." }, 409);
   const { session: sessionInput, first_task } = c.req.valid("json");
-  const readiness = await codingReadiness({ fresh: true });
-  if (!readiness.ready) return c.json({ error: readinessLineFor(readiness, isOwnerOrAdmin(actor)) }, 409);
+  // PREP-34: an outside agent does not run on this home's model, so the local coder's parts are not asked of it; createCodingSession still
+  // checks the person, the admin's policy, the fence and the person's own sign-in.
+  if (!sessionInput.worker || sessionInput.worker === "local") {
+    const readiness = await codingReadiness({ fresh: true });
+    if (!readiness.ready) return c.json({ error: readinessLineFor(readiness, isOwnerOrAdmin(actor)) }, 409);
+  }
   try {
     const result = db.transaction(() => {
       const current = db.select().from(conversations).where(eq(conversations.id, id)).get();

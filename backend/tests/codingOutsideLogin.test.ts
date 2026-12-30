@@ -1,5 +1,6 @@
 // P2-T3 gap D: sign in to an outside agent per person on a headless hub, and a login that expires mid-turn. Stub programs only: no real sign-in,
 // no real token. Home shows the link and the one-time code and the program's own state; it never reads, logs or stores anything else.
+import { outsideWorkerAllowed } from "@/lib/codingOutsideAdmin";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,6 +79,14 @@ describe("sign in on a headless hub", () => {
     await startConnect(b.id, "codex");
     expect(s.spawned).toHaveLength(2);
     expect(s.spawned[0]!.env.CODEX_HOME).not.toBe(s.spawned[1]!.env.CODEX_HOME);
+  });
+  test("the person who manages Home turns Codex on for themself by connecting it; another adult's policy is left to the admin", async () => {
+    for (const [role, allowed] of [["owner", true], ["adult", false]] as const) {
+      const s = stub({ writeLogin: true }); __setLoginSpawnerForTests(s.spawner);
+      const p = person(role); await startConnect(p.id, "codex");
+      s.finish(0); await tick();
+      expect(outsideWorkerAllowed(p.id, "codex")).toBe(allowed);
+    }
   });
   test("when the program finishes with a login in the person's home, the poll reads signed_in and the link and code are gone", async () => {
     const s = stub({ writeLogin: true }); __setLoginSpawnerForTests(s.spawner);
